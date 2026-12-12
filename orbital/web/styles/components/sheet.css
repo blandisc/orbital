@@ -168,3 +168,22 @@ body[data-pointer] .sheet__item:hover { background: var(--color-glass); }
 .sheet__mine { font-size: var(--type-body); font-weight: var(--type-body-weight); }
 .is-focused .sheet__value--stars .stars__star { color: color-mix(in oklab, var(--inverse-fg) 28%, transparent); }
 .is-focused .sheet__value--stars .stars__star--on { color: var(--color-rating-on-light); }
+
+/* MT-B · La B en la tele (11 dic 2026, lienzo «La B en la tele» · Opciones): el menú al centro (ui.css · side-panel), el
+   nombre de lo que decides arriba y centrado, y renglones grandes, cada uno de vidrio; el enfocado, blanco. La ayuda corta
+   («También con X», «Mi lista y tus listas») va a la derecha del nombre, tenue; una larga baja a su renglón. Solo en las hojas (`.sheet`):
+   Ajustes usa los mismos renglones y decide aparte. */
+[data-layout="tv"] .sheet__panel { width: min(var(--sheet-width-tv), 100vw); padding: var(--space-2) var(--space-6); }
+[data-layout="tv"] :is(.sheet__title, .sheet__subtitle, .sheet__back) { text-align: center; margin-inline: auto; }
+[data-layout="tv"] .sheet__title { font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); padding-bottom: var(--space-2); }
+[data-layout="tv"] .sheet__subtitle { padding-bottom: var(--space-2); }
+[data-layout="tv"] .sheet .sheet__items { gap: var(--space-2); margin-top: var(--space-6); }
+[data-layout="tv"] .sheet .sheet__item {
+  min-height: var(--sheet-row-tv); padding: var(--space-2) var(--space-6); gap: var(--space-6); border-radius: var(--radius-lg);
+  font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking);
+}
+[data-layout="tv"] .sheet .sheet__item:not(.sheet__item--info, .sheet__item--dismiss, .is-focused) { background: var(--color-glass); box-shadow: var(--edge-glass-hairline); }
+[data-layout="tv"] .sheet .sheet__item:not(.sheet__item--setting) > .sheet__text { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--space-6); }
+[data-layout="tv"] .sheet .sheet__item:not(.sheet__item--setting) .sheet__hint--below { opacity: var(--opacity-text); }
+[data-layout="tv"] .sheet .sheet__heading { padding-inline: var(--space-6); }
+[data-layout="tv"] body[data-pointer] .sheet .sheet__item:not(.sheet__item--info, .is-focused):hover { background: var(--color-glass-hover); box-shadow: var(--edge-glass-hairline); }

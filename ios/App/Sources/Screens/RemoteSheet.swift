@@ -79,7 +79,7 @@ struct RemoteSheet: View {
                         header(model)
                             // El alto de la hoja corta: el de la tarjeta completa (estirada se vuelve compacta y no cuenta).
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                                if !large { measuredCompact = min(height + DS.Space.sheetTop + DS.Remote.compactFoot, DS.Remote.maxHeightFitted); settle() }
+                                if !large { measuredCompact = min(height + DS.Remote.sheetTop + DS.Remote.compactFoot, DS.Remote.maxHeightFitted); settle() }
                             }
                         // Lo completo se funde en su lugar (la voz, que ya estaba, se desliza a su sitio: `remoteMorph`). Antes subía
                         // desde abajo mientras lo de arriba cambiaba de forma, y parecía que todo desaparecía y volvía.
@@ -89,7 +89,7 @@ struct RemoteSheet: View {
                                 .recipe(.caption, color: DS.textFaint).frame(maxWidth: .infinity)
                         }
                     }
-                    .dsSheetContent()
+                    .dsSheetContent(top: DS.Remote.sheetTop)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if large { measuredFull = min($0 + DS.Remote.sheetAllowance, DS.Remote.maxHeightFitted); settle() } }
                 }
                 .scrollDisabled(!large && compactHeight < DS.Remote.maxHeightFitted)   // corta y sin caber (letra grande): se desliza
@@ -112,6 +112,9 @@ struct RemoteSheet: View {
         // El vidrio nativo se vuelve opaco al estirar la hoja; el control lo pide en las dos alturas.
         .presentationBackground { Rectangle().fill(.clear).glassEffect(.regular, in: Rectangle()) }   // ds-exception: vidrio en las dos alturas del control
         .animation(DS.Motion.smooth(reduceMotion), value: large)
+        // Abrir o cerrar el Duo: el control pasa de una forma a la otra en un movimiento (las teclas acuestan su nombre, la voz
+        // y el pad se acomodan), sin brincos (Fer, 11 dic 2026: «se abra con una animación elegante de un estado a otro»).
+        .animation(DS.Motion.smooth(reduceMotion), value: DS.Remote.tight)
         .animation(DS.Motion.smooth(reduceMotion), value: showsScares)
         // El renglón de la voz crece y se pliega con lo de abajo en el mismo movimiento (nada brinca después).
         .animation(DS.Motion.smooth(reduceMotion), value: voicePhase)
@@ -257,10 +260,10 @@ struct RemoteSheet: View {
     /// la pantalla); si no, el de siempre. Que no salga en el pie no quiere decir que no haga nada (en Inicio A, X y Y están en
     /// los botones del destacado), así que nunca se atenúa.
     private func key(_ model: TVNowModel, _ symbol: String, _ legendKey: String?, _ fallback: Text,
-                     _ action: OrbitalRemote.InputAction, hold: OrbitalRemote.InputAction? = nil) -> some View {
+                     _ action: OrbitalRemote.InputAction, hold: OrbitalRemote.InputAction? = nil, crowded: Bool = false) -> some View {
         let named = legendKey.flatMap { model.legend[$0] }
         return RemoteKey(symbol: symbol, title: named.map { Text(tv: $0) } ?? fallback,
-                         longPress: hold.map { held in { Task { await model.press(held) } } }) {
+                         longPress: hold.map { held in { Task { await model.press(held) } } }, crowded: crowded) {
             collapse()
             Task { await model.press(action) }
         }
@@ -271,7 +274,7 @@ struct RemoteSheet: View {
     @ViewBuilder private func header(_ model: TVNowModel) -> some View {
         if large, let now = model.now {
             HStack(spacing: DS.Space.s2) {   // estirada: lo que se ve en la TV en un renglón (póster, nombre y pausa)
-                if !DuoNowArt.shown(typeSize) { PosterView(url: now.art, title: titleName(now.title, id: now.metaID, kind: now.kind), aspect: DS.Poster.aspect, whole: true, fallback: now.artFallback).frame(width: DS.Size.thumbSmall).remoteMorph("poster", in: morph) }
+                if !DuoNowArt.shown(typeSize), !DS.Remote.tight { PosterView(url: now.art, title: titleName(now.title, id: now.metaID, kind: now.kind), aspect: DS.Poster.aspect, whole: true, fallback: now.artFallback).frame(width: DS.Size.thumbSmall).remoteMorph("poster", in: morph) }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(now.live ? (now.channel ?? now.title) : now.title).recipe(.cardTitle).lineLimit(1)
                         .remoteMorph("title", in: morph)
@@ -372,7 +375,8 @@ struct RemoteSheet: View {
                 VStack(spacing: DS.Remote.groupGap) {
                     volume(model)
                     navigation(model)
-                    typing(model, autoFocus: model.textField == true)
+                    // En el Duo cerrado no cabe entero: el campo sale cuando la TV tiene dónde escribir (o con «Buscar»).
+                    if !DS.Remote.tight || model.textField == true { typing(model, autoFocus: model.textField == true).transition(Self.reveal) }
                 }
                 .transition(Self.reveal)
             }
@@ -492,11 +496,11 @@ struct RemoteSheet: View {
             .transition(.opacity)
         }
         HStack(spacing: DS.Space.s2) {
-            if series { RemoteKey(symbol: "backward.end.fill", title: Text("Anterior")) { Task { await model.press(.pageleft) } } }
-            RemoteKey(symbol: DS.Symbol.skipBack, title: Text("−10 s")) { Task { await model.control("skip", delta: -10) } }
-            RemoteKey(symbol: now.paused ? "play.fill" : "pause.fill", title: now.paused ? Text("Continuar") : Text("Pausa")) { Task { await model.control("toggle") } }
-            RemoteKey(symbol: DS.Symbol.skipForward, title: Text("+10 s")) { Task { await model.control("skip", delta: 10) } }
-            if series { RemoteKey(symbol: "forward.end.fill", title: Text("Siguiente")) { Task { await model.control("next") } } }
+            if series { RemoteKey(symbol: "backward.end.fill", title: Text("Anterior"), crowded: true) { Task { await model.press(.pageleft) } } }
+            RemoteKey(symbol: DS.Symbol.skipBack, title: Text("−10 s"), crowded: true) { Task { await model.control("skip", delta: -10) } }
+            RemoteKey(symbol: now.paused ? "play.fill" : "pause.fill", title: now.paused ? Text("Continuar") : Text("Pausa"), crowded: true) { Task { await model.control("toggle") } }
+            RemoteKey(symbol: DS.Symbol.skipForward, title: Text("+10 s"), crowded: true) { Task { await model.control("skip", delta: 10) } }
+            if series { RemoteKey(symbol: "forward.end.fill", title: Text("Siguiente"), crowded: true) { Task { await model.control("next") } } }
         }
         .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
         // IV-A e IV-B (26 nov 2026): Idioma y Subtítulos cambian con un toque; mantenerlas o Versión abre «Cómo lo ves» en el
@@ -527,10 +531,10 @@ struct RemoteSheet: View {
             .animation(DS.Motion.base(reduceMotion), value: model.legend["select"])
             .frame(minHeight: DS.Remote.padHeightFitted, maxHeight: .infinity)   // llena el lugar de los botones (`deckOrPad`)
         HStack(spacing: DS.Space.s2) {
-            key(model, "chevron.backward", "back", Text("Atrás"), .back, hold: .home)
-            key(model, "house", nil, Text("Inicio"), .home)
-            key(model, "line.3.horizontal", "menu", Text("Menú"), .menu)
-            key(model, "magnifyingglass", "search", Text("Buscar"), .search)
+            key(model, "chevron.backward", "back", Text("Atrás"), .back, hold: .home, crowded: true)
+            key(model, "house", nil, Text("Inicio"), .home, crowded: true)
+            key(model, "line.3.horizontal", "menu", Text("Menú"), .menu, crowded: true)
+            key(model, "magnifyingglass", "search", Text("Buscar"), .search, crowded: true)
         }
         .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
     }
@@ -567,11 +571,11 @@ struct RemoteSheet: View {
         HStack(spacing: DS.Space.s2) {
             // Saltan 5 en la fila de la TV (la leyenda «De 5 en 5» de la TV era igual en las dos, A16). Antes «5 atrás» sin
             // unidad y con los íconos de pista anterior/siguiente, justo bajo «Anterior / Siguiente» (revisión del 11 nov).
-            key(model, DS.Symbol.rowBack, nil, Text("−5 en la fila"), .pageleft)
-            key(model, "house", nil, Text("Inicio"), .home)
-            key(model, "line.3.horizontal", "menu", Text("Menú"), .menu)
-            key(model, "magnifyingglass", "search", Text("Buscar"), .search)
-            key(model, DS.Symbol.rowForward, nil, Text("+5 en la fila"), .pageright)
+            key(model, DS.Symbol.rowBack, nil, Text("−5 en la fila"), .pageleft, crowded: true)
+            key(model, "house", nil, Text("Inicio"), .home, crowded: true)
+            key(model, "line.3.horizontal", "menu", Text("Menú"), .menu, crowded: true)
+            key(model, "magnifyingglass", "search", Text("Buscar"), .search, crowded: true)
+            key(model, DS.Symbol.rowForward, nil, Text("+5 en la fila"), .pageright, crowded: true)
         }
         .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
     }

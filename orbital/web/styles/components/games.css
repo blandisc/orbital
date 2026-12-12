@@ -93,8 +93,26 @@
   border-radius: var(--tab-mark); background: currentColor;
 }
 /* Las fotos oscuras (Xbox 360, PSP) sobre el vidrio: un halo claro las despega. */
-[data-layout="tv"] .games__consoles .glass-switch__item img { filter: drop-shadow(var(--glow-emblem) color-mix(in oklab, var(--color-text) 35%, transparent)); }
+/* B-TV: la orilla fina y clara, además del halo, para que la Xbox 360 negra se lea sobre el vidrio oscuro. */
+[data-layout="tv"] .games__consoles .glass-switch__item img {
+  height: calc(var(--icon-xl) * 1.5); width: calc(var(--icon-xl) * 2); /* la Xbox 360, angosta, salía de 30 px */
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--color-text) 28%, transparent), transparent);
+  filter: drop-shadow(var(--glow-edge) color-mix(in oklab, var(--color-text) 70%, transparent)) drop-shadow(var(--glow-emblem) color-mix(in oklab, var(--color-text) 35%, transparent));
+}
+
 [data-layout="tv"] .games__consoles .is-focused.glass-switch__item,
 [data-layout="tv"] .games__consoles .is-focused.glass-switch__item.pill--on { background: var(--inverse-bg); color: var(--inverse-fg); box-shadow: none; transform: scale(var(--inverse-scale)); }
 /* Con el foco en las consolas, Enter abre sus juegos: los botones del juego se apagan para no decir «Jugar» (ronda 2). */
 .games:has(.games__consoles .is-focused) .games__hero .button-row { opacity: var(--opacity-away); transition: opacity var(--duration-base) var(--ease-out); }
+/* B-TV: portadas más grandes (tokens.css · --card-game), con más aire entre ellas: la enfocada crece sin tocar a su vecina. La
+   fila de abajo se adivina y se desvanece en el margen de abajo (no queda cortada a cuchillo contra el pie). */
+[data-layout="tv"] .games .games__grid { column-gap: var(--space-8); }
+/* Para que la portada enfocada no se corte arriba, su fila entera tiene que caber en lo que keepInView (browse.js) cuenta como
+   visible (sin los rellenos ni el fundido de 3 rem): el aire de arriba se le quita al juego y a las consolas, no a la fila. */
+[data-layout="tv"] .games:not(.games--away) .games__hero { padding-bottom: var(--space-4); }
+[data-layout="tv"] .games:not(.games--away) .games__consoles { padding-bottom: var(--space-4); }
+[data-layout="tv"] .games__viewport {
+  padding-top: var(--space-8); /* lo que crece la enfocada hacia arriba (12 % de 12 rem) y su aro */
+  -webkit-mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-12)), transparent);
+  mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-12)), transparent);
+}

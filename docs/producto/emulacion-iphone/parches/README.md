@@ -24,12 +24,21 @@ caso; en iCube, además, `OrbitalSkinTouchTests` lo hace con el código de la ap
 GB/GBC y DS con Delta) sí llenan el Duo: si la piel no trae acomodo, la de Orbital lo arma (`hacer-piel.swift`).
 Prueba: `tests/test_parches_pantalla.py` (7 y 8 dic 2026).
 
+**Regla: con mando, el juego es todo de la pantalla y el botón de inicio del mando regresa a Orbital.** En un juego que abrió
+Orbital no se dibuja nada alrededor (iCube ponía sola su tele de adorno en cuanto conectabas un mando y el juego quedaba con
+dos barras a los lados, sin crecer). El botón de inicio (el del logotipo) se le pide a iOS y vuelve a Orbital, y al conectar
+el mando, o al abrir con él ya conectado, un aviso dice «Para volver a Orbital, pica ⌂» con el dibujo de ese botón: lo hace
+`BotonDeInicio` de OrbitalPartidas (entra con `copiar-a-motor.sh`), igual que en los juegos de dentro de Orbital
+(`GamePads.onHome`). Fer, 11 dic 2026: «dos barras a los lados que impiden que crezca cuando tienes control»; «un botón que
+sea como el regresar a Orbital y que salga una notificación». Prueba: `tests/test_parches_pantalla.py`.
+
 ## DukeX (Xbox original, Battlefront II)
 
 `MaftyManicEMU/DukeX` en `56898d11be3eca4d50961fba4f5e12b27eddb634`, más `dukex.patch` (`git apply`). Luego:
 
-1. Copiar `ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/*.swift` a `ios/DukeX/DukeX/OrbitalPartidas/` y agregarlos al
-   destino DukeX en Xcode (el parche no lleva el `project.pbxproj`).
+1. `ios/Engines/OrbitalPartidas/copiar-a-motor.sh <dukex>/ios/DukeX/DukeX/OrbitalPartidas` y agregar sus tres archivos al
+   destino DukeX (el parche no lleva el `project.pbxproj`; con la gema `xcodeproj`: `new_file` en un grupo
+   `OrbitalPartidas` y `source_build_phase.add_file_reference`).
 2. El control de Orbital (CT-A): `cat ios/Engines/OrbitalDeltaMotor/Piel/{vidrio,piel-transparente}.swift | xcrun swift -
    "ios/DukeX/DukeX/Skins/DukeX Default.manicskin" ios/DukeX/DukeX/Skins/Orbital.manicskin xbox` (la carpeta `Skins` va
    entera a la app; un juego que abrió Orbital usa esta piel, parado y acostado). Regla (4 dic 2026, «no sirve el control
@@ -102,6 +111,11 @@ Reconstruido el 2 dic 2026 (las fuentes de antes se perdieron con `/var/tmp`). `
      -allowProvisioningUpdates -skipMacroValidation -skipPackagePluginValidation DEVELOPMENT_TEAM=B7KRCF776Z \
      CODE_SIGN_STYLE=Automatic
    ```
+
+   Con poco disco (11 dic 2026): los paquetes que baja `tuist generate` pesan 6.5 GB (Sentry trae todas las plataformas).
+   Para el iPhone basta la parte `ios-arm64` de cada `.xcframework` de `SourcePackages/artifacts`: borrar las demás y su
+   `_CodeSignature`, y quitar del `Info.plist` las que ya no están (queda en ~0.5 GB; el simulador ya no compila con eso).
+   Si se mueve la carpeta de `DerivedData` a `/var/tmp/dd-icube`, dejar un enlace en el lugar viejo: el proyecto la nombra.
 
 Qué cambia el parche:
 

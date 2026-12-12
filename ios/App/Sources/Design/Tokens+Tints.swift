@@ -62,7 +62,8 @@ extension DS {
         static let heightSettle: Double = 0.12
         /// El renglón de la voz (`VoiceRow`): el círculo del micrófono y el alto del renglón abierto. Escuchando y
         /// respondiendo miden lo mismo, así el renglón cambia de alto una vez al abrir y otra al plegarse (no brinca).
-        static let voiceMic: CGFloat = 54
+        static var voiceMic: CGFloat { tight ? DS.Size.touchTarget : voiceMicRoomy }
+        static let voiceMicRoomy: CGFloat = 54
         static let voiceOpenHeight: CGFloat = 196
         /// Cuánto se queda abierta la respuesta antes de plegarse sola, y cuánto se queda después como pista («✓ …»).
         static let replyStays: Double = 6, answerHintStays: Double = 10
@@ -86,6 +87,18 @@ extension DS {
         /// El alto fijo del ícono de una tecla: los nombres quedan en el mismo renglón aunque los símbolos midan distinto.
         static let keyIcon: CGFloat = 24
         static var isShortScreen: Bool { WindowMetrics.size.height < shortScreen }
+        /// Cuando la hoja no da el alto (hoy, el Duo cerrado, bajito y ancho; se pregunta por el espacio): el control completo pedía ~640 pt y su hoja da ~480, y se cortaba abajo (Fer, 11 dic
+        /// 2026: «que todo quepa… que los botones de arriba y abajo se compriman un poquito»). Ahí se aprieta: cada tecla lleva
+        /// su nombre al lado del ícono (la fila de cinco, solo el ícono), la voz y lo que se ve en la TV se encogen, y «Escribir
+        /// en la TV» sale cuando la TV tiene dónde escribir (o con «Buscar»). El pad guarda su lugar. Al abrir o cerrar el Duo
+        /// una forma se vuelve la otra con una animación (`RemoteSheet`).
+        static var tight: Bool { maxHeightFitted < roomyHeight }
+        /// Lo que pide el control con las teclas de dos renglones; si la hoja da menos, se aprieta.
+        static let roomyHeight: CGFloat = 560
+        /// El pad en el Duo cerrado: lo que deja lo demás para que todo quepa sin deslizar.
+        static let padHeightTight: CGFloat = 130
+        /// Del asa a lo primero del control en el Duo cerrado (en las demás hojas, `sheetTop`).
+        static var sheetTop: CGFloat { tight ? DS.Space.s6 : DS.Space.sheetTop }
         /// Aire entre los grupos del control: más junto en pantallas cortas (revisión 2 del 11 nov: en el SE «Escribir en la TV»
         /// quedaba cortado abajo).
         static var groupGap: CGFloat { isShortScreen ? DS.Space.s2 : DS.Space.s4 }
@@ -101,7 +114,7 @@ extension DS {
         /// pantalla grande la hoja no se come nada y sobraba un hueco abajo (Fer, 11 dic 2026).
         static var compactFoot: CGFloat { WindowMetrics.large ? DS.Space.s6 : DS.Space.s12 }
         /// El alto de una tecla y del pad según el teléfono.
-        static var keyHeightFitted: CGFloat { isShortScreen ? keyHeightShort : keyHeight }
+        static var keyHeightFitted: CGFloat { tight ? DS.Size.touchTarget : isShortScreen ? keyHeightShort : keyHeight }
         /// Lo que mide el pad con su fila de teclas: el lugar mínimo que guardan los botones del reproductor (y los de en
         /// vivo) para que el cambio al pad no cambie el alto de la hoja.
         static var padModeHeight: CGFloat { padHeightFitted + DS.Space.s4 + keyHeightFitted }
@@ -114,6 +127,7 @@ extension DS {
         /// lo que más se usa (Fer, 11 dic 2026: «más espacio para mover el dedo»). La angosta (el SE) lo sigue encogiendo.
         static let padFullWidth: CGFloat = 420
         static var padHeightFitted: CGFloat {
+            if tight { return padHeightTight }
             let width = WindowMetrics.column.width   // acostado tampoco: ahí no cabe
             if isShortScreen && (width < padFullWidth || width > WindowMetrics.size.height) { return padHeightShort }
             return max(padHeight, WindowMetrics.size.height * padShare)

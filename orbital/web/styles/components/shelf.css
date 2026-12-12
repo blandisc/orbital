@@ -14,6 +14,9 @@
   mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--row-peek) - var(--space-2)), transparent calc(100% - var(--row-peek)));
 }
 .shelf__cue { bottom: 0; }
+/* En la tele, la señal baja al renglón del pie (scroll-cue.css) y su franja ya no se aparta: el alto queda para lo de arriba. */
+[data-layout="tv"] .shelf { --row-peek: 0rem; }
+[data-layout="tv"] .shelf__cue { position: fixed; }
 .shelf__rows { transition: transform var(--duration-slow) var(--ease-out); will-change: transform; }
 .shelf__row { height: var(--row-height); padding: 0 var(--page-gutter); }
 /* Las filas con fechas, con su alto (tokens.css · --row-height-timeline, --row-height-coming): lo de más va arriba del póster (el

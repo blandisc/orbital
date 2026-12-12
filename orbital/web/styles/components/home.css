@@ -99,3 +99,10 @@
    (ScrollCue, scroll-cue.css). Aquí solo su lugar. */
 .home--cue .home__row:not([data-row="card"]) { opacity: 0; pointer-events: none; }
 .home__cue { bottom: var(--space-4); }
+
+/* En la tele (MT-B, Fernando, 11 dic 2026: «deberían estar en el mismo renglón… que no ocupen doble espacio»): la señal de
+   lo que sigue («Mi lista · Tus consolas ⌄») baja al renglón del pie, a la derecha junto al menú (a la izquierda van las pistas),
+   con su misma caja (hints.css) para que queden a la misma altura. Igual en Películas y series (shelf.css). El alto que ocupaba la señal se lo quedan las tarjetas (más grandes,
+   tokens.css). */
+[data-layout="tv"] .home { --home-cue-room: 0rem; }
+[data-layout="tv"] .home__cue { position: fixed; bottom: 0; }

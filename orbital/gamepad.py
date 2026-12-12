@@ -339,17 +339,25 @@ def _load_joysticks():
         return None
 
     def joysticks() -> list[tuple[int, int]]:
-        winmm.joyConfigChanged(0)  # sin esto winmm no ve los mandos que se conectaron después de la primera lectura
-        found = []
-        for i in range(16):
-            info = _JoyInfoEx(dwSize=ctypes.sizeof(_JoyInfoEx), dwFlags=0xFF)
-            if winmm.joyGetPosEx(i, ctypes.byref(info)) != 0:
-                continue
-            caps = _JoyCaps()
-            if winmm.joyGetDevCapsW(i, ctypes.byref(caps), ctypes.sizeof(caps)) == 0:
-                found.append((caps.wMid, caps.wPid))
-        return found
+        # Uno a la vez: el hilo del mando (cada 3 s con un video abierto) y una petición de la interfaz (al reconectar un
+        # mando) podían repasar a la vez, y joyConfigChanged rehace la lista de winmm mientras el otro la lee. Las dos
+        # caídas del 11 dic 2026 (17:01 y 19:46, memoria dañada 0xC0000374) fueron con video y poco después de que el
+        # GameSir se reconectara.
+        with _WINMM_LOCK:
+            winmm.joyConfigChanged(0)  # sin esto winmm no ve los mandos que se conectaron después de la primera lectura
+            found = []
+            for i in range(16):
+                info = _JoyInfoEx(dwSize=ctypes.sizeof(_JoyInfoEx), dwFlags=0xFF)
+                if winmm.joyGetPosEx(i, ctypes.byref(info)) != 0:
+                    continue
+                caps = _JoyCaps()
+                if winmm.joyGetDevCapsW(i, ctypes.byref(caps), ctypes.sizeof(caps)) == 0:
+                    found.append((caps.wMid, caps.wPid))
+            return found
     return joysticks
+
+
+_WINMM_LOCK = threading.Lock()
 
 
 # La central USB de la Legion Go (17EF:61ED: teclado, mouse, touchpad y dos entradas de control) siempre se ve por winmm, con o

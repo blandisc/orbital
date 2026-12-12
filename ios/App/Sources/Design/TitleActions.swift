@@ -36,6 +36,10 @@ struct DownloadRing: View {
 struct ActionTileLabel: View {
     enum Style { case title, key }
     var style: Style = .title
+    /// Una tecla del control: el nombre debajo del ícono (lo de siempre), al lado (el Duo cerrado, `DS.Remote.tight`) o solo
+    /// el ícono (la fila de cinco en el Duo cerrado). Pasar de una a otra se anima (`AnyLayout`).
+    enum KeyShape: Equatable { case stacked, inline, icon }
+    var keyShape: KeyShape = .stacked
     let title: Text
     let symbol: String
     var active = false
@@ -85,7 +89,8 @@ struct ActionTileLabel: View {
     private var tileBody: some View {
         let tint = ink
         let shape = RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-        return VStack(spacing: DS.ActionTile.gap) {
+        let layout = style == .key && keyShape != .stacked ? AnyLayout(HStackLayout(spacing: DS.Space.s2)) : AnyLayout(VStackLayout(spacing: DS.ActionTile.gap))
+        return layout {
             ZStack {
                 if let progress { DownloadRing(fraction: progress, tint: tint, lineWidth: DS.TitleAction.ringSmallLine) }
                 Image(systemName: symbol).font(iconFont)
@@ -128,9 +133,10 @@ struct ActionTileLabel: View {
         case .key:
             // Completo o solo el ícono (I3, 10 nov): con letra grande en un renglón de cinco, «5 atr…» no decía nada. Con letra
             // normal el nombre parte en dos renglones si no cabe (revisión 2 del 11 nov: «−5 en la fila» se salía de la tecla).
-            if !typeSize.isAccessibilitySize {
-                title.recipe(.caption, color: DS.textMuted).lineLimit(2).multilineTextAlignment(.center)
+            if !typeSize.isAccessibilitySize, keyShape != .icon {
+                title.recipe(.caption, color: DS.textMuted).lineLimit(keyShape == .inline ? 1 : 2).multilineTextAlignment(.center)
                     .minimumScaleFactor(DS.Size.statScale).fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
             }
         case .title:
             // Un solo renglón, siempre (F1): nada de estado debajo. Mide lo que mide su nombre completo (no se encoge a medias):

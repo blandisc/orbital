@@ -473,8 +473,8 @@ extension View {
     /// título no se pegue al asa, y el margen de siempre a los lados y abajo. `sides: false` si su contenido llega a las
     /// orillas (un carrusel) y pone su propio margen. DesignTests lo exige en toda hoja sin barra.
     /// `bottom: false` si la hoja mide justo lo que trae (`fittedSheet`): el margen de abajo del iPhone ya separa lo último.
-    func dsSheetContent(sides: Bool = true, bottom: Bool = true) -> some View {
-        modifier(SheetContent(sides: sides, bottom: bottom))
+    func dsSheetContent(sides: Bool = true, bottom: Bool = true, top: CGFloat = DS.Space.sheetTop) -> some View {
+        modifier(SheetContent(sides: sides, bottom: bottom, top: top))
     }
     /// Receta: Esc cierra la hoja (iPad con teclado y Mac). iPadOS no lo hace solo en las hojas de SwiftUI: sin esto, quien usa
     /// teclado se quedaba atrapado en «Guardar en…» o «Versión» (10 nov 2026). Ya va dentro de `dsSheetContent`,

@@ -1,5 +1,5 @@
 diff --git a/configure b/configure
-index 410bf21..6fb7812 100755
+index 410bf21b1c..6fb7812e83 100755
 --- a/configure
 +++ b/configure
 @@ -1937,6 +1937,7 @@ if test "$skip_meson" = no; then
@@ -11,7 +11,7 @@ index 410bf21..6fb7812 100755
    echo "windmc = [$(meson_quote $windmc)]" >> $cross
    if test "$cross_compile" = "yes"; then
 diff --git a/include/tcg/ios-jit.h b/include/tcg/ios-jit.h
-index df7e57e..34dc09d 100644
+index df7e57e7f2..34dc09d8c3 100644
 --- a/include/tcg/ios-jit.h
 +++ b/include/tcg/ios-jit.h
 @@ -16,4 +16,23 @@ void *xemu_ios_universal_jit_prepare_region(void *addr, size_t size);
@@ -39,7 +39,7 @@ index df7e57e..34dc09d 100644
 +
  #endif /* TCG_IOS_JIT_H */
 diff --git a/ios/DukeX/DukeX/App/ContentView.swift b/ios/DukeX/DukeX/App/ContentView.swift
-index ab0229d..7647a0d 100644
+index ab0229d271..c018c562c2 100644
 --- a/ios/DukeX/DukeX/App/ContentView.swift
 +++ b/ios/DukeX/DukeX/App/ContentView.swift
 @@ -272,6 +272,19 @@ struct ContentView: View {
@@ -137,7 +137,7 @@ index ab0229d..7647a0d 100644
          if let callbackScheme = GameLibraryExportLink.callbackScheme(from: url) {
              handleGameLibraryExportRequest(callbackScheme: callbackScheme)
              return
-@@ -928,6 +984,50 @@ struct ContentView: View {
+@@ -928,6 +984,52 @@ struct ContentView: View {
                  return
              }
  
@@ -159,6 +159,8 @@ index ab0229d..7647a0d 100644
 +        OrbitalJugar.aplicarAjustes()
 +        // UJ-2: el mismo telón de Orbital hasta que el juego arranca (o no se encuentra).
 +        TelonOrbital.mostrar(nombre: pedido.nombre, motor: OrbitalJugar.motor)
++        // Con mando, su botón de inicio regresa a Orbital, y un aviso lo dice (Fer, 11 dic 2026).
++        BotonDeInicio.empezar()
 +        selectedTab = .games
 +        Task { @MainActor in
 +            // Con un juego abierto no se toca su disco: la partida se junta al salir.
@@ -188,7 +190,7 @@ index ab0229d..7647a0d 100644
              launchGame(game)
          }
      }
-@@ -1018,6 +1118,8 @@ struct ContentView: View {
+@@ -1018,6 +1120,8 @@ struct ContentView: View {
      }
  
      private func launchWithoutAutoJIT(_ target: AutoJITLaunchTarget) {
@@ -197,7 +199,7 @@ index ab0229d..7647a0d 100644
          do {
              let plan = try makePlan(for: target)
              activeRuntimeWasGame = target == .game
-@@ -1101,6 +1203,7 @@ struct ContentView: View {
+@@ -1101,6 +1205,7 @@ struct ContentView: View {
      private func scheduleAutoJITFallbackIfNeeded() {
          Task { @MainActor in
              try? await Task.sleep(nanoseconds: 14_000_000_000)
@@ -205,7 +207,7 @@ index ab0229d..7647a0d 100644
              guard autoJIT.hasPendingLaunch,
                    UIApplication.shared.applicationState == .active,
                    runtime.state.canLaunch else {
-@@ -1192,3 +1295,7 @@ private struct ControllerLandscapeButtonGlyph: View {
+@@ -1192,3 +1297,7 @@ private struct ControllerLandscapeButtonGlyph: View {
                          in: Capsule(style: .continuous))
      }
  }
@@ -214,7 +216,7 @@ index ab0229d..7647a0d 100644
 +@MainActor
 +enum OrbitalArranque { static var ultimo = Date.distantPast }
 diff --git a/ios/DukeX/DukeX/App/DukeXApp.swift b/ios/DukeX/DukeX/App/DukeXApp.swift
-index ec49667..28ba3b4 100644
+index ec49667db5..28ba3b4bb6 100644
 --- a/ios/DukeX/DukeX/App/DukeXApp.swift
 +++ b/ios/DukeX/DukeX/App/DukeXApp.swift
 @@ -26,6 +26,20 @@ struct DukeXApp: App {
@@ -240,7 +242,7 @@ index ec49667..28ba3b4 100644
  final class DukeXExternalDisplaySceneDelegate: NSObject, UIWindowSceneDelegate {
 diff --git a/ios/DukeX/DukeX/App/OrbitalJugar.swift b/ios/DukeX/DukeX/App/OrbitalJugar.swift
 new file mode 100644
-index 0000000..02574e1
+index 0000000000..02574e1192
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalJugar.swift
 @@ -0,0 +1,281 @@
@@ -526,7 +528,7 @@ index 0000000..02574e1
 +    static let orbitalVolver = Notification.Name("OrbitalVolverAOrbital")
 +}
 diff --git a/ios/DukeX/DukeX/DukeX.entitlements b/ios/DukeX/DukeX/DukeX.entitlements
-index 0c67376..829f6d9 100644
+index 0c67376eba..829f6d9c48 100644
 --- a/ios/DukeX/DukeX/DukeX.entitlements
 +++ b/ios/DukeX/DukeX/DukeX.entitlements
 @@ -1,5 +1,15 @@
@@ -547,7 +549,7 @@ index 0c67376..829f6d9 100644
 +</dict>
  </plist>
 diff --git a/ios/DukeX/DukeX/Info.plist b/ios/DukeX/DukeX/Info.plist
-index 744d4bd..b010e2b 100644
+index 744d4bdab8..b010e2bfbf 100644
 --- a/ios/DukeX/DukeX/Info.plist
 +++ b/ios/DukeX/DukeX/Info.plist
 @@ -26,6 +26,14 @@
@@ -566,7 +568,7 @@ index 744d4bd..b010e2b 100644
  	<key>CFBundleShortVersionString</key>
  	<string>$(MARKETING_VERSION)</string>
 diff --git a/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift b/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift
-index b3b4f2c..4116b80 100644
+index b3b4f2c127..4116b8084a 100644
 --- a/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift
 +++ b/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift
 @@ -462,6 +462,23 @@ enum TouchHapticFeedbackLevel: String, CaseIterable, Identifiable {
@@ -594,7 +596,7 @@ index b3b4f2c..4116b80 100644
      let id = UUID()
      let title: String
 diff --git a/ios/DukeX/DukeX/Library/Store/EmulatorFileStore.swift b/ios/DukeX/DukeX/Library/Store/EmulatorFileStore.swift
-index e20e5dd..ad10f78 100644
+index e20e5ddcf1..ad10f78a89 100644
 --- a/ios/DukeX/DukeX/Library/Store/EmulatorFileStore.swift
 +++ b/ios/DukeX/DukeX/Library/Store/EmulatorFileStore.swift
 @@ -169,7 +169,9 @@ final class EmulatorFileStore: ObservableObject {
@@ -686,7 +688,7 @@ index e20e5dd..ad10f78 100644
          let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey, .totalFileAllocatedSizeKey]
          return try FileManager.default.contentsOfDirectory(
 diff --git a/ios/DukeX/DukeX/Presenter/ExitOverlay/GameplayExitOverlayView.swift b/ios/DukeX/DukeX/Presenter/ExitOverlay/GameplayExitOverlayView.swift
-index b48244f..740953d 100644
+index b48244fd2c..740953daad 100644
 --- a/ios/DukeX/DukeX/Presenter/ExitOverlay/GameplayExitOverlayView.swift
 +++ b/ios/DukeX/DukeX/Presenter/ExitOverlay/GameplayExitOverlayView.swift
 @@ -7,6 +7,9 @@ final class GameplayExitOverlayView: UIView {
@@ -844,7 +846,7 @@ index b48244f..740953d 100644
          exitButton.isEnabled = true
          cancelButton.isEnabled = true
 diff --git a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
-index 43cfffd..ee6e42c 100644
+index 43cfffde60..ee6e42ce57 100644
 --- a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 +++ b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 @@ -23,6 +23,11 @@ struct ManicSkin {
@@ -903,7 +905,7 @@ index 43cfffd..ee6e42c 100644
              .map(transformedFrame)
              .first
 diff --git a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift b/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
-index 945c23b..6571954 100644
+index 945c23b611..6571954e92 100644
 --- a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
 +++ b/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
 @@ -4,7 +4,18 @@ import UIKit
@@ -927,7 +929,7 @@ index 945c23b..6571954 100644
  
      var metalLayer: CAMetalLayer {
 diff --git a/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift b/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift
-index 50ea038..ea12a3b 100644
+index 50ea038b0d..ea12a3bd97 100644
 --- a/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift
 +++ b/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift
 @@ -151,8 +151,11 @@ final class NativeMetalPresenterHost {
@@ -986,7 +988,7 @@ index 50ea038..ea12a3b 100644
          }
          if externalDisplayWindow?.screen === screen {
 diff --git a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
-index 9046054..b75da75 100644
+index 90460545f3..b75da75ec7 100644
 --- a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
 +++ b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
 @@ -246,6 +246,7 @@ final class EmulatorCoreRuntime: ObservableObject {
@@ -1007,7 +1009,7 @@ index 9046054..b75da75 100644
          let forceThirtyFPSLock =
              UserDefaults.standard.object(forKey: EmulatorFileStore.forceThirtyFPSLockEnabledKey) as? Bool ?? false
 diff --git a/ios/DukeX/DukeX/Runtime/JIT/AutoJITCoordinator.swift b/ios/DukeX/DukeX/Runtime/JIT/AutoJITCoordinator.swift
-index cf29bc6..bb897e1 100644
+index cf29bc61a5..bb897e1050 100644
 --- a/ios/DukeX/DukeX/Runtime/JIT/AutoJITCoordinator.swift
 +++ b/ios/DukeX/DukeX/Runtime/JIT/AutoJITCoordinator.swift
 @@ -29,7 +29,9 @@ enum AutoJITLaunchTarget: String {
@@ -1022,7 +1024,7 @@ index cf29bc6..bb897e1 100644
      private static let pendingTargetKey = "AutoJITPendingLaunchTarget"
      private static let requestOpenedKey = "AutoJITRequestOpened"
 diff --git a/meson.build b/meson.build
-index 3e19c60..f52ccc5 100644
+index 3e19c60839..f52ccc56c1 100644
 --- a/meson.build
 +++ b/meson.build
 @@ -2413,7 +2413,7 @@ elif host_os == 'linux'
@@ -1035,7 +1037,7 @@ index 3e19c60..f52ccc5 100644
      # FIXME: Get spirv-tools to enable opt.
      glslang_opts = cmake.subproject_options()
 diff --git a/tcg/ios-jit.c b/tcg/ios-jit.c
-index 9ff4c49..d27675d 100644
+index 9ff4c49ec4..d27675dea5 100644
 --- a/tcg/ios-jit.c
 +++ b/tcg/ios-jit.c
 @@ -16,11 +16,44 @@
@@ -1394,7 +1396,7 @@ index 9ff4c49..d27675d 100644
 +}
 +#endif
 diff --git a/tcg/region.c b/tcg/region.c
-index b212cc3..6ce6381 100644
+index b212cc303d..6ce6381beb 100644
 --- a/tcg/region.c
 +++ b/tcg/region.c
 @@ -708,81 +708,33 @@ static int alloc_code_gen_buffer(size_t size, int splitwx, Error **errp)
@@ -1512,7 +1514,7 @@ index b212cc3..6ce6381 100644
      have_prot = alloc_code_gen_buffer(tb_size, splitwx, &error_fatal);
      assert(have_prot >= 0);
 diff --git a/ui/xemu.c b/ui/xemu.c
-index cff1b31..4ba360e 100644
+index cff1b318ae..4ba360ed98 100644
 --- a/ui/xemu.c
 +++ b/ui/xemu.c
 @@ -28,6 +28,9 @@

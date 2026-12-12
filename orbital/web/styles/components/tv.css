@@ -89,3 +89,60 @@
 .is-focused.tv__cat .icon { color: currentColor; }
 /* Un canal lejos de la vista (V4, R3): solo su lugar, del alto de una casilla; se arma al acercarse (browse.js · windowCells). */
 .tv__tile--slot { pointer-events: none; }
+
+/* En la mano, el logo grande y los botones del canal no van (el nombre y la leyenda del pie bastan): son de la tele. */
+.tv__now-logo, .tv__now-actions { display: none; }
+
+/* MT-B · la B en la tele (Fernando, 11 dic 2026): lo que está al aire a pantalla completa, con su velo (oscuro a la izquierda
+   y abajo); arriba a la izquierda «En vivo», el logo del canal como título y «Ver el canal»; debajo, las categorías como
+   pestañas de texto con la raya de la elegida (como la barra de arriba) y una fila de canales grandes; la siguiente solo
+   asoma. Sin porqués ni renglones de datos: viven en la mano. En la mano, todo como siempre. */
+[data-layout="tv"] .tv { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: var(--space-6); }
+[data-layout="tv"] .tv__main:not([hidden]) { display: contents; }
+/* El bloque de arriba mide lo mismo con cualquier canal (con o sin logo, con uno o dos renglones de lo que va): las pestañas y
+   los canales no brincan al recorrerlos. Lo de adentro se apoya abajo. */
+[data-layout="tv"] .tv__now { grid-row: 1; display: flex; flex-direction: column; justify-content: flex-end; min-height: var(--tv-now-height); }
+[data-layout="tv"] .tv__cats { grid-row: 2; }
+/* Una fila de canales a la vista, entera y fuera del fundido; la siguiente apenas asoma abajo. */
+[data-layout="tv"] .tv__viewport { grid-row: 3; padding-bottom: var(--space-2);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 1.2rem, var(--mask-solid) calc(100% - 1.2rem), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 1.2rem, var(--mask-solid) calc(100% - 1.2rem), transparent 100%); }
+
+/* Lo que está al aire, detrás de todo, de orilla a orilla: la señal en vivo o la imagen del episodio de un canal de Orbital.
+   Mientras conecta (o si no da imagen) no hay nada que enseñar: queda el fondo de ambiente y el logo lo lleva el título. */
+[data-layout="tv"] .tv__preview { position: fixed; inset: 0; z-index: var(--z-behind); aspect-ratio: auto; border-radius: 0; background: none; box-shadow: none; pointer-events: none; }
+[data-layout="tv"] .tv__preview::after { content: ""; position: absolute; inset: 0; background: var(--scrim-tv-live); }
+[data-layout="tv"] .tv__preview:not(.tv__preview--still) .tv__preview-logo,
+[data-layout="tv"] .tv__preview-badge { display: none; }
+
+[data-layout="tv"] .tv__now-text { align-self: start; max-width: var(--tv-now-width); gap: var(--space-4); }
+/* «En vivo» (la etiqueta de arriba de siempre) con su punto, del color de «en vivo»; el logo grande; sin logo, el nombre. */
+[data-layout="tv"] .tv__now-eyebrow::before { content: ""; flex: none; width: .5em; height: .5em; border-radius: 50%; background: var(--color-live); }
+[data-layout="tv"] .tv__now-logo { display: block; width: var(--tv-now-logo-width); height: var(--tv-now-logo-height); max-width: 100%; object-fit: contain; object-position: left center; filter: var(--shadow-logo); }
+[data-layout="tv"] .tv__now-logo + .tv__now-title { display: none; }
+[data-layout="tv"] .tv__now-title { font-size: var(--type-hero); font-weight: var(--type-hero-weight); letter-spacing: var(--type-hero-tracking); text-shadow: var(--shadow-text); }
+/* Un solo dato: qué va ahora en un canal de Orbital. Lo demás (categoría, calidad, número, qué hace A) se queda en la mano. */
+[data-layout="tv"] .tv__now-meta:not(.tv__now-airing), [data-layout="tv"] .tv__now-hint { display: none; }
+[data-layout="tv"] .tv__now-airing { color: var(--color-text); text-shadow: var(--shadow-text-strong); }
+[data-layout="tv"] .tv__now-actions { display: flex; margin-top: var(--space-2); transition: opacity var(--duration-base) var(--ease-out); }
+/* Con el foco en las categorías, A cambia de categoría: los botones del canal se apagan para no decir «Ver el canal» (como Juegos). */
+[data-layout="tv"] .tv[data-zone="cats"] .tv__now-actions { opacity: var(--opacity-away); }
+
+/* Las categorías: un renglón de pestañas de texto, sin íconos ni cuántos; la elegida en blanco con su raya; la enfocada,
+   invertida. Si no caben (letra grande), el renglón corre con el foco y la orilla derecha se desvanece. */
+[data-layout="tv"] .tv__cats { flex-direction: row; gap: var(--space-2); overflow-x: auto; overflow-y: hidden; }
+[data-layout="tv"] .tv__cats--more { -webkit-mask-image: linear-gradient(90deg, var(--mask-solid) calc(100% - 4rem), transparent); mask-image: linear-gradient(90deg, var(--mask-solid) calc(100% - 4rem), transparent); }
+[data-layout="tv"] .tv__cats--less { -webkit-mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 4rem); mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 4rem); }
+[data-layout="tv"] .tv__cats--less.tv__cats--more { -webkit-mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 4rem, var(--mask-solid) calc(100% - 4rem), transparent);
+  mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 4rem, var(--mask-solid) calc(100% - 4rem), transparent); }
+[data-layout="tv"] .tv__cat { position: relative; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); text-shadow: var(--shadow-text-strong);
+  font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); }
+[data-layout="tv"] .tv__cat-name { flex: none; overflow: visible; }
+[data-layout="tv"] .tv__cat .icon, [data-layout="tv"] .tv__cat-count { display: none; }
+[data-layout="tv"] .tv__cat--on { background: none; box-shadow: none; color: var(--color-text); }
+[data-layout="tv"] .tv__cat--on::after {
+  content: ""; position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-1); height: var(--tab-mark);
+  border-radius: var(--tab-mark); background: currentColor;
+}
+[data-layout="tv"] .is-focused.tv__cat { background: var(--inverse-bg); color: var(--inverse-fg); text-shadow: none; }
+[data-layout="tv"] .is-focused.tv__cat::after { display: none; }

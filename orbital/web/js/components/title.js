@@ -33,6 +33,7 @@ export const QUEUED_HERE = "Tu pedido está en cola en la nube";
  *   · A ve (Orbital elige la mejor versión y arranca) · Y elige la versión · B vuelve.
  */
 const touching = () => document.body.dataset.input === "touch";
+const tvLayout = () => globalThis.document?.documentElement?.dataset?.layout === "tv"; // MT-B: la tele (core/layout.js)
 // La miniatura de un episodio mide --episode-width (~19rem): se pide de ese tamaño (core/images.js · sized).
 const EPISODE_PX = 360;
 
@@ -393,7 +394,9 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
   const SECONDARY_ORDER = ["rd-request", "restart", "status", "trailer", "rate", "sources", "download", "phone", "versions", "fix"];
   // Una serie con Trakt: el estado, Tráiler y Calificar, todos a la vista; una película, cuatro (su «Ver» trae la versión al
   // lado y con cinco no cabían en un renglón).
-  const secondaryShown = () => (kindOf() === "series" ? 5 : 4);
+  // MT-B (11 dic 2026): en la tele, la B dice menos: junto al blanco y su cápsula, el primero de los redondos (Guardar, o
+  // Pedir a la nube / Desde el principio si los hay) y «Más» con todos los demás. Nada se pierde: «Más» los enseña.
+  const secondaryShown = () => (tvLayout() ? 2 : kindOf() === "series" ? 5 : 4);
 
   function arrange(all) {
     const primary = all.filter((b) => b.primary);

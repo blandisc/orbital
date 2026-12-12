@@ -25,10 +25,10 @@ index 0a08898..414b27a 100644
      // No game is running at launch, so a Live Activity still on screen belongs to a run that was
 diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
 new file mode 100644
-index 0000000..58a8e80
+index 0000000..43353d5
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,147 @@
 +// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube o Wii.
 +import Foundation
 +import ImageIO
@@ -88,6 +88,8 @@ index 0000000..58a8e80
 +    lugarDeOrbital = pedido.partida
 +    ponerIdioma()
 +    TelonOrbital.mostrar(nombre: pedido.nombre, motor: motor)
++    // Con mando, su botón de inicio regresa a Orbital, y un aviso lo dice (Fer, 11 dic 2026).
++    BotonDeInicio.empezar()
 +    Task { @MainActor in
 +      if let lugar = pedido.partida, let disco = pedido.abrir { recordar(lugar, disco: disco) }
 +      await OrbitalPartidas.shared?.antesDeJugar()
@@ -127,7 +129,9 @@ index 0000000..58a8e80
 +  }
 +
 +  /// IJ-A: el juego que abrió Orbital (su nombre). Con él, la pausa de iCube es la de Orbital.
-+  static var juegoDeOrbital: String?
++  static var juegoDeOrbital: String? { didSet { abiertoPorOrbital = juegoDeOrbital != nil } }
++  /// Lo mismo para quien no corre en el hilo principal (la tele de iCube, `ICubeBezels.showsTV`).
++  nonisolated(unsafe) static var abiertoPorOrbital = false
 +
 +  /// UJ-3: los ajustes de jugar que se eligen en Orbital (Ajustes › Juegos › Al jugar), al arrancar cada juego.
 +  /// El idioma va aparte (`ponerIdioma`), antes de arrancar.
@@ -237,6 +241,23 @@ index 1d20354..3326c53 100644
      if handlePlayLink(url) { return true }
      #if os(iOS)
      if handleControllerLink(url) { return true }
+diff --git a/Source/iOS/App/Common/Swift/Bezels/ICubeBezels.swift b/Source/iOS/App/Common/Swift/Bezels/ICubeBezels.swift
+index bd0bb49..cc9510a 100644
+--- a/Source/iOS/App/Common/Swift/Bezels/ICubeBezels.swift
++++ b/Source/iOS/App/Common/Swift/Bezels/ICubeBezels.swift
+@@ -204,7 +204,11 @@ enum ICubeBezels {
+   }
+ 
+   static func showsTV(_ state: ScreenState, choiceIsAutomatic: Bool) -> Bool {
+-    GameplayBezelPlacement.showsTV(placementInputs(state, choiceIsAutomatic: choiceIsAutomatic))
++    // Orbital: un juego que abrió Orbital va sin la tele dibujada alrededor. Con mando, iCube la ponía sola y el juego
++    // quedaba con dos barras a los lados, sin crecer a lo ancho (Fer, 11 dic 2026: «dos barras a los lados que impiden que
++    // crezca cuando tienes control»).
++    if OrbitalJugar.abiertoPorOrbital { return false }
++    return GameplayBezelPlacement.showsTV(placementInputs(state, choiceIsAutomatic: choiceIsAutomatic))
+   }
+ 
+   /// Whether the pause menu offers the Bezels item: a TV the player chose could show right now.
 diff --git a/Source/iOS/App/Common/Swift/EmulationScreen.swift b/Source/iOS/App/Common/Swift/EmulationScreen.swift
 index 791ad7a..fd08174 100644
 --- a/Source/iOS/App/Common/Swift/EmulationScreen.swift
