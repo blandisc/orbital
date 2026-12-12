@@ -79,9 +79,10 @@ def test_text_on_art_passes_strict_contrast(browser, server, width, height):  # 
     measured += all_of(page, ".status-bar__tabs .glyph")  # LB, RB
     page.goto(f"{server}/?seccion=tv")
     ready(page)
-    page.locator(".tv__cat--on .tv__cat-count").first.wait_for()
+    page.locator(".tv__cat--on").first.wait_for()
     page.wait_for_timeout(1500)
-    measured += all_of(page, ".tv__cat-count")  # «47» en la elegida y los demás
+    measured += all_of(page, ".tv__cat-count")  # «47» en la elegida y los demás (en la mano; en la tele, MT-B, no van)
+    measured += all_of(page, ".tv__cat-name")  # en la tele, las pestañas sobre lo que está al aire
     page.close()
     names = {name for name, _ in measured}
     assert {"Con control", "PSP", "Juegos", "LB", "RB"} <= names, names

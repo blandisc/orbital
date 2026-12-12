@@ -253,6 +253,7 @@ const ui = {
     // Una categoría cambia los canales al primer toque (antes el primero solo la marcaba y parecía trabada).
     onPick: (target, id) => (ui.tv.focusId === id || target?.kind === "filter" ? (ui.tv.focus(id), tvActivate(target)) : ui.tv.focus(id)),
     onRefresh: () => tvRefresh(), // el botón «Buscar canales» del vacío (C4), lo mismo que X
+    onOptions: () => handleTv("options"), // MT-B: el botón «Opciones» de la tele, lo mismo que Y
   }),
   traktLink: createTraktLink({
     glyphs, onChange: () => renderHints(),
