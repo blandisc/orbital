@@ -22,4 +22,45 @@ extension ListsView {
         guard let next = s.next else { return reason }
         return Text("T\(next.season) E\(next.episode) · \(reason)")
     }
+
+    /// Por año: cada año con cuatro de sus películas (las premiadas, y si faltan, lo más popular).
+    var yearsSection: some View {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+            DSChapterHead(label: Text("Años"), symbol: CollectionSection.years.symbol)
+            CenteredCarousel(items: collections.model.years, id: \.self, cardWidth: DS.Collections.yearWidth) { year in
+                NavigationLink(value: CollectionRoute(kind: .year, id: String(year))) {
+                    YearCard(year: year, posters: collections.model.yearPosters[year] ?? [])
+                }
+                .buttonStyle(.plain)
+                .task { await collections.model.loadYearPosters(year) }
+            }
+        }
+    }
+
+    /// Sin ninguna fuente tuya: lo que está en tendencia en Trakt y una invitación (un botón, no una tarjeta gris).
+    @ViewBuilder var sourcesFallback: some View {
+        if !observer.model.mosaic.isEmpty {
+            Shelf(title: Text("En tendencia"), meta: Text("Lo más visto ahora en Trakt")) {
+                ForEach(observer.model.mosaic) { s in
+                    ShelfPoster(suggestion: s, style: .plain, inList: false) { dismissed in Task { await observer.model.dismiss(dismissed) } }
+                }
+            }
+        }
+        DSEmptyState(symbol: "link", title: Text("Conecta Trakt o tu Orbital"),
+                     message: Text("Mi lista, tus recomendaciones y el Top 10 de tus plataformas aparecen aquí.")) {
+            NavigationLink(value: SettingsRoute()) { Label("Abrir Ajustes", systemImage: "gearshape") }
+        }
+    }
+
+    /// Las tres portadas de cada tarjeta de una fila, sin repetir las de las tarjetas de antes (`CoverSpread`).
+    static func spread<Key: Hashable>(_ keys: [Key], from items: [Key: [Suggestion]]) -> [Key: [String?]] {
+        let picked = CoverSpread.pick(keys.map { items[$0] ?? [] }, count: DS.Collections.coversPerCard, id: \.imdb)
+        return Dictionary(zip(keys, picked.map { $0.map { Optional($0.poster) } }), uniquingKeysWith: { a, _ in a })
+    }
+
+    /// Sin repetir, en el mismo orden.
+    static func distinct(_ items: [String]) -> [String] {
+        var seen = Set<String>()
+        return items.filter { seen.insert($0).inserted }
+    }
 }

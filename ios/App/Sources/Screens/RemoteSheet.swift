@@ -61,7 +61,7 @@ struct RemoteSheet: View {
     @State private var hintIndex = Int.random(in: 0..<3)
     @State private var showsScares = false
     /// En el reproductor o la TV en vivo, el pad va plegado (lo de arriba es lo que se usa); se abre a mano.
-    @State private var showsPad = false
+    @State var showsPad = false   // sin private: lo usa RemoteSheet+Panel
     /// El póster, el nombre y la voz son los mismos en las dos alturas: viajan de un lugar al otro (`remoteMorph`).
     @Namespace private var morph
     @Environment(AppEnvironment.self) var env
@@ -450,16 +450,6 @@ struct RemoteSheet: View {
                             checkConnection: { Task { issue = nil; issue = await model.diagnoseConnection() } }))
     }
 
-    @ViewBuilder func volume(_ model: TVNowModel) -> some View {
-        // El volumen de la TV: − · barra · +, y silencio; con un video, + y − en el orden del mando (V5-B).
-        VolumeControl(volume: model.volume,
-                      down: { Task { await model.changeVolume(by: -5) } }, up: { Task { await model.changeVolume(by: 5) } },
-                      mute: { Task { await model.toggleMute() } })
-            .dsFeedback(.impact(weight: .medium), trigger: model.volumeBrakes)   // el + se frena en 100 (V5-B)
-        if model.extraOnlyForVideos { DSNotice(text: "El Extra es solo para videos.") }   // V6-A
-        if model.volumeOutdated { DSNotice(text: "Actualiza tu Orbital para cambiar el volumen desde aquí.", tone: .warn) }
-    }
-
     /// Reproduciendo: la línea de tiempo (o el mapa de sustos), los botones del reproductor y sus pistas.
     @ViewBuilder func playerDeck(_ model: TVNowModel, _ now: OrbitalRemote.NowPlaying) -> some View {
         let series = now.kind == "series"
@@ -518,19 +508,6 @@ struct RemoteSheet: View {
             let exits = (model.legend["back"] ?? "Salir") == "Salir"
             RemoteKey(symbol: exits ? DS.Symbol.leave : "chevron.backward", title: model.legend["back"].map { Text(tv: $0) } ?? Text("Salir")) {
                 Task { await model.press(.back) }
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
-    }
-
-    /// En vivo: canal anterior y siguiente, grandes, y silencio.
-    func liveDeck(_ model: TVNowModel) -> some View {
-        HStack(spacing: DS.Space.s2) {
-            RemoteKey(symbol: "chevron.up", title: Text("Canal siguiente")) { Task { await model.control("channel_up") } }
-            RemoteKey(symbol: "chevron.down", title: Text("Canal anterior")) { Task { await model.control("channel_down") } }
-            RemoteKey(symbol: "list.bullet.rectangle", title: Text("Guía")) {
-                Task { await model.control("guide") }
-                withAnimation(DS.Motion.smooth(reduceMotion)) { showsPad = true }   // la guía se recorre con el pad
             }
         }
         .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto

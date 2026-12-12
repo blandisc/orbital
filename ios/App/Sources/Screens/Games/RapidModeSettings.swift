@@ -49,7 +49,10 @@ struct RapidModeSection: View {
             state = await RapidModeProbe.state()
             // Con el modo rápido listo, la VPN de Orbital se deja instalada aquí, donde la pregunta de iOS tiene sentido, y no
             // en el telón del primer juego (10 dic 2026).
-            if state == .ready, !Demo.isOn { await LocalTunnel.install(); await DeveloperImage.ensure() }
+            #if DEBUG
+            if Demo.isOn { return }   // la demostración no instala la VPN de verdad
+            #endif
+            if state == .ready { await LocalTunnel.install(); await DeveloperImage.ensure() }
         }
         .appSheet(isPresented: $pairing, onDismiss: { PinPairingRunner.shared.reset(); probeAgain += 1 }) {
             PinPairingSheet(runner: PinPairingRunner.shared)

@@ -16,7 +16,7 @@ struct HomeView: View {
     @State var tint = ArtTint()
     @State private var openTitle: TitleRoute?
     /// Las sugerencias que marcaste «No me interesa» (se van ya; Trakt y tu Orbital lo saben al momento).
-    @State private var dismissedPicks: Set<String> = []
+    @State var dismissedPicks: Set<String> = []   // sin private: lo usa HomeView+Seguir
     /// La tarjeta al frente de la portada (su lugar en la fila).
     @State private var heroSlot: Int?
     /// El Top 10 de Netflix: series (por omisión) o películas.
@@ -354,18 +354,6 @@ struct HomeView: View {
             Task { await env.remove(s, from: list) { shown in model.setShown(s.imdb, in: list, shown: shown) } }
         }
     }
-
-    /// «No me interesa» en una sugerencia: se quita ya y deja de sugerirse en el iPhone y en tu Orbital.
-    private func dismissPick(_ s: Suggestion) {
-        dismissedPicks.insert(s.imdb)
-        let services = env.services
-        Task {
-            await services.forYou.dismiss(s.imdb)
-            if services.orbital.isConfigured { await services.forYouRemote.dismiss(s.imdb) }
-        }
-    }
-
-    private func route(_ item: HomeItem) -> TitleRoute { TitleRoute(kind: item.kind, metaID: item.metaID, title: item.title, poster: item.poster) }
 
     /// Cuántos de «Destacado» van en la portada.
     private func spotlightItems(_ model: HomeModel) -> [Suggestion] { Array(model.spotlightShown.prefix(HomeModel.heroCount)) }

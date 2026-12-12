@@ -131,7 +131,7 @@ public enum PielAcomodada {
         archivos[archivo] = try Data(contentsOf: trabajo.appendingPathComponent(archivo))
         archivos[apretado] = try Data(contentsOf: trabajo.appendingPathComponent(apretado))
         let temporal = salida.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).tmp")
-        try Zip.escribir(archivos).write(to: temporal)
+        try Zip.escribir(archivos).write(to: temporal, options: .atomic)
         // Nunca a medias: se reemplaza de una vez (regla del repo).
         if FileManager.default.fileExists(atPath: salida.path) { _ = try FileManager.default.replaceItemAt(salida, withItemAt: temporal) }
         else { try FileManager.default.moveItem(at: temporal, to: salida) }

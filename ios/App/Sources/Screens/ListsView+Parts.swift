@@ -71,3 +71,14 @@ struct JumpingScroll<Content: View>: View {
     }
 }
 
+/// Lo que va debajo del muro de Explorar se apaga mientras la puerta del mosaico se abre: abajo el muro se desvanece como el
+/// mosaico, y detrás del mosaico solo hay fondo (antes se asomaba «Decide por mí» y desaparecía de golpe al cambiar).
+struct DoorFade: ViewModifier {
+    @Environment(RefreshPull.self) private var pull: RefreshPull?
+
+    func body(content: Content) -> some View {
+        if !MosaicCover.doorEnabled { content } else {
+            content.opacity(DS.ParaTiB.doorLeft((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)))
+        }
+    }
+}
