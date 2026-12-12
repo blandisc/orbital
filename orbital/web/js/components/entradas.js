@@ -1,21 +1,20 @@
 import { curatedItem } from "../core/curation.js";
 import { h, svg } from "../core/dom.js";
-import { trimmedLogo } from "../core/foryou.js";
-import { sized } from "../core/images.js";
 import { ICONS } from "../core/icons.js";
 import { ArtFrame } from "./art-frame.js";
 import { Card } from "./card.js";
 import { Button } from "./button.js";
-import { Eyebrow, fitLine, fitLines } from "./ui.js";
+import { fitLine } from "./ui.js";
 
 /**
  * Las entradas de recomendación que la TV no tenía (plan del motor, 2–3 dic 2026), como `Entradas*.swift` del iPhone. Cada
  * una se arma sobre las piezas de siempre (`Card`, `Eyebrow`, `Button`) y solo agrega lo suyo:
  *
  * - `ComingCard` (EN5 «Llega pronto»): el póster de un estreno con su campana en la esquina y «12 dic · en 9 días».
- * - `sagaEntry`, `sagaParts` (EN6 · SG-E «Para terminar»): la saga como entrada de Explorar y sus partes, en orden. El momento
- *   también vive en Explorar (11 dic 2026: ninguna entrada en el Inicio).
- * - `TonightBand` (EN8 «Para esta noche», la banda de Para ti, debajo del mosaico, en su `ArtFrame`).
+ * - `sagaEntry`, `sagaParts` (EN6 · SG-E «Para terminar»): la saga como entrada de Colecciones y como fila de Películas y
+ *   series, con sus partes en orden. El momento también (11 dic 2026: ninguna entrada en el Inicio; EX-M: Explorar es solo el
+ *   mosaico y las entradas son filas de Películas y series, en main.js · entryRows).
+ * - `tonightEyebrow` (EN8 «Para esta noche»): el porqué de su fila en Películas y series (ya no es una banda de Para ti).
  */
 
 /** «Avísame» / «Te aviso ese día»: lo que dice la campana de un estreno (las palabras del iPhone). */
@@ -62,7 +61,7 @@ export function sagaItems(saga) {
   return [item(saga.next), ...saga.parts.filter((p) => p.seen).map(item)];
 }
 
-/** SG-E (Fernando, 9 dic 2026): la saga vive en Explorar, después de la temporada y antes de «Para hoy», como una entrada
+/** SG-E (Fernando, 9 dic 2026): la saga vive en Colecciones, después de la temporada y antes de «Para hoy», como una entrada
  * más (su nombre, la frase tuya en turquesa y sus partes). Sin la que sigue, no hay entrada. */
 export function sagaEntry(saga) {
   if (!saga?.next || !saga.parts?.length) return null;
@@ -113,40 +112,6 @@ export function sagaPartName(title, name) {
 
 /** Lo que dice arriba de «Para esta noche»: el ánimo del día o, sin uno, lo de siempre (las palabras del iPhone). */
 export const tonightEyebrow = (tonight) => tonight?.mood?.label || "Lo que todos están viendo";
-
-export const BAND_COUNT = 5; // DS.Entrada.bandCount
-
-/**
- * EN8 «Para esta noche» (PV-A, Fernando, 3 dic 2026; como `AtmosphereBand` + `ForYouBand` del iPhone, 0b4cdc36): una franja
- * fija debajo del mosaico de Para ti con cinco tendencias que no salen en otra fila, elegidas por el ánimo del día
- * (`/api/foryou/tonight`). De fondo, la enfocada borrosa y oscura que se desvanece arriba y abajo (FR-A); a la izquierda, solo
- * su arte grande en paisaje con su logo, grande y centrado abajo, sin año ni duración (Fernando, 7 dic 2026, como el iPhone en
- * fd83c9ae; sin logo, su nombre en el mismo lugar) (Fernando, 4 dic 2026: sin «Ver ahora» y sin marco doble; A, el clic o el toque abren
- * su ficha, donde está «Ver»); a la derecha el ánimo en turquesa, «Para esta noche» y las cinco en póster enteros, en 2:3 (la enfocada entera, las
- * demás apagadas). `focused`: el lugar enfocado, o -1 si el foco está en el mosaico (la banda se ve, sin foco).
- */
-export function TonightBand(tonight, { focused = -1, onPick = null, onTitle = null } = {}) {
-  const items = (tonight?.items || []).slice(0, BAND_COUNT);
-  const at = Math.min(Math.max(0, focused), items.length - 1);
-  const lit = items[at];
-  const logo = lit?.logo ? trimmedLogo(lit.logo) : null;
-  const name = () => fitLines(h("span", { class: "band__title" }, lit?.title)); // centrado abajo, sin cortarse (regla 16)
-  const hero = h("button", { class: "band__hero", type: "button", tabindex: "-1", "aria-label": lit?.title, onClick: () => onTitle?.(lit) },
-    lit?.hero && h("img", { class: "band__still", src: sized(lit.hero, innerWidth * 0.4), alt: "", decoding: "async" }),
-    logo ? h("img", { class: "band__logo", src: logo, alt: lit.title, decoding: "async", onError: (e) => e.target.replaceWith(name()) }) : name());
-  const posters = items.map((item, i) => h("button", {
-    class: ["band__poster", i === at && "band__poster--lit", focused === i && "is-focused"], type: "button", tabindex: "-1",
-    "aria-label": item.title, "aria-current": i === at ? "true" : null, onClick: () => onPick?.(i),
-  }, h("img", { src: sized(item.image, innerWidth * 0.12), alt: "", decoding: "async" })));
-  return h("section", { class: ["band", focused >= 0 && "band--active"], "aria-label": "Para esta noche" },
-    lit?.hero && h("img", { class: "band__atmosphere", src: sized(lit.hero, 480), alt: "", decoding: "async" }),
-    hero,
-    h("div", { class: "band__side" },
-      h("div", { class: "band__head" },
-        Eyebrow(tonightEyebrow(tonight), { className: "band__reason" }),
-        h("h2", { class: "band__name" }, "Para esta noche")),
-      h("div", { class: "band__track", role: "group" }, posters)));
-}
 
 /** Cambia la campana de una tarjeta ya puesta (sin rearmar la fila). */
 export function setReminded(card, item, on) {
