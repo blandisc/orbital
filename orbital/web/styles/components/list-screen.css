@@ -61,21 +61,23 @@
    2. Portada: el emblema grande, el nombre en letra de título y el dato legible desde el sillón.
    3. Cuadrícula: columnas parejas y el pie bajo cada póster en letra de dato (--type-label), no de nota.
    En la tele (data-layout="tv"), todo un paso más grande. */
-.list-screen > :not(.list-screen__art) { position: relative; z-index: var(--z-raised); }
-.list-screen__art { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } /* primero en el flujo: queda detrás del resto (z-index raised) */
+.list-screen { isolation: isolate; } /* el fondo (abajo) queda detrás de todo sin tocar a los demás hijos (ronda 1) */
+.list-screen__art { position: absolute; inset: 0; z-index: var(--z-behind); overflow: hidden; pointer-events: none; contain: strict; }
 .list-screen__art img { position: absolute; inset: calc(-1 * var(--space-16)); width: calc(100% + 2 * var(--space-16)); height: calc(100% + 2 * var(--space-16));
   object-fit: cover; filter: var(--list-art-filter); animation: fade-in var(--duration-tint) var(--ease-out); }
+/* Arriba, donde va el nombre, el velo es más oscuro y lleva el color de la lista; abajo se funde con el fondo. */
 .list-screen__art::after { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(180deg, color-mix(in oklab, var(--list-tint) 18%, transparent) 0%, transparent 40%, var(--color-bg) 92%),
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-bg) 55%, var(--list-tint) 30%) 0%, color-mix(in oklab, var(--color-bg) 40%, transparent) 38%, var(--color-bg) 92%),
     linear-gradient(90deg, color-mix(in oklab, var(--color-bg) 70%, transparent) 0%, transparent 60%); }
 .list-screen__head { min-height: var(--list-head-height); }
 .list-screen__media { height: var(--list-emblem); }
+.list-screen__media[hidden] { display: none; } /* sin emblema no se guarda su lugar */
 .list-screen__emblem, .list-screen__statue { height: var(--list-emblem); }
 .list-screen__logo { max-height: calc(var(--list-emblem) * .7); }
-.list-screen__title { font-size: var(--type-hero); font-weight: var(--type-hero-weight); letter-spacing: var(--type-hero-tracking); text-shadow: var(--shadow-text); }
-.list-screen__title.list-screen__title--long { font-size: var(--type-display); font-weight: var(--type-display-weight); letter-spacing: var(--type-display-tracking); } /* un nombre largo, un paso abajo */
-.list-screen__meta { font-size: var(--type-label-large); font-weight: var(--type-label-large-weight); color: var(--color-text); opacity: var(--opacity-text); }
-.list-screen { --caption-size: var(--type-label); --caption-room-titled: calc((.55rem + 4 * var(--type-label) * var(--leading-normal)) * 1.1); }
-.list-screen__grid .card__caption strong { font-family: var(--font-sans); }
-.list-screen__grid .card__caption span { color: var(--color-text); opacity: var(--opacity-soft); }
-[data-layout="tv"] .list-screen { --list-emblem: var(--list-emblem-tv); }
+.list-screen__title { text-shadow: var(--shadow-text-strong); }
+.list-screen__meta { color: var(--color-text); opacity: var(--opacity-text); text-shadow: var(--shadow-text-strong); }
+/* El dato bajo cada póster nunca se parte («Película · / 2024», ronda 1) y va en blanco atenuado, no gris. */
+.list-screen__grid .card__caption span { color: var(--color-text-muted); white-space: nowrap; }
+/* En la tele: un paso más grande y el dato pegado al nombre (sin el renglón vacío de un nombre corto). */
+[data-layout="tv"] .list-screen { --caption-size: var(--type-label-large); }
+[data-layout="tv"] .list-screen__grid.card-grid .card .card__caption { grid-template-rows: auto auto; } /* le gana a card.css (2lh auto) */

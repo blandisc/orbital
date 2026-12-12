@@ -1,7 +1,8 @@
 /**
  * MT-B (Fernando, 11 dic 2026): el modo de pantalla. «tv» con la tele conectada por HDMI (pósters grandes, el arte manda,
  * menos texto: la propuesta B «Protagonista»); «handheld» con la Legion Go en la mano o con el dedo (todo a la vista, como
- * siempre). En Automático lo dice la pantalla: la de la Legion Go es 16:10 y una tele, 16:9.
+ * siempre). En Automático lo dice la forma de la ventana de Orbital (a pantalla completa, la de la pantalla): la Legion Go es
+ * 16:10 y una tele, 16:9.
  */
 export const tvScreen = (width, height) => height > 0 && width / height >= 1.7;
 

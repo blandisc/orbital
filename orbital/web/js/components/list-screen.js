@@ -1,6 +1,7 @@
 import { wordmark } from "../core/format.js";
 import { h, hideAfterExit, markGridEdge, mount, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
+import { sized } from "../core/images.js";
 import { rankOf } from "../core/foryou.js";
 import { storage } from "../core/storage.js";
 import { fillWindow, keepInView, windowCells } from "./browse.js";
@@ -84,6 +85,8 @@ export function chooseSort(listId, current, id) {
   return next;
 }
 
+const ART_WIDTH = 480; // LI-A: el ancho del arte del fondo (borroso: más no se nota)
+
 export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBatch, onReorder, onAdd, onChange, onTool, ratings, watched, glyphs = () => ({}) }) {
   const media = h("span", { class: "list-screen__media", "aria-hidden": "true" });
   const title = h("h2", { class: "list-screen__title" });
@@ -147,10 +150,13 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
   const bioCut = () => { const bio = about.querySelector(".person-head__bio"); return !!bio && bio.scrollHeight > bio.clientHeight + 1; };
   const bioMore = () => !!list?.person?.biography && !about.hidden && (bioOpen() || bioCut());
 
-  /** LI-A: el arte del fondo: el que trae la lista o, si no, el de su primera película con fondo ancho. Una vez por lista. */
+  /** LI-A: el arte del fondo: el de su primera película con fondo ancho, una vez por lista (cambiar de pestaña no lo
+   *  cambia). En tamaño chico: el desenfoque lo borra igual y uno de 4K pesaba sin razón (ronda 1). */
   function paintArt(items = []) {
-    const src = list?.media?.backdrop || items.find((i) => i?.hero)?.hero || null;
-    if (!src || art.dataset.src === src) return;
+    if (art.dataset.src) return;
+    const hero = items.find((i) => i?.hero)?.hero;
+    if (!hero) return;
+    const src = sized(hero, ART_WIDTH);
     art.dataset.src = src;
     mount(art, h("img", { src, alt: "", decoding: "async" }));
   }
@@ -170,9 +176,6 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     if (list.metal) title.textContent = wordmark(list.title);
     mount(meta, [list.source && SourceBadge(list.source), list.meta && h("span", {}, list.meta)].filter(Boolean));
     el.style.setProperty("--list-tint", list.media?.halo || "var(--color-orbital)"); // LI-A: el color de la lista tiñe el fondo
-    delete art.dataset.src;
-    mount(art);
-    paintArt();
     mount(about, list.person ? PersonHead(list.person, { onToggle: toggleBio }) : null);
     about.hidden = !list.person;
     paintTools();
@@ -514,6 +517,8 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     states = null;
     // P6: al reabrir, el orden y los filtros que dejaste en esta lista.
     settings = { sort: storage.get(sortKey(list.id), "default"), ...NO_FILTERS, ...keptFilters(list.id), pile: next.pile || null };
+    delete art.dataset.src; // LI-A: una lista nueva, su fondo nuevo (solo aquí: setHeading y setPerson no lo borran)
+    mount(art);
     paintHead();
     el.hidden = false;
     load(tab);

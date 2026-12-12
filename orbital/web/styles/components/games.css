@@ -79,14 +79,21 @@
    juego queda compacto, como en la mano. El mando recorre igual: solo cambia el orden en pantalla. */
 [data-layout="tv"] .games__hero { order: -1; }
 [data-layout="tv"] .games--away .games__main { grid-template-rows: auto 0fr minmax(0, 1fr); }
-[data-layout="tv"] .games__consoles { justify-content: flex-start; padding: 0 0 var(--space-6); }
+[data-layout="tv"] .games__consoles { justify-content: flex-start; padding: var(--space-2) var(--space-2) var(--space-6); margin-inline: calc(-1 * var(--space-2)); }
 [data-layout="tv"] .games__consoles .glass-switch { gap: var(--space-4); padding: 0; background: none; box-shadow: none; backdrop-filter: none; }
 [data-layout="tv"] .games__consoles .glass-switch__glide { display: none; }
 [data-layout="tv"] .games__consoles .glass-switch__item {
   min-height: var(--console-tile-tv); padding: 0 var(--space-6) 0 var(--space-4); border-radius: var(--radius-lg);
   background: var(--color-glass-legible); box-shadow: var(--edge-glass);
 }
+/* La elegida: vidrio claro y la raya de las pestañas, como «Recientes» (ronda 1: no se distinguía). */
 [data-layout="tv"] .games__consoles .glass-switch__item.pill--on { background: var(--color-glass-selected-legible); box-shadow: var(--edge-glass-selected); }
+[data-layout="tv"] .games__consoles .glass-switch__item.pill--on::after {
+  content: ""; position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-2); height: var(--tab-mark);
+  border-radius: var(--tab-mark); background: currentColor;
+}
+/* Las fotos oscuras (Xbox 360, PSP) sobre el vidrio: un halo claro las despega. */
+[data-layout="tv"] .games__consoles .glass-switch__item img { filter: drop-shadow(var(--glow-emblem) color-mix(in oklab, var(--color-text) 35%, transparent)); }
 [data-layout="tv"] .games__consoles .is-focused.glass-switch__item,
-[data-layout="tv"] .games__consoles .is-focused.glass-switch__item.pill--on { background: var(--inverse-bg); color: var(--inverse-fg); box-shadow: none; }
+[data-layout="tv"] .games__consoles .is-focused.glass-switch__item.pill--on { background: var(--inverse-bg); color: var(--inverse-fg); box-shadow: none; transform: scale(var(--inverse-scale)); }
 

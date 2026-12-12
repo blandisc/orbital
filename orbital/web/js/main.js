@@ -697,14 +697,16 @@ function setModality(modality) {
  * handheld; y una cosita en Ajustes»): `data-layout` en la raíz (core/layout.js). Al conectar o quitar el HDMI la ventana cambia
  * de tamaño y, en Automático, se vuelve a decidir. */
 function applyLayout() {
-  const layout = layoutFor(state.settings?.display_mode || "auto", screen.width, screen.height);
+  const mode = state.settings?.display_mode || storage.get("orbital.display_mode", "auto"); // al arrancar, el último elegido
+  const layout = layoutFor(mode, innerWidth, innerHeight);
   if (document.documentElement.dataset.layout === layout) return;
   document.documentElement.dataset.layout = layout;
-  ui.shelf?.relayout(); // Películas y series: póster en la mano, panorámica en la tele
-  dispatchEvent(new Event("resize")); // las filas y lo de arriba se vuelven a medir con los tamaños del modo
+  if (!ui.shelf) return; // todavía arrancando: lo demás se arma ya con este modo
+  ui.shelf.relayout(); // Películas y series: póster en la mano, panorámica en la tele
+  if (state.section === "media" && state.rows?.length) ui.shelf.setRows(state.rows, emptyFor("media"));
+  if (state.libraryLoaded) ui.hero.update(current(), glyphs(), { immediate: true, runningId: state.running?.id });
 }
-addEventListener("resize", () => { if ((state.settings?.display_mode || "auto") === "auto") applyLayout(); });
-applyLayout(); // al arrancar, antes de que lleguen los ajustes (Automático)
+applyLayout(); // al arrancar, antes de que lleguen los ajustes
 
 /** Ajustes que cambian la interfaz: tamaño del texto, márgenes de la TV, movimiento, sonido. */
 function applySettings(settings) {
@@ -717,6 +719,7 @@ function applySettings(settings) {
   root.dataset.textSize = settings.text_size || "normal";
   root.style.setProperty("--safe-area", `${settings.safe_area ?? 4}`);
   root.dataset.motion = settings.reduce_motion ? "reduce" : "full";
+  storage.set("orbital.display_mode", settings.display_mode || "auto");
   applyLayout();
   sound.enabled = settings.sounds !== false;
   if (state.libraryLoaded) ui.hero.update(current(), glyphs(), { immediate: true, runningId: state.running?.id });
@@ -802,12 +805,11 @@ function resetCoach() {
 
 /** ¿En la pantalla de la consola (sin tele)? La de la Legion Go es 16:10 y una tele 16:9. Ahí las frases para Alexa junto a
  *  cada título sobran (estás con el mando en la mano): solo queda el botón de Alexa arriba a la derecha. */
-function onTheDevice() { return screen.width / screen.height < 1.7; }
-let deviceScreen = onTheDevice();
-addEventListener("resize", () => { // conectaste (o quitaste) la tele
-  if (onTheDevice() === deviceScreen || !state.settings) return;
-  deviceScreen = onTheDevice();
-  applySettings(state.settings);
+function onTheDevice() { return document.documentElement.dataset.layout !== "tv"; } // MT-B: el mismo modo de pantalla
+addEventListener("resize", () => { // conectaste (o quitaste) la tele: un solo aviso para el modo y lo que depende de él
+  const before = document.documentElement.dataset.layout;
+  applyLayout();
+  if (document.documentElement.dataset.layout !== before && state.settings) applySettings(state.settings);
 });
 
 // ---------------------------------------------------------------- Inicio
@@ -1440,7 +1442,10 @@ function openCollection(item) {
   if (c.type === "genre" || c.type === "season") {
     const kind = l.kinds?.[0] ?? null;
     const head = mediaHeads[l.id];
-    ui.listScreen.open({ id: l.id, title: head?.title || l.headline || l.title, meta: head?.meta ?? l.meta ?? "", media: {},
+    // LI-A (11 dic 2026: «no había una decoración»): su ícono a color y su color, como su tarjeta (antes, vacío).
+    const slug = String(l.id || "").split(":")[1] || "";
+    const media = artEmblem(slug) ? { emblem: artEmblem(slug), halo: artHalo(slug) } : {};
+    ui.listScreen.open({ id: l.id, title: head?.title || l.headline || l.title, meta: head?.meta ?? l.meta ?? "", media,
       tabs: [{ id: "all", label: "", ranked: c.type === "genre", load: () => cached(l.id, kind).then((items) => {
         const ready = mediaHeads[l.id];
         if (ready?.title) ui.listScreen.setHeading(ready.title, ready.meta);

@@ -423,8 +423,7 @@
   --arrive-from: .92; /* PA-1: de qué tamaño parte (escala) */
   --console-tile-tv: 4.5rem; /* MT-B: el mosaico de una consola en Juegos, en la tele */
   --list-emblem: 7.5rem; /* LI-A: el emblema (estatuilla, ícono de temporada, logo) de una lista abierta */
-  --list-emblem-tv: 9rem;
-  --list-head-height: 8rem;
+  --list-head-height: 8rem; /* LI-A: el alto mínimo del encabezado de una lista (el emblema y su nombre) */
   --list-art-filter: blur(2.5rem) saturate(1.2) brightness(.45); /* LI-A: el arte de fondo de una lista: atmósfera, no imagen */
   --hero-name-box: 5.2rem; /* BC-A: el logo o el nombre del destacado de Películas y series, igual en todas las filas (dos renglones de --type-title) */
   --glyph-size: 1.75rem;
@@ -524,7 +523,8 @@
     --card-game: 11.5rem;
     --list-entry-poster: 7.4rem;
     --tile-channel-width: 16.5rem;
-    --hero-name-box: 4.6rem; /* las filas, más altas, dejan menos arriba; sin el renglón de datos, el nombre cabe igual en todas */
+    --list-emblem: 9rem; /* LI-A: el emblema de una lista, más grande en la tele */
+    --hero-name-box: calc(4.6rem * var(--text-scale)); /* las filas, más altas, dejan menos arriba; sin el renglón de datos, el nombre cabe igual en todas */
 }
 
 /* El color del juego enfocado: registrado para que cambie con transición suave. */
