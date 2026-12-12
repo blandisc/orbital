@@ -9,7 +9,7 @@
 //  · corte: un contenedor que la recorta (overflow) o un fundido (mask-image con degradado) que la apaga en su orilla.
 // Lo de arriba que ya no se ve (opacidad 0, recortado, bajo un fundido) no cuenta: no hay con qué chocar.
 async () => {
-  const HOSTS = ".card, .tile, .band__poster, .foryou-mosaic__tile, .calendar__cell, .person-chip, .episode, .rail__item, .title__review";
+  const HOSTS = ".card, .tile, .foryou-mosaic__tile, .calendar__cell, .person-chip, .episode, .rail__item, .title__review";
   // Lo que crece dentro de la pieza (la pieza misma no siempre: en el reparto crece la foto, en un episodio su imagen).
   const GROWN = ":scope > .orbit, :scope .episode__thumb, :scope .episode__thumb > .orbit, :scope .person-chip__photo, :scope .rail__tile";
   const SOLIDS = "img, video, svg, canvas, .button, .chip, .pill, .badge, .filter-chip, .segmented, .glyph, .keyboard__key, .tv__cat";

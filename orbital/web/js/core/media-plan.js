@@ -2,7 +2,8 @@
  * Películas y series = Para ti › Listas del iPhone (ShelfPlanner y ListsView): el mismo orden, los mismos nombres y las
  * mismas tarjetas. Lógica pura (pruebas en tests/web/media-plan.test.mjs); main.js pide las listas y monta las filas.
  *
- *   Arriba, lo tuyo en el orden del Inicio del iPhone (Fernando, 31 oct 2026): Destacados → (Seguir viendo, de main.js) →
+ *   Arriba, lo tuyo en el orden del Inicio del iPhone (Fernando, 31 oct 2026): Destacados → (¿No sabes qué ver?, Para esta
+ *   noche, la saga y el momento, de main.js; EX-M) → (Seguir viendo, de main.js) →
  *   Lo nuevo de lo tuyo → Porque viste X → Top 10 en Netflix → Mi lista. Abajo, las listas (en la TV se quedan aquí):
  *   lo general con su sello (Recomendadas, En tendencia, Lo más popular) →
  *   Nuevo en tus plataformas → Tus plataformas → Premios → Estudios → Mejor calificadas por género → Temporadas →
@@ -16,9 +17,11 @@ import { tonightPick } from "./tonight.js";
 /** Las filas de tarjetas que se centran (como el carrusel centrado del iPhone). */
 const CENTERED = new Set(["platforms", "awards", "studios", "genre-top", "seasons", "years"]);
 
-/** Los grupos de «Ir a…» (☰), en orden; LT/RT pasan de uno a otro. */
+/** Los grupos de «Ir a…» (☰), en orden; LT/RT pasan de uno a otro. Las entradas (EX-M, 11 dic 2026: ya no en Explorar) van
+ * después de «¿No sabes qué ver?»; el momento cambia de nombre cada semana (`titled`: «Ir a…» dice el título de su fila). */
 export const GROUPS = [
-  { id: "spotlight", label: "Destacados" }, { id: "decide", label: "¿No sabes qué ver?" }, { id: "nuevo", label: "Lo nuevo de lo tuyo" }, { id: "because", label: "Porque viste" },
+  { id: "spotlight", label: "Destacados" }, { id: "decide", label: "¿No sabes qué ver?" },
+  { id: "tonight", label: "Para esta noche" }, { id: "saga", label: "Para terminar" }, { id: "moment", label: "Un momento", titled: true }, { id: "nuevo", label: "Lo nuevo de lo tuyo" }, { id: "because", label: "Porque viste" },
   { id: "top10", label: "Top 10" }, { id: "milista", label: "Mi lista" }, { id: "general", label: "Recomendadas y populares" },
   { id: "fresh", label: "Nuevo en tus plataformas" }, { id: "platforms", label: "Tus plataformas" }, { id: "awards", label: "Premios" },
   { id: "studios", label: "Estudios" }, { id: "genre-top", label: "Mejor calificadas por género" }, { id: "seasons", label: "Temporadas" },

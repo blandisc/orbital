@@ -113,11 +113,11 @@ def paths_from_the_menu(browser, server):  # noqa: F811
     page.locator('.hero__kinds .pill[aria-label="Colecciones"]').click()
     page.locator("section.showcase:not([hidden])").wait_for(timeout=5000)
     press(page, "Escape", wait=900)
-    # Explorar: X abre Decide por mí; RB abre «Desliza y guarda» (AD-11: el pie lo dice, «RB · Desliza y guarda»); B vuelve a Decide.
+    # Explorar: D (R3) abre Decide por mí (EX-M: Explorar es solo el mosaico, X ya no); RB abre «Desliza y guarda» (AD-11: el pie lo dice, «RB · Desliza y guarda»); B vuelve a Decide.
     press(page, "q", "q", "q", wait=600)
     page.wait_for_timeout(1200)
     assert page.locator("section.foryou:not([hidden])").count() == 1
-    press(page, "x", wait=1500)
+    press(page, "d", wait=1500)
     page.locator("section.decide:not([hidden])").wait_for(timeout=5000)
     assert "Desliza y guarda" in page.locator(".decide").inner_text(), "El camino del mando se ve en el pie"
     press(page, "e", wait=1500)
@@ -386,7 +386,7 @@ def test_decide_filters_pick_several_awards_and_rating_sources(browser, server):
     to_media(page)
     press(page, "q", "q", "q", wait=600)
     page.wait_for_timeout(1200)
-    press(page, "x", wait=1500)
+    press(page, "d", wait=1500)
     page.locator("section.decide:not([hidden])").wait_for(timeout=5000)
     for _ in range(6):
         if page.locator(".decide__strip .decide__filters[aria-label='Filtros'].is-focused").count():

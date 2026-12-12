@@ -103,7 +103,6 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
   // Con el ratón: la pieza bajo el puntero se enfoca (mientras el mosaico se reacomoda, no se cuenta).
   const hover = hoverArea(el, ".foryou-mosaic__tile", (node) => tap(node, { open: false }));
   let pool = [];
-  let away = false; // EN8: el foco está en la banda de abajo
   let cursor = 0;
   let columns = [];
   let focus = { col: 0, row: 0 };
@@ -264,7 +263,7 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
     fill(col, c); // primero las piezas que falten; luego cada una en su lugar
     let y = col.tiles[0]?.top ?? 0; // desde donde empieza lo que sigue vivo (lo de arriba pudo podarse)
     col.tiles.forEach((t, r) => {
-      const on = mode === "focus" && !away && c === focus.col && r === focus.row; // en la banda (EN8), el foco no está aquí
+      const on = mode === "focus" && c === focus.col && r === focus.row;
       t.h = tileHeight(col, c, r, t.item);
       t.top = y;
       y += t.h + g;
@@ -631,8 +630,6 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
     el, setPool, handle, wake, start, stop, removeItem, setLogoDark, relayout: () => pool.length && paint(),
     /** F0 del motor fresco: las piezas que están en pantalla ahora (sus claves). */
     onScreen: () => [...onScreenKeys()],
-    /** EN8: el foco bajó a la banda de abajo (true) o regresó al mosaico (false). Una sola pieza enfocada en la pantalla. */
-    away: (on) => { away = !!on; if (pool.length) paint(); },
     /** Con el protector de pantalla, la deriva sigue a pasos (SAVER_REST_MS); sin él, se detiene a los AMBIENT_MS. */
     // Si ya estabas en Explorar, el mosaico llevaba rato en ambiente y quieto (pasados los AMBIENT_MS): sin esto, el protector
     // salía congelado (Fernando, 1 nov 2026: «el salvapantallas ya no se mueve»). Con él, la deriva vuelve a dar pasos.

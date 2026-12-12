@@ -34,7 +34,7 @@ import { createSearch } from "./components/search.js";
 import { createSheet } from "./components/sheet.js";
 import { createSources } from "./components/sources.js";
 import { createShelf } from "./components/shelf.js";
-import { sagaEntry, sagaParts, setReminded } from "./components/entradas.js";
+import { sagaEntry, sagaName, sagaParts, sagaPhrase, setReminded, tonightEyebrow } from "./components/entradas.js";
 import { createStatusBar } from "./components/status-bar.js";
 import { createLogin } from "./components/login.js";
 import { createTitle, titleRef } from "./components/title.js";
@@ -242,7 +242,6 @@ const ui = {
     onTitle: (ref) => openTitle(ref), // una serie nueva: su ficha
     onLaunch: (item) => launch(item),
     onMore: (item) => item.command ? null : openMenu(forYouMenu(item, { trakt: traktLinked() })),
-    onDecide: () => openDecide(),
     onFocus: (item) => forYouFocused(item),
     onEdge: () => sound.play("edge"),
     covered: () => !!topOverlay() || ui.sheet.isOpen || ui.launch.visible, // con una capa encima, el mosaico no entra en ambiente
@@ -330,6 +329,7 @@ const ui = {
     // SG-E (9 dic 2026): la saga, si le faltan 1 o 2, como entrada de Explorar (ya no en el Inicio).
     load: async (options) => {
       const [res, saga] = await Promise.all([api.forYouCollections(options), api.saga().catch(() => null)]);
+      noteEntries({ saga: saga ?? undefined, collections: res }); // EX-M: lo que trajo también sirve a las filas de Películas y series (a la próxima vuelta)
       const entry = state.online === false ? null : sagaEntry(saga?.saga);
       return entry ? { ...res, collections: [...(res.collections || []), entry] } : res;
     },
@@ -862,7 +862,7 @@ function handleForYou(action, { repeat = false } = {}) {
   const handled = ui.foryou.handle(action === "home" ? "back" : action, { repeat });
   if (handled === true) {
     if (["up", "down", "left", "right"].includes(action)) sound.play("move");
-    else if (action === "pageleft" || action === "pageright" || action === "alt") sound.play("open");
+    else if (action === "pageleft" || action === "pageright") sound.play("open");
     return renderHints();
   }
   if (handled === "edge") { if (!repeat) sound.play("edge"); return; }
@@ -1303,6 +1303,11 @@ function noteMediaShown(rows) {
   if (because) impressions.shown("because", because.items.slice(because.stage?.seeds ?? 0, (because.stage?.seeds ?? 0) + FRESH_LEAD).map((i) => i.meta_id));
   const decide = rows.find((row) => row.id === "curated:decide");
   if (decide) impressions.shown("decide", decide.items.map((i) => i.meta_id));
+  // EX-M: las entradas, ahora filas de aquí, cuentan igual (con sus nombres de siempre: «band» es «Para esta noche»).
+  for (const [id, entry] of [["curated:tonight", "band"], ["curated:saga", "saga"], ["curated:moment", "moment"]]) {
+    const row = rows.find((r) => r.id === id);
+    if (row) impressions.shown(entry, row.items.slice(0, FRESH_LEAD).map((i) => i.meta_id));
+  }
 }
 
 const mediaHeads = {}; // título de verdad de un género o una temporada (el año puede no ser el de hoy)
@@ -1392,14 +1397,52 @@ function decideRow() {
   return [{ id: "curated:decide", title: "¿No sabes qué ver?", group: "decide", items: [door, ...mediaDecide.map((p) => ({ ...curatedItem(p), rank: undefined, trend: undefined }))] }]; // sin la cifra de su Top
 }
 
+/** EX-M (Fernando, 11 dic 2026: «quiero que las nuevas entradas estén dentro de películas y series»): «Para esta noche», la
+ * saga para terminar y el momento ya no viven en Explorar (es solo el mosaico): son filas de aquí, debajo de «¿No sabes qué
+ * ver?», como cualquier otra (A la ficha, Y Opciones, LT/RT e «Ir a…» por su grupo). Se piden cada media hora, como esa fila;
+ * lo que traiga Colecciones al abrirse también las pone al día (`noteEntries`). Sin internet o sin lo suyo, no hay fila. */
+const mediaEntries = { tonight: null, saga: null, moment: null };
+let mediaEntriesAt = 0;
+function noteEntries({ tonight, saga, collections } = {}) {
+  let changed = false;
+  if (tonight !== undefined) { mediaEntries.tonight = (tonight?.items?.length ?? 0) >= 2 ? tonight : null; changed = true; } // como la banda: con menos de dos no sale
+  if (saga !== undefined) { mediaEntries.saga = sagaEntry(saga?.saga) ? saga.saga : null; changed = true; }
+  if (collections !== undefined) { mediaEntries.moment = (collections?.collections || []).find((c) => c.family === "moment" && c.picks?.length) || null; changed = true; }
+  return changed;
+}
+function loadMediaEntries() {
+  if (Date.now() - mediaEntriesAt < 30 * 60_000) return;
+  mediaEntriesAt = Date.now();
+  const arrived = (part) => { if (noteEntries(part) && mediaLists.length) buildCuration(); };
+  Promise.allSettled([
+    api.tonight().then((tonight) => arrived({ tonight })),
+    api.saga().then((saga) => arrived({ saga })),
+    api.forYouCollections({ counts: false }).then((collections) => arrived({ collections })),
+  ]).then((all) => { if (all.every((r) => r.status === "rejected")) mediaEntriesAt = 0; }); // ninguna llegó: se vuelve a pedir
+}
+function entryRows() {
+  if (state.online === false) return [];
+  const { tonight, saga, moment } = mediaEntries;
+  const plain = (item) => ({ ...item, rank: undefined, trend: undefined }); // sin la cifra de su Top, como «¿No sabes qué ver?»
+  const rows = [];
+  if (tonight) rows.push({ id: "curated:tonight", title: "Para esta noche", reason: tonightEyebrow(tonight), group: "tonight",
+    items: tonight.items.map((i) => plain(curatedItem(i, { rowTitle: "Para esta noche" }))) });
+  if (saga) rows.push({ id: "curated:saga", title: `Para terminar · ${sagaName(saga.name || "")}`, reason: sagaPhrase(saga), group: "saga",
+    items: sagaParts(saga) });
+  if (moment) rows.push({ id: "curated:moment", title: moment.title, reason: moment.eyebrow || undefined, group: "moment",
+    items: moment.picks.map((p) => plain(curatedItem(p, { rowTitle: moment.title }))) });
+  return rows;
+}
+
 function buildCuration() {
   loadMediaDecide();
+  loadMediaEntries();
   // Destacados, como hoy: el N.º 1 de cada plataforma, con su arte ancho.
   const spot = mediaLists.filter((l) => l.id === "chart:netflix" || l.id.startsWith("jw:") || (l.brand && l.source === "TMDB"));
   const spotlight = spotlightRow(spot, Object.fromEntries(spot.map((l) => [l.id, itemsOf(mediaItems, l)])));
   const genres = genreRows(mediaGenres)[0];
   // Sin la fila «Lo que pediste» (Fernando, 24 nov 2026: «no sirve ahí»); lo pedido sigue en Ajustes › Cuentas › «Tus pedidos».
-  applyCuration([...downloadsRow(), ...(spotlight ? [{ ...spotlight, group: "spotlight" }] : []), ...decideRow(), ...mediaRows(mediaLists, mediaItems, { filter: mediaFilter, years: mediaYears, becauseChoice: becauseChoice(), unseeded: unseeded(), gaps: mediaGaps, platforms: state.settings?.platforms || [] }),
+  applyCuration([...downloadsRow(), ...(spotlight ? [{ ...spotlight, group: "spotlight" }] : []), ...decideRow(), ...entryRows(), ...mediaRows(mediaLists, mediaItems, { filter: mediaFilter, years: mediaYears, becauseChoice: becauseChoice(), unseeded: unseeded(), gaps: mediaGaps, platforms: state.settings?.platforms || [] }),
     ...(genres?.id === "curated:genres" ? [{ ...genres, group: "genres" }] : [])]);
 }
 
@@ -1799,12 +1842,18 @@ function listSortMenu(s) {
   return { title: "Ordenar y filtrar", options };
 }
 
+/** El nombre de un grupo en «Ir a…»: el suyo o, si cambia (el momento de la semana), el título de su fila. */
+function groupLabel(g) {
+  if (!g) return "";
+  return (g.titled && state.rows?.find((row) => row.group === g.id)?.title) || g.label;
+}
+
 /** ☰ en Películas y series: «Ir a…» y «Mostrar» (los botones de la barra del iPhone), luego el menú de siempre. */
 function mediaMenu() {
   const base = mainMenu({ running: state.running, hiddenCount: state.hidden, canExit: state.canExit, alexa: state.alexa, glyphs: glyphs() });
   const here = state.rows?.[state.focus.r]?.group;
   return { ...base, options: [
-    { icon: "list", label: "Ir a…", hint: GROUPS.find((g) => g.id === here)?.label || "", command: { type: "media-goto" } },
+    { icon: "list", label: "Ir a…", hint: groupLabel(GROUPS.find((g) => g.id === here)), command: { type: "media-goto" } },
     { icon: "trailer", label: "Mostrar", value: MEDIA_FILTERS.find(([k]) => k === mediaFilter)?.[1], command: { type: "media-show" } },
     ...base.options] };
 }
@@ -2089,7 +2138,7 @@ async function runCommand(command, context = null) {
       case "media-goto": { // Ir a…: los grupos de la sección, con una palomita en el que estás
         const here = state.rows?.[state.focus.r]?.group;
         const present = GROUPS.filter((g) => state.rows.some((row) => row.group === g.id));
-        return openMenu({ title: "Ir a…", options: present.map((g) => ({ icon: "list", label: g.label, value: g.id === here ? "✓" : "",
+        return openMenu({ title: "Ir a…", options: present.map((g) => ({ icon: "list", label: groupLabel(g), value: g.id === here ? "✓" : "",
           command: { type: "media-goto-row", group: g.id } })) }, nested(context));
       }
       case "media-goto-row": {

@@ -327,7 +327,7 @@ const overflows = (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidt
 /** Una fila de nombres bajo pósters (la saga, el momento, una cuadrícula, una fila): un solo tamaño para todos, el que necesite el
  *  nombre más difícil (QA 7 dic 2026: «Terminator» y «Depredador» quedaban más chicos que «Blade Runner» y la fila se veía
  *  dispareja). Se iguala por papel (el nombre con los nombres, el dato con los datos) después de medir cada uno. */
-const FIT_ROWS = ".shelf__track, .home__track, .card-grid, .band__track, .title__more-row, .search__set-cards, .list-screen__grid";
+const FIT_ROWS = ".shelf__track, .home__track, .card-grid, .title__more-row, .search__set-cards, .list-screen__grid";
 const pendingRows = new Set();
 let rowsFrame = 0;
 function equalizeSoon(el) {
