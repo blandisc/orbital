@@ -5590,6 +5590,17 @@
         }
       }
     },
+    "Bajar el teclado": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide the keyboard"
+          }
+        }
+      }
+    },
     "Bajar el video": {
       "extractionState": "manual",
       "localizations": {

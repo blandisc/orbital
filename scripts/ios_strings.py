@@ -2255,6 +2255,7 @@ TRANSLATIONS.update({  # JC2-A «Acomodar botones», Juegos y Ficha (11 dic 2026
     "acostado": "landscape", "de pie": "portrait",
     # «Jugador \(player)» es un entero: la comprobación lo lee como %@ y SwiftUI como %lld.
     "Jugador %@": "Player %@", "Jugador %lld": "Player %lld",
+    "Bajar el teclado": "Hide the keyboard",
     "Jugador %@ · Para volver a Orbital, pica %@": "Player %@ · To go back to Orbital, press %@",
     "Lo que viene": "What's coming",
     "No se pudo abrir el archivo. Cópialo a «En mi iPhone» en Archivos y elígelo de ahí.":
