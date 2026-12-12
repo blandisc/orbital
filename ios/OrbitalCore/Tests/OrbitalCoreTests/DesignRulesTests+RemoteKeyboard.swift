@@ -41,3 +41,22 @@ extension DesignRulesTests {
         XCTAssertFalse(widget.contains("if wide { Capsule()"), "la isla usa la forma de las teclas, no cápsulas")
     }
 }
+
+extension DesignRulesTests {
+    /// El control entero cabe en su hoja con el Duo cerrado (466×678): las teclas acuestan su nombre a 44 pt, la fila de cinco
+    /// queda en íconos, el pad y la voz se aprietan, el campo de escribir sale solo cuando la TV tiene dónde escribir, y abrir
+    /// o cerrar el Duo pasa de una forma a la otra con una animación (Fer, 11 dic 2026: «que todo quepa… que los botones de
+    /// arriba y abajo se compriman un poquito y se abra con una animación elegante»).
+    func testRemoteFitsTheClosedDuoAndAnimatesBetweenShapes() throws {
+        let screens = try sources(["Screens"]), design = try sources(["Design"])
+        let sheet = try XCTUnwrap(screens.first { $0.name == "RemoteSheet.swift" }).lines.joined(separator: "\n")
+        let tokens = try XCTUnwrap(design.first { $0.name == "Tokens+Tints.swift" }).lines.joined(separator: "\n")
+        let key = try XCTUnwrap(design.first { $0.name == "Remote.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(tokens.contains("static var tight: Bool { maxHeightFitted < roomyHeight }"), "se aprieta cuando la hoja no da el alto (el Duo cerrado), por el espacio y no por el aparato")
+        XCTAssertTrue(tokens.contains("tight ? DS.Size.touchTarget"), "apretadas, las teclas y la voz no bajan de 44 pt")
+        XCTAssertTrue(key.contains("DS.Remote.tight ? (crowded ? .icon : .inline) : .stacked"), "las teclas acuestan su nombre; las de cinco, solo ícono")
+        XCTAssertTrue(sheet.contains("if !DS.Remote.tight || model.textField == true { typing("), "el campo de escribir no ocupa lugar si la TV no lo pide")
+        XCTAssertTrue(sheet.contains(".animation(DS.Motion.smooth(reduceMotion), value: DS.Remote.tight)"), "abrir o cerrar el Duo se anima")
+        XCTAssertGreaterThanOrEqual(sheet.components(separatedBy: "crowded: true").count - 1, 10, "las filas de cinco teclas (navegar y reproducir) van en íconos")
+    }
+}

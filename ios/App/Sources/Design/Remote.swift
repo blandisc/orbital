@@ -128,6 +128,8 @@ struct RemoteKey: View {
     var idle = false
     /// Mantener el dedo (como en el control del Apple TV: mantener «Atrás» lleva al inicio).
     var longPress: (() -> Void)?
+    /// En una fila de cinco: en el Duo cerrado va solo el ícono (el nombre sigue para VoiceOver).
+    var crowded = false
     let action: () -> Void
     @State private var taps = 0
     @State private var held = 0
@@ -146,7 +148,7 @@ struct RemoteKey: View {
             taps += 1; action()
         } label: {
             // La tarjeta de acción del catálogo (aire parejo arriba y abajo, 11 nov 2026).
-            ActionTileLabel(style: .key, title: title, symbol: symbol)
+            ActionTileLabel(style: .key, keyShape: DS.Remote.tight ? (crowded ? .icon : .inline) : .stacked, title: title, symbol: symbol)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(title)
                 .opacity(idle ? DS.Opacity.disabled : 1)

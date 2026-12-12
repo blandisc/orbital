@@ -22,12 +22,13 @@ struct FittedFormSizing: ViewModifier {
 
 struct SheetContent: ViewModifier {
     let sides: Bool, bottom: Bool
+    var top: CGFloat = DS.Space.sheetTop
     @Environment(\.inSidePanel) private var panel
 
     func body(content: Content) -> some View {
         // En el panel, el margen de una hoja de iPhone (el de la app en el Duo abierto es mucho más ancho).
         content.padding(.horizontal, sides ? (panel ? DS.Space.s4 : DS.Space.gutter) : 0)
-            .padding(.top, panel ? DS.Space.s4 : DS.Space.sheetTop)
+            .padding(.top, panel ? DS.Space.s4 : top)
             .padding(.bottom, bottom ? DS.Space.s4 : 0)
             .escapeCloses()
     }
