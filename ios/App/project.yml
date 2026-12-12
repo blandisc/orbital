@@ -153,7 +153,7 @@ targets:
               public.mime-type: [video/x-matroska]
         LSSupportsOpeningDocumentsInPlace: false
         # Para poder preguntar si Infuse y las apps de consola están instaladas (GameEngine.queriedSchemes, IJ1-A).
-        LSApplicationQueriesSchemes: [infuse, dukex, dolphinios, mx.iracheta.orbital.olympus, orbital-mps, xenios, delta, stikdebug, stikjit,
+        LSApplicationQueriesSchemes: [infuse, dukex, dolphinios, mx.iracheta.orbital.olympus, mx.iracheta.orbital.mps, xenios, delta, stikdebug, stikjit,
                                       orbital-dukex, orbital-icube, orbital-olympus, orbital-delta,
                                       mx.iracheta.orbital.lm3, mx.iracheta.orbital.mk8, mx.iracheta.orbital.nx]   # fase 2: la dirección propia de cada app; al final, los juegos convertidos en su app (JT-C)
         # Los complementos de Stremio pueden dar enlaces http (no solo https) para el video.
