@@ -153,6 +153,14 @@
 }
 .card__stand-in-photo { width: 88%; max-height: 50%; object-fit: contain; filter: var(--shadow-drop-lg); }
 .card--stand-in .card__subtitle { display: none; } /* la consola ya la dice la foto */
+/* B-TV (11 dic 2026): una ancha de un juego sin escena propia (card.js · card--stand-in-wide), en la tele, con la foto de su
+   consola a la derecha sobre su color y el nombre abajo a la izquierda; en la mano sigue el cielo de respaldo. */
+.card__stand-in--wide { display: none; }
+[data-layout="tv"] .card--stand-in-wide .card__stand-in--wide {
+  display: grid; align-content: center; justify-items: end; padding: 0 var(--space-8) var(--space-6) 0;
+  background: radial-gradient(90% 110% at 78% 30%, color-mix(in oklab, var(--glow) 55%, transparent) 0%, transparent 70%), var(--color-surface-raised);
+}
+[data-layout="tv"] .card--stand-in-wide .card__stand-in-photo { width: 48%; max-height: 62%; }
 /* El nombre en una portada de respaldo: un paso de la escala (TB-03), no un tamaño que sigue al alto del póster; en una portada
    angosta (filas de Inicio y Juegos), el paso más chico para no partir palabras. */
 .card--stand-in { container-type: inline-size; }
