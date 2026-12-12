@@ -536,7 +536,7 @@
    como siempre. */
 :root[data-layout="tv"] {
     --card-poster: 11rem;
-    --card-landscape: 12rem; /* B-TV: «A continuación» como la maqueta: cuatro a la vista y su logo grande arriba */
+    --card-landscape: 14.4rem; /* B-TV: «A continuación» grande (Fernando, 11 dic 2026: «hacer más grande las imágenes»); tres y media a la vista */
     --card-featured: 14.4rem;
     --card-game: 12rem; /* B-TV: las portadas de Juegos más grandes (la maqueta: 210×315 a 1080); más no cabe con los filtros, el pie y lo que keepInView deja crecer arriba */
     --list-entry-poster: 7.4rem;
