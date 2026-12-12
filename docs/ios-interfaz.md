@@ -2062,7 +2062,11 @@ no sale dos veces. Lo cuida `DesignRulesTests.testRemoteKeepsTheKeyboardAndCanCl
 - Una versión que falló (el aviso de 30 s de Real-Debrid, un enlace muerto) no se escoge sola otra vez en ese episodio o película durante 12 horas, aunque cierres el reproductor y vuelvas con «Seguir viendo» (Fernando, 1 dic 2026, *Los Simpson*). Lo cuida `RetryOnlyWhenItFailsTests.testAVersionThatFailedIsNotPickedAgainWhenYouComeBack`.
 - Una hoja, tarjeta o panel no deja un hueco abajo: el aire de abajo (y el de arriba) es el de los lados, más un respiro. La
   hoja mide lo que trae, y donde no hay asa ni barra de inicio (el panel del Duo) su aire es el de los lados. Se mide en los
-  pixeles, no a ojo: `EvenAir` en las pruebas de interfaz (Fernando, 30 nov 2026: «en la tarjeta de versión hay un espacio vacío abajo»). Una hoja pegada a la orilla (pantalla grande, el Duo abierto) no suma el aire que la hoja flotante del iPhone se come (`DS.Remote.sheetAllowance`, `compactFoot`; 11 dic 2026, el control con algo puesto).
+  pixeles, no a ojo: `EvenAir` en las pruebas de interfaz (Fernando, 30 nov 2026: «en la tarjeta de versión hay un espacio vacío abajo»). Una hoja pegada a la orilla (pantalla grande, el Duo abierto) no suma el aire que la hoja flotante del iPhone se come (`DS.Remote.sheetAllowance`, `compactFoot`; 11 dic 2026, el control con algo puesto). Y al revés, lo de abajo nunca queda fuera:
+  si no cabe (el control en el Duo cerrado), lo de arriba y abajo se aprieta un poco —teclas de 44 pt con el nombre al lado,
+  la fila de cinco en íconos, pad y voz más bajos, el campo de escribir solo cuando la TV lo pide— y abrir o cerrar el Duo
+  pasa de una forma a la otra con una animación (Fer, 11 dic 2026: «que todo quepa»). Lo cuida
+  `DesignRulesTests.testRemoteFitsTheClosedDuoAndAnimatesBetweenShapes`.
 - Los avisos flotantes (avisos, calificar) toman su ancho de `noticeWidth()`: angostos en el iPad y la Mac y, con el Duo abierto y acostado, en la mitad derecha (30 nov 2026).
 - Lo que no tiene arte enseña su clase: la cinta en películas y series, el control en los juegos (`missingSymbol`, 30 nov 2026).
 
