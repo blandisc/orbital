@@ -138,15 +138,18 @@
 }
 .side-panel--bottom.side-panel--leaving .side-panel__panel { animation-name: slide-out-down; }
 /* MT-B · La B en la tele (11 dic 2026, lienzo «La B en la tele» · Opciones): «los menús, a pantalla completa sobre el arte
-   borroso, renglones grandes, sin paneles laterales». Lo de atrás se queda, apagado y desenfocado (sabes de dónde vienes); el
+   borroso, renglones grandes, sin paneles laterales». Lo de atrás se queda, apagado (sabes de dónde vienes; desde la ronda 1 sin
+   desenfocar: costaba GPU en cada cuadro sobre lo que se movía atrás); el
    menú va al centro, sin marco: cada renglón es su propio vidrio (sheet.css). Entra subiendo un poco, no desde la orilla. */
-[data-layout="tv"] .side-panel { justify-content: center; align-items: center; backdrop-filter: var(--filter-glass); }
+[data-layout="tv"] .side-panel { justify-content: center; align-items: center; background: var(--scrim-overlay-tv); } /* P2: un velo quieto, sin desenfocar (encima de un video recalculaba cada cuadro) */
 [data-layout="tv"] .side-panel__panel {
   align-self: center; margin: 0; max-height: calc(100% - 2 * var(--hints-room)); /* el pie queda libre, y el mismo aire arriba */
   background: transparent; box-shadow: none; backdrop-filter: none; animation-name: rise-in;
 }
 [data-layout="tv"] .side-panel--leaving .side-panel__panel { animation-name: fade-out; }
-[data-layout="tv"] .side-panel--bottom .side-panel__panel { flex: none; width: min(var(--sources-width-tv), 100% - 2 * var(--page-gutter)); margin: 0; max-height: calc(100vh - 2 * var(--hints-room)); }
+/* «Versión» (sources.css): de orilla a orilla, y su contenido en el margen de la página, como el pie (V12: empezaba en x=173 con
+   el pie en 77). */
+[data-layout="tv"] .side-panel--bottom .side-panel__panel { flex: none; width: 100%; margin: 0; max-height: calc(100vh - 2 * var(--hints-room)); }
 
 /* Progress: cuánto llevas de un video (también sobre el arte). */
 .progress {

@@ -60,8 +60,17 @@ export function createRail({ label, onPick, onStep }) {
   }
 
   /** La sección `n` (la enfocada o la actual) a la vista, centrada si se puede; abierto = pestaña. */
+  let shown = 0;
   function show(n, { open = false } = {}) {
     el.classList.toggle("rail--open", open);
+    shown = n;
+    place(n);
+  }
+  // I4 (ronda 1): al abrir o cerrar, las casillas y los grupos cambian de tamaño con una transición; medido al instante, la
+  // enfocada quedaba fuera de la vista (y=−56 al volver de la lista a «Pantalla y sonido»). Al terminar, se vuelve a centrar.
+  el.addEventListener("transitionend", (event) => { if (event.target === el || track.contains(event.target)) place(shown); });
+
+  function place(n) {
     const node = track.querySelector(`[data-focus-id="rail:${n}"]`);
     if (!node) return;
     const room = windowEl.clientHeight;

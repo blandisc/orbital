@@ -487,7 +487,23 @@ let menuBusy = null; // { until }: una opción del menú todavía corriendo (ver
 // La ficha va antes que la lista abierta: un título abierto desde una lista queda encima, y B regresa a la lista.
 const OVERLAYS = [ui.viewer, ui.login, ui.traktLink, ui.phoneLink, ui.artPicker, ui.sources, ui.title, ui.listScreen, ui.match, ui.decide, ui.showcase, ui.filter, ui.gamePage, ui.calendar, ui.search, ui.settings];
 /** De la de más arriba a la de más abajo. Buscar eligiendo una ficha («Agregar» a una lista tuya) va encima de la lista abierta. */
-const overlays = () => (ui.search.isPicking ? [ui.search, ...OVERLAYS] : OVERLAYS);
+/** I3 (ronda 1): Ajustes abierto desde el menú con otra capa abierta (la ficha) va encima de ella, no detrás: se pone en el
+ *  DOM justo después de esa capa y, mientras siga abierto, la precede en el orden. Al cerrarlo regresa a su lugar. */
+let settingsOver = null;
+const openSettingsView = ui.settings.open;
+ui.settings.open = (...args) => {
+  const below = topOverlay();
+  if (below && below !== ui.settings) { settingsOver = below; below.el.after(ui.settings.el); }
+  return openSettingsView(...args);
+};
+function overlays() {
+  let list = ui.search.isPicking ? [ui.search, ...OVERLAYS] : OVERLAYS;
+  if (settingsOver && ui.settings.isOpen && list.includes(settingsOver)) {
+    list = list.filter((view) => view !== ui.settings);
+    list.splice(list.indexOf(settingsOver), 0, ui.settings);
+  }
+  return list;
+}
 const topOverlay = () => overlays().find((view) => view.isOpen) ?? null;
 
 /** Qué hay al frente, para el control del iPhone: la pantalla, si hay un campo de texto («Escribir»), la sección y la
@@ -545,11 +561,15 @@ function renderHints() {
   const g = glyphs();
   // Te moviste después de ocultar algo: Y ya no deshace, así que el aviso deja de decirlo.
   if (state.undoHide && !canUndoHide()) { state.undoHide = null; ui.toast.dismiss(); }
+  if (settingsOver && !ui.settings.isOpen) { ui.search.el.before(ui.settings.el); settingsOver = null; } // Ajustes vuelve a su lugar
   const overlay = topOverlay();
   document.body.dataset.overlay = ui.sheet.isOpen || overlay ? "true" : "false";
+  // P1 (ronda 1): TV en vivo suelta su señal mientras una pantalla completa (Ajustes, la ficha, Buscar…) la tapa.
+  ui.tv.setCovered(!!overlay);
   // Con el dedo, «Menú» también sobre las vistas que lo usan (una lista: Ordenar y filtrar; la ficha y Fuentes: ☰): antes solo
   // salía «Atrás» y «Filtrar» no tenía camino táctil (regla de las cuatro superficies).
-  document.body.dataset.overlayMenu = !ui.sheet.isOpen && [ui.listScreen, ui.title, ui.sources].includes(overlay) ? "true" : "false";
+  // I9 (ronda 1): «Versión» es un panel encima de la ficha: ahí «Menú» no va (sistema-de-diseno.md § 5: solo sin nada encima).
+  document.body.dataset.overlayMenu = !ui.sheet.isOpen && [ui.listScreen, ui.title].includes(overlay) ? "true" : "false";
   // Lo que va encima también lleva tres pistas como mucho (capHints: deja de dibujar «Atrás» y «Volver a…» primero).
   if (!ui.sheet.isOpen && overlay) return ui.hints.render(capHints(overlay.hints(g), g));
   if (inForYou() && !ui.sheet.isOpen) return ui.hints.render(capHints(ui.foryou.hints(g), g));
@@ -558,6 +578,7 @@ function renderHints() {
       empty: ui.tv.empty, failed: ui.tv.failed, categories: ui.tv.categories, atStart: ui.tv.atStart, onAir: ui.tv.onAir,
       running: state.running?.managed && state.running.live ? state.running : null,
       mine: String(ui.tv.current?.channel?.id || "").startsWith("mine:"),
+      tv: document.documentElement.dataset.layout === "tv",
     }));
   }
   if (inGames() && !ui.sheet.isOpen) {
@@ -707,6 +728,9 @@ function applyLayout() {
   // Los textos que se ajustan a su caja (fitLine), el teclado, las hojas: se vuelven a medir con los tamaños del modo nuevo.
   // No hace bucle: el siguiente applyLayout ve el mismo modo y sale.
   requestAnimationFrame(() => dispatchEvent(new Event("resize")));
+  // M1 (ronda 1): las pantallas que se acomodan distinto en cada modo (TV en vivo, la ficha) se enteran y se vuelven a pintar.
+  dispatchEvent(new Event("layoutchange"));
+  if (state.libraryLoaded && inHome()) renderHome(); // las anchas sin escena: la foto de su consola solo en la tele (card.js)
 }
 applyLayout(); // al arrancar, antes de que lleguen los ajustes
 

@@ -450,9 +450,12 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     // bandera no carga se va con ella; y lo de adentro no empieza ni termina con un punto suelto (un idioma vacío).
     flag?.addEventListener("error", () => flag.remove());
     // Fernando, 4 nov: también es una parada de la fila (A la abre), no solo el atajo Y: con el control se la saltaba.
+    // V3 (ronda 1): en la tele, junto a la bandera va el nombre del idioma («🇺🇸 Inglés · 1080p · CC»): de lejos la bandera
+    // sola no se lee, y el punto que la seguía quedaba suelto. En la mano, como siempre.
+    const shown = flag && tvLayout() ? versionShort(line) : versionShort(rest, line);
     return h("button", { class: ["title__version", zone === "actions" && onVersion && "is-focused"], type: "button",
       "aria-label": `Versión: ${line}`, onClick: () => sources() },
-      glyphs.options && Glyph(glyphs.options, { small: true }), flag, h("span", {}, versionShort(rest, line)));
+      glyphs.options && Glyph(glyphs.options, { small: true }), flag, h("span", { class: "title__version-text" }, shown));
   }
 
   /** «Inglés · 1080p · Subtítulos en inglés» → «Inglés · 1080p · CC»; con otro idioma de subtítulos, «CC español». */
@@ -589,6 +592,10 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     mount(progressBar, Progress(info.fraction, { label: "Dónde ibas" }));
     progressBar.hidden = !progressBar.firstChild;
   }
+
+  // M1 (ronda 1): al cambiar de modo de pantalla con la ficha abierta (main.js · applyLayout), los botones se vuelven a
+  // acomodar: en la tele caben menos a la vista (secondaryShown) y la cápsula de la versión dice otra cosa.
+  addEventListener("layoutchange", () => { if (!el.hidden && details) renderActions(); });
 
   function render() {
     paintCredits();

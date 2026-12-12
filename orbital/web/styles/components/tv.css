@@ -10,7 +10,7 @@
 .tv__cats > * { flex-shrink: 0; }
 /* Si no caben (con «Tus canales», en la Legion Go con letra grande), la lista se recorre con el foco y la última que asoma se
    desvanece (tv.js · tv__cats--more): antes quedaba partida y detrás del pie. */
-.tv__cats--more { -webkit-mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - 3rem), transparent); mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - 3rem), transparent); }
+.tv__cats--more { -webkit-mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-12)), transparent); mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-12)), transparent); }
 .tv__cat { display: flex; align-items: baseline; gap: var(--space-2); padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-lg); color: var(--color-text-muted); font-size: var(--type-body); font-weight: var(--type-body-weight); text-align: left;
   transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
@@ -48,8 +48,8 @@
 
 /* Abajo: los canales de la categoría, en cuadrícula; la ventana se desliza para dejar el enfocado a la vista. */
 .tv__viewport { flex: 1; min-height: 0; padding-bottom: var(--space-16);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 1.2rem, var(--mask-solid) calc(100% - 3rem), transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 1.2rem, var(--mask-solid) calc(100% - 3rem), transparent 100%); }
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--tv-row-fade), var(--mask-solid) calc(100% - var(--space-12)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--tv-row-fade), var(--mask-solid) calc(100% - var(--space-12)), transparent 100%); }
 .tv__grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tile-channel-width), 1fr));
   gap: var(--space-6); transition: transform var(--duration-slow) var(--ease-out); }
 
@@ -101,12 +101,14 @@
 [data-layout="tv"] .tv__main:not([hidden]) { display: contents; }
 /* El bloque de arriba mide lo mismo con cualquier canal (con o sin logo, con uno o dos renglones de lo que va): las pestañas y
    los canales no brincan al recorrerlos. Lo de adentro se apoya abajo. */
-[data-layout="tv"] .tv__now { grid-row: 1; display: flex; flex-direction: column; justify-content: flex-end; min-height: var(--tv-now-height); }
+[data-layout="tv"] .tv__now { grid-row: 1; display: flex; flex-direction: column; justify-content: flex-start; min-height: var(--tv-now-height); }
 [data-layout="tv"] .tv__cats { grid-row: 2; }
 /* Una fila de canales a la vista, entera y fuera del fundido; la siguiente apenas asoma abajo. */
 [data-layout="tv"] .tv__viewport { grid-row: 3; padding-bottom: var(--space-2);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 1.2rem, var(--mask-solid) calc(100% - 1.2rem), transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) 1.2rem, var(--mask-solid) calc(100% - 1.2rem), transparent 100%); }
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--tv-row-fade), var(--mask-solid) calc(100% - var(--tv-row-fade)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--tv-row-fade), var(--mask-solid) calc(100% - var(--tv-row-fade)), transparent 100%); }
+/* I8 (ronda 1): la fila que solo asoma no se toca (tv.js · markPeek). */
+.tv__tile--peek { pointer-events: none; }
 
 /* Lo que está al aire, detrás de todo, de orilla a orilla: la señal en vivo o la imagen del episodio de un canal de Orbital.
    Mientras conecta (o si no da imagen) no hay nada que enseñar: queda el fondo de ambiente y el logo lo lleva el título. */
@@ -120,21 +122,30 @@
 [data-layout="tv"] .tv__now-eyebrow::before { content: ""; flex: none; width: .5em; height: .5em; border-radius: 50%; background: var(--color-live); }
 [data-layout="tv"] .tv__now-logo { display: block; width: var(--tv-now-logo-width); height: var(--tv-now-logo-height); max-width: 100%; object-fit: contain; object-position: left center; filter: var(--shadow-logo); }
 [data-layout="tv"] .tv__now-logo + .tv__now-title { display: none; }
+/* V10 (ronda 1): el logo y el nombre ocupan la misma caja, y el renglón de lo que va se guarda aunque esté vacío: «En vivo», el
+   título y «Ver el canal» quedan en su lugar con cualquier canal (antes «En vivo» bajaba 52 px en uno sin «ahora»). */
+[data-layout="tv"] .tv__now-title { min-height: var(--tv-now-logo-height); }
+[data-layout="tv"] .tv__now-airing { min-height: 1lh; }
 [data-layout="tv"] .tv__now-title { font-size: var(--type-hero); font-weight: var(--type-hero-weight); letter-spacing: var(--type-hero-tracking); text-shadow: var(--shadow-text); }
 /* Un solo dato: qué va ahora en un canal de Orbital. Lo demás (categoría, calidad, número, qué hace A) se queda en la mano. */
 [data-layout="tv"] .tv__now-meta:not(.tv__now-airing), [data-layout="tv"] .tv__now-hint { display: none; }
 [data-layout="tv"] .tv__now-airing { color: var(--color-text); text-shadow: var(--shadow-text-strong); }
 [data-layout="tv"] .tv__now-actions { display: flex; margin-top: var(--space-2); transition: opacity var(--duration-base) var(--ease-out); }
 /* Con el foco en las categorías, A cambia de categoría: los botones del canal se apagan para no decir «Ver el canal» (como Juegos). */
-[data-layout="tv"] .tv[data-zone="cats"] .tv__now-actions { opacity: var(--opacity-away); }
+[data-layout="tv"] .tv[data-zone="cats"] .tv__now-actions { opacity: var(--opacity-away); pointer-events: none; } /* I1: apagados, no se tocan */
 
 /* Las categorías: un renglón de pestañas de texto, sin íconos ni cuántos; la elegida en blanco con su raya; la enfocada,
    invertida. Si no caben (letra grande), el renglón corre con el foco y la orilla derecha se desvanece. */
 [data-layout="tv"] .tv__cats { flex-direction: row; gap: var(--space-2); overflow-x: auto; overflow-y: hidden; }
-[data-layout="tv"] .tv__cats--more { -webkit-mask-image: linear-gradient(90deg, var(--mask-solid) calc(100% - 4rem), transparent); mask-image: linear-gradient(90deg, var(--mask-solid) calc(100% - 4rem), transparent); }
-[data-layout="tv"] .tv__cats--less { -webkit-mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 4rem); mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 4rem); }
-[data-layout="tv"] .tv__cats--less.tv__cats--more { -webkit-mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 4rem, var(--mask-solid) calc(100% - 4rem), transparent);
-  mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 4rem, var(--mask-solid) calc(100% - 4rem), transparent); }
+/* V9 (ronda 1): cada orilla se desvanece solo si de ese lado queda algo, y su último tramo (--tv-tab-fade-clear) es transparente
+   del todo: ni media letra de la pestaña de al lado ni una «s» suelta de «Todos». */
+[data-layout="tv"] .tv__cats--more { -webkit-mask-image: linear-gradient(90deg, var(--mask-solid) calc(100% - var(--tv-tab-fade)), transparent calc(100% - var(--tv-tab-fade-clear)));
+  mask-image: linear-gradient(90deg, var(--mask-solid) calc(100% - var(--tv-tab-fade)), transparent calc(100% - var(--tv-tab-fade-clear))); }
+[data-layout="tv"] .tv__cats--less { -webkit-mask-image: linear-gradient(90deg, transparent var(--tv-tab-fade-clear), var(--mask-solid) var(--tv-tab-fade));
+  mask-image: linear-gradient(90deg, transparent var(--tv-tab-fade-clear), var(--mask-solid) var(--tv-tab-fade)); }
+[data-layout="tv"] .tv__cats--less.tv__cats--more {
+  -webkit-mask-image: linear-gradient(90deg, transparent var(--tv-tab-fade-clear), var(--mask-solid) var(--tv-tab-fade), var(--mask-solid) calc(100% - var(--tv-tab-fade)), transparent calc(100% - var(--tv-tab-fade-clear)));
+  mask-image: linear-gradient(90deg, transparent var(--tv-tab-fade-clear), var(--mask-solid) var(--tv-tab-fade), var(--mask-solid) calc(100% - var(--tv-tab-fade)), transparent calc(100% - var(--tv-tab-fade-clear))); }
 [data-layout="tv"] .tv__cat { position: relative; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); text-shadow: var(--shadow-text-strong);
   font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); }
 [data-layout="tv"] .tv__cat-name { flex: none; overflow: visible; }
@@ -146,3 +157,15 @@
 }
 [data-layout="tv"] .is-focused.tv__cat { background: var(--inverse-bg); color: var(--inverse-fg); text-shadow: none; }
 [data-layout="tv"] .is-focused.tv__cat::after { display: none; }
+
+/* V11 (ronda 1): en la tele cada canal dice su nombre (aunque tenga logo) y, uno de Orbital, lo que va; el logo usa lo demás. */
+[data-layout="tv"] .tv__tile { grid-template-rows: minmax(0, 1fr) auto auto; gap: var(--space-1); }
+.tv__tile-now { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-muted);
+  font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); }
+.is-focused.tv__tile.tile .tv__tile-now { color: var(--color-text); }
+
+/* P2 (ronda 1): en la tele, TV en vivo pone la señal a pantalla completa detrás de todo. Un vidrio con `backdrop-filter` encima
+   de un video se recalcula en cada cuadro (la cápsula de Buscar, las teclas del pie y de los botones, los botones): aquí van
+   en vidrio legible y quieto, sin desenfocar lo de atrás. */
+[data-layout="tv"] body[data-view="tv"] :is(.status-bar__search, .glyph, .button, .button__disc, .touch-back) { backdrop-filter: none; }
+[data-layout="tv"] body[data-view="tv"] :is(.status-bar__search, .button:not(.button--primary, .button--round), .button__disc) { background: var(--color-glass-legible); }

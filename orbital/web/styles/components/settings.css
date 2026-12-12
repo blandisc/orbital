@@ -51,38 +51,52 @@ body:has(.sheet:not([hidden])) :is(.settings__lead, .settings__help) { visibilit
 .settings__help-text { min-width: 0; text-wrap: pretty; }
 :is([data-text-size="large"], [data-text-size="xlarge"]) .settings__help-text { min-height: 2lh; align-content: center; }
 
-/* B-TV · Ajustes en la tele (Fernando, 11 dic 2026, la maqueta «Ajustes en la tele»): sobre el arte borroso; a la izquierda,
-   dónde estás (el ícono grande de la categoría, su nombre y su entradilla); a la derecha, los renglones grandes. El riel sigue
-   en su orilla (el mouse y el dedo eligen ahí la categoría); abierto, se pone encima de «dónde estás» y la lámina queda quieta
-   a la derecha como vista previa. En la mano, como siempre. */
-.settings__page-icon { display: none; }
-[data-layout="tv"] .settings { background: var(--color-glass-strong); backdrop-filter: var(--filter-glass); } /* el arte de atrás, borroso (vidrio fuerte) */
+/* B-TV · Ajustes en la tele (Fernando, 11 dic 2026, la maqueta «Ajustes en la tele»): sobre el arte, apagado; a la izquierda,
+   dónde estás (el nombre de la categoría y su entradilla); a la derecha, los renglones grandes. El riel sigue en su orilla (el
+   mouse y el dedo eligen ahí la categoría, y su ícono ya dice cuál es: ronda 1, V6, sin el ícono grande repetido junto al
+   nombre); abierto, se pone encima de «dónde estás» y la lámina queda quieta a la derecha como vista previa. En la mano, como
+   siempre.
+   Ronda 1 (P1): sin desenfocar lo de atrás. Un `backdrop-filter` a pantalla completa se recalculaba en cada cuadro sobre lo que
+   seguía vivo detrás (el canal de TV en vivo, el ambiente de Explorar); ahora es un velo casi opaco que no cuesta nada, y TV en
+   vivo suelta su señal mientras Ajustes la tapa (main.js · renderHints → tv.setCovered). */
+[data-layout="tv"] .settings { background: var(--scrim-overlay-tv); }
+[data-layout="tv"] .settings .rail::before { left: 0; background: var(--color-glass-legible); backdrop-filter: none; } /* el riel abierto empieza en el margen de la página (V7: salía 10 px) */
 [data-layout="tv"] .settings__page {
-  display: grid; width: auto; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto auto 1fr;
+  display: grid; width: auto; grid-template-columns: minmax(0, var(--settings-where-width)) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr;
   column-gap: var(--space-16); align-items: start;
 }
-[data-layout="tv"] :is(.settings__page-icon, .settings__title, .settings__page-title, .settings__lead) { grid-column: 1; transition: opacity var(--duration-base) var(--ease-out); }
-[data-layout="tv"] .settings__page-icon {
-  grid-row: 2; display: grid; place-items: center; width: 6rem; height: 6rem; margin: 0 0 var(--space-6) var(--space-2); border-radius: var(--radius-lg);
-  background: var(--color-glass); box-shadow: var(--edge-glass);
-}
-[data-layout="tv"] .settings__page-icon .icon { width: 3rem; height: 3rem; fill: none; stroke: currentColor; stroke-width: var(--stroke-regular); stroke-linecap: round; stroke-linejoin: round; }
-[data-layout="tv"] .settings__title { grid-row: 3; }
-[data-layout="tv"] .settings__page-title { grid-row: 4; text-wrap: balance; }
-[data-layout="tv"] .settings__lead { grid-row: 5; padding-top: var(--space-4); line-height: var(--leading-relaxed); }
+[data-layout="tv"] :is(.settings__title, .settings__page-title, .settings__lead) { grid-column: 1; transition: opacity var(--duration-base) var(--ease-out); }
+[data-layout="tv"] .settings__title { grid-row: 2; }
+[data-layout="tv"] .settings__page-title { grid-row: 3; text-wrap: balance; }
+[data-layout="tv"] .settings__lead { grid-row: 4; padding-top: var(--space-4); line-height: var(--leading-relaxed); }
 [data-layout="tv"] .settings__list { grid-column: 2; grid-row: 1 / -1; align-self: center; max-height: 100%; gap: var(--space-2); }
-[data-layout="tv"] .settings__row.sheet__item {
-  min-height: 4.4rem; padding: var(--space-4) var(--space-8); border-radius: var(--radius-lg); align-items: center;
-  background: var(--color-glass); font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking);
-}
+/* Los renglones son los de las hojas en la tele (sheet.css: alto, relleno, vidrio con su filo y hover). Aquí solo lo suyo: el
+   nombre manda (V5): si el control no cabe junto a un nombre de --settings-name-min, baja a su propio renglón, a la derecha. */
+[data-layout="tv"] .settings__row.sheet__item { align-items: center; flex-wrap: wrap; row-gap: var(--space-2); }
+[data-layout="tv"] .settings__row.sheet__item > .sheet__text { flex: 1 1 var(--settings-name-min); }
 [data-layout="tv"] .settings__row.sheet__item :is(.sheet__icon, .sheet__value) { margin-top: 0; }
-[data-layout="tv"] .is-focused.settings__row.sheet__item { background: var(--inverse-bg); color: var(--inverse-fg); }
 [data-layout="tv"] .settings__row .sheet__value { font-size: var(--type-label-large); font-weight: var(--type-label-large-weight); }
 [data-layout="tv"] .settings__list .sheet__heading { padding-top: var(--space-4); }
 [data-layout="tv"] .settings__help { max-width: none; }
+/* El riel cerrado: las casillas a la misma distancia y en la misma columna, la elegida del mismo tamaño que las demás (V6/V7:
+   la elegida, más grande, se salía de la columna y los grupos dejaban huecos dispares); los grupos se separan al abrirlo.
+   Abierto, la enfocada se marca con su renglón entero (V7: solo crecía el ícono). */
+[data-layout="tv"] .settings .rail { --rail-tile-current: var(--rail-tile); }
+[data-layout="tv"] .settings .rail__heading { transition: min-height var(--duration-base) var(--ease-out), margin var(--duration-base) var(--ease-out); }
+[data-layout="tv"] .settings .rail:not(.rail--open) .rail__heading { min-height: 0; margin-top: 0; }
+[data-layout="tv"] .settings .rail:not(.rail--open) .rail__heading::before { opacity: 0; }
+[data-layout="tv"] .settings .rail__item { border-radius: var(--radius-lg); transition: background var(--duration-fast) var(--ease-out); }
+[data-layout="tv"] .settings .rail--open .is-focused.rail__item { background: var(--color-glass-selected-legible); box-shadow: var(--edge-glass-selected); }
+[data-layout="tv"] .settings .is-focused.rail__item .rail__tile { transform: none; }
+/* Lo que asoma abajo del riel abierto se desvanece del todo antes de la orilla (V7: «Fuentes y claves» se cortaba a media letra). */
+[data-layout="tv"] .settings .rail__window--more-down { -webkit-mask-image: linear-gradient(0deg, transparent 0, transparent var(--space-8), var(--mask-solid) calc(var(--rail-fade) + var(--space-8)));
+  mask-image: linear-gradient(0deg, transparent 0, transparent var(--space-8), var(--mask-solid) calc(var(--rail-fade) + var(--space-8))); }
+[data-layout="tv"] .settings .rail__window--more-up { -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent var(--space-8), var(--mask-solid) calc(var(--rail-fade) + var(--space-8)));
+  mask-image: linear-gradient(180deg, transparent 0, transparent var(--space-8), var(--mask-solid) calc(var(--rail-fade) + var(--space-8))); }
+[data-layout="tv"] .settings .rail__window--more-up.rail__window--more-down {
+  -webkit-mask-image: linear-gradient(180deg, transparent var(--space-8), var(--mask-solid) calc(var(--rail-fade) + var(--space-8)), var(--mask-solid) calc(100% - var(--rail-fade) - var(--space-8)), transparent calc(100% - var(--space-8)));
+  mask-image: linear-gradient(180deg, transparent var(--space-8), var(--mask-solid) calc(var(--rail-fade) + var(--space-8)), var(--mask-solid) calc(100% - var(--rail-fade) - var(--space-8)), transparent calc(100% - var(--space-8))); }
 /* El riel abierto: se pone encima de «dónde estás» (que se apaga) y la lámina no se corre ni se desvanece. */
-[data-layout="tv"] .settings .rail--open { margin-right: calc(var(--rail-width) - var(--rail-open)); }
 [data-layout="tv"] .settings[data-zone="rail"] .settings__page { transform: none; -webkit-mask-image: none; mask-image: none; }
-[data-layout="tv"] .settings[data-zone="rail"] :is(.settings__page-icon, .settings__title, .settings__page-title, .settings__lead) { opacity: 0; }
+[data-layout="tv"] .settings[data-zone="rail"] :is(.settings__title, .settings__page-title, .settings__lead) { opacity: 0; }
 [data-layout="tv"] .settings[data-zone="rail"] .settings__list { padding-right: 0; }
-

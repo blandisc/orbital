@@ -168,6 +168,13 @@
   --scrim-tv-live:
     linear-gradient(90deg, color-mix(in oklab, var(--color-backdrop-deep) 85%, transparent) 0%, color-mix(in oklab, var(--color-backdrop-deep) 35%, transparent) 34%, transparent 56%),
     linear-gradient(180deg, color-mix(in oklab, var(--color-backdrop-deep) 50%, transparent) 0%, transparent 16%, transparent 40%, color-mix(in oklab, var(--color-backdrop-deep) 92%, transparent) 64%, var(--color-backdrop-deep) 100%);
+  /* Ronda 1 (P1/P2): lo que va encima de todo en la tele (Ajustes, los menús, «Versión») apaga lo de atrás con un velo casi
+     opaco, sin desenfocarlo: el `backdrop-filter` a pantalla completa se recalculaba en cada cuadro sobre el video de atrás. */
+  --scrim-overlay-tv: color-mix(in oklab, var(--color-backdrop-deep) 95%, transparent);
+  /* La barra de arriba en la tele, sin cápsula: su velo desde la orilla de arriba (D5: antes escrito a mano en status-bar.css). */
+  --veil-bar-tv: linear-gradient(180deg, color-mix(in oklab, var(--color-bg) 85%, transparent) 0%, color-mix(in oklab, var(--color-bg) 55%, transparent) 55%, transparent 100%);
+  /* Una foto de consola oscura (Xbox 360, PSP) sobre el vidrio: un halo claro detrás (D5: antes a mano en games.css). */
+  --glow-console-photo: radial-gradient(closest-side, color-mix(in oklab, var(--color-text) 28%, transparent), transparent);
   --gradient-card: linear-gradient(160deg, var(--palette-ink-800), var(--palette-ink-900));
 
   /* Sobre el arte: placas oscuras para números, insignias y «Abierto»; sombras de texto y logos. */

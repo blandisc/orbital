@@ -103,6 +103,9 @@ export function ConsoleHero(system, { glyphs = {}, onAction, now = Date.now() })
   const why = system.fresh > 0 ? `${system.fresh} juego${system.fresh === 1 ? "" : "s"} nuevo${system.fresh === 1 ? "" : "s"}` : null;
   return h("div", { class: ["feature-hero", "feature-hero--console", system.system === "geforcenow" && "needs-internet"] },
     Eyebrow(why, { className: "feature-hero__eyebrow" }),
+    // V14 (ronda 1): en la tele, sobre su nombre, la foto (o el logo) de la consola en la caja del logo del destacado: sin ella
+    // quedaban ~330 px vacíos arriba de «Steam». En la mano, como siempre.
+    globalThis.document?.documentElement?.dataset?.layout === "tv" && art(system.photo, "feature-hero__console"),
     h("h2", { class: "feature-hero__title" }, system.name),
     h("span", { class: "feature-hero__detail", style: { "--platform": systemColor(system.system) } },
       // TV más ligera (30 nov 2026): cuántos juegos ya lo dice la consola enfocada justo abajo; aquí solo si no jugaste nada.

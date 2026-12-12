@@ -18,6 +18,13 @@ const PREVIEW_STALL_MS = 16000; // si la miniatura no da imagen en este rato, se
 const RECENT = "recent";
 /** MT-B: con la tele conectada (core/layout.js), la B «Protagonista». */
 const tvLayout = () => document.documentElement.dataset.layout === "tv";
+/** Un token de largo (tokens.css, «4rem») en píxeles: tv.js mide con lo mismo que dibuja tv.css (D4, ronda 1). */
+function tokenPx(name) {
+  const root = document.documentElement;
+  const raw = getComputedStyle(root).getPropertyValue(name).trim();
+  const n = parseFloat(raw) || 0;
+  return raw.endsWith("rem") ? n * parseFloat(getComputedStyle(root).fontSize) : n;
+}
 
 /**
  * TV en vivo: a la izquierda, las categorías siempre a la vista («Tus canales», Todos, Noticias…); a la derecha, arriba,
@@ -96,7 +103,9 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
     const logo = channel.logo && h("img", { class: "tv__logo", src: channel.logo, alt: "", loading: "lazy", decoding: "async" });
     // Con logo, sin el nombre debajo (Fernando, 30 nov 2026): el logo ya lo dice, el lector de pantalla lo lee en aria-label y
     // el enfocado lo pone grande arriba. Sin logo (o si no carga), las letras y su nombre.
-    const name = h("span", { class: "tv__name", hidden: !!logo }, channel.name);
+    const name = h("span", { class: "tv__name", hidden: !!logo && !tvLayout() }, channel.name);
+    // V11 (ronda 1): en la tele cada canal dice su nombre (tv.css lo enseña aunque haya logo) y, si es de Orbital, lo que va.
+    const airing = tvLayout() && channel.synthetic && channel.now?.label ? h("span", { class: "tv__tile-now" }, channel.now.label) : null;
     logo?.addEventListener("error", () => { logo.replaceWith(fallback); name.hidden = false; }, { once: true });
     return h("button", {
       class: ["tile", "tv__tile", "needs-internet", isShaky(channel) && "tile--dimmed"], type: "button", tabindex: "-1", "data-focus-id": id,
@@ -105,7 +114,7 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
     channel.id === playing ? Badge("Al aire", { plate: true, className: "tv__flag" })
       : isShaky(channel) && Chip("Sin señal reciente", { tone: "warn", plate: true, className: "tv__flag" }),
     h("span", { class: "tv__media" }, logo || fallback),
-    name);
+    name, airing);
   }
 
   function renderCats() {
@@ -173,17 +182,33 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
       cats.classList.toggle("tv__cats--more", cats.scrollTop + cats.clientHeight < cats.scrollHeight - 2);
     }
     // En los canales, el enfocado; en las categorías, el que ya se veía en la miniatura (o el al aire, o el último que viste).
-    const shown = target?.kind === "channel" ? target.channel : byId(previewing) ?? byId(playing) ?? recent()[0] ?? channels[0] ?? null;
+    // En la tele (V10, I1: ronda 1) arriba va siempre un canal de la categoría elegida: el último que enfocaste en ella o el
+    // primero. Antes se quedaba el de otra categoría y «Ver el canal» te regresaba a «Todos».
+    const shown = target?.kind === "channel" ? target.channel
+      : tvLayout() ? channels.find((c) => c.id === memory[category]) ?? channels[0] ?? null
+        : byId(previewing) ?? byId(playing) ?? recent()[0] ?? channels[0] ?? null;
     describe(shown);
     schedulePreview(shown);
+    markPeek();
     onFocus?.(target ?? null);
+  }
+
+  /** I8 (ronda 1): en la tele, la fila que solo asoma bajo el fundido no se toca (el dedo o el mouse sintonizaban un canal
+   *  que casi no se ve). Se mide contra donde quedará la cuadrícula (keepInView la corre con una transición). */
+  function markPeek() {
+    const tv = tvLayout();
+    const shift = Number(grid.dataset.shift || 0);
+    const bottom = viewport.clientHeight - (tv ? tokenPx("--tv-row-fade") : 0);
+    for (const node of grid.querySelectorAll(".tv__tile")) {
+      node.classList.toggle("tv__tile--peek", tv && node.offsetTop - shift + node.offsetHeight > bottom + 1);
+    }
   }
 
   /** En la tele las categorías van en un renglón que corre de lado si no caben (letra grande): la pestaña enfocada (o la
    *  elegida) queda entera y lejos del fundido de la orilla, y cada orilla se desvanece solo si de ese lado queda algo. */
   function showTab(cat) {
     if (cat) {
-      const room = parseFloat(getComputedStyle(document.documentElement).fontSize) * 4; // el ancho del fundido (tv.css)
+      const room = tokenPx("--tv-tab-fade"); // el ancho del fundido (tokens.css, el mismo que dibuja tv.css)
       const box = cats.getBoundingClientRect();
       const tab = cat.getBoundingClientRect();
       const left = tab.left - box.left + cats.scrollLeft;
@@ -220,6 +245,8 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
       Eyebrow(live ? "Al aire en grande" : "En vivo", { className: "tv__now-eyebrow" }),
       ...heading(channel),
       h("span", { class: "tv__now-meta" }, [channel.categories?.[0], channel.quality, channel.number && `Canal ${channel.number}`].filter(Boolean).join(" · ")),
+      // En la tele, el renglón de «lo que va» se guarda aunque un canal en vivo no lo tenga: nada brinca (V10, ronda 1).
+      tvLayout() && h("span", { class: "tv__now-meta tv__now-airing", "aria-hidden": "true" }),
       h("span", { class: "tv__now-hint" }, live ? "Elígelo para volver a él." : `Elígelo para verlo en grande · ${headMeta(data)}`),
       actions(channel, live));
   }
@@ -227,7 +254,7 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
   /** El nombre; en la tele, el logo del canal hace de título (en la mano tv.css lo esconde; si no carga, queda el nombre). */
   function heading(channel) {
     const name = h("h2", { class: "tv__now-title" }, channel.name);
-    if (!channel.logo) return [name];
+    if (!channel.logo || !tvLayout()) return [name]; // P4 (ronda 1): el logo grande solo se pide en la tele
     const logo = h("img", { class: "tv__now-logo", src: channel.logo, alt: channel.name, decoding: "async" });
     logo.addEventListener("error", () => logo.remove(), { once: true });
     return [logo, name];
@@ -236,11 +263,14 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
   /** Los botones de la tele (en la mano basta la leyenda del pie): «Ver el canal» hace lo de A; «Opciones», lo de Y, solo en
    *  uno de «Tus canales» (en los demás Y no hace nada). Con el mouse y el dedo se tocan. */
   function actions(channel, live) {
+    if (!tvLayout()) return null; // P4 (ronda 1): en la mano no se arman (tv.css los escondía, pero existían)
     const mine = channel.categories?.includes("Tus canales") && String(channel.id).startsWith("mine:");
+    // V20/I5 (ronda 1): «Opciones» con su nombre, en cápsula como «Ver el canal» (el redondo «···» no decía qué era y, con el
+    // dedo, su nombre bajaba a otro renglón y todo el bloque brincaba 31 px).
     return h("div", { class: "button-row tv__now-actions" },
       Button({ label: live ? "Volver al canal" : "Ver el canal", glyph: glyphs.select, variant: "primary", size: "lg",
         onPress: () => { if (aim(channel)) onPick?.(targets.get(focusId), focusId); } }),
-      mine && onOptions && Button({ label: "Opciones", glyph: glyphs.options, icon: "more", onPress: () => { if (aim(channel)) onOptions(); } }));
+      mine && onOptions && Button({ label: "Opciones", glyph: glyphs.options, size: "lg", onPress: () => { if (aim(channel)) onOptions(); } }));
   }
 
   /** El foco en ese canal (en su categoría o, si no está en esta, en Todos), como si lo hubieras elegido con el mando. */
@@ -273,7 +303,7 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
   /** Recorriendo rápido no se abre nada: la miniatura cambia cuando te detienes. Una sola a la vez. */
   function schedulePreview(channel) {
     clearTimeout(previewTimer);
-    if (!channel || el.hidden) return;
+    if (!channel || el.hidden || covered) return;
     if (channel.id === previewing && (video.getAttribute("src") || channel.id === playing)) return;
     showLogo(channel, "");
     previewTimer = setTimeout(() => startPreview(channel), settle());
@@ -428,6 +458,28 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
     return false;
   }
 
+  /** M1/I2 (ronda 1): cambió el modo de pantalla con la sección abierta: las pestañas, sus fundidos, el bloque de arriba y la
+   *  imagen del episodio (de otro tamaño) se vuelven a armar. */
+  addEventListener("layoutchange", () => {
+    cats.scrollLeft = 0;
+    cats.scrollTop = 0;
+    cats.classList.remove("tv__cats--less", "tv__cats--more");
+    if (el.hidden || !data) return;
+    stopPreview();
+    previewing = null;
+    described = null;
+    render();
+  });
+
+  /** P1 (ronda 1): con una pantalla completa encima (Ajustes, la ficha, Buscar) la señal se suelta; al quitarla, vuelve. */
+  let covered = false;
+  function setCovered(on) {
+    if (on === covered) return;
+    covered = on;
+    if (on) { clearTimeout(previewTimer); stopPreview(); previewing = null; }
+    else if (!el.hidden && data) { described = null; paint(); }
+  }
+
   function setPlaying(id) {
     if ((id ?? null) === playing) return;
     playing = id ?? null;
@@ -442,7 +494,9 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
   }
 
   return {
-    el, load, render, handle, setCategory, remember, setPlaying,
+    el, load, render, handle, setCategory, remember, setPlaying, setCovered,
+    /** La flecha que entra de las categorías a los canales (en la tele van en renglón: abajo; en la mano, a la derecha). */
+    get into() { return tvLayout() ? "down" : "right"; },
     // Las categorías se ven a la izquierda (LT/RT las cambian, la leyenda lo dice); el glifo es el del botón del vacío.
     // En la tele, también los de «Ver el canal» y «Opciones».
     setGlyphs: (g) => {
