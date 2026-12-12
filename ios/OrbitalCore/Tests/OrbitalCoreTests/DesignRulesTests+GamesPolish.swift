@@ -71,4 +71,19 @@ extension DesignRulesTests {
         XCTAssertTrue(home.contains("let phone = catalog.downloading + GameOrder.recent.apply(catalog.onPhone)\n"),
                       "la fila «En tu iPhone» vuelve a esconder juegos que están en el iPhone")
     }
+
+    /// Fer (11 dic 2026): «un botón que sea como el regresar a Orbital y que salga una notificación que diga para regresar a
+    /// Orbital pica esto». Con mando no hay botones en la pantalla: el botón de inicio del mando vuelve a Orbital, el aviso de
+    /// mando conectado lo dice (también con el mando que ya estaba al abrir) y al salir el botón vuelve a ser de iOS.
+    func testThePadHomeButtonGoesBackToOrbital() throws {
+        let files = try sources(["Screens", "Platform"])
+        let pads = try XCTUnwrap(files.first { $0.name == "GamePads.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(pads.contains("buttonHome") && pads.contains(".alwaysReceive"), "el botón de inicio del mando no se le pide a iOS")
+        let inside = try XCTUnwrap(files.first { $0.name == "GameInsideView.swift" }).lines.joined(separator: "\n")
+        XCTAssertEqual(inside.components(separatedBy: "GamePads.onHome(pad) { goBack() }").count
+                       + inside.components(separatedBy: "GamePads.onHome(pad, { goBack() })").count - 2, 2,
+                       "el botón de inicio regresa a Orbital con el mando que se conecta y con el que ya estaba")
+        XCTAssertTrue(inside.contains("Para volver a Orbital, pica"), "el aviso de mando conectado no dice cómo volver a Orbital")
+        XCTAssertTrue(inside.contains("GamePads.onHome(pad, nil)"), "al salir del juego el botón de inicio no vuelve a ser de iOS")
+    }
 }

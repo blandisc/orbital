@@ -29,10 +29,14 @@ extension RemoteSheet {
             .dsSheetContent(bottom: false)
             // Al menos el alto del panel: lo que sobra se lo queda el pad y el control llega al borde de abajo.
             .frame(minHeight: panelHeight, alignment: .top)
+            // Abajo, el mismo margen que a los lados: el lugar de la barrita de inicio también es del panel (Fer, 11 dic 2026:
+            // «el espacio abajo en la tarjeta del control», Duo abierto; quedaban ~41 pt abajo contra 16 a los lados).
+            .padding(.bottom, DS.Space.s4 - panelBottomInset)
         }
         // La columna del panel no llega abajo (iOS le guarda el lugar de la barra de abajo): el panel sí, hasta el margen seguro.
         .ignoresSafeArea(.container, edges: .bottom)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom } action: { _, height in
+        .onScrollGeometryChange(for: EdgeInsets.self) { $0.contentInsets } action: { _, insets in panelBottomInset = insets.bottom }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height - $0.contentInsets.top - DS.Space.s4 } action: { _, height in
             panelHeight = max(0, height)
         }
         // De reposo a sonando (y al revés) solo cambia lo de arriba, con un fundido; el control de abajo no se mueve.

@@ -21395,6 +21395,16 @@
         }
       }
     },
+    "Jugador %lld · Para volver a Orbital, pica %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Player %lld · To go back to Orbital, press %@"
+          }
+        }
+      }
+    },
     "Listo: %@ conectado": {
       "localizations": {
         "en": {

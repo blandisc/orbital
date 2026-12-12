@@ -252,13 +252,15 @@ abajo». Decidió «Vamos con CT2»: **arriba lo que suena, abajo el control**. 
 iPhone conserva su hoja de dos alturas y en la TV no aplica.
 
 - **Lo fijo se ancla abajo y lo de arriba informa.** En el panel (`RemoteSheet+Panel.swift`), el control va junto al borde de
-  abajo en el orden de siempre: voz, volumen, secciones, el pad, Atrás · Atajo · Opciones, −5 · Inicio · Menú · Buscar · +5 y
+  abajo en el orden de siempre: voz, volumen, secciones, el pad, Atrás · Más, −5 · Inicio · Menú · Buscar · +5 y
   «Escribir en la TV». Arriba, lo que hay en la tele: lo que suena (`RemoteNowHeader`: póster, nombre, «T1 E3 · quedan 27 min»
   y «Seguir aquí»; debajo la barra, ±10, pausa, subtítulos y audio de `playerDeck`) o, en reposo, tus «Seguir viendo» (los de
   Inicio, `RemoteSendRow`) para mandarlos a la tele con un toque («Ver en la TV»). Sin nada a medias, las frases de la voz del
   momento (`RemoteHintRow`).
 - **Lo que sobra lo absorbe una pieza que sirve** (el pad, `navigation(growing: true)`), nunca un `Spacer` ni un hueco: el
   contenido mide al menos el alto del panel. Si no cabe (iPad chico acostado, letra grande), el panel se desliza.
+- **Abajo, el mismo margen que a los lados**, también en la hoja completa del Duo abierto: el lugar de la barrita de inicio es
+  del control (Fer, 11 dic 2026: «el espacio abajo en la tarjeta del control»; quedaban ~41–50 pt abajo contra 16 a los lados).
 - De reposo a sonando solo cambia lo de arriba con un fundido (`DS.Motion.smooth`); el control de abajo no se mueve.
 - No es desprendible ni flotante (Fernando lo descartó).
 - Lo cuida `DesignRulesTests+Panel.swift`.

@@ -29,6 +29,8 @@ struct RemoteSheet: View {
     @State private var measuredOnce = false
     /// El alto del panel del iPad (`panel`): su contenido mide al menos eso y el control llega al borde de abajo.
     @State var panelHeight: CGFloat = 0
+    /// El lugar que iOS guarda abajo del panel (la barrita de inicio): el panel lo usa, y abajo queda el mismo margen que a los lados.
+    @State var panelBottomInset: CGFloat = 0
     @State private var text = ""
     /// Lo que ya tiene la TV de lo que escribiste (para mandar solo la diferencia).
     @State private var sentText = ""
@@ -91,6 +93,7 @@ struct RemoteSheet: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if large { measuredFull = min($0 + DS.Remote.sheetAllowance, DS.Remote.maxHeightFitted); settle() } }
                 }
                 .scrollDisabled(!large && compactHeight < DS.Remote.maxHeightFitted)   // corta y sin caber (letra grande): se desliza
+                .ignoresSafeArea(.container, edges: large && DS.Remote.fullUsesHomeBar ? .bottom : [])
             }
         }
         .scrollBounceBehavior(.basedOnSize)

@@ -92,8 +92,11 @@ extension DS {
         static var blockGap: CGFloat { isShortScreen ? DS.Space.s2 : DS.Space.s6 }
         /// Lo que la hoja flotante de iOS 26 se come abajo (su margen y esquinas): sin esto, la hoja completa medía justo lo
         /// del contenido y «Escribir en la TV» quedaba cortado contra la orilla. En una pantalla grande (el Duo abierto) la hoja
-        /// no flota, va pegada a la orilla: ahí no se come nada y el aire quedaba como hueco muerto abajo (Fer, 11 dic 2026).
-        static var sheetAllowance: CGFloat { WindowMetrics.large ? 0 : DS.Space.s6 }
+        /// no flota, va pegada a la orilla: no se come nada, y se le resta el lugar de la barrita (`fullUsesHomeBar`).
+        static var sheetAllowance: CGFloat { WindowMetrics.large ? -WindowMetrics.homeIndicator : DS.Space.s6 }
+        /// Pegada a la orilla, la hoja completa usa también el lugar de la barrita de inicio: abajo queda solo su margen, como a
+        /// los lados (con el de la barrita sumado quedaban ~50 pt muertos; Fer, 11 dic 2026: «el espacio abajo… el Duo abierto»).
+        static var fullUsesHomeBar: Bool { WindowMetrics.large }
         /// Lo que la hoja corta suma bajo lo de arriba: el renglón «Estira hacia arriba…», su aire y el pie de la hoja. En la
         /// pantalla grande la hoja no se come nada y sobraba un hueco abajo (Fer, 11 dic 2026).
         static var compactFoot: CGFloat { WindowMetrics.large ? DS.Space.s6 : DS.Space.s12 }
