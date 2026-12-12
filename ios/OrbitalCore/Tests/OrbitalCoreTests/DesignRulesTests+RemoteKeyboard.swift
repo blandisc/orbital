@@ -12,6 +12,9 @@ extension DesignRulesTests {
         XCTAssertTrue(sheet.contains("editing && model.context == .browse ? .typing"), "con el teclado arriba, el control no cambia de forma")
         XCTAssertTrue(sheet.contains("remote-close-game") && sheet.contains("model.game(\"close\")"), "el control cierra un juego")
         XCTAssertTrue(sheet.contains("timeIntervalSince(submittedAt) > 1"), "un «Buscar» repetido al instante no sale")
+        // Fer (11 dic 2026): el teclado se baja con un botón, y el control no se queda en «escribir» si la TV deja la búsqueda.
+        XCTAssertTrue(field.contains("remote-keyboard-down") && field.contains("if !now { focused = false }"), "falta el botón para bajar el teclado del control")
+        XCTAssertTrue(sheet.contains("if editing, model.context != .typing { editing = false }"), "el control se atora en «escribir» con la TV en otra pantalla")
     }
 
     /// Arrastrar la línea de tiempo del control no hace brincar la tarjeta (26 nov 2026): el minuto de arriba ya ocupa su

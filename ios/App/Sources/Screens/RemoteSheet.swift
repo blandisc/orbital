@@ -377,6 +377,12 @@ struct RemoteSheet: View {
                 .transition(Self.reveal)
             }
         }
+        // Con el teclado arriba el control se queda en «escribir» mientras te mueves por los resultados; si la TV se va a otra
+        // pantalla o sección, se suelta y el teclado baja (Fer, 11 dic 2026: «a pesar de que habíamos cambiado de pantalla, se
+        // atoraba el modo control en la pantalla anterior»).
+        .onChange(of: "\(model.screen ?? "")·\(model.section ?? "")") { _, _ in
+            if editing, model.context != .typing { editing = false }
+        }
         // Lo de adentro cambia en la misma hoja: lo nuevo surge con un fundido y crece un poco desde arriba (`reveal`).
         .animation(DS.Motion.smooth(reduceMotion), value: model.context)
         .animation(DS.Motion.smooth(reduceMotion), value: showsPad)
