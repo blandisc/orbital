@@ -96,4 +96,24 @@ extension DesignRulesTests {
         }
         check(problems, "Desvanecido a lo ancho fijo: que dependa de si hay más de ese lado (`.rowEdge`, `.edgeFade()`)")
     }
+
+    /// 11 dic 2026 (Fer, en Duna: «el fade out empieza muy abajo… no como regla de ese folder, sino que vamos a aprender»): la
+    /// imagen se desvanecía arriba y su marco también, y en la tarjeta con esquinas se lavaba el tercio de arriba contra el papel.
+    /// Las orillas del arte las pone su marco (`BleedArt`), una vez; la imagen recortada (`FocusedFill`) no pone las suyas.
+    func testArtEdgesFadeOnceFromTheirFrame() throws {
+        var problems: [String] = []
+        for file in try sources(["Design", "Screens"]) {
+            var inside = false
+            for (i, line) in file.lines.enumerated() {
+                if line.hasPrefix("struct FocusedFill") || line.hasPrefix("private struct FocusedFill") { inside = true; continue }
+                if inside, line.hasPrefix("}") { inside = false }
+                if inside, line.contains(".mask"), !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                    problems.append("\(file.path):\(i + 1): \(line.trimmingCharacters(in: .whitespaces).prefix(120))")
+                }
+            }
+        }
+        let art = try sources(["Design"]).first { $0.name == "Art.swift" }.map { $0.lines.joined(separator: "\n") } ?? ""
+        if !art.contains("HeroTopFade(on:") { problems.append("Art.swift: el marco ya no pone la entrada de arriba (`HeroTopFade`)") }
+        check(problems, "La imagen no se desvanece por su cuenta: la orilla la pone su marco, una vez")
+    }
 }

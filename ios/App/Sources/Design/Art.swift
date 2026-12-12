@@ -52,6 +52,7 @@ struct BleedArt<Content: View>: View {
     var footVeil = false
     @ViewBuilder var content: Content
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.artFromTop) private var fromTop
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     /// Desde cuándo respira (nil: quieto). Ver `Breathing`.
@@ -71,9 +72,13 @@ struct BleedArt<Content: View>: View {
         ZStack(alignment: .bottomLeading) {
             Group {
                 if !isCard {
-                    art.mask(LinearGradient(stops: [.init(color: fadesTop ? .clear : .black, location: 0), .init(color: .black, location: (1 - DS.Backdrop.artFadeStart) / 2),
+                    // Una orilla, un desvanecido, y lo pone el marco (arte y velo juntos). Con el arte recortado desde arriba
+                    // (`artFromTop`) entra justo donde empieza el arte bajado, en pocos puntos: sumado al de la imagen lavaba
+                    // hasta las caras (Duna, 11 dic 2026).
+                    art.mask(LinearGradient(stops: [.init(color: fadesTop && !fromTop ? .clear : .black, location: 0), .init(color: .black, location: (1 - DS.Backdrop.artFadeStart) / 2),
                                                     .init(color: .black, location: DS.Backdrop.artFadeStart),
                                                     .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                        .mask { HeroTopFade(on: fadesTop && fromTop) }
                 } else {
                     art.clipShape(RoundedRectangle(cornerRadius: DS.Radius.xxl, style: .continuous))
                 }
@@ -102,6 +107,7 @@ struct BleedArt<Content: View>: View {
     private var art: some View {
         // El velo sube hasta donde empieza el texto: rótulo, logo y datos se leen aunque el arte sea claro.
         breathing(aspect: aspect)
+            .environment(\.artUnderBar, !isCard && fadesTop)
             .overlay(ArtVeil(at: DS.Backdrop.scrimStart))
             .overlay { if footVeil { ArtVeil(kind: .heroFoot).allowsHitTesting(false).accessibilityHidden(true) } }
             .overlay(alignment: .top) {
@@ -335,5 +341,18 @@ struct StageEdges: View {
                                    .init(color: .black, location: 1 - DS.TitleAction.stageEdgeFade), .init(color: .clear, location: 1)],
                            startPoint: .leading, endPoint: .trailing)
         } else { Color.black }
+    }
+}
+
+/// La entrada de arriba del arte recortado desde arriba bajo la barra: nada donde aún no hay arte (`DS.HomeHero.artDrop`) y un
+/// desvanecido corto, de lo que mide ese aire tres veces, sin borde de golpe (dcf01414) y sin llegar a las caras.
+struct HeroTopFade: View {
+    let on: Bool
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: on ? DS.HomeHero.artDrop : 0)
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: on ? DS.HomeHero.artDrop * 3 : 0)
+            Color.black
+        }
     }
 }

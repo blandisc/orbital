@@ -258,6 +258,7 @@ private struct FocusedFill: View {
     @State private var gaveUp = false
     @Environment(\.artCentered) private var centered
     @Environment(\.artFromTop) private var fromTop
+    @Environment(\.artUnderBar) private var underBar
 
     var body: some View {
         let size = source?.size ?? .zero
@@ -280,16 +281,11 @@ private struct FocusedFill: View {
                 image.resizable().scaledToFill()
             }
         }
-        .offset(y: fromTop ? DS.HomeHero.artDrop : 0)   // y un poco abajo, bajo el velo de la barra (lo que se pierde abajo ya se fundía)
+        // Bajo la barra (de orilla a orilla, en oscuro) baja un poco; la entrada desvanecida la pone su marco (`BleedArt`,
+        // `HeroTopFade`), con su velo. En una tarjeta con esquinas no baja ni se desvanece: el arte llega entero a su orilla (11 dic 2026, Fer: en Duna «el fade out empieza muy abajo»; el
+        // aire y el desvanecido lavaban el tercio de arriba, las caras, contra el papel).
+        .offset(y: fromTop && underBar ? DS.HomeHero.artDrop : 0)
         .frame(width: box.width, height: box.height, alignment: fromTop && !needed ? .top : .center)
-        // El aire de arriba no deja una franja: el arte entra desvanecido desde el fondo.
-        .mask {
-            VStack(spacing: 0) {
-                Color.clear.frame(height: fromTop ? DS.HomeHero.artDrop : 0)   // donde aún no hay arte
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: fromTop ? DS.HomeHero.artDrop * 3 : 0)
-                Color.black
-            }
-        }
         // Con `needed` en el id: el primer cuadro mide el marco en cero y la búsqueda no arrancaba nunca.
         .task(id: needed ? key : nil) {
             guard needed, point == nil, let source else { return }
@@ -311,6 +307,9 @@ extension EnvironmentValues {
     /// Solo la portada de Inicio en un marco ancho: el recorte desde arriba y un poco abajo (`DS.HomeHero.artDrop`). La ficha
     /// sigue al centro (Fer, 11 dic 2026).
     @Entry var artFromTop = false
+    /// El arte pasa bajo la barra y su marco (`BleedArt` de orilla a orilla) ya lo desvanece arriba. Las orillas son del marco:
+    /// la imagen no pone las suyas.
+    @Entry var artUnderBar = false
 }
 
 extension DS.Image {
