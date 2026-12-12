@@ -425,6 +425,8 @@
   --list-emblem: 7.5rem; /* LI-A: el emblema (estatuilla, ícono de temporada, logo) de una lista abierta */
   --list-head-height: 8rem; /* LI-A: el alto mínimo del encabezado de una lista (el emblema y su nombre) */
   --list-art-filter: blur(2.5rem) saturate(1.2) brightness(.45); /* LI-A: el arte de fondo de una lista: atmósfera, no imagen */
+  --feature-logo-width: 32rem; /* el logo del destacado del Inicio (FeatureHero): su caja */
+  --feature-logo-height: 8rem;
   --hero-name-box: 5.2rem; /* BC-A: el logo o el nombre del destacado de Películas y series, igual en todas las filas (dos renglones de --type-title) */
   --glyph-size: 1.75rem;
   --glyph-size-sm: 1.45rem; /* la tecla chica (glyph--sm) y la lupa de Buscar, del mismo alto (A1) */
@@ -530,12 +532,14 @@
    como siempre. */
 :root[data-layout="tv"] {
     --card-poster: 11rem;
-    --card-landscape: 13.3rem;
+    --card-landscape: 12rem; /* B-TV: «A continuación» como la maqueta: cuatro a la vista y su logo grande arriba */
     --card-featured: 14.4rem;
-    --card-game: 11.5rem;
+    --card-game: 12rem; /* B-TV: las portadas de Juegos más grandes (la maqueta: 210×315 a 1080); más no cabe con los filtros, el pie y lo que keepInView deja crecer arriba */
     --list-entry-poster: 7.4rem;
     --tile-channel-width: 16.5rem;
     --list-emblem: 9rem; /* LI-A: el emblema de una lista, más grande en la tele */
+    --feature-logo-width: 24rem; /* B-TV: el logo del destacado del Inicio, grande (520×220 a 1080) */
+    --feature-logo-height: 10.2rem;
     --hero-name-box: calc(4.6rem * var(--text-scale)); /* las filas, más altas, dejan menos arriba; sin el renglón de datos, el nombre cabe igual en todas */
 }
 

@@ -147,6 +147,15 @@ export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption 
     card.append(ArtFit(sized(item.hero || item.image, 520), { ratio: WIDE_RATIO, className: "card__image",
       onReady: ({ instant, el }) => el.classList.add("card__image--loaded", ...(instant ? ["card__image--instant"] : [])),
       onError: () => { card.classList.replace("card--has-art", "card--no-art"); card.prepend(fallback()); } }));
+    // B-TV (11 dic 2026): un juego sin escena propia (el cielo genérico de respaldo) en la tele va con la foto de su consola
+    // sobre su color, como su portada de respaldo: el cielo, igual en todos, no decía qué era. En la mano, como siempre
+    // (card.css lo enseña solo con data-layout="tv").
+    if (item.extra?.placeholder_hero && (item.extra?.placeholder_cover || !item.image) && SYSTEMS[systemOf(item)]?.photo) {
+      card.classList.add("card--stand-in-wide");
+      const art = standInArt();
+      art.classList.add("card__stand-in--wide");
+      card.append(art);
+    }
   } else if (item.image) {
     // Sin loading="lazy": las filas de abajo están fuera de vista y cada portada aparecería
     // vacía un instante al cambiar de fila. Son archivos locales; se cargan de una vez.

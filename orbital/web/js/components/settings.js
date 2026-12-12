@@ -22,6 +22,9 @@ import { Segmented } from "./ui.js";
 export function createSettings({ load, onCommand, onMove, onClose }) {
   const rail = createRail({ label: "Categorías de Ajustes", onPick: (_, i) => pickCategory(i) });
   const pageTitle = h("h2", { class: "settings__page-title" });
+  // B-TV (11 dic 2026): en la tele, a la izquierda, dónde estás: el ícono grande de la categoría sobre su nombre (settings.css
+  // lo enseña solo con data-layout="tv"; en la mano el riel ya lo dice).
+  const pageIcon = h("span", { class: "settings__page-icon", "aria-hidden": "true" });
   const lead = h("p", { class: "settings__lead" });
   const list = h("div", { class: "settings__list", role: "menu" });
   list.addEventListener("scroll", () => moreBelow(), { passive: true }); // con la rueda o el dedo también
@@ -31,7 +34,7 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
     // T10 (10 nov 2026): un solo título grande, el de la categoría; «Ajustes» queda como etiqueta chica encima (antes eran
     // dos títulos grandes, «Ajustes» y «Ver», uno sobre otro).
     h("div", { class: "settings__body" }, rail.el, h("div", { class: "settings__page" },
-      h("h1", { class: "settings__title" }, "Ajustes"), pageTitle, lead, list)),
+      pageIcon, h("h1", { class: "settings__title" }, "Ajustes"), pageTitle, lead, list)),
     help);
 
   let data = { settings: {}, voice: null, canExit: false };
@@ -73,6 +76,7 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
     options = def.options;
     if (!focusable(row)) row = Math.max(0, firstRow());
     pageTitle.textContent = def.title;
+    mount(pageIcon, svg(ICONS[SETTINGS_CATEGORIES[category].icon] || ICONS.settings));
     lead.textContent = def.lead;
     mount(list, options.map((o, i) => o.heading
       ? h("div", { class: "sheet__heading", role: "presentation" }, o.label)
