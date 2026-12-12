@@ -4726,17 +4726,6 @@
         }
       }
     },
-    "Atajo": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shortcut"
-          }
-        }
-      }
-    },
     "Atmos · 5.1": {
       "extractionState": "manual",
       "localizations": {
@@ -19334,6 +19323,17 @@
         }
       }
     },
+    "Jugador %@ · Para volver a Orbital, pica %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Player %@ · To go back to Orbital, press %@"
+          }
+        }
+      }
+    },
     "Jugador %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -19341,6 +19341,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Player %lld"
+          }
+        }
+      }
+    },
+    "Jugador %lld · Para volver a Orbital, pica %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Player %lld · To go back to Orbital, press %@"
           }
         }
       }
@@ -21523,16 +21533,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Done."
-          }
-        }
-      }
-    },
-    "Jugador %lld · Para volver a Orbital, pica %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Player %lld · To go back to Orbital, press %@"
           }
         }
       }
@@ -47369,17 +47369,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Already in the cloud: starts right away."
-          }
-        }
-      }
-    },
-    "Ya está en tu Orbital": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It's on your Orbital"
           }
         }
       }

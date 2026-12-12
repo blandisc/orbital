@@ -34,8 +34,7 @@ extension AppEnvironment {
         notices.show(Notice(text: Strings.message("Mandando a tu Orbital…", language: language), tone: .info, detail: title, symbol: "tv.and.mediabox"))
         // Si la TV tarda (busca la mejor versión), se dice qué está pasando en vez de parecer atorado.
         let slow = Task { @MainActor [notices] in
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
+            guard await Task.nap(for: .seconds(3)) else { return }   // contestó antes: no hace falta decir más
             notices.show(Notice(text: Strings.message("Buscando la mejor versión…", language: language), tone: .info, detail: title, symbol: "tv.and.mediabox"))
         }
         defer { slow.cancel() }
