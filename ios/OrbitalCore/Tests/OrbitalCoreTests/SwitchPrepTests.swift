@@ -41,4 +41,21 @@ final class SwitchPrepTests: XCTestCase {
         XCTAssertFalse(engine.needsJIT)
         XCTAssertNil(GameEngine.of("melonx"), "sin emulador de Switch")
     }
+
+    /// Cada juego de Switch abre la app que le armó tu Mac (11 dic 2026: Super Mario Party Jamboree armado igual «no estaba»,
+    /// porque Orbital abría `mx.iracheta.orbital.nx`). Mismos casos que `tests/test_switch_prep.py`.
+    func testEachSwitchGameOpensTheAppYourMacBuilt() {
+        let cases = [("Super Mario Party Jamboree", "mx.iracheta.orbital.super-mario-party-jamboree"),
+                     ("Pokémon Escarlata (USA) [v0]", "mx.iracheta.orbital.pokemon-escarlata"),
+                     ("Luigi's Mansion 3", "mx.iracheta.orbital.luigi-s-mansion-3"),
+                     ("The Legend of Zelda: Tears of the Kingdom", "mx.iracheta.orbital.the-legend-of-zelda-tears-of-t")]
+        for (title, scheme) in cases { XCTAssertEqual(GameEngine.switchScheme(title: title, phone: nil), scheme, title) }
+        XCTAssertEqual(GameEngine.switchScheme(title: "Mario Party Superstars", phone: "mps"), "mx.iracheta.orbital.mps")
+        let jamboree = PhoneGame.forTV(id: "emu:switch:bc5653b41981", title: "Super Mario Party Jamboree", system: "switch", engine: "nx")
+        XCTAssertEqual(jamboree?.launch.absoluteString, "mx.iracheta.orbital.super-mario-party-jamboree://")
+        let superstars = PhoneGame.forTV(id: "emu:switch:390167ffdf18", title: "Mario Party Superstars", system: "switch", engine: "nx-mps")
+        XCTAssertEqual(superstars?.engine.id, "nx-mps", "Superstars es un Switch más: lo arma tu Mac")
+        XCTAssertEqual(superstars?.launch.absoluteString, "mx.iracheta.orbital.mps://")
+        XCTAssertTrue(superstars?.engine.isSwitchApp ?? false)
+    }
 }

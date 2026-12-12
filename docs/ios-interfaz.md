@@ -147,7 +147,7 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   que pone iOS (LD1-B, 27 nov 2026, `Platform/DuoBars.swift`). `-demo-duo-bars-side` (solo Debug) deja la franja para comparar.
 - En el Duo, Inicio va en el renglón de la hora: el logo completo a la izquierda; el control y tu foto (los ajustes), a la
   derecha, junto a la hora, en toda postura y en todo aparato, como en cualquier app (Fernando, 1 dic 2026; antes LD2-B los
-  ponía a la izquierda porque iOS los escondía en «…»; ahora van con prioridad alta, `keepsVisible`). El filtro de Inicio va recogido en la esquina de arriba de la portada, a la distancia del texto de la portada (HB1-B); desde el 27 nov así en todo iPhone, no solo en el Duo («que sea lo más posible la misma aplicación»). En el iPad y la Mac sigue en el renglón de arriba. La portada es más baja (`aspectShortPhone`) y va al centro (`artCentered`). Con el Duo abierto la portada se recorta por abajo, nunca las cabezas, y baja un poco bajo la barra (`DS.HomeHero.artDrop`, entra desvanecida); los puntos y ‹ › van dentro de la portada, a la derecha y a la altura de «Ver», sin renglón propio ni huecos (en la Mac siguen abajo, donde el clic no se lo queda la portada). La ficha sigue al centro (11 dic 2026; lo cuida `testWideHomeCarouselIsCentered`). Solo cuando
+  ponía a la izquierda porque iOS los escondía en «…»; ahora van con prioridad alta, `keepsVisible`). El filtro de Inicio va recogido en la esquina de arriba de la portada, a la distancia del texto de la portada (HB1-B); desde el 27 nov así en todo iPhone, no solo en el Duo («que sea lo más posible la misma aplicación»). En el iPad y la Mac sigue en el renglón de arriba. La portada es más baja (`aspectShortPhone`) y va al centro (`artCentered`). Con el Duo abierto la portada se recorta por abajo, nunca las cabezas, y en oscuro baja un poco bajo la barra (`DS.HomeHero.artDrop`, entra desvanecida por su marco; en la tarjeta de claro, no); los puntos y ‹ › van dentro de la portada, a la derecha y a la altura de «Ver», sin renglón propio ni huecos (en la Mac siguen abajo, donde el clic no se lo queda la portada). La ficha sigue al centro (11 dic 2026; lo cuida `testWideHomeCarouselIsCentered`). Solo cuando
   `WindowMetrics.shortPhone`: en el 17 Pro no cambia nada. En la ficha, el arte cede hasta `heroAspectMaxShortPhone` para que los
   mosaicos (Guardar, Descargar, Vista, Tráiler) queden sobre las pestañas y sobre «¿Qué tal…?», que también se resta del lugar libre.
   Una hoja no tapa la hora: con una hoja abierta, la hora baja junto a la cámara, así que toda hoja a la medida topa en
@@ -214,6 +214,10 @@ que llega después de abrir) y cortaba una semana a la mitad en la orilla.
   derecha queda limpia y la flecha › se apaga: el final se mide con lo que se ve (`ScrollGeometry.across`), no con
   `containerSize` ni con `visibleRect.maxX` contra `contentSize`, que no cuentan los márgenes (11 dic 2026, el Top 10 con el Duo abierto; luego el reparto y las temporadas). Lo vigilan
   `testHorizontalFadesOnlyWhenThereIsMore` y `testRowsKnowWhereTheyEnd`; en la TV, `home__viewport--more`.
+  **Lo mismo con el arte: se desvanece solo donde sigue detrás de algo, una vez por orilla y sin llegar a las caras** (11 dic
+  2026, Fer en Duna: «el fade out empieza muy abajo»). Una tarjeta con esquinas llega entera a su orilla; bajo la barra, la
+  entrada la pone el marco (arte y velo juntos) en unos 70 pt; la imagen nunca suma la suya. Lo vigila
+  `testArtEdgesFadeOnceFromTheirFrame`.
 - **Regla: ninguna tarjeta de Explorar va en gris** (23 nov 2026, «Esta semana»: «se ven todos grises en comparación a los demás»). Toda tarjeta de colección lleva el color y el ícono de su tema, como Temporadas y Géneros; una lista de «Esta semana» lo dice en la tabla («art») y, si falta, toma uno fijo según su id. Lo vigila `testCadaListaTieneSuIconoYExiste`; en la TV, `tests/web/curation.test.mjs` («ninguna lista de «Esta semana» va en gris»).
 - **Regla: en la Mac, un botón se lee aunque la ventana esté atrás** (10 dic 2026: «Ver» y «Empezar» casi desaparecían). El botón principal (`dsPrimaryButton`) y la temporada elegida ponen su letra del color del texto cuando la ventana no está al frente. Lo vigila `testPrimaryButtonsReadInABackWindow`.
 - **Regla: lo que va dentro de una tarjeta no se sale de ella** (22 nov 2026, en la Mac: «Lo nuevo de lo tuyo» se salía del
@@ -597,6 +601,10 @@ juego se cierra y Orbital dice «No se pudo activar el modo rápido; abriendo co
   prueba, nunca en el de Fer. Mientras, «Jugar» va por StikDebug como siempre.
 - `VigilanteTests` (paquete `ios/Engines/OrbitalJIT`, en la CI) falla si alguien quita el vigilante, vuelve a abrir en
   pausa o deja que Orbital use un motor sin él; `RapidModeTests` falla si se prende el modo rápido para una app.
+- Si el juego no puede abrir, la pantalla de carga dice **qué falta y ofrece ahí mismo cómo arreglarlo**, con el texto
+  entero; nunca manda a un botón de otra pantalla (11 dic 2026, Fer: «no reconoce el Mario Party… mejora el mensaje»). A un
+  Switch le falta su app: «Pedírselo a tu Mac», con el avance a la vista, y al quedar se abre solo. Todo Switch tiene ese
+  camino; lo cuida `testEverySwitchGameHasAWayToGetItsApp` y, en la TV, `test_the_app_id_is_the_mirror_of_the_iphone`.
 
 ### Una sola pausa de juego, oscura y con la salida a la vista (2 y 3 dic 2026)
 

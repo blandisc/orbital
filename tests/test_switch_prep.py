@@ -236,3 +236,15 @@ def test_a_full_disk_says_so_instead_of_a_500(tmp_path, monkeypatch):
         r = public.post("/api/companion/alerts", json={"token": "ab" * 32, "language": "es", "sandbox": False}, headers=phone)
         assert r.status_code == 503
         assert "espacio" in r.json()["detail"]
+
+
+def test_the_app_id_is_the_mirror_of_the_iphone():
+    """La Mac instala `mx.iracheta.orbital.<app_id>` y el iPhone abre esa dirección (`GameEngine.switchScheme`): mismos
+    casos que `SwitchPrepTests.testEachSwitchGameOpensTheAppYourMacBuilt` (11 dic 2026, Jamboree «no estaba»)."""
+    cases = {"Super Mario Party Jamboree": "super-mario-party-jamboree",
+             "Pokémon Escarlata (USA) [v0]": "pokemon-escarlata",
+             "Luigi's Mansion 3": "luigi-s-mansion-3",
+             "The Legend of Zelda: Tears of the Kingdom": "the-legend-of-zelda-tears-of-t"}
+    for title, app in cases.items():
+        assert switch_prep.app_id(title, None) == app, title
+    assert switch_prep.app_id("Mario Party Superstars", "mps") == "mps"
