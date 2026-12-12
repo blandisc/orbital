@@ -96,47 +96,50 @@
   .hero__content { max-width: 100%; }
   .hero__title { font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); }
 }
-/* Películas y series (.hero--steady): al pasar de un título a otro (el carrusel de Destacados, o tú) nada cambia de alto, así
-   «Todo · Películas · Series», el porqué y los botones no brincan (Fernando, 2 nov 2026: antes subían y bajaban unos px según
-   lo alto del logo o si el título traía año). El logo y el nombre ocupan siempre la misma caja; los datos, su renglón. */
-.hero--steady .hero__logo { height: 6rem; max-height: none; min-height: 3rem; }
-/* Si no cabe (pantalla baja, letra grande), cede el logo y no los botones; lo demás siempre mide lo mismo, así que se encoge
-   igual en todos los títulos y nada brinca. Las pestañas van fuera del bloque: este toma solo lo que queda. */
+/* Películas y series (.hero--steady). BC-A (Fernando, 11 dic 2026: «que esa barra de la posición sea fija y que no estés
+   cambiando el ancho del título… dependiendo del renglón»): lo de arriba mide lo mismo en todas las filas (la franja de filas
+   guarda el alto de la más alta, shelf.css) y por dentro todo tiene su caja fija: la barra arriba, fuera del bloque; el nombre
+   (logo o texto) en --hero-name-box con una sola letra; un renglón de datos; los botones siempre. Antes lo de adentro sumaba
+   18,8 rem en 18,7: según la fila se movía la barra, el nombre cambiaba de tamaño y los botones se escondían. */
+.hero--steady { position: relative; padding-top: calc(var(--space-2) + var(--pill-height) + var(--space-2)); padding-bottom: var(--space-2); }
+.hero--steady .hero__kinds { position: absolute; top: var(--space-2); left: var(--page-gutter); margin: 0; }
+.hero--steady .hero__eyebrow { display: none; } /* el porqué ya lo dice el nombre de la fila (hero.js · titleFacts) */
 .hero--steady .hero__content { flex: 0 1 auto; max-height: none; }
-.hero--steady .hero__content > .hero__title { flex-shrink: 1; min-height: calc(var(--type-hero) * var(--leading-tight)); } /* sin logo, el nombre cede igual */
-.hero--steady .hero__title { height: 6rem; margin: var(--space-2) 0 var(--space-4); display: -webkit-box; align-content: end; }
-/* Un nombre largo sin logo (un puesto del Top 10 sin póster, T10-1 B; «Guerra y paz, Parte I: Andrei Bolkonsky») va en dos
-   renglones un paso más chico (`title`); si aun así no cabe, se corta en palabra entera (hero.js · fitLines). Antes iba en uno
-   con «…» a media palabra («Andr…», QA 7 dic 2026). */
-.hero--steady .hero__title--long { font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); }
-/* Los botones nunca a medias (hero.js · fitControls): si no caben, primero se va el renglón de datos y, si aun así no, los
-   botones enteros (el pie dice lo que hacían). */
+.hero--steady :is(.hero__logo, .hero__title) { height: var(--hero-name-box); max-height: none; min-height: 0; margin: 0 0 var(--space-2); }
+.hero--steady .hero__title, .hero--steady .hero__title--long {
+  display: -webkit-box; align-content: end; -webkit-line-clamp: 2;
+  font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); }
+.hero--steady .hero__row { margin-top: var(--space-2); }
+/* MT-B: en la tele, sin datos: el nombre (su logo) y los botones; lo demás, en la ficha. */
+[data-layout="tv"] .hero--steady .hero__facts { display: none; }
+.hero--steady .hero__facts:empty::before { content: "\200b"; } /* sin datos: el renglón queda, vacío */
+/* Los botones nunca a medias (hero.js · fitControls): si aun así no caben (letra muy grande), primero se va el renglón de
+   datos y, si no, los botones enteros (el pie dice lo que hacían). */
 .hero--no-facts .hero__facts { display: none; }
 .hero--no-buttons .hero__row { display: none; }
-.hero--steady .hero__facts:empty::before { content: "\200b"; } /* sin datos: el renglón queda, vacío */
-:is([data-text-size="large"], [data-text-size="xlarge"]) .hero--steady :is(.hero__logo, .hero__title) { height: 5rem; margin: var(--space-2) 0; }
-/* Con una fila de fechas al frente («Lo nuevo de lo tuyo», «Llega pronto»: más altas, tokens.css · --row-height-timeline) el
-   destacado cede lo de su nombre: un renglón, un paso menos de letra (`title`) y menos aire (QA 7 dic 2026: con letra muy grande se cortaban sus botones). */
-.hero--steady:has(~ .shelf .shelf__row--current:is(.shelf__row--timeline, .shelf__row--coming)) .hero__title { height: auto; -webkit-line-clamp: 1; margin: var(--space-1) 0;
-  min-height: calc(var(--type-title) * var(--leading-tight)); font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); }
-.hero--steady:has(~ .shelf .shelf__row--current:is(.shelf__row--timeline, .shelf__row--coming)) .hero__logo { margin: var(--space-1) 0; min-height: var(--space-8); }
-.hero--steady:has(~ .shelf .shelf__row--current:is(.shelf__row--timeline, .shelf__row--coming)) .hero__kinds { margin-bottom: var(--space-2); }
-.hero--steady:has(~ .shelf .shelf__row--current:is(.shelf__row--timeline, .shelf__row--coming)) .hero__row { margin-top: var(--space-1); }
-.hero--steady:has(~ .shelf .shelf__row--current:is(.shelf__row--timeline, .shelf__row--coming)) { padding-bottom: var(--space-2); }
-/* Todo · Películas · Series (pestañas de texto) arriba del porqué, como la franja del Inicio del iPhone. */
-/* De las pestañas al porqué del destacado, el aire entre piezas de los demás destacados (--space-6; QA 7 dic 2026: con --space-2
-   quedaba apretado a ~25 px). Si no cabe, cede el logo (abajo). */
-.hero__kinds { display: flex; align-items: center; align-self: flex-start; flex-shrink: 0; gap: var(--space-1); margin: 0 0 var(--space-6); } /* la primera pestaña ya lleva su texto al margen (ui.css, M2) */
-/* D5-A: después de las pestañas, Guardado, Colecciones y Filtro avanzado como íconos (lo que antes vivía en ☰). Una rayita los
-   separa: las pestañas cambian lo que ves; los íconos abren otra pantalla. */
+/* La barra (Todo · Películas · Series y lo que abre otra pantalla: Decide por mí, Biblioteca, Colecciones, Búsqueda avanzada).
+   BC-A: de entrada, plegada en sus íconos; la enfocada (o la señalada con el mouse) abre su nombre. El ancho se abre con el
+   resorte sin rebote (G6: lo que cambia de ancho no se pasa, empujaría a la de al lado) y el nombre entra deslizándose con
+   el resorte corto, que apenas se pasa y se asienta; la píldora enfocada crece con ese mismo resorte (ui.css). Con el dedo, un
+   toque elige o abre directo. */
+.hero__kinds { display: flex; align-items: center; align-self: flex-start; flex-shrink: 0; gap: var(--space-1); margin: 0 0 var(--space-6); }
+/* Una rayita separa las pestañas (cambian lo que ves) de lo que abre otra pantalla. */
 .hero__kinds-gap { flex: none; align-self: stretch; margin: var(--space-2) var(--space-2); box-shadow: var(--rule-start) var(--color-hairline-strong); }
-/* Si no caben a lo ancho (hero.js · fitKinds: letra grande en 1280), las herramientas quedan en su ícono y su nombre se abre al
-   enfocarlas o señalarlas, en --duration-base y sin rebote, como Buscar (IN3-A). Las pestañas (Todo · Películas · Series) no
-   ceden: son lo que ves. Con el dedo, un toque abre la herramienta directo. */
-.hero__kinds--tight .pill--named:has(> .pill__name) { padding-inline: var(--space-2); }
-.hero__kinds--tight .pill__name {
-  display: inline-block; max-width: 0; overflow: hidden; opacity: 0; margin-left: calc(-1 * var(--space-2)); white-space: nowrap;
-  transition: max-width var(--duration-base) var(--ease-out), margin var(--duration-base) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
+.hero__kinds .pill--named { padding-inline: var(--space-2); transition: padding var(--duration-smooth) var(--ease-smooth), background var(--duration-fast) var(--ease-out),
+  color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-spring); }
+.hero__kinds .pill__name {
+  display: inline-block; width: 0; overflow: hidden; opacity: 0; margin-left: calc(-1 * var(--space-2)); white-space: nowrap; translate: -.6em 0;
+  transition: width var(--duration-smooth) var(--ease-smooth), margin var(--duration-smooth) var(--ease-smooth),
+    opacity var(--duration-fast) var(--ease-out), translate var(--duration-smooth) var(--ease-spring);
 }
-.hero__kinds--tight .pill--named:is(:hover, .is-focused):has(> .pill__name) { padding-inline: var(--space-2) var(--space-4); }
-.hero__kinds--tight .pill--named:is(:hover, .is-focused) .pill__name { max-width: 14em; opacity: 1; margin-left: 0; }
+.hero__kinds .pill--named.is-focused { padding-inline: var(--space-2) var(--space-4); }
+.hero__kinds .pill--named.is-focused .pill__name { width: var(--name-w, auto); opacity: 1; margin-left: 0; translate: 0 0; }
+@media (hover: hover) {
+  .hero__kinds .pill--named:hover { padding-inline: var(--space-2) var(--space-4); }
+  .hero__kinds .pill--named:hover .pill__name { width: var(--name-w, auto); opacity: 1; margin-left: 0; translate: 0 0; }
+}
+/* Con el dedo no hay «pasar por encima»: los nombres siempre a la vista (ronda 1: se tocaba a ciegas). */
+[data-input="touch"] .hero__kinds .pill--tab.pill--named { padding-inline: var(--space-2) var(--space-4); }
+[data-input="touch"] .hero__kinds .pill--tab .pill__name { width: auto; opacity: 1; margin-left: 0; translate: 0 0; }
+/* Plegada, la raya de la pestaña elegida va bajo su ícono. */
+.hero__kinds .pill--tab.pill--on::after { left: var(--space-2); right: var(--space-2); }

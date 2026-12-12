@@ -21,6 +21,7 @@ SETTINGS = {
     "text_size": {"normal", "large", "xlarge"},
     "safe_area": {0, 2, 4, 6},
     "reduce_motion": {True, False},
+    "display_mode": {"auto", "tv", "handheld"},  # MT-B: con la tele por HDMI, pantalla de tele; sin ella, en la mano
     "sounds": {True, False},
     "voice_tips": {True, False},
     "game_idle_minutes": {0, 30, 60, 120},
@@ -142,7 +143,7 @@ def router(d: Deps) -> APIRouter:
         prefs = catalog.stream_prefs
         return {"audio": prefs.audio, "quality": prefs.quality, "subtitles": catalog.subtitles_lang,
                 "sub_scale": float(catalog.watch.setting("sub_scale", 1.0) or 1.0), "text_size": "normal", "safe_area": 4,
-                "reduce_motion": False, "sounds": True, "voice_tips": True,
+                "reduce_motion": False, "display_mode": "auto", "sounds": True, "voice_tips": True,
                 "game_idle_minutes": d.config.sessions.game_idle_minutes,
                 "video_idle_minutes": d.config.sessions.video_idle_minutes,
                 "close_previous": d.config.sessions.close_previous, "screensaver_minutes": 10, "video_home": "pip", "rd_auto_request": True, "internet_subtitles": True, "scare_marks": True, "game_mode": "heavy",

@@ -241,6 +241,15 @@ def test_public_app_plays_a_stremio_title_on_the_tv_only_with_token(public):
     auth = {"Authorization": "Bearer secreto"}
     assert client.post("/api/stremio/play", json=body, headers=auth).json() == {"ok": True}
     assert asked[0]["video_id"] == "tt0386676:2:5" and asked[0]["source"] is None
+    # PA-1 (11 dic 2026): la TV lo enseña al instante con su póster, antes de buscar la versión.
+    sent = []
+    main.state.catalog.events.publish = sent.append
+    client.post("/api/stremio/play", json=body, headers=auth)
+    assert sent[0] == {"type": "from-phone", "kind": "series", "id": "tt0386676", "title": "The Office",
+                       "poster": "https://images.metahub.space/poster/medium/tt0386676/img"}
+    from orbital.server.public import from_phone_event
+    assert from_phone_event("movie", "tt1160419", "Dune")["poster"].endswith("/tt1160419/img")
+    assert from_phone_event("movie", "local:abc", "Mío")["poster"] is None
     # El resto de la API de Stremio sigue cerrada por el túnel.
     assert client.post("/api/stremio/login", json={}, headers=auth).status_code == 404
 

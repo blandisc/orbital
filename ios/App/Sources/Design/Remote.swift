@@ -188,11 +188,24 @@ struct RemoteTextField: View {
                 .onSubmit { onSubmit(); focused = false }
                 .foregroundStyle(DS.text)
                 .focused($focused)
+            // Con el teclado arriba, un botón para bajarlo (Fer, 11 dic 2026: «un botón para descender el teclado, porque luego te va
+            // a estar en modo búsqueda»): antes solo se iba al buscar, y el control se quedaba en «escribir».
+            if focused {
+                Button { focused = false } label: {
+                    Image(systemName: "keyboard.chevron.compact.down")
+                        .frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget).contentShape(Rectangle())
+                }
+                .foregroundStyle(DS.textMuted)
+                .accessibilityLabel(Text("Bajar el teclado"))
+                .accessibilityIdentifier("remote-keyboard-down")
+            }
         }
         // La TV abrió un campo: sale el teclado. Si lo deja (te mueves por los resultados), el teclado se queda: solo se va
         // al buscar o si lo bajas tú (Fernando, 26 nov 2026: «que el teclado no se vaya solo al moverse»).
         .onChange(of: autoFocus, initial: true) { _, wants in if wants { focused = true } }
         .onChange(of: focused) { _, now in editing?.wrappedValue = now }
+        // Quien muestra el campo puede soltarlo (la TV dejó la búsqueda): se baja el teclado.
+        .onChange(of: editing?.wrappedValue ?? false) { _, now in if !now { focused = false } }
         .font(DS.TextRecipe.body.font)
         .padding(.horizontal, DS.Space.s4)
         .frame(minHeight: DS.Remote.keyHeightFitted)

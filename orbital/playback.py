@@ -247,7 +247,10 @@ def subtitle_options(subtitles: str, audio: str) -> list[str]:
                 "--subs-fallback=no", "--subs-fallback-forced=always"]
     if not subtitles:
         return ["--sid=no"]
-    return [f"--slang={','.join(build_lang_list(subtitles))}", "--subs-with-matching-audio=forced"]
+    # SA-1 (Fernando, 11 dic 2026: «inglés con subtítulos, pero en inglés»): los subtítulos de tu idioma de subtítulos salen
+    # aunque el audio sea de ese mismo idioma (antes «forced» los quitaba: inglés salía sin nada). El audio en español no
+    # lleva subtítulos completos: lo resuelve el reproductor al ver las pistas (player/tracks.py · _ensure_subtitles).
+    return [f"--slang={','.join(build_lang_list(subtitles))}", "--subs-with-matching-audio=yes"]
 
 
 def track_properties(audio: str, subtitles: str) -> list[tuple[str, str]]:
@@ -260,7 +263,7 @@ def track_properties(audio: str, subtitles: str) -> list[tuple[str, str]]:
                         ("subs-fallback", "no"), ("subs-fallback-forced", "always")]
     if not subtitles:
         return props + [("sid", "no")]
-    return props + [("sid", "auto"), ("slang", ",".join(build_lang_list(subtitles))), ("subs-with-matching-audio", "forced"),
+    return props + [("sid", "auto"), ("slang", ",".join(build_lang_list(subtitles))), ("subs-with-matching-audio", "yes"),
                     ("subs-fallback", "default"), ("subs-fallback-forced", "yes")]
 
 
@@ -365,6 +368,20 @@ class Playback:
     memory_handled: bool = False  # el vigilante de memoria ya actuó con este mpv (una vez basta)
 
 
+# SL-1 (Fernando, 11 dic 2026: «se está trabando el video»; «Ted» esperó al búfer 10 veces en 6 min bajando a 0,2–0,8 Mbps):
+# una versión que se detiene a esperar SLOW_WAITS veces en SLOW_WINDOW segundos, bajando a menos de SLOW_MBPS, es lenta y
+# se cambia sola por otra, en el mismo segundo y en tu idioma. Una vez por video: si la otra también va lenta, es tu internet.
+SLOW_WAITS = 3
+SLOW_WINDOW = 120.0
+SLOW_MBPS = 2.0
+
+
+def too_slow(waits: list[float], now: float, mbps: float | None) -> bool:
+    """¿Esta versión va tan lenta que conviene otra? Las esperas recientes y la velocidad a la que baja."""
+    recent = [t for t in waits if now - t <= SLOW_WINDOW]
+    return len(recent) >= SLOW_WAITS and mbps is not None and mbps < SLOW_MBPS
+
+
 @dataclass
 class Segment:
     """Un archivo dentro de la misma ventana de mpv (un episodio, o la misma película en otra fuente)."""
@@ -401,6 +418,8 @@ class Segment:
     next_tries: int = 0  # canal de Orbital: veces que no se pudo poner lo que sigue (al rato se vuelve a pedir)
     waits: int = 0  # «Cargando…» a media reproducción (esperas de búfer) y sus segundos: van al registro al cerrar
     waited: float = 0.0
+    slow_waits: list[float] = field(default_factory=list)  # SL-1: cuándo terminó cada espera lenta (para ver si se repiten)
+    slow_switched: bool = False  # SL-1: ya se cambió de versión por lenta (una vez por video)
     # Los cuadros que mpv tiró al mostrar y al decodificar, la última vez que se miró (player._drops_tick), y cuántos
     # tirones hubo: cada uno va al registro con su hora y su minuto (el video se congela, el audio sigue y el video corre
     # para alcanzarlo). Antes solo se leía al cerrar, cuando mpv ya no contestaba: «? cuadros perdidos».

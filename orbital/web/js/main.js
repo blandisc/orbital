@@ -5,6 +5,7 @@
 import { artEmblem, artHalo } from "./components/collection-card.js";
 import { api } from "./core/api.js";
 import { markFocus } from "./core/focus-mark.js";
+import { layoutFor } from "./core/layout.js";
 import { createInput, ERASE_WORD, GLYPHS, usablePad } from "./core/input.js";
 import { alternativeRunner, clampFocus, isGame, isWatchable, itemAt, primaryLabel, remindAction, restoreFocus, rowJump, searchLibrary, SECTIONS, sectionRows, visibleSections } from "./core/library.js";
 import { capHints, footerHints, gamesHints, homeHints, legendOf, tvHints } from "./core/hints.js";
@@ -28,6 +29,7 @@ import { createGamePage } from "./components/game-page.js";
 import { createGames } from "./components/games.js";
 import { createHints } from "./components/hints.js";
 import { createLaunchOverlay } from "./components/launch-overlay.js";
+import { createPhoneArrival } from "./components/phone-arrival.js";
 import { createSearch } from "./components/search.js";
 import { createSheet } from "./components/sheet.js";
 import { createSources } from "./components/sources.js";
@@ -368,6 +370,7 @@ const ui = {
   // Un error siempre suena (también los del servidor); su arreglo (OT-3) también se hace con Y, como «Deshacer».
   toast: createToast({ onTone: (tone) => tone === "error" && sound.play("error"),
     bindAction: ({ label, run, duration }) => offerToastAction({ label, button: "options", duration, run }) }),
+  arrival: createPhoneArrival(), // PA-1: lo que mandas del iPhone llega con su póster
 };
 
 // Inicio (app/home-screen.js): «A continuación», Mi lista y Tus consolas, el destacado que sigue al foco y sus botones.
@@ -382,7 +385,7 @@ ui.launch.el.addEventListener("click", () => handleAction("back")); // tocar la 
 // Misma capa (--z-overlay): lo que va después queda encima. La ficha (y «Versión») van
 // después de la lista abierta, ¿Qué vemos?, Tu año y el calendario: A en un póster las deja a la vista.
 document.getElementById("app").replaceWith(
-  touchBack, touchMenu, ui.backdrop.el, ui.status.el, ui.hero.el, ui.foryou.el, ui.tv.el, ui.home.el, ui.games.el, ui.shelf.el, ui.hints.el, ui.settings.el, ui.search.el, ui.decide.el, ui.match.el, ui.showcase.el, ui.filter.el, ui.gamePage.el, ui.listScreen.el, ui.calendar.el, ui.title.el, ui.sources.el, ui.login.el, ui.traktLink.el, ui.phoneLink.el, ui.artPicker.el, ui.sheet.el, ui.launch.el, ui.viewer.el, ui.toast.el,
+  touchBack, touchMenu, ui.backdrop.el, ui.status.el, ui.hero.el, ui.foryou.el, ui.tv.el, ui.home.el, ui.games.el, ui.shelf.el, ui.hints.el, ui.settings.el, ui.search.el, ui.decide.el, ui.match.el, ui.showcase.el, ui.filter.el, ui.gamePage.el, ui.listScreen.el, ui.calendar.el, ui.title.el, ui.sources.el, ui.login.el, ui.traktLink.el, ui.phoneLink.el, ui.artPicker.el, ui.sheet.el, ui.launch.el, ui.arrival.el, ui.viewer.el, ui.toast.el,
 );
 markFocus(document.body); // «lo enfocado lleva aria-current», en todas las piezas
 
@@ -690,6 +693,22 @@ function setModality(modality) {
   renderHints();
 }
 
+/** MT-B (Fernando, 11 dic 2026: «cuando tenga un HDMI conectado, que tenga el modo pantalla completa, y cuando no, el modo
+ * handheld; y una cosita en Ajustes»): `data-layout` en la raíz (core/layout.js). Al conectar o quitar el HDMI la ventana cambia
+ * de tamaño y, en Automático, se vuelve a decidir. */
+function applyLayout() {
+  const mode = state.settings?.display_mode || storage.get("orbital.display_mode", "auto"); // al arrancar, el último elegido
+  const layout = layoutFor(mode, screen.width, screen.height); // la pantalla: una ventana sin pantalla completa cambiaba el modo
+  if (document.documentElement.dataset.layout === layout) return;
+  document.documentElement.dataset.layout = layout;
+  ui.shelf.relayout(); // Películas y series: póster en la mano, panorámica en la tele
+  if (state.section === "media" && state.rows?.length) ui.shelf.setRows(state.rows, emptyFor("media"));
+  // Los textos que se ajustan a su caja (fitLine), el teclado, las hojas: se vuelven a medir con los tamaños del modo nuevo.
+  // No hace bucle: el siguiente applyLayout ve el mismo modo y sale.
+  requestAnimationFrame(() => dispatchEvent(new Event("resize")));
+}
+applyLayout(); // al arrancar, antes de que lleguen los ajustes
+
 /** Ajustes que cambian la interfaz: tamaño del texto, márgenes de la TV, movimiento, sonido. */
 function applySettings(settings) {
   // Una respuesta ilegible o vacía no regresa todo a los valores de fábrica: se queda lo que había.
@@ -701,6 +720,8 @@ function applySettings(settings) {
   root.dataset.textSize = settings.text_size || "normal";
   root.style.setProperty("--safe-area", `${settings.safe_area ?? 4}`);
   root.dataset.motion = settings.reduce_motion ? "reduce" : "full";
+  storage.set("orbital.display_mode", settings.display_mode || "auto");
+  applyLayout();
   sound.enabled = settings.sounds !== false;
   if (state.libraryLoaded) ui.hero.update(current(), glyphs(), { immediate: true, runningId: state.running?.id });
   if (inGames()) renderGames(); // los ajustes pueden cambiar glifos y textos
@@ -785,12 +806,11 @@ function resetCoach() {
 
 /** ¿En la pantalla de la consola (sin tele)? La de la Legion Go es 16:10 y una tele 16:9. Ahí las frases para Alexa junto a
  *  cada título sobran (estás con el mando en la mano): solo queda el botón de Alexa arriba a la derecha. */
-function onTheDevice() { return screen.width / screen.height < 1.7; }
-let deviceScreen = onTheDevice();
-addEventListener("resize", () => { // conectaste (o quitaste) la tele
-  if (onTheDevice() === deviceScreen || !state.settings) return;
-  deviceScreen = onTheDevice();
-  applySettings(state.settings);
+function onTheDevice() { return document.documentElement.dataset.layout !== "tv"; } // MT-B: el mismo modo de pantalla
+addEventListener("resize", () => { // conectaste (o quitaste) la tele: un solo aviso para el modo y lo que depende de él
+  const before = document.documentElement.dataset.layout;
+  applyLayout();
+  if (document.documentElement.dataset.layout !== before && state.settings) applySettings(state.settings);
 });
 
 // ---------------------------------------------------------------- Inicio
@@ -1423,7 +1443,10 @@ function openCollection(item) {
   if (c.type === "genre" || c.type === "season") {
     const kind = l.kinds?.[0] ?? null;
     const head = mediaHeads[l.id];
-    ui.listScreen.open({ id: l.id, title: head?.title || l.headline || l.title, meta: head?.meta ?? l.meta ?? "", media: {},
+    // LI-A (11 dic 2026: «no había una decoración»): su ícono a color y su color, como su tarjeta (antes, vacío).
+    const slug = String(l.id || "").split(":")[1] || "";
+    const media = artEmblem(slug) ? { emblem: artEmblem(slug), halo: artHalo(slug) } : {};
+    ui.listScreen.open({ id: l.id, title: head?.title || l.headline || l.title, meta: head?.meta ?? l.meta ?? "", media,
       tabs: [{ id: "all", label: "", ranked: c.type === "genre", load: () => cached(l.id, kind).then((items) => {
         const ready = mediaHeads[l.id];
         if (ready?.title) ui.listScreen.setHeading(ready.title, ready.meta);

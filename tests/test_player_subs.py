@@ -345,3 +345,54 @@ def test_a_in_a_series_remembers_the_good_copy_for_the_next_episodes():
     q.good_release = lambda meta: "Dune.2021.1080p.BluRay.x264-SPARKS"
     q.try_subtitles()
     assert q._try["candidates"][1]["url"] == "https://os/es-a.srt"
+
+
+def test_spanish_audio_goes_without_subtitles_and_english_with_english_ones():
+    """SA-1 (Fernando, 11 dic 2026: «español sin subtítulos… inglés con subtítulos, pero en inglés»). Con los subtítulos en
+    inglés (lo de siempre): el audio en inglés ya no los quita (antes contaba como «lo entiendes»), y al cambiar el audio a
+    media película los subtítulos lo siguen: a español se van; de vuelta a inglés, regresan los ingleses."""
+    tracks = [{"id": 1, "type": "audio", "lang": "spa", "title": "Latino"}, {"id": 2, "type": "audio", "lang": "eng", "selected": True},
+              {"id": 1, "type": "sub", "lang": "spa"}, {"id": 2, "type": "sub", "lang": "eng"}]
+    p, mpv, _ = trial_player(tracks=tracks)
+    p._subs_lang = "en"
+    assert not p._audio_needs_no_subtitles(mpv.props["track-list"], "en")  # inglés: sí lleva subtítulos
+    p.follow_audio()
+    assert sids(mpv) == [2]  # los ingleses
+    mpv.props["track-list"] = [dict(t, selected=(t["type"] == "audio" and t["id"] == 1) or (t["type"] == "sub" and t["id"] == 2))
+                               for t in tracks]
+    p.follow_audio()
+    assert sids(mpv)[-1] == "no"  # a español: sin subtítulos
+    assert "--subs-with-matching-audio=yes" in player.build_command("mpv.exe", "u", "t", audio="en", subtitles="en")
+
+
+def test_a_version_that_keeps_stalling_is_swapped_once():
+    """SL-1 (Fernando, 11 dic 2026: «se está trabando el video»; «Ted» esperó al búfer 10 veces a 0,2–0,8 Mbps): tres esperas
+    en dos minutos bajando a menos de 2 Mbps cambian a otra versión, una sola vez por video; con buena velocidad, no."""
+    from orbital.playback import too_slow
+    assert too_slow([0, 30, 60], 61, 0.5)
+    assert not too_slow([0, 30, 60], 61, 8.0)  # internet bueno: solo se llenaba el búfer
+    assert not too_slow([0, 200], 201, 0.5)  # dos esperas lejos una de otra
+    p, mpv, _ = trial_player()
+    seg = player.Segment({"meta_id": "tt1", "video_id": "tt1", "source": 3, "kind": "series"}, "Ted", "u")
+    asked = []
+    p.on_slow = lambda meta, pos: asked.append((meta["source"], pos)) or True
+    p._in_background = lambda fn, *args, failed: fn(*args)
+    seg.position = 1560.0
+    for _ in range(5):
+        p._maybe_too_slow(seg, 0.4)
+    assert asked == [(3, 1560.0)] and seg.slow_switched
+
+
+def test_the_loading_notice_sits_in_the_middle_and_says_why_when_it_lasts():
+    """CA-1 (Fernando, 11 dic 2026: «pule la notificación de cargando, su posición y su contenido»): al centro, con su anillo
+    (sin «40 %» suelto); a los 5 s dice por qué y qué hacer; si Orbital ya busca otra versión, lo dice."""
+    import re
+    assert player_ui.buffer_words(1, 0.4) == ("Cargando", "")
+    title, detail = player_ui.buffer_words(6, 0.4)
+    assert title == "Va lento" and "0,4 Mbps" in detail and "Y › Versión" in detail
+    assert player_ui.buffer_words(9, 0.4, switching=True)[1] == "Busco otra versión más rápida"
+    ass = player_ui.buffer_ass(40, 1, 0.4)
+    placed = [(float(x), float(y)) for x, y in re.findall(r"\\pos\(([\d.]+),([\d.]+)\)", ass) if float(x) or float(y)]  # el texto
+    xs, ys = [x for x, _ in placed], [y for _, y in placed]
+    assert "%" not in ass.split("\\pos")[-1]  # el avance lo dice el anillo, no una cifra
+    assert all(abs(y - 540) < 40 for y in ys) and all(800 < x < 1120 for x in xs)  # al centro de la pantalla

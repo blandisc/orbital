@@ -22,8 +22,15 @@
 .shelf__row--timeline { --row-above: var(--row-day-room); height: var(--row-height-timeline); }
 .shelf__row--coming { --row-above: calc(var(--row-height-coming) - var(--row-height)); height: var(--row-height-coming); }
 .shelf { transition: height var(--duration-slow) var(--ease-out); } /* crece y se encoge con la transición del sistema, sin brinco */
-.shelf:has(.shelf__row--current.shelf__row--timeline) { height: calc(var(--row-height-timeline) + var(--row-peek)); }
-.shelf:has(.shelf__row--current.shelf__row--coming) { height: calc(var(--row-height-coming) + var(--row-peek)); }
+/* BC-A (11 dic 2026): en Películas y series la franja guarda siempre el alto de la fila más alta, así lo de arriba (el destacado
+   y su barra) no cambia de alto al pasar a una fila con fechas. Una fila más baja se asienta abajo, sobre la señal: lo que sobra
+   queda arriba de su título (si quedara abajo, asomaría el título de la siguiente, que MN-A quitó). */
+.hero--steady ~ .shelf { height: calc(var(--row-height-tallest) + var(--row-peek)); --shelf-lead: calc(var(--row-height-tallest) - var(--row-height)); }
+.hero--steady ~ .shelf:has(.shelf__row--current.shelf__row--timeline) { --shelf-lead: calc(var(--row-height-tallest) - var(--row-height-timeline)); }
+.hero--steady ~ .shelf:has(.shelf__row--current.shelf__row--coming) { --shelf-lead: calc(var(--row-height-tallest) - var(--row-height-coming)); }
+/* Lo de arriba de la fila (el final de la anterior) no se ve: la franja empieza donde empieza la fila. */
+.hero--steady ~ .shelf .shelf__clip { padding-top: var(--shelf-lead); clip-path: inset(var(--shelf-lead) 0 0 0);
+  transition: padding-top var(--duration-slow) var(--ease-out), clip-path var(--duration-slow) var(--ease-out); } /* al paso de las filas (.shelf__rows) */
 .shelf__heading {
   display: flex; align-items: baseline; gap: var(--space-2); padding-top: var(--space-2); height: var(--row-heading-height);
   font-family: var(--font-sans); font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--tracking-tight);

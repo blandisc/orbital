@@ -106,7 +106,10 @@ test("EN4 (Fernando, 3 dic 2026): todas las cifras del Top 10 iguales, en contor
 
 test("«Por lo que viste» vuelve a pósters (Fernando, 3 dic 2026: deshace el paisaje de EN2 en la TV)", () => {
   const shelf = web("js/components/shelf.js");
-  assert.match(shelf, /wide: !!row\.spotlight,/);
+  // MT-B (11 dic 2026): en la tele las filas son panorámicas, pero «Porque viste» (row.stage) sigue en póster.
+  // Y se decide por fila (todas con su fondo ancho), nunca por tarjeta (ronda 1: la fila mezclaba pósters y panorámicas).
+  assert.match(shelf, /wide: !!row\.spotlight \|\| wideRow,/);
+  assert.match(shelf, /const wideRow = tvLayout\(\) && [^;]*!row\.stage[^;]*row\.items\.every\(/);
   assert.doesNotMatch(shelf, /row\.stage && c >= row\.stage\.seeds/);
 });
 

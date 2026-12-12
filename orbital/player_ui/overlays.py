@@ -369,6 +369,45 @@ def toast_ass(message: str, top: float = NOTICE_Y, *, room_for: str = "") -> str
                       text(x + 22, top + 58, esc(detail), TYPE_SM, SOFT, align=4)])
 
 
+BUFFER_SLOW_AFTER = 5.0  # CA-1: a partir de cuántos segundos de espera el aviso dice qué pasa y qué hacer
+
+
+def buffer_words(waited: float, mbps: float | None, switching: bool = False) -> tuple[str, str]:
+    """CA-1: qué dice el aviso de carga. Al principio, solo «Cargando»; si se alarga, por qué y qué hacer."""
+    if switching:
+        return "Cargando", "Busco otra versión más rápida"
+    if waited < BUFFER_SLOW_AFTER:
+        return "Cargando", ""
+    speed = f" · {mbps:.1f} Mbps".replace(".", ",") if mbps is not None and math.isfinite(mbps) else ""
+    return "Va lento", f"La versión baja despacio{speed} · Y › Versión"
+
+
+def buffer_ass(percent: float | None, waited: float = 0.0, mbps: float | None = None, switching: bool = False) -> str:
+    """CA-1 (Fernando, 11 dic 2026: «pule la notificación de cargando, su posición y su contenido»): al centro de la pantalla,
+    donde va la mirada cuando el video se detiene (antes arriba a la derecha, lejos y con «Cargando… 40 %» suelto). Una cápsula
+    de vidrio con un anillo que se llena con lo que lleva el búfer (sin cifra: el anillo la dice) y, si la espera pasa de
+    BUFFER_SLOW_AFTER, un segundo renglón con por qué y qué hacer. Mide lo mismo mientras dura: no brinca con la cifra."""
+    title, detail = buffer_words(waited, mbps, switching)
+    fraction = max(0.0, min(1.0, (percent or 0) / 100)) if percent is not None and math.isfinite(percent) else 0.0
+    r, thick = 22, 4
+    h = 96 if detail else 76
+    room = canvas.W * .6
+    detail = fit(detail, TYPE_SM, room, "regular") if detail else ""
+    inner = max(text_width(title, TYPE_MD, "semi"), text_width(detail, TYPE_SM) if detail else 0, text_width("Cargando", TYPE_MD, "semi"))
+    w = 28 + 2 * r + 20 + inner + 28  # el mismo aire a los dos lados
+    x, y = (canvas.W - w) / 2, (H - h) / 2
+    cx, cy = x + 28 + r, y + h / 2
+    lines = [glass(x, y, w, h, h / 2, "glass-strong"),
+             ring(cx, cy, r, thick, 1.0, TEXT, "C8"),  # el riel
+             ring(cx, cy, r, thick, fraction, TEXT) if fraction > .005 else ""]
+    tx = cx + r + 20
+    if detail:
+        lines += [text(tx, cy - 14, esc(title), TYPE_MD, weight="semi", align=4), text(tx, cy + 18, esc(detail), TYPE_SM, SOFT, align=4)]
+    else:
+        lines.append(text(tx, cy, esc(title), TYPE_MD, weight="semi", align=4))
+    return "\n".join(line for line in lines if line)
+
+
 def toast_seconds(message: str, seconds: float) -> float:
     """Lo que dura un aviso: lo pedido, pero nunca menos de lo que tarda en leerse (≈ 3,5 palabras por segundo, tope 6 s)."""
     return max(seconds, min(6.0, 1.2 + len(str(message).split()) / 3.5))

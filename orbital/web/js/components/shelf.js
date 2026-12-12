@@ -26,6 +26,9 @@ export function shortWhen(label) {
   return String(label).replace(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo)(?=\s)/, (w) => w.slice(0, 3)).replace(/:00(?=\s*[ap]\.)/, "");
 }
 
+/** MT-B: ¿Orbital está en la tele (core/layout.js)? */
+const tvLayout = () => globalThis.document?.documentElement.dataset.layout === "tv";
+
 export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
   const rowsEl = h("div", { class: "shelf__rows" });
   // MN-A (Fernando, 27 nov 2026), como IN1-A en el Inicio: la fila siguiente ya no asoma desvanecida encima del pie; en su
@@ -134,13 +137,18 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
 
   /** Una fila armada: su título, su sello y sus tarjetas (o el escenario de «Porque viste»). */
   function makeRow(row, r, popId) {
+    // MT-B: en la tele, panorámica si TODAS traen su fondo ancho (ronda 1: decidido por tarjeta, la fila mezclaba).
+    const wideRow = tvLayout() && !row.ranked && !row.coming && !row.timeline && !row.stage && row.items.length > 0
+      && row.items.every((item) => !!item.hero && !item.collection);
     // Un Top 10 (row.ranked): cada póster con su cifra grande detrás, como en Para ti y el iPhone.
     const built = row.items.map((item, c) => {
       // «Porque viste»: lo sugerido, en póster como cualquier fila (Fernando, 3 dic 2026: «Por lo que viste» vuelve a como
       // estaba, con los pósters chicos; deshace el paisaje de EN2 en la TV).
       const options = {
         onPress: () => onPick(r, c), onMore: onMore && (() => onMore(r, c)), showAgo: row.id === "recent" || row.id === "jump", pop: item.id === popId,
-        wide: !!row.spotlight,
+        // MT-B (11 dic 2026): en la tele, las filas son panorámicas (el arte ancho con su logo), como la propuesta B; el Top 10
+        // (su cifra), «Llega pronto» y las filas con fecha siguen en póster. En la mano, póster como siempre.
+        wide: !!row.spotlight || wideRow,
         onRatio: () => r === focus.r && place(), // la portada real cambió el ancho
       };
       // Una tarjeta de colección (plataforma, premio, estudio, año, lista): la abre completa, como en el iPhone.
@@ -383,5 +391,11 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
     if (rowEls.length) paintRow(focus.r, focus.r, focus.c, [focus.c]);
   }
 
-  return { el, setRows, prepare, updateRow, setFocus, bump, focused, slide, rest };
+  /** MT-B: cambió el modo de pantalla (tele o en la mano): las mismas filas, rearmadas (póster ↔ panorámica). */
+  function relayout() {
+    shown = null; // el siguiente setRows o prepare las rearma con el modo nuevo (ronda 1: rearmar aquí pintaba filas viejas)
+    metrics = null;
+  }
+
+  return { el, setRows, prepare, updateRow, setFocus, bump, focused, slide, rest, relayout };
 }

@@ -242,6 +242,8 @@
   --duration-enter-long: 640ms; /* solo abrir un juego (launch-overlay): lento a propósito, como la carga; la primera entrada de Inicio y del mosaico usa --duration-enter (B12, 25 nov 2026) */
   --duration-land: 760ms; /* el arranque de Orbital */
   --duration-pulse: 1.1s; /* cursor de escribir, «te escuché» de Alexa */
+  --duration-arrive: 500ms; /* PA-1: lo que mandas del iPhone llega a la TV (el póster sube y crece mientras se aclara) */
+  --duration-arrive-hold: 2s; /* PA-1: «Desde tu iPhone» se queda a la vista y se va sola */
   --duration-cue: 1.8s; /* IN1-A: la flecha de la señal de «hay más abajo» baja despacio y regresa (dos veces al entrar y se queda quieta) */
   --duration-breathe: 1.4s; /* algo que espera: dictando */
   --duration-drift: 1.5s; /* el fondo sigue al foco (parallax) */
@@ -396,6 +398,7 @@
   --row-height-timeline: calc(var(--row-height) + var(--row-day-room) + max(0rem, var(--row-episode-room) - var(--space-4)));
   --row-height-coming: calc(var(--row-height) + var(--row-day-room) * var(--card-focus-scale));
   --row-peek: 2.6rem; /* cuánto asoma la fila siguiente */
+  --row-height-tallest: max(var(--row-height-timeline), var(--row-height-coming)); /* BC-A: Películas y series guarda siempre este alto */
   --hints-room: calc(3.4rem + var(--space-4) + var(--safe-y)); /* lo que deja libre el pie de controles abajo */
   --control-height: 3rem; /* un botón, un aviso, la barra de arriba */
   /* Lo que ocupa debajo de una portada enfocada su nombre y su dato (dos renglones de footnote, card.css · .card__caption), y
@@ -415,6 +418,14 @@
   --menu-row-height: 3.6rem; /* una fila de un menú y el pie de controles */
   --touch-target: 2.9rem; /* con el dedo: al menos ~44 px */
   --pill-height: 2.5rem; /* una píldora que se elige: filtro, pestaña, búsqueda reciente */
+  --arrive-poster: 16rem; /* PA-1: el póster de lo que llega del iPhone */
+  --arrive-rise: 2rem; /* PA-1: de dónde sube */
+  --arrive-from: .92; /* PA-1: de qué tamaño parte (escala) */
+  --console-tile-tv: 4.5rem; /* MT-B: el mosaico de una consola en Juegos, en la tele */
+  --list-emblem: 7.5rem; /* LI-A: el emblema (estatuilla, ícono de temporada, logo) de una lista abierta */
+  --list-head-height: 8rem; /* LI-A: el alto mínimo del encabezado de una lista (el emblema y su nombre) */
+  --list-art-filter: blur(2.5rem) saturate(1.2) brightness(.45); /* LI-A: el arte de fondo de una lista: atmósfera, no imagen */
+  --hero-name-box: 5.2rem; /* BC-A: el logo o el nombre del destacado de Películas y series, igual en todas las filas (dos renglones de --type-title) */
   --glyph-size: 1.75rem;
   --glyph-size-sm: 1.45rem; /* la tecla chica (glyph--sm) y la lupa de Buscar, del mismo alto (A1) */
   /* Íconos de línea dentro de un texto o un botón (los contenedores —círculos, marcas, casillas— llevan su propia medida). */
@@ -500,6 +511,20 @@
   --orbit-gap: .1rem;
   --press-scale: .96; /* al tocar un botón, una tecla o una pista del pie: se hunde un poco */
   --inverse-scale: 1.06; /* teclas, chips y opciones enfocadas crecen un poco */
+}
+
+/* MT-B (Fernando, 11 dic 2026): con la tele conectada (core/layout.js · data-layout="tv"), la propuesta B «Protagonista»: el
+   arte manda, las tarjetas crecen ~15 % y se dice menos (cada pantalla quita lo suyo: hero.css, tiles.css). En la mano, todo
+   como siempre. */
+:root[data-layout="tv"] {
+    --card-poster: 11rem;
+    --card-landscape: 13.3rem;
+    --card-featured: 14.4rem;
+    --card-game: 11.5rem;
+    --list-entry-poster: 7.4rem;
+    --tile-channel-width: 16.5rem;
+    --list-emblem: 9rem; /* LI-A: el emblema de una lista, más grande en la tele */
+    --hero-name-box: calc(4.6rem * var(--text-scale)); /* las filas, más altas, dejan menos arriba; sin el renglón de datos, el nombre cabe igual en todas */
 }
 
 /* El color del juego enfocado: registrado para que cambie con transición suave. */

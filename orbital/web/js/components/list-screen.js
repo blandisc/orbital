@@ -1,6 +1,7 @@
 import { wordmark } from "../core/format.js";
 import { h, hideAfterExit, markGridEdge, mount, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
+import { sized } from "../core/images.js";
 import { rankOf } from "../core/foryou.js";
 import { storage } from "../core/storage.js";
 import { fillWindow, keepInView, windowCells } from "./browse.js";
@@ -84,6 +85,8 @@ export function chooseSort(listId, current, id) {
   return next;
 }
 
+const ART_WIDTH = 480; // LI-A: el ancho del arte del fondo (borroso: más no se nota)
+
 export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBatch, onReorder, onAdd, onChange, onTool, ratings, watched, glyphs = () => ({}) }) {
   const media = h("span", { class: "list-screen__media", "aria-hidden": "true" });
   const title = h("h2", { class: "list-screen__title" });
@@ -95,7 +98,11 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
   const viewport = h("div", { class: "list-screen__viewport" }, grid);
   const status = h("div", { class: "list-screen__status" });
   const about = h("div", { hidden: true }); // una persona: su foto y su biografía (PersonHead)
-  const el = h("section", { class: "list-screen screen", hidden: true, "aria-label": "Lista" },
+  // LI-A «Lista por dentro» (Fernando, 11 dic 2026: «Navidad… el título y la fecha muy chico, no había un fondo, no había una
+  // cuadrícula, no había una decoración»): detrás de todo, el arte de la lista (el de su primera película, si no trae uno),
+  // borroso, oscuro y teñido con su color; adelante, la portada de la lista y la cuadrícula.
+  const art = h("div", { class: "list-screen__art", "aria-hidden": "true" });
+  const el = h("section", { class: "list-screen screen", hidden: true, "aria-label": "Lista" }, art,
     h("header", { class: "list-screen__head" }, media, h("span", { class: "list-screen__heading" }, title, meta), tools, chips),
     about, tabsEl, status, viewport);
 
@@ -143,6 +150,17 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
   const bioCut = () => { const bio = about.querySelector(".person-head__bio"); return !!bio && bio.scrollHeight > bio.clientHeight + 1; };
   const bioMore = () => !!list?.person?.biography && !about.hidden && (bioOpen() || bioCut());
 
+  /** LI-A: el arte del fondo: el de su primera película con fondo ancho, una vez por lista (cambiar de pestaña no lo
+   *  cambia). En tamaño chico: el desenfoque lo borra igual y uno de 4K pesaba sin razón (ronda 1). */
+  function paintArt(items = []) {
+    if (art.dataset.src) return;
+    const hero = items.find((i) => i?.hero)?.hero;
+    if (!hero) return;
+    const src = sized(hero, ART_WIDTH);
+    art.dataset.src = src;
+    mount(art, h("img", { src, alt: "", decoding: "async" }));
+  }
+
   function paintHead() {
     // Una lista de «Esta semana»: su ícono a color con el resplandor de su color, como el iPhone.
     mount(media, list.media?.emblem ? h("img", { class: "list-screen__emblem", src: list.media.emblem, alt: "", style: list.media.halo ? { "--halo": list.media.halo } : null })
@@ -157,6 +175,7 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
       list.metal && `award-wordmark--${list.metal}`].filter(Boolean).join(" ");
     if (list.metal) title.textContent = wordmark(list.title);
     mount(meta, [list.source && SourceBadge(list.source), list.meta && h("span", {}, list.meta)].filter(Boolean));
+    el.style.setProperty("--list-tint", list.media?.halo || "var(--color-orbital)"); // LI-A: el color de la lista tiñe el fondo
     mount(about, list.person ? PersonHead(list.person, { onToggle: toggleBio }) : null);
     about.hidden = !list.person;
     paintTools();
@@ -458,6 +477,7 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
       const items = await list.tabs[i].load();
       if (mine !== attempt || !list) return;
       loaded.set(i, Array.isArray(items) ? items : []);
+      if (i === tab) paintArt(loaded.get(i));
       // P6: los filtros que volvieron al reabrir necesitan sus datos (las notas de IMDb, lo que ya viste).
       if (i === tab && (settings.minRating != null || settings.sort === "imdb" || settings.sort === "best")) await needImdb();
       if (i === tab && settings.hideWatched && !seen) seen = new Set(await watched?.().catch(() => []) ?? []);
@@ -497,6 +517,11 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     states = null;
     // P6: al reabrir, el orden y los filtros que dejaste en esta lista.
     settings = { sort: storage.get(sortKey(list.id), "default"), ...NO_FILTERS, ...keptFilters(list.id), pile: next.pile || null };
+    if (art.dataset.list !== String(next.id)) { // LI-A: una lista nueva, su fondo nuevo; la misma (al ponerse al día), el mismo
+      art.dataset.list = String(next.id);
+      delete art.dataset.src;
+      mount(art);
+    }
     paintHead();
     el.hidden = false;
     load(tab);

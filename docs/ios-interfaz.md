@@ -2050,7 +2050,7 @@ imagen en imagen), también desde el botón «En la TV» del widget. Lo cuida `D
 
 ### El control de la TV: el teclado y los juegos (26 nov 2026)
 
-**El teclado del control solo se va cuando buscas o lo bajas tú**: moverte por los resultados no lo esconde. **Un juego que se
+**El teclado del control solo se va cuando buscas, cuando lo bajas tú (su botón ⌄ junto al campo) o cuando la TV deja la búsqueda**: moverte por los resultados no lo esconde, y el control nunca se queda en «escribir» con la TV en otra pantalla (Fer, 11 dic 2026). **Un juego que se
 abre o está abierto en la TV siempre se puede cerrar desde el control** (con confirmación), y un «Buscar» repetido al instante
 no sale dos veces. Lo cuida `DesignRulesTests.testRemoteKeepsTheKeyboardAndCanCloseAGame`. **Arrastrar la línea de tiempo del control no mueve la tarjeta**: el minuto ya ocupa su lugar, la barra gana sobre la hoja y, al soltar, el punto espera a la TV (`testScrubbingTheRemoteDoesNotMoveTheCard`). **La tarjeta corta de «Viendo en la TV» y la isla usan las teclas del control completo** (anchas, mate, pegadas; TC-B e IS-B): `testShortCardAndIslandUseTheRemoteKeys`.
 

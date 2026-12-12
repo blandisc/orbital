@@ -271,3 +271,21 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 [data-input="touch"] .status-bar__search-glyph { display: none; }
 [data-input="touch"] .status-bar__tab, [data-input="touch"] .status-bar__search, [data-input="touch"] .assistant, [data-input="touch"] .pad-lights { min-height: var(--touch-target); }
 [data-input="touch"] .status-bar__search, [data-input="touch"] .assistant { min-width: var(--touch-target); justify-content: center; }
+
+/* MT-B · la B en la tele (Fernando, 11 dic 2026): las secciones con su nombre, sin cápsula de vidrio ni íconos; la activa en
+   blanco con su raya y las demás tenues, sobre el arte (con sombra de texto). LB/RB siguen a los lados. En la mano, como siempre. */
+[data-layout="tv"] .status-bar__tabs { gap: var(--space-6); background: none; box-shadow: none; backdrop-filter: none; }
+[data-layout="tv"] .status-bar__pill { display: none; }
+[data-layout="tv"] .status-bar__tab { padding-inline: var(--space-2); color: var(--color-text-muted); text-shadow: var(--shadow-text-strong); }
+[data-layout="tv"] .status-bar__tab--active { color: var(--color-text); }
+/* Sin cápsula, la barra lleva su velo sobre arte claro (las llamas de Hades, el pelo de Alegría): a sangre, de la orilla de
+   arriba de la pantalla hacia abajo, sin costuras a los lados (ronda 2: dentro de la barra dejaba un escalón en x≈1844). */
+[data-layout="tv"] .status-bar::before { content: ""; position: absolute; top: calc(-1 * var(--space-12)); bottom: calc(-1 * var(--space-16));
+  left: calc(-1 * var(--page-gutter)); right: calc(-1 * var(--page-gutter)); z-index: var(--z-behind); pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--color-bg) 75%, transparent) 0%, transparent 100%); }
+[data-layout="tv"] .status-bar__tab .icon { display: none; }
+[data-layout="tv"] .status-bar__tab .status-bar__tab-label { grid-template-columns: 1fr; opacity: 1; margin-left: 0; }
+[data-layout="tv"] .status-bar__tab--active::after {
+  content: ""; position: absolute; left: var(--space-2); right: var(--space-2); bottom: 0; height: var(--tab-mark);
+  border-radius: var(--tab-mark); background: currentColor;
+}

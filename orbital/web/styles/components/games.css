@@ -39,6 +39,8 @@
   display: flex; align-items: center; flex-wrap: nowrap; gap: var(--space-2); max-width: 100%; overflow: hidden; white-space: nowrap;
   color: var(--color-on-art-secondary); font-size: var(--type-body); font-weight: var(--type-body-weight); text-shadow: var(--shadow-text-strong);
 }
+/* MT-B: en la tele, sin el renglón de datos (de dónde es, el año, los géneros): el logo y los botones, como las demás. */
+[data-layout="tv"] .games__facts { display: none; }
 .games__fact { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .games__fact + .games__fact::before { content: "·"; color: var(--color-text-faint); }
 .games__fact--platform b { color: var(--color-text); font-weight: var(--weight-semibold); }
@@ -71,3 +73,28 @@
 .games__bar--folded:not(:hover) .pill:not(.pill--on) { display: none; }
 .games__fold { display: none; margin-left: var(--space-1); }
 .games__bar--folded:not(:hover) .games__fold { display: inline; }
+
+/* MT-B · la B en la tele (Fernando, 11 dic 2026): el juego arriba, protagonista; debajo, las consolas como mosaicos de marca
+   (la elegida en blanco, sin la cápsula que viaja) y luego sus juegos. Al bajar (games--away) se recogen las consolas y el
+   juego queda compacto, como en la mano. El mando recorre igual: solo cambia el orden en pantalla. */
+[data-layout="tv"] .games__hero { order: -1; }
+[data-layout="tv"] .games--away .games__main { grid-template-rows: auto 0fr minmax(0, 1fr); }
+[data-layout="tv"] .games__consoles { justify-content: flex-start; padding: var(--space-2) var(--space-2) var(--space-6); margin-inline: calc(-1 * var(--space-2)); }
+[data-layout="tv"] .games__consoles .glass-switch { gap: var(--space-4); padding: 0; background: none; box-shadow: none; backdrop-filter: none; }
+[data-layout="tv"] .games__consoles .glass-switch__glide { display: none; }
+[data-layout="tv"] .games__consoles .glass-switch__item {
+  min-height: var(--console-tile-tv); padding: 0 var(--space-6) 0 var(--space-4); border-radius: var(--radius-lg);
+  background: var(--color-glass-legible); box-shadow: var(--edge-glass);
+}
+/* La elegida: vidrio claro y la raya de las pestañas, como «Recientes» (ronda 1: no se distinguía). */
+[data-layout="tv"] .games__consoles .glass-switch__item.pill--on { background: var(--color-glass-selected-legible); box-shadow: var(--edge-glass-selected); }
+[data-layout="tv"] .games__consoles .glass-switch__item.pill--on::after {
+  content: ""; position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-2); height: var(--tab-mark);
+  border-radius: var(--tab-mark); background: currentColor;
+}
+/* Las fotos oscuras (Xbox 360, PSP) sobre el vidrio: un halo claro las despega. */
+[data-layout="tv"] .games__consoles .glass-switch__item img { filter: drop-shadow(var(--glow-emblem) color-mix(in oklab, var(--color-text) 35%, transparent)); }
+[data-layout="tv"] .games__consoles .is-focused.glass-switch__item,
+[data-layout="tv"] .games__consoles .is-focused.glass-switch__item.pill--on { background: var(--inverse-bg); color: var(--inverse-fg); box-shadow: none; transform: scale(var(--inverse-scale)); }
+/* Con el foco en las consolas, Enter abre sus juegos: los botones del juego se apagan para no decir «Jugar» (ronda 2). */
+.games:has(.games__consoles .is-focused) .games__hero .button-row { opacity: var(--opacity-away); transition: opacity var(--duration-base) var(--ease-out); }
