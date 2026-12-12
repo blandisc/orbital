@@ -401,3 +401,21 @@
   display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line;
 }
 .title__review-text--hidden { font-style: italic; }
+
+/* MT-B · La B en la tele (Fernando, 11 dic 2026; data-layout="tv", lienzo «La B en la tele» · Ficha): el arte manda y se dice
+   menos. El logo (o el nombre) grande, un renglón de datos, la sinopsis en dos renglones y los botones de 76 px a 1080: el
+   blanco (A), la cápsula de la versión (Y) y uno o dos redondos; lo demás espera en «Más» (title.js · secondaryShown). Quién la
+   hizo vive en «Reparto», al bajar. En la mano, todo como arriba. */
+[data-layout="tv"] .title__logo { max-width: min(100%, var(--title-logo-width-tv)); max-height: var(--title-logo-tv); }
+[data-layout="tv"] .title--series .title__logo { max-height: var(--title-logo-series-tv); }
+[data-layout="tv"] .title__name { font-size: var(--title-name-tv); font-weight: var(--type-display-weight); letter-spacing: var(--type-display-tracking); line-height: var(--leading-tight); -webkit-line-clamp: 2; }
+[data-layout="tv"] .title__credits { display: none; }
+[data-layout="tv"] .title__description { -webkit-line-clamp: 2; }
+[data-layout="tv"] .title--series .title__description { min-height: 2lh; }
+[data-layout="tv"] .title__action--primary { height: var(--title-action-tv); padding-inline: calc(var(--title-action-tv) / 2); }
+[data-layout="tv"] .title__version { min-height: var(--title-action-tv); }
+[data-layout="tv"] body:not([data-input="touch"]) .title__action--icon { width: var(--title-action-tv); } /* con el dedo, su nombre debajo (5,5rem) */
+[data-layout="tv"] .title__action--icon { min-height: var(--title-action-tv); }
+[data-layout="tv"] .title__action-tile { width: var(--title-action-tv); height: var(--title-action-tv); }
+[data-layout="tv"] .title__action .icon { width: var(--icon-lg); height: var(--icon-lg); }
+[data-layout="tv"] .title__episodes { --episode-width: var(--episode-width-tv); }

@@ -460,6 +460,18 @@
   --progress-height: .25rem;
   --progress-height-current: .4rem; /* la barra del episodio que vas viendo, más gruesa (como el iPhone, O1) */
   --sheet-width: 29rem;
+  /* MT-B · la B en la tele (11 dic 2026): solo con data-layout="tv". La ficha (title.css): el logo y el nombre más grandes,
+     botones de 76 px a 1080 y episodios más anchos. Los menús (sheet.css, ui.css · side-panel): al centro, sin panel, con
+     renglones grandes; «Versión» (sources.css), al centro y del ancho de su contenido. */
+  --title-logo-tv: 13rem;
+  --title-logo-series-tv: 8.5rem;
+  --title-logo-width-tv: 42rem;
+  --title-name-tv: calc(var(--type-display) * 1.5);
+  --title-action-tv: 3.5rem;
+  --episode-width-tv: 17rem;
+  --sheet-width-tv: 42rem;
+  --sheet-row-tv: 4.1rem;
+  --sources-width-tv: 80rem;
   --measure-text: 36rem; /* B6: lo más ancho de un párrafo (45–75 letras por renglón): hojas, encabezados, vacíos, el héroe */
   --pip-room: 20vw; /* el video en pequeño: 30 % del ancho en 16:9 más su margen (player.PIP_WIDTH y PIP_MARGIN) */
   --keyboard-width: 54rem;
