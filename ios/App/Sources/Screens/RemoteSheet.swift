@@ -450,16 +450,6 @@ struct RemoteSheet: View {
                             checkConnection: { Task { issue = nil; issue = await model.diagnoseConnection() } }))
     }
 
-    @ViewBuilder func volume(_ model: TVNowModel) -> some View {
-        // El volumen de la TV: − · barra · +, y silencio; con un video, + y − en el orden del mando (V5-B).
-        VolumeControl(volume: model.volume,
-                      down: { Task { await model.changeVolume(by: -5) } }, up: { Task { await model.changeVolume(by: 5) } },
-                      mute: { Task { await model.toggleMute() } })
-            .dsFeedback(.impact(weight: .medium), trigger: model.volumeBrakes)   // el + se frena en 100 (V5-B)
-        if model.extraOnlyForVideos { DSNotice(text: "El Extra es solo para videos.") }   // V6-A
-        if model.volumeOutdated { DSNotice(text: "Actualiza tu Orbital para cambiar el volumen desde aquí.", tone: .warn) }
-    }
-
     /// Reproduciendo: la línea de tiempo (o el mapa de sustos), los botones del reproductor y sus pistas.
     @ViewBuilder func playerDeck(_ model: TVNowModel, _ now: OrbitalRemote.NowPlaying) -> some View {
         let series = now.kind == "series"
