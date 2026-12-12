@@ -13,7 +13,6 @@ from ..library import letterboxd as letterboxd_api
 from ..library import mdblist as mdblist_api
 from ..library import tmdb as tmdb_api
 from ..library import videos
-from ..library.models import watching_order
 from ..net import NET_FAILURES, http_json, read_json, request, urlopen
 from . import motor, pools, weekly
 
@@ -261,7 +260,8 @@ class _Sources(_Mine):
         if which == "cinemeta":
             found = [i for i in self.services.items() if i.source == "cinemeta"]
         else:
-            mine = sorted((i for i in self.services.items() if i.source == "stremio"), key=watching_order)
+            mine = sorted((i for i in self.services.items() if i.source == "stremio"),
+                          key=lambda i: i.last_watched or 0, reverse=True)
             found = [i for i in mine if (i.category == "continue") == (which == "continue")
                      and (which == "continue" or i.extra.get("in_library"))]
         return [(i, e) for i in found if (e := library_entry(i)) and (kind is None or e["kind"] == kind)]
