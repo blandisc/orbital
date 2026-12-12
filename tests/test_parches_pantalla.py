@@ -88,3 +88,17 @@ def test_al_girar_la_piel_se_vuelve_a_poner() -> None:
     motor = (PIEL_DELTA.parents[1] / "Sources" / "OrbitalDeltaMotor.swift").read_text(encoding="utf-8")
     assert "let giro = traits != postura" in motor, "al cambiar de postura la piel se pone de nuevo"
     assert "giro || controllerView.controllerSkin?.identifier != quiere.identifier" in motor
+
+
+def test_con_mando_el_juego_llena_y_el_boton_de_inicio_regresa() -> None:
+    """11 dic 2026: con mando, iCube dibujaba su tele alrededor del juego (dos barras a los lados) y no había cómo volver a
+    Orbital sin tocar la pantalla. Un juego que abrió Orbital va sin tele, y el botón de inicio del mando regresa."""
+    raiz = Path(__file__).resolve().parents[1] / "ios" / "Engines" / "OrbitalPartidas"
+    assert "BotonDeInicio.swift" in (raiz / "copiar-a-motor.sh").read_text(encoding="utf-8"), "el botón entra a cada app"
+    boton = (raiz / "Sources" / "OrbitalPartidas" / "BotonDeInicio.swift").read_text(encoding="utf-8")
+    assert ".alwaysReceive" in boton and "abrirOrbital()" in boton, "el botón de inicio se le pide a iOS y regresa a Orbital"
+    for motor in ("dukex", "icube"):
+        agregado = "\n".join(l for l in (PARCHES / f"{motor}.patch").read_text(encoding="utf-8").splitlines() if l.startswith("+"))
+        assert "BotonDeInicio.empezar()" in agregado, f"{motor}: el juego que abrió Orbital toma el botón de inicio del mando"
+    icube = "\n".join(l for l in (PARCHES / "icube.patch").read_text(encoding="utf-8").splitlines() if l.startswith("+"))
+    assert "if OrbitalJugar.abiertoPorOrbital { return false }" in icube, "iCube: sin tele alrededor de un juego de Orbital"
