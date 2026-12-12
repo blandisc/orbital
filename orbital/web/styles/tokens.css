@@ -518,6 +518,10 @@
   --key-height: 3.2rem;
   --tv-rail-width: 15rem; /* TV en vivo: la lista de categorías */
   --tv-preview-width: 30rem; /* TV en vivo: la miniatura en vivo del canal enfocado */
+  --tv-now-width: 36rem; /* TV en vivo en la tele (MT-B): el bloque de arriba a la izquierda (En vivo, el logo, Ver el canal) */
+  --tv-now-logo-width: 24rem; /* …y el logo del canal que hace de título, como el de un título en Películas y series */
+  --tv-now-logo-height: 8rem;
+  --tv-now-height: 19.5rem; /* …y su alto: el más alto (logo y dos renglones de lo que va) cabe, y las pestañas no brincan */
   --tile-channel-width: 14.5rem; /* un canal de TV en vivo: ancho mínimo; las columnas se reparten el resto */
   --focus-outline: 3px; /* contorno de :focus-visible (teclado y ratón) */
   /* La órbita (orbit.css): el filo de luz de lo enfocado y la línea oscura que lo separa del arte. */
