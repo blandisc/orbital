@@ -167,3 +167,33 @@ def test_watcher_without_other_controllers_never_wakes_the_ui():
     w.watch_others = True
     w._check_others(50.0)
     assert woke == [] and w.watch_others is True
+
+
+def test_winmm_is_read_by_one_thread_at_a_time(monkeypatch):
+    """Las caídas del 11 dic 2026 (memoria dañada, 0xC0000374): el hilo del mando y una petición de la interfaz repasaban
+    winmm a la vez y joyConfigChanged rehacía su lista mientras el otro la leía. Ahora uno espera al otro."""
+    import threading
+    import time
+
+    from orbital import gamepad
+
+    inside, overlaps = [0], []
+
+    class FakeWinmm:
+        def joyConfigChanged(self, _flags):
+            inside[0] += 1
+            overlaps.append(inside[0])
+            time.sleep(.02)
+            inside[0] -= 1
+
+        def joyGetPosEx(self, _i, _info):
+            return 1  # ningún mando: no hace falta joyGetDevCapsW
+
+    monkeypatch.setattr(gamepad.ctypes, "WinDLL", lambda _name: FakeWinmm(), raising=False)
+    joysticks = gamepad._load_joysticks()
+    threads = [threading.Thread(target=joysticks) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert overlaps == [1, 1, 1, 1]
