@@ -165,9 +165,13 @@ export function buildHome(rows, { runningId = null, now = Date.now(), offline = 
   const all = jump.length ? jump : favorites;
   const pool = offline ? [...all.filter((i) => !needsInternet(i)), ...all.filter((i) => needsInternet(i))] : all;
   // El destacado: lo abierto; si no, el episodio o la película a medias (lo que más importa retomar:
-  // antes un juego abierto un segundo lo mandaba a las tarjetas); si no, lo último.
+  // antes un juego abierto un segundo lo mandaba a las tarjetas); si no, lo último. Solo le gana a juegos: si después viste
+  // otra cosa (Ted E1 completo después de dejar Los Simpson a la mitad), lo último que viste va a la izquierda (Fernando,
+  // 11 dic 2026).
   const running = runningId ? pool.find((i) => i.id === runningId) : null;
-  const halfway = !offline && pool.find((i) => isWatchable(i) && i.progress > 0 && i.progress < 1 && recent(i, now));
+  const lastWatched = pool.find(isWatchable);
+  const halfway = !offline && lastWatched && lastWatched.progress > 0 && lastWatched.progress < 1 && recent(lastWatched, now)
+    ? lastWatched : null;
   const first = running ?? halfway;
   const ordered = first ? [first, ...pool.filter((i) => i !== first)] : pool;
   const list = consoleList(rows);

@@ -31,6 +31,16 @@ test("el episodio a medias le gana el destacado al juego que abriste después", 
   assert.equal(buildHome(old, { now }).feature.id, "halo"); // dejado hace días: ya no
 });
 
+test("pero no le gana a lo que viste después: lo último que viste va a la izquierda (Fernando, 11 dic 2026)", () => {
+  const now = 1_000_000_000_000;
+  const ted = { id: "stremio:tt2", title: "Ted", source: "stremio", category: "continue", progress: null, subtitle: "Sigue: T1 E2",
+    last_played: now / 1000 - 1800, extra: { kind: "series" } };
+  const simpsons = { ...show, last_played: now / 1000 - 18 * 3600 };
+  const jump = [{ id: "jump", items: [game("halo", "steam", now / 1000), ted, simpsons] }];
+  assert.equal(buildHome(jump, { now }).feature.id, "halo");
+  assert.deepEqual(buildHome(jump, { now }).cards.map((c) => c.id).slice(0, 2), ["stremio:tt2", "stremio:tt1"]);
+});
+
 test("lo abierto ahora va al destacado", () => {
   assert.equal(buildHome(rows, { runningId: "pikmin" }).feature.id, "pikmin");
 });
