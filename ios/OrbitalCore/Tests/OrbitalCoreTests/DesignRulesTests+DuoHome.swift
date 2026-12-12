@@ -33,9 +33,9 @@ extension DesignRulesTests {
         let posters = try text("Posters.swift", in: try sources(["Design"]))
         XCTAssertTrue(posters.contains("!centered && ArtFit.needsFocus"), "y el recorte respeta artCentered")
         // Fer, 11 dic 2026, con el Duo abierto: «no está bien centrado el póster y además sobra espacio debajo».
-        XCTAssertTrue(posters.contains("alignment: fromTop && !needed ? .top : .center") && posters.contains("target: DS.HomeHero.subjectAt") && posters.contains(".offset(y: fromTop ? DS.HomeHero.artDrop : 0)")
+        XCTAssertTrue(posters.contains("alignment: fromTop && !needed ? .top : .center") && posters.contains("target: DS.HomeHero.subjectAt") && posters.contains(".offset(y: fromTop && underBar ? DS.HomeHero.artDrop : 0)")
                       && slide.contains(".environment(\\.artFromTop, Double(aspect) >= ArtFit.tallBelow)"),
-                      "más ancho que la imagen, se recorta abajo (donde se funde y va el texto), no las cabezas, y baja un poco bajo la barra; la ficha sigue al centro")
+                      "más ancho que la imagen, se recorta abajo (donde se funde y va el texto), no las cabezas, y baja un poco bajo la barra (solo ahí: en la tarjeta llega entero a su orilla, c328c6a); la ficha sigue al centro")
         let home = try text("HomeView.swift", in: try sources(["Screens"]))
         // Y los puntos van dentro de la portada, a la altura de «Ver», sin su renglón (Fer, 11 dic 2026: «sin esos espacios muertos»).
         XCTAssertTrue(home.contains("if WindowMetrics.roomy && !dotsInHero {") && home.contains("if WindowMetrics.roomy && dotsInHero {"),

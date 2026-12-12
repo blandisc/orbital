@@ -450,6 +450,7 @@ private struct SwitchMissing: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("switch-missing")
         // Quedó mientras esperabas aquí: se abre solo, sin «Reintentar».
         .onChange(of: game.prep?.step == .ready) { _, ready in if ready { retry() } }
