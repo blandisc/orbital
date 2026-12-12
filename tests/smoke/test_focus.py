@@ -40,7 +40,7 @@ PROBE = """() => {
 }"""
 
 # De dónde arranca cada tramo: una dirección y, si hace falta, las teclas que llevan a la pantalla.
-STARTS = [("/", []), ("/?seccion=foryou", []), ("/?seccion=foryou", ["x"]), ("/?seccion=foryou", ["x", "ArrowUp", "ArrowRight", "Enter"]), ("/?seccion=games", []), ("/?seccion=media", []),
+STARTS = [("/", []), ("/?seccion=foryou", []), ("/?seccion=foryou", ["d"]), ("/?seccion=foryou", ["d", "ArrowUp", "ArrowRight", "Enter"]), ("/?seccion=games", []), ("/?seccion=media", []),
           ("/?seccion=tv", []), ("/", ["s"]), ("/", ["m"]), ("/?pelicula=tt15239678", []), ("/?serie=tt0386676", []),
           ("/?pelicula=tt15239678", ["y"])]
 # Las flechas pesan más (es lo que más se aprieta); A, X, Y, B, LB/RB, LT/RT (PageUp/PageDown), ☰ y buscar también.

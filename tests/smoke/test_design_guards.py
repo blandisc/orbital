@@ -78,7 +78,7 @@ def _scenes(page, base: str):
     for _ in range(3):  # a Explorar
         page.keyboard.press("q")
         page.wait_for_timeout(400)
-    page.keyboard.press("x")
+    page.keyboard.press("d")  # R3/D: Decide por mí (EX-M: X ya no es suya en Explorar)
     page.wait_for_timeout(1800)
     yield "Decide por mí"
     page.keyboard.press("e")
@@ -370,7 +370,7 @@ def test_g7_self_check_sees_an_empty_foot():
 # fundido.
 FOCUS_ROOM = measurer("focus_room.js")
 FOCUS_SLACK = 1  # px
-FOCUS_HOSTS = ".card, .tile, .band__poster, .foryou-mosaic__tile, .calendar__cell, .person-chip, .episode, .rail__item, .title__review"
+FOCUS_HOSTS = ".card, .tile, .foryou-mosaic__tile, .calendar__cell, .person-chip, .episode, .rail__item, .title__review"
 # Qué pieza es la enfocada y en qué fila va (su lugar entre las de su renglón y el título de la fila).
 FOCUS_AT = """(hosts) => {
   const on = (e) => e.getClientRects().length && !e.closest('[hidden], .is-parked');
@@ -386,9 +386,9 @@ FOCUS_AT = """(hosts) => {
   const pieces = row && row !== document.body ? [...row.querySelectorAll(hosts)].filter(on) : [el];
   let label = '';
   for (let a = el.parentElement; a && a !== document.body && !label; a = a.parentElement) {
-    const head = a.querySelector(':scope > :is([class*="heading"], [class*="__head"], [class*="row-head"], h2, h3, .band__side)');
+    const head = a.querySelector(':scope > :is([class*="heading"], [class*="__head"], [class*="row-head"], h2, h3)');
     if (head && !head.contains(el)) label = (head.querySelector('h2, h3, [class*="title"], [class*="name"]') || head).textContent;
-    else if (a.getAttribute('aria-label') && a.matches('section, [role="group"], [class*="row"], [class*="band"]')) label = a.getAttribute('aria-label');
+    else if (a.getAttribute('aria-label') && a.matches('section, [role="group"], [class*="row"]')) label = a.getAttribute('aria-label');
   }
   const top = el.getBoundingClientRect().top;
   const line = pieces.filter((p) => Math.abs(p.getBoundingClientRect().top - top) < 40);
@@ -488,19 +488,15 @@ def _focus_scenes(page, base: str):
     page.route("**/api/foryou/lists", lists)
     _open(page, base, 900)
     yield from _rows(page, "Inicio", most=8)
-    # Explorar: el mosaico y «Para esta noche».
+    # Explorar: solo el mosaico (EX-M; «Para esta noche» es una fila de Películas y series).
     _press(page, "q", wait=2200)
     if not _focus_at(page):
         _press(page, "ArrowRight")
     yield "Explorar · el mosaico · la primera"
     _press(page, "ArrowRight", "ArrowDown")
     yield "Explorar · el mosaico · en medio"
-    _press(page, "PageDown", wait=900)
-    yield "Explorar · Para esta noche · la primera"
-    _press(page, "ArrowRight", "ArrowRight")
-    yield "Explorar · Para esta noche · en medio"
     # Decide por mí y su mazo (la tarjeta del mazo no crece: se mide por si un día crece).
-    _press(page, "PageUp", "x", wait=900)
+    _press(page, "d", wait=900)
     page.wait_for_timeout(1500)
     yield "Decide por mí · la primera"
     _press(page, "ArrowRight", "ArrowRight")
@@ -519,7 +515,7 @@ def _focus_scenes(page, base: str):
     yield from _rows(page, "La ficha de un juego", most=3)
     # Películas y series, fila por fila hasta «Llega pronto» (con «Lo nuevo de lo tuyo» y su línea de días).
     _open(page, f"{base}/?seccion=media", 2500)
-    yield from _rows(page, "Películas y series", most=20)
+    yield from _rows(page, "Películas y series", most=24)  # EX-M: tres filas más arriba (las entradas)
     # Una lista en cuadrícula con su Top 10 (Tus plataformas › Netflix) y Colecciones.
     for _ in range(20):
         at = _focus_at(page)
@@ -560,7 +556,7 @@ def _focus_scenes(page, base: str):
 
 def _touch_scenes(page, base: str):
     """Con el dedo: tocar una pieza que no tiene el foco la enfoca y crece (una fila del Inicio, Películas y series, Juegos y
-    «Para esta noche»)."""
+    Explorar)."""
     def tap_piece(selector: str, nth: int):
         box = page.locator(selector).nth(nth).bounding_box()
         page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
@@ -576,8 +572,8 @@ def _touch_scenes(page, base: str):
     yield "Juegos · tocada"
     _open(page, base, 900)
     _press(page, "q", wait=2200)
-    tap_piece(".band__poster", 2)
-    yield "Explorar · Para esta noche · tocada"
+    tap_piece(".foryou-mosaic__tile", 2)
+    yield "Explorar · el mosaico · tocada"
 
 
 DATED_LINES = """() => {
@@ -710,7 +706,7 @@ def test_g8_focus_growth_never_hits_what_is_above(focus_walk):
     pronto» y el Top 10), Colecciones, TV en vivo, Buscar y las fichas; con las flechas y con el dedo (Fernando, 7 dic 2026)."""
     found = focus_walk["found"]
     measured = [s for s, m in found.items() if m["pieces"]]
-    must = ["Inicio · A continuación", "Explorar · Para esta noche", "Películas y series · Lo nuevo de lo tuyo",
+    must = ["Inicio · A continuación", "Explorar · el mosaico", "Películas y series · Para esta noche", "Películas y series · Lo nuevo de lo tuyo",
             "Películas y series · Llega pronto", "Top 10 de Netflix", "La ficha de una serie", "Buscar · resultados",
             "TV en vivo", "Juegos", "tocada"]
     missing = [m for m in must if not any(m in s for s in measured)]

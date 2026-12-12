@@ -39,8 +39,6 @@ public struct GameEngine: Equatable, Sendable {
     /// JT-3 listo en el parche (7 dic 2026, `parches/olympus.patch`): con `ORBITAL_JUGAR=1` toma el buzón y no va a
     /// StikDebug. Falta probarla en el iPhone; hasta entonces sin `rapidBundleID` (sería "mx.iracheta.orbital.olympus").
     public static let olympus = GameEngine(id: "olympus", name: "Olympus", scheme: "mx.iracheta.orbital.olympus", ours: true, needsJIT: true)
-    public static let marioParty = GameEngine(id: "mps", name: "Mario Party Superstars", scheme: "orbital-mps", ours: true,
-                                              needsJIT: false, fromMac: true)
     /// Switch (IN-A · MC-A, Fernando, 2–3 dic 2026): sin emulador. Cada juego es su propia app que tu Mac arma (nxnative) y
     /// te instala; «Bajar al iPhone» se lo pide a la Mac por la TV (`SwitchPrep`). Los conocidos tienen su app con nombre
     /// (`lm3App`, `mk8App`); este es el de los demás, mientras la Mac no lo haya armado.
@@ -49,19 +47,40 @@ public struct GameEngine: Equatable, Sendable {
     public static let xenios = GameEngine(id: "xenios", name: "XeniOS", scheme: "xenios", ours: false, needsJIT: true, opensIn: true)
     public static let delta = GameEngine(id: "delta", name: "Delta", scheme: "delta", ours: true, needsJIT: false, opensIn: true)
     /// Juegos de Switch convertidos en su propia app (nxnative, JT-C, 2 dic 2026): corren sin emulador ni modo rápido. Su
-    /// esquema es su bundle id (cada app el suyo; uno fijo para todas abría la que fuera). Mario Party va aparte: su app de
-    /// antes registró `orbital-mps`.
+    /// esquema es su bundle id (cada app el suyo; uno fijo para todas abría la que fuera).
     public static let lm3App = GameEngine(id: "nx-lm3", name: "Luigi's Mansion 3", scheme: "mx.iracheta.orbital.lm3", ours: false,
                                           needsJIT: false, fromMac: true)
     public static let mk8App = GameEngine(id: "nx-mk8", name: "Mario Kart 8 Deluxe", scheme: "mx.iracheta.orbital.mk8", ours: false,
+                                          needsJIT: false, fromMac: true)
+    /// Mario Party Superstars, un Switch más (11 dic 2026): su app de antes (`orbital-mps`, armada a mano) se borró del iPhone
+    /// y la Mac ya no tenía con qué rearmarla; ahora la arma tu Mac como las demás (`mx.iracheta.orbital.mps`).
+    public static let mpsApp = GameEngine(id: "nx-mps", name: "Mario Party Superstars", scheme: "mx.iracheta.orbital.mps", ours: false,
                                           needsJIT: false, fromMac: true)
     /// StikDebug, la que prende el modo rápido (JIT). Su esquema principal es `stikdebug`; también registra el viejo
     /// `stikjit` (así lo llama DukeX). Cualquiera de los dos dice que está instalada.
     public static let stikDebugSchemes = ["stikdebug", "stikjit"]
 
-    public static let all: [GameEngine] = [dukex, icube, olympus, marioParty, nxApp, xenios, delta, lm3App, mk8App]
+    public static let all: [GameEngine] = [dukex, icube, olympus, nxApp, xenios, delta, lm3App, mk8App, mpsApp]
 
     public static func of(_ id: String) -> GameEngine? { all.first { $0.id == id } }
+
+    /// Un juego de Switch: su propia app, que arma tu Mac (los conocidos con nombre y los demás).
+    public var isSwitchApp: Bool { id == "nx" || id.hasPrefix("nx-") }
+
+    /// La dirección de la app de un juego de Switch que arma tu Mac: su bundle id, `mx.iracheta.orbital.<id>`, con el id
+    /// del iPhone si es conocido y si no su nombre en minúsculas y guiones, sin región ni versión. Espejo de `app_id` en
+    /// orbital/switch_prep.py (`tests/test_switch_prep.py` falla si no dicen lo mismo).
+    public static func switchScheme(title: String, phone: String?) -> String {
+        if let phone, !phone.isEmpty { return "mx.iracheta.orbital.\(phone)" }
+        var plain = title.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            .lowercased()
+        plain = plain.unicodeScalars.filter(\.isASCII).map(String.init).joined()
+        plain = plain.replacingOccurrences(of: #"\([^)]*\)|\[[^\]]*\]"#, with: " ", options: .regularExpression)
+        var slug = plain.replacingOccurrences(of: "[^a-z0-9]+", with: "-", options: .regularExpression)
+        slug = slug.trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+        slug = String(slug.prefix(30)).trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+        return "mx.iracheta.orbital.\(slug.isEmpty ? "juego" : slug)"
+    }
 
     /// Fase 1 del plan de juegos integrados (IN3-A): **por consola, no por juego**. Todo lo de GBA va a Delta, todo lo de
     /// GameCube a iCube… Así cada juego que copias a la TV aparece solo. Espejo de `CONSOLES` en orbital/phone_games.py.
@@ -164,7 +183,7 @@ public struct PhoneGame: Equatable, Sendable {
         PhoneGame(id: "pikmin", engine: .icube, launch: URL(string: "dolphinios://play?id=GPIE01")!, partida: "pikmin", names: ["pikmin"]),
         PhoneGame(id: "gow3", engine: .olympus, launch: URL(string: "mx.iracheta.orbital.olympus://")!, partida: "god-of-war-3",
                   names: ["god of war iii", "god of war 3"]),
-        PhoneGame(id: "mps", engine: .marioParty, launch: URL(string: "orbital-mps://")!, partida: "mario-party-superstars",
+        PhoneGame(id: "mps", engine: .mpsApp, launch: URL(string: "mx.iracheta.orbital.mps://")!, partida: "mario-party-superstars",
                   names: ["mario party superstars"]),
         // Fase 6: Mario Kart 8 y Luigi's Mansion 3 juntan su partida con la TV (un lugar por juego). Cada uno es su propia app,
         // armada en tu Mac (nxnative): sin emulador.
@@ -202,6 +221,11 @@ public struct PhoneGame: Equatable, Sendable {
             return PhoneGame(id: found.id, engine: found.engine, launch: launch, partida: partida, names: found.names)
         }
         guard let engine = engineID.flatMap(GameEngine.of) ?? GameEngine.forSystem(system) else { return nil }
+        // Switch: cada juego es su propia app (`mx.iracheta.orbital.<id>`, la que arma tu Mac); su dirección es la de ella.
+        // Antes todos abrían `mx.iracheta.orbital.nx`, que no es ninguna app: armado y todo, el juego «no estaba» (11 dic 2026).
+        if engine.id == GameEngine.nxApp.id, let own = URL(string: "\(GameEngine.switchScheme(title: title, phone: nil))://") {
+            return PhoneGame(id: localID(tvID), engine: engine, launch: own, partida: tvPartida, names: [])
+        }
         return PhoneGame(id: localID(tvID), engine: engine, launch: engine.launchURL(hint: hint, title: title), partida: tvPartida, names: [])
     }
 

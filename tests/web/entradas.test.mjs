@@ -141,23 +141,41 @@ test("TM-A: las tarjetas de contenido vienen en tres tamaños (póster, paisaje,
   }
 });
 
-test("EN8 «Para esta noche» (PV-A): la banda va fija debajo del mosaico de Para ti, con su desvanecido (FR-A), y RT baja a ella", () => {
+// EX-M (Fernando, 11 dic 2026: «quiero que las nuevas entradas estén dentro de películas y series. Que explorar pase a ser
+// mosaico y que solamente sea mosaico»).
+test("EX-M: Explorar es solo el mosaico (sin la banda «Para esta noche» ni «Decide por mí»)", () => {
   const foryou = web("js/components/foryou.js");
-  assert.match(foryou, /if \(action === "pageright" && band\) return enterBand\(\);/);
-  assert.match(foryou, /\["up", "pageleft", "back"\]\.includes\(action\)\) return leaveBand\(\)/);
-  assert.match(web("js/components/foryou-mosaic.js"), /mode === "focus" && !away/); // una sola pieza enfocada
-  const css = web("styles/components/entradas.css");
-  assert.match(css, /mask-image: linear-gradient\(to bottom, transparent, var\(--mask-solid\) var\(--band-fade\)/);
-  assert.match(css, /filter: blur\(var\(--band-blur\)\) brightness\(var\(--band-dim\)\)/);
-  // Como el iPhone (f10d1fd1): el ánimo arriba, solo el arte grande (sin «Ver ahora» ni marco doble; A abre la ficha), cinco que llenan el ancho.
-  const band = web("js/components/entradas.js");
-  assert.match(band, /tonight\?\.mood\?\.label \|\| "Lo que todos están viendo"/);
-  assert.doesNotMatch(band, /label: "Ver ahora"|band__watch|className: "band__frame"/);
-  assert.match(foryou, /if \(action === "select"\) \{ openPart\(bandAt\); return true; \}/);
-  assert.match(foryou, /label: "Ficha" \}/);
-  // Cada póster entero en 2:3 (4 dic 2026: llenando el ancho, el recorte se comía el nombre impreso abajo).
-  assert.match(css, /\.band__poster \{[^}]*aspect-ratio: 2 \/ 3/);
-  assert.match(foryou, /label: "Para esta noche", secondary: true/); // el pie dice cómo llegar (RT)
+  assert.doesNotMatch(foryou, /TonightBand|enterBand|leaveBand|bandBox|api\.tonight|"alt"|onDecide|label: "Decide por mí"|foryou__decide/);
+  assert.doesNotMatch(web("styles/components/foryou.css"), /band|foryou__decide/);
+  assert.doesNotMatch(web("js/components/foryou-mosaic.js"), /away/); // el foco ya no baja a otro lado
+  assert.doesNotMatch(web("js/components/entradas.js"), /TonightBand|band__/);
+  assert.doesNotMatch(web("styles/components/entradas.css"), /\.band/);
+  assert.doesNotMatch(web("styles/tokens.css"), /--band-/);
+  // Las palabras del ánimo siguen (ahora son el porqué de la fila).
+  assert.match(web("js/components/entradas.js"), /tonight\?\.mood\?\.label \|\| "Lo que todos están viendo"/);
+  // «Decide por mí» sigue a la mano desde Películas y series: su fila con la puerta y R3/D en cualquier sección.
+  const main = web("js/main.js");
+  assert.match(main, /id: "curated:decide", title: "¿No sabes qué ver\?"/);
+  assert.match(main, /if \(action === "decide"\) \{/);
+});
+
+test("EX-M: Películas y series arma las filas de las entradas debajo de «¿No sabes qué ver?», con su grupo y sus impresiones", async () => {
+  const main = web("js/main.js");
+  assert.match(main, /\.\.\.decideRow\(\), \.\.\.entryRows\(\), \.\.\.mediaRows\(/);
+  assert.match(main, /id: "curated:tonight", title: "Para esta noche", reason: tonightEyebrow\(tonight\), group: "tonight"/);
+  assert.match(main, /id: "curated:saga", title: `Para terminar · \$\{sagaName\(saga\.name \|\| ""\)\}`, reason: sagaPhrase\(saga\), group: "saga"/);
+  assert.match(main, /items: sagaParts\(saga\)/);
+  assert.match(main, /id: "curated:moment", title: moment\.title, reason: moment\.eyebrow \|\| undefined, group: "moment"/);
+  assert.match(main, /\(tonight\?\.items\?\.length \?\? 0\) >= 2/); // con menos de dos no sale, como la banda
+  assert.match(main, /function entryRows\(\) \{\r?\n  if \(state\.online === false\) return \[\];/); // sin internet, no
+  for (const entry of ["band", "saga", "moment"]) assert.match(main, new RegExp(`\\["curated:\\w+", "${entry}"\\]`)); // F0
+  const { GROUPS, groupJump } = await import("../../orbital/web/js/core/media-plan.js");
+  const ids = GROUPS.map((g) => g.id);
+  assert.deepEqual(ids.slice(ids.indexOf("decide"), ids.indexOf("decide") + 4), ["decide", "tonight", "saga", "moment"]);
+  assert.ok(GROUPS.find((g) => g.id === "moment").titled); // «Ir a…» dice el título de la semana
+  const rows = [{ id: "a", group: "decide" }, { id: "curated:tonight", group: "tonight" }, { id: "curated:saga", group: "saga" }];
+  assert.equal(groupJump(rows, 0, 1), 1); // RT: de «¿No sabes qué ver?» a «Para esta noche»
+  assert.equal(groupJump(rows, 2, -1), 1);
 });
 
 test("ArtFrame: el marco toma los colores del arte, con un solo filo de dos tonos y brillo (4 dic 2026); quieto", () => {

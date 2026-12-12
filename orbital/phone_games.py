@@ -3,7 +3,7 @@
 **Por consola, no por juego** (IN3-A): todo lo de Game Boy Advance va a Delta, todo lo de GameCube a iCube, lo de Xbox a
 DukeX, lo de Xbox 360 a XeniOS y lo de Switch a MeloNX. Así cada juego que copias a la TV aparece solo en el iPhone, con
 su tamaño, y se baja solo el que tocas. Unos pocos juegos tienen además su propia app o sus reglas (`PHONE_GAMES`: God of
-War III con Olympus, Mario Party Superstars con su app convertida). Las dos tablas son el espejo de `GameEngine.consoles` y
+War III con Olympus; los de Switch con su app que arma la Mac). Las dos tablas son el espejo de `GameEngine.consoles` y
 `PhoneGame.known` en `ios/OrbitalCore/.../GameEngines.swift`; `tests/test_phone_games.py` falla si no dicen lo mismo.
 
 Un juego es uno o varios archivos: el iPhone baja cada uno por partes (HTTP Range) y sabe si cambió por la **huella**: el
@@ -64,14 +64,16 @@ PHONE_GAMES: dict[str, tuple[str, ...]] = {
 }
 
 # La app de cada juego conocido (espejo del `engine:` de `PhoneGame.known`).
-GAME_ENGINES: dict[str, str] = {"bf2": "dukex", "pikmin": "icube", "gow3": "olympus", "mps": "mps", "mk8": "nx-mk8",
+GAME_ENGINES: dict[str, str] = {"bf2": "dukex", "pikmin": "icube", "gow3": "olympus", "mps": "nx-mps", "mk8": "nx-mk8",
                                 "lm3": "nx-lm3", "bo2": "xenios", "emerald": "delta"}
 
 # Los que necesitan su «versión para iPhone» ya preparada en `<carpeta de config>/juegos-iphone/<id>/` (God of War III
 # con la herramienta de Olympus). Si está, se manda esa. Si no, la TV dice cómo prepararlo.
 NEEDS_PREP = {"gow3": "Se prepara con Olympus"}
-# Los que van dentro de su propia app y se instalan desde la Mac (Mario Party convertido para nxnative): nunca «Bajar».
-FROM_MAC = {"mps": "Va dentro de su app: se instala desde la Mac"}
+# Los que van dentro de su propia app y se instalan desde la Mac a mano: nunca «Bajar». Vacío desde el 11 dic 2026: Mario
+# Party Superstars tenía su app armada a mano, se borró del iPhone y la Mac ya no tenía con qué rearmarla; quedaba sin
+# camino (la pantalla de carga decía «Bajar al iPhone» y ese botón no salía). Ahora es un Switch más: lo arma tu Mac.
+FROM_MAC: dict[str, str] = {}
 PREPARED_DIR = "juegos-iphone"
 
 

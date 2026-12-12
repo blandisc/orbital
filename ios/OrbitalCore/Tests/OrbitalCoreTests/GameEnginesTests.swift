@@ -127,6 +127,20 @@ final class LibraryGamesTests: XCTestCase {
         XCTAssertEqual(PhoneGame.of("bo2")?.launchHint, "415608C3")
     }
 
+    /// 11 dic 2026 (Fer: «no reconoce el Mario Party»): Superstars quedó con una app que la Mac no sabía rearmar y la pantalla
+    /// de carga mandaba a un botón que no salía. Todo juego de Switch tiene camino: su app es la que arma tu Mac, con el
+    /// esquema que la Mac le pone, y el iPhone puede preguntar por ella.
+    func testEverySwitchGameHasAWayToGetItsApp() {
+        for engine in GameEngine.all where engine.isSwitchApp && engine.id != GameEngine.nxApp.id {
+            XCTAssertTrue(engine.fromMac, "\(engine.id): un Switch lo arma tu Mac")
+            XCTAssertTrue(engine.scheme.hasPrefix("mx.iracheta.orbital."), "\(engine.id): con el esquema que le pone tu Mac")
+            XCTAssertTrue(GameEngine.queriedSchemes.contains(engine.scheme), "\(engine.id): el iPhone sabe si ya está")
+        }
+        for game in PhoneGame.known where game.engine.isSwitchApp {
+            XCTAssertEqual(game.launch.scheme, game.engine.scheme, "\(game.id): abre la app que armó tu Mac")
+        }
+    }
+
     /// NB4: la ficha sabe dónde está el juego por lo que dejó quien lo baja en el llavero compartido.
     func testWhereTheGameIsFollowsTheDownload() throws {
         func state(_ nota: String, _ done: Int64 = 50) -> EngineLink.DownloadState { .init(bajado: done, total: 200, nota: nota) }
@@ -165,7 +179,7 @@ final class LibraryGamesTests: XCTestCase {
         XCTAssertTrue(GameEngine.icube.usesMailbox)
         XCTAssertTrue(PhoneGame.of("emerald")?.engine.opensWith ?? false)
         XCTAssertTrue(PhoneGame.of("emerald")?.canDownload ?? false)
-        XCTAssertFalse(PhoneGame.of("mps")?.canDownload ?? true, "Mario Party va dentro de su app: se instala desde la Mac")
+        XCTAssertFalse(PhoneGame.of("mps")?.canDownload ?? true, "Superstars es un Switch: no se baja, lo arma tu Mac")
         XCTAssertTrue(PhoneGame.enginesReadingShared.isSubset(of: Set(GameEngine.all.filter(\.ours).map(\.id))))
     }
 

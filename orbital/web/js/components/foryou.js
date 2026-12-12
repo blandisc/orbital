@@ -3,14 +3,13 @@ import * as impressions from "../core/impressions.js";
 import { h, mount } from "../core/dom.js";
 import { playOf, primaryAction, titleOf } from "../core/foryou.js";
 import { createForYouMosaic } from "./foryou-mosaic.js";
-import { TonightBand } from "./entradas.js";
-import { Button } from "./button.js";
 import { EmptyState, ErrorState } from "./ui.js";
 
 /**
- * «Para ti»: la sección a la izquierda del Inicio, el mosaico de lo tuyo mezclado (foryou-mosaic). Las listas (Top 10,
- * tendencias, premios, tus listas…) viven en Películas y series, con el orden del iPhone: antes también había un modo
- * «Listas» aquí y estaban repetidas en dos lugares.
+ * «Para ti»: la sección a la izquierda del Inicio, el mosaico de lo tuyo mezclado (foryou-mosaic), y nada más (EX-M, Fernando,
+ * 11 dic 2026: «que explorar pase a ser mosaico y que solamente sea mosaico»). Las listas (Top 10, tendencias, premios, tus
+ * listas…) y las entradas («Para esta noche», la saga, el momento, «¿No sabes qué ver?» con «Decide por mí») viven en
+ * Películas y series, con el orden del iPhone.
  * A ve (con su episodio) o juega lo tuyo; Y abre «Más» (ficha, «No me interesa»). Si el logo es oscuro llega al enfocar.
  *
  * onWatch(play) · onTitle(ref) · onLaunch(item) · onMore(sugerencia) · onFocus(sugerencia | null) · onEdge()
@@ -18,7 +17,7 @@ import { EmptyState, ErrorState } from "./ui.js";
 const EMPTY = "Agrega juegos o conecta Trakt (Ajustes › Cuentas).";
 const SAMPLE_MS = 5000; // F0: cada cuánto se mira qué está en pantalla (no en cada tecla)
 
-export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onFocus, onEdge, onChange, covered = () => false, glyphs = () => ({}) }) {
+export function createForYou({ onWatch, onTitle, onLaunch, onMore, onFocus, onEdge, onChange, covered = () => false, glyphs = () => ({}) }) {
   const notice = h("div", { class: "foryou__notice", role: "status" });
   const details = new Map(); // clave → { overview, facts, logo_dark }
   let detailTimer = 0;
@@ -36,59 +35,7 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     if (item?.key) detailTimer = setTimeout(() => fetchDetails(item), 250);
   };
   const mosaic = createForYouMosaic({ onFocus: (item) => focused(item), onPick: (item) => activate(item), covered });
-  // D5-A: «Decide por mí» (con «Desliza y guarda», el mazo) es la entrada de Explorar. Con el mando, el teclado o el mouse está en
-  // el pie (X, que también se pica); con el dedo no hay pie, así que va este botón.
-  const decide = onDecide && Button({ icon: "dice", label: "Decide por mí", onPress: () => onDecide() });
-  decide?.classList.add("foryou__decide");
-  // EN8 «Para esta noche» (PV-A): la banda fija debajo del mosaico. RT (o tocarla) baja a ella; LT, ↑ o B regresan al mosaico.
-  const bandBox = h("div", { class: "foryou__band", hidden: true });
-  const el = h("section", { class: "foryou is-parked", hidden: true, "aria-label": "Explorar" }, h("div", { class: "foryou__stage" }, mosaic.el), bandBox, notice, decide);
-  let band = null; // «Para esta noche» (/api/foryou/tonight): { mood, items }
-  let bandAt = -1; // la enfocada de la banda; -1: el foco está en el mosaico
-  const bandItems = () => band?.items || [];
-  // A sobre la banda abre la ficha de la enfocada, como tocar su arte en el iPhone (4 dic 2026: sin «Ver ahora»).
-  const openPart = (i) => {
-    const item = bandItems()[i];
-    if (!item) return;
-    note("tapped", [item.meta_id]);
-    impressions.opened(item.meta_id);
-    onTitle?.(titleOf(item));
-  };
-  // Sin el mosaico (no llegó: el error con «Reintentar» al centro) la banda no sale: se encimaba con el aviso (QA 7 dic 2026).
-  const bandShown = () => !!band && !(failed && !data);
-  function renderBand() {
-    bandBox.hidden = !bandShown();
-    el.classList.toggle("foryou--band", bandShown());
-    if (!bandShown()) return mount(bandBox);
-    if (!el.hidden && !el.classList.contains("is-parked")) impressions.shown("band", bandItems().map((i) => i.meta_id)); // F0
-    mount(bandBox, TonightBand(band, { focused: bandAt,
-      onPick: (i) => enterBand(i), onTitle: () => openPart(Math.max(0, bandAt)) }));
-  }
-  function enterBand(i = null) {
-    if (!bandShown()) return false;
-    mosaic.wake();
-    bandAt = i ?? 0;
-    mosaic.away(true);
-    renderBand();
-    onChange?.();
-    return true;
-  }
-  function leaveBand() {
-    bandAt = -1;
-    mosaic.away(false);
-    renderBand();
-    focused(mosaic.current);
-    onChange?.();
-    return true;
-  }
-  function loadBand() {
-    api.tonight().then((res) => {
-      band = (res?.items?.length ?? 0) >= 2 ? res : null; // como el iPhone: con menos de dos no sale
-      if (bandAt >= bandItems().length) bandAt = -1;
-      renderBand();
-      mosaic.relayout(); // la banda le quita alto al mosaico
-    }, () => {});
-  }
+  const el = h("section", { class: "foryou is-parked", hidden: true, "aria-label": "Explorar" }, h("div", { class: "foryou__stage" }, mosaic.el), notice);
 
   let data = null;
   let loading = null;
@@ -102,7 +49,7 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     if (el.hidden || el.classList.contains("is-parked")) return; // oculta o estacionada: el mosaico no arranca
     mosaic.start();
     focused(mosaic.current);
-    requestAnimationFrame(() => { sample(true); if (band) impressions.shown("band", bandItems().map((i) => i.meta_id)); }); // F0: lo que abre
+    requestAnimationFrame(() => sample(true)); // F0: lo que abre
   }
 
   function render() {
@@ -122,7 +69,6 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     failed = false;
     if (!data) mount(notice, h("p", { class: "foryou__message foryou__message--waiting" }, "Buscando qué recomendarte…"));
     const mine = ++loads; // una carga vieja y lenta no pisa a una más nueva (F5, «foryou-changed»)
-    loadBand();
     const request = api.forYou().then((res) => {
       if (mine !== loads) return;
       data = res;
@@ -135,7 +81,6 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
         // «Reintentar» es lo único que se puede hacer: lleva el foco (A lo hace) y el pie lo dice.
         mount(notice, ErrorState({ title: "No pude traer Explorar", text: "Tus juegos y tus listas siguen aquí. Revisa tu internet y vuelve a intentarlo.",
           glyph: glyphs().select, onRetry: () => load({ force: true }), className: "foryou__message", focused: true }));
-        renderBand();
         onChange?.();
       }
     }).finally(() => { if (mine === loads) loading = null; });
@@ -176,19 +121,9 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
   function handle(action) {
     if (!data && failed && action === "select") { load({ force: true }); return true; } // «Reintentar»
     if (!data) return action === "back" ? "exit" : false;
-    // Del ambiente: si la pieza que tenías sigue a la vista, se queda enfocada y el botón cuenta (A, Y, X, flechas);
+    // Del ambiente: si la pieza que tenías sigue a la vista, se queda enfocada y el botón cuenta (A, Y, flechas);
     // si ya se fue, el primer botón solo despierta. Los que llevan a otro lado (sección, menú, buscar) siempre pasan.
     if (mosaic.ambient && ["prevsection", "nextsection", "menu", "search"].includes(action)) { mosaic.wake(); return false; }
-    if (action === "alt" && onDecide) { mosaic.wake(); onDecide(); return true; } // X: «Decide por mí», también en ambiente (el pie lo dice)
-    if (bandAt >= 0) { // EN8: en la banda
-      if (action === "left") { if (bandAt > 0) { bandAt -= 1; renderBand(); return true; } return "edge"; }
-      if (action === "right") { if (bandAt < bandItems().length - 1) { bandAt += 1; renderBand(); return true; } return "edge"; }
-      if (action === "select") { openPart(bandAt); return true; }
-      if (["up", "pageleft", "back"].includes(action)) return leaveBand();
-      if (action === "down" || action === "pageright" || action === "options") return "edge";
-      return false;
-    }
-    if (action === "pageright" && band) return enterBand();
     if (mosaic.ambient && mosaic.wake() === true) return true;
     mosaic.wake();
     if (action === "select") return activate(mosaic.current);
@@ -200,15 +135,9 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
   function hints(g) {
     const end = { glyph: g.menu, label: "Menú", end: true, collapsible: true }; // como en todas las pantallas base (las secciones ya las enseña la barra de arriba)
     if (!data) return [failed && { glyph: g.select, label: "Reintentar" }, end].filter(Boolean); // el botón enfocado y el pie lo dicen
-    const decide = onDecide && { glyph: g.alt, label: "Decide por mí" }; // D5-A: la entrada de Explorar, siempre a la vista
-    const pages = String(g.page || "").split(" ");
-    // En la banda manda la banda (antes el pie seguía en «Explorar» si el mosaico estaba en ambiente).
-    if (bandAt < 0 && mosaic.ambient) return [{ glyph: g.select, label: "Explorar" }, decide, end].filter(Boolean); // A entra al mosaico: el pie dice eso, no «Elegir»
-    if (bandAt >= 0) return [{ glyph: g.select, label: "Ficha" }, pages[0] && { glyph: pages[0], label: "Volver al mosaico", secondary: true }, end].filter(Boolean);
-    const toBand = band && pages[1] && { glyph: pages[1], label: "Para esta noche", secondary: true };
+    if (mosaic.ambient) return [{ glyph: g.select, label: "Explorar" }, end]; // A entra al mosaico: el pie dice eso, no «Elegir»
     const item = mosaic.current;
-    return [item?.action && { glyph: g.select, label: item.action }, item && { glyph: g.options, label: "Opciones" },
-      decide, toBand, end].filter(Boolean);
+    return [item?.action && { glyph: g.select, label: item.action }, item && { glyph: g.options, label: "Opciones" }, end].filter(Boolean);
   }
 
   /** «No me interesa»: se quita de todos lados y no vuelve. */
@@ -229,7 +158,7 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onDecide, onF
     wake: () => mosaic.wake(),
     /** Protector de pantalla: el mosaico (ya es lo único que hay). */
     screensaver: (on) => { mosaic.saver(on); mosaic.relayout(); paint(); }, // con o sin protector cambian los márgenes y la deriva
-    get current() { return bandAt >= 0 ? null : mosaic.current; },
+    get current() { return mosaic.current; },
     get loaded() { return !!data; },
   };
 }

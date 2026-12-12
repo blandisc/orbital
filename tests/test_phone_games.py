@@ -90,21 +90,19 @@ def test_a_single_file_a_folder_and_a_xbox_package(tmp_path):
 
 def test_the_prepared_iphone_version_wins_and_raw_only_where_it_works(tmp_path):
     """God of War III en la TV es un port de PC: solo se manda si alguien dejó su versión para iPhone ya preparada. Mario
-    Party va dentro de su app (se instala desde la Mac): nunca se baja, aunque haya algo preparado. Un GBA sirve tal cual."""
+    Party Superstars es un Switch más (11 dic 2026): su .nsp va a tu Mac, que arma su app. Un GBA sirve tal cual."""
     nsp = tmp_path / "mps.nsp"
     nsp.write_bytes(b"n")
     mps = LibraryItem(id="emu:switch:9", title="Mario Party Superstars", category="emulators", source="switch",
                       system="switch", runners=[Runner("ryujinx", "Ryujinx", ["ryujinx.exe", str(nsp)])])
-    assert phone_games.game_files(mps) == []
+    assert [f.path for f in phone_games.game_files(mps)] == ["mps.nsp"]
+    assert phone_games.match(mps).engine == "nx-mps"
     prepared = tmp_path / "juegos-iphone"
-    (prepared / "mps" / "romfs").mkdir(parents=True)
-    (prepared / "mps" / "exefs.bin").write_bytes(b"e")
-    assert phone_games.game_files(mps, prepared) == []
     exe = tmp_path / "gow3.exe"
     exe.write_bytes(b"")
     port = LibraryItem(id="emu:ps3:2", title="God of War III", category="emulators", source="ps3",
                        runners=[Runner("pc", "PC", [str(exe)])])
-    (prepared / "gow3").mkdir()
+    (prepared / "gow3").mkdir(parents=True)
     (prepared / "gow3" / "EBOOT.BIN").write_bytes(b"g")
     assert [f.path for f in phone_games.game_files(port, prepared)] == ["EBOOT.BIN"]
 
@@ -340,7 +338,8 @@ def test_the_iphone_downloads_by_parts_only_with_its_key(tmp_path, monkeypatch):
 
 
 def test_the_tv_lists_ready_games_first_and_says_how_to_prepare_the_rest(tmp_path):
-    """Ajustes › Jugar › Juegos en tu iPhone: un GBA está listo; Mario Party sin preparar dice cómo; Pikmin repetido sale una vez."""
+    """Ajustes › Jugar › Juegos en tu iPhone: un GBA está listo; Mario Party (Switch) también, para que tu Mac lo arme; Pikmin
+    repetido sale una vez."""
     gba = tmp_path / "e.gba"
     gba.write_bytes(b"x" * 10)
     nsp = tmp_path / "mps.nsp"
@@ -348,9 +347,8 @@ def test_the_tv_lists_ready_games_first_and_says_how_to_prepare_the_rest(tmp_pat
     other = LibraryItem(id="emu:x:9", title="Zelda", category="emulators", source="x",
                         runners=[Runner("mgba", "mGBA", ["mgba.exe", str(gba)])])
     rows = phone_games.summary([item(nsp, "Mario Party Superstars"), item(gba), item(gba), other], tmp_path / "juegos-iphone")
-    assert [(r["phone"], r["state"], r["size"]) for r in rows] == [("emerald", "listo", 10), ("mps", "mac", 0)]
-    assert rows[1]["how"] == "Va dentro de su app: se instala desde la Mac"
-    assert rows[0]["version"]
+    assert sorted((r["phone"], r["state"], r["size"]) for r in rows) == [("emerald", "listo", 10), ("mps", "listo", 1)]
+    assert all(r["version"] for r in rows)
 
 
 def _switch(tmp_path: Path, exe: Path) -> tuple[LibraryItem, Path]:

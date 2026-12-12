@@ -99,7 +99,7 @@
   }
   // Un solo tamaño de nombre por fila (QA 7 dic 2026: en el momento, «Terminator» y «Depredador» más chicos que los demás): los
   // nombres que se achican (fitLines) de una misma fila y el mismo papel, con la misma letra.
-  for (const row of document.querySelectorAll('.shelf__track, .home__track, .card-grid, .band__track, .title__more-row, .search__set-cards, .list-screen__grid')) {
+  for (const row of document.querySelectorAll('.shelf__track, .home__track, .card-grid, .title__more-row, .search__set-cards, .list-screen__grid')) {
     if (!shown(row)) continue;
     const roles = new Map();
     for (const el of row.querySelectorAll('[data-fit-lines]')) {

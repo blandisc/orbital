@@ -311,11 +311,11 @@ def test_no_text_is_cut_in_half(server, width, height, size):
                 page.keyboard.press("Escape")
                 page.wait_for_timeout(500)
             # Las pantallas menos comunes también (Fernando, 2 nov: «pantallas secundarias, no tan comunes»): Decide por mí
-            # (X en Explorar) y, adentro, «Desliza y guarda» (el mazo de «¿Qué vemos hoy?»), Buscar con resultados y las hojas del menú.
+            # (R3/D desde cualquier sección; EX-M: X ya no es suya en Explorar) y, adentro, «Desliza y guarda» (el mazo de «¿Qué vemos hoy?»), Buscar con resultados y las hojas del menú.
             for _ in range(3):  # de Películas y series a Explorar
                 page.keyboard.press("q")
                 page.wait_for_timeout(400)
-            page.keyboard.press("x")
+            page.keyboard.press("d")
             page.wait_for_timeout(1500)
             look("Decide por mí")
             page.keyboard.press("e")  # AD-11: RB abre «Desliza y guarda» (ya no se sube a las pestañas)
@@ -576,62 +576,3 @@ def test_clipped_text_sees_ellipses_and_side_cuts():
     assert ("elipsis", "El jorobado") in kinds, found
     assert ("mitad", "1988") in kinds, found
     assert ("lado", "Pocahontas:") in kinds, found
-
-
-def _serve(body: str):
-    """Responde siempre con `body` (un solo argumento: con dos, Playwright le pasa también la petición)."""
-    return lambda route: route.fulfill(status=200, content_type="application/json", body=body)
-
-
-BAND_LOGO = """() => {
-  const hero = document.querySelector('.band__hero'), h = hero.getBoundingClientRect();
-  const el = hero.querySelector('.band__logo, .band__title'); let r = el.getBoundingClientRect();
-  if (el.tagName === 'IMG') { // lo que se pinta (object-fit: contain, pegado abajo al centro), no la caja
-    const k = Math.min(r.width / el.naturalWidth, r.height / el.naturalHeight), w = el.naturalWidth * k, hh = el.naturalHeight * k;
-    r = new DOMRect(r.x + (r.width - w) / 2, r.bottom - hh, w, hh);
-  }
-  const side = document.querySelector('.band__side').getBoundingClientRect();
-  return { tag: el.tagName, loaded: el.tagName !== 'IMG' || el.naturalWidth > 0, off: (r.x + r.width / 2) - (h.x + h.width / 2),
-    w: r.width / h.width, h: r.height / h.height, inside: r.left >= h.left && r.right <= h.right && r.top >= h.top && r.bottom <= h.bottom,
-    hitsSide: r.right > side.left && r.left < side.right && r.bottom > side.top && r.top < side.bottom,
-    cut: el.tagName === 'SPAN' && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1 || el.textContent.endsWith('…')),
-    others: [...hero.children].filter((n) => n !== el && !n.matches('.band__still')).map((n) => n.textContent) };
-}"""
-
-
-def test_tonight_band_logo_centered_at_the_bottom(server):
-    """«Para esta noche» (7 dic 2026, como el iPhone en fd83c9ae): sobre el arte solo el logo, sin año ni duración, centrado
-    abajo (±1 px) y hasta el 75 % del ancho y el 45 % del alto del arte; sin logo, el nombre en el mismo lugar y sin cortarse.
-    Nunca se sale del arte ni pisa el lado de los pósters, con la banda quieta y con su pieza enfocada."""
-    tonight = json.loads(urllib.request.urlopen(f"{server}/api/foryou/tonight", timeout=10).read())
-    nameless = json.loads(json.dumps(tonight))
-    nameless["items"][0].update(logo=None, title="Lo que el viento se llevó: edición especial del aniversario")
-    with playwright.sync_playwright() as p:
-        browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
-        for width, height in ((1920, 1080), (1280, 720)):
-            for size in ("normal", "xlarge"):
-                for variant in ("logo", "name"):
-                    page = browser.new_page(viewport={"width": width, "height": height})
-                    if variant == "name":
-                        page.route("**/api/foryou/tonight*", _serve(json.dumps(nameless)))
-                    page.goto(server, timeout=90_000)
-                    page.evaluate(f"document.documentElement.dataset.textSize = '{size}'")
-                    ready(page)
-                    page.keyboard.press("q")  # a Explorar: el mosaico y, abajo, la banda
-                    page.locator(".band__hero").wait_for(timeout=15000)
-                    for state in ("quieta", "enfocada"):
-                        if state == "enfocada":
-                            page.keyboard.press("PageDown")
-                            page.locator(".band__poster.is-focused").wait_for(timeout=5000)
-                        page.wait_for_function("() => { const i = document.querySelector('.band__logo'); return !i || i.complete }")
-                        page.wait_for_timeout(600)
-                        m = page.evaluate(BAND_LOGO)
-                        where = (width, size, variant, state, m)
-                        assert m["tag"] == ("IMG" if variant == "logo" else "SPAN") and m["loaded"], where
-                        assert abs(m["off"]) <= 1 and m["inside"] and not m["hitsSide"] and not m["others"], where
-                        if variant == "logo":
-                            assert m["w"] <= .751 and m["h"] <= .451 and (m["w"] >= .749 or m["h"] >= .449), where  # 75 % × 45 % (3b228247, 8 dic 2026)
-                        else:
-                            assert not m["cut"], where
-                    page.close()
-        browser.close()

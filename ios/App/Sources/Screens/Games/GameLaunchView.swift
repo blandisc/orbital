@@ -36,6 +36,9 @@ struct GameLaunchView: View {
     @State private var flash = 0.0
     @State private var slow = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(AppEnvironment.self) private var env
+    /// El juego como va ahora (lo que tu Mac prepara cambia mientras el telón está abierto).
+    private var live: GameItem? { GamesCatalog.shared.game(game.id) ?? game }
 
     var body: some View {
         if let playing {
@@ -160,6 +163,8 @@ struct GameLaunchView: View {
                     Button { self.missing = nil; slowOK = true; attempt += 1 } label: { Text("Jugar así").frame(maxWidth: .infinity) }
                         .dsSecondaryButton().dsControlSize(.large)
                 }
+            } else if let missing, case .engine(let engine) = missing, engine.isSwitchApp, let live {
+                SwitchMissing(game: live, retry: { self.missing = nil; attempt += 1 }, close: { close(nil) })
             } else if let missing {
                 GameMissingNote(missing: missing)
                 // Fase 3: el camino de regreso. Instalaste la app o prendiste StikDebug: se vuelve a revisar aquí mismo.
@@ -192,7 +197,7 @@ struct GameLaunchView: View {
         let started = ContinuousClock.now   // el telón cuenta desde «Jugar»: lo que tarde la partida ya es parte de él
         // DL-A: con el motor en la app y el juego bajado se juega aquí mismo (sin revisar que esté la app Delta).
         let here = inside && InsideLaunch.ready(phone, console: game.console.id)
-        if !here, let found = GameMissing.check(phone, slowOK: slowOK) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
+        if !here, let found = GameMissing.check(phone, slowOK: slowOK, builtByMac: live?.prep?.step == .ready) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
         // Fase 6: si las dos avanzaron por separado, se elige aquí, con las fotos, antes de abrir (la app lo cumple al
         // abrir). Se le pregunta a la TV como mucho 3 s: si no contesta, se abre y la app junta como siempre.
         if let partida = phone.partida, !chose {
@@ -320,14 +325,18 @@ enum GameMissing: Equatable {
     /// `slow`: la última vez su app abrió sin el modo rápido (fase 5, lo anota la app en la carpeta compartida).
     case engine(GameEngine), stikDebug, slow(GameEngine)
 
-    @MainActor static func check(_ phone: PhoneGame, slowOK: Bool = false) -> GameMissing? {
+    /// `builtByMac`: tu Mac ya armó e instaló este juego de Switch (su pedido quedó «lista»).
+    @MainActor static func check(_ phone: PhoneGame, slowOK: Bool = false, builtByMac: Bool = false) -> GameMissing? {
         if let raw = Demo.value(after: "-demo-game-missing") {
             if raw == "slow" { return slowOK ? nil : .slow(phone.engine) }
             return raw == "stik" ? .stikDebug : .engine(phone.engine)
         }
         if Demo.has("-demo-engines") { return nil }
+        // Un Switch sin nombre tiene la app que tu Mac le armó (`mx.iracheta.orbital.<juego>`); iOS solo deja preguntar por las
+        // direcciones anotadas de antemano, así que se sabe por su pedido y, si quedó, se intenta abrir (si no abre, lo dice).
+        if phone.engine.id == GameEngine.nxApp.id { return builtByMac ? nil : .engine(phone.engine) }
         guard UIApplication.shared.canOpenURL(phone.openURL) else { return .engine(phone.engine) }
-        // Solo las apps que necesitan el modo rápido (iCube, DukeX, Olympus, XeniOS): Mario Party es nativo y Delta no lo necesita.
+        // Solo las apps que necesitan el modo rápido (iCube, DukeX, Olympus, XeniOS): las de Switch son nativas y Delta no lo necesita.
         // Con el modo rápido de Orbital listo no hace falta StikDebug.
         let rapidReady: Bool = { if case .ready = RapidModeProbe.quickState() { return true }; return false }()
         if phone.engine.needsJIT, !rapidReady, !GameEngine.stikDebugSchemes.contains(where: { URL(string: "\($0)://").map(UIApplication.shared.canOpenURL) ?? false }) {
@@ -351,7 +360,7 @@ private struct GameMissingNote: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
             Label { title.recipe(.labelLarge, color: DS.paper) } icon: { Image(systemName: "exclamationmark.circle").foregroundStyle(DS.warning) }
-            detail.recipe(.secondary, color: DS.onArtSecondary)
+            detail.recipe(.secondary, color: DS.onArtSecondary).fixedSize(horizontal: false, vertical: true)   // entero, nunca «…»
         }
     }
 
@@ -365,8 +374,8 @@ private struct GameMissingNote: View {
     }
     private var detail: Text {
         switch missing {
-        case .engine(let engine) where engine.fromMac: Text("En su ficha, «Bajar al iPhone»: tu Mac lo arma y te lo instala. Tu partida se queda en la TV.")
-        case .engine: Text("Se instala desde la Mac, con el iPhone cerca. Tu partida se queda en la TV.")
+        case .engine(let engine) where engine.fromMac: Text("Tu Mac lo arma y te lo instala. Tu partida se queda en la TV.")
+        case .engine: Text("Falta su app en este iPhone: se instala desde tu Mac, con el iPhone cerca. Tu partida se queda en la TV.")
         case .stikDebug: Text("Es la app que hace que los juegos corran rápido; sin ella, este no abre.")
         case .slow: Text("Le faltó el modo rápido. Revísalo aquí y vuelve a jugar.")
         }
@@ -400,6 +409,92 @@ struct GameNewsLine: View {
         case .uploading: Text("Tu avance va a la TV")
         case .waiting: Text("Tu avance va a la TV en cuanto la alcance")
         case .unknown: shares ? Text("Tu partida se trae de la TV al abrir") : Text("Tu partida se guarda en este iPhone")
+        }
+    }
+}
+
+/// Un juego de Switch que no abre (Fer, 11 dic 2026: «no reconoce el Mario Party… mejora el mensaje de que no lo encuentras o
+/// no funciona»). Antes decía «En su ficha, “Bajar al iPhone”» aunque ese botón no saliera. Ahora dice en qué va y da el
+/// arreglo aquí mismo: pedírselo a tu Mac, ver cómo va, qué falló, o, si ya se instaló y no abrió, dónde buscarlo.
+private struct SwitchMissing: View {
+    let game: GameItem
+    let retry: () -> Void
+    let close: () -> Void
+    @Environment(AppEnvironment.self) private var env
+
+    /// Con la TV al alcance se le pide a tu Mac; en la muestra (sin TV) recorre los pasos sola.
+    private var reachable: Bool { GamesCatalog.shared.reachable || !GamesCatalog.shared.live }
+
+    var body: some View {
+        VStack(spacing: DS.Space.s4) {
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                Label { title.recipe(.labelLarge, color: DS.paper) } icon: { Image(systemName: symbol).foregroundStyle(tone) }
+                detail.recipe(.secondary, color: DS.onArtSecondary).fixedSize(horizontal: false, vertical: true)   // entero, nunca «…»
+            }
+            if let prep = game.prep, prep.active {
+                SwitchPrepProgress(game: game, reachable: reachable)
+            }
+            VStack(spacing: DS.Space.s2) {
+                switch game.prep?.step {
+                case .waitsMac?, .mac?, .phone?:
+                    Button(action: close) { Text("Listo, avísame").frame(maxWidth: .infinity) }
+                        .dsPrimaryButton().dsControlSize(.large)
+                case .ready?:
+                    Button(action: retry) { Label("Abrir otra vez", systemImage: "arrow.clockwise").frame(maxWidth: .infinity) }
+                        .dsPrimaryButton().dsControlSize(.large)
+                    ask(Text("Volver a pedírselo a tu Mac"), primary: false)
+                case .failed?:
+                    ask(Text("Volver a pedírselo a tu Mac"), primary: true)
+                case nil:
+                    ask(Text("Pedírselo a tu Mac"), primary: true)
+                }
+            }
+        }
+        .accessibilityIdentifier("switch-missing")
+        // Quedó mientras esperabas aquí: se abre solo, sin «Reintentar».
+        .onChange(of: game.prep?.step == .ready) { _, ready in if ready { retry() } }
+    }
+
+    @ViewBuilder private func ask(_ label: Text, primary: Bool) -> some View {
+        let button = Button {
+            Task { await GamesCatalog.shared.askPrep(game.id, orbital: env.services.orbital) }
+        } label: { Label { label } icon: { Image(systemName: "laptopcomputer.and.arrow.down") }.frame(maxWidth: .infinity) }
+            .dsControlSize(.large)
+            .disabled(!reachable)
+            .accessibilityIdentifier("switch-missing-ask")
+        if primary { button.dsPrimaryButton() } else { button.dsSecondaryButton() }
+    }
+
+    private var symbol: String {
+        switch game.prep?.step {
+        case .failed?: "exclamationmark.triangle"
+        case .waitsMac?, .mac?, .phone?: "laptopcomputer.and.arrow.down"
+        default: "exclamationmark.circle"
+        }
+    }
+    private var tone: Color { game.prep?.step == .failed ? DS.danger : DS.warning }
+
+    private var title: Text {
+        switch game.prep?.step {
+        case .waitsMac?: Text("Esperando a tu Mac")
+        case .mac?: Text("Tu Mac lo está armando")
+        case .phone?: Text("Instalándose en este iPhone")
+        case .ready?: Text("Está instalado, pero no abrió")
+        case .failed?: Text("Tu Mac no pudo armarlo")
+        case nil: Text("Todavía no está en este iPhone")
+        }
+    }
+
+    private var detail: Text {
+        switch game.prep?.step {
+        case .waitsMac?: Text("Lo arma en cuanto la prendas, aunque cierres esto. Te avisamos cuando esté.")
+        case .mac?, .phone?: Text("Tarda unos minutos. Puedes cerrar esto: te avisamos cuando esté.")
+        case .ready?: Text("Búscalo en tu pantalla de inicio como «\(Text(verbatim: game.title))» y ábrelo una vez. Si no está, pídeselo otra vez a tu Mac.")   // no-es-título: el nombre de la app del juego
+        case .failed?: game.prep?.detail.map { Text("\($0). Tu partida sigue en la TV.") } ?? Text("Algo falló al armarlo. Tu partida sigue en la TV.")
+        case nil:
+            reachable
+                ? Text("Los juegos de Switch se juegan como su propia app: tu Mac la arma con el juego de la TV y te la instala, con el iPhone cerca. Tu partida se queda en la TV.")
+                : Text("Tu Mac lo arma con el juego de la TV, y la TV no está al alcance. Pídeselo cuando estés en casa.")
         }
     }
 }

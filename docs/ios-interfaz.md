@@ -597,6 +597,10 @@ juego se cierra y Orbital dice «No se pudo activar el modo rápido; abriendo co
   prueba, nunca en el de Fer. Mientras, «Jugar» va por StikDebug como siempre.
 - `VigilanteTests` (paquete `ios/Engines/OrbitalJIT`, en la CI) falla si alguien quita el vigilante, vuelve a abrir en
   pausa o deja que Orbital use un motor sin él; `RapidModeTests` falla si se prende el modo rápido para una app.
+- Si el juego no puede abrir, la pantalla de carga dice **qué falta y ofrece ahí mismo cómo arreglarlo**, con el texto
+  entero; nunca manda a un botón de otra pantalla (11 dic 2026, Fer: «no reconoce el Mario Party… mejora el mensaje»). A un
+  Switch le falta su app: «Pedírselo a tu Mac», con el avance a la vista, y al quedar se abre solo. Todo Switch tiene ese
+  camino; lo cuida `testEverySwitchGameHasAWayToGetItsApp` y, en la TV, `test_the_app_id_is_the_mirror_of_the_iphone`.
 
 ### Una sola pausa de juego, oscura y con la salida a la vista (2 y 3 dic 2026)
 
