@@ -506,6 +506,8 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         static let grab: Duration = .milliseconds(160), travel: Duration = .milliseconds(480)
         static let curve = Animation.timingCurve(0.5, 0, 0.2, 1, duration: 0.45)
         static let tabInset = DS.Space.s4, searchReserve: CGFloat = 80, libraryShare: CGFloat = 5.0 / 6, tabFromBottom: CGFloat = 46
+        /// A la TV (11 dic 2026, acordado con la sesión de la TV): sube derecho hacia arriba, donde «está» la tele, y se encoge.
+        static let tvTop: CGFloat = 40
     }
 
     enum Widget {

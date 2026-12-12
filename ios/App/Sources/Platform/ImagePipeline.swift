@@ -103,10 +103,23 @@ final class ImagePipeline: @unchecked Sendable {
     /// todas las que esperaban se cancelan, el trabajo también.
     /// Pide de antemano los pósters de una tira (un Top 10): cuando llegas a verlos ya están (antes salían de a poco).
     /// `maxPoints`: el tamaño con que se van a pintar (el de `PosterView` si no se dice otro).
+    /// Primero la versión ligera de cada uno (la que `RemoteImage` pinta primero, `Artwork.preview`) y, ya con todas, las
+    /// buenas: antes se pedía solo la buena y el póster en pantalla igual esperaba su ligera (Fer, 11 dic 2026: «que los
+    /// pósters carguen por lo menos el doble de rápido»).
     func prefetchPosters(_ urls: [String], maxPoints: CGFloat? = nil) {
         Task { @MainActor in
             let pixels = (maxPoints ?? DS.Image.card) * Self.screenScale   // el tamaño con que los pinta `PosterView`
-            for case let url? in urls.map(URL.init(string:)) { Task.detached(priority: .utility) { _ = await self.image(url, maxPixel: pixels) } }
+            let wanted = urls.compactMap(URL.init(string:))
+            Task.detached(priority: .userInitiated) {
+                await withTaskGroup(of: Void.self) { group in
+                    for url in wanted {
+                        guard let preview = Artwork.preview(url.absoluteString), pixels > CGFloat(preview.pixels),
+                              let quick = URL(string: preview.url) else { continue }
+                        group.addTask { _ = await self.image(quick, maxPixel: CGFloat(preview.pixels), urgent: true) }
+                    }
+                }
+                for url in wanted { Task.detached(priority: .utility) { _ = await self.image(url, maxPixel: pixels) } }
+            }
         }
     }
 

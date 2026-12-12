@@ -50,7 +50,6 @@ struct GamesHome: View {
                 VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
                     if !hero.games.isEmpty && !sides {
                         GamesHero(games: hero.games, firstTime: hero.firstTime, open: open, slot: $heroScroll.slot) { GameSession.shared.play($0) }
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heroScroll.heroHeight = $0 }
                     }
                     // Juegos avisa como Inicio (TV1-B): el mismo aviso, solo a quien ya tenía TV y con internet, con «Reintentar» y
                     // «Descartar». Quien nunca conectó una no ve nada.
@@ -78,7 +77,9 @@ struct GamesHome: View {
                     }
                     // DS-A (Fernando, 2 dic 2026): «Bajando» y «En tu iPhone» eran dos filas que abrían la misma página y el juego
                     // brincaba de una a otra al terminar. Ahora es una: lo que baja va al frente con su círculo y ahí se queda.
-                    let phone = (catalog.downloading + GameOrder.recent.apply(catalog.onPhone)).filter { !shown.contains($0.id) }
+                    // Completa (Fer, 11 dic 2026: «la lista en tu iPhone no aparece completa; te tienes que meter»): lo que está en
+                    // este iPhone sale todo aunque también esté en la portada o en «Seguir jugando» (PJ-A solo para la TV).
+                    let phone = catalog.downloading + GameOrder.recent.apply(catalog.onPhone)
                     if !phone.isEmpty {
                         strip {
                             downloadsHead(count: catalog.downloading.count + catalog.onPhone.count, downloading: catalog.downloading.filter { !$0.shelf.halted }.count)   // lo detenido no «baja»
@@ -109,12 +110,8 @@ struct GamesHome: View {
         // ⬇︎ ⤮ ⚙︎ y se leían encimadas (Duo abierto, 2 dic 2026). Ahora lo que sube se tapa a la altura de la barra, solo en la
         // columna de las filas.
         .scrollEdgeEffectStyle(sides ? .hard : .automatic, for: .top)
-        // JH-B (Fer, 5 dic 2026): «que no desaparezca al bajar». La portada sube con la página y, al salir, queda una barra fija
-        // arriba con su arte, su nombre y el mismo botón; al volver arriba, regresa la grande.
-        .onScrollGeometryChange(for: CGFloat.self) { max(0, $0.contentOffset.y + $0.contentInsets.top) } action: { _, y in heroScroll.distance = y }
-        .overlay(alignment: .top) {
-            if !sides, !hero.games.isEmpty { GamesHeroBar(games: hero.games, scroll: heroScroll, open: open) { GameSession.shared.play($0) } }
-        }
+        // Sin barra fija al bajar (Fer, 11 dic 2026: «aparece como una tarjeta negra arriba con el nombre y Jugar; quítalo»):
+        // la portada sube con la página como cualquier fila. JH-B (5 dic) se fue.
         }
         .background(Backdrop())
         .orbitalRefreshable { if !Demo.has("-demo-games") { await catalog.load(from: env.services.orbital) } }

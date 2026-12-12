@@ -261,11 +261,18 @@ private struct FocusedFill: View {
 
     var body: some View {
         let size = source?.size ?? .zero
-        let needed = source != nil && !centered && ArtFit.needsFocus(image: size, box: box)
-        let point = focus ?? FocalPoint.cached(key)
         let drawn = ArtFit.filled(image: size, box: box)
+        // La portada de Inicio en marco ancho: siempre busca al sujeto (solo arriba-abajo; a lo ancho sigue al centro).
+        let needed = source != nil && (fromTop ? drawn.height > box.height + 1 : !centered && ArtFit.needsFocus(image: size, box: box))
+        let point = focus ?? FocalPoint.cached(key)
         Group {
-            if needed {
+            if needed && fromTop {
+                // Mientras se busca, recortada desde arriba (como antes, sin esconderla); al hallarlo, el sujeto en
+                // `DS.HomeHero.subjectAt` (Fer, 11 dic 2026: «que un motor automáticamente lo ajuste»).
+                image.resizable().frame(width: drawn.width, height: drawn.height)
+                    .offset(y: ArtFit.offset(image: size, box: box, focus: point ?? CGPoint(x: 0.5, y: 0), target: DS.HomeHero.subjectAt).height)
+                    .animation(DS.Motion.fade, value: point)
+            } else if needed {
                 image.resizable().frame(width: drawn.width, height: drawn.height)
                     .offset(ArtFit.offset(image: size, box: box, focus: point ?? CGPoint(x: 0.5, y: 0.5)))
                     .opacity(point == nil && !gaveUp ? 0 : 1)
@@ -273,10 +280,8 @@ private struct FocusedFill: View {
                 image.resizable().scaledToFill()
             }
         }
-        // Al centro y más ancho que la imagen (la portada de Inicio con el Duo abierto): se recorta abajo, donde el arte ya se
-        // funde con el fondo y va el texto. Al centro cortaba las cabezas (Fer, 11 dic: «no está bien centrado el póster»).
         .offset(y: fromTop ? DS.HomeHero.artDrop : 0)   // y un poco abajo, bajo el velo de la barra (lo que se pierde abajo ya se fundía)
-        .frame(width: box.width, height: box.height, alignment: fromTop ? .top : .center)
+        .frame(width: box.width, height: box.height, alignment: fromTop && !needed ? .top : .center)
         // El aire de arriba no deja una franja: el arte entra desvanecido desde el fondo.
         .mask {
             VStack(spacing: 0) {

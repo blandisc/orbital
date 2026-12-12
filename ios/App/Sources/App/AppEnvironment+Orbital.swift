@@ -26,15 +26,25 @@ extension AppEnvironment {
     func playOnTV(kind: String, metaID: String, videoID: String?, title: String, source: Source? = nil) async {
         guard ui.sendingToTV != metaID else { return }
         ui.sendingToTV = metaID
+        // El póster sube hacia la tele al tocar, sin esperar la respuesta (la TV hace su parte al recibirlo: «Desde tu iPhone»).
+        if metaID.hasPrefix("tt") { ui.downloadFlight = DownloadFlight(poster: String(format: ForYou.metahubPoster, metaID), toTV: true) }
         await silenceThisDevice()
         defer { if ui.sendingToTV == metaID { ui.sendingToTV = nil } }
         let language = services.appSettings.uiLanguage
         notices.show(Notice(text: Strings.message("Mandando a tu Orbital…", language: language), tone: .info, detail: title, symbol: "tv.and.mediabox"))
+        // Si la TV tarda (busca la mejor versión), se dice qué está pasando en vez de parecer atorado.
+        let slow = Task { @MainActor [notices] in
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            notices.show(Notice(text: Strings.message("Buscando la mejor versión…", language: language), tone: .info, detail: title, symbol: "tv.and.mediabox"))
+        }
+        defer { slow.cancel() }
         do {
             // Con el idioma del renglón donde la elegiste: la TV pone esa pista (`_same_track` compara por idioma).
             let choice = source.map { ResumeChoice(videoID: videoID ?? metaID, source: $0.key, audio: $0.pickedLanguage.map { .init(language: $0) }) }
             try await services.orbital.play(kind: kind, metaID: metaID, videoID: videoID, title: title, choice: choice)
-            notify("Ya está en tu Orbital", detail: title, tone: .success, actionTitle: "Control", actionSymbol: "appletvremote.gen4.fill") { [weak self] in
+            slow.cancel()
+            notify("En la TV", detail: title, tone: .success, actionTitle: "Control", actionSymbol: "appletvremote.gen4.fill") { [weak self] in
                 self?.ui.openRemote = true
             }
         } catch { notifyOrbital(error) }

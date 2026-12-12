@@ -212,7 +212,7 @@ que llega después de abrir) y cortaba una semana a la mitad en la orilla.
   **El desvanecido solo avisa que hay más** (7 dic 2026, el marco de los momentos desvanecía la última película aunque todas
   cabían): aparece en una orilla solo si de ese lado queda algo por deslizar; nunca va fijo. Al llegar al último, la orilla
   derecha queda limpia y la flecha › se apaga: el final se mide con lo que se ve (`ScrollGeometry.across`), no con
-  `containerSize`, que ya viene sin los márgenes (11 dic 2026, el Top 10 con el Duo abierto). Lo vigilan
+  `containerSize` ni con `visibleRect.maxX` contra `contentSize`, que no cuentan los márgenes (11 dic 2026, el Top 10 con el Duo abierto; luego el reparto y las temporadas). Lo vigilan
   `testHorizontalFadesOnlyWhenThereIsMore` y `testRowsKnowWhereTheyEnd`; en la TV, `home__viewport--more`.
 - **Regla: ninguna tarjeta de Explorar va en gris** (23 nov 2026, «Esta semana»: «se ven todos grises en comparación a los demás»). Toda tarjeta de colección lleva el color y el ícono de su tema, como Temporadas y Géneros; una lista de «Esta semana» lo dice en la tabla («art») y, si falta, toma uno fijo según su id. Lo vigila `testCadaListaTieneSuIconoYExiste`; en la TV, `tests/web/curation.test.mjs` («ninguna lista de «Esta semana» va en gris»).
 - **Regla: en la Mac, un botón se lee aunque la ventana esté atrás** (10 dic 2026: «Ver» y «Empezar» casi desaparecían). El botón principal (`dsPrimaryButton`) y la temporada elegida ponen su letra del color del texto cuando la ventana no está al frente. Lo vigila `testPrimaryButtonsReadInABackWindow`.
@@ -252,13 +252,15 @@ abajo». Decidió «Vamos con CT2»: **arriba lo que suena, abajo el control**. 
 iPhone conserva su hoja de dos alturas y en la TV no aplica.
 
 - **Lo fijo se ancla abajo y lo de arriba informa.** En el panel (`RemoteSheet+Panel.swift`), el control va junto al borde de
-  abajo en el orden de siempre: voz, volumen, secciones, el pad, Atrás · Atajo · Opciones, −5 · Inicio · Menú · Buscar · +5 y
+  abajo en el orden de siempre: voz, volumen, secciones, el pad, Atrás · Más, −5 · Inicio · Menú · Buscar · +5 y
   «Escribir en la TV». Arriba, lo que hay en la tele: lo que suena (`RemoteNowHeader`: póster, nombre, «T1 E3 · quedan 27 min»
   y «Seguir aquí»; debajo la barra, ±10, pausa, subtítulos y audio de `playerDeck`) o, en reposo, tus «Seguir viendo» (los de
   Inicio, `RemoteSendRow`) para mandarlos a la tele con un toque («Ver en la TV»). Sin nada a medias, las frases de la voz del
   momento (`RemoteHintRow`).
 - **Lo que sobra lo absorbe una pieza que sirve** (el pad, `navigation(growing: true)`), nunca un `Spacer` ni un hueco: el
   contenido mide al menos el alto del panel. Si no cabe (iPad chico acostado, letra grande), el panel se desliza.
+- **Abajo, el mismo margen que a los lados**, también en la hoja completa del Duo abierto: el lugar de la barrita de inicio es
+  del control (Fer, 11 dic 2026: «el espacio abajo en la tarjeta del control»; quedaban ~41–50 pt abajo contra 16 a los lados).
 - De reposo a sonando solo cambia lo de arriba con un fundido (`DS.Motion.smooth`); el control de abajo no se mueve.
 - No es desprendible ni flotante (Fernando lo descartó).
 - Lo cuida `DesignRulesTests+Panel.swift`.
@@ -2060,7 +2062,7 @@ no sale dos veces. Lo cuida `DesignRulesTests.testRemoteKeepsTheKeyboardAndCanCl
 - Una versión que falló (el aviso de 30 s de Real-Debrid, un enlace muerto) no se escoge sola otra vez en ese episodio o película durante 12 horas, aunque cierres el reproductor y vuelvas con «Seguir viendo» (Fernando, 1 dic 2026, *Los Simpson*). Lo cuida `RetryOnlyWhenItFailsTests.testAVersionThatFailedIsNotPickedAgainWhenYouComeBack`.
 - Una hoja, tarjeta o panel no deja un hueco abajo: el aire de abajo (y el de arriba) es el de los lados, más un respiro. La
   hoja mide lo que trae, y donde no hay asa ni barra de inicio (el panel del Duo) su aire es el de los lados. Se mide en los
-  pixeles, no a ojo: `EvenAir` en las pruebas de interfaz (Fernando, 30 nov 2026: «en la tarjeta de versión hay un espacio vacío abajo»).
+  pixeles, no a ojo: `EvenAir` en las pruebas de interfaz (Fernando, 30 nov 2026: «en la tarjeta de versión hay un espacio vacío abajo»). Una hoja pegada a la orilla (pantalla grande, el Duo abierto) no suma el aire que la hoja flotante del iPhone se come (`DS.Remote.sheetAllowance`, `compactFoot`; 11 dic 2026, el control con algo puesto).
 - Los avisos flotantes (avisos, calificar) toman su ancho de `noticeWidth()`: angostos en el iPad y la Mac y, con el Duo abierto y acostado, en la mitad derecha (30 nov 2026).
 - Lo que no tiene arte enseña su clase: la cinta en películas y series, el control en los juegos (`missingSymbol`, 30 nov 2026).
 

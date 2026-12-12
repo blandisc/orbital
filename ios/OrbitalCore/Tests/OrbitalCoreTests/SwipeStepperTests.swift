@@ -9,6 +9,16 @@ final class SwipeStepperTests: XCTestCase {
         SwipeStepper(padWidth: 360, padHeight: 175, startX: 180, startY: 90, startTime: 0, config: config)
     }
 
+    /// Un pad muy ancho (el Duo abierto, de pie: ~800 pt) no pide un tercio de su ancho: una flecha cuesta lo mismo que en un
+    /// iPhone (Fer, 11 dic 2026: «tienes que mover el dedo demasiado a la derecha para que registre»).
+    func testAWidePadStepsLikeAPhone() {
+        let capped = SwipeStepper.Config(deadZone: 20, axisDominance: 1.5, stepShare: 1.0 / 3, minStep: 70,
+                                         repeatCost: 1.3, maxSteps: 4, tapSlop: 16, tapDuration: 0.5, maxStep: 120)
+        var s = SwipeStepper(padWidth: 800, padHeight: 300, startX: 100, startY: 150, startTime: 0, config: capped)
+        XCTAssertEqual(s.stepThreshold(.horizontal), 120)
+        XCTAssertEqual(s.move(x: 225, y: 150).steps, [.right])
+    }
+
     func testDeadZoneDecidesNothing() {
         var s = pad()
         XCTAssertEqual(s.move(x: 195, y: 90).steps, [])

@@ -88,6 +88,17 @@ enum Perf {
     static let netLog = FileManager.default.temporaryDirectory.appendingPathComponent("orbital-net.log")
     private static let netLock = NSLock()
 
+    /// Lo que esperó una imagen en pantalla hasta verse («ORBITAL-WAIT 2840 312 metahub»: cuándo se pidió, cuánto esperó y de
+    /// dónde). Así se mide «los pósters cargan el doble de rápido» (Fer, 11 dic 2026) en cada sección, no solo el primero.
+    static func imageWait(url: URL, ms: Int) {
+        guard isOn else { return }
+        let line = "ORBITAL-WAIT \(now() - ms) \(ms) \(url.host ?? "")\n"
+        Task { @MainActor in
+            if let handle = try? FileHandle(forWritingTo: log) { handle.seekToEndOfFile(); handle.write(Data(line.utf8)); try? handle.close() }
+            else { try? Data(line.utf8).write(to: log) }
+        }
+    }
+
     /// Milisegundos desde el arranque del proceso (la misma escala que las marcas sin `begin`).
     static func now() -> Int { Int((Date().timeIntervalSince1970 - processStart) * 1000) }
 

@@ -63,6 +63,16 @@ final class GamePads {
         return pads
     }
 
+    /// El botón de inicio del mando (el del logotipo) vuelve a Orbital desde un juego (Fer, 11 dic 2026: «un botón que sea
+    /// como el regresar a Orbital»). iOS lo usa para su propio menú de juegos: se le pide al sistema que nos lo deje. Devuelve
+    /// el dibujo del botón para el aviso («pica ⌂»); nil si el mando no trae ese botón. `nil` en `action` lo suelta.
+    @discardableResult static func onHome(_ pad: GCController, _ action: (@MainActor () -> Void)?) -> String? {
+        guard let home = pad.extendedGamepad?.buttonHome else { return nil }
+        home.preferredSystemGestureState = action == nil ? .enabled : .alwaysReceive
+        home.pressedChangedHandler = action.map { act in { _, _, pressed in if pressed { Task { @MainActor in act() } } } }
+        return home.sfSymbolsName ?? "house.circle"
+    }
+
     /// El mando del jugador 1 (la vibración y la luz van a él, no al primero que conoce iOS).
     static var playerOne: GCController? { pads.first { $0.playerIndex == .index1 } ?? pads.first }
 

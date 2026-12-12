@@ -218,6 +218,12 @@ extension PlayerModel {
         titlePrefs.remember(metaID: request.metaID, choice: choice)
     }
 
+    /// Cambiaste el audio y el video no trae subtítulos en tu idioma: se buscan en internet aunque ya se hayan buscado al abrir.
+    func addExternalSubtitleForAudioChange(language: String) async {
+        addedExternalSubtitle = false
+        await addExternalSubtitle(language: language)
+    }
+
     private func addExternalSubtitle(language: String) async {
         guard let request, !addedExternalSubtitle else { return }
         addedExternalSubtitle = true

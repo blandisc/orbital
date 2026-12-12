@@ -422,6 +422,21 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(model.skipIntroTo, 31, "sin esperar el siguiente aviso del motor")
     }
 
+    /// SA-1 (Fer, 11 dic 2026, igual que la TV): de fábrica los subtítulos son ingleses; con audio en inglés salen, y al cambiar el
+    /// audio a español se quitan (solo carteles), y de vuelta a inglés regresan.
+    func testSubtitlesFollowTheAudio() async throws {
+        XCTAssertEqual(AppSettings().subtitles, "en", "de fábrica, subtítulos en inglés")
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "en"; $0.subtitles = "en" }
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(0, audio: [eng, spa], subs: [subEn, subEs], selectedAudio: 1))
+        XCTAssertTrue(rig.engine.calls.contains("sub 10"), "audio en inglés: subtítulos en inglés")
+        await rig.model.selectAudio(2)
+        XCTAssertEqual(rig.engine.calls.last, "sub none", "a español: sin subtítulos completos")
+        await rig.model.selectAudio(1)
+        XCTAssertEqual(rig.engine.calls.last, "sub 10", "de vuelta a inglés: los ingleses")
+    }
+
     func testAsksYourAddonsForSubtitlesWhenTheVideoHasNone() async throws {
         let rig = try twoSources()
         rig.settings.update { $0.audio = "en"; $0.subtitles = "es" }

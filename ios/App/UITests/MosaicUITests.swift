@@ -226,7 +226,7 @@ final class MosaicUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Ver la ficha"].waitForExistence(timeout: 5), "«Más» trae la ficha")
         XCTAssertTrue(app.buttons["Ver en la TV"].exists)
         app.buttons["Ver en la TV"].tap()
-        let sent = app.staticTexts["Ya está en tu Orbital"]
+        let sent = app.staticTexts["En la TV"]
         XCTAssertTrue(sent.waitForExistence(timeout: 8), "confirma que llegó a la TV")
         shot("mosaico-aviso")
         XCTAssertLessThan(sent.frame.maxY, caption.frame.minY, "el aviso va encima del pie, no sobre sus botones")

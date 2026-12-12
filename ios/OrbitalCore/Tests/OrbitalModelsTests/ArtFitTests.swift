@@ -49,6 +49,22 @@ final class ArtFitTests: XCTestCase {
     }
 
     /// El panel de la ficha en la Mac: un fondo 16:9 en su marco casi cuadrado va completo arriba, no recortado hacia una orilla.
+    /// La portada de Inicio en marco ancho pone al sujeto un poco arriba del centro, sin dejar huecos (Fer, 11 dic 2026: un
+    /// sujeto bajo perdía los pies cuando todo se recortaba desde arriba).
+    func testHeroPutsTheSubjectWhereTheTextLeavesRoom() {
+        let image = CGSize(width: 1600, height: 900), box = CGSize(width: 951, height: 400)   // dibujada: 951 × 535, sobran 135
+        let target = CGPoint(x: 0.5, y: 0.4)
+        let top = ArtFit.offset(image: image, box: box, focus: CGPoint(x: 0.5, y: 0.1), target: target).height
+        XCTAssertEqual(top, 67.5, accuracy: 0.5, "sujeto arriba: la orilla de arriba, sin hueco")
+        let low = ArtFit.offset(image: image, box: box, focus: CGPoint(x: 0.5, y: 0.8), target: target).height
+        XCTAssertEqual(low, -67.5, accuracy: 0.5, "sujeto abajo: sube todo lo que se puede (ya no se cortan los pies)")
+        let mid = ArtFit.offset(image: image, box: box, focus: CGPoint(x: 0.5, y: 0.5), target: target).height
+        XCTAssertEqual(mid, -40, accuracy: 0.5, "al centro: queda en el 40 % del marco")
+        XCTAssertEqual(ArtFit.offset(image: image, box: box, focus: CGPoint(x: 0.3, y: 0.3)).height,
+                       ArtFit.offset(image: image, box: box, focus: CGPoint(x: 0.3, y: 0.3), target: CGPoint(x: 0.5, y: 0.5)).height,
+                       "sin target, igual que antes (al centro)")
+    }
+
     func testWideArtStaysWholeInTallPanel() {
         let panel = CGSize(width: 478, height: 550)
         XCTAssertEqual(ArtFit.choose(image: backdrop, box: panel, keepsWide: true), .wholeTop)

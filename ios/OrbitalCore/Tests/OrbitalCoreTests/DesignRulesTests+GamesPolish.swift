@@ -54,20 +54,36 @@ extension DesignRulesTests {
         let home = try XCTUnwrap(sources(["Screens"]).first { $0.name == "GamesHome.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(home.contains("DS.Games.heroAspect"), "la portada de Juegos perdió su proporción propia (más alta que la de Inicio)")
         XCTAssertFalse(home.contains("collapses: true"), "la portada de Juegos no se desvanece al desplazar")
-        XCTAssertTrue(home.contains("heroScroll.distance = y"),
-                       "la barra de la portada ya no sigue lo desplazado")   // JH-B: lo desplazado solo alimenta la barra
     }
 
-    /// JH-B (Fer, 5 dic 2026: «que no desaparezca cuando le des para abajo»): la portada de Juegos nunca sale de la pantalla;
-    /// al bajar queda una barra fija con su arte, su nombre y el mismo botón «Jugar». El botón es una sola pieza para las dos,
-    /// la barra se funde sin encoger con «Reducir movimiento» y no hay una copia por aparato.
-    func testGamesHeroNeverLeavesTheScreen() throws {
+    /// Fer (11 dic 2026): «cuando le haces scroll para abajo aparece una tarjeta negra arriba con el nombre de un juego y Jugar;
+    /// quítalo». La portada de Juegos sube con la página: no hay barra fija que la reemplace.
+    func testGamesHasNoStickyBarOnScroll() throws {
         let home = try XCTUnwrap(sources(["Screens"]).first { $0.name == "GamesHome.swift" }).lines.joined(separator: "\n")
-        let bar = try XCTUnwrap(sources(["Screens"]).first { $0.name == "GamesHeroBar.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(home.contains("GamesHeroBar("), "la portada de Juegos ya no se vuelve una barra al bajar")
-        XCTAssertTrue(bar.contains("GamesHeroAction(game: game"), "la barra no usa el mismo botón que la portada")
-        XCTAssertTrue(bar.contains("reduceMotion ? 1"), "la barra se encoge aunque pidas reducir movimiento")
-        XCTAssertFalse(bar.contains("isPad") || bar.contains("isPhone"), "la barra no distingue aparatos")
-        XCTAssertTrue(bar.contains("games-hero-bar"), "la barra perdió su identificador")
+        XCTAssertFalse(home.contains("GamesHeroBar("), "volvió la barra fija de Juegos al bajar")
+        XCTAssertFalse(try sources(["Screens"]).contains { $0.lines.contains { $0.contains("struct GamesHeroBar") } }, "volvió la barra fija de Juegos")
+    }
+
+    /// Fer (11 dic 2026): «la lista en tu iPhone de juegos no aparece completa». La fila «En tu iPhone» trae todo lo que está aquí,
+    /// aunque también salga en la portada o en «Seguir jugando».
+    func testTheOnPhoneRowIsComplete() throws {
+        let home = try XCTUnwrap(sources(["Screens"]).first { $0.name == "GamesHome.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(home.contains("let phone = catalog.downloading + GameOrder.recent.apply(catalog.onPhone)\n"),
+                      "la fila «En tu iPhone» vuelve a esconder juegos que están en el iPhone")
+    }
+
+    /// Fer (11 dic 2026): «un botón que sea como el regresar a Orbital y que salga una notificación que diga para regresar a
+    /// Orbital pica esto». Con mando no hay botones en la pantalla: el botón de inicio del mando vuelve a Orbital, el aviso de
+    /// mando conectado lo dice (también con el mando que ya estaba al abrir) y al salir el botón vuelve a ser de iOS.
+    func testThePadHomeButtonGoesBackToOrbital() throws {
+        let files = try sources(["Screens", "Platform"])
+        let pads = try XCTUnwrap(files.first { $0.name == "GamePads.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(pads.contains("buttonHome") && pads.contains(".alwaysReceive"), "el botón de inicio del mando no se le pide a iOS")
+        let inside = try XCTUnwrap(files.first { $0.name == "GameInsideView.swift" }).lines.joined(separator: "\n")
+        XCTAssertEqual(inside.components(separatedBy: "GamePads.onHome(pad) { goBack() }").count
+                       + inside.components(separatedBy: "GamePads.onHome(pad, { goBack() })").count - 2, 2,
+                       "el botón de inicio regresa a Orbital con el mando que se conecta y con el que ya estaba")
+        XCTAssertTrue(inside.contains("Para volver a Orbital, pica"), "el aviso de mando conectado no dice cómo volver a Orbital")
+        XCTAssertTrue(inside.contains("GamePads.onHome(pad, nil)"), "al salir del juego el botón de inicio no vuelve a ser de iOS")
     }
 }

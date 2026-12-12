@@ -51,7 +51,7 @@ struct GameInsideView: View {
     @State private var notice: MomentNotice?
 
     /// Lo que se avisa al guardar (y si se borró el más viejo) y al volver a un momento. Se ve también con la pausa abierta.
-    private enum MomentNotice: Hashable { case saved, returned, full, pad(String, Int) }
+    private enum MomentNotice: Hashable { case saved, returned, full, pad(String, Int, home: String?) }
 
     var body: some View {
         ZStack {
@@ -87,7 +87,10 @@ struct GameInsideView: View {
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .onAppear { Orientation.rotate(allowed: .allButUpsideDown, to: .portrait) }
-        .onDisappear { Orientation.rotate(allowed: .portrait, to: .portrait) }
+        .onDisappear {
+            Orientation.rotate(allowed: .portrait, to: .portrait)
+            for pad in GamePads.pads { GamePads.onHome(pad, nil) }   // fuera del juego, el botón vuelve a ser de iOS
+        }
         .onChange(of: paused) { _, now in
             if now {
                 playing.open.pausar()
@@ -128,7 +131,9 @@ struct GameInsideView: View {
             Task { @MainActor in
                 GamePads.assignPlayers()
                 let player = max(1, pad.playerIndex.rawValue + 1)
-                notice = .pad(pad.vendorName ?? "Mando", player)
+                // Con mando no hay botones en la pantalla: su botón de inicio te regresa a Orbital (guardando), y el aviso lo dice.
+                let home = GamePads.onHome(pad) { goBack() }
+                notice = .pad(pad.vendorName ?? "Mando", player, home: home)
                 GamePads.rumble(.connected)
                 GamePads.light(nil)
                 AccessibilityNotification.Announcement("\(pad.vendorName ?? "Mando") conectado, jugador \(player)").post()
@@ -136,6 +141,10 @@ struct GameInsideView: View {
         }
         .onChange(of: paused) { _, now in GamePads.rumble(now ? .pause : .resume) }
         .task {
+            // El mando que ya estaba conectado al abrir también regresa a Orbital con su botón de inicio (y se dice una vez).
+            if let pad = GamePads.playerOne, let home = GamePads.onHome(pad, { goBack() }) {
+                notice = .pad(pad.vendorName ?? "Mando", max(1, pad.playerIndex.rawValue + 1), home: home)
+            }
             loadMoments()
             if InsideCheatsModel.supported(playing.open) { cheats = InsideCheatsModel(session: playing.session, open: playing.open) }
             if InsideSkinsModel.supported(playing.open) { skins = InsideSkinsModel(console: playing.session.console, open: playing.open) }
@@ -184,8 +193,9 @@ struct GameInsideView: View {
         case .full:
             DSToastPill(text: "Momento guardado", detail: Text("Se borró el más viejo (caben \(InsideStates.keep))"),
                         symbol: DS.Symbol.saveState, dark: true)
-        case .pad(let name, let player):
-            DSToastPill(text: "\(name) conectado", detail: Text("Jugador \(player)"), symbol: "gamecontroller.fill", dark: true)
+        case .pad(let name, let player, let home):
+            let detail = home.map { Text("Jugador \(player) · Para volver a Orbital, pica \(Image(systemName: $0))") } ?? Text("Jugador \(player)")
+            DSToastPill(text: "\(name) conectado", detail: detail, symbol: "gamecontroller.fill", dark: true)
         }
     }
 

@@ -144,8 +144,12 @@ public struct OrbitalRemote: Sendable {
         if let source = choice?.source { body["source_key"] = .string(source) }
         if let audio = choice?.audio, !audio.off { body["audio"] = audio.json }
         if let subtitle = choice?.subtitle { body["subtitle"] = subtitle.json }
-        _ = try await send("api/stremio/play", method: "POST", body: JSON.object(body).serialized())
+        _ = try await send("api/stremio/play", method: "POST", body: JSON.object(body).serialized(), timeout: Self.playTimeout)
     }
+
+    /// La TV busca la mejor versión antes de contestar: «Ted» tardó 32 s y con los 12 de siempre el iPhone decía «falló»
+    /// aunque la película sí empezaba (sesión de la TV, 11 dic 2026). Solo un 409/500 de verdad es error.
+    public static let playTimeout: TimeInterval = 60
 
     // MARK: «Para ti» (RemoteForYou la usa cuando el iPhone está conectado a la consola)
     /// La consola arma «Para ti» antes de contestar (Trakt, el Top 10 de Netflix, JustWatch…): con la caché fría tarda más

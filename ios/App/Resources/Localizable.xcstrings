@@ -6083,6 +6083,17 @@
         }
       }
     },
+    "Buscando la mejor versión…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finding the best version…"
+          }
+        }
+      }
+    },
     "Buscando opciones…": {
       "extractionState": "manual",
       "localizations": {
@@ -21512,6 +21523,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Done."
+          }
+        }
+      }
+    },
+    "Jugador %lld · Para volver a Orbital, pica %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Player %lld · To go back to Orbital, press %@"
           }
         }
       }

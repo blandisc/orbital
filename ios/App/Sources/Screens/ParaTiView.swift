@@ -55,7 +55,7 @@ struct ParaTiView: View {
                 .padding(DS.Space.s4)
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
                 .padding(.horizontal, DS.Space.gutter).padding(.bottom, DS.Space.s16)
-                // Los avisos («Ya está en tu Orbital») salen encima del pie, no sobre sus botones.
+                // Los avisos («En la TV») salen encima del pie, no sobre sus botones.
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !tabHidden { env.ui.noticeLift = $0 } }   // armada escondida (la baraja de la Mac la prepara antes): no mueve los avisos de otra pestaña
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .id(item.imdb)
