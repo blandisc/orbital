@@ -169,6 +169,10 @@ Qué cambia el parche:
   TV se baja y se pone; la de aquí se manda con `force`), porque `PartidaPaso` mandaba el disco a medias si la TV no había
   cambiado; una sola pregunta a la vez y nunca con la Xbox encendida; con el disco sucio, el pedido de Orbital no junta
   antes (`antesDeJugar`) y el juego espera la respuesta. Sin TV, sigue sucio, se avisa arriba y se pregunta la próxima vez.
+  Sexta revisión: forzar pasa por `OrbitalPartidas.forzar(partida, .tv/.aqui)` (respaldo, escribir, fechar y acordar la
+  huella), así lo que juegues después de contestar se manda solo al salir; con el modo rápido (`ORBITAL_JUGAR=1`) no se
+  pregunta (Orbital no puede esperar: se juega con el de aquí y al salir manda o pregunta `PartidaPaso`); al encender la
+  Xbox, la pregunta abierta se corta y no se avisa como falla de la TV.
 - **Un juego por proceso** (quinta revisión): un segundo juego en el mismo proceso no está probado; tras encender y apagar
   la Xbox, «Lanzar» y los pedidos de Orbital avisan «Cierra y vuelve a abrir DukeX». La zona de JIT exige el tamaño de este
   arranque (`OrbitalReglas.zona`); sin `xemu_ios_universal_jit_ready`, además que el depurador quedara suelto al armarla. Pausar y vaciar los discos al ir a segundo plano no se hizo: `bdrv_flush_all` del
@@ -269,6 +273,8 @@ Qué cambia el parche:
 Olympus y MeloNX) llaman `Buzon.jugando(<juego del pedido>)` donde de verdad arranca el juego del pedido y
 `Buzon.jugando(nil)` al cerrarlo, para que Orbital abra la pausa de ese juego. Olympus y MeloNX se cambiaron en el parche
 sin compilar (sus carpetas de trabajo no están); MeloNX, congelado, queda distinto de lo instalado hasta la próxima vez.
+Sexta revisión: iCube también lo fija si el juego arranca después del tope (`arrancaTarde`), y MeloNX lo borra si
+`ryujinx.start` falla.
 
 Reconstruido el 4 dic 2026 (la carpeta de antes se perdió). `MohinShaikh5689/god-of-war-3-ios` en
 `74c2a4b1abd0449b9b316290623d8413d361f419` (clon con `--depth 1` y submódulos), más `olympus.patch` (`git apply`). Luego:

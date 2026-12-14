@@ -394,6 +394,44 @@ public final class OrbitalPartidas {
         }
     }
 
+    /// Cumple una elección a la fuerza, sin pasar por `PartidaPaso` (DukeX, sexta revisión de consolas del 14 dic 2026: con
+    /// el disco de la Xbox a medio escribir, «Usar el de la TV» o «Mandar este»). `.tv`: trae la de la TV como `juntar`
+    /// (respaldo, escribir, fechar y acordar); `.aqui`: la manda con `force` y acuerda la nueva. Así lo que se juegue después
+    /// se manda solo (antes, sin acordar, al salir se preguntaba otra vez y elegir la TV perdía lo jugado). false si no se
+    /// pudo (sin TV, detenida o la TV sin esa partida): no cambia nada.
+    public func forzar(_ partida: Partida, _ cual: Eleccion.Cual,
+                       tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async -> Bool {
+        guard let tv, !detenida else { return false }
+        let hasta = ContinuousClock.now + .seconds(8)
+        while trabajando, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
+        guard !trabajando, !detenida else { return false }
+        trabajando = true
+        defer { trabajando = false }
+        do {
+            let aqui = try partida.read()
+            let tvAhora: TVPartida
+            switch cual {
+            case .tv:
+                let remota = try await tv.info(partida.id)
+                let files = try await tv.bajar(partida.id)
+                guard !files.isEmpty, !detenida else { return false }
+                try traer(partida, files, respaldo: aqui, fecha: remota.updated)
+                tvAhora = remota
+                ultimo[partida.id] = "elegiste la de la TV"
+            case .aqui:
+                let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true)
+                acordar(partida.id, nueva)
+                tvAhora = TVPartida(hash: nueva, updated: Date().timeIntervalSince1970)
+                ultimo[partida.id] = "elegiste la de aquí"
+            }
+            Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
+            informar(partida, tvAhora)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool, hasta: ContinuousClock.Instant? = nil,
                 vencido: @escaping () -> Bool = { false }) async {
         // Una detenida (la reemplazó otro `start`) nunca escribe la partida de aquí: la nueva junta, y con el juego corriendo

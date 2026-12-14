@@ -359,7 +359,7 @@ index cbca8ea..142327d 100644
          MusicSelectorView.stopMusic()
          nativeSettings.isVirtualController.value = controllerManager.hasVirtualController()
          MetalView.createView()
-@@ -108,9 +116,14 @@ class LaunchGameHandler: ObservableObject {
+@@ -108,9 +116,15 @@ class LaunchGameHandler: ObservableObject {
          print(config.inputids)
          configureEnvironmentVariables()
          
@@ -371,6 +371,7 @@ index cbca8ea..142327d 100644
              try ryujinx.start(with: config)
          } catch {
 +            RastroMeloNX.anotar("ryujinx.start falló: \(error)")
++            Buzon.jugando(nil)   // Orbital: no arrancó, no es el juego en curso (sexta revisión, 14 dic 2026)
              print("Failed to start game '\(currentGame.titleId)': \(error)")
          }
      }

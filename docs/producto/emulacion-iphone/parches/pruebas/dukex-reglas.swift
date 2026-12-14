@@ -70,8 +70,9 @@ final class TVFalsa: URLProtocol {
     }
 }
 
-/// El disco contra OrbitalPartidas de verdad: `forzar` es el de la app (`DiscoConLaTV`) con la TV de mentiras, y `juntar`
-/// hace lo que haría la siguiente vez que la app abre (`alAbrir`), contando las preguntas.
+/// El disco contra OrbitalPartidas de verdad: `forzar` es el de la app (`OrbitalPartidas.forzar`) con la TV de mentiras,
+/// `juntar` hace lo que haría la siguiente vez que la app abre (`alAbrir`) y `salir` lo de ir a segundo plano (`alSalir`),
+/// contando las preguntas.
 @MainActor
 final class PartidasReales: PartidasDelDisco {
     let partida: Partida
@@ -88,9 +89,10 @@ final class PartidasReales: PartidasDelDisco {
     func iniciar(juntarAlAbrir: Bool, escucharSalida: Bool) {}
     func mandarYa() {}
     func forzar(_ respuesta: RespuestaDelDisco) async -> Bool {
-        await DiscoConLaTV(partida: partida, tv: TVFalsa.tv()).forzar(respuesta)
+        await op.forzar(partida, respuesta == .tv ? .tv : .aqui, tv: TVFalsa.tv())
     }
     func juntar() async { await op.alAbrir(tv: TVFalsa.tv()) }
+    func salir() async { await op.alSalir(tv: TVFalsa.tv()) }
     func aqui() -> Data? { try? partida.read()["xbox_hdd.qcow2"] }
 }
 
@@ -255,18 +257,29 @@ struct Pruebas {
         let carpeta = FileManager.default.temporaryDirectory.appendingPathComponent("dukex-disco-\(UUID().uuidString)")
         let bios = carpeta.appendingPathComponent("BIOS")
         try? FileManager.default.createDirectory(at: bios, withIntermediateDirectories: true)
-        let partida = Partida(id: "xbox-disco", root: bios, folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
+        // Un id propio: `traer` respalda el de aquí en Library/OrbitalPartidas/<id> (en la Mac, el de quien corre esto).
+        let id = "pruebas-dukex-\(UUID().uuidString)"
+        let partida = Partida(id: id, root: bios, folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
         let a = Data("disco A".utf8), b = Data("disco B de la TV".utf8), c = Data("disco C a medio escribir".utf8)
-        func escenario(tv: Data, contesta: RespuestaDelDisco) async -> (aqui: Data?, tv: Data?, preguntas: Int, limpio: Bool) {
+        let d2 = Data("disco D2: jugaste después de contestar".utf8)
+        /// Contestas; luego, si `juegas`, el disco de aquí cambia y la app va a segundo plano (`alSalir`), como al jugar y salir.
+        func escenario(tv: Data, contesta: RespuestaDelDisco, juegas: Bool = false)
+            async -> (aqui: Data?, tv: Data?, preguntas: Int, limpio: Bool) {
             let reales = PartidasReales(partida: partida, defaults: defaults)
             TVFalsa.archivos = ["xbox_hdd.qcow2": tv]
-            defaults.set(PartidaHash.of(["xbox_hdd.qcow2": a]), forKey: "OrbitalPartidas.xbox-disco")   // juntas en A
+            defaults.set(PartidaHash.of(["xbox_hdd.qcow2": a]), forKey: "OrbitalPartidas.\(id)")   // juntas en A
             try? c.write(to: bios.appendingPathComponent("xbox_hdd.qcow2"))
             defaults.set(true, forKey: DiscoDeXbox.clave)
             let d = DiscoDeXbox(defaults: defaults, partidas: reales)
             d.preguntar = { contesta }
             await d.resolver(alVolverAlFrente: true)
-            await reales.juntar()   // la siguiente vez que abre
+            if juegas {
+                // Como la app: tras contestar no se junta (`iniciar(juntarAlAbrir: false)`); se juega y se sale.
+                try? d2.write(to: bios.appendingPathComponent("xbox_hdd.qcow2"))
+                await reales.salir()
+            } else {
+                await reales.juntar()   // la siguiente vez que abre
+            }
             return (reales.aqui(), TVFalsa.archivos["xbox_hdd.qcow2"], reales.preguntas, !d.sucio)
         }
         var r = await escenario(tv: a, contesta: .tv)   // la TV no cambió: antes `PartidaPaso` mandaba el disco a medias
@@ -277,11 +290,61 @@ struct Pruebas {
         espera(r.aqui == c && r.tv == c && r.preguntas == 0 && r.limpio, "cambiaron las dos + «Mandar este»: el de aquí en la TV")
         r = await escenario(tv: a, contesta: .aqui)
         espera(r.aqui == c && r.tv == c && r.preguntas == 0 && r.limpio, "TV sin cambios + «Mandar este»")
+        // Sexta revisión: contestas, juegas y sales. Sin acordar la huella al forzar, `PartidaPaso` preguntaba otra vez y la TV
+        // quedaba distinta (y elegir la TV perdía lo jugado). Ahora se manda solo.
+        for (tv, contesta) in [(b, RespuestaDelDisco.tv), (b, .aqui), (a, .tv), (a, .aqui)] {
+            r = await escenario(tv: tv, contesta: contesta, juegas: true)
+            espera(r.aqui == d2 && r.tv == d2 && r.preguntas == 0 && r.limpio,
+                   "contestas \(contesta), juegas y sales: lo jugado llega a la TV sin otra pregunta")
+        }
         TVFalsa.apagada = true
         r = await escenario(tv: b, contesta: .tv)
         espera(r.aqui == c && !r.limpio, "sin TV: no se toca el de aquí y sigue sucio")
         TVFalsa.apagada = false
+        // «Usar el de la TV» respalda el de aquí antes de cambiarlo (sexta revisión: antes no).
+        let respaldos = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/OrbitalPartidas/\(id)")
+        espera(((try? FileManager.default.contentsOfDirectory(atPath: respaldos.path)) ?? []).count > 0,
+               "«Usar el de la TV» guarda una copia del de aquí")
+        try? FileManager.default.removeItem(at: respaldos)
         try? FileManager.default.removeItem(at: carpeta)
+
+        // 3 (sexta revisión). Modo rápido de Orbital: no se pregunta (Orbital no puede esperar); se juega con el de aquí y,
+        // al terminar bien, queda limpio y se manda (`PartidaPaso` decide al salir).
+        defaults.set(true, forKey: DiscoDeXbox.clave)
+        let rapido = DiscoDeXbox(defaults: defaults, partidas: falsas)
+        rapido.sinPreguntar = true
+        var preguntasRapido = 0
+        rapido.preguntar = { preguntasRapido += 1; return .tv }
+        await rapido.resolver(alVolverAlFrente: true)
+        await rapido.resolver(alVolverAlFrente: false)
+        espera(preguntasRapido == 0 && rapido.sucio, "modo rápido: ni una pregunta")
+        let mandadosAntes = falsas.mandados
+        rapido.seEnciende()
+        rapido.termino(bien: true, vuelveAOrbital: false)
+        espera(!rapido.sucio && falsas.mandados == mandadosAntes + 1, "modo rápido: al terminar bien se manda")
+
+        // 4 (sexta revisión). Si la Xbox se enciende con la pregunta abierta, la pregunta se corta (no tapa el juego) y no se
+        // dice «no se pudo traer el disco de la TV».
+        defaults.set(true, forKey: DiscoDeXbox.clave)
+        let abierta = DiscoDeXbox(defaults: defaults, partidas: falsas)
+        var cortada = false, avisos = 0
+        abierta.preguntar = {
+            for _ in 0..<200 where !Task.isCancelled { try? await Task.sleep(nanoseconds: 5_000_000) }
+            cortada = Task.isCancelled
+            return nil
+        }
+        abierta.avisarFalla = { _ in avisos += 1 }
+        let enCurso = Task { @MainActor in await abierta.resolver(alVolverAlFrente: false) }
+        try? await Task.sleep(nanoseconds: 30_000_000)
+        abierta.seEnciende()
+        await enCurso.value
+        espera(cortada && avisos == 0 && abierta.sucio, "al encender, la pregunta se corta y no avisa")
+        let tarde = DiscoDeXbox(defaults: defaults, partidas: falsas)
+        tarde.preguntar = { tarde.seEnciende(); return .tv }   // contestas justo cuando ya se encendió
+        tarde.avisarFalla = { _ in avisos += 1 }
+        await tarde.resolver(alVolverAlFrente: false)
+        espera(avisos == 0 && tarde.sucio, "encendida al contestar: no es una falla de la TV, no avisa")
+        defaults.removeObject(forKey: DiscoDeXbox.clave)
 
         // Sin dejar nada: la suite y su archivo (removePersistentDomain deja el .plist vacío).
         defaults.removePersistentDomain(forName: suite)

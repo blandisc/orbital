@@ -167,7 +167,8 @@ def test_el_parche_de_dukex_usa_sus_reglas() -> None:
     dukex = agregado("dukex")
     assert "OrbitalReglas.queHay(" in dukex and "OrbitalReglas.bloqueaLanzar(" in dukex
     assert "OrbitalReglas.vaAStikDebug(" in dukex, "el segundo juego no da otro viaje"
-    assert "let zona = Self.zonaDeJIT(pedida: Self.tamanoDeZonaJIT(arguments))" in dukex
+    # Sexta revisión: un tamaño 0 es «no se pidió» (nil), no «otro tamaño».
+    assert "let zona = Self.zonaDeJIT(pedida: pedida > 0 ? pedida : nil)" in dukex
     assert "zonaLista: zona == .lista" in dukex and "Self.zonaSuelta = !OrbitalReglas.depuradorPegado()" in dukex
     # Quinta revisión: con el disco sucio no se junta antes de contestar; la pregunta va antes de lanzar, con la app al
     # frente, y la respuesta se fuerza con `DiscoConLaTV`.
@@ -175,7 +176,8 @@ def test_el_parche_de_dukex_usa_sus_reglas() -> None:
     assert "if OrbitalJugar.disco.sucio {" in pedido[:250] and "antesDeJugar()" in pedido[:400]
     assert pedido.index("resolver(alVolverAlFrente: false)") < pedido.index("launch(.game)")
     assert dukex.count("OrbitalJugar.preguntarPorElDisco()") == 2, "al aparecer al frente y al volver a .active"
-    assert "DiscoConLaTV(partida: Self.partida" in dukex
+    assert "OrbitalPartidas.shared?.forzar(Self.partida" in dukex
+    assert "disco.sinPreguntar = preparadoPorOrbital" in dukex, "modo rápido: no se pregunta"
     assert dukex.count("OrbitalJugar.disco.hayQueReabrir") == 2, "en «Lanzar» y en el pedido de Orbital"
     assert "bool xemu_ios_universal_jit_ready(void)" in dukex, "el núcleo dice si su zona sirve sin depurador"
     parche = (PARCHES / "dukex.patch").read_text(encoding="utf-8")
@@ -206,6 +208,9 @@ def test_cada_app_dice_que_juego_corre_solo_cuando_arranca() -> None:
         assert f"diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/{archivo}" in parche, archivo
     assert "canvas: CGSize? = nil" in icube and "tallLandscape" in icube
     assert "arranco(juego: pedido.juego)" in icube
+    # Sexta revisión: si arranca después del tope también se fija; en MeloNX, si `ryujinx.start` falla, se borra.
+    assert "await arrancaTarde(juego: pedido.juego" in icube and "testAGameThatStartsLateIsStillTheOneBeingPlayed" in icube
+    assert "Buzon.jugando(nil)   // Orbital: no arrancó" in agregado("melonx")
 
 
 def test_lo_de_orbital_se_va_cuando_el_juego_termina_o_no_arranca() -> None:

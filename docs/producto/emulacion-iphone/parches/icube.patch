@@ -70,10 +70,10 @@ index f392d0b..9d6047e 100644
    if (auto* config = Pad::GetConfig())
 diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
 new file mode 100644
-index 0000000..580232d
+index 0000000..c6d9d33
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-@@ -0,0 +1,396 @@
+@@ -0,0 +1,412 @@
 +// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube o Wii.
 +import Foundation
 +import ImageIO
@@ -137,6 +137,20 @@ index 0000000..580232d
 +  /// pedido ya no lo anota, porque el juego puede no arrancar).
 +  static func arranco(juego: String) {
 +    Buzon.jugando(juego)
++  }
++
++  /// Arrancó después del tope (`.noArranco`): también es el juego en curso (sexta revisión de consolas, 14 dic 2026: antes
++  /// `Buzon.jugando` nunca se fijaba y Orbital no abría su pausa). Se sigue mirando mientras `sigue()` (el pedido no terminó
++  /// ni lo reemplazó otro) y hasta `tope`. true si arrancó.
++  @discardableResult
++  static func arrancaTarde(juego: String, corre: () -> Bool, sigue: () -> Bool, tope: Duration = .seconds(300),
++                           sondeo: Duration = .milliseconds(500)) async -> Bool {
++    let fin = ContinuousClock.now + tope
++    while ContinuousClock.now < fin, sigue() {
++      if corre() { arranco(juego: juego); return true }
++      try? await Task.sleep(for: sondeo)
++    }
++    return false
 +  }
 +
 +  static func noArranco() {
@@ -218,6 +232,8 @@ index 0000000..580232d
 +        // (la foto de dónde te quedaste) sigue ahí.
 +        noArranco()
 +        avisar("No se pudo abrir", "\(pedido.nombre) no arrancó. Ábrelo otra vez desde Orbital.")
++        await arrancaTarde(juego: pedido.juego, corre: { TVEmulationBridge.isRunning() },
++                           sigue: { juegoDeOrbital == pedido.nombre })
 +      }
 +    }
 +  }
@@ -1120,10 +1136,10 @@ index 3fffeed..da5de54 100644
    /// Where EmulationScreen draws the game: aspect-fit, top-aligned under the safe area in
 diff --git a/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift b/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift
 new file mode 100644
-index 0000000..9018c74
+index 0000000..3e8ee56
 --- /dev/null
 +++ b/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift
-@@ -0,0 +1,296 @@
+@@ -0,0 +1,315 @@
 +// Orbital (14 dic 2026): los gatillos de GameCube con su clic (Fer, 13 dic 2026: «Luigi's Mansion no detecta cuando dejo
 +// presionado el gatillo derecho»). El archivo de abajo es el `Config/GCPadNew.ini` real del iPhone de Fer: un DUALSHOCK 4 con
 +// solo el recorrido de los gatillos y tres pantallas táctiles.
@@ -1327,6 +1343,25 @@ index 0000000..9018c74
 +    XCTAssertEqual(Buzon.enCurso, "gc-pikmin")
 +    OrbitalJugar.juegoTermino()
 +    XCTAssertNil(Buzon.enCurso, "al cerrar, ninguno")
++  }
++
++  /// Sexta revisión: si arranca después del tope, también queda como el juego en curso; si el pedido ya terminó, no.
++  @MainActor func testAGameThatStartsLateIsStillTheOneBeingPlayed() async {
++    Buzon.jugando(nil)
++    var vueltas = 0
++    let tarde = await OrbitalJugar.arrancaTarde(juego: "gc-pikmin", corre: { vueltas += 1; return vueltas > 3 },
++                                                sigue: { true }, sondeo: .milliseconds(5))
++    XCTAssertTrue(tarde)
++    XCTAssertEqual(Buzon.enCurso, "gc-pikmin")
++    Buzon.jugando(nil)
++    let otro = await OrbitalJugar.arrancaTarde(juego: "gc-zelda", corre: { true }, sigue: { false },
++                                               sondeo: .milliseconds(5))
++    XCTAssertFalse(otro, "el pedido ya terminó: no se fija")
++    XCTAssertNil(Buzon.enCurso)
++    let nunca = await OrbitalJugar.arrancaTarde(juego: "gc-zelda", corre: { false }, sigue: { true },
++                                                tope: .milliseconds(30), sondeo: .milliseconds(5))
++    XCTAssertFalse(nunca)
++    XCTAssertNil(Buzon.enCurso)
 +  }
 +
 +  /// En «no arrancó» se van el telón y el botón, pero el lugar del juego en Orbital se queda (puede arrancar después).
