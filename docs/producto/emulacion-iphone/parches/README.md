@@ -18,7 +18,7 @@ nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party
 **Regla: cada botón se ve y se toca entero donde está dibujado, con el color de su consola.** En iCube y DukeX la piel crece
 entera y por igual, nunca por pedazos. De pie, en cualquier pantalla, el juego va arriba a todo lo ancho (entre las
 áreas seguras de los lados; arriba, 24 puntos o el área segura si es mayor) y el control llena lo de abajo, a lo ancho y
-sin hueco (el juego va pegado al control; si sobra alto, queda arriba del juego, nunca entre los dos): la piel de Orbital trae varias pieles paradas enteras (`franjasParadas` en `piel-transparente.swift`: alta para
+sin hueco (el juego va pegado al control; si sobra alto, queda arriba del juego, nunca entre los dos; una piel parada solo «cabe» si deja el juego a todo lo ancho y cada toque en 44, si no va la siguiente más baja): la piel de Orbital trae varias pieles paradas enteras (`franjasParadas` en `piel-transparente.swift`: alta para
 un iPhone, media para el SE y el Duo cerrado, ancha para el Duo abierto y, en GameCube, baja para el Duo abierto con la barra
 de estado) y la app usa la más alta que quepa (DukeX `ManicSkin.standingFits`, iCube `SkinLayout.standingFits`, y el
 revisor igual). Cada una es transparente arriba de sus botones y negra de ahí para abajo; si su franja no mide lo que dice,

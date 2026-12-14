@@ -233,6 +233,9 @@ enum Revision {
                     let primero = botones.map(\.minY).min() ?? 0
                     if !cerca(juego.width, c.tam.width) { fallas.append("\(c.nombre): el juego mide \(Int(juego.width))") }
                     if primero - juego.maxY > huecoMaximo { fallas.append("\(c.nombre): \(Int(primero - juego.maxY)) puntos entre el juego y el control") }
+                    // Revisión de e0e457793: el juego nunca bajo la isla (375×825 con 68: empezaba en 46) ni el control encima.
+                    if juego.minY < max(24, CGFloat(arriba)) - 0.5 { fallas.append("\(c.nombre): el juego empieza en \(Int(juego.minY))") }
+                    if primero - juego.maxY < -0.5 { fallas.append("\(c.nombre): el control se mete en el juego") }
                     if (botones.map(\.minX).min() ?? 0) > 12 || c.tam.width - (botones.map(\.maxX).max() ?? 0) > 12 {
                         fallas.append("\(c.nombre): los botones no llegan a los lados")
                     }

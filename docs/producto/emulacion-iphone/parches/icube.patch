@@ -865,7 +865,7 @@ index 22a42fe..1602f77 100644
  
    /// Reads `<directory>/info.json`.
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
-index 70a9880..42f04ba 100644
+index 70a9880..d4fb82f 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
 +++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
 @@ -9,25 +9,48 @@ struct SkinLayout {
@@ -935,7 +935,7 @@ index 70a9880..42f04ba 100644
        let scaledOutputFrame = firstScreen.outputFrame.applying(CGAffineTransform(scaleX: scale, y: scale))
        gameRect = CGRect(
          x: skinOrigin.x + scaledOutputFrame.origin.x,
-@@ -81,5 +106,77 @@ struct SkinLayout {
+@@ -81,5 +106,80 @@ struct SkinLayout {
  
      return SkinLayout(skinRect: skinRect, gameRect: gameRect, items: mappedItems)
    }
@@ -971,8 +971,11 @@ index 70a9880..42f04ba 100644
 +    let side = max(0, canvas.width - safe.left - safe.right)
 +    guard rep.mappingSize.width > 0, let hole = rep.screens.first?.outputFrame, hole.width > 0, hole.height > 0,
 +          let top = rep.items.map(\.frame.minY).min(), let bottom = rep.items.map(\.frame.maxY).max() else { return false }
-+    let free = canvas.height - max(wideTop, safe.top) - wideBottom
-+    return (bottom - top + bandGap) * side / rep.mappingSize.width + side * hole.height / hole.width <= free + 0.5
++    let free = canvas.height - max(wideTop, safe.top) - wideBottom, scale = side / rep.mappingSize.width
++    // Measured as the game's width, and every control still touched in 44 (review of e0e457793: at 375×825 with 68 on top
++    // the tall skin "fitted" by 0.4 points of height, the game came out 374.47 wide and the wide layout was dropped).
++    return (free - (bottom - top + bandGap) * scale) * hole.width / hole.height >= side - 0.5
++      && smallestTouch(rep) * scale >= fingerSize - 0.5
 +  }
 +
 +  /// Standing (Orbital, 8 and 14 dic 2026; since 14 dic on every screen, not only on one wider than the skin):
@@ -1505,7 +1508,7 @@ index 0000000..c820e57
 +}
 +#endif
 diff --git a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-index 8c7098c..0637e88 100644
+index 8c7098c..045ff4c 100644
 --- a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 +++ b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 @@ -24,6 +24,70 @@ final class SkinLayoutTests: XCTestCase {
@@ -1579,7 +1582,7 @@ index 8c7098c..0637e88 100644
    func testCentresInLandscapeAndHasNoGameRectWithoutScreens() {
      let layout = SkinLayout.make(rep(mapping: CGSize(width: 844, height: 390), items: [], screen: nil),
                                   canvas: CGSize(width: 1000, height: 390))
-@@ -31,4 +95,267 @@ final class SkinLayoutTests: XCTestCase {
+@@ -31,4 +95,270 @@ final class SkinLayoutTests: XCTestCase {
      XCTAssertNil(layout.gameRect)
    }
  }
@@ -1646,6 +1649,9 @@ index 8c7098c..0637e88 100644
 +          XCTAssertEqual(game.width, canvas.width, accuracy: 0.5, "\(name): el juego no va a todo lo ancho")
 +          let first = try XCTUnwrap(layout.items.map(\.drawFrame.minY).min())
 +          XCTAssertLessThanOrEqual(first - game.maxY, 40, "\(name): un hueco sin botones entre el juego y el control")
++          // Revisión de e0e457793: el juego nunca bajo la isla ni el control encima del juego.
++          XCTAssertGreaterThanOrEqual(game.minY, max(24, CGFloat(top)) - 0.5, "\(name): el juego empieza bajo la isla")
++          XCTAssertGreaterThanOrEqual(first - game.maxY, -0.5, "\(name): el control se mete en el juego")
 +          XCTAssertLessThanOrEqual(try XCTUnwrap(layout.items.map(\.drawFrame.minX).min()), 12, "\(name): no llega a la izquierda")
 +          XCTAssertGreaterThanOrEqual(try XCTUnwrap(layout.items.map(\.drawFrame.maxX).max()), canvas.width - 12,
 +                                      "\(name): no llega a la derecha")

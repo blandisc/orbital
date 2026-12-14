@@ -76,7 +76,7 @@ def test_a_lo_ancho_solo_si_cada_boton_se_sigue_tocando() -> None:
     assert "func testTheDuoKeepsTheControlsBigWhenFullWidthWouldShrinkOne()" in icube
     assert 'forResource: "orbital-gamecube", withExtension: "manicskin"' in (PARCHES / "icube.patch").read_text(encoding="utf-8")
     revisor = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "revisar-control.swift").read_text(encoding="utf-8")
-    assert "toqueMasChico * juegoPrimero >= dedo - 0.5" in revisor
+    assert "toqueMenor * juegoPrimero >= dedo - 0.5" in revisor
     assert "--conocidas=" in revisor and "exit(1)" in revisor
     assert '"quickSave": "Guardar"' in revisor, "también los botones de la app"
 
@@ -289,6 +289,14 @@ def test_de_pie_el_control_llena_lo_de_abajo() -> None:
     assert "func testStandingSweepKeepsTheGameWideAndTheControlsClose()" in icube
     arnes = (PARCHES / "pruebas" / "dukex-piel-arnes.swift").read_text(encoding="utf-8")
     assert "for arriba in [0, 20, 47, 56, 59, 62, 68]" in arnes and "puntos entre el juego y el control" in arnes
+    # Revisión de e0e457793: la piel parada se escoge midiendo el ancho del juego y los toques de 44 (en 375×825 con 68 la
+    # alta «cabía» por 0.4 puntos y el juego quedaba bajo la isla), y el barrido revisa todo, no solo lo de `parado,`.
+    assert "&& Self.smallestTouch(representation) * scale >= 44 - 0.5" in dukex
+    assert "&& smallestTouch(rep) * scale >= fingerSize - 0.5" in icube
+    assert "&& toqueMasChico(rep) * s >= dedo - 0.5" in revisor
+    assert "let suyas = problemas\n" in revisor and 'hasPrefix("parado,") ||' not in revisor
+    assert 'consola == "xbox"' in revisor   # el respaldo de DukeX va al centro (`AVMakeRect`)
+    assert "el juego empieza bajo la isla" in icube and "el juego empieza en" in arnes
 
 
 def test_al_girar_manda_la_forma_de_la_pantalla() -> None:

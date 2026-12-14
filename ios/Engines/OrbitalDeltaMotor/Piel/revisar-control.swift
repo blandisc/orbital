@@ -95,14 +95,26 @@ let dedo: CGFloat = 44
 let huecoParado: CGFloat = 40
 
 /// Si una piel parada cabe en la pantalla con el juego a todo lo ancho arriba (24 puntos o el área segura arriba, 16 abajo
-/// de los botones y 8 de la piel entre los dos), como `standingVariant` en las apps.
+/// de los botones y 8 de la piel entre los dos), como `standingVariant` en las apps, y si a ese tamaño cada botón se toca en
+/// `dedo` (revisión de e0e457793: en 375×825 con 68 arriba la piel alta de Xbox cabía pero sus toques medían menos, el juego
+/// a lo ancho no se armaba y quedaba el acomodo viejo, con el juego bajo la isla). Si no, va la siguiente más baja.
+func toqueMasChico(_ rep: [String: Any]) -> CGFloat {
+    ((rep["items"] as? [[String: Any]]) ?? []).compactMap { item -> CGFloat? in
+        guard let f = rect(item["frame"]) else { return nil }
+        let e = item["extendedEdges"].map(bordes) ?? bordes(rep["extendedEdges"])
+        return min(f.width + e.left + e.right, f.height + e.top + e.bottom)
+    }.min() ?? .greatestFiniteMagnitude
+}
+
 func cabeParada(_ rep: [String: Any], ancho: CGFloat, tam: CGSize, arriba margenArriba: CGFloat) -> Bool {
     guard let mapa = rep["mappingSize"] as? [String: Double], let w = mapa["width"], w > 0,
           let hueco = ((rep["screens"] as? [[String: Any]]) ?? []).compactMap({ rect($0["outputFrame"]) }).first, hueco.height > 0 else { return false }
     let marcos = ((rep["items"] as? [[String: Any]]) ?? []).compactMap { rect($0["frame"]) }
     guard let tope = marcos.map(\.minY).min(), let pie = marcos.map(\.maxY).max() else { return false }
     let s = ancho / CGFloat(w), libre = tam.height - max(24, margenArriba) - 16
-    return (pie - tope + 8) * s + ancho * hueco.height / hueco.width <= libre + 0.5
+    // Lo que deja la franja, medido en el ancho del juego (con la holgura en alto, 375×825 con 68 «cabía» por 0.4 puntos y
+    // el juego salía de 374.47: no se armaba a lo ancho).
+    return (libre - (pie - tope + 8) * s) * hueco.width / hueco.height >= ancho - 0.5 && toqueMasChico(rep) * s >= dedo - 0.5
 }
 
 func rect(_ d: Any?) -> CGRect? {
@@ -168,9 +180,11 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
             let mapa = rep["mappingSize"] as! [String: Double]
             let m = CGSize(width: mapa["width"]!, height: mapa["height"]!)
             let centro = manic ? margen.izq + ancho / 2 : tam.width / 2
-            // Como la acomoda la app: a su forma, lo más grande que quepa; parado, abajo; acostado, al centro.
+            // Como la acomoda la app: a su forma, lo más grande que quepa; parado, abajo; acostado, al centro. DukeX centra
+            // también parado (`AVMakeRect`): si no se arma el juego a lo ancho, su acomodo de respaldo va al centro.
             var s = min(ancho / m.width, tam.height / m.height)
-            var piel = CGRect(x: centro - m.width * s / 2, y: acostado ? (tam.height - m.height * s) / 2 : tam.height - m.height * s,
+            let alCentro = acostado || consola == "xbox"
+            var piel = CGRect(x: centro - m.width * s / 2, y: alCentro ? (tam.height - m.height * s) / 2 : tam.height - m.height * s,
                               width: m.width * s, height: m.height * s)
             // iCube y DukeX, parados en una pantalla más ancha que la piel (el Duo; 8 y 14 dic 2026, opción XA-B mientras
             // Fer decide), como SkinLayout.wideStandingGame de iCube y ManicSkin de DukeX. Cuenta solo la franja de los
@@ -179,11 +193,7 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
             // puntos arriba del juego (o el área segura), 16 abajo de los botones y 8 de la piel entre los dos.
             var juegoAncho: CGRect?
             let marcos = ((rep["items"] as? [[String: Any]]) ?? []).compactMap { rect($0["frame"]) }
-            let toqueMasChico = ((rep["items"] as? [[String: Any]]) ?? []).compactMap { item -> CGFloat? in
-                guard let f = rect(item["frame"]) else { return nil }
-                let e = item["extendedEdges"].map(bordes) ?? bordes(rep["extendedEdges"])
-                return min(f.width + e.left + e.right, f.height + e.top + e.bottom)
-            }.min() ?? .greatestFiniteMagnitude
+            let toqueMenor = toqueMasChico(rep)
             if manic, !acostado,
                let hueco = ((rep["screens"] as? [[String: Any]]) ?? []).compactMap({ rect($0["outputFrame"]) }).first,
                let arriba = marcos.map(\.minY).min(), let abajo = marcos.map(\.maxY).max() {
@@ -193,7 +203,7 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
                 let juegoPrimero = min(ancho / m.width, max(s, (libre - ancho / forma) / franja))
                 let antes = min(ancho / m.width, (libre - hueco.height * s) / franja)
                 var crece: CGFloat?
-                if toqueMasChico * juegoPrimero >= dedo - 0.5, libre - franja * juegoPrimero >= hueco.height * s - 0.5 {
+                if toqueMenor * juegoPrimero >= dedo - 0.5, libre - franja * juegoPrimero >= hueco.height * s - 0.5 {
                     crece = juegoPrimero
                 } else if antes > s {
                     crece = antes
@@ -347,6 +357,8 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
             // entre los lados y los botones llenan lo de abajo: a lo ancho y sin un hueco de más entre el juego y ellos.
             if manic, !acostado, let juego = juegos.first, let primero = botones.map(\.marco.minY).min() {
                 if juego.width < ancho - 1 { problemas.append("parado, el juego no va a todo lo ancho") }
+                if juego.minY < max(24, margen.arriba) - 0.5 { problemas.append("parado, el juego empieza en \(Int(juego.minY)), arriba de \(Int(max(24, margen.arriba)))") }
+                if primero - juego.maxY < -0.5 { problemas.append("parado, el control se mete \(Int(juego.maxY - primero)) pt en el juego") }
                 if primero - juego.maxY > huecoParado { problemas.append("parado, \(Int(primero - juego.maxY)) pt sin botones entre el juego y el control") }
                 let izq = botones.map(\.marco.minX).min() ?? 0, der = botones.map(\.marco.maxX).max() ?? 0
                 if izq - margen.izq > 12 || (tam.width - margen.der) - der > 12 { problemas.append("parado, los botones no llegan a los lados") }
@@ -385,8 +397,9 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
                 }
             }
             if pantalla.barrido {
-                // Solo lo que pide el barrido (de pie: a lo ancho, sin hueco, botones a los lados, cruz de 44).
-                let suyas = problemas.filter { $0.hasPrefix("parado,") || $0.contains("de la cruz se toca") }
+                // Todas las revisiones (antes solo las de `parado,` y la cruz: escondía el juego bajo la isla en 375×825 con 68).
+                // Lo de la raya de inicio ya no sale: los botones van ahí a propósito y `seguro` no la cuenta.
+                let suyas = problemas
                 barridoCasos += 1
                 barridoFallas += suyas.map { "\(consola)-\(pantalla.nombre): \($0)" }
                 continue
