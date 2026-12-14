@@ -126,6 +126,6 @@
 [data-layout="tv"] .games__bar .pill--tab.pill--on::after { left: var(--space-4); right: var(--space-4); }
 /* …y la fila de abajo, si asoma, se desvanece del todo antes del pie (V16: un pedazo de TF2 cortado a media letra contra el pie). */
 [data-layout="tv"] .games__viewport {
-  -webkit-mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-16) - var(--space-4)), transparent calc(100% - var(--space-12)));
-  mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-16) - var(--space-4)), transparent calc(100% - var(--space-12)));
-} /* V5 (ronda 2): transparente del todo 48 px antes de la orilla (antes 16): «TEAM FORTRESS 2» ya no se lee en el asomo */
+  -webkit-mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-16)), transparent calc(100% - var(--space-8)));
+  mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-16)), transparent calc(100% - var(--space-8)));
+} /* V5 (ronda 2): transparente del todo 43 px antes de la orilla (antes 21): «TEAM FORTRESS 2» ya no se lee en el asomo */

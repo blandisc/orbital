@@ -83,3 +83,6 @@
 .list-screen__grid.card-grid .card .card__caption strong { align-self: end; }
 /* En la tele, más aire entre columnas: el póster enfocado crece y ya no choca con su vecino. */
 [data-layout="tv"] .list-screen__grid { column-gap: var(--space-12); }
+/* G8 (ronda 2): en la tele los pósters son más grandes y lo enfocado crece más hacia arriba (el Top 10 crece desde su esquina de
+   abajo): con 3 rem, «Puesto 5» chocaba con las pestañas y se cortaba 25 px a 1280×720 con letra muy grande. */
+[data-layout="tv"] .list-screen__viewport { padding-top: calc(var(--space-12) + var(--space-8)); }

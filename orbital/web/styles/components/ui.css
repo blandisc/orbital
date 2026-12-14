@@ -90,7 +90,7 @@
 .glass-switch--measuring .glass-switch__item, .glass-switch--measuring .glass-switch__label { transition: none; }
 .glass-switch__img { flex: none; height: var(--icon-xl); width: calc(var(--icon-xl) * 1.5); object-fit: contain; filter: var(--shadow-drop-sm); }
 .glass-switch--compact .glass-switch__item:not(.pill--on):not(.is-focused) .glass-switch__label { grid-template-columns: 0fr; opacity: 0; }
-.glass-switch--compact .glass-switch__item:not(.pill--on):not(.is-focused) { padding-inline: var(--space-2); }
+.glass-switch--compact .glass-switch__item:not(.pill--on):not(.is-focused) { padding-inline: var(--space-2); gap: 0; } /* G1 (ronda 2): sin el hueco del nombre plegado, el mismo aire a los dos lados */
 [data-input="touch"] .glass-switch__item { min-height: var(--touch-target); }
 /* Valores segmentados (Segmented): las opciones de un ajuste juntas en una cápsula; la elegida en papel. Dentro de una fila
    enfocada (foco invertido, fondo claro) se invierte con ella. Con el dedo, cada una del alto de un dedo. */

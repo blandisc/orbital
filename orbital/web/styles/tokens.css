@@ -544,6 +544,11 @@
     --settings-name-min: 15rem;
     --row-peek: 0rem; /* Películas y series: la señal de la fila siguiente baja al renglón del pie (shelf.css) */
 }
+/* G8 (ronda 2): una tele chica (720 de alto) con letra muy grande: el bloque de arriba de TV en vivo cede alto para que la fila
+   de canales quepa entera fuera de su fundido (el enfocado quedaba al 85 %). */
+@media (max-height: 760px) {
+  :root[data-layout="tv"] { --tv-now-height: 16rem; --tv-now-logo-height: 6rem; }
+}
 
 /* El color del juego enfocado: registrado para que cambie con transición suave. */
 @property --art-tint {
