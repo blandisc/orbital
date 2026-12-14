@@ -19,7 +19,8 @@ extension PlayerScreen {
         // Solo en pruebas: `-demo-framed` hace como si el video trajera franjas 4:3 pintadas, para tocar ↺ de verdad.
         if Demo.isOn, Demo.has("-demo-framed") {
             guard (await Task.nap(for: DS.Timing.pictureBarsGap)) != nil else { return }
-            withAnimation(DS.Motion.spring(reduceMotion)) { pictureAspect = 4.0 / 3.0; framing.framedToast = !landscape }
+            withAnimation(DS.Motion.spring(reduceMotion)) { pictureAspect = 4.0 / 3.0 }
+            withAnimation(DS.Motion.noticeIn(reduceMotion)) { framing.framedToast = !landscape }   // el aviso, con su fundido
             if !landscape { hideFramedToastLater() }
             return
         }
@@ -40,7 +41,8 @@ extension PlayerScreen {
                 // El recuadro crece despacio hacia la forma de la imagen (no brinca) y el aviso dice que fue a propósito. Acostado no
                 // se ve ningún cambio, así que no hay aviso.
                 let visible = !landscape
-                withAnimation(DS.Motion.spring(reduceMotion)) { pictureAspect = aspect; framing.framedToast = visible }
+                withAnimation(DS.Motion.spring(reduceMotion)) { pictureAspect = aspect }
+                withAnimation(DS.Motion.noticeIn(reduceMotion)) { framing.framedToast = visible }
                 guard visible else { return }
                 UIAccessibility.post(notification: .announcement, argument: Strings.tr("Orbital ajustó la imagen", language: env.services.appSettings.uiLanguage))
                 hideFramedToastLater()
@@ -58,12 +60,19 @@ extension PlayerScreen {
         hideFramedToastLater()
     }
 
+    /// El dedo o el puntero sobre el aviso de la imagen: mientras, no se va; al soltar, vuelve a contar su tiempo entero.
+    func framedToastInUse(_ inUse: Bool) {
+        guard !inUse else { framing.framedToastTask?.cancel(); return }
+        guard framing.framedToast else { return }   // ya se fue: nada que contar
+        hideFramedToastLater()
+    }
+
     /// El aviso de la imagen se va solo tras el tiempo normal de un aviso (vuelve a contar al deshacer).
     func hideFramedToastLater() {
         framing.framedToastTask?.cancel()
         framing.framedToastTask = Task {
             do { try await Task.sleep(nanoseconds: DS.Timing.banner) } catch { return }
-            withAnimation(DS.Motion.base(reduceMotion)) { framing.framedToast = false; framing.framedUndone = false }
+            withAnimation(DS.Motion.leave(reduceMotion)) { framing.framedToast = false; framing.framedUndone = false }
         }
     }
 

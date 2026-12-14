@@ -246,11 +246,11 @@ extension PlayerScreen {
     }
 
     func revealSubtitle(_ text: String) async {
-        withAnimation(DS.Motion.base(reduceMotion)) { notices.subtitleToast = text }
+        withAnimation(DS.Motion.noticeIn(reduceMotion)) { notices.subtitleToast = text }
         UIAccessibility.post(notification: .announcement, argument: text)
         _ = await Task.nap(nanoseconds: DS.Timing.gestureIndicatorHold)
         guard !Task.isCancelled else { return }
-        withAnimation(DS.Motion.base(reduceMotion)) { if notices.subtitleToast == text { notices.subtitleToast = nil } }
+        withAnimation(DS.Motion.leave(reduceMotion)) { if notices.subtitleToast == text { notices.subtitleToast = nil } }
     }
 
     /// «Español · 3 de 7» y por qué está esa versión («WEB-DL · coincide con tu copia», «Del video»…); nil sin subtítulos.

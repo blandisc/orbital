@@ -821,11 +821,14 @@ Fer, de «¿Qué tal…?» al terminar una película: «desaparece muy rápido y
 
 - **Un aviso que se va solo no se va mientras lo usas**: su tiempo no corre con el dedo encima (o el puntero, en el iPad y la
   Mac; `noticeInUse`), mientras otro aviso lo tapa, ni con VoiceOver (ahí se queda hasta que lo cierres; si VoiceOver se
-  apaga, vuelve a correr). Vale para `Toast` (la raíz, «Sigue en tu Orbital», el reproductor) y para la pastilla de calificar,
+  apaga, vuelve a correr). Vale para `Toast` (la raíz, «Sigue en tu Orbital», el reproductor), para toda píldora con un botón
+  («Orbital ajustó la imagen · ↺», «Volviste a ese momento · Deshacer») y para la pastilla de calificar,
   que dura 12 s (`DS.Rating.reminderHold`), más que los 8 s de su aviso en la TV.
 - **Llega y se va con un fundido** (`DS.Motion.notice`, nunca `.move`; al irse, `DS.Motion.leave`), nunca de golpe, tampoco con
   «Reducir movimiento» (ahí `enter` y `base` no animan). Si otro aviso toma el lugar de la pastilla, ella se quita al instante
-  para no encimarse y vuelve con su fundido. Lo cuida `testAutoHidingNoticesLetYouReachThem`, que revisa cada `Toast(`.
+  para no encimarse y vuelve con su fundido. La cola de avisos del reproductor espera a que el de ahora se cierre de verdad.
+  Lo cuida `testAutoHidingNoticesLetYouReachThem`, que revisa cada `Toast(`, cada píldora con botón y cada `withAnimation`
+  que pone o quita un aviso.
 
 ### Lo que quitas se puede deshacer (13 nov 2026)
 

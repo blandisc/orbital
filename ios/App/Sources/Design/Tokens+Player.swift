@@ -341,6 +341,9 @@ extension DS {
         static let controlsFadeGrace: TimeInterval = 0.4
         /// Cuánto se queda un aviso con salida («Ya no te aviso · Deshacer», «Bajando · Otra»): unos segundos y se va (Fernando, 4 dic 2026: a 8 s se sentía pasmado).
         static let toastAction = UInt64(5 * 1e9)
+        /// La cola de avisos de arriba revisa así de seguido si el de ahora ya se fue (con el dedo encima, espera; regla «Un aviso
+        /// que se va solo te deja tocarlo»).
+        static let noticeGonePoll = UInt64(0.1 * 1e9)
         /// Lo que quitas con «Deshacer» sale del aparato (Trakt, la biblioteca) hasta que su aviso ya se fue, con margen.
         static let undoCommit: Duration = .nanoseconds(Int64(toastAction)) + .seconds(2)
         static let searchDebounce = UInt64(DesignTokens.Timing.searchDebounce * 1e9), tick = UInt64(DesignTokens.Timing.tick * 1e9)

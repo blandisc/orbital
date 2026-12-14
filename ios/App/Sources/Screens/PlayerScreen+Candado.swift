@@ -156,23 +156,25 @@ extension PlayerScreen {
         switch item {
         case .player(let new):
             framing.zoomToastTask?.cancel()
-            withAnimation(DS.Motion.base(reduceMotion)) { notices.subtitleToast = nil; framing.zoomToast = nil }
+            withAnimation(DS.Motion.leave(reduceMotion)) { notices.subtitleToast = nil; framing.zoomToast = nil }
             reveal(new)
-            _ = await Task.nap(nanoseconds: Toast.duration(new.tone, hasAction: new.hasAction) ?? DS.Timing.toastAction)
+            // Hasta que se cierre de verdad: con el dedo o el puntero encima (o con VoiceOver) su tiempo no corre, y la cola
+            // tampoco (antes contaba su tiempo por su lado y el siguiente lo quitaba con el dedo encima).
+            while !Task.isCancelled, notices.notice?.id == new.id { _ = await Task.nap(nanoseconds: DS.Timing.noticeGonePoll) }
         case .subtitle(let text):
             framing.zoomToastTask?.cancel()
-            withAnimation(DS.Motion.base(reduceMotion)) { notices.notice = nil; framing.zoomToast = nil }
+            withAnimation(DS.Motion.leave(reduceMotion)) { notices.notice = nil; framing.zoomToast = nil }
             await revealSubtitle(text)
         case .zoom(let target):
-            withAnimation(DS.Motion.base(reduceMotion)) { notices.notice = nil; notices.subtitleToast = nil }
+            withAnimation(DS.Motion.leave(reduceMotion)) { notices.notice = nil; notices.subtitleToast = nil }
             await revealZoom(target)
         }
     }
 
     func revealZoom(_ target: VideoZoom) async {
-        withAnimation(DS.Motion.base(reduceMotion)) { framing.zoomToast = target }
+        withAnimation(DS.Motion.noticeIn(reduceMotion)) { framing.zoomToast = target }
         _ = await Task.nap(nanoseconds: DS.Timing.gestureIndicatorHold)
         guard !Task.isCancelled else { return }
-        withAnimation(DS.Motion.base(reduceMotion)) { if framing.zoomToast == target { framing.zoomToast = nil } }
+        withAnimation(DS.Motion.leave(reduceMotion)) { if framing.zoomToast == target { framing.zoomToast = nil } }
     }
 }

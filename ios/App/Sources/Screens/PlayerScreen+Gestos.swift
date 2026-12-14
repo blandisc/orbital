@@ -289,6 +289,7 @@ extension PlayerScreen {
             } else {
                 topPill("Orbital ajustó la imagen", detail: Text("Este video traía franjas negras a los lados"),
                         iconAction: .init(symbol: "arrow.uturn.backward", label: "Deshacer", identifier: "player-framed-undo") { undoPictureBars() })
+                    .noticeInUse { framedToastInUse($0) }   // con el dedo o el puntero encima no se va (llegar a ↺)
             }
         case nil:
             EmptyView()
@@ -473,14 +474,14 @@ extension PlayerScreen {
         let queueToast = topNoticesAreWaiting
         if queueToast { notices.heldNotices.hold(.zoom(target), key: QueuedNoticeKey.zoom) }
         withAnimation(animated ? DS.Motion.base(reduceMotion) : nil) { framing.landscapeZoom = target }
-        withAnimation(DS.Motion.base(reduceMotion)) { if !queueToast { framing.zoomToast = target } }
+        withAnimation(DS.Motion.noticeIn(reduceMotion)) { if !queueToast { framing.zoomToast = target } }
         env.services.settings.update { $0.videoZoom = target.rawValue }
         guard !queueToast else { return }
         framing.zoomToastTask?.cancel()
         framing.zoomToastTask = Task { @MainActor in
             _ = await Task.nap(nanoseconds: DS.Timing.gestureIndicatorHold)
             guard !Task.isCancelled else { return }
-            withAnimation(DS.Motion.base(reduceMotion)) { if framing.zoomToast == target { framing.zoomToast = nil } }
+            withAnimation(DS.Motion.leave(reduceMotion)) { if framing.zoomToast == target { framing.zoomToast = nil } }
         }
     }
 

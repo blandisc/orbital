@@ -288,7 +288,7 @@ extension PlayerScreen {
             PlayerMenuRow(title: "Quitar franjas negras", symbol: "rectangle.portrait.arrowtriangle.2.inward",
                           detail: stripPaintedBars ? Text("Sí") : Text("No")) {
                 stripPaintedBars.toggle()
-                if !stripPaintedBars { withAnimation(DS.Motion.spring(reduceMotion)) { pictureAspect = nil; framing.framedToast = false } }
+                if !stripPaintedBars { withAnimation(DS.Motion.spring(reduceMotion)) { pictureAspect = nil }; withAnimation(DS.Motion.leave(reduceMotion)) { framing.framedToast = false } }
             }
             .accessibilityValue(stripPaintedBars ? Text("Encendido") : Text("Apagado"))
             .accessibilityHint(Text("Si el video las trae pintadas a los lados"))
@@ -373,7 +373,7 @@ extension PlayerScreen {
     /// El aviso de arriba, ya en pantalla. VoiceOver lo dice en este momento, no cuando se encoló.
     func reveal(_ new: PlayerNotice) {
         UIAccessibility.post(notification: .announcement, argument: new.title)
-        withAnimation(DS.Motion.base(reduceMotion)) { notices.notice = new }
+        withAnimation(DS.Motion.noticeIn(reduceMotion)) { notices.notice = new }   // con «Reducir movimiento», fundido (no de golpe)
     }
 
     /// Un video que te pasaron (sin reconocer) no lo puede poner la TV.

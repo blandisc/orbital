@@ -64,5 +64,41 @@ extension DesignRulesTests {
                            "\(file.name): un aviso que se va lo hace con `DS.Motion.leave` (con «Reducir movimiento» `enter` es nil)")
         }
         XCTAssertGreaterThanOrEqual(sites, 3, "no encontré los avisos (la raíz, «Sigue en tu Orbital» y el del reproductor)")
+
+        // Las píldoras con un botón (`DSToastPill` con `action:` o `iconAction:`: «Orbital ajustó la imagen · ↺», «Volviste a ese
+        // momento · Deshacer») también se detienen con el dedo o el puntero encima (`noticeInUse`).
+        var pills = 0
+        for file in files where file.name != "ComponentPreviews.swift" && file.name != "PlayerIndicators.swift" && file.name != "PlayerTopNotice.swift" {
+            let text = file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+            var rest = text[...]
+            while let use = rest.range(of: #"(iconAction|action): \.init\("#, options: .regularExpression) {
+                let before = String(rest[..<use.lowerBound].suffix(400))
+                rest = rest[use.upperBound...]
+                guard before.contains("DSToastPill(") || before.contains("topPill(") else { continue }
+                guard let call = [before.range(of: "DSToastPill(", options: .backwards), before.range(of: "topPill(", options: .backwards)].compactMap({ $0 }).max(by: { $0.lowerBound < $1.lowerBound }),
+                      !before[call.upperBound...].contains("\n\n") else { continue }
+                pills += 1
+                if file.name == "GameInsideView.swift" { continue }   // quitar cuando juegos suba noticeInUse («Volviste a ese momento»)
+                XCTAssertTrue(String(rest.prefix(400)).contains(".noticeInUse"),
+                              "\(file.name): una píldora con botón que se va sola se detiene con el dedo o el puntero encima (`.noticeInUse`)")
+            }
+        }
+        XCTAssertGreaterThanOrEqual(pills, 2, "no encontré las píldoras con botón («Orbital ajustó la imagen», «Volviste a ese momento»)")
+
+        // Cualquier aviso que aparece o se va con `withAnimation` lo hace con fundido también con «Reducir movimiento»:
+        // `DS.Motion.noticeIn` al llegar y `DS.Motion.leave` al irse, nunca `base`/`enter`/`spring` (nil ahí: de golpe).
+        let noticeState = #"(notices\.notice|subtitleToast|zoomToast|framedToast|env\.handoff|ui\.handoff) ="#
+        for file in files {
+            for line in file.lines where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                guard let call = line.range(of: #"withAnimation\(DS\.Motion\.(base|enter|spring)\([^)]*\)\) \{[^}]*"#, options: .regularExpression) else { continue }
+                XCTAssertNil(line[call].range(of: noticeState, options: .regularExpression),
+                             "\(file.name): un aviso llega con `DS.Motion.noticeIn` y se va con `DS.Motion.leave`: \(line.trimmingCharacters(in: .whitespaces))")
+            }
+        }
+        // La cola de avisos del reproductor espera a que el de ahora se cierre de verdad, no su tiempo por su lado (con el dedo
+        // encima, el siguiente lo quitaba).
+        for file in files {
+            XCTAssertFalse(file.lines.contains { $0.contains("Task.nap(nanoseconds: Toast.duration") }, "\(file.name): la cola espera a que el aviso se cierre (`noticeGonePoll`)")
+        }
     }
 }
