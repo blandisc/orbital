@@ -858,7 +858,7 @@ final class PlayerModelTests: XCTestCase {
             let foreign = MediaTrack(id: 6, kind: .audio, language: tag, title: title)
             let rig = try twoSources()
             rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
-            rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: tag, title: "Original"),
+            rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: tag, title: "Original", chosen: true),
                                                                               subtitle: .init(language: "spa", title: nil, chosen: false)), share: false)
             await rig.model.begin(rig.request())
             XCTAssertEqual(rig.engine.preparedAudio?.first, SubtitleLanguage.code(tag), "\(tag): el motor se prepara con ese audio")
@@ -878,13 +878,14 @@ final class PlayerModelTests: XCTestCase {
         rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
         rig.model.subtitlePicks = SubtitlePicks(rig.kv)
         rig.model.subtitlePicks?.remember(metaID: "tt0386676", SubtitlePick(language: "es", audio: "jpn"))
-        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "jpn", title: nil),
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "jpn", title: nil, chosen: true),
                                                                           subtitle: .init(language: "spa", title: nil, chosen: false)), share: false)
         await rig.model.begin(rig.request(fromStart: true))
         await rig.model.handle(rig.playing(0, audio: [spa, jpn], subs: [subEn, subEs], selectedAudio: 2))
         XCTAssertTrue(rig.engine.calls.contains("audio 6"), "suena japonés: \(rig.engine.calls)")
         XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "tu versión con japonés")
         XCTAssertTrue(rig.model.subtitleChosenByYou, "los puso tu versión, no la regla")
+        XCTAssertEqual(rig.model.currentChoice()?.audio?.chosen, true, "el japonés que pusiste tú sigue siendo tuyo para el siguiente")
     }
 
     /// «Continuar» encontró la pista con que lo dejaste (la segunda en inglés; el video abrió en español): la regla no la cambia
@@ -894,11 +895,22 @@ final class PlayerModelTests: XCTestCase {
         let stereo = MediaTrack(id: 9, kind: .audio, language: "eng", title: "English Stereo")
         let rig = try twoSources()
         rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
-        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "eng", title: "English Stereo"),
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "eng", title: "English Stereo", chosen: true),
                                                                           subtitle: .init(language: "spa", title: nil, chosen: false)), share: false)
         await rig.model.begin(rig.request())
         await rig.model.handle(rig.playing(0, audio: [spa, surround, stereo], subs: [subEn, subEs], selectedAudio: 2))
         XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("audio ") }, "audio 9", "la que dejaste: \(rig.engine.calls)")
+        XCTAssertEqual(rig.model.currentChoice()?.audio?.chosen, true, "la que pusiste tú sigue siendo tuya para el siguiente")
+
+        // Con tus subtítulos también («Continuar» los deja como estaban): la marca del audio sigue.
+        let both = try twoSources()
+        both.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        both.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "eng", title: "English Stereo", chosen: true),
+                                                                           subtitle: .init(language: "spa", title: nil, chosen: true)), share: false)
+        await both.model.begin(both.request())
+        await both.model.handle(both.playing(0, audio: [spa, surround, stereo], subs: [subEn, subEs], selectedAudio: 2))
+        XCTAssertEqual(both.engine.calls.last { $0.hasPrefix("audio ") }, "audio 9")
+        XCTAssertEqual(both.model.currentChoice()?.audio?.chosen, true, "tu audio sigue siendo tuyo")
         XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "en inglés: subtítulos en español")
     }
 
@@ -923,7 +935,7 @@ final class PlayerModelTests: XCTestCase {
         let jpn = MediaTrack(id: 6, kind: .audio, language: "jpn")
         let rig = try twoSources()
         rig.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
-        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "jpn", title: nil)), share: false)
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "jpn", title: nil, chosen: true)), share: false)
         await rig.model.begin(rig.request(fromStart: true))
         XCTAssertEqual(rig.model.heardLanguages([spa, jpn])?.prefs.audio, "ja", "desde el segundo 0 también")
         XCTAssertEqual(rig.model.heardLanguages([])?.prefs.audio, "ja", "sin pistas todavía: la de la última vez")
@@ -935,6 +947,63 @@ final class PlayerModelTests: XCTestCase {
         var request = asked.request(fromStart: true); request.audioLanguage = "en"
         await asked.model.begin(request)
         XCTAssertEqual(asked.model.heardLanguages([spa, jpn, eng])?.prefs.audio, "en", "la versión que pediste en inglés gana")
+    }
+
+    /// Revisión 9: el episodio 1 solo traía inglés y no tocaste nada; el 2 trae latino e inglés: arranca en latino, sin
+    /// subtítulos completos (lo que sonó sin que lo pusieras no se arrastra, como los subtítulos). Lo guardado antes de la
+    /// marca cuenta como no elegido; el inglés que sí tocaste sí pasa.
+    func testAudioYouDidNotChooseDoesNotTravelToTheNextEpisode() async throws {
+        let latino = MediaTrack(id: 8, kind: .audio, language: "spa", title: "Latino")
+        let rig = try nextEpisodeRig()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(10, audio: [eng], subs: [subEn, subEs], selectedAudio: 1))
+        await rig.model.handle(rig.playing(11, audio: [eng], subs: [subEn, subEs], selectedAudio: 1, selectedSubtitle: 11))
+        await rig.model.playEpisode("tt0386676:1:2"); await rig.model.waitForTransition()
+        let mark = rig.engine.calls.count
+        await rig.model.handle(rig.playing(0, audio: [eng, latino], subs: [subEn, subEs], selectedAudio: 1))
+        let after = Array(rig.engine.calls.dropFirst(mark))
+        XCTAssertEqual(after.last { $0.hasPrefix("audio ") }, "audio 8", "en latino: \(after)")
+        XCTAssertNotEqual(after.last { $0.hasPrefix("sub ") }, "sub 11", "sin completos en español")
+
+        let old = try twoSources()
+        old.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
+        old.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "eng", title: nil)), share: false)
+        await old.model.begin(old.request())
+        await old.model.handle(old.playing(0, audio: [eng, latino], subs: [subEn, subEs], selectedAudio: 1))
+        XCTAssertEqual(old.engine.calls.last { $0.hasPrefix("audio ") }, "audio 8", "lo guardado sin la marca no cuenta: \(old.engine.calls)")
+
+        let yours = try nextEpisodeRig()
+        yours.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
+        await yours.model.begin(yours.request())
+        await yours.model.handle(yours.playing(10, audio: [eng, latino], subs: [subEn, subEs], selectedAudio: 8))
+        await yours.model.selectAudio(1)
+        await yours.model.handle(yours.playing(11, audio: [eng, latino], subs: [subEn, subEs], selectedAudio: 1, selectedSubtitle: 11))
+        XCTAssertEqual(yours.model.currentChoice()?.audio?.chosen, true, "el inglés que tocaste queda marcado")
+        await yours.model.playEpisode("tt0386676:1:2"); await yours.model.waitForTransition()
+        let start = yours.engine.calls.count
+        await yours.model.handle(yours.playing(0, audio: [latino, eng], subs: [subEn, subEs], selectedAudio: 8))
+        XCTAssertEqual(yours.engine.calls.dropFirst(start).last { $0.hasPrefix("audio ") }, "audio 1", "el inglés que pusiste tú pasa")
+    }
+
+    /// La órbita del panel nombra el audio como las versiones («yue» → «zh»); el reproductor elige con el de la pista. Y el de
+    /// la última vez solo cuenta si viene entre las pistas que se elegirían (los comentarios en japonés no cuentan).
+    func testPanelNamesTheAudioLikeTheVersionsAndSkipsCommentary() async throws {
+        let yue = MediaTrack(id: 6, kind: .audio, language: "yue")
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "yue", title: nil, chosen: true)), share: false)
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(0, audio: [spa, yue], subs: [subEn, subEs], selectedAudio: 2))
+        XCTAssertEqual(rig.model.heardLanguages([spa, yue])?.prefs.audio, "yue", "el reproductor, con el de la pista")
+        XCTAssertEqual(rig.model.heardVersionPreferences()?.audio, "zh", "el panel, como las versiones")
+
+        let commentary = MediaTrack(id: 7, kind: .audio, language: "jpn", title: "Commentary", isCommentary: true)
+        let jp = try twoSources()
+        jp.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        jp.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "jpn", title: nil, chosen: true)), share: false)
+        await jp.model.begin(jp.request())
+        XCTAssertEqual(jp.model.heardLanguages([spa, commentary])?.prefs.audio, "es", "solo comentarios en japonés: tu idioma")
     }
 
     /// Una pista sin idioma al abrir suena como tus Ajustes (o la versión que pediste), no como el audio que tocaste en el

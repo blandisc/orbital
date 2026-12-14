@@ -349,7 +349,9 @@ public final class TitleModel: ObservableModel {
             // La veías en otro idioma (inglés): ese dice qué va a sonar y si te queda, no el de Ajustes (Fernando, 6 nov).
             var prefs = prefs
             // Cualquier idioma (japonés, cantonés…), como lo sabe el reproductor (`SubtitleLanguage.code`); antes solo español e inglés.
-            if let heard = SubtitleLanguage.code(services.titlePrefs.resumeChoice(metaID: metaID, videoID: videoID)?.audio?.language) { prefs.audio = heard }
+            // Solo el que pusiste tú o el idioma del título; el de este mismo episodio también (`resumeAudio`).
+            if let heard = SubtitleLanguage.code(TrackChooser.resumeAudio(services.titlePrefs.resumeChoice(metaID: metaID, videoID: videoID)?.audio,
+                                                                          titleAudio: prefs.audio, sameEpisode: true)?.language) { prefs.audio = heard }
             // Todo lo de «Ver» de una vez: un solo repintado de la ficha, no uno por campo (tirones al desplazarte).
             coalescing {
                 bestSource = Source.best(found)

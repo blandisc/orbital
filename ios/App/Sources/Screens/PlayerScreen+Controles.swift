@@ -49,7 +49,7 @@ extension PlayerScreen {
     /// audio con que lo dejaste. Antes la órbita usaba los de Ajustes y podía decir un idioma y sonar otro.
     func heardPrefs(_ model: PlayerModel) -> Preferences {
         // La misma función que usa el reproductor para elegir la pista: la órbita no puede decir un idioma y sonar otro.
-        model.heardLanguages(model.snapshot.audioTracks)?.prefs ?? env.services.appSettings.preferences()
+        model.heardVersionPreferences() ?? env.services.appSettings.preferences()
     }
 
     /// La única animación de carga del reproductor (`DSLoader`), dentro del botón grande y al centro del video. Cuándo sale lo

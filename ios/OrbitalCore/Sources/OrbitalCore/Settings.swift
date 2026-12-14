@@ -230,9 +230,9 @@ public struct ResumeChoice: Codable, Equatable, Sendable {
         public var title: String?
         /// Subtítulos de un complemento (OpenSubtitles…) que traía la TV: si este archivo no los tiene, se cargan de ahí.
         public var url: String?
-        /// Los pusiste tú (los tocaste en el panel), no el motor ni la regla. Solo así vuelven con el audio en su mismo idioma
-        /// o en el tuyo (13 dic 2026: se guardaba cada 15 s lo que hubiera puesto y «español con español» del motor volvía como
-        /// tuyo). nil en lo guardado antes y en lo que manda la TV: no cuenta como tuyo.
+        /// Lo pusiste tú (subtítulos o audio que tocaste en el panel), no el motor ni la regla. Los subtítulos solo así vuelven
+        /// con el audio en su mismo idioma o en el tuyo (13 dic 2026: «español con español» del motor volvía como tuyo); el audio
+        /// solo así pasa al siguiente episodio (`TrackChooser.resumeAudio`). nil en lo guardado antes y en lo que manda la TV.
         public var chosen: Bool?
         public init(off: Bool = false, language: String? = nil, title: String? = nil, url: String? = nil, chosen: Bool? = nil) {
             self.off = off; self.language = language; self.title = title; self.url = url; self.chosen = chosen
@@ -431,27 +431,16 @@ public final class TitlePreferences: @unchecked Sendable {
         }
     }
 
-    /// El idioma de una pista como lo conocen las versiones (banderas, palabras y nombres de idioma): «yue» y «cmn» → «zh»,
-    /// «fil» → «tl»; nil si las versiones no lo conocen (revisión 8, 14 dic 2026).
-    static func versionLanguage(_ raw: String?) -> String? {
-        guard let code = SubtitleLanguage.code(raw) else { return nil }
-        let normalized = ["yue": "zh", "cmn": "zh", "nan": "zh", "hak": "zh", "wuu": "zh", "fil": "tl", "nob": "nb", "nno": "no"][code] ?? code
-        return knownVersionLanguages.contains(normalized) ? normalized : nil
-    }
-    static let knownVersionLanguages: Set<String> = Set(
-        (Streams.flagLanguages.map(\.1) + Streams.wordLanguages.map(\.1) + Array(LanguageFlags.country.keys))
-            .map { String($0.split(separator: "-").first ?? "") }.filter { !$0.isEmpty })
-
     /// Cambiaste el audio o los subtítulos en el reproductor: ese título lo recuerda. `code` es el de la pista.
     public func remember(metaID: String, audioTrack: String? = nil, subtitleTrack: String? = nil) {
         lock.withLock {
             var saved = all[metaID] ?? Saved()
             // Cualquier idioma que las versiones conozcan (japonés, y el cantonés como chino), como lo sabe el reproductor; antes
-            // solo español e inglés. Uno que las versiones no conocen no se guarda: no habría con qué ordenarlas.
+            // solo español e inglés. Uno que no conocen borra el del título: vuelve a mandar Ajustes (no queda el de antes).
             if let audioTrack, let lang = Self.versionLanguage(audioTrack) {
                 saved.audio = lang
                 if audioTrack == "es-419" || audioTrack == "es-ES" { saved.spanish = audioTrack } else if lang != "es" { saved.spanish = nil }
-            }
+            } else if audioTrack != nil { saved.audio = nil; saved.spanish = nil }
             // Cualquier idioma (antes solo español e inglés: elegir francés no se recordaba). "" = apagados.
             if let subtitleTrack { saved.subtitles = subtitleTrack.isEmpty ? "" : (SubtitleLanguage.code(subtitleTrack) ?? PlaybackRules.languageCode(subtitleTrack) ?? subtitleTrack) }
             let before = all[metaID]

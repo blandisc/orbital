@@ -67,6 +67,16 @@ public enum TrackChooser {
         return mine.first ?? audios.first(where: \.isDefault) ?? audios.first
     }
 
+    /// El audio guardado de «Continuar» cuenta si lo pusiste tú (`chosen`), si es este mismo episodio o si es el idioma del
+    /// título (el de «Desde aquí» o el último que tocaste); lo que sonó sin que lo tocaras no se arrastra al siguiente episodio,
+    /// como los subtítulos (revisión 9, 14 dic 2026). Lo guardado antes de la marca y lo que manda la TV no cuenta como tuyo.
+    public static func resumeAudio(_ saved: ResumeChoice.Track?, titleAudio: String, sameEpisode: Bool) -> ResumeChoice.Track? {
+        guard let saved, !saved.off else { return nil }
+        if saved.chosen == true || sameEpisode { return saved }
+        guard let language = TitlePreferences.versionLanguage(saved.language) ?? SubtitleLanguage.code(saved.language) else { return nil }
+        return language == (TitlePreferences.versionLanguage(titleAudio) ?? titleAudio) ? saved : nil
+    }
+
     /// El idioma de una pista como lo usan las versiones: «es-419», «es-ES», «es» (no dice cuál), «en», «ja»…; nil si no dice.
     public static func audioCode(_ t: MediaTrack) -> String? {
         if isLatinSpanish(t) { return "es-419" }

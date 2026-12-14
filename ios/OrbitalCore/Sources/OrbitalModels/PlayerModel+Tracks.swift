@@ -104,6 +104,9 @@ extension PlayerModel {
             if let track = resumed.audio { audio = track; willSound = sounds(track); resumedAudio = true }
         }
         if !resumedAudio, let audio, audio.id != s.selectedAudio { await engine.selectAudio(audio.id) }
+        // El de la última vez que pusiste tú volvió por la regla: sigue siendo tuyo para el siguiente episodio.
+        if let last = titlePrefs.lastChoice(metaID: request.metaID)?.audio, last.chosen == true,
+           SubtitleLanguage.code(last.language) == SubtitleLanguage.code(audio?.language) { audioChosenByYou = true }
         // Sin «No está en tu idioma» (Fernando, 6 nov: confundía; salía aunque tú hubieras escogido ese idioma). Si otra
         // versión trae tu idioma, lo dice `offerVersionInYourLanguage`.
         offerVersionInYourLanguage(s, prefs: langs.prefs)
@@ -147,9 +150,15 @@ extension PlayerModel {
         guard let request else { return nil }
         var langs = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular())
         // Lo seguías viendo en otro idioma (inglés, japonés…): ese es tu idioma para este título (Fernando, 6 nov).
-        let audio = tracks.filter { $0.kind == .audio }
-        if let last = SubtitleLanguage.code(titlePrefs.lastChoice(metaID: request.metaID)?.audio?.language), last != langs.prefs.audio,
-           audio.isEmpty || audio.contains(where: { TrackChooser.matches($0, last) }) {
+        // Solo cuenta si lo pusiste tú o es el idioma del título (`resumeAudio`), y si el archivo lo trae entre las pistas que
+        // elegiría `TrackChooser.audio` (sin el descriptivo ni los comentarios, salvo que solo haya de esos).
+        let all = tracks.filter { $0.kind == .audio }
+        let main = all.filter { !$0.isExtraAudio }
+        let audio = main.isEmpty ? all : main
+        let lastChoice = titlePrefs.lastChoice(metaID: request.metaID)
+        if let last = SubtitleLanguage.code(TrackChooser.resumeAudio(lastChoice?.audio, titleAudio: langs.prefs.audio,
+                                                                     sameEpisode: lastChoice?.videoID == request.videoID)?.language),
+           last != langs.prefs.audio, audio.isEmpty || audio.contains(where: { TrackChooser.matches($0, last) }) {
             langs.prefs.audio = last
             if last != "es" { langs.prefs.spanish = "" }
         }
@@ -159,6 +168,14 @@ extension PlayerModel {
             if only == "es-419" || only == "es-ES" { langs.prefs.spanish = only }
         }
         return langs
+    }
+
+    /// Los idiomas para la órbita del panel: los mismos que el reproductor, con el audio como lo conocen las versiones («yue» →
+    /// «zh»); el reproductor sigue eligiendo la pista con el de la pista.
+    public func heardVersionPreferences() -> Preferences? {
+        guard var prefs = heardLanguages(snapshot.audioTracks)?.prefs else { return nil }
+        prefs.audio = TitlePreferences.versionLanguage(prefs.audio) ?? prefs.audio
+        return prefs
     }
 
     /// Lo que suena con esta pista: su idioma o, si no lo dice («und»), el que pediste y si no el de Ajustes. Es el único
@@ -197,9 +214,12 @@ extension PlayerModel {
            SubtitleLanguage.code(track.language) == base {
             if track.id != s.selectedAudio { await engine.selectAudio(track.id) }
             nowAudio = sounds(track)
-        } else if let audio = choice.audio, let track = findAudio(s.audioTracks, audio) {
+        } else if let request, let audio = TrackChooser.resumeAudio(choice.audio, titleAudio: titlePrefs.languages(
+                    for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs.audio, sameEpisode: sameEpisode || choice.videoID == request.videoID),
+                  let track = findAudio(s.audioTracks, audio) {
             if track.id != s.selectedAudio { await engine.selectAudio(track.id) }
             nowAudio = sounds(track); resumed = track
+            if audio.chosen == true { audioChosenByYou = true }   // el que pusiste tú sigue siendo tuyo en el siguiente
         } else if let prefs = heardLanguages(s.audioTracks)?.prefs {
             // Los mismos idiomas que la regla, y la pista vuelve como puesta: el audio no se cambia dos veces (revisión 8).
             let track = TrackChooser.audio(s.audioTracks, language: prefs.audio, latin: prefs.spanish == "es-419", castilian: prefs.spanish == "es-ES")
@@ -245,7 +265,8 @@ extension PlayerModel {
         }
         var subtitle = pick(snapshot.subtitleTracks, snapshot.selectedSubtitle)
         if subtitleChosenByYou { subtitle?.chosen = true }
-        let audio = pick(snapshot.audioTracks, snapshot.selectedAudio).flatMap { $0.off ? nil : $0 }
+        var audio = pick(snapshot.audioTracks, snapshot.selectedAudio).flatMap { $0.off ? nil : $0 }
+        if audioChosenByYou { audio?.chosen = true }
         return ResumeChoice(videoID: request.videoID, source: source?.key, audio: audio,
                             subtitle: subtitle, binge: source?.binge)
     }

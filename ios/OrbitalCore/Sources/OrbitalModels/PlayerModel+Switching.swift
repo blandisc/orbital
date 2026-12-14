@@ -57,7 +57,7 @@ extension PlayerModel {
         do {
             try await loadVideo(url, at: position)
             guard mine == generation else { return }
-            if let language { titlePrefs.remember(metaID: request.metaID, audioTrack: language) }
+            if let language { titlePrefs.remember(metaID: request.metaID, audioTrack: language); audioChosenByYou = true }
         } catch {
             guard mine == generation else { return }
             markFailed(choice, "la elegiste y no abrió: \(error)")
@@ -100,6 +100,7 @@ extension PlayerModel {
         if let id, id != snapshot.selectedAudio { pendingAudio = id; pendingAudioAt = clock() } else { pendingAudio = nil; pendingAudioAt = nil }
         await engine.selectAudio(id)
         if let id, let track = snapshot.audioTracks.first(where: { $0.id == id }), let request {
+            audioChosenByYou = true
             titlePrefs.remember(metaID: request.metaID, audioTrack: track.language)
             await subtitlesFollow(audio: track)
         }

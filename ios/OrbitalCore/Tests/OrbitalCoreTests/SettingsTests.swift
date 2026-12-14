@@ -53,6 +53,10 @@ final class SettingsTests: XCTestCase {
             prefs.remember(metaID: "tt-\(track)", audioTrack: track)
             XCTAssertEqual(prefs.languages(for: "tt-\(track)", settings: AppSettings()).prefs.audio, saved, track)
         }
+        // Uno que las versiones no conocen borra el de antes: vuelve a mandar Ajustes.
+        prefs.remember(metaID: "tt9", audioTrack: "jpn")
+        prefs.remember(metaID: "tt9", audioTrack: "haw")
+        XCTAssertEqual(prefs.languages(for: "tt9", settings: AppSettings()).prefs.audio, "es")
     }
 
     /// Dos modos: el botón cambia al otro; pellizcar va entre los dos; los modos viejos caen en el más parecido; se recuerda.

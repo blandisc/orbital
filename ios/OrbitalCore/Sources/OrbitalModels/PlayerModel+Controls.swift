@@ -34,7 +34,8 @@ extension PlayerModel {
             let order = langs.prefs.order.compactMap { $0 == "original" ? source?.originalLanguage : $0 }
             var audio: [String] = []
             // Lo de «Continuar» con su variante («spa» + «Latino» → «es-419»); un español que no dice cuál, el de Ajustes.
-            let resumed = choice?.audio.flatMap { TrackChooser.audioCode(MediaTrack(id: -1, kind: .audio, language: $0.language, title: $0.title)) }
+            // Solo el que pusiste tú, el de este episodio o el idioma del título (`resumeAudio`): lo demás no se arrastra.
+            let resumed = TrackChooser.resumeAudio(choice?.audio, titleAudio: langs.prefs.audio, sameEpisode: choice?.videoID == request.videoID).flatMap { TrackChooser.audioCode(MediaTrack(id: -1, kind: .audio, language: $0.language, title: $0.title)) }
                 .map { $0 == "es" && !langs.prefs.spanish.isEmpty ? langs.prefs.spanish : $0 }
             // Luego tu español (latino o castellano, lo de Ajustes o lo que elegiste en este título); nada fijo.
             // Un audio guardado sin idioma («und») no cuenta: manda tu idioma.

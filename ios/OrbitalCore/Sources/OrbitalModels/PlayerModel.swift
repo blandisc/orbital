@@ -201,6 +201,9 @@ public final class PlayerModel: ObservableModel {
     var tracksApplied = false
     /// Los subtítulos puestos los pusiste tú (no el motor ni la regla): se guarda con «Continuar» (`ResumeChoice.Track.chosen`).
     var subtitleChosenByYou = false
+    /// El audio que suena lo pusiste tú (lo tocaste, elegiste la versión en un idioma o volvió el que pusiste tú): se guarda con
+    /// «Continuar»; sin la marca no pasa al siguiente episodio (revisión 9, 14 dic 2026).
+    var audioChosenByYou = false
     /// Rearmando el mismo video en pausa al volver de segundo plano (en pausa ya cuenta como «está»).
     var restoringInPlace = false
     /// Cambiaste de versión a mano: a cuál y a qué segundo volver si la nueva no llega a sonar (falla después de abrir, se
@@ -349,7 +352,7 @@ public final class PlayerModel: ObservableModel {
     /// Justo antes de cargar: de aquí en adelante lo que diga el motor es del video nuevo.
     func startLoading() {
         loadSegmentsIfNeeded()
-        acceptingSnapshots = true; retrying = false; hasPlayed = false; playbackSettled = false; tracksApplied = false; subtitleChosenByYou = false; restoringInPlace = false; playRequest = nil
+        acceptingSnapshots = true; retrying = false; hasPlayed = false; playbackSettled = false; tracksApplied = false; subtitleChosenByYou = false; audioChosenByYou = false; restoringInPlace = false; playRequest = nil
         engineOpened = false; returnReload = false
         // Toda carga tiene su plazo (abrir, volver a pedirla al regresar a la app, cambiar de versión): antes solo la primera; si el
         // motor se quedaba abriendo el archivo al volver a la app, la pantalla cargaba para siempre (3 min en el iPhone el 29 oct).
