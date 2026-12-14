@@ -435,7 +435,8 @@ public final class TitlePreferences: @unchecked Sendable {
     public func remember(metaID: String, audioTrack: String? = nil, subtitleTrack: String? = nil) {
         lock.withLock {
             var saved = all[metaID] ?? Saved()
-            if let audioTrack, let lang = PlaybackRules.languageCode(audioTrack), !lang.isEmpty {
+            // Cualquier idioma (japonés, cantonés…), como lo sabe el reproductor; antes solo español e inglés.
+            if let audioTrack, let lang = SubtitleLanguage.code(audioTrack) {
                 saved.audio = lang
                 if audioTrack == "es-419" || audioTrack == "es-ES" { saved.spanish = audioTrack } else if lang != "es" { saved.spanish = nil }
             }

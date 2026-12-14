@@ -73,4 +73,20 @@ final class TracksSubtitleModeTests: XCTestCase {
         XCTAssertEqual(TrackChooser.audio([described, main], language: "fr")?.id, 3, "sin tu idioma: la de la película")
         XCTAssertEqual(TrackChooser.audio([commentary], language: "en")?.id, 1, "si solo hay esa, esa")
     }
+
+    /// Revisión 7: una sola forma de saber el idioma. «jpn» es «ja» al elegir pista, «latino» es latino y el título recuerda
+    /// cualquier idioma de audio (antes solo español e inglés).
+    func testEveryLanguageCodeMeansTheSameEverywhere() {
+        let jpn = MediaTrack(id: 3, kind: .audio, language: "jpn"), yue = MediaTrack(id: 4, kind: .audio, language: "yue")
+        XCTAssertTrue(TrackChooser.matches(jpn, "ja"))
+        XCTAssertTrue(TrackChooser.matches(yue, "yue"))
+        XCTAssertFalse(TrackChooser.matches(jpn, "es"))
+        XCTAssertEqual(TrackChooser.audio([MediaTrack(id: 2, kind: .audio, language: "spa"), jpn], language: "ja")?.id, 3)
+        XCTAssertEqual(TrackChooser.audioCode(MediaTrack(id: 1, kind: .audio, language: "latino")), "es-419")
+        let prefs = TitlePreferences(InMemoryKeyValueStore())
+        prefs.remember(metaID: "tt1", audioTrack: "jpn")
+        XCTAssertEqual(prefs.languages(for: "tt1", settings: AppSettings()).prefs.audio, "ja")
+        prefs.remember(metaID: "tt2", audioTrack: "yue")
+        XCTAssertEqual(prefs.languages(for: "tt2", settings: AppSettings()).prefs.audio, "yue")
+    }
 }

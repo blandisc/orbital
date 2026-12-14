@@ -110,7 +110,7 @@ extension PlayerModel {
     func subtitlesFollow(audio track: MediaTrack) async {
         // Una pista sin idioma («und») suena como la pediste o como dicen tus Ajustes, no como idioma extranjero (ni como el
         // último que tocaste en el título: ese era otra pista).
-        let heard = SubtitleLanguage.code(track.language) ?? SubtitleLanguage.code(request?.audioLanguage) ?? settings.value.audio
+        let heard = sounds(track)
         let home = settings.value.uiLanguage
         // Los apagaste tú en este título: cambiar el audio no los vuelve a encender (14 dic 2026).
         if let request, titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).subtitles.isEmpty,

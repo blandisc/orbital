@@ -35,10 +35,14 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(other.prefs.audio, "es")
     }
 
-    func testUnknownTrackLanguagesAreNotRemembered() {
+    /// Cualquier idioma de audio que pones en un título se recuerda (antes solo español e inglés; revisión 7, 14 dic 2026); una
+    /// pista sin idioma no.
+    func testTrackLanguagesAreRememberedUnlessUnknown() {
         let prefs = TitlePreferences(InMemoryKeyValueStore())
         prefs.remember(metaID: "tt1", audioTrack: "fra")
-        XCTAssertEqual(prefs.languages(for: "tt1", settings: AppSettings()).prefs.audio, "es")
+        XCTAssertEqual(prefs.languages(for: "tt1", settings: AppSettings()).prefs.audio, "fr")
+        prefs.remember(metaID: "tt2", audioTrack: "und")
+        XCTAssertEqual(prefs.languages(for: "tt2", settings: AppSettings()).prefs.audio, "es")
     }
 
     /// Dos modos: el botón cambia al otro; pellizcar va entre los dos; los modos viejos caen en el más parecido; se recuerda.

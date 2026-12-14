@@ -851,6 +851,68 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(rig.engine.calls.dropFirst(mark).last { $0.hasPrefix("sub ") }, "sub none", "sin idioma = el tuyo, no el inglés de antes")
     }
 
+    /// Revisión 7 (14 dic 2026): el siguiente episodio en cantonés o japonés (subtítulos que puso la regla) vuelve a ese audio
+    /// y la regla le pone los subtítulos en español; no regresa al doblaje ni se vuelve a abrir el video.
+    func testNextEpisodeInCantoneseOrJapaneseKeepsThatAudioWithYourSubtitles() async throws {
+        for (tag, title) in [("yue", "粵語"), ("jpn", "日本語")] {
+            let foreign = MediaTrack(id: 6, kind: .audio, language: tag, title: title)
+            let rig = try twoSources()
+            rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+            rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: tag, title: "Original"),
+                                                                              subtitle: .init(language: "spa", title: nil, chosen: false)), share: false)
+            await rig.model.begin(rig.request())
+            XCTAssertEqual(rig.engine.preparedAudio?.first, SubtitleLanguage.code(tag), "\(tag): el motor se prepara con ese audio")
+            await rig.model.handle(rig.playing(0, audio: [spa, foreign], subs: [subEn, subEs], selectedAudio: 2))
+            XCTAssertTrue(rig.engine.calls.contains("audio 6"), "\(tag): vuelve ese audio: \(rig.engine.calls)")
+            XCTAssertFalse(rig.engine.calls.contains("audio 2"), "\(tag): no el doblaje")
+            XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "\(tag): subtítulos en español")
+            XCTAssertEqual(rig.engine.loads.count, 1, "\(tag): sin volver a abrir el video")
+        }
+    }
+
+    /// El audio con que lo dejaste decide aunque «Continuar» no corra (tu versión de subtítulos elegida con japonés gana):
+    /// suena japonés, no el doblaje, y vuelve tu versión.
+    func testLastAudioInJapaneseDecidesEvenWithYourPickedVersion() async throws {
+        let jpn = MediaTrack(id: 6, kind: .audio, language: "jpn")
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.model.subtitlePicks = SubtitlePicks(rig.kv)
+        rig.model.subtitlePicks?.remember(metaID: "tt0386676", SubtitlePick(language: "es", audio: "jpn"))
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "jpn", title: nil),
+                                                                          subtitle: .init(language: "spa", title: nil, chosen: false)), share: false)
+        await rig.model.begin(rig.request(fromStart: true))
+        await rig.model.handle(rig.playing(0, audio: [spa, jpn], subs: [subEn, subEs], selectedAudio: 2))
+        XCTAssertTrue(rig.engine.calls.contains("audio 6"), "suena japonés: \(rig.engine.calls)")
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "tu versión con japonés")
+        XCTAssertTrue(rig.model.subtitleChosenByYou, "los puso tu versión, no la regla")
+    }
+
+    /// «Continuar» encontró la pista con que lo dejaste (la segunda en inglés; el video abrió en español): la regla no la cambia
+    /// por la primera en inglés.
+    func testNextEpisodeKeepsTheAudioTrackYouLeft() async throws {
+        let surround = MediaTrack(id: 1, kind: .audio, language: "eng", title: "English 5.1", isDefault: true)
+        let stereo = MediaTrack(id: 9, kind: .audio, language: "eng", title: "English Stereo")
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "eng", title: "English Stereo"),
+                                                                          subtitle: .init(language: "spa", title: nil, chosen: false)), share: false)
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(0, audio: [spa, surround, stereo], subs: [subEn, subEs], selectedAudio: 2))
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("audio ") }, "audio 9", "la que dejaste: \(rig.engine.calls)")
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "en inglés: subtítulos en español")
+    }
+
+    /// Una pista sin idioma al abrir suena como tus Ajustes (o la versión que pediste), no como el audio que tocaste en el
+    /// título: es el mismo respaldo al abrir, en «Continuar» y al cambiarla a mano.
+    func testAudioWithoutLanguageAtLoadSoundsLikeYourSettingsNotTheTitle() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.titlePrefs.remember(metaID: "tt0386676", audioTrack: "eng")
+        await rig.model.begin(rig.request(fromStart: true))
+        await rig.model.handle(rig.playing(0, audio: [MediaTrack(id: 4, kind: .audio, language: "und")], subs: [subEn, subEs], selectedAudio: 4))
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub none", "sin idioma = Ajustes (español): sin completos")
+    }
+
     /// Los idiomas de la película salen sin el descriptivo ni los comentarios (si solo hay de esos, cuentan).
     func testRealAudioSkipsCommentaryAndDescriptive() {
         let commentary = MediaTrack(id: 1, kind: .audio, language: "fra", title: "Commentaire", isCommentary: true)

@@ -52,7 +52,7 @@ extension PlayerScreen {
         guard let request = model.request else { return settings.preferences() }
         var prefs = env.services.titlePrefs.languages(for: request.metaID, settings: settings).prefs
         if !request.fromStart, let last = env.services.titlePrefs.lastChoice(metaID: request.metaID)?.audio?.language,
-           let base = PlaybackRules.languageCode(last), !base.isEmpty, base != prefs.audio {
+           let base = SubtitleLanguage.code(last), base != prefs.audio {   // cualquier idioma, como el reproductor
             prefs.audio = base
             prefs.spanish = ""
         }

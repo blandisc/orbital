@@ -48,7 +48,10 @@ public enum TrackChooser {
     public static func matches(_ track: MediaTrack, _ language: String) -> Bool {
         let lang = (track.language ?? "").lowercased().replacingOccurrences(of: "_", with: "-")   // AVPlayer entrega «es_MX»
         guard !lang.isEmpty else { return false }
-        return codes(language).contains { lang == $0 || lang.hasPrefix($0 + "-") }
+        // Y cualquier otro código del mismo idioma («jpn» y «ja», «yue»…), con la única forma de saberlo del reproductor.
+        if codes(language).contains(where: { lang == $0 || lang.hasPrefix($0 + "-") }) { return true }
+        guard let mine = SubtitleLanguage.code(lang) else { return false }
+        return mine == SubtitleLanguage.code(language)
     }
 
     /// El audio en tu idioma; si no hay, el que viene marcado por defecto; si no, el primero.
@@ -81,7 +84,7 @@ public enum TrackChooser {
     static func isLatinSpanish(_ t: MediaTrack) -> Bool {
         let lang = (t.language ?? "").lowercased().replacingOccurrences(of: "_", with: "-")
         let name = (t.title ?? "").lowercased()
-        return ["es-419", "es-mx", "es-la", "lat"].contains(lang) || ["latino", "latin", "latam", "méxico", "mexico", "lat."].contains { name.contains($0) }
+        return ["es-419", "es-mx", "es-la", "lat", "latino"].contains(lang) || ["latino", "latin", "latam", "méxico", "mexico", "lat."].contains { name.contains($0) }
     }
 
     static func isCastilian(_ t: MediaTrack) -> Bool {
