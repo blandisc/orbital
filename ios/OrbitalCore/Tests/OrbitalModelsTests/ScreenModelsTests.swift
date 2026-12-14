@@ -287,6 +287,22 @@ final class ScreenModelsTests: XCTestCase {
         XCTAssertEqual(title.sourceCheck, .offline)
     }
 
+    /// «Continuar» en japonés: «Ver» dice que va a sonar japonés en una versión doble (japonés y latino), no el español de
+    /// Ajustes; la ficha sabe el idioma como el reproductor (revisión 7, 14 dic 2026).
+    func testContinueInJapaneseShowsTheJapaneseOfTheVersion() async throws {
+        let rig = try titleRig()
+        rig.services.settings.update { $0.audio = "es"; $0.latinSpanish = true }
+        rig.http.json["https://a.example/stream/series/tt0386676%3A1%3A3.json"] = ["streams": [
+            ["name": "Torrentio\n1080p", "title": "The.Office.S01E03.1080p.WEB-DL.Japanese.Latino\n💾 1.2 GB 🇯🇵 / 🇲🇽", "url": "https://x.example/office-s01e03.mkv"]]]
+        rig.services.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:3", audio: .init(language: "jpn", title: nil),
+                                                                                   subtitle: .init(language: "spa", title: nil, chosen: true)), share: false)
+        let title = TitleModel(rig.services, kind: "series", metaID: "tt0386676")
+        await title.load()
+        await title.loadBestSource()
+        XCTAssertNotNil(title.recommendedSource, "hay versión")
+        XCTAssertEqual(title.recommendedLanguage, "ja", "suena japonés, como lo dejaste")
+    }
+
     func testTitleShowsEpisodeStatesAndTheContinueButton() async throws {
         let rig = try titleRig()
         let title = TitleModel(rig.services, kind: "series", metaID: "tt0386676")
