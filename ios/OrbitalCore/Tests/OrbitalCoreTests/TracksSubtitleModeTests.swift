@@ -19,4 +19,18 @@ final class TracksSubtitleModeTests: XCTestCase {
         XCTAssertTrue(TrackChooser.keepsResumeSubtitle(subtitle: "spa", savedAudio: "eng", nowAudio: "eng"), "inglés con español: se quedan")
         XCTAssertTrue(TrackChooser.keepsResumeSubtitle(subtitle: "spa", savedAudio: "eng", nowAudio: nil), "no se sabe qué suena: se quedan")
     }
+
+    /// Lo que se le pide al motor antes de abrir (lo enciende solo): la misma regla (13 dic 2026).
+    func testSubtitlesAskedAtLoadFollowTheSameRule() {
+        func ask(_ resumed: String? = nil, _ resumedAudio: String? = nil, setting: String, forced: Bool = false, audio: String?) -> [String] {
+            TrackChooser.subtitlesAtLoad(resumed: resumed, resumedAudio: resumedAudio, setting: setting, onlyForced: forced, audio: audio, home: "es")
+        }
+        XCTAssertEqual(ask(setting: "es", audio: "es-419"), [], "latino: sin subtítulos en español")
+        XCTAssertEqual(ask(setting: "en", audio: "es"), [], "español: ni los de inglés")
+        XCTAssertEqual(ask(setting: "es", audio: "en"), ["es"], "inglés: los tuyos")
+        XCTAssertEqual(ask(setting: "es", forced: true, audio: "en"), [], "solo carteles: el motor no los elige")
+        XCTAssertEqual(ask("spa", "eng", setting: "es", audio: "es-419"), [], "los de cuando sonaba inglés, no")
+        XCTAssertEqual(ask("spa", "spa", setting: "es", audio: "es"), ["spa"], "los pusiste tú con español: sí")
+        XCTAssertEqual(ask(setting: "es", audio: nil), ["es"], "sin saber qué suena: los de Ajustes")
+    }
 }

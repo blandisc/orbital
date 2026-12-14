@@ -101,6 +101,18 @@ public enum TrackChooser {
         return !heard.isEmpty && heard == base(home) ? .forced : mode
     }
 
+    /// Los idiomas de subtítulos que se le piden al motor antes de abrir (los enciende él solo, desde el primer cuadro). La
+    /// misma regla que después (`modeFor`, `keepsResumeSubtitle`): con el audio en tu idioma no va ninguno completo, salvo
+    /// los que tú pusiste con ese mismo audio. Antes iban siempre los de Ajustes y el motor ya los traía puestos cuando la
+    /// regla decidía «solo carteles» (Fer, 13 dic 2026: «por qué me pones español con subtítulos en español como default»).
+    public static func subtitlesAtLoad(resumed: String?, resumedAudio: String?, setting: String, onlyForced: Bool, audio: String?, home: String) -> [String] {
+        var out: [String] = []
+        if let resumed, !resumed.isEmpty, keepsResumeSubtitle(subtitle: resumed, savedAudio: resumedAudio, nowAudio: audio) { out.append(resumed) }
+        let rule = modeFor(SubtitleMode(settings: setting, onlyForced: onlyForced), audioLanguage: audio ?? "", home: home)
+        if case .language(let lang) = rule, !out.contains(lang) { out.append(lang) }
+        return out
+    }
+
     /// Los subtítulos según el modo; nil = sin subtítulos.
     public static func subtitle(_ tracks: [MediaTrack], mode: SubtitleMode, audioLanguage: String) -> MediaTrack? {
         let subs = tracks.filter { $0.kind == .subtitle }

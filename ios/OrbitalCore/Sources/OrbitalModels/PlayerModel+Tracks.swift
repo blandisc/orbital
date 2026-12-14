@@ -117,7 +117,9 @@ extension PlayerModel {
         guard mine == generation else { return }
         // En la bitácora (21 nov 2026: «no cargó los subtítulos» y no había cómo saber qué se decidió).
         Self.note("subtítulos: \(mode) · audio \(audioLanguage) · del video: \(sub?.language ?? "ninguno") de \(s.subtitleTracks.count)")
-        if let sub { await engine.selectSubtitle(sub.id) }
+        // Sin subtítulos según la regla, pero el motor ya traía unos puestos (los enciende solo al abrir): se apagan. Antes se
+        // quedaban y el español sonaba con subtítulos en español (Fer, 13 dic 2026).
+        if let sub { await engine.selectSubtitle(sub.id) } else if s.selectedSubtitle != nil { await engine.selectSubtitle(nil) }
         // El video no trae tu idioma (a lo más los carteles del audio): se busca en internet aunque haya puesto los carteles.
         if case .language(let language) = mode, !(sub.map { TrackChooser.matches($0, language) } ?? false),
            !(audio.map { TrackChooser.matches($0, language) } ?? false) {

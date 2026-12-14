@@ -14,6 +14,8 @@ enum AppComposition {
             let kv: KeyValueStore = Demo.persist ? UserDefaultsKeyValueStore(prefix: "orbital-demo.") : InMemoryKeyValueStore()
             SettingsStore(kv).update {
                 if let language = Demo.language { $0.uiLanguage = language }
+                // `-demo-subs es|en|off`: tu idioma de subtítulos (Ajustes › Subtítulos), para probar con qué arranca el reproductor.
+                if let subs = Demo.value(after: "-demo-subs") { $0.subtitles = subs == "off" ? "" : subs }
                 if !Demo.noTV { $0.orbitalAddress = "tv.demo.invalid"; $0.orbitalEnabled = true }
                 // `-demo-trakt-builtin`: sin Client ID en Ajustes (el incluido en la app), como un iPhone sin consola.
                 if (Demo.scrobble || Demo.airings || Demo.because || Demo.trakt || Demo.firstRun) && !Demo.traktBuiltIn { $0.traktClientID = "demo" }

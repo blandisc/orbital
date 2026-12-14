@@ -567,6 +567,22 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertTrue(rig.engine.subs.isEmpty)
     }
 
+    /// 13 dic 2026 (Fer: «por qué me pones español con subtítulos en español como default»): el motor enciende solo, al
+    /// abrir, los subtítulos que se le piden. Con el audio en tu idioma ya no se le piden y, si los trae puestos, se apagan.
+    func testSpanishAudioDoesNotStartWithSpanishSubtitles() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.latinSpanish = true; $0.subtitles = "es" }
+        await rig.model.begin(rig.request())
+        XCTAssertEqual(rig.engine.preparedSubtitles, [], "no se le piden al motor")
+        await rig.model.handle(rig.playing(0, audio: [eng, spa], subs: [subEn, subEs], selectedAudio: 2, selectedSubtitle: 11))
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub none", "los que puso el motor se apagan")
+
+        let english = try twoSources()
+        english.settings.update { $0.audio = "en"; $0.subtitles = "es" }
+        await english.model.begin(english.request())
+        XCTAssertEqual(english.engine.preparedSubtitles, ["es"], "audio en inglés: los de Ajustes, desde el primer cuadro")
+    }
+
     /// 11 dic 2026: Los Simpson en latino arrancaban con subtítulos en español. «Continuar» traía los que dejaste con el audio
     /// en inglés; ahora suena español: sobran. Si los pusiste con ese mismo audio, se respetan.
     func testContinueDropsSubtitlesSavedForAnotherAudioWhenTheyMatchWhatYouHear() async throws {
