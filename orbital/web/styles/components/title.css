@@ -68,7 +68,7 @@
 .title__logo { max-width: min(100%, var(--title-logo-width)); max-height: var(--title-logo-height); width: auto; object-fit: contain; object-position: left bottom; filter: var(--shadow-logo); margin-bottom: var(--space-2); }
 .title--series .title__logo { max-height: var(--title-logo-series-height); }
 .title__name {
-  font-family: var(--font-sans); font-size: var(--type-display); font-weight: var(--type-display-weight); letter-spacing: var(--tracking-display); line-height: var(--leading-tight); text-wrap: balance;
+  font-family: var(--font-display); font-size: var(--type-display); font-weight: var(--type-display-weight); letter-spacing: var(--tracking-display); line-height: var(--leading-tight); text-wrap: balance;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: clip; overflow-clip-margin: var(--clip-tail); min-width: 0; min-height: 0; }
 
 /* Un renglón: qué es (Película · clasificación · año · géneros · duración) y, a su lado, las calificaciones. */
@@ -439,3 +439,30 @@
 [data-layout="tv"] .title--series .title__actions { margin-bottom: calc(var(--type-label) * var(--leading-title) + var(--space-2)); }
 /* V13: «Detalles» enfocada no sale del margen de la página (su placa empezaba 29 px antes, a x=45 a 1080). */
 [data-layout="tv"] .title__details { margin-left: 0; }
+
+/* Las partes de la ficha en pestañas (14 dic 2026, la maqueta «Ficha»: «Episodios · Reparto · Más como esto · Detalles»).
+   En la mano no existen: el bloque de abajo (title__deck) no cuenta para el acomodo y todo queda como arriba. En la tele
+   (`title--tabs`, title.js · renderSections), abajo van las pestañas de texto (Pill `tone: "tab"`, la elegida con su raya, la
+   enfocada invertida) y, debajo, solo la parte elegida, en el mismo lugar: la fila de episodios (con sus temporadas) o la de
+   «Reparto», «Más como esto», «Detalles»… Nada sube sobre la ficha: el nombre, los datos y los botones se quedan arriba. */
+.title__deck { display: contents; }
+.title__sections { display: none; }
+[data-layout="tv"] .title--tabs { grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-2); }
+/* Mide lo mismo con cualquier pestaña (--title-deck-height: la de episodios, la más alta): lo de arriba no brinca al cambiar. */
+[data-layout="tv"] .title--tabs .title__deck { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; min-height: var(--title-deck-height);
+  animation: rise-in var(--duration-enter) var(--ease-out) var(--delay-1) backwards; }
+[data-layout="tv"] .title--tabs .title__sections { display: flex; gap: var(--space-6); flex-wrap: wrap; }
+[data-layout="tv"] .title--tabs:not([data-tab="episodes"]) .title__browser { display: none; }
+[data-layout="tv"] .title--tabs .title__browser { animation: none; }
+[data-layout="tv"] .title--tabs[data-tab="episodes"] .title__more { display: none; }
+/* La parte elegida va en su lugar, sin subir ni el vidrio de abajo; su título ya lo dice la pestaña. */
+[data-layout="tv"] .title--tabs .title__more { position: static; transform: none; transition: none; padding: 0; max-height: none; z-index: auto; }
+[data-layout="tv"] .title--tabs .title__more::before { content: none; }
+[data-layout="tv"] .title--tabs .title__more-clip { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+[data-layout="tv"] .title--tabs .title__more-track { transform: none; }
+[data-layout="tv"] .title--tabs .title__more-section:not(.title__more-section--shown) { display: none; }
+[data-layout="tv"] .title--tabs .title__more-head { display: none; }
+/* Con el foco abajo, lo de arriba no se va (en la mano, «Reparto» sube y tapa la ficha). */
+[data-layout="tv"] .title--tabs:is([data-zone="cast"], [data-zone="saga"], [data-zone="more"], [data-zone="reviews"], [data-zone="details"]) .title__info { opacity: 1; }
+/* Con el foco en los botones, lo de abajo descansa (como la fila de episodios); en las pestañas ya se ve entero. */
+[data-layout="tv"] .title--tabs[data-zone="actions"] .title__more-row { opacity: var(--opacity-away); transition: opacity var(--duration-base) var(--ease-out); }

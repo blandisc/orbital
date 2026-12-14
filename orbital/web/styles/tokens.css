@@ -13,6 +13,14 @@
    Segoe UI Variable, que se veía cruda («se ve Windows»). Variable, con tamaño óptico (14–32) y pesos 100–900: un solo archivo
    que va dentro de Orbital, sin internet (fonts/, licencia OFL en Inter-OFL.txt). Los avisos encima del juego usan la misma en
    .ttf (overlay.py); el reproductor y los subtítulos siguen en Segoe (libass no elige sus pesos ni sus cifras tabulares). */
+/* LT-B (Fernando, 10 dic 2026; en la tele, 14 dic 2026): los títulos grandes en Sora, la letra del logo, como el iPhone
+   (`DS.titleFace`, Sora-SemiBold). Un solo peso, recortado a las letras latinas (12 KB, fonts/sora-semibold.woff2, licencia OFL en
+   Sora-OFL.txt): sin internet. Dice cubrir de 600 a 800 para que la negrita de `hero` y `display` no salga de mentiras (el
+   navegador engrosaba la SemiBold). Solo en la tele (`--font-display`); en la mano, Inter como siempre. */
+@font-face {
+  font-family: "Orbital Display"; src: url("../fonts/sora-semibold.woff2") format("woff2");
+  font-weight: 600 800; font-style: normal; font-display: block;
+}
 @font-face {
   font-family: "Inter"; src: url("../fonts/inter-variable.woff2") format("woff2-variations"), url("../fonts/inter-variable.woff2") format("woff2");
   font-weight: 100 900; font-style: normal; font-display: block;
@@ -95,6 +103,9 @@
   --tracking-award: .14em;
   /* El logotipo «orbital» (status-bar, boot), con su luna como punto final; en SemiBold (`--weight-semibold`), la única que trae. */
   --font-brand: "Orbital Wordmark", var(--font-sans);
+  /* LT-B: la letra de los títulos grandes (las recetas `hero` y `display`: el nombre de la ficha, el destacado sin logo, el de
+     una pantalla). En la mano, la de siempre; en la tele, Sora (abajo, `[data-layout="tv"]`). */
+  --font-display: var(--font-sans);
   --tracking-brand: -.03em;
   /* Legible a 3 m (T2, 10 nov 2026) y con pocos tamaños (TB-03, 24 nov 2026; sistema base B4): cuatro de interfaz y dos
      grandes, cada uno al menos 1,2× el de abajo. A 1080p: 21 · 26 · 32 · 40 px y 52 · 63 px (antes nueve: 21, 24, 26, 27, 30,
@@ -517,11 +528,13 @@
     --hero-name-box: calc(4.6rem * var(--text-scale)); /* las filas, más altas, dejan menos arriba; sin el renglón de datos, el nombre cabe igual en todas */
     /* La ficha (title.css): el logo grande, botones de 76 px a 1080 y episodios más anchos (ronda 1, D3: antes eran tokens
        paralelos --title-logo-tv, --title-action-tv…; ahora la tele cambia los de siempre). */
+    --font-display: "Orbital Display", var(--font-sans); /* LT-B: los títulos grandes en Sora, como la maqueta y el iPhone */
     --title-logo-width: 42rem;
     --title-logo-height: 13rem;
     --title-logo-series-height: 8.5rem;
     --title-action-size: 3.5rem;
     --episode-width: 17rem;
+    --title-deck-height: 19.5rem; /* las pestañas de la ficha y su parte (la fila de episodios con sus temporadas, la más alta) */
     /* Los menús y Ajustes (sheet.css, settings.css): la hoja al centro, ancha, y renglones altos con el ícono grande (V18: el
        de 20 px en su casilla de 54 se perdía a 3 m). La letra del renglón es la de siempre (card-title, D2): crece el renglón. */
     --sheet-width: 42rem;
