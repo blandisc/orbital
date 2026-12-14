@@ -17,7 +17,8 @@ import { Badge, Chip, CornerRibbon, EmptyState, ErrorState, FilterChip, Pill, Po
  * con su nombre. ☰ abre «Ordenar y filtrar» (hoja); los filtros activos quedan como cápsulas arriba. Cada lista recuerda
  * cómo la ordenaste. Un ranking (Top 10) no se reordena.
  *
- * open({ id, title, meta, media: { statue?, logo? }, source?, person?, editable?, tabs: [{ id, label, load, ranked?, brand?, noEdit?, empty?, menuLabel? }] })
+ * open({ id, title, meta, media: { statue?, logo? }, source?, person?, editable?, startAt?, tabs: [{ id, label, load, ranked?, brand?, noEdit?, empty?, menuLabel? }] })
+ * `startAt(items) → índice`: dónde empieza el foco cuando llega lo de la pestaña con que abre (SF-A: una saga, en la que sigue).
  * `empty: { title, text }`: lo que dice una pestaña vacía (Biblioteca › Descargas) en lugar del texto de una lista;
  * `menuLabel`: lo que dice ☰ en el pie cuando esa pestaña no se ordena (Descargas: «Tus pedidos»).
  * `sections: [[id, nombre, ícono]]`: la pestaña va en renglones con su rótulo (Descargas: «Para ver sin internet» y «Lo que
@@ -113,6 +114,7 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
   let shown = []; // lo que se ve (ordenado y filtrado)
   let zone = "grid"; // "tabs" | "grid"
   let index = 0;
+  let startAt = null; // SF-A: dónde empieza el foco al llegar lo de la primera pestaña (una saga: en la que sigue)
   let attempt = 0;
   let editing = false; // una lista tuya, eligiendo varios (G3-A)
   let chosen = new Set(); // los elegidos (meta_id)
@@ -468,6 +470,10 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
 
   function refresh() {
     shown = arrange(loaded.get(tab) || []);
+    if (startAt && shown.length) { // una vez, con lo que se ve (ya ordenado y filtrado)
+      index = Math.max(0, Number(startAt(shown)) || 0);
+      startAt = null;
+    }
     index = Math.min(index, Math.max(0, shown.length - 1));
     paintChips();
     paintGrid();
@@ -499,6 +505,7 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
   function switchTab(i) {
     if (i === tab || i < 0 || i >= list.tabs.length) return false;
     tab = i;
+    startAt = null;
     index = 0;
     if (editing) setEditing(false);
     onMove?.();
@@ -513,6 +520,7 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     list = { ...next, tabs: next.tabs?.length ? next.tabs : [] };
     tab = Math.min(next.tab || 0, Math.max(0, list.tabs.length - 1)); // al ponerse al día (Guardado), en la pestaña que tenías
     index = 0;
+    startAt = typeof next.startAt === "function" ? next.startAt : null;
     zone = "grid";
     editing = false;
     reordering = false;

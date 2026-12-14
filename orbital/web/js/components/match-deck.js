@@ -31,6 +31,15 @@ export function freshDiscards(all, now = Date.now()) {
   return Object.fromEntries(Object.entries(all || {}).filter(([, at]) => now - at < DISCARD_DAYS * 86_400_000));
 }
 
+/**
+ * DS-B (ronda 3, 14 dic 2026): las cartas que el mazo enseñaría hoy (sin lo que descartaste este mes). La puerta «Desliza y
+ * guarda» de «¿No sabes qué ver?» solo va si queda alguna: nunca una puerta a un mazo vacío.
+ */
+export function deckLeft(cards, all = storage.get(DISCARDED, {}), now = Date.now()) {
+  const gone = freshDiscards(all, now);
+  return (cards || []).filter((c) => c?.meta_id && !gone[c.meta_id]);
+}
+
 /** Cada dirección con su nombre, su sello y su color (DS.Match.pass · tonight · keep). */
 const WAYS = {
   pass: { label: "Paso", stamp: "Paso", icon: "close", arrow: "left" },

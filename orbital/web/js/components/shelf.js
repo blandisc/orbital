@@ -7,7 +7,7 @@ import { tokenPx } from "../core/tokens.js";
 import { ArtFit } from "./art-fit.js";
 import { Card, RankedCard } from "./card.js";
 import { CollectionCard, SourceBadge } from "./collection-card.js";
-import { DecideDoor } from "./decide.js";
+import { DecideDoor, DeckDoor, DOOR_RATIO } from "./decide.js";
 import { ComingCard } from "./entradas.js";
 import { Badge, EmptyState, ErrorState, Eyebrow, PosterSkeletons, SectionHead } from "./ui.js";
 import { ScrollCue } from "./scroll-cue.js";
@@ -152,7 +152,8 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
         onRatio: () => r === focus.r && place(), // la portada real cambió el ancho
       };
       // Una tarjeta de colección (plataforma, premio, estudio, año, lista): la abre completa, como en el iPhone.
-      if (item.collection?.type === "decide") return { card: DecideDoor({ picks: item.collection.picks }, options) }; // ¿No sabes qué ver?
+      if (item.collection?.type === "decide") return { card: DecideDoor({ picks: item.collection.picks }, { ...options, ratio: DOOR_RATIO }) }; // ¿No sabes qué ver?
+      if (item.collection?.type === "deck") return { card: DeckDoor({ ...options, ratio: DOOR_RATIO }) }; // DS-B: y su segunda puerta, al mazo
       if (item.collection) return { card: CollectionCard(item, options) };
       if (row.timeline) return Dated(item, Card(item, options), c === row.startAt && c > 0);
       if (row.coming) return { card: ComingCard(item, { ...options, onRemind: () => onRemind?.(r, c) }) }; // EN5 «Llega pronto»
