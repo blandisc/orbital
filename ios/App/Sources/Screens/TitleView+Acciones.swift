@@ -54,6 +54,7 @@ extension TitleView {
         guard var request = model.playRequest(videoID: videoID) else { return }
         let picked = source ?? model.chosenSource(for: videoID)
         request.sourceIndex = picked?.index   // la que elegiste en «Elegir versión»
+        request.sourceKey = picked?.key   // por su huella: la lista del reproductor puede venir en otro orden
         request.audioLanguage = picked?.pickedLanguage   // y en qué idioma: el de su renglón
         request.fromStart = fromStart
         launch(request, source: source)

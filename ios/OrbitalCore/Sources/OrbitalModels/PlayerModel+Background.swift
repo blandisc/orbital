@@ -19,12 +19,13 @@ extension PlayerModel {
     /// punto. Antes se quedaba cargando para siempre; si la nueva petición tampoco arranca, su plazo prueba otra versión.
     static let bufferingStallSeconds: TimeInterval = 20
 
-    func checkBufferingStall(now: Date) {
+    func checkBufferingStall(now: Date) async {
         guard hasPlayed, phase == .playing, snapshot.state == .buffering || snapshot.state == .loading, acceptingSnapshots, !retrying, !reconnecting,
               foregroundCheck == nil, playRequest == nil, !closing else { bufferingSince = nil; return }
         guard let since = bufferingSince else { bufferingSince = now; return }
         guard now.timeIntervalSince(since) >= Self.bufferingStallSeconds else { return }
         bufferingSince = nil
+        if await stalledWaitSwitches(now: now) { return }   // SL-1: era la espera de más: otra versión, no la misma otra vez
         Self.note("en búfer \(Int(now.timeIntervalSince(since))) s en \(Int(snapshot.position)) s: se pide otra vez")
         startReload(at: snapshot.position, resume: true)
     }

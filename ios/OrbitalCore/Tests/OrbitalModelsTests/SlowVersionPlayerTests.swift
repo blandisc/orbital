@@ -200,7 +200,50 @@ final class SlowVersionPlayerTests: XCTestCase {
         await rig.model.handle(rig.playing(0, state: .failed("no abre")))
         await rig.model.waitForTransition()
         XCTAssertEqual(rig.model.source?.key, first.key, "a la de antes")
+        XCTAssertNil(rig.model.request?.sourceIndex, "y no queda como «la elegiste tú» (el cambio fue solo)")
         XCTAssertEqual(rig.engine.loads.last?.start ?? 0, 500.1, accuracy: 0.5, "en el mismo segundo")
+    }
+
+    /// Ronda 2, 1: el búfer atorado 20 s recarga la MISMA versión; sus esperas siguen contando (y esa también cuenta). Antes
+    /// se borraban y la versión que peor se traba nunca cambiaba.
+    func testAStalledReloadOfTheSameVersionKeepsCounting() async throws {
+        let rig = try await rig()
+        let first = try XCTUnwrap(rig.model.source)
+        await wait(rig, at: 400, bytesPerSecond: 100_000)
+        // La segunda espera no termina: a los 20 s se pide la misma versión otra vez.
+        rig.clock.advance(20)
+        await rig.model.handle(rig.playing(450, audio: [eng], state: .buffering, selectedAudio: 1))
+        await rig.model.tick()
+        rig.clock.advance(15); rig.engine.bytes = (rig.engine.bytes ?? 0) + 1_500_000
+        await rig.model.tick()
+        rig.clock.advance(6); rig.engine.bytes = (rig.engine.bytes ?? 0) + 600_000
+        await rig.model.tick()
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.engine.loads.last?.url.absoluteString, first.playbackURL?.absoluteString, "precondición: recargó la misma")
+        await playOn(rig, at: 450)
+        let loads = rig.engine.loads.count
+        await wait(rig, at: 500, bytesPerSecond: 100_000)
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.engine.loads.count, loads + 1, "a la tercera (contando la atorada), otra versión")
+        XCTAssertNotEqual(rig.model.source?.key, first.key)
+    }
+
+    /// Lo que eliges en la ficha se busca por su huella: en la lista del reproductor el mismo número puede ser otra versión.
+    func testTheVersionPickedInTheTitleIsFoundByItsKey() async throws {
+        let rig = try Rig()
+        rig.http.json["https://a.example/stream/series/tt0386676%3A1%3A1.json"] = ["streams": [
+            .object(["name": "T\n1080p [RD+]", "title": "Show.S01E01.1080p.WEB-DL\n💾 2 GB", "url": "https://rd.example/web.mkv"]),
+            .object(["name": "T\n720p [RD+]", "title": "Show.S01E01.720p.BluRay\n💾 1 GB", "url": "https://rd.example/bluray.mkv"]),
+        ]]
+        rig.settings.update { $0.audio = "en"; $0.subtitles = "en" }
+        let found = try await rig.finder.find(kind: "series", videoID: "tt0386676:1:1", prefs: Preferences(audio: "en"))
+        let web = try XCTUnwrap(found.first { $0.release.contains("WEB-DL") }), bluray = try XCTUnwrap(found.first { $0.release.contains("BluRay") })
+        var request = rig.request()
+        request.sourceIndex = web.index   // en la ficha, ese número era otra
+        request.sourceKey = bluray.key
+        await rig.model.begin(request)
+        XCTAssertEqual(rig.engine.loads.first?.url.absoluteString, "https://rd.example/bluray.mkv", "suena la que elegiste, no la del mismo número")
+        XCTAssertEqual(rig.model.request?.sourceIndex, bluray.index, "y su número queda el de esta lista")
     }
 
     /// Revisión 5: sin bytes nuevos no hay dato (AirPlay, un motor que no cuenta): no se cambia.

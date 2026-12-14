@@ -54,7 +54,7 @@ public enum SlowVersion {
         let currentURL = current.playbackURL
         let currentFile = fileName(current)
         return choices.first { choice in
-            guard choice.index != current.index, !skip.contains(choice.index), let url = choice.playbackURL, url != currentURL,
+            guard choice.index != current.index, choice.key != current.key, !skip.contains(choice.index), let url = choice.playbackURL, url != currentURL,
                   currentFile == nil || fileName(choice) != currentFile,
                   choice.instant, !choice.isOtherTitle, !choice.tags.contains("CAM"), !choice.tags.contains("Tráiler") else { return false }
             return speaks(choice, language: language, checked: checked(choice.key))

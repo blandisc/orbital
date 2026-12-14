@@ -104,7 +104,7 @@ extension PlayerModel {
         settlePendingAudio(snapshot, now: now)   // en pausa el motor no avisa: el plazo de la palomita corre aquí
         if foregroundCheck != nil { checkForegroundStall(now: now) }
         if playRequest != nil { checkPlayRequest(now: now) }
-        checkBufferingStall(now: now)
+        await checkBufferingStall(now: now)
         await sampleSpeed(now: now)   // SL-1: lo bajado, cada segundo
         if foregroundPending, acceptingSnapshots, !retrying {
             foregroundPending = false

@@ -353,7 +353,7 @@ public final class PlayerModel: ObservableModel {
     func startLoading() {
         loadSegmentsIfNeeded()
         acceptingSnapshots = true; retrying = false; hasPlayed = false; playbackSettled = false; tracksApplied = false; subtitleChosenByYou = false; audioChosenByYou = false; restoringInPlace = false; playRequest = nil
-        engineOpened = false; returnReload = false; slow.newLoad()   // SL-1: cada carga cuenta sus esperas desde cero
+        engineOpened = false; returnReload = false; slow.newLoad(source?.key)   // SL-1: otra versión cuenta sus esperas desde cero
         // Toda carga tiene su plazo (abrir, volver a pedirla al regresar a la app, cambiar de versión): antes solo la primera; si el
         // motor se quedaba abriendo el archivo al volver a la app, la pantalla cargaba para siempre (3 min en el iPhone el 29 oct).
         startupDeadline = clock().addingTimeInterval(PlaybackRules.startupTimeout)
@@ -411,7 +411,7 @@ public final class PlayerModel: ObservableModel {
                 choicesAt = clock()
                 guard mine == generation, !closing else { return }
                 await resumeSync?.value
-                if let chosen = request.sourceIndex, failedSources.isEmpty, let pick = sourceChoices.first(where: { $0.index == chosen }) { found = pick }
+                if let chosen = request.sourceIndex, failedSources.isEmpty, let pick = sourceChoices.first(where: { choice in request.sourceKey.map { choice.key == $0 } ?? (choice.index == chosen) }) { found = pick; self.request?.sourceIndex = pick.index }
                 // «Continuar» del mismo episodio (aquí o desde la TV): la versión con que lo estabas viendo, si sigue ahí, antes que
                 // lo que pediste a tu nube (Fernando, 25 nov 2026: escogía un paquete pedido que para ese episodio era el aviso de
                 // 30 s de Real-Debrid y luego no hallaba la suya). Para otro episodio, lo pedido sigue ganando (error 9).

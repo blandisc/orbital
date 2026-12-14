@@ -11,6 +11,17 @@ final class ByteMeterTests: XCTestCase {
         var isOpen: Bool { lock.withLock { open } }
     }
 
+    /// Ronda 2: la sonda suelta su tarea al terminar (la tarea guarda a su delegado: era un ciclo que no se liberaba).
+    func testAFinishedProbeLetsGoOfItsTask() {
+        let meter = ByteMeter(), probe = meter.probe()
+        let task = URLSession.shared.dataTask(with: URL(string: "https://o.example/v")!)
+        probe.urlSession(URLSession.shared, didCreateTask: task)
+        XCTAssertTrue(probe.holdsTask)
+        meter.finish(probe)
+        XCTAssertFalse(probe.holdsTask)
+        task.cancel()
+    }
+
     func testBytesCountWhileTheRequestIsStillArriving() async throws {
         let chunk = 256 << 10, size = 4 * chunk
         let bytes = Data((0..<size).map { UInt8(truncatingIfNeeded: $0) })

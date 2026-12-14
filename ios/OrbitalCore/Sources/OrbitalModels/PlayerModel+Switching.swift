@@ -55,7 +55,7 @@ extension PlayerModel {
         guard mine == generation, !closing else { return }
         startLoading()
         if !choice.instant { queued.mark(choice.key, at: clock()) }   // abrirla le pide a Real-Debrid que la baje
-        if let previous { switchBack = (previous, position) }
+        if let previous { switchBack = (previous, position); slow.automaticSwitch = automatic != nil }
         forgetSubtitleSearch()   // otro archivo: «coincide con tu copia» se vuelve a calcular con su huella
         if subtitlesWereOn { askInSync = true }   // otro archivo, la sincronía empieza en 0: «¿Va a tiempo?»
         do {
@@ -79,7 +79,7 @@ extension PlayerModel {
         generation += 1
         let mine = generation
         acceptingSnapshots = false
-        request?.sourceIndex = back.source.index
+        if !slow.automaticSwitch { request?.sourceIndex = back.source.index }   // la de antes no era «tuya» si el cambio fue solo
         source = back.source
         phase = .preparing
         if notice != .notReadyOnRealDebrid { notice = .switchFailedBack }

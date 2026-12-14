@@ -27,6 +27,7 @@ public final class ByteMeter: @unchecked Sendable {
         lock.withLock {
             guard live.removeValue(forKey: ObjectIdentifier(probe)) != nil else { return }
             done += probe.received
+            probe.release()   // la tarea guarda a su sonda (su delegado): sin esto quedaban las dos en un ciclo
         }
     }
 
@@ -39,5 +40,7 @@ public final class ByteMeter: @unchecked Sendable {
         /// Lo que lleva recibido su tarea (0 antes de que exista).
         public var received: Int { Int(max(0, lock.withLock { task }?.countOfBytesReceived ?? 0)) }
         public func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) { lock.withLock { self.task = task } }
+        func release() { lock.withLock { task = nil } }
+        var holdsTask: Bool { lock.withLock { task != nil } }
     }
 }

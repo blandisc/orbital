@@ -65,6 +65,14 @@ final class SlowVersionTests: XCTestCase {
         XCTAssertNil(pick, "al abrirla traía inglés: no es tu idioma aunque el nombre diga latino")
     }
 
+    /// Ronda 2: en una lista renovada la misma versión lenta llega con otro número, otro enlace y sin nombre de archivo.
+    func testTheSameVersionWithAnotherNumberIsNotTheOther() {
+        let current = source(0, "Show.1080p", url: "https://rd.example/old-link.mkv", audio: [AudioLanguage("en", .name)])
+        let again = source(7, "Show.1080p", url: "https://rd.example/new-link.mkv", audio: [AudioLanguage("en", .name)])
+        XCTAssertEqual(again.key, current.key, "precondición: es la misma versión")
+        XCTAssertNil(SlowVersion.alternative([again], current: current, language: "en", skip: [], checked: { _ in nil }))
+    }
+
     func testNotTheSameFileNotFailedAndOnlyInstant() {
         let current = source(0, "Show.1080p", url: "https://rd.example/a.mkv", audio: [AudioLanguage("en", .name)])
         let sameLink = source(1, "Show.1080p.other", url: "https://rd.example/a.mkv", audio: [AudioLanguage("en", .name)])

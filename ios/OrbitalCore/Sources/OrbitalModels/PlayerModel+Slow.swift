@@ -17,9 +17,18 @@ struct SlowWatch {
     /// Lo más que se espera la lista fresca de versiones (las pruebas lo achican).
     var refreshLimit = SlowVersion.refreshLimit
 
-    /// Otra carga (otra versión, la misma otra vez, volver a la de antes): sus esperas empiezan de cero, como en la TV. Lo de
-    /// «ya se cambió» sigue: es por video.
-    mutating func newLoad() { waits = []; waitStart = nil; samples = [] }
+    /// La versión de la última carga (su huella).
+    var loadedKey: String?
+    /// El último cambio de versión fue el automático (SL-1): si no abre y se vuelve a la de antes, esa no queda como «tuya».
+    var automaticSwitch = false
+
+    /// Otra carga. Si es otra versión, sus esperas empiezan de cero, como en la TV; si es la misma otra vez (el búfer atorado
+    /// 20 s, volver a la app), siguen contando: si no, la que peor se traba nunca cambiaría. «Ya se cambió» es por video.
+    mutating func newLoad(_ key: String?) {
+        waitStart = nil
+        guard key != loadedKey else { return }
+        loadedKey = key; waits = []; samples = []
+    }
 }
 
 /// Una versión que se traba seguido se cambia sola por otra en el mismo idioma y el mismo segundo (las cifras y la regla en
@@ -50,18 +59,33 @@ extension PlayerModel {
         guard new != .buffering else { return }
         guard let start = slow.waitStart else { return }
         slow.waitStart = nil
+        guard new == .playing else { return }
+        _ = await recordWait(since: start, now: now)
+    }
+
+    /// El búfer lleva 20 s atorado y se va a pedir la misma versión otra vez (`checkBufferingStall`): esa espera también cuenta.
+    /// true si con ella ya iba lenta y se cambia de versión (entonces no se recarga la misma).
+    func stalledWaitSwitches(now: Date) async -> Bool {
+        guard !slow.switched, let start = slow.waitStart else { return false }
+        slow.waitStart = nil
+        return await recordWait(since: start, now: now)
+    }
+
+    /// Una espera que terminó (o que se dio por atorada): se anota y, si ya son demasiadas a poca velocidad, se cambia.
+    private func recordWait(since start: Date, now: Date) async -> Bool {
         // Saltaste (o arrastraste la barra) a media espera: esa carga es del salto, no de la versión.
-        if let seek = slow.seekAt, seek >= start, seek <= now { return }
-        guard new == .playing, countsAsWait, now.timeIntervalSince(start) >= SlowVersion.minimumWait else { return }
+        if let seek = slow.seekAt, seek >= start, seek <= now { return false }
+        guard countsAsWait, now.timeIntervalSince(start) >= SlowVersion.minimumWait else { return false }
         slow.waits = SlowVersion.recent(slow.waits, now: now) + [now]
         await noteBytes(now: now)
         let mbps = SlowVersion.mbps(slow.samples, now: now)
         Self.note(String(format: "esperó al búfer %.1f s en %d s (%d en 2 min, %@ Mbps)", now.timeIntervalSince(start), Int(snapshot.position),
                          slow.waits.count, mbps.map { String(format: "%.1f", $0) } ?? "?"))
-        guard SlowVersion.tooSlow(waits: slow.waits, now: now, mbps: mbps) else { return }
+        guard SlowVersion.tooSlow(waits: slow.waits, now: now, mbps: mbps) else { return false }
         slow.switched = true
         let position = snapshot.position
         transition = Task { [weak self] in await self?.switchForSpeed(at: position) }
+        return true
     }
 
     /// Una espera de verdad del video en marcha: no al arrancar, ni al volver a la app, ni con una descarga o tu copia (esas
