@@ -30,6 +30,10 @@ final class TVFalsa: URLProtocol {
     /// cancelan la tarea que sube, URLSession para esta carga (`stopLoading`) y la subida lanza `URLError.cancelled`,
     /// como en la app.
     nonisolated(unsafe) static var alSubir: (@MainActor () -> Void)?
+    /// Décima revisión: la subida forzada se guarda tarde (primero corre `alSubir`, la TV guarda 0.3 s después), o nunca
+    /// contesta (`colgada`: ni guarda ni responde, hasta que la cancelen).
+    nonisolated(unsafe) static var guardarTarde = false
+    nonisolated(unsafe) static var colgada = false
     private var parado = false
     static var hash: String { PartidaHash.of(archivos) }
 
@@ -52,6 +56,20 @@ final class TVFalsa: URLProtocol {
             let comp = URLComponents(url: url, resolvingAgainstBaseURL: false)
             let base = comp?.queryItems?.first { $0.name == "base" }?.value ?? ""
             let forzada = comp?.queryItems?.contains { $0.name == "force" && $0.value == "true" } ?? false
+            if forzada, Self.colgada { return }   // nunca contesta: solo `stopLoading` la termina
+            if forzada, Self.guardarTarde, let alSubir = Self.alSubir {
+                DispatchQueue.main.async { MainActor.assumeIsolated { alSubir() } }
+                DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { [self] in
+                    guard !parado else { return }
+                    Self.archivos = (try? StoredZip.read(datos)) ?? [:]
+                    let respuesta = try! JSONSerialization.data(withJSONObject: ["hash": Self.hash])
+                    client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil,
+                                                                          headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+                    client?.urlProtocol(self, didLoad: respuesta)
+                    client?.urlProtocolDidFinishLoading(self)
+                }
+                return
+            }
             if !forzada, base != Self.hash {
                 status = 409
                 body = try! JSONSerialization.data(withJSONObject: ["detail": ["hash": Self.hash]])
@@ -117,6 +135,11 @@ final class PartidasReales: PartidasDelDisco {
 }
 
 var fallas = 0
+/// Espera a que aterricen las subidas forzadas sueltas (como mucho 5 s).
+@MainActor func sinSubidasForzadas() async {
+    for _ in 0..<250 where !OrbitalPartidas.forzando.isEmpty { try? await Task.sleep(nanoseconds: 20_000_000) }
+}
+
 func espera(_ ok: Bool, _ que: String, linea: Int = #line) {
     if !ok { fallas += 1; print("FALLA (línea \(linea)): \(que)") }
 }
@@ -420,6 +443,7 @@ struct Pruebas {
             d.preguntar = { .aqui }
             TVFalsa.alSubir = { d.seEnciende(); vieja.op.detener() }
             await d.resolver(alVolverAlFrente: false)
+            await sinSubidasForzadas()   // la subida suelta sigue y acuerda sola
             TVFalsa.alSubir = nil
             espera(d.sucio && TVFalsa.archivos["xbox_hdd.qcow2"] == c, "detenida a media subida: la TV ya tiene la de aquí")
             espera(defaults.string(forKey: "OrbitalPartidas.\(idS)") == PartidaHash.of(["xbox_hdd.qcow2": c]),
@@ -441,6 +465,81 @@ struct Pruebas {
         falsas.alForzar = {}
         defaults.removeObject(forKey: DiscoDeXbox.clave)
 
+        // Décima revisión: la TV guarda la subida forzada DESPUÉS de encender la Xbox, y en medio la sesión nueva sale con
+        // lo jugado (D2). La salida espera a que aterrice la forzada: en la TV y en lo acordado queda D2, no el C viejo.
+        do {
+            let carpetaT = FileManager.default.temporaryDirectory.appendingPathComponent("pruebas-dukex-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: carpetaT, withIntermediateDirectories: true)
+            let idT = "pruebas-dukex-\(UUID().uuidString)"
+            let partidaT = Partida(id: idT, root: carpetaT, folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
+            let a = Data("disco A".utf8), b = Data("disco B de la TV".utf8)
+            let c = Data("disco C a medio escribir".utf8), d2 = Data("disco D2 jugado".utf8)
+            let vieja = PartidasReales(partida: partidaT, defaults: defaults)
+            TVFalsa.archivos = ["xbox_hdd.qcow2": b]
+            defaults.set(PartidaHash.of(["xbox_hdd.qcow2": a]), forKey: "OrbitalPartidas.\(idT)")
+            try? c.write(to: carpetaT.appendingPathComponent("xbox_hdd.qcow2"))
+            defaults.set(true, forKey: DiscoDeXbox.clave)
+            let d = DiscoDeXbox(defaults: defaults, partidas: vieja)
+            d.preguntar = { .aqui }
+            var avisosT = 0
+            d.avisarFalla = { _ in avisosT += 1 }
+            let nueva = PartidasReales(partida: partidaT, defaults: defaults)   // el `start` que reemplaza a la vieja
+            var salida: Task<Void, Never>?
+            TVFalsa.guardarTarde = true
+            TVFalsa.alSubir = {
+                d.seEnciende(); vieja.op.detener()
+                try? d2.write(to: carpetaT.appendingPathComponent("xbox_hdd.qcow2"))   // juegas
+                d.termino(bien: true, vuelveAOrbital: false)
+                salida = Task { @MainActor in await nueva.salir() }                    // y sales, con la forzada en camino
+            }
+            await d.resolver(alVolverAlFrente: false)
+            for _ in 0..<100 where salida == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+            await salida?.value
+            await sinSubidasForzadas()
+            TVFalsa.guardarTarde = false
+            TVFalsa.alSubir = nil
+            espera(TVFalsa.archivos["xbox_hdd.qcow2"] == d2, "forzada que aterriza tarde: la TV se queda con lo jugado")
+            espera(defaults.string(forKey: "OrbitalPartidas.\(idT)") == PartidaHash.of(["xbox_hdd.qcow2": d2]),
+                   "forzada que aterriza tarde: lo acordado es lo jugado, no el disco viejo")
+            await nueva.juntar()
+            espera(nueva.preguntas == 0 && avisosT == 0, "forzada que aterriza tarde: sin pregunta ni aviso")
+            try? FileManager.default.removeItem(at: carpetaT)
+            try? FileManager.default.removeItem(at: FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/OrbitalPartidas/\(idT)"))
+            defaults.removeObject(forKey: DiscoDeXbox.clave)
+        }
+
+        // Décima revisión: la subida forzada tiene tope. Si la TV nunca contesta, «Mandar este» se rinde a tiempo (sigue
+        // sucio, nada se acuerda y la pregunta no se queda viva).
+        do {
+            let carpetaU = FileManager.default.temporaryDirectory.appendingPathComponent("pruebas-dukex-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: carpetaU, withIntermediateDirectories: true)
+            let idU = "pruebas-dukex-\(UUID().uuidString)"
+            let partidaU = Partida(id: idU, root: carpetaU, folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
+            try? Data("disco C".utf8).write(to: carpetaU.appendingPathComponent("xbox_hdd.qcow2"))
+            TVFalsa.archivos = ["xbox_hdd.qcow2": Data("disco B".utf8)]
+            defaults.set("huella-A", forKey: "OrbitalPartidas.\(idU)")
+            defaults.set(true, forKey: DiscoDeXbox.clave)
+            let reales = PartidasReales(partida: partidaU, defaults: defaults)
+            let d = DiscoDeXbox(defaults: defaults, partidas: reales)
+            d.preguntar = { .aqui }
+            d.avisarFalla = { _ in }
+            let antes = OrbitalPartidas.topeDeSubidaForzada
+            OrbitalPartidas.topeDeSubidaForzada = .milliseconds(300)
+            TVFalsa.colgada = true
+            let inicio = ContinuousClock.now
+            await d.resolver(alVolverAlFrente: false)
+            let tardo = ContinuousClock.now - inicio
+            await sinSubidasForzadas()
+            TVFalsa.colgada = false
+            OrbitalPartidas.topeDeSubidaForzada = antes
+            espera(tardo < .seconds(3) && d.sucio && OrbitalPartidas.forzando.isEmpty,
+                   "TV colgada: «Mandar este» se rinde en el tope (\(tardo))")
+            espera(defaults.string(forKey: "OrbitalPartidas.\(idU)") == "huella-A", "TV colgada: nada se acuerda")
+            try? FileManager.default.removeItem(at: carpetaU)
+            defaults.removeObject(forKey: DiscoDeXbox.clave)
+        }
+
         // 4 (sexta revisión). Si la Xbox se enciende con la pregunta abierta, la pregunta se corta (no tapa el juego) y no se
         // dice «no se pudo traer el disco de la TV».
         defaults.set(true, forKey: DiscoDeXbox.clave)
@@ -457,6 +556,19 @@ struct Pruebas {
         abierta.seEnciende()
         await enCurso.value
         espera(cortada && avisos == 0 && abierta.sucio, "al encender, la pregunta se corta y no avisa")
+        // Décima revisión: la cortada no detiene al siguiente `resolver`. Aquí la pregunta tarda 1 s en enterarse del corte
+        // (como una subida suelta): antes, el siguiente `resolver` esperaba ese segundo con el telón puesto.
+        defaults.set(true, forKey: DiscoDeXbox.clave)
+        let lenta = DiscoDeXbox(defaults: defaults, partidas: falsas)
+        lenta.preguntar = { await Task.detached { try? await Task.sleep(for: .seconds(1)) }.value; return nil }
+        lenta.avisarFalla = { _ in avisos += 1 }
+        let primera = Task { @MainActor in await lenta.resolver(alVolverAlFrente: false) }
+        try? await Task.sleep(nanoseconds: 30_000_000)
+        lenta.seEnciende()
+        let inicio = ContinuousClock.now
+        await lenta.resolver(alVolverAlFrente: false)
+        espera(ContinuousClock.now - inicio < .milliseconds(300), "la pregunta cortada no detiene al siguiente resolver")
+        await primera.value
         let tarde = DiscoDeXbox(defaults: defaults, partidas: falsas)
         tarde.preguntar = { tarde.seEnciende(); return .tv }   // contestas justo cuando ya se encendió
         tarde.avisarFalla = { _ in avisos += 1 }

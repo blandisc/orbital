@@ -753,10 +753,10 @@ index 0000000000..28c9741556
 +}
 diff --git a/ios/DukeX/DukeX/App/OrbitalReglas.swift b/ios/DukeX/DukeX/App/OrbitalReglas.swift
 new file mode 100644
-index 0000000000..d4cb3ef647
+index 0000000000..f052032d39
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalReglas.swift
-@@ -0,0 +1,245 @@
+@@ -0,0 +1,247 @@
 +import Darwin
 +import Foundation
 +
@@ -958,11 +958,12 @@ index 0000000000..d4cb3ef647
 +        let tarea = Task { @MainActor in
 +            guard let respuesta = await self.preguntar(), !Task.isCancelled else { return }   // sin respuesta: sigue sucio
 +            // Si la Xbox se encendió mientras tanto, no es que la TV fallara: no se avisa (sexta revisión).
-+            if !(await self.responder(respuesta)), !self.encendida { self.avisarFalla(respuesta) }
++            // Décima revisión: tampoco si la cortaron (la Xbox ya terminó, o la subida sigue y se manda sola).
++            if !(await self.responder(respuesta)), !self.encendida, !Task.isCancelled { self.avisarFalla(respuesta) }
 +        }
 +        preguntaEnCurso = tarea
 +        await tarea.value
-+        preguntaEnCurso = nil
++        if preguntaEnCurso == tarea { preguntaEnCurso = nil }   // si la cortaron, quizá ya hay otra
 +    }
 +
 +    /// Cumple tu respuesta. Si no se pudo (sin TV), sigue sucio y sin juntar; si sí, queda limpio y desde ahí se manda al
@@ -983,6 +984,7 @@ index 0000000000..d4cb3ef647
 +        // Sexta revisión: con la pregunta abierta (un arranque pendiente de StikDebug o el automático) la pregunta tapaba el
 +        // juego: se corta (queda sucio y se pregunta la próxima vez).
 +        preguntaEnCurso?.cancel()
++        preguntaEnCurso = nil   // décima revisión: una cortada no detiene al siguiente `resolver`
 +        defaults.set(true, forKey: Self.clave)
 +        partidas.iniciar(juntarAlAbrir: false, escucharSalida: false)
 +    }

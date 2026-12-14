@@ -305,6 +305,14 @@ public final class OrbitalPartidas {
     static private(set) var saliendo: [String: Int] = [:]
     private var otraLaManda: Bool { partidas.contains { Self.saliendo[$0.id] != nil } }
 
+    /// Las partidas con una subida forzada en camino («Mandar este»), por id. Esa subida sigue aunque cancelen a quien la
+    /// pidió, así que `juntar` espera a que aterrice antes de preguntarle a la TV: si no, aterrizaba después de un `alSalir`
+    /// más nuevo y dejaba en la TV (y en lo acordado) un disco más viejo (décima revisión de consolas, 14 dic 2026).
+    static private(set) var forzando: [String: Int] = [:]
+    /// Lo más que dura una subida forzada; después se corta (y no se acuerda nada). Décima revisión: sin tope, quien la
+    /// pidió (la pregunta de DukeX) podía quedarse minutos esperando con el telón puesto.
+    public static var topeDeSubidaForzada: Duration = .seconds(20)
+
     /// Cuánto espera `alSalir` a que termine lo que ya se estaba juntando antes de mandar (así la partida sí sube).
     public static let esperaAlSalir: Duration = .seconds(8)
     /// Cada cuánto se mira si ya terminó lo que se estaba juntando.
@@ -403,8 +411,8 @@ public final class OrbitalPartidas {
                        tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async -> Bool {
         guard let tv, !detenida else { return false }
         let hasta = ContinuousClock.now + .seconds(8)
-        while trabajando, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
-        guard !trabajando, !detenida else { return false }
+        while trabajando, !Task.isCancelled, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
+        guard !trabajando, !detenida, !Task.isCancelled else { return false }
         trabajando = true
         defer { trabajando = false }
         do {
@@ -421,18 +429,33 @@ public final class OrbitalPartidas {
             case .aqui:
                 // Novena revisión: la subida no hereda la cancelación de quien llama. En DukeX, `seEnciende` cancela la
                 // pregunta (y con ella este `forzar`): la cancelación llegaba a la subida, que lanzaba `URLError.cancelled`
-                // con la TV ya guardada, y sin acordar salía otra pregunta falsa.
-                let nueva = try await Task { @MainActor in
-                    try await tv.subir(partida.id, aqui, base: nil, force: true)
-                }.value
-                // La TV ya tiene la de aquí: se acuerda siempre, aunque la hayan detenido o cancelado mientras subía (octava
-                // revisión de consolas: sin acordar, la TV quedaba en la nueva y lo acordado en la vieja, y al abrir salía
-                // una pregunta falsa que, eligiendo la TV, perdía lo jugado). Detenida o cancelada: false (la Xbox se
-                // encendió; quien llama no da la respuesta por cumplida).
-                acordar(partida.id, nueva)
+                // con la TV ya guardada, y sin acordar salía otra pregunta falsa. La subida acuerda en cuanto la TV la
+                // guardó (octava revisión: aunque la hayan detenido o cancelado) y, mientras va, `forzando` hace esperar a
+                // `juntar` (décima revisión).
+                let id = partida.id
+                Self.forzando[id, default: 0] += 1
+                let lista = Bandera()
+                let subida = Task { @MainActor () -> String? in
+                    defer {
+                        Self.forzando[id, default: 1] -= 1
+                        if Self.forzando[id] == 0 { Self.forzando[id] = nil }
+                        lista.poner()
+                    }
+                    guard let nueva = try? await tv.subir(id, aqui, base: nil, force: true) else { return nil }
+                    self.acordar(id, nueva)
+                    return nueva
+                }
+                let tope = ContinuousClock.now + Self.topeDeSubidaForzada
+                while !lista.puesta, !Task.isCancelled, ContinuousClock.now < tope {
+                    try? await Task.sleep(for: Self.sondeo)
+                }
+                // Detenida o cancelada (la Xbox se encendió): false, sin leer el disco otra vez (`informar` lo lee entero y
+                // el juego ya corre; décima revisión). La subida sigue y acuerda sola si llega.
+                guard !detenida, !Task.isCancelled else { return false }
+                guard lista.puesta else { subida.cancel(); return false }   // pasó el tope: se corta, nada se acuerda
+                guard let nueva = await subida.value else { return false }
                 tvAhora = TVPartida(hash: nueva, updated: Date().timeIntervalSince1970)
                 ultimo[partida.id] = "elegiste la de aquí"
-                guard !detenida, !Task.isCancelled else { informar(partida, tvAhora); return false }
             }
             Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
             informar(partida, tvAhora)
@@ -448,6 +471,15 @@ public final class OrbitalPartidas {
         // la vieja ponía los `.gci` de la TV encima (Pikmin abierto directo en iCube y luego desde Orbital).
         let aTiempo = { [hasta, self.plazo].compactMap { $0 }.min().map { ContinuousClock.now < $0 } ?? true }
         let puedeEscribir = { !self.detenida && !vencido() && aTiempo() }
+        // Décima revisión: una subida forzada en camino aterriza primero (si no, la vieja pisaba lo que se manda ahora).
+        let esperaForzada = [hasta, ContinuousClock.now + Self.topeDeSubidaForzada].compactMap { $0 }.min()!
+        while Self.forzando[partida.id] != nil, !vencido(), ContinuousClock.now < esperaForzada {
+            try? await Task.sleep(for: Self.sondeo)
+        }
+        guard Self.forzando[partida.id] == nil else {
+            ultimo[partida.id] = "pendiente para la próxima vez que abras"
+            return
+        }
         var remota: TVPartida?
         /// Lo que tiene la TV al terminar: tras mandar, la de aquí (no la de antes, que haría creer que hay que elegir).
         var tvAhora: TVPartida?
