@@ -158,9 +158,15 @@ extension PlayerScreen {
             framing.zoomToastTask?.cancel()
             withAnimation(DS.Motion.leave(reduceMotion)) { notices.subtitleToast = nil; framing.zoomToast = nil }
             reveal(new)
-            // Hasta que se cierre de verdad: con el dedo o el puntero encima (o con VoiceOver) su tiempo no corre, y la cola
-            // tampoco (antes contaba su tiempo por su lado y el siguiente lo quitaba con el dedo encima).
-            while !Task.isCancelled, notices.notice?.id == new.id { _ = await Task.nap(nanoseconds: DS.Timing.noticeGonePoll) }
+            // Hasta que se cierre de verdad (con el dedo o el puntero encima, o con VoiceOver, su tiempo no corre), con tope y
+            // sin hacer esperar a lo urgente (`HeldNoticeWait`).
+            let limit = HeldNoticeWait.limit(duration: Double(Toast.duration(new.tone, hasAction: new.hasAction) ?? DS.Timing.toastAction) / 1e9)
+            var waited = 0.0
+            while !Task.isCancelled, HeldNoticeWait.keepsWaiting(showing: notices.notice?.id == new.id, waited: waited, limit: limit,
+                                                                urgentBehind: notices.heldNotices.hasUrgent) {
+                _ = await Task.nap(nanoseconds: DS.Timing.noticeGonePoll)
+                waited += Double(DS.Timing.noticeGonePoll) / 1e9
+            }
         case .subtitle(let text):
             framing.zoomToastTask?.cancel()
             withAnimation(DS.Motion.leave(reduceMotion)) { notices.notice = nil; framing.zoomToast = nil }

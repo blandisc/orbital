@@ -580,7 +580,7 @@ struct PlayerScreen: View {
             UIApplication.shared.isIdleTimerDisabled = false; pip.stop(); nowPlaying.stop(); unlockPortrait()
             ScreenBrightness.value = drag.originalBrightness   // el brillo es del sistema: no se queda en lo que dejó el gesto
             // Ningún reloj de la pantalla sigue vivo al cerrar (antes retenían el motor y podían escribir avisos tarde).
-            for task in [hideTask, frozenTask, framing.zoomToastTask, drag.indicatorHideTask, skipChainTask, notices.flashTask] { task?.cancel() }
+            for task in [hideTask, frozenTask, framing.zoomToastTask, framing.framedToastTask, drag.indicatorHideTask, skipChainTask, notices.flashTask, notices.heldDrain] { task?.cancel() }
             presentation.cancel()
         }
     }

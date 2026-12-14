@@ -364,7 +364,8 @@ extension PlayerScreen {
 
     func show(_ new: PlayerNotice) {
         if topNoticesAreWaiting {
-            notices.heldNotices.hold(.player(new))
+            // Lo urgente pasa al frente y la cola deja de esperar al aviso a la vista (con el dedo encima o VoiceOver no se va).
+            if new.tone == .warn || new.tone == .error { notices.heldNotices.holdUrgent(.player(new)) } else { notices.heldNotices.hold(.player(new)) }
             return
         }
         reveal(new)

@@ -105,4 +105,23 @@ extension DesignRulesTests {
             XCTAssertFalse(file.lines.contains { $0.contains("Task.nap(nanoseconds: Toast.duration") }, "\(file.name): la cola espera a que el aviso se cierre (`noticeGonePoll`)")
         }
     }
+
+    /// Ningún reloj de los avisos del reproductor sigue vivo al cerrar: cada tarea de `notices` (`PlayerNoticeState`) y de
+    /// `framing` (`PlayerZoomState`) se cancela en el `onDisappear` de `PlayerScreen` (la cola que espera a un aviso retenía la
+    /// pantalla entera).
+    func testPlayerNoticeTimersStopOnClose() throws {
+        let files = try sources(["Screens"])
+        let screen = try XCTUnwrap(files.first { $0.name == "PlayerScreen.swift" }).lines.joined(separator: "\n")
+        let close = try XCTUnwrap(screen.range(of: "Ningún reloj de la pantalla sigue vivo al cerrar").map { String(screen[$0.lowerBound...].prefix(600)) })
+        var tasks = 0
+        for (file, owner) in [("PlayerNoticeState.swift", "notices"), ("PlayerZoomState.swift", "framing")] {
+            for line in try XCTUnwrap(files.first { $0.name == file }).lines {
+                guard let match = line.range(of: #"var [a-zA-Z]+: Task<"#, options: .regularExpression) else { continue }
+                let name = line[match].dropFirst(4).prefix { $0 != ":" }
+                tasks += 1
+                XCTAssertTrue(close.contains("\(owner).\(name)"), "\(owner).\(name) se cancela al cerrar el reproductor (`onDisappear`)")
+            }
+        }
+        XCTAssertGreaterThanOrEqual(tasks, 4, "no encontré las tareas de los avisos")
+    }
 }
