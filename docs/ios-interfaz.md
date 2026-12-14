@@ -1343,8 +1343,16 @@ Siempre hay camino a la pausa desde un juego, y uno solo por botón (13 dic 2026
 funciona»; revisión del mismo día): con piel, su botón «Orbital»; con mando, el botón de inicio y un botoncito casi invisible
 abajo a la derecha (fuera de la pantalla táctil del DS) abren la pausa; en las apps de consola, `BotonOrbital` vuelve a Orbital
 con la pausa abierta (`orbital-ios://pausa`) y `BotonDeInicio.terminar()` lo quita al salir. Si Delta ya usa el botón de inicio
-como su menú (Xbox, PlayStation, Switch Pro), Orbital no lo vigila; con los demás lo mira `VigiaDeInicio`, que encadena el
-manejador que hubiera y nunca lo reemplaza, y se suelta al salir aunque el mando ya no esté. Lo cuida `HomeButtonRuleTests`.
+como su menú (Xbox, PlayStation, Switch Pro), Orbital no lo vigila, mando por mando (con uno de Xbox y uno MFi a la vez,
+solo el MFi); con los demás lo mira `VigiaDeInicio`, que encadena el manejador que hubiera, nunca lo reemplaza, se suelta al
+salir aunque el mando ya no esté y solo regresa el manejador de antes si nadie puso otro encima. Lo que se pone encima de un
+juego (la pregunta de qué partida, un aviso, el telón) va en la ventana de la app que está al frente (`Escena.actual`), y una
+pregunta sin respuesta se quita de la pantalla al vencerse o cuando ya no hace falta (revisión del 14 dic 2026). La pausa de
+una app de consola es siempre la del juego que tienes abierto allá: la app lo dice (`orbital-ios://pausa?juego=…`), sale
+aunque iOS haya cerrado Orbital (espera al catálogo sin dar la vuelta por hecha), lo que Orbital recuerda caduca y de una
+visita de horas no se dice «Jugaste…». Lo que llega de la TV toca solo los archivos de ese juego, nunca la tarjeta entera,
+y un pedido que se vuelve a dejar en el buzón es de ahora (tercera revisión). Lo cuidan `HomeButtonRuleTests`,
+`GameAwayTests`, `RevisionCatorceDicTests` y `RevisionTerceraTests`.
 
 OneDrive en la ficha (OD-B, 4 dic 2026): la TV guarda sola cada juego, así que la ficha no lo menciona cuando todo está bien y no hay
 tarjeta «OneDrive» en la fila de acciones (parecía un paso por hacer). Su ajuste vive en «Más» («No guardar en OneDrive» / «Guardar en

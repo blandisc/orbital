@@ -1,6 +1,8 @@
 import Foundation
 
-/// La app de consola late desde su hilo principal mientras Orbital la prepara con el modo rápido (revisión del 14 dic 2026).
+/// La app de consola late mientras Orbital la prepara con el modo rápido (revisión del 14 dic 2026), desde su propia cola:
+/// el hilo principal puede estar ocupado arrancando el juego y eso no es estar trabada (tercera revisión). Lo que el motor
+/// quiere saber es si el depurador la dejó detenida, y entonces se detienen todos sus hilos, también esta cola.
 /// El motor OrbitalJIT, después de soltarla («D»), espera un latido nuevo: si no llega, la app quedó trabada (como DukeX
 /// el 12 dic, detenida en `jit26_detach` hasta que iOS la mató) y la abre otra vez. Antes preguntaba al depurador «?», pero
 /// tras «D» el depurador cierra la conexión y la pregunta no decía nada.
@@ -37,20 +39,34 @@ public enum LatidoDeApp {
         return Date(timeIntervalSince1970: segundos)
     }
 
-    @MainActor private static var reloj: Timer?
+    private static let cola = DispatchQueue(label: "orbital.latido", qos: .userInitiated)
+    private static let cerrojo = NSLock()
+    nonisolated(unsafe) private static var reloj: DispatchSourceTimer?
 
-    /// La app, al arrancar (lo hace `MotorInfo.anunciar`): late cada medio segundo desde el hilo principal. Si el hilo
-    /// principal se traba, no late: eso es lo que el motor quiere saber.
-    @MainActor static func empezar(motor: String, raiz: URL? = CarpetaCompartida.juegos,
-                                   entorno: [String: String] = ProcessInfo.processInfo.environment) {
-        guard reloj == nil, pedido(entorno) else { return }
+    /// La app, al arrancar (lo hace `MotorInfo.anunciar`): late cada `cadaCuanto` desde su cola, durante `dura`. Una vez.
+    static func empezar(motor: String, raiz: URL? = CarpetaCompartida.juegos,
+                        entorno: [String: String] = ProcessInfo.processInfo.environment,
+                        cadaCuanto: TimeInterval = cadaCuanto, dura: TimeInterval = dura) {
+        guard pedido(entorno) else { return }
+        cerrojo.lock(); defer { cerrojo.unlock() }
+        guard reloj == nil else { return }
         let fin = Date().addingTimeInterval(dura)
-        latir(motor: motor, raiz: raiz)
-        let t = Timer(timeInterval: cadaCuanto, repeats: true) { t in
-            guard Date() < fin else { t.invalidate(); return }
+        let t = DispatchSource.makeTimerSource(queue: cola)
+        t.schedule(deadline: .now(), repeating: cadaCuanto, leeway: .milliseconds(50))
+        t.setEventHandler {
+            guard Date() < fin else { parar(); return }
             latir(motor: motor, raiz: raiz)
         }
-        RunLoop.main.add(t, forMode: .common)
         reloj = t
+        t.resume()
     }
+
+    /// Deja de latir (al pasar `dura`, o en las pruebas).
+    static func parar() {
+        cerrojo.lock(); defer { cerrojo.unlock() }
+        reloj?.cancel(); reloj = nil
+    }
+
+    /// Para las pruebas: si está latiendo.
+    static var latiendo: Bool { cerrojo.lock(); defer { cerrojo.unlock() }; return reloj != nil }
 }

@@ -145,11 +145,12 @@ public struct PausaOrbital: View {
     /// Con `pausa`, Orbital te recibe con la pausa del juego que dejaste abierto (`orbital-ios://pausa`): seguir jugando
     /// está a un toque. Lo usan el botón de inicio del mando y el botón casi invisible (`BotonOrbital`).
     @MainActor public static func abrirOrbital(pausa: Bool = false) {
-        guard let url = URL(string: pausa ? direccionDePausa : "orbital-ios://") else { return }
+        guard let url = URL(string: pausa ? DireccionDePausa.para(juego: Buzon.enCurso) : "orbital-ios://") else { return }
         UIApplication.shared.open(url)
     }
 
     /// La dirección con la que Orbital abre la pausa del juego que está en la app de consola.
-    public static let direccionDePausa = "orbital-ios://pausa"
+    public static let direccionDePausa = DireccionDePausa.base
 }
 #endif
+

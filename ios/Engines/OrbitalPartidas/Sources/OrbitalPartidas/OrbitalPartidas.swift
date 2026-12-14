@@ -219,12 +219,28 @@ public final class OrbitalPartidas {
     /// elegida que ya no coincide del todo (la app cambió la de aquí después de avisar) pasa a exacta con la de ahora: si la
     /// TV no contesta y juegas, deja de valer. Al salir, si lo de aquí ya no es lo que viste al elegir, se borra. Antes, si la
     /// apertura no alcanzaba a la TV, al volver a abrir antes de 10 min la de la TV pisaba lo que jugaste aquí.
-    private func fijarElecciones(alAbrir: Bool) {
-        for partida in partidas {
-            guard let aqui = try? partida.read() else { continue }
-            Eleccion.fijar(partida: partida.id, aqui: PartidaHash.of(aqui), alAbrir: alAbrir, raiz: raizCompartida)
+    ///
+    /// Solo lee la partida si hay una elección esperando (casi nunca), y fuera del hilo principal: una partida de Switch o
+    /// de GameCube pesa decenas de MB y leerla en el principal trababa la app al abrir y al salir (tercera revisión).
+    func fijarElecciones(alAbrir: Bool) async {
+        let raiz = raizCompartida
+        for partida in partidas where Eleccion.pendiente(partida: partida.id, raiz: raiz) != nil {
+            guard let aqui = await Self.huellaAparte(partida) else { continue }
+            Eleccion.fijar(partida: partida.id, aqui: aqui, alAbrir: alAbrir, raiz: raiz)
         }
     }
+
+    /// La huella de la partida de aquí, leída fuera del hilo principal.
+    nonisolated static func huellaAparte(_ partida: Partida) async -> String? {
+        await Task.detached(priority: .userInitiated) { (try? partida.read()).map(PartidaHash.of) }.value
+    }
+
+    /// Sube cada vez que empieza `alSalir`: la vuelta de `alAbrir` que iba corriendo se corta ahí (lo que falta lo junta
+    /// `alSalir`, que ya no espera; antes, al quitar la pregunta, `alAbrir` seguía con la siguiente partida y podía
+    /// preguntar otra vez). Tercera revisión del 14 dic 2026.
+    private var salidas = 0
+    /// Para las pruebas: quién mandó cada partida a la TV (true: `alAbrir`; false: `alSalir`).
+    private(set) var quienMando: [String: Bool] = [:]
 
     /// Ya la reemplazó otro `start`: no vuelve a juntar nada (dos a la vez mandarían o preguntarían dos veces).
     public private(set) var detenida = false
@@ -275,11 +291,15 @@ public final class OrbitalPartidas {
     /// `hasta`: pasada esa hora ya no se cambia la partida de aquí (el juego pudo haber empezado con ella).
     public func alAbrir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }, hasta: ContinuousClock.Instant? = nil) async {
         guard !detenida else { return }
-        fijarElecciones(alAbrir: true)   // antes de hablar con la TV: aunque no conteste
-        guard let tv, !trabajando else { return }
+        let salida = salidas
+        await fijarElecciones(alAbrir: true)   // antes de hablar con la TV: aunque no conteste
+        guard let tv, !trabajando, !detenida, salida == salidas else { return }
         trabajando = true
         defer { trabajando = false }
-        for partida in partidas { await juntar(partida, tv, alAbrir: true, hasta: hasta) }
+        for partida in partidas {
+            guard salida == salidas, !detenida else { break }   // empezó `alSalir`: lo demás lo junta él
+            await juntar(partida, tv, alAbrir: true, hasta: hasta)
+        }
     }
 
     /// Fase 2: antes de arrancar un juego que pidió Orbital, se trae la partida de la TV, esperando como mucho `espera`.
@@ -306,10 +326,11 @@ public final class OrbitalPartidas {
     /// Si ya se estaba juntando (el `alAbrir` de antes de jugar, o el guardado al ir a segundo plano), espera a que
     /// termine, como mucho `espera`; antes se salía sin mandar y la partida no llegaba a la TV.
     public func alSalir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }, espera: Duration = esperaAlSalir) async {
-        fijarElecciones(alAbrir: false)   // aunque no haya TV: lo jugado aquí anula la elección vieja
-        guard let tv, !detenida else { return }
+        salidas += 1   // la vuelta de `alAbrir` que iba se corta en la siguiente partida
         // Con la pregunta abierta, lo demás no se mandaba (esperaba a que contestaras): se quita y queda para la próxima.
         cerrarPregunta()
+        await fijarElecciones(alAbrir: false)   // aunque no haya TV: lo jugado aquí anula la elección vieja
+        guard let tv, !detenida else { return }
         #if canImport(UIKit)
         let task = UIApplication.shared.beginBackgroundTask(withName: "Partidas con la TV")
         defer { UIApplication.shared.endBackgroundTask(task) }
@@ -382,7 +403,7 @@ public final class OrbitalPartidas {
             case .mandar:
                 let nueva = try await tv.subir(partida.id, aqui, base: acordada(partida.id))
                 acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
-                ultimo[partida.id] = "mandada a la TV"
+                ultimo[partida.id] = "mandada a la TV"; quienMando[partida.id] = alAbrir
             case .traer where alAbrir:
                 let files = try await tv.bajar(partida.id)
                 guard puedeEscribir() else { ultimo[partida.id] = "pendiente para la próxima vez que abras"; break }
@@ -401,9 +422,9 @@ public final class OrbitalPartidas {
                 preguntaEnCurso = nil
                 switch respuesta {
                 case true?:
-                    // Elegiste la de la TV cuando el juego ya pudo arrancar con la de aquí (o la TV dejó de contestar): no se
-                    // pierde ni se vuelve a preguntar. Queda como elección exacta y se trae la próxima vez que abras (revisión
-                    // del 14 dic 2026).
+                    // Elegiste la de la TV cuando el juego ya pudo arrancar con la de aquí (o la TV dejó de contestar): queda
+                    // como elección exacta con la de aquí de ahora. Si cierras sin jugar, llega al abrir; si juegas, lo jugado
+                    // no se pisa y se vuelve a preguntar (y así se dice: tercera revisión del 14 dic 2026).
                     let elegida = Eleccion(cual: .tv, aqui: hashAqui, tv: remota.hash, fecha: .distantPast)
                     guard puedeEscribir(), let files = try? await tv.bajar(partida.id), puedeEscribir() else {
                         tvLaProxima(elegida, partida); break
@@ -474,7 +495,7 @@ public final class OrbitalPartidas {
         ultimo[partida.id] = Self.tvLaProximaNota
         avisar(Textos.tvLaProxima, Textos.tvLaProximaDetalle)
     }
-    static let tvLaProximaNota = "elegiste la de la TV: llega la próxima vez que abras"
+    static let tvLaProximaNota = "elegiste la de la TV: llega al abrir si no juegas; si juegas, se pregunta otra vez"
 
     /// Cuántas copias y cuántos bytes en total se guardan por partida (L4): una partida de Switch o GameCube pesa decenas de
     /// MB y diez copias se comían medio GB. La más nueva se queda siempre, aunque sola pase el tope.
@@ -499,17 +520,9 @@ public final class OrbitalPartidas {
     }
 
     static func fecha(_ partida: Partida, fm: FileManager = .default) -> Date? {
-        var latest: Date?
-        for folder in partida.folders {
-            let base = folder.here.isEmpty ? partida.root : partida.root.appendingPathComponent(folder.here)
-            let urls = [base] + ((fm.enumerator(at: base, includingPropertiesForKeys: [.contentModificationDateKey])?
-                .allObjects as? [URL]) ?? [])
-            for url in urls {
-                if let d = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
-                   latest.map({ d > $0 }) ?? true { latest = d }
-            }
-        }
-        return latest
+        // Solo los archivos de esta partida (`Partida.archivos`): una carpeta o el archivo de otro juego en la misma tarjeta
+        // no dicen cuándo jugaste este (tercera revisión del 14 dic 2026).
+        partida.archivos(fm).compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }.max()
     }
 
     /// Lo más que espera la pregunta de qué partida (después queda pendiente y se pregunta la próxima vez que abras).

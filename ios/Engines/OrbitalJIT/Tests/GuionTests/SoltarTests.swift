@@ -73,6 +73,28 @@ final class SoltarTests: XCTestCase {
         XCTAssertNil(Soltar.confirmar(vieja))
     }
 
+    /// Tercera revisión del 14 dic 2026: sin latido a tiempo no se declara la falla sin algo más. Una app que no latió
+    /// nunca esta vez (arrancando, o con un latido viejo de otra apertura) no se reabre; si el depurador todavía contesta,
+    /// él decide.
+    func testNoBeatIsNotEnoughToCallItStuck() {
+        var reloj = Date(timeIntervalSince1970: 1_000)
+        let ahora = { reloj }, dormir = { (s: TimeInterval) in reloj.addTimeInterval(s) }
+        let arrancando = Depurador(detenidaPor: 0)
+        arrancando.cerrado = true
+        XCTAssertNil(Soltar.confirmar(arrancando, deLaApp: { nil }, ahora: ahora, dormir: dormir),
+                     "nunca latió esta vez: no se sabe, no se reabre")
+        reloj = Date(timeIntervalSince1970: 2_000)
+        let deOtraVez = Depurador(detenidaPor: 0)
+        deOtraVez.cerrado = true
+        XCTAssertNil(Soltar.confirmar(deOtraVez, deLaApp: { Date(timeIntervalSince1970: 2_000 - 600) }, ahora: ahora, dormir: dormir),
+                     "un latido de hace 10 min es de otra apertura")
+        reloj = Date(timeIntervalSince1970: 3_000)
+        let contesta = Depurador(detenidaPor: 0)   // la conexión sigue y dice que no la tiene detenida
+        XCTAssertNil(Soltar.confirmar(contesta, deLaApp: { Date(timeIntervalSince1970: 2_990) }, ahora: ahora, dormir: dormir),
+                     "el depurador dice que corre")
+        XCTAssertEqual(contesta.comandos.last, "?", "se le preguntó otra vez antes de decidir")
+    }
+
     /// Revisión del 14 dic 2026: al reabrir, antes se avisa (Orbital deja el pedido otra vez en el buzón) y solo una vez.
     func testReopeningLeavesTheRequestFirst() {
         var orden: [String] = []

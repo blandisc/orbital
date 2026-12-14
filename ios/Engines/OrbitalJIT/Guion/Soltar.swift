@@ -12,7 +12,7 @@ public enum Soltar {
 
     /// nil si la app quedó corriendo; si no, el problema. `latido` va con cada respuesta (el vigilante sigue contando).
     ///
-    /// `deLaApp`: la última vez que la app misma dio señales desde su hilo principal (`LatidoDeApp`, en la carpeta
+    /// `deLaApp`: la última vez que la app misma dio señales desde su cola de latido (`LatidoDeApp`, en la carpeta
     /// compartida). Tras «D» el depurador suele cerrar la conexión y entonces «?» no dice nada (revisión del 14 dic 2026):
     /// con esto, la app tiene que latir después de soltarla, como mucho `espera` segundos. nil: una app que no late (de
     /// antes); se confía en el depurador como antes.
@@ -21,16 +21,25 @@ public enum Soltar {
                                  ahora: () -> Date = Date.init, dormir: (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) })
         -> String? {
         let soltada = ahora()
+        /// El último latido de antes de soltarla: prueba que esta app sí late (y que es de esta vez, no de otra apertura).
+        let latioAntes = deLaApp?().flatMap { soltada.timeIntervalSince($0) <= latioHace ? $0 : nil }
         /// Tras soltarla: que la app misma lata (si sabe), o nada que esperar.
         func late(desde: Date) -> String? {
             guard let deLaApp else { return nil }
             let limite = desde.addingTimeInterval(espera)
             while true {
                 if let ultimo = deLaApp(), ultimo > desde { return nil }
-                guard ahora() < limite else { return problema }
+                guard ahora() < limite else { return sinLatido() }
                 latido()
                 dormir(0.2)
             }
+        }
+        /// No latió a tiempo. Antes de decir que no se soltó, algo más (tercera revisión del 14 dic 2026): si el depurador
+        /// todavía contesta, él dice; si no, solo es falla si la app ya latía antes de soltarla y dejó de hacerlo. Una que
+        /// nunca latió esta vez (todavía arrancando, o el archivo no se pudo escribir) no se reabre por eso: como antes.
+        func sinLatido() -> String? {
+            if let estado = try? canal.enviar("?") { return detenida(estado) ? problema : nil }
+            return latioAntes == nil ? nil : problema
         }
         for _ in 0..<intentos {
             guard let estado = try? canal.enviar("?"), detenida(estado) else { return late(desde: soltada) }
@@ -44,6 +53,9 @@ public enum Soltar {
 
     /// Lo más que se espera a que la app lata después de soltarla: menos que lo que iOS tarda en matar una app trabada (~10 s).
     public static let esperaDelLatido: TimeInterval = 6
+    /// Qué tan viejo puede ser el latido de antes de soltarla para contar como de esta vez (lo que la app late al abrirla:
+    /// `LatidoDeApp.dura`).
+    public static let latioHace: TimeInterval = 120
     /// La variable con que Orbital le dice al motor dónde late la app (solo si la app sabe latir: `MotorInfo.sabe("latido")`).
     public static let variableDelLatido = "ORBITAL_LATIDO"
 

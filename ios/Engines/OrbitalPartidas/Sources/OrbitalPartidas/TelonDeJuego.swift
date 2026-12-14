@@ -301,8 +301,11 @@ enum Textos {
     static var cerrar: String { ingles ? "Close and keep playing" : "Cerrar y seguir jugando" }
     static var volver: String { ingles ? "Back to Orbital" : "Volver a Orbital" }
     /// Contestaste «la de la TV» cuando el juego ya había empezado con la de aquí.
-    static var tvLaProxima: String { ingles ? "You chose the TV save" : "Elegiste la partida de la TV" }
-    static var tvLaProximaDetalle: String { ingles ? "It comes in the next time you open the game" : "Llega la próxima vez que abras el juego" }
+    static var tvLaProxima: String { ingles ? "The TV save didn't make it in time" : "La partida de la TV ya no alcanzó" }
+    static var tvLaProximaDetalle: String {
+        ingles ? "Close without playing and it comes in next time; if you play, you'll be asked again"
+               : "Cierra sin jugar y llega al abrir; si juegas, se te pregunta otra vez"
+    }
     static var volverDetalle: String { ingles ? "Your progress goes to the TV" : "Tu avance va a la TV" }
     static var guardarMomento: String { ingles ? "Save this moment" : "Guardar este momento" }
     static var botones: String { ingles ? "Buttons" : "Botones" }

@@ -137,10 +137,7 @@ import UIKit
         relevos.tomar(id, boton: inicio, previo: previo, nuestro: Self.manejador(de: inicio))
     }
 
-    /// El manejador que tiene el botón ahora, como objeto (un bloque): para saber si sigue siendo el nuestro.
-    private static func manejador(de boton: GCControllerButtonInput) -> AnyObject? {
-        boton.value(forKey: "pressedChangedHandler") as AnyObject?
-    }
+    private static func manejador(de boton: GCControllerButtonInput) -> AnyObject? { ManejadorDeBoton.actual(boton) }
 
     /// Deja de mirar y el botón vuelve a ser de iOS (y de quien lo tenía antes, si nadie puso otro manejador encima: el del
     /// emulador que llegó después no se borra; revisión del 14 dic 2026).
@@ -325,6 +322,13 @@ struct ReglaDeInicio {
 
 /// Los manejadores que se tomaron y el que se puso encima de cada uno. Al soltar, a cada botón se le regresa el suyo solo
 /// si el de ahora sigue siendo el nuestro: si el emulador puso el suyo después, se queda el del emulador.
+/// El manejador que tiene un botón ahora, como objeto: el bloque que guarda (GameController lo guarda como bloque de
+/// Objective-C, el mismo objeto cada vez que se lee). Así se sabe si sigue siendo el nuestro sin llamarlo.
+enum ManejadorDeBoton {
+    static let clave = "pressedChangedHandler"
+    static func actual(_ boton: NSObject) -> AnyObject? { boton.value(forKey: clave) as AnyObject? }
+}
+
 struct Relevos<Boton: AnyObject, Manejador> {
     private var tomados: [ObjectIdentifier: (boton: Boton, previo: Manejador?, nuestro: AnyObject?)] = [:]
 

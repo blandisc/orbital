@@ -10,11 +10,11 @@ final class GameAwayTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "away-\(UUID().uuidString)"))
         let since = Date(timeIntervalSince1970: 1_800_000_000)
         var away = GameAway()
-        away.left("halo2", since: since)
+        away.left("halo2", since: since, now: since)
         away.save(defaults)
         var deCero = GameAway.load(defaults)   // Orbital abre en frío
-        XCTAssertEqual(deCero.pause()?.id, "halo2")
-        XCTAssertEqual(deCero.welcome()?.since, since, "«jugaste 40 min» cuenta desde que te fuiste, no desde que volvió")
+        XCTAssertEqual(deCero.pause(now: since.addingTimeInterval(2400))?.id, "halo2")
+        XCTAssertEqual(deCero.welcome(now: since.addingTimeInterval(2400))?.since, since, "«jugaste 40 min» cuenta desde que te fuiste, no desde que volvió")
     }
 
     /// Punto 10: la activación llegó antes que la dirección (más de 400 ms): la vuelta ya se había dado por hecha. La pausa
@@ -22,7 +22,7 @@ final class GameAwayTests: XCTestCase {
     func testALatePauseUndoesTheWelcome() {
         let since = Date(timeIntervalSince1970: 1_800_000_000), now = since.addingTimeInterval(2400)
         var away = GameAway()
-        away.left("pikmin", since: since)
+        away.left("pikmin", since: since, now: since)
         XCTAssertEqual(away.welcome(now: now)?.id, "pikmin")
         let pausa = away.pause(now: now.addingTimeInterval(0.8))
         XCTAssertEqual(pausa?.id, "pikmin")
@@ -40,5 +40,40 @@ final class GameAwayTests: XCTestCase {
         away.left("pikmin", since: since)
         away.left("pikmin", since: since.addingTimeInterval(900))   // «Seguir» desde la pausa
         XCTAssertEqual(away.playing?.since, since)
+    }
+
+    /// Tercera revisión, punto 1: Orbital abrió en frío con la pausa y el catálogo todavía no tenía el juego. La pausa espera
+    /// a que cargue, y mientras tanto la activación no gasta la visita (antes salía «subiendo a la TV» y la pausa se perdía).
+    func testAPauseWaitingForTheCatalogKeepsTheVisit() {
+        let since = Date(timeIntervalSince1970: 1_800_000_000), now = since.addingTimeInterval(1200)
+        var away = GameAway()
+        away.left("halo2", phone: "xbox-halo2", since: since, now: since)
+        let pausa = away.pause(now: now, asked: "xbox-halo2")
+        XCTAssertEqual(pausa?.id, "halo2")
+        away.holdPause("halo2")                                 // el catálogo vacío no lo tiene todavía
+        XCTAssertNil(away.welcome(now: now), "la activación no da la vuelta por hecha")
+        XCTAssertNil(away.takePendingPause { _ in false }, "sigue esperando mientras no está")
+        XCTAssertEqual(away.takePendingPause { $0 == "halo2" }, "halo2", "ya cargó: se abre la pausa")
+        XCTAssertEqual(away.playing?.since, since, "y la visita sigue, con su «desde cuándo»")
+    }
+
+    /// Punto 5: la app dice de qué juego es la pausa y eso manda; lo que se recuerda caduca; y no se dice «Jugaste…» de
+    /// una visita de horas.
+    func testThePauseFollowsTheAppAndForgetsOldGames() {
+        let since = Date(timeIntervalSince1970: 1_800_000_000)
+        var away = GameAway()
+        away.left("pikmin", phone: "gc-pikmin", since: since, now: since)
+        away.left("halo2", phone: "xbox-halo2", since: since.addingTimeInterval(60), now: since.addingTimeInterval(60))
+        _ = away.welcome(now: since.addingTimeInterval(600))
+        let soon = since.addingTimeInterval(900)
+        XCTAssertEqual(away.pause(now: soon, asked: "gc-pikmin")?.id, "gc-pikmin", "la de la app, aunque Orbital recuerde otro")
+        XCTAssertEqual(away.pause(now: soon)?.id, "halo2", "una app de antes: el último que se fue")
+        XCTAssertNil(away.pause(now: since.addingTimeInterval(GameAway.forgetAfter + 120)), "de ayer: ya no abre su pausa")
+        XCTAssertEqual(GameAway.Visit(id: "halo2", since: since).played(until: since.addingTimeInterval(2400)), 2400)
+        XCTAssertNil(GameAway.Visit(id: "halo2", since: since).played(until: since.addingTimeInterval(GameAway.playedCap + 1)),
+                     "de horas: no se dice «Jugaste…»")
+        var viejo = GameAway()
+        viejo.left("halo2", since: since, now: since)
+        XCTAssertNil(viejo.pause(now: since.addingTimeInterval(GameAway.forgetAfter + 1)), "tampoco el que nunca volvió")
     }
 }

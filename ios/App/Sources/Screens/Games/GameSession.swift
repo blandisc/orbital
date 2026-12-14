@@ -65,7 +65,7 @@ import SwiftUI
         switch how {
         case .crashed: crashed = game
         case .handedOff(let since):
-            away.left(game.id, since: since)
+            away.left(game.id, phone: game.phone, since: since)
             if Demo.has("-demo-engines") { welcomeBack(env: env) }   // en el simulador no hay consola: se regresa luego luego
         case .saved(let save):
             GamesCatalog.shared.setSave(game.id, save)
@@ -75,14 +75,40 @@ import SwiftUI
     }
 
     /// `orbital-ios://pausa`: el botoncito de la app de consola o el botón de inicio del mando. Se abre la pausa del juego
-    /// que dejaste allá (sin juego que recordar, Orbital se abre como siempre). true: era esa dirección.
+    /// que dejaste allá: el que dice la app (`?juego=`) o, de una app de antes, el que Orbital recuerda (sin juego que
+    /// recordar, Orbital se abre como siempre). true: era esa dirección.
+    ///
+    /// En frío (iOS cerró Orbital mientras jugabas) el catálogo está vacío: primero lo último que se supo, del iPhone; si
+    /// tampoco está ahí, la pausa espera a que cargue (`waitingForCatalog`) y la vuelta no se da por hecha (tercera
+    /// revisión del 14 dic 2026: antes no salía la pausa y además se gastaba la visita).
     @discardableResult func pauseAway(_ url: URL) -> Bool {
         guard url.absoluteString.hasPrefix(PausaOrbital.direccionDePausa) else { return false }
-        guard open == nil, let (id, undo) = away.pause(), let game = GamesCatalog.shared.game(id), game.phoneGame != nil else { return true }
+        guard open == nil, let (id, undo) = away.pause(asked: DireccionDePausa.juego(de: url)) else { return true }
         // La activación llegó antes que la dirección y la vuelta ya había empezado: se cancela («subiendo a la TV» no va).
         if undo { returnCheck?.cancel(); returnCheck = nil }
-        awayPause = game
+        let catalog = GamesCatalog.shared
+        if catalog.find(id) == nil { catalog.restoreRemembered() }
+        if let game = catalog.find(id) {
+            if game.phoneGame != nil { awayPause = game }
+        } else {
+            away.holdPause(id)
+        }
         return true
+    }
+
+    /// La pausa espera a que cargue el catálogo.
+    var waitingForCatalog: Bool { away.pendingPause != nil }
+
+    /// El catálogo cargó: la pausa que esperaba sale; si su juego no está, no hay pausa y sí volviste de jugar.
+    func catalogLoaded(env: AppEnvironment) {
+        guard waitingForCatalog else { return }
+        let catalog = GamesCatalog.shared
+        if let id = away.takePendingPause(has: { catalog.find($0)?.phoneGame != nil }), let game = catalog.find(id) {
+            awayPause = game
+        } else {
+            away.dropPendingPause()
+            welcomeBack(env: env)
+        }
     }
 
     /// Al volver a primer plano, un momento después: si llegó `orbital-ios://pausa`, iOS lo entrega junto con la activación
@@ -95,6 +121,7 @@ import SwiftUI
     /// «Volver a Orbital» en esa pausa: ahora sí volviste de jugar.
     func stayHere(env: AppEnvironment) {
         awayPause = nil
+        away.dropPendingPause()
         welcomeBack(env: env)
     }
 
@@ -103,7 +130,7 @@ import SwiftUI
     func resumeAway(_ game: GameItem) {
         awayPause = nil
         guard let phone = game.phoneGame else { return }
-        away.left(game.id, since: .now)
+        away.left(game.id, phone: game.phone, since: .now)
         UIApplication.shared.open(phone.openURL)
     }
 
@@ -124,7 +151,8 @@ import SwiftUI
         returnCheck?.cancel()
         returnCheck = Task {
             let clock = ContinuousClock(), started = clock.now, deadline = started + DS.Games.returnCheckFor
-            let played = GameNotice.played(Date().timeIntervalSince(since), language: env.services.appSettings.uiLanguage)
+            // De una visita de horas no se dice «Jugaste…» (te fuiste y volviste mucho después; tercera revisión).
+            let played = visit.played().flatMap { GameNotice.played($0, language: env.services.appSettings.uiLanguage) }
             var now = GameSaveNews.uploading
             while true {
                 // En el simulador no hay consola que escriba: «subiendo» un par de revisiones y luego «ya está».
@@ -159,7 +187,10 @@ private struct GameSessionHost: ViewModifier {
                         .environment(env).duoBars()
                 }
             }
-            .onOpenURL { url in session.pauseAway(url) }
+            .onOpenURL { url in
+                guard session.pauseAway(url), session.waitingForCatalog else { return }
+                Task { await GamesCatalog.shared.load(from: env.services.orbital); session.catalogLoaded(env: env) }
+            }
             .appSheet(item: $session.firstTime) { _ in GameFirstTimeGuide { session.firstTimeDone() } }
             .appSheet(item: $session.crashed) { game in
                 GameCrashPrompt(game: game) { again in session.crashed = nil; if again { session.play(game) } }

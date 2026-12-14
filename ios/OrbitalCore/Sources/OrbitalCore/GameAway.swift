@@ -6,46 +6,88 @@ import Foundation
 public struct GameAway: Codable, Equatable, Sendable {
     public struct Visit: Codable, Equatable, Sendable {
         public let id: String
+        /// Su id del iPhone (`PhoneGame.id`), si se supo.
+        public var phone: String?
         public let since: Date
-        public init(id: String, since: Date) { self.id = id; self.since = since }
+        public init(id: String, phone: String? = nil, since: Date) { self.id = id; self.phone = phone; self.since = since }
+
+        func matches(_ asked: String) -> Bool { asked == id || asked == phone }
+
+        /// Cuánto jugaste, para «Jugaste 40 min»; nil si pasa de `playedCap` (no lo estuviste jugando todo ese tiempo).
+        public func played(until now: Date = Date()) -> TimeInterval? {
+            let seconds = now.timeIntervalSince(since)
+            return seconds >= 0 && seconds <= GameAway.playedCap ? seconds : nil
+        }
     }
 
     /// Te fuiste a jugar allá y todavía no vuelves.
     public private(set) var playing: Visit?
-    /// El último juego que se fue a su app: el botón de la app no sabe qué juego es, Orbital sí.
+    /// El último juego que se fue a su app, y cuándo: el botón de una app de antes no dice qué juego es, Orbital sí.
     public private(set) var last: String?
+    public private(set) var lastAt: Date?
     /// La vuelta que se acaba de dar por hecha, y cuándo: si la pausa llega justo después, se deshace.
     public private(set) var welcomed: Visit?
     public private(set) var welcomedAt: Date?
+    /// La pausa llegó y el catálogo todavía no tenía el juego (Orbital abrió en frío): se muestra en cuanto cargue, y
+    /// mientras tanto la vuelta no se da por hecha (tercera revisión del 14 dic 2026). No se guarda.
+    public private(set) var pendingPause: String?
+
+    private enum CodingKeys: String, CodingKey { case playing, last, lastAt, welcomed, welcomedAt }
 
     /// Cuánto después de dar la vuelta por hecha una pausa todavía la deshace (iOS entrega la dirección y la activación en
     /// cualquier orden, a veces con más de medio segundo entre una y otra).
     public static let undoWindow: TimeInterval = 5
+    /// Lo que se recuerda de un juego que se fue a su app: pasado esto, la pausa no lo abre (lo dejaste ayer, no ahora).
+    public static let forgetAfter: TimeInterval = 12 * 3600
+    /// Más de esto no se dice «Jugaste…»: no estuviste jugando, te fuiste y volviste mucho después.
+    public static let playedCap: TimeInterval = 4 * 3600
 
     public init() {}
 
-    /// Se fue a la app de consola con este juego (o volvió a ella desde la pausa: el reloj de «jugaste» sigue).
-    public mutating func left(_ id: String, since: Date) {
-        playing = Visit(id: id, since: playing?.id == id ? playing?.since ?? since : since)
-        last = id
+    /// Se fue a la app de consola con este juego (o volvió a ella desde la pausa: el reloj de «jugaste» sigue). `phone`:
+    /// su id del iPhone, el que dice la app en `orbital-ios://pausa?juego=…`.
+    public mutating func left(_ id: String, phone: String? = nil, since: Date, now: Date = Date()) {
+        playing = Visit(id: id, phone: phone, since: playing?.id == id ? playing?.since ?? since : since)
+        last = id; lastAt = now
         welcomed = nil; welcomedAt = nil
     }
 
-    /// `orbital-ios://pausa`: de qué juego es. `undo`: la vuelta ya se había dado por hecha (la activación llegó antes que la
-    /// dirección): sigues jugando allá, y lo que la vuelta empezó se cancela.
-    public mutating func pause(now: Date = Date()) -> (id: String, undo: Bool)? {
-        if playing == nil, let back = welcomed, let at = welcomedAt, now.timeIntervalSince(at) < Self.undoWindow {
+    /// `orbital-ios://pausa`: de qué juego es. `asked`: el que dice la app (`?juego=`, id del iPhone): manda sobre lo que
+    /// se recuerda; si no es ninguno conocido, se devuelve tal cual para buscarlo en el catálogo. `undo`: la vuelta ya se
+    /// había dado por hecha (la activación llegó antes que la dirección): sigues jugando allá, y lo que la vuelta empezó se
+    /// cancela.
+    public mutating func pause(now: Date = Date(), asked: String? = nil) -> (id: String, undo: Bool)? {
+        if playing == nil, let back = welcomed, let at = welcomedAt, now.timeIntervalSince(at) < Self.undoWindow,
+           asked.map(back.matches) ?? true {
             playing = back
             welcomed = nil; welcomedAt = nil
             return (back.id, true)
         }
-        guard let id = playing?.id ?? last else { return nil }
-        return (id, false)
+        let fresh = playing.flatMap { now.timeIntervalSince($0.since) < Self.forgetAfter ? $0 : nil }
+        if let asked {
+            if let fresh, fresh.matches(asked) { return (fresh.id, false) }
+            return (asked, false)
+        }
+        if let fresh { return (fresh.id, false) }
+        guard let last, let lastAt, now.timeIntervalSince(lastAt) < Self.forgetAfter else { return nil }
+        return (last, false)
     }
 
-    /// Volviste de jugar (y no a la pausa): la visita que termina; nil si no había.
+    /// La pausa espera al catálogo (no tenía el juego todavía).
+    public mutating func holdPause(_ id: String) { pendingPause = id }
+    /// El catálogo ya cargó: la pausa que esperaba, si ya está (`has`); si no, sigue esperando.
+    public mutating func takePendingPause(has: (String) -> Bool) -> String? {
+        guard let id = pendingPause, has(id) else { return nil }
+        pendingPause = nil
+        return id
+    }
+    /// La pausa que esperaba ya no va (te quedaste en Orbital, o el juego no está).
+    public mutating func dropPendingPause() { pendingPause = nil }
+
+    /// Volviste de jugar (y no a la pausa): la visita que termina; nil si no había, o si una pausa está esperando al
+    /// catálogo (no volviste: vas a la pausa).
     public mutating func welcome(now: Date = Date()) -> Visit? {
-        guard let visit = playing else { return nil }
+        guard pendingPause == nil, let visit = playing else { return nil }
         playing = nil
         welcomed = visit; welcomedAt = now
         return visit

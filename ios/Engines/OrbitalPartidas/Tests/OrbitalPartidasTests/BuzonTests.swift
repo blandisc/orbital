@@ -17,8 +17,8 @@ final class BuzonTests: XCTestCase {
         XCTAssertEqual(Buzon.tomar(motor: "icube", raiz: raiz)?.abrir, "GPIE01")
         XCTAssertNil(Buzon.tomar(motor: "icube", raiz: raiz), "no se abre dos veces")
 
-        try Buzon.dejar(PedidoDeJuego(juego: "pikmin", abrir: "GPIE01", nombre: "Pikmin", fecha: Date().addingTimeInterval(-600)),
-                        motor: "icube", raiz: raiz)
+        try Buzon.dejar(PedidoDeJuego(juego: "pikmin", abrir: "GPIE01", nombre: "Pikmin"), motor: "icube", raiz: raiz,
+                        ahora: Date().addingTimeInterval(-600))
         XCTAssertNil(Buzon.tomar(motor: "icube", raiz: raiz), "un pedido de hace 10 min ya no es de ahora")
     }
 

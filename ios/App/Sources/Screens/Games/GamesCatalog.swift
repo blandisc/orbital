@@ -203,7 +203,8 @@ final class GamesCatalog {
 
     /// Uno solo para la pestaña y para Ajustes › Juegos (AJ-A): lo que ocupan tus juegos se lee del mismo catálogo, abras
     /// Ajustes desde la pestaña que sea. Con `-demo-games`, la muestra de las pantallas.
-    static let shared = Demo.has("-demo-games") ? GamesCatalog.demo() : GamesCatalog(games: [])
+    /// Con `-demo-games-late`, la muestra empieza vacía, como al abrir en frío, y llega con `restoreRemembered`.
+    static let shared = Demo.has("-demo-games") && !Demo.has("-demo-games-late") ? GamesCatalog.demo() : GamesCatalog(games: [])
 
     var onPhone: [GameItem] { games.filter { $0.place == .phone } }
     /// Lo que va bajando (también en pausa o esperando red), lo más avanzado primero.
@@ -246,6 +247,8 @@ final class GamesCatalog {
     /// Se está pidiendo la lista a la TV.
     var loading = false
     func game(_ id: String) -> GameItem? { games.first { $0.id == id } }
+    /// Por el id de la TV o el del iPhone (el que dice la app de consola en `orbital-ios://pausa?juego=…`).
+    func find(_ id: String) -> GameItem? { game(id) ?? games.first { $0.phone == id } }
 
     func toggleFavorite(_ id: String) {
         guard let i = games.firstIndex(where: { $0.id == id }) else { return }
@@ -378,6 +381,14 @@ extension GamesCatalog {
     /// iPhone (Fernando, 4 dic 2026: «no carga la metadata ni de juegos ya descargados»). Antes solo volvían los que llevas en tu
     /// OneDrive y un juego bajado quedaba sin catálogo. Lo que vive en la TV no se ve (`visible`) si no está en tu OneDrive.
     private func restoreWithoutTV() {
+        restoreRemembered()
+        reachable = false
+    }
+
+    /// Lo último que se supo, del iPhone, sin esperar a la TV y sin decir nada de ella: para la pausa que llega con Orbital
+    /// recién abierto (tercera revisión del 14 dic 2026), y al abrir Juegos.
+    func restoreRemembered() {
+        if games.isEmpty, Demo.has("-demo-games-late") { games = GamesCatalog.demo().games; return }
         if games.isEmpty {
             let remembered = Self.memory.saved() ?? []
             let known = Set(remembered.map(\.id))
@@ -389,7 +400,6 @@ extension GamesCatalog {
                 Self.keepArt(saved, items: games)   // sin TV, lo que el caché de imágenes aún tenga se guarda en archivos
             }
         }
-        reachable = false
     }
 
     /// El arte de lo que está en el iPhone, bajando o llevas contigo se guarda en archivos, una vez, para verlo sin la TV

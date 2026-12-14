@@ -19,6 +19,12 @@ public struct PedidoDeJuego: Codable, Equatable, Sendable {
         self.juego = juego; self.abrir = abrir; self.nombre = nombre; self.fecha = fecha.timeIntervalSince1970
         self.partida = partida
     }
+
+    /// El mismo pedido, fechado `fecha`: cada vez que se deja en el buzón es un pedido de ahora (revisión del 14 dic 2026:
+    /// el reintento y la reapertura del modo rápido volvían a dejar el de «Jugar», y pasados 120 s la app lo tiraba por viejo).
+    public func fechado(_ fecha: Date) -> PedidoDeJuego {
+        PedidoDeJuego(juego: juego, abrir: abrir, nombre: nombre, fecha: fecha, partida: partida)
+    }
 }
 
 public enum Buzon {
@@ -29,12 +35,23 @@ public enum Buzon {
         raiz?.deletingLastPathComponent().appendingPathComponent("Buzon", isDirectory: true).appendingPathComponent("\(motor).json")
     }
 
-    /// Orbital: deja el pedido (reemplaza el anterior) antes de abrir `orbital-<motor>://jugar`.
-    public static func dejar(_ pedido: PedidoDeJuego, motor: String, raiz: URL? = CarpetaCompartida.juegos) throws {
+    /// Orbital: deja el pedido (reemplaza el anterior) antes de abrir `orbital-<motor>://jugar`. Siempre con la hora de
+    /// `ahora`: el mismo pedido dejado otra vez (reintento, reapertura del modo rápido) vale otros 120 s.
+    public static func dejar(_ pedido: PedidoDeJuego, motor: String, raiz: URL? = CarpetaCompartida.juegos,
+                             ahora: Date = Date()) throws {
         guard let url = lugar(motor, raiz: raiz) else { throw CocoaError(.fileNoSuchFile) }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(pedido).write(to: url, options: .atomic)
+        try JSONEncoder().encode(pedido.fechado(ahora)).write(to: url, options: .atomic)
     }
+
+    /// La app de consola: el juego del último pedido que tomó (el id del iPhone). Va en `orbital-ios://pausa?juego=…`, así
+    /// Orbital abre la pausa de este juego y no la de otro que recuerde (revisión del 14 dic 2026).
+    public static var enCurso: String? {
+        get { cerrojo.lock(); defer { cerrojo.unlock() }; return _enCurso }
+        set { cerrojo.lock(); _enCurso = newValue; cerrojo.unlock() }
+    }
+    private static let cerrojo = NSLock()
+    nonisolated(unsafe) private static var _enCurso: String?
 
     /// La app de consola: toma el pedido (lo borra para que no se abra dos veces). nil si no hay o es viejo.
     public static func tomar(motor: String, raiz: URL? = CarpetaCompartida.juegos, ahora: Date = Date()) -> PedidoDeJuego? {
@@ -42,6 +59,7 @@ public enum Buzon {
         try? FileManager.default.removeItem(at: url)
         guard let pedido = try? JSONDecoder().decode(PedidoDeJuego.self, from: datos),
               abs(ahora.timeIntervalSince1970 - pedido.fecha) <= vigencia else { return nil }
+        enCurso = pedido.juego
         return pedido
     }
 }
@@ -109,7 +127,7 @@ public struct MotorInfo: Codable, Equatable, Sendable {
         // Abierta por Orbital: su telón desde que la app tiene pantalla, no después de pintar su propia lista.
         if Thread.isMainThread { MainActor.assumeIsolated { TelonOrbital.alArrancar(motor: motor) } }
         #endif
-        if Thread.isMainThread { MainActor.assumeIsolated { LatidoDeApp.empezar(motor: motor, raiz: raiz) } }
+        LatidoDeApp.empezar(motor: motor, raiz: raiz)   // desde su propia cola, llamen desde donde llamen
     }
 
     /// Fase 5: la app de consola, al arrancar un juego, anota si consiguió el modo rápido.
@@ -139,5 +157,25 @@ public struct MotorInfo: Codable, Equatable, Sendable {
               let plist = try? PropertyListSerialization.propertyList(from: datos[inicio.lowerBound..<fin.upperBound], format: nil) as? [String: Any]
         else { return nil }
         return plist["ExpirationDate"] as? Date
+    }
+}
+
+/// `orbital-ios://pausa?juego=<id del iPhone>` (revisión del 14 dic 2026): la app de consola dice de qué juego es la pausa
+/// (el del pedido que tomó, `Buzon.enCurso`) y Orbital prefiere ese id al que recuerda. Sin pedido (la abriste a mano),
+/// la dirección sola, como antes.
+public enum DireccionDePausa {
+    public static let base = "orbital-ios://pausa"
+
+    public static func para(juego: String?) -> String {
+        guard let juego, !juego.isEmpty, var partes = URLComponents(string: base) else { return base }
+        partes.queryItems = [URLQueryItem(name: "juego", value: juego)]
+        return partes.string ?? base
+    }
+
+    /// El juego que dice la dirección; nil si no dice (una app de antes).
+    public static func juego(de url: URL) -> String? {
+        guard url.absoluteString.hasPrefix(base) else { return nil }
+        let valor = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "juego" }?.value
+        return valor?.isEmpty == false ? valor : nil
     }
 }

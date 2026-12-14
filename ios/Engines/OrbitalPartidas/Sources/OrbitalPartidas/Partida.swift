@@ -85,23 +85,32 @@ public struct Partida: Sendable {
         }
     }
 
-    /// Les pone `fecha` a los archivos de esta partida y a sus carpetas: la de cuando se guardó en la TV, al traerla (así no
-    /// parece que la jugaste ahora). Solo lo de esta partida (`match`), nunca lo de otros juegos de la misma tarjeta.
+    /// Les pone `fecha` a los archivos de esta partida: la de cuando se guardó en la TV, al traerla (así no parece que la
+    /// jugaste ahora). Solo los archivos que son de esta partida (`match`), aquí y en sus copias; nunca una carpeta ni lo de
+    /// otro juego (una tarjeta de GameCube es de muchos juegos: su fecha es la de todos; tercera revisión del 14 dic 2026).
     public func fechar(_ fecha: Date, _ fm: FileManager = .default) {
+        for url in archivos(fm, conCopias: true) { try? fm.setAttributes([.modificationDate: fecha], ofItemAtPath: url.path) }
+    }
+
+    /// Los archivos de esta partida que hay aquí (los que `match` acepta), sin carpetas. `conCopias`: también las copias.
+    func archivos(_ fm: FileManager = .default, conCopias: Bool = false) -> [URL] {
+        var out: [URL] = []
         for folder in folders {
-            let base = folder.here.isEmpty ? root : root.appendingPathComponent(folder.here)
-            var urls = [base]
-            if isDirectory(base, fm), let walker = fm.enumerator(at: base, includingPropertiesForKeys: [.isRegularFileKey]) {
-                for case let url as URL in walker {
-                    let archivo = (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
-                    if !archivo || match(url.lastPathComponent) { urls.append(url) }
+            let dirs = [folder.here] + (conCopias ? copies.filter({ $0.value == folder.here }).map(\.key) : [])
+            for dir in dirs {
+                let base = dir.isEmpty ? root : root.appendingPathComponent(dir)
+                if !isDirectory(base, fm) {
+                    if fm.fileExists(atPath: base.path), match(base.lastPathComponent) { out.append(base) }
+                    continue
+                }
+                guard let walker = fm.enumerator(at: base, includingPropertiesForKeys: [.isRegularFileKey]) else { continue }
+                for case let url as URL in walker
+                where (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true && match(url.lastPathComponent) {
+                    out.append(url)
                 }
             }
-            // Primero lo de adentro: cambiar un archivo no mueve la fecha de su carpeta, pero así queda claro el orden.
-            for url in urls.reversed() where fm.fileExists(atPath: url.path) {
-                try? fm.setAttributes([.modificationDate: fecha], ofItemAtPath: url.path)
-            }
         }
+        return out
     }
 
     private func remove(_ name: String, _ fm: FileManager) throws {
