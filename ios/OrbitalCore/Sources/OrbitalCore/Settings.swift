@@ -399,6 +399,7 @@ public final class TitlePreferences: @unchecked Sendable {
         if stamped.at == nil { stamped.at = now.timeIntervalSince1970 }
         let queued: Bool = lock.withLock {
             let old = resumes[metaID]
+            stamped.original = stamped.original ?? old?.original   // la TV no lo manda: se queda el de aquí
             guard old?.unstamped != stamped.unstamped || (old?.at ?? 0) < (stamped.at ?? 0) - 50 else { return false }
             resumes[metaID] = stamped
             kv.set(Self.resumeKey, data: try? JSONEncoder().encode(resumes))
@@ -421,7 +422,8 @@ public final class TitlePreferences: @unchecked Sendable {
         lock.withLock {
             for (id, choice) in sent where resumes[id] == choice { resumePending.remove(id) }   // lo que cambió mientras, va la próxima
             for (id, theirs) in reply where (theirs.at ?? 0) > (resumes[id]?.at ?? 0) {
-                resumes[id] = theirs
+                var t = theirs; t.original = t.original ?? resumes[id]?.original   // la TV no lo manda: se queda el de aquí
+                resumes[id] = t
                 resumePending.remove(id)
             }
             kv.set(Self.resumeKey, data: try? JSONEncoder().encode(resumes))

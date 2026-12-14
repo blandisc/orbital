@@ -25,6 +25,20 @@ final class ResumeSyncTests: XCTestCase {
         return prefs
     }
 
+    /// Gana el «Continuar» más nuevo de la TV (o de otro aparato), que no trae el idioma original: aquí se conserva
+    /// (revisión 12, 14 dic 2026); igual al recordar una elección que no lo trae.
+    func testElOriginalDeAquiSeQuedaCuandoGanaLoDeLaTV() async {
+        let tv = FakeResumeOrbital(), phone = device(tv), mac = device(tv)
+        phone.remember(metaID: "tt1", choice: ResumeChoice(videoID: "tt1:1:1", source: "A", original: "ja"), now: Date(timeIntervalSince1970: 1000))
+        mac.remember(metaID: "tt1", choice: ResumeChoice(videoID: "tt1:1:2", source: "B"), now: Date(timeIntervalSince1970: 2000))
+        await mac.syncResume()
+        await phone.syncResume(want: ["tt1"])
+        XCTAssertEqual(phone.lastChoice(metaID: "tt1")?.source, "B", "gana lo más nuevo")
+        XCTAssertEqual(phone.lastChoice(metaID: "tt1")?.original, "ja", "con el original de aquí")
+        phone.remember(metaID: "tt1", choice: ResumeChoice(videoID: "tt1:1:3", source: "C"), share: false)
+        XCTAssertEqual(phone.lastChoice(metaID: "tt1")?.original, "ja", "y al recordar una sin él")
+    }
+
     func testContinuarSigueConLoDelUltimoAparatoDondeLoViste() async {
         let tv = FakeResumeOrbital(), phone = device(tv), mac = device(tv)
         let latino = ResumeChoice.Track(language: "spa", title: "Latino"), inglés = ResumeChoice.Track(language: "eng", title: "English")
