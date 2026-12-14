@@ -2181,6 +2181,11 @@ larga de SwiftUI se quitaba solo a la mitad de un segundo). Sale con un resorte 
 se desvanece. Vibra una vez por cosa que haces (empezar, fijar, quitar con el dedo), nunca al soltar ni cuando se quita solo.
 `FastForwardRingTests` y `PlayerSpeedPillUITests` lo vigilan.
 
+**El color de un vidrio llega a su borde** (14 dic 2026): lo que se llena de color (el líquido del ×2, la columna de brillo y
+volumen) va encima del vidrio con su misma forma y sin margen, o es el vidrio mismo el que se tiñe; nunca recortado por dentro,
+que deja un anillo oscuro entre el color y la orilla. *Por qué:* Fer, sobre el ×2: «hay un margen que queda del color del vidrio,
+como negro». `DesignRulesTests+VidrioTenido` lo vigila (heredado: la pausa de los juegos).
+
 ### Lo que eliges en el reproductor se ve al tocar (23 nov 2026)
 
 Cambiar de versión, de audio, de subtítulo o de episodio se ve elegido al momento (la palomita, la carga) aunque el motor o la

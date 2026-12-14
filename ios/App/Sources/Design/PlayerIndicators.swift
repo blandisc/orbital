@@ -58,7 +58,12 @@ struct DSGestureIndicator: View {
         }
         .frame(width: width, height: barHeight)
         .clipShape(RoundedRectangle(cornerRadius: DS.Gesture.indicatorRadius, style: .continuous))
-        .glassEffect(.regular.tint(DS.scrimStrong), in: RoundedRectangle(cornerRadius: DS.Gesture.indicatorRadius, style: .continuous))
+        // El vidrio atrás y el relleno encima, con la misma forma y sin margen: el color llega al borde (14 dic 2026, el mismo
+        // anillo oscuro que tenía el ×2 cuando el relleno iba dentro del vidrio).
+        .background {
+            RoundedRectangle(cornerRadius: DS.Gesture.indicatorRadius, style: .continuous).fill(.clear)
+                .glassEffect(.regular.tint(DS.scrimStrong), in: RoundedRectangle(cornerRadius: DS.Gesture.indicatorRadius, style: .continuous))
+        }
         // Una orilla oscura: con el brillo hasta arriba sobre una escena blanca, la columna llena no se perdía en el fondo.
         .overlay {
             RoundedRectangle(cornerRadius: DS.Gesture.indicatorRadius, style: .continuous)
@@ -239,25 +244,37 @@ struct DSSpeedPill: View {
         }
         .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s2)
         .background(alignment: .leading) {
-            // El líquido: un degradado turquesa traslúcido (el vidrio se sigue viendo a través), con su orilla de luz.
-            GeometryReader { box in
-                LinearGradient(colors: [DS.live.opacity(DS.PlayerPanel.speedLiquidTop), DS.live.opacity(DS.PlayerPanel.speedLiquidBottom)],
-                               startPoint: .top, endPoint: .bottom)
-                    .overlay(alignment: .trailing) {
-                        // La orilla: una línea de luz turquesa que avanza con el dedo y se apaga al llenarse.
-                        Capsule().fill(DS.live.opacity(level > DS.PlayerPanel.speedLiquidEdgeFrom ? DS.PlayerPanel.speedLiquidEdge * (1 - level) : 0))
-                            .frame(width: DS.PlayerPanel.speedLiquidEdgeWidth)
-                            .padding(.vertical, DS.Space.s1)
-                    }
-                    // Nace como un círculo en la orilla y se estira: con el ancho proporcional, al empezar salía una rayita
-                    // suelta pegada a la orilla (crítica del 11 dic). Aparece con un fundido corto.
-                    .frame(width: level > 0 ? box.size.height + (box.size.width - box.size.height) * level : 0)
-                    .clipShape(Capsule())
-                    .opacity(min(1, level / DS.PlayerPanel.speedLiquidFadeIn))
+            // El vidrio va atrás y el líquido encima de él, con su misma forma y sin margen: así el color llega a la orilla del
+            // vidrio. Con el líquido detrás del vidrio, la orilla del vidrio quedaba oscura y se veía un anillo negro entre el
+            // color y el borde (Fer, 14 dic 2026: «en vez de que el vidrio sea el que agarre color, hay un margen… como negro»).
+            // El vidrio mismo también se tiñe según lo lleno: lleno o fijo, es vidrio turquesa hasta el borde.
+            ZStack(alignment: .leading) {
+                Capsule().fill(.clear)
+                    .glassEffect(.regular.tint(DS.scrimStrong.mix(with: DS.live, by: level * DS.PlayerPanel.speedGlassTint)).interactive(locked && !holding), in: Capsule())
+                // El líquido: un degradado turquesa traslúcido (el vidrio se sigue viendo a través), con su orilla de luz.
+                GeometryReader { box in
+                    LinearGradient(colors: [DS.live.opacity(DS.PlayerPanel.speedLiquidTop), DS.live.opacity(DS.PlayerPanel.speedLiquidBottom)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .overlay(alignment: .trailing) {
+                            // La orilla: una línea de luz turquesa que avanza con el dedo y se apaga al llenarse.
+                            Capsule().fill(DS.live.opacity(level > DS.PlayerPanel.speedLiquidEdgeFrom ? DS.PlayerPanel.speedLiquidEdge * (1 - level) : 0))
+                                .frame(width: DS.PlayerPanel.speedLiquidEdgeWidth)
+                                .padding(.vertical, DS.Space.s1)
+                        }
+                        // Nace como un círculo en la orilla y se estira: con el ancho proporcional, al empezar salía una rayita
+                        // suelta pegada a la orilla (crítica del 11 dic). Aparece con un fundido corto.
+                        .frame(width: level > 0 ? box.size.height + (box.size.width - box.size.height) * level : 0)
+                        .clipShape(Capsule())
+                        .opacity(min(1, level / DS.PlayerPanel.speedLiquidFadeIn))
+                }
+                .clipShape(Capsule())
+                .allowsHitTesting(false)
+                // La orilla del vidrio también se tiñe: el contorno del vidrio oscuro es una raya negra que quedaba alrededor
+                // del color. Va sobre el borde (mitad adentro, mitad afuera) y crece con lo lleno.
+                Capsule().stroke(DS.live.opacity(DS.PlayerPanel.speedGlassRim * level), lineWidth: DS.Stroke.selected)
+                    .allowsHitTesting(false)
             }
-            .clipShape(Capsule())
         }
-        .glassEffect(.regular.tint(DS.scrimStrong).interactive(locked && !holding), in: Capsule())
         // El vidrio se desvanece al irse: con la transición de siempre se quitaba de un cuadro a otro (crítica del 11 dic).
         .glassEffectTransition(.materialize)
         .animation(DS.Motion.speedMorph(reduceMotion), value: locked)
