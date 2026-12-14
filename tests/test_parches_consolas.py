@@ -22,7 +22,10 @@ def test_una_app_de_consola_no_se_entrega_si_no_abre() -> None:
     assert revisor.exists() and "dyld_info" in revisor.read_text(encoding="utf-8")
     readme = (PARCHES / "README.md").read_text(encoding="utf-8")
     assert "**Regla: una app de consola no se entrega si no abre.**" in readme
-    assert "ios/scripts/revisar-simbolos.py" in readme
+    assert "ios/scripts/instalar-consola.sh" in readme
+    texto = revisor.read_text(encoding="utf-8")
+    assert "weak-import" in texto and "-linked_dylibs:" in texto and "PlugIns" in texto and "returncode" in texto
+    assert "revisar-simbolos.py" in (RAIZ / "ios" / "scripts" / "instalar-consola.sh").read_text(encoding="utf-8")
 
 
 def test_el_mando_aprieta_el_gatillo_completo() -> None:
@@ -32,6 +35,8 @@ def test_el_mando_aprieta_el_gatillo_completo() -> None:
     assert "+Triggers/R = `R Trigger`" in icube and "+Triggers/L = `L Trigger`" in icube, "el perfil trae el clic"
     assert "static func gatillosCompletos(" in icube, "a un mando ya configurado se le agrega el clic"
     assert "completarGatillos()" in icube
+    assert "guard !defaults.bool(forKey: gatillosHechos)" in icube, "una sola vez"
+    assert "final class OrbitalGatillosTests" in icube and "DUALSHOCK 4 Wireless Controller" in icube, "con el archivo real"
 
 
 def test_el_juego_va_primero_a_lo_ancho() -> None:
@@ -45,12 +50,32 @@ def test_el_juego_va_primero_a_lo_ancho() -> None:
     assert "XCTAssertEqual(game.width, 669, accuracy: 0.5" in agregado("icube"), "la prueba de iCube pide el juego a lo ancho"
 
 
+def test_a_lo_ancho_solo_si_cada_boton_se_sigue_tocando() -> None:
+    """XA-B (14 dic 2026, mientras Fer decide): el juego va a lo ancho solo si ningún botón queda de menos de 44 puntos; si no,
+    como antes. Solo con la piel de Orbital, debajo del área segura. El revisor sale con 1 si suben las fallas."""
+    icube, dukex = agregado("icube"), agregado("dukex")
+    assert "smallestTouch(rep) * gameFirst >= fingerSize - 0.5" in icube
+    assert "smallestTouch * gameFirst >= 44 - 0.5" in dukex
+    assert "max(wideTop, safeTop)" in icube and "max(24, safeAreaInsets.top)" in dukex
+    assert "wide: skin.letsGameGoWide" in icube and "definition.identifier == Self.orbitalIdentifier" in dukex
+    assert "func testTheDuoKeepsTheControlsBigWhenFullWidthWouldShrinkOne()" in icube
+    assert 'forResource: "orbital-gamecube", withExtension: "manicskin"' in (PARCHES / "icube.patch").read_text(encoding="utf-8")
+    revisor = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "revisar-control.swift").read_text(encoding="utf-8")
+    assert "toqueMasChico * juegoPrimero >= dedo - 0.5" in revisor
+    assert "if let tope, fallas > tope {" in revisor and "exit(1)" in revisor
+    assert '"quickSave": "Guardar"' in revisor, "también los botones de la app"
+
+
 def test_icube_junta_cualquier_juego_de_gamecube() -> None:
     """iCube solo juntaba con la TV las partidas de los juegos que ya había abierto Orbital. Ahora, al arrancar cualquier
     juego de GameCube, recuerda su lugar (`gc-<código>`) sin traer nada encima de la tarjeta que ya está usando."""
     icube = agregado("icube")
     assert "recordarElQueArranco()" in icube
     assert 'recordar("gc-" + disco.lowercased(), disco: disco, traer: false)' in icube
+    assert "!TVEmulationBridge.isCurrentSystemWii()" in icube
+    # Antes que nada al arrancar: lo que llegue tarde de la TV ya no pisa la tarjeta a media partida.
+    inicio = icube.index("OrbitalPartidas.shared?.cerrarPlazo()")
+    assert inicio < icube.index("MotorInfo.anotarRapido(JitManager")
 
 
 def test_sin_logo_entre_los_telones() -> None:

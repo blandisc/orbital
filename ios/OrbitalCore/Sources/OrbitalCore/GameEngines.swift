@@ -325,26 +325,43 @@ public enum GameSaveNews: Equatable, Sendable {
 /// (también si abriste esa app directo, sin Orbital). Una partida que comparten varios juegos (el disco de Xbox) no dice cuál
 /// se jugó: su fecha no cuenta.
 public enum ContinuePlaying {
+    /// Un juego de «Seguir jugando» con la fecha que lo puso ahí (la tarjeta dice esa misma, no otra).
+    public struct Picked: Equatable, Sendable {
+        public let game: OrbitalRemote.LibraryGame
+        public let last: Date
+    }
+
+    /// Partidas que comparten varios juegos por definición: su fecha no dice cuál jugaste (el disco de Xbox es uno para
+    /// todos, aunque hoy la biblioteca tenga un solo juego de Xbox).
+    public static let sharedSaves: Set<String> = ["xbox-disco"]
+    /// Una fecha más adelante que esto (la hora de la TV o del iPhone movida) no cuenta: quedaba primero para siempre.
+    public static let futureSlack: TimeInterval = 86_400
+
     public static func pick(_ library: [OrbitalRemote.LibraryGame], states: [String: EngineLink.SaveState],
                             downloads: [String: EngineLink.DownloadState], playedHere: (String) -> Date?,
-                            now: Date = .now, withinDays: Int) -> [OrbitalRemote.LibraryGame] {
+                            now: Date = .now, withinDays: Int) -> [Picked] {
         let phones = library.map { g in
             PhoneGame.forTV(id: g.id, title: g.title, system: g.system, engine: g.engine, hint: g.launch, partida: g.partida)
         }
         var uses: [String: Int] = [:]
         for partida in phones.compactMap({ $0?.partida }) { uses[partida, default: 0] += 1 }
-        var picked: [(game: OrbitalRemote.LibraryGame, last: Date)] = []
+        var picked: [Picked] = []
         for (g, phone) in zip(library, phones) {
             guard let phone else { continue }
             let onPhone = phone.known
                 || PhoneGame.placement(file: g.file && phone.canDownload, state: downloads[phone.id], byHand: phone.assumedCopiedByHand) == .phone
             guard onPhone else { continue }
-            let saved = phone.partida.flatMap { uses[$0] == 1 ? states[$0] : nil }
+            let saved = phone.partida.flatMap { uses[$0] == 1 && !sharedSaves.contains($0) ? states[$0] : nil }
                 .map { Date(timeIntervalSince1970: $0.jugada ?? $0.fecha) }
-            guard let last = [g.lastPlayed, playedHere(g.id), saved].compactMap({ $0 }).max(),
-                  now.timeIntervalSince(last) <= Double(withinDays) * 86_400 else { continue }
-            picked.append((g, last))
+            let dates = [g.lastPlayed, playedHere(g.id), saved].compactMap { $0 }.filter { $0 <= now.addingTimeInterval(futureSlack) }
+            guard let last = dates.max(), now.timeIntervalSince(last) <= Double(withinDays) * 86_400 else { continue }
+            picked.append(Picked(game: g, last: last))
         }
-        return picked.sorted { $0.last > $1.last }.map(\.game)
+        return picked.sorted { $0.last > $1.last }
+    }
+
+    /// Los días que dice la tarjeta, de la misma fecha que la ordenó.
+    public static func days(since last: Date, now: Date = .now, calendar: Calendar = .current) -> Int {
+        max(0, calendar.dateComponents([.day], from: last, to: now).day ?? 0)
     }
 }

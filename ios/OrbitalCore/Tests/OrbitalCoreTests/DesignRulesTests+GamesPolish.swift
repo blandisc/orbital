@@ -73,17 +73,18 @@ extension DesignRulesTests {
     }
 
     /// Fer (11 dic 2026): «un botón que sea como el regresar a Orbital y que salga una notificación que diga para regresar a
-    /// Orbital pica esto». Con mando no hay botones en la pantalla: el botón de inicio del mando vuelve a Orbital, el aviso de
-    /// mando conectado lo dice (también con el mando que ya estaba al abrir) y al salir el botón vuelve a ser de iOS.
+    /// Orbital pica esto»; 13 dic 2026: «que le piques y te saque el menú de pausa». Con mando no hay botones en la pantalla:
+    /// el botón de inicio abre la pausa (que tiene «Volver a Orbital»), el aviso de mando conectado lo dice (también con el
+    /// mando que ya estaba al abrir) y al salir el botón vuelve a ser de iOS.
     func testThePadHomeButtonGoesBackToOrbital() throws {
         let files = try sources(["Screens", "Platform"])
         let pads = try XCTUnwrap(files.first { $0.name == "GamePads.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(pads.contains("buttonHome") && pads.contains(".alwaysReceive"), "el botón de inicio del mando no se le pide a iOS")
+        XCTAssertTrue(pads.contains("buttonHome") && pads.contains("VigiaDeInicio("), "el botón de inicio del mando no se mira")
         let inside = try XCTUnwrap(files.first { $0.name == "GameInsideView.swift" }).lines.joined(separator: "\n")
-        XCTAssertEqual(inside.components(separatedBy: "GamePads.onHome(pad) { goBack() }").count
-                       + inside.components(separatedBy: "GamePads.onHome(pad, { goBack() })").count - 2, 2,
-                       "el botón de inicio regresa a Orbital con el mando que se conecta y con el que ya estaba")
-        XCTAssertTrue(inside.contains("Para volver a Orbital, pica"), "el aviso de mando conectado no dice cómo volver a Orbital")
-        XCTAssertTrue(inside.contains("GamePads.onHome(pad, nil)"), "al salir del juego el botón de inicio no vuelve a ser de iOS")
+        XCTAssertEqual(inside.components(separatedBy: "GamePads.onHome(pad) { askPause() }").count
+                       + inside.components(separatedBy: "GamePads.onHome(pad, pause: { askPause() })").count - 2, 2,
+                       "el botón de inicio abre la pausa con el mando que se conecta y con el que ya estaba")
+        XCTAssertTrue(inside.contains("Para la pausa, pica"), "el aviso de mando conectado no dice qué hace el botón")
+        XCTAssertTrue(inside.contains("GamePads.stopHome()"), "al salir del juego el botón de inicio no vuelve a ser de iOS")
     }
 }

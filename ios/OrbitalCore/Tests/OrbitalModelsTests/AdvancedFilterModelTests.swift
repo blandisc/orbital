@@ -17,7 +17,9 @@ final class AdvancedFilterModelTests: XCTestCase {
         }
     }
 
-    func movies() -> AdvancedFilter { var f = AdvancedFilter(); f.format = .movie; return f }
+    /// Con años de antes del año pasado: una sola búsqueda por tipo (lo reciente va aparte, con su propio piso).
+    func plain() -> AdvancedFilter { var f = AdvancedFilter(); f.years = 2000...2010; return f }
+    func movies() -> AdvancedFilter { var f = plain(); f.format = .movie; return f }
 
     func testVerResultadosBuscaSinLoQueYaViste() async throws {
         let rig = try ServicesRig(tmdbKey: "K")
@@ -223,7 +225,7 @@ final class AdvancedFilterModelTests: XCTestCase {
         rig.http.json[asked] = ["results": [["id": 1], ["id": 2], ["id": 3]], "total_results": 5]
         rig.http.json[asked.replacingOccurrences(of: "page=1", with: "page=2")] = ["results": [["id": 4], ["id": 5]], "total_results": 5]
         for id in 4...5 { rig.http.statuses["https://letterboxd.com/imdb/tt000000\(id)/"] = 503 }   // Letterboxd no contesta
-        model.filter.minLetterboxd = 3   // otra búsqueda con las páginas ya puestas
+        model.filter.hideWatched.toggle()   // otra búsqueda con las páginas ya puestas (lo mismo a TMDB)
         await model.search()
         XCTAssertEqual(model.results.count, 3)
         XCTAssertTrue(model.moreFailed, "la segunda no llegó: «Reintentar» al final")
@@ -240,7 +242,7 @@ final class AdvancedFilterModelTests: XCTestCase {
         rig.http.prefix["\(tmdb)/discover/tv"] = ["results": [["id": 7, "vote_average": .double(8.4)]], "total_results": 1]
         rig.http.prefix["\(tmdb)/tv/7?"] = ["id": 7, "name": "Una serie", "external_ids": ["imdb_id": "tt0000007"], "first_air_date": "2019-01-01"]
         let model = AdvancedFilterModel(rig.services, watched: { [] })
-        var f = AdvancedFilter(); f.format = .series; f.genres = ["animacion"]; f.minRating = 7; f.minLetterboxd = 2; f.sort = .letterboxd
+        var f = plain(); f.format = .series; f.genres = ["animacion"]; f.minRating = 7; f.minLetterboxd = 2; f.sort = .letterboxd
         model.filter = f
         await model.search()
         XCTAssertEqual(model.total, 1)
@@ -255,7 +257,7 @@ final class AdvancedFilterModelTests: XCTestCase {
         rig.http.prefix["\(tmdb)/discover/tv"] = ["results": [], "total_results": 380]
         rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1]], "total_results": 860]
         let model = AdvancedFilterModel(rig.services, watched: { [] })
-        var f = AdvancedFilter(); f.genres = ["comedia"]
+        var f = plain(); f.genres = ["comedia"]
         model.filter = f
         await model.search()
         XCTAssertEqual(model.count, FilterCount(movies: 860, series: 380))
@@ -286,6 +288,7 @@ final class AdvancedFilterModelTests: XCTestCase {
         rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [], "total_results": 860]
         rig.http.prefix["\(tmdb)/discover/tv"] = ["results": [], "total_results": 380]
         let model = AdvancedFilterModel(rig.services, watched: { [] })
+        model.filter.years = 2000...2010
         model.filter.genres = ["drama"]
         model.filter.genres = ["comedia"]   // antes de que pase la espera: el de Drama no se pregunta
         await model.previewTask?.value
@@ -305,6 +308,7 @@ final class AdvancedFilterModelTests: XCTestCase {
         let rig = try ServicesRig(tmdbKey: "K")
         rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [], "total_results": 12]
         let model = AdvancedFilterModel(rig.services, watched: { [] })
+        model.filter.years = 2000...2010
         model.filter.minLetterboxd = 4
         await model.previewTask?.value
         XCTAssertEqual(model.preview, .init(count: FilterCount(movies: 12, series: 0), upTo: true))
@@ -335,5 +339,45 @@ final class AdvancedFilterModelTests: XCTestCase {
         model.filter.genres = ["drama"]
         await model.previewTask?.value
         XCTAssertNil(model.preview)
+    }
+
+    /// «Ver resultados» enseña la página que ya trajo la cuenta del cajón, sin pedirla otra vez, y sus pósters se piden desde
+    /// el cajón (Fer, 13 dic 2026: «mejorar el tiempo de carga de los pósters en búsqueda muchísimo»).
+    func testLaPaginaDelCajonSeUsaAlVerResultados() async throws {
+        AdvancedFilterModel.previewDelay = .milliseconds(1)
+        defer { AdvancedFilterModel.previewDelay = .milliseconds(500) }
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1, "poster_path": "/uno.jpg"], ["id": 3]], "total_results": 2]
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        var warmed: [String] = []
+        model.prefetchPosters = { warmed += $0 }
+        model.filter = movies()
+        await model.previewTask?.value
+        XCTAssertEqual(warmed, ["https://image.tmdb.org/t/p/w342/uno.jpg"], "el póster de la celda, desde el cajón")
+        await model.search()
+        XCTAssertEqual(rig.http.calls.filter { $0.contains("/discover/") && $0.contains("page=1") }.count, 1, "la primera página no se pide otra vez")
+        XCTAssertEqual(model.results.map(\.imdb), ["tt0000001", "tt0000003"])
+        XCTAssertEqual(model.results.first?.poster, "https://image.tmdb.org/t/p/w342/uno.jpg", "el mismo póster que ya se pidió")
+    }
+
+    /// Cambiar el filtro mientras carga no deja dos cargas a la vez: sin títulos repetidos y sin brincarse páginas.
+    func testUnaSolaCargaALaVez() async throws {
+        AdvancedFilterModel.previewDelay = .seconds(30)   // sin la cuenta del cajón: solo las cargas de páginas
+        defer { AdvancedFilterModel.previewDelay = .milliseconds(500) }
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        model.filter = movies()
+        let first = Task { await model.search() }
+        await Task.yield()
+        model.filter.minRating = 6
+        let second = Task { await model.search() }
+        let third = Task { await model.more() }
+        await first.value; await second.value; await third.value
+        XCTAssertEqual(model.results.map(\.imdb), ["tt0000001", "tt0000002", "tt0000003"], "una vez cada uno")
+        XCTAssertFalse(model.isLoading)
+        let pages = rig.http.calls.filter { $0.contains("vote_average.gte=6.0") && $0.contains("/discover/") }
+        XCTAssertEqual(pages.filter { $0.contains("page=1") }.count, 1, "la primera página, una sola vez: \(rig.http.calls.filter { $0.contains("/discover/") })")
     }
 }

@@ -63,6 +63,7 @@ extension PlayerModel {
         guard !tracksApplied, !s.audioTracks.isEmpty || !s.subtitleTracks.isEmpty, let request else { return }
         tracksApplied = true
         let mine = generation   // puede terminar después: si ya es otro video (u otra fuente), no se le toca
+        let ticket = subtitleTicket   // si tocas unos subtítulos mientras se decide (o se busca en internet), ganan los tuyos
         rememberCheckedAudio(s)
         // «Continuar» de este mismo episodio (aquí o desde la TV): exactamente las pistas con que lo dejaste, antes que lo
         // elegido en este aparato o «apagados en este título» (Fernando, 25 nov 2026: «mismo idioma, mismos subtítulos»).
@@ -92,9 +93,10 @@ extension PlayerModel {
         // La versión que elegiste en este título: el subtítulo más parecido (gana a «Continuar» y a la regla).
         let picked = subtitlesOff ? false : await applyRememberedPick(s, heard: willSound)
         guard mine == generation else { return }
+        let youTouched = !picked && (ticket != subtitleTicket || subtitleChosenByYou)
         // «Continuar»: las mismas pistas con que lo dejaste; lo que no se encuentre, con la regla de siempre.
         // También en el siguiente episodio de la serie (antes solo en el mismo episodio exacto).
-        if !picked, let choice = titlePrefs.lastChoice(metaID: request.metaID), await applyResumeTracks(choice, s) {
+        if !picked, !youTouched, let choice = titlePrefs.lastChoice(metaID: request.metaID), await applyResumeTracks(choice, s) {
             await applyPickedAudio(s)
             Self.note("subtítulos: como lo dejaste (\(choice.subtitle?.off == true ? "apagados" : choice.subtitle?.language ?? "sin idioma")) · \(s.subtitleTracks.count) en el video")
             return
@@ -121,6 +123,7 @@ extension PlayerModel {
         Self.note("subtítulos: \(mode) · audio \(audioLanguage) · del video: \(sub?.language ?? "ninguno") de \(s.subtitleTracks.count)")
         // Sin subtítulos según la regla: se apagan aunque el motor diga que no hay nada (los enciende solo al abrir, y también al
         // rearmar el video si nadie le dijo nada). Antes se quedaban y el español sonaba con subtítulos en español (13 dic 2026).
+        if ticket != subtitleTicket || subtitleChosenByYou { Self.note("subtítulos: los tocaste mientras se decidía; se quedan los tuyos"); return }
         if let sub { await engine.selectSubtitle(sub.id) } else { await engine.selectSubtitle(nil) }   // siempre: así el motor ya no los pone solo
         // El video no trae tu idioma (a lo más los carteles del audio): se busca en internet aunque haya puesto los carteles.
         if case .language(let language) = mode, !(sub.map { TrackChooser.matches($0, language) } ?? false),
@@ -150,7 +153,13 @@ extension PlayerModel {
         }
         // Lo que va a sonar: la pista elegida o, si no dice su idioma, el que pediste (el de la versión o tu regla).
         var nowAudio: String?
-        if let audio = choice.audio, let track = findAudio(s.audioTracks, audio) {
+        // «Solo este episodio» en un idioma (el renglón «Español»): ese suena, no el guardado; con él se decide.
+        if let only = request?.audioLanguage, let base = PlaybackRules.languageCode(only), !base.isEmpty,
+           let track = TrackChooser.audio(s.audioTracks, language: base, latin: only == "es-419", castilian: only == "es-ES"),
+           PlaybackRules.languageCode(track.language) == base {
+            if track.id != s.selectedAudio { await engine.selectAudio(track.id) }
+            nowAudio = track.language
+        } else if let audio = choice.audio, let track = findAudio(s.audioTracks, audio) {
             if track.id != s.selectedAudio { await engine.selectAudio(track.id) }
             nowAudio = track.language ?? audio.language
         } else if let request {
@@ -160,7 +169,8 @@ extension PlayerModel {
             nowAudio = SubtitleLanguage.code(track?.language) == nil ? (request.audioLanguage ?? prefs.audio) : track?.language
         }
         guard let sub = choice.subtitle else { return false }
-        // Guardados con otro audio y ahora suena su mismo idioma: no se ponen, decide la regla (solo los carteles).
+        // «Apagados» que decidió la regla (no tú): no viajan; con otro audio decide la regla otra vez (14 dic 2026).
+        if sub.off && sub.chosen != true { return false }
         // Guardados con otro audio, o los puso el motor, y ahora suena su mismo idioma (o el tuyo): decide la regla.
         if !sub.off, !TrackChooser.keepsResumeSubtitle(subtitle: sub.language, savedAudio: choice.audio?.language, nowAudio: nowAudio,
                                                        chosen: sub.chosen == true, home: settings.value.uiLanguage) {

@@ -39,7 +39,7 @@ extension PlayerModel {
             // Luego tu español (latino o castellano, lo de Ajustes o lo que elegiste en este título); nada fijo.
             for code in [request.audioLanguage, resumed ?? choice?.audio?.language, langs.prefs.audio == "es" && !langs.prefs.spanish.isEmpty ? langs.prefs.spanish : nil, langs.prefs.audio].compactMap({ $0 }) + order
             where !code.isEmpty && !audio.contains(code) { audio.append(code) }
-            let subs = choice?.subtitle?.off == true ? [] :
+            let subs = choice?.subtitle?.off == true && choice?.subtitle?.chosen == true ? [] :   // «apagados» de la regla no cuentan
                 TrackChooser.subtitlesAtLoad(resumed: choice?.subtitle?.language, resumedAudio: choice?.audio?.language, chosen: choice?.subtitle?.chosen == true, setting: langs.subtitles,
                                              onlyForced: settings.value.onlyForcedSubtitles, audio: audio.first, home: settings.value.uiLanguage)
             await engine.prepare(audioLanguages: audio, subtitleLanguages: subs, externalSubtitles: request.localSubtitles)

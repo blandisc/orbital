@@ -179,6 +179,7 @@ extension PlayerModel {
     func reloadCurrentSource(at position: Double, resume: Bool, returning: Bool = false) async {
         guard let request, !closing else { return }
         if !returning { returnRetried = false }
+        rememberChoice(anyTime: true)   // lo que pusiste en el primer minuto vuelve al rearmar (14 dic 2026)
         reconnecting = true
         generation += 1
         let mine = generation

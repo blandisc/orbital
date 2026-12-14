@@ -460,7 +460,8 @@ extension GamesCatalog {
 
     /// Los juegos de la TV como los ve el iPhone: los que tienen app de consola aquí se juegan; los demás, por ahora en la TV.
     static func items(_ library: [OrbitalRemote.LibraryGame], states: [String: EngineLink.SaveState],
-                      downloads: [String: EngineLink.DownloadState] = [:], now: Date = .now) -> [GameItem] {
+                      downloads: [String: EngineLink.DownloadState] = [:], now: Date = .now,
+                      lastPlayed: [String: Date] = [:]) -> [GameItem] {
         library.enumerated().map { index, g in
             // Fase 1: por consola, no por juego. Los conocidos traen su partida; los demás, la app de su consola.
             let phone = PhoneGame.forTV(id: g.id, title: g.title, system: g.system, engine: g.engine, hint: g.launch, partida: g.partida)   // no-es-título: se busca su app, no se pinta
@@ -473,7 +474,7 @@ extension GamesCatalog {
                             place: phone == nil ? .tv : .phone, minutesPlayed: Int(g.playtimeSeconds / 60),
                             runs: phone == nil ? .notYet : .good, needsFastMode: phone?.engine.needsJIT ?? false, save: save,
                             favorite: g.favorite,
-                            lastPlayedDays: [g.lastPlayed, PlayedHere.date(g.id)].compactMap { $0 }.max().map { max(0, Calendar.current.dateComponents([.day], from: $0, to: now).day ?? 0) },
+                            lastPlayedDays: (lastPlayed[g.id] ?? [g.lastPlayed, PlayedHere.date(g.id)].compactMap { $0 }.max()).map { ContinuePlaying.days(since: $0, now: now) },
                             addedDays: index, art: GameArtwork(cover: g.cover, hero: g.hero, logo: g.logo), phone: phone?.id,
                             downloadable: false, tvFile: g.file && phone?.canDownload == true, engineGame: phone, tvProblem: g.problem,
                             cloud: g.cloud, cloudOk: g.cloudOk == true, withUpdate: g.update != nil, extras: g.extras ?? 0,

@@ -19629,6 +19629,16 @@
         }
       }
     },
+    "Jugador %lld · Para la pausa, pica %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Player %lld · For the pause menu, press %@"
+          }
+        }
+      }
+    },
     "Jugador %lld · Para volver a Orbital, pica %@": {
       "localizations": {
         "en": {
@@ -25549,6 +25559,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "More subtitles, matched to your exact copy. The account is free and gives about 20 subtitles a day."
+          }
+        }
+      }
+    },
+    "Más votadas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most voted"
           }
         }
       }

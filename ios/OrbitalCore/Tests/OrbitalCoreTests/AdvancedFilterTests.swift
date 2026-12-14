@@ -6,13 +6,20 @@ final class AdvancedFilterTests: XCTestCase {
     func dict(_ p: [(String, String)]) -> [String: String] { Dictionary(p, uniquingKeysWith: { $1 }) }
 
     func testSinFiltrosEsLoPopularConUnPisoDeVotos() {
-        let f = AdvancedFilter()
+        var f = AdvancedFilter()
+        f.currentYear = 2026; f.today = "2026-12-14"
         XCTAssertTrue(f.isEmpty)
         XCTAssertEqual(f.kinds, ["movie", "series"])
         let p = dict(f.params(kind: "movie"))
         XCTAssertEqual(p["sort_by"], "popularity.desc")
         XCTAssertEqual(p["vote_count.gte"], "100", "lo que la gente ve, no rarezas de moda en otro país")
-        XCTAssertEqual(p["primary_release_date.lte"], f.today, "nunca lo que aún no se estrena")
+        XCTAssertEqual(p["primary_release_date.lte"], "2024-12-31", "lo de antes del año pasado, con el piso de siempre")
+        // Lo del año pasado y este va aparte, con su piso bajo (aún tiene pocos votos), y nunca lo que aún no se estrena.
+        let recent = dict(f.params(f.asks.first { $0.kind == "movie" && $0.recent }!))
+        XCTAssertEqual(recent["primary_release_date.gte"], "2025-01-01")
+        XCTAssertEqual(recent["primary_release_date.lte"], "2026-12-14")
+        XCTAssertEqual(recent["vote_count.gte"], "30")
+        XCTAssertEqual(f.asks.count, 4, "dos tipos, cada uno con lo de antes y lo reciente")
         let tv = dict(f.params(kind: "series"))
         XCTAssertEqual(tv["vote_count.gte"], "50")
         XCTAssertEqual(tv["without_genres"], "10762,10763,10764,10766,10767", "sin noticieros, realities, telenovelas, entrevistas ni infantiles")
@@ -21,20 +28,25 @@ final class AdvancedFilterTests: XCTestCase {
 
     func testDondeVerlaYElOrden() {
         var f = AdvancedFilter()
-        f.providers = [337, 8]; f.region = "MX"; f.sort = .newest; f.today = "2026-10-30"
+        f.providers = [337, 8]; f.region = "MX"; f.sort = .newest; f.today = "2026-10-30"; f.currentYear = 2026
         XCTAssertEqual(f.activeCount, 1, "las plataformas cuentan; el orden no")
+        f.years = 2025...2026
         let m = dict(f.params(kind: "movie"))
         XCTAssertEqual(m["with_watch_providers"], "8|337")
         XCTAssertEqual(m["watch_region"], "MX")
         XCTAssertEqual(m["with_watch_monetization_types"], "flatrate|free|ads")
         XCTAssertEqual(m["sort_by"], "primary_release_date.desc")
         XCTAssertEqual(m["primary_release_date.lte"], "2026-10-30", "lo más nuevo, sin lo que aún no se estrena")
-        f.sort = .rating
+        f.sort = .rating; f.years = nil
         XCTAssertEqual(dict(f.params(kind: "series"))["sort_by"], "vote_average.desc")
-        XCTAssertEqual(dict(f.params(kind: "series"))["vote_count.gte"], "200", "mejor calificadas, con el piso del «Top Rated» de TMDB")
-        XCTAssertEqual(dict(f.params(kind: "movie"))["vote_count.gte"], "300")
+        XCTAssertEqual(dict(f.params(kind: "series"))["vote_count.gte"], "50", "ordenar no sube el piso: el número no cambia al ordenar")
+        XCTAssertEqual(dict(f.params(kind: "movie"))["vote_count.gte"], "100")
         f.countries = ["MX"]
-        XCTAssertEqual(dict(f.params(kind: "movie"))["vote_count.gte"], "60", "de un país donde se vota poco, el piso baja")
+        XCTAssertEqual(dict(f.params(kind: "movie"))["vote_count.gte"], "20", "de un país donde se vota poco, el piso baja")
+        f.countries = ["MX", "US"]
+        let floors = f.asks.filter { $0.kind == "movie" && !$0.recent }.map { a in (a.countries, dict(f.params(a))["vote_count.gte"]) }
+        XCTAssertEqual(floors.map(\.0), [["US"], ["MX"]], "Estados Unidos y México en búsquedas aparte")
+        XCTAssertEqual(floors.map(\.1), ["100", "20"], "México no baja el piso de Estados Unidos (antes 14 244 → 20 001)")
     }
 
     func testSeGuardaYSeRecupera() throws {
@@ -143,14 +155,30 @@ final class AdvancedFilterTests: XCTestCase {
         XCTAssertEqual(f.decades.last, 1980...1989)
     }
 
-    func testDiscoverIntercalaPeliculasYSeries() async throws {
+    func testDiscoverUnePeliculasYSeriesEnElOrdenDelFiltro() async throws {
         let http = FakeHTTP()
         let tmdb = Tmdb(http: http, key: "K")
-        for (kind, ids) in [("movie", [1, 2, 3]), ("tv", [10, 20])] {
-            http.prefix["https://api.themoviedb.org/3/discover/\(kind)"] = ["results": .array(ids.map { ["id": .int($0)] })]
+        for (kind, rows) in [("movie", [(1, 9.0, "2001"), (2, 5.0, "2019"), (3, 1.0, "1990")]), ("tv", [(10, 7.0, "2010"), (20, 3.0, "2022")])] {
+            http.prefix["https://api.themoviedb.org/3/discover/\(kind)"] = ["results": .array(rows.map { ["id": .int($0.0), "popularity": .double($0.1), "release_date": .string($0.2 + "-01-01")] })]
         }
-        let rows = try await tmdb.discover(AdvancedFilter())
-        XCTAssertEqual(rows.map(\.id), [1, 10, 2, 20, 3])
+        var f = AdvancedFilter()
+        let popular = try await tmdb.discover(f)
+        XCTAssertEqual(popular.map(\.id), [1, 10, 2, 20, 3], "por popularidad, juntas (y la repetida de lo reciente, una vez)")
+        f.sort = .newest
+        // Cada búsqueda ya viene en su orden; aquí la de prueba no lo está, así que basta ver que no intercala a ciegas.
+        let newest = try await tmdb.discoverPage(f).rows
+        XCTAssertEqual(Set(newest.map(\.key)).count, newest.count, "sin repetidos")
+    }
+
+    /// «Más nuevas» con «Todo»: películas y series unidas por fecha, no una y una (Fer, 13 dic 2026).
+    func testMasNuevasUnePorFecha() {
+        func row(_ kind: String, _ id: Int, _ date: String) -> FilterRow { FilterRow(row: TmdbRow(kind: kind, id: id), title: "", posterPath: nil, date: date, votes: 0) }
+        var f = AdvancedFilter(); f.sort = .newest
+        let movies = [row("movie", 1, "2026-05-01"), row("movie", 2, "2026-04-01"), row("movie", 3, "2026-03-01")]
+        let series = [row("series", 9, "2025-01-01")]
+        XCTAssertEqual(Tmdb.merged([movies, series], filter: f).map(\.row.id), [1, 2, 3, 9])
+        f.sort = .oldest
+        XCTAssertEqual(Tmdb.merged([movies.reversed(), series], filter: f).map(\.row.id), [9, 3, 2, 1])
     }
 
     func testGenerosSoloDePeliculasYLoRecienEstrenado() {
@@ -192,10 +220,11 @@ final class AdvancedFilterTests: XCTestCase {
         let tmdb = Tmdb(http: http, key: "K")
         http.prefix["https://api.themoviedb.org/3/discover/movie"] = ["results": .array([["id": .int(7)]]), "total_results": .int(40)]
         let found = try await tmdb.discoverCounting(f)
-        XCTAssertEqual(found.rows.count, 2, "una búsqueda por década")
+        XCTAssertEqual(f.asks.count, 2, "una búsqueda por década")
+        XCTAssertEqual(found.rows.count, 1, "el mismo título en dos búsquedas sale una vez")
         XCTAssertEqual(found.total, 80)
         XCTAssertEqual(found.count, FilterCount(movies: 80, series: 0), "por tipo: solo películas")
-        XCTAssertEqual(dict(f.params(kind: "movie", years: 1990...1999))["primary_release_date.lte"], "1999-12-31")
+        XCTAssertEqual(dict(f.params(f.asks[0]))["primary_release_date.lte"], "1999-12-31")
     }
 
     func testPremiosSonSusGanadores() {
@@ -232,9 +261,15 @@ final class AdvancedFilterTests: XCTestCase {
         XCTAssertEqual(f.kinds, ["movie"])
         XCTAssertTrue(f.usesLetterboxd)
         XCTAssertEqual(f.activeCount, 1)
+        XCTAssertEqual(dict(f.params(kind: "movie"))["vote_average.gte"], "7.2", "solo las que pueden llegar a ★4 (el número ya no es «todas»)")
         f.minLetterboxd = nil; f.sort = .letterboxd
-        XCTAssertEqual(f.kinds, ["movie"])
+        XCTAssertEqual(f.kinds, ["movie", "series"], "ordenar por Letterboxd no quita las series: ordenar no cambia el número")
+        XCTAssertFalse(f.letterboxdSort, "con series ordena como «Mejor calificadas»")
+        XCTAssertFalse(f.sorts.contains(.letterboxd), "ni se ofrece")
         XCTAssertEqual(dict(f.params(kind: "movie"))["sort_by"], "vote_average.desc")
+        f.format = .movie
+        XCTAssertTrue(f.letterboxdSort)
+        XCTAssertTrue(f.sorts.contains(.letterboxd))
         f.format = .series
         f.minLetterboxd = 3.5
         XCTAssertEqual(f.kinds, ["series"], "con «Series», Letterboxd no cuenta: antes no se buscaba nada")
@@ -255,8 +290,8 @@ final class AdvancedFilterTests: XCTestCase {
             var two = one; two.genres.insert(b)
             XCTAssertTrue(Set(two.kinds).isSubset(of: Set(one.kinds)), "\(a)+\(b) enciende un tipo que \(a) solo no tenía")
             for kind in two.kinds {
-                let g1 = dict(one.params(kind: kind, years: nil))["with_genres"] ?? ""
-                let g2 = dict(two.params(kind: kind, years: nil))["with_genres"] ?? ""
+                let g1 = dict(one.params(kind: kind))["with_genres"] ?? ""
+                let g2 = dict(two.params(kind: kind))["with_genres"] ?? ""
                 XCTAssertFalse(g2.contains("|"), "los géneros se piden todos, no cualquiera")
                 XCTAssertTrue(Set(g1.split(separator: ",")).isSubset(of: Set(g2.split(separator: ","))), "\(a)+\(b) en \(kind)")
             }

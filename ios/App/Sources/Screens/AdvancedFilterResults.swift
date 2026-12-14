@@ -4,11 +4,14 @@ import OrbitalModels
 
 /// Los resultados del filtro avanzado, en su propia pantalla dentro de Buscar (a pantalla completa, y una ficha se abre
 /// encima sin cerrar nada): arriba lo filtrado en cuadritos con ícono (tocar uno reabre el cajón en ese filtro; mantenerlo
-/// presionado lo quita) y «＋ Filtro»; el orden en la barra; la cuadrícula de pósters con su calificación, año y duración,
-/// por páginas al bajar.
+/// presionado lo quita) y «＋ Filtro»; abajo, el renglón de toda lista (el orden a la vista y el botón de filtros); la
+/// cuadrícula de pósters con su calificación, año y duración, por páginas al bajar.
 struct FilterResultsView: View {
     @Environment(\.titleName) var titleName
     let model: AdvancedFilterModel
+    /// El cajón está abierto encima: lo que cambies ahí se busca al cerrarlo, no con cada toque (antes cada mosaico lanzaba
+    /// una búsqueda que competía con la cuenta del cajón).
+    var editing = false
     /// Reabre el cajón (en ese filtro, o sin nada abierto).
     let edit: (FilterPage?) -> Void
     @Environment(AppEnvironment.self) private var env
@@ -35,13 +38,14 @@ struct FilterResultsView: View {
                     .padding(.horizontal, DS.Space.gutter)
                 }
                 .rowEdge(.bleeds)
+                sortRow
                 if !model.filter.awards.isEmpty {
                     Text("Con premios cuentan el formato, la época y lo que ya viste.").recipe(.caption, color: DS.textMuted)
                         .padding(.horizontal, DS.Space.gutter)
                 }
                 LazyVGrid(columns: DS.Fold.columns(minimum: DS.Filter.resultWidth, spacing: DS.Space.s2) ?? [GridItem(.adaptive(minimum: DS.Filter.resultWidth), spacing: DS.Space.s2)], spacing: DS.Space.s4) {
                     ForEach(model.results) { s in
-                        Button { openTitle = s.route } label: { cell(s) }
+                        Button { openTitle = s.route } label: { cell(s).perfTag("filter.grid") }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("filter-result")
                             .onAppear { if s.id == model.results.last?.id { Task { await model.more() } } }
@@ -79,23 +83,13 @@ struct FilterResultsView: View {
             }
         }
         .dsInlineTitle("Resultados")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Picker(selection: Binding(get: { model.filter.sort }, set: { model.filter.sort = $0 })) {
-                        Label("Más populares", systemImage: "flame").tag(AdvancedFilter.Sort.popular)
-                        Label("Mejor calificadas", systemImage: "star").tag(AdvancedFilter.Sort.rating)
-                        Label("Mejor calificadas en Letterboxd", systemImage: "star.bubble").tag(AdvancedFilter.Sort.letterboxd)
-                        Label("Más nuevas", systemImage: "calendar").tag(AdvancedFilter.Sort.newest)
-                    } label: { EmptyView() }
-                } label: { ListFilterGlyph(active: model.filter.sort != .popular) }   // el de toda lista en la barra de arriba
-                .accessibilityLabel(Text("Ordenar"))
-                .accessibilityIdentifier("filter-sort")
-            }
-        }
         .openingTitles(item: $openTitle)
-        .task { await model.search() }
-        .onChange(of: model.filter.withoutClock) { Task { await model.search() } }   // quitaste un filtro o cambiaste el orden: otra vez desde la primera página
+        // Quitaste un filtro, cambiaste el orden o cerraste el cajón: otra vez desde la primera página (si cambió algo).
+        .task(id: SearchKey(filter: model.filter.withoutClock, editing: editing)) {
+            guard !editing else { return }
+            await model.search()
+        }
+        .onAppear { Perf.begin("filter"); Perf.mark("filter.shown") }   // con `-perf`: de abrir los resultados a ver los pósters
     }
 
     private func cell(_ s: Suggestion) -> some View {
@@ -124,6 +118,39 @@ struct FilterResultsView: View {
         return Text(verbatim: parts.joined(separator: " · "))
     }
 
+    private struct SearchKey: Equatable { let filter: AdvancedFilter; let editing: Bool }
+
+    /// El orden a la vista, a la izquierda, y el botón de filtros a la derecha: el renglón de toda lista (`ListControlsRow`).
+    /// Antes el orden vivía escondido en la barra, con el ícono de «Ordenar y filtrar» (Fer no lo encontró, 13 dic 2026).
+    /// Ordenar no cambia cuántos salen (`AdvancedFilterRuleTests`).
+    private var sortRow: some View {
+        let f = model.filter
+        return ListControlsRow {
+            DSSortMenu(selection: Binding(get: { f.letterboxdSort || f.sort != .letterboxd ? f.sort : .rating }, set: { model.filter.sort = $0 }),
+                       options: f.sorts, name: Self.sortName)
+                .accessibilityIdentifier("filter-sort")
+        } kind: {
+            EmptyView()
+        } trailing: {
+            DSFiltersButton(count: f.activeCount) { edit(nil) }
+                .accessibilityLabel(Text("Filtros"))
+                .accessibilityIdentifier("filter-edit-all")
+        }
+        .padding(.horizontal, DS.Space.gutter)
+    }
+
+    /// Cómo se llama cada orden (con las palabras de las demás listas, `ListSort.label`).
+    static func sortName(_ sort: AdvancedFilter.Sort) -> Text {
+        switch sort {
+        case .popular: Text("Más populares")
+        case .rating: Text("Mejor calificadas")
+        case .votes: Text("Más votadas")
+        case .newest: Text("Año: más nuevas")
+        case .oldest: Text("Año: más viejas")
+        case .letterboxd: Text("Mejor calificadas en Letterboxd")
+        }
+    }
+
     private struct Square { let id: String; let page: FilterPage?; let symbol: String; let title: Text; let remove: () -> Void; var hue: Color { page?.hue ?? DS.text } }
 
     /// Lo puesto, un cuadrito por filtro, con cómo quitarlo.
@@ -139,10 +166,6 @@ struct FilterResultsView: View {
         for page in FilterPage.main + FilterPage.more {
             guard let t = FilterText.value(page, context) else { continue }
             out.append(Square(id: page.rawValue, page: page, symbol: page.symbol, title: t) { remove(page) })
-        }
-        // «Mejor calificadas en Letterboxd» con «Todo» deja solo películas: se ve, y tocarlo regresa a «Más populares».
-        if f.sort == .letterboxd, f.format == .all {
-            out.append(Square(id: "letterboxd-sort", page: nil, symbol: "film", title: Text("Solo películas: Letterboxd")) { model.filter.sort = .popular })
         }
         if f.hideWatched {
             out.append(Square(id: "hide-watched", page: nil, symbol: "eye.slash", title: Text("Sin vistas")) { model.filter.hideWatched = false })

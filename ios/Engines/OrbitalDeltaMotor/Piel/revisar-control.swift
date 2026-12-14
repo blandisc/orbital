@@ -12,14 +12,17 @@
 // Deja una imagen de cada caso (verde = el toque llegó, rojo = no) y `informe.md` con lo que falló.
 // Es un modelo del acomodo, no la app: los toques dentro del juego se comprueban aparte en el simulador.
 //
-// Uso: xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <carpeta de salida> <consola>=<piel> …
+// Uso: xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <carpeta de salida> [--tope=N] <consola>=<piel> …
 // (consola: gba, gbc, nds, gamecube o xbox; la piel, un .deltaskin o .manicskin).
 import AppKit
 import CoreGraphics
 import Foundation
 
 let args = CommandLine.arguments
-guard args.count >= 3 else { print("Uso: revisar-control <salida> <consola>=<piel> …"); exit(1) }
+guard args.count >= 3 else { print("Uso: revisar-control <salida> [--tope=N] <consola>=<piel> …"); exit(1) }
+/// `--tope=N`: cuántas fallas ya se conocían; si hay más, sale con 1 (algo empeoró: 14 dic 2026, el juego a lo ancho dejó
+/// botones de menos de 44 puntos y nadie se enteró).
+let tope = args.dropFirst(2).first { $0.hasPrefix("--tope=") }.flatMap { Int($0.dropFirst("--tope=".count)) }
 let salida = URL(fileURLWithPath: args[1])
 try FileManager.default.createDirectory(at: salida, withIntermediateDirectories: true)
 
@@ -33,7 +36,8 @@ let pantallas = [
 /// La forma del juego cuando la piel no dice dónde va.
 let forma: [String: CGFloat] = ["gba": 240.0 / 160, "gbc": 160.0 / 144, "gamecube": 4.0 / 3, "xbox": 4.0 / 3, "nds": 256.0 / 192]
 let nombres: [String: String] = ["a": "A", "b": "B", "x": "X", "y": "Y", "l": "L", "r": "R", "l1": "LB", "r1": "RB",
-                                 "l2": "LT", "r2": "RT", "l3": "LS", "r3": "RS", "start": "Start", "select": "Select", "menu": "Orbital"]
+                                 "l2": "LT", "r2": "RT", "l3": "LS", "r3": "RS", "start": "Start", "select": "Select", "menu": "Orbital",
+                                 "quickSave": "Guardar", "quickLoad": "Cargar", "fastForward": "Rápido", "toggleFastForward": "Rápido"]
 let nombresCubo: [String: String] = ["r1": "Z", "l2": "L", "r2": "R"]
 let dedo: CGFloat = 44
 
@@ -63,7 +67,7 @@ struct Boton { let nombre: String; let marco: CGRect; let toque: CGRect; let dir
 var informe = "# Revisión del control de Orbital\n\n"
 var fallas = 0
 
-for par in args.dropFirst(2) {
+for par in args.dropFirst(2) where !par.hasPrefix("--") {
     let partes = par.split(separator: "=", maxSplits: 1).map(String.init)
     let consola = partes[0], archivo = URL(fileURLWithPath: partes[1])
     let carpeta = FileManager.default.temporaryDirectory.appendingPathComponent("revisar-\(UUID().uuidString)")
@@ -88,23 +92,38 @@ for par in args.dropFirst(2) {
             var s = min(tam.width / m.width, tam.height / m.height)
             var piel = CGRect(x: (tam.width - m.width * s) / 2, y: acostado ? (tam.height - m.height * s) / 2 : tam.height - m.height * s,
                               width: m.width * s, height: m.height * s)
-            // iCube y DukeX, parados en una pantalla más ancha que la piel (el Duo, 8 y 14 dic 2026): cuenta solo la franja de
-            // los botones. Primero el juego, a todo lo ancho con su forma (o lo más ancho que deje la piel a su tamaño); la piel
-            // entera crece por igual con el alto que queda, hasta el ancho. 24 puntos arriba del juego, 16 abajo de los botones
-            // y 8 de la piel entre los dos (como SkinLayout.wideStandingGame de iCube).
+            // iCube y DukeX, parados en una pantalla más ancha que la piel (el Duo; 8 y 14 dic 2026, opción XA-B mientras
+            // Fer decide), como SkinLayout.wideStandingGame de iCube y ManicSkin de DukeX. Cuenta solo la franja de los
+            // botones: el juego a todo lo ancho con su forma y la piel crece con el alto que queda, solo si cada botón se
+            // sigue tocando en 44 puntos; si no, como antes: la piel crece hasta el ancho y el juego guarda su alto. 24
+            // puntos arriba del juego (o el área segura), 16 abajo de los botones y 8 de la piel entre los dos.
             var juegoAncho: CGRect?
             let marcos = ((rep["items"] as? [[String: Any]]) ?? []).compactMap { rect($0["frame"]) }
+            let toqueMasChico = ((rep["items"] as? [[String: Any]]) ?? []).compactMap { item -> CGFloat? in
+                guard let f = rect(item["frame"]) else { return nil }
+                let e = item["extendedEdges"].map(bordes) ?? bordes(rep["extendedEdges"])
+                return min(f.width + e.left + e.right, f.height + e.top + e.bottom)
+            }.min() ?? .greatestFiniteMagnitude
             if manic, !acostado, tam.width / tam.height > m.width / m.height + 0.01,
                let hueco = ((rep["screens"] as? [[String: Any]]) ?? []).compactMap({ rect($0["outputFrame"]) }).first,
                let arriba = marcos.map(\.minY).min(), let abajo = marcos.map(\.maxY).max() {
                 let franja = abajo - arriba + 8, libre = tam.height - 24 - 16, forma = hueco.width / hueco.height
-                let crece = min(tam.width / m.width, max(s, (libre - tam.width / forma) / franja))
-                let sobra = libre - franja * crece
-                let w = min(tam.width, sobra * forma), h = w / forma
-                if w >= hueco.width * s - 0.5 {
-                    s = crece
-                    piel = CGRect(x: (tam.width - m.width * s) / 2, y: tam.height - 16 - abajo * s, width: m.width * s, height: m.height * s)
-                    juegoAncho = CGRect(x: (tam.width - w) / 2, y: 24 + (sobra - h) / 2, width: w, height: h)
+                let juegoPrimero = min(tam.width / m.width, max(s, (libre - tam.width / forma) / franja))
+                let antes = min(tam.width / m.width, (libre - hueco.height * s) / franja)
+                var crece: CGFloat?
+                if toqueMasChico * juegoPrimero >= dedo - 0.5, libre - franja * juegoPrimero >= hueco.height * s - 0.5 {
+                    crece = juegoPrimero
+                } else if antes > s {
+                    crece = antes
+                }
+                if let crece {
+                    let sobra = libre - franja * crece
+                    let w = min(tam.width, sobra * forma), h = w / forma
+                    if w >= hueco.width * s - 0.5 {
+                        s = crece
+                        piel = CGRect(x: (tam.width - m.width * s) / 2, y: tam.height - 16 - abajo * s, width: m.width * s, height: m.height * s)
+                        juegoAncho = CGRect(x: (tam.width - w) / 2, y: 24 + (sobra - h) / 2, width: w, height: h)
+                    }
                 }
             }
             func aPantalla(_ r: CGRect) -> CGRect {
@@ -133,7 +152,9 @@ for par in args.dropFirst(2) {
                     let nombre = palanca != nil || up.contains("Thumbstick") ? (up.hasPrefix("right") ? (consola == "gamecube" ? "C" : "palanca der.") : "palanca") : "cruz"
                     if up == "touchScreenY" || d["x"] != nil { continue }   // la pantalla táctil del DS
                     botones.append(Boton(nombre: nombre, marco: marco, toque: toque, direccional: true, palanca: palanca))
-                } else if let i = item["inputs"] as? [String], i.count == 1, let n = (consola == "gamecube" ? nombresCubo[i[0]] : nil) ?? nombres[i[0]] {
+                } else if let i = item["inputs"] as? [String], !i.isEmpty {
+                    // Todos los botones, también los de la app (guardar, cargar…): los que no tienen nombre, con el suyo.
+                    let n = i.map { (consola == "gamecube" ? nombresCubo[$0] : nil) ?? nombres[$0] ?? $0 }.joined(separator: "+")
                     botones.append(Boton(nombre: n, marco: marco, toque: toque, direccional: false, palanca: nil))
                 } else if let d = item["inputs"] as? [String: String], d["x"] != nil {
                     continue
@@ -246,3 +267,7 @@ for par in args.dropFirst(2) {
 informe += fallas == 0 ? "Todo bien.\n" : "\(fallas) cosas por arreglar.\n"
 try informe.write(to: salida.appendingPathComponent("informe.md"), atomically: true, encoding: .utf8)
 print(informe)
+if let tope, fallas > tope {
+    print("Empeoró: \(fallas) fallas, antes \(tope).")
+    exit(1)
+}

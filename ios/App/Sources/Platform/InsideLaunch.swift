@@ -43,8 +43,7 @@ struct InsideSession {
         guard let rom = rom(phone, console: console) else { return nil }
         let console = InsideGame.console(of: rom, fallback: console)   // un .gbc en «Game Boy Advance» se abre como GBC
         let save = InsideGame.save(for: rom, console: console)
-        let partida = Partida(id: InsideGame.partidaID(phone), root: rom.deletingLastPathComponent(),
-                              folders: [.init(tv: InsideGame.tvSave(for: rom), here: save.lastPathComponent)])
+        let partida = Partida.junto(id: InsideGame.partidaID(phone), guardado: save, enTV: InsideGame.tvSave(for: rom))
         return InsideSession(engine: phone.engine.id, game: phone.id, console: console, rom: rom, save: save,
                              partida: partida,
                              // E1: nada de juntar al abrir ni al ir atrás por su cuenta; «Jugar» trae con plazo y esta pantalla manda

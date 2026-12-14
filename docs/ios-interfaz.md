@@ -767,9 +767,11 @@ tiempo de la hora solo ordenaba.
   enseña puesto: el ícono del tiempo no se llena ni sale en la línea de lo puesto hasta que eliges uno, y el menú trae
   «Cualquier duración» para volver.
   «Nada con…» nombra solo lo que tú pusiste (antes culpaba al «1 h» que no elegiste).
-- **Agregar un filtro nunca agranda lo que sale.** Varios géneros piden los que los tengan todos, no cualquiera, y un género
-  que no existe en series apaga las series (Fer, 13 dic 2026: «pones un filtro más… y te dan más resultados»;
-  `AdvancedFilterTests.testAgregarUnGeneroNuncaAgranda`).
+- **Agregar un filtro nunca agranda lo que sale, y ordenar no cambia cuántos salen.** Varios géneros piden los que los tengan
+  todos, no cualquiera, y un género que no existe en series apaga las series. El piso de votos no baja por elegir un país,
+  «Estrenos» o «De nicho»: lo reciente y los países donde se vota poco van en su propia búsqueda, con su piso, sin tocar el
+  de los demás; y el orden no sube ni baja el piso (Fer, 13 dic 2026: «pones un filtro más… y te dan más resultados»;
+  `AdvancedFilterRuleTests`, que agrega cada filtro y cada orden).
 - **Una opción que no deja nada no se toca** («Documental · 0», «Óscar · 0»): va gris y apagada; si ya estaba puesta, sí se
   puede quitar (`DecideModel.offered`).
 - **Las opciones de un filtro llevan ícono o arte**, no cápsulas de solo texto: géneros y épocas son mosaicos con su imagen
@@ -1322,11 +1324,12 @@ dice qué consolas son las «Otras», y no se arman barras de avance a mano (`DS
 otra parte (JF-B): el modo rápido se avisa junto a «Jugar», OneDrive lo dice su tarjeta solo si sube o falló, y el mando vive
 en Ajustes y en la pausa. Las cuida `DesignRulesTests+GamesPolish.swift`.
 
-Siempre hay camino de regreso a Orbital desde un juego (13 dic 2026, Fer: «el atajo del control a Orbital no funciona»):
-con piel, su botón «Orbital»; con mando, el botón de inicio del mando y un botoncito casi invisible abajo a la derecha que abre
-la pausa (en las apps de consola, `BotonOrbital`, que vuelve a Orbital con la pausa abierta por `orbital-ios://pausa`). El botón
-de inicio se vigila (`VigiaDeInicio`), nunca con su `pressedChangedHandler`: el emulador pone los suyos y lo borraba. Lo cuida
-`HomeButtonRuleTests`.
+Siempre hay camino a la pausa desde un juego, y uno solo por botón (13 dic 2026, Fer: «el atajo del control a Orbital no
+funciona»; revisión del mismo día): con piel, su botón «Orbital»; con mando, el botón de inicio y un botoncito casi invisible
+abajo a la derecha (fuera de la pantalla táctil del DS) abren la pausa; en las apps de consola, `BotonOrbital` vuelve a Orbital
+con la pausa abierta (`orbital-ios://pausa`) y `BotonDeInicio.terminar()` lo quita al salir. Si Delta ya usa el botón de inicio
+como su menú (Xbox, PlayStation, Switch Pro), Orbital no lo vigila; con los demás lo mira `VigiaDeInicio`, que encadena el
+manejador que hubiera y nunca lo reemplaza, y se suelta al salir aunque el mando ya no esté. Lo cuida `HomeButtonRuleTests`.
 
 OneDrive en la ficha (OD-B, 4 dic 2026): la TV guarda sola cada juego, así que la ficha no lo menciona cuando todo está bien y no hay
 tarjeta «OneDrive» en la fila de acciones (parecía un paso por hacer). Su ajuste vive en «Más» («No guardar en OneDrive» / «Guardar en
