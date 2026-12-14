@@ -14,6 +14,12 @@ struct SlowWatch {
     var seekAt: Date?
     /// Ya se cambió (o se intentó) por lenta: una vez por video.
     var switched = false
+    /// Lo más que se espera la lista fresca de versiones (las pruebas lo achican).
+    var refreshLimit = SlowVersion.refreshLimit
+
+    /// Otra carga (otra versión, la misma otra vez, volver a la de antes): sus esperas empiezan de cero, como en la TV. Lo de
+    /// «ya se cambió» sigue: es por video.
+    mutating func newLoad() { waits = []; waitStart = nil; samples = [] }
 }
 
 /// Una versión que se traba seguido se cambia sola por otra en el mismo idioma y el mismo segundo (las cifras y la regla en
@@ -44,6 +50,8 @@ extension PlayerModel {
         guard new != .buffering else { return }
         guard let start = slow.waitStart else { return }
         slow.waitStart = nil
+        // Saltaste (o arrastraste la barra) a media espera: esa carga es del salto, no de la versión.
+        if let seek = slow.seekAt, seek >= start, seek <= now { return }
         guard new == .playing, countsAsWait, now.timeIntervalSince(start) >= SlowVersion.minimumWait else { return }
         slow.waits = SlowVersion.recent(slow.waits, now: now) + [now]
         await noteBytes(now: now)
@@ -61,13 +69,25 @@ extension PlayerModel {
     private var countsAsWait: Bool {
         hasPlayed && playbackSettled && phase == .playing && acceptingSnapshots && !retrying && !reconnecting && !restoringQuietly
             && foregroundCheck == nil && !inBackground && !closing && request?.localFile == nil && request?.ownCopy != true
+            && !chosenByYou
     }
+
+    /// La versión que suena la elegiste tú («Elegir versión»): lo que eliges no se cambia solo (como `offerVersionInYourLanguage`).
+    private var chosenByYou: Bool { request?.sourceIndex != nil && request?.sourceIndex == source?.index }
 
     /// El idioma que suena ahora (con su variante: latino no es castellano); sin pista conocida, el que pediste.
     func heardForSpeed() -> String {
         if let track = snapshot.audioTracks.first(where: { $0.id == snapshot.selectedAudio }),
-           let code = Self.realAudio([track], source: source).first { return code }
-        guard let request else { return settings.value.audio }
+           let code = Self.realAudio([track], source: source).first {
+            // «spa» sin variante: si pediste latino (o castellano), es esa; si no, castellano contaría como «el mismo idioma».
+            if code == "es", let wanted = wantedForSpeed(), wanted.hasPrefix("es-") { return wanted }
+            return code
+        }
+        return wantedForSpeed() ?? settings.value.audio
+    }
+
+    private func wantedForSpeed() -> String? {
+        guard let request else { return nil }
         return titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs.wanted
     }
 
@@ -80,7 +100,7 @@ extension PlayerModel {
         if clock().timeIntervalSince(choicesAt) > Self.choicesLifetime {
             let prefs = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs
             let finder = finder, kind = request.kind, videoID = request.videoID
-            let fresh: [Source]? = await Deadline.within(SlowVersion.refreshLimit, or: nil) {
+            let fresh: [Source]? = await Deadline.within(slow.refreshLimit, or: nil) {
                 try? await finder.find(kind: kind, videoID: videoID, prefs: prefs, fresh: true)
             }
             guard mine == generation, !closing else { return }
@@ -93,6 +113,6 @@ extension PlayerModel {
             return
         }
         Self.note("va lenta: cambio a otra en \(language) en \(Int(position)) s: \(other.release.prefix(100))")
-        await switchSource(to: other.index, automatic: true)
+        await switchSource(to: other.index, automatic: other)
     }
 }

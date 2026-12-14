@@ -142,6 +142,7 @@ extension PlayerModel {
     public func scrub(to seconds: Double) {
         scrubTarget = max(0, min(seconds, snapshot.duration > 0 ? snapshot.duration : seconds))
         skipLastPosition = nil; skipAnchor = nil; skipUserTarget = scrubTarget   // arrastras tú: ir hacia atrás no es el motor rearmándose
+        slow.seekAt = clock()   // SL-1: la carga de un arrastre no es la versión trabándose
         guard scrubTask == nil else { return }
         let local = request?.localFile != nil
         scrubTask = Task { [weak self] in

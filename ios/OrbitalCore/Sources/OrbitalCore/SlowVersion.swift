@@ -29,11 +29,12 @@ public enum SlowVersion {
     }
 
     /// Megabits por segundo con lo bajado en los últimos `speedWindow` segundos (cada muestra: cuándo y cuántos bytes llevaba
-    /// el motor). nil si no hay dos muestras a más de un segundo, o si el contador volvió a empezar (otro archivo).
+    /// el motor). nil si no hay dos muestras a más de un segundo, si no llegó nada nuevo, o si el contador volvió a empezar.
     public static func mbps(_ samples: [(at: Date, bytes: Int)], now: Date) -> Double? {
         guard let last = samples.last, let first = samples.first(where: { now.timeIntervalSince($0.at) <= speedWindow }) else { return nil }
         let seconds = last.at.timeIntervalSince(first.at)
-        guard seconds >= 1, last.bytes >= first.bytes else { return nil }
+        // Sin un byte nuevo en el tramo no hay dato (el contador no se movió: AirPlay, otro motor), no «0 Mbps».
+        guard seconds >= 1, last.bytes > first.bytes else { return nil }
         return Double(last.bytes - first.bytes) * 8 / seconds / 1_000_000
     }
 

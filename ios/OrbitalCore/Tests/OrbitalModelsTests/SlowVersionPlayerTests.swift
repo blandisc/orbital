@@ -110,4 +110,118 @@ final class SlowVersionPlayerTests: XCTestCase {
         await rig.model.waitForTransition()
         XCTAssertEqual(rig.engine.loads.count, loads, "saltar y esperar a que cargue no es que la versión se trabe")
     }
+
+    /// Lo que pasa después de una carga lenta: sonaba la otra y se detiene a esperar el búfer, todo con la misma pista inglesa.
+    func playOn(_ rig: Rig, at position: Double) async {
+        await rig.model.handle(rig.playing(position, audio: [eng], selectedAudio: 1))
+        await rig.model.handle(rig.playing(position + 1, audio: [eng], selectedAudio: 1))
+    }
+
+    /// Revisión 1: la lista vieja se pide otra vez con tope; si no llega, se usa la que había y la versión se busca por su
+    /// huella, nunca por su número en otra lista (ahí el mismo número era una CAM latina).
+    func testAnOldListThatDoesNotArriveInTimeUsesTheOneItHad() async throws {
+        let rig = try await rig()
+        let current = try XCTUnwrap(rig.model.source)
+        rig.clock.advance(700)   // los enlaces ya son viejos (más de 600 s)
+        rig.model.slow.refreshLimit = 0.3
+        let url = "https://a.example/stream/series/tt0386676%3A1%3A1.json"
+        let mine = rig.model.sourceChoices.map { $0.release }
+        // La lista nueva tarda más que el tope y trae otro orden: el número de la otra inglesa ahí es una CAM latina.
+        var reordered: [JSON] = mine.map { release in
+            let file = release.contains("LATINO") ? "latino" : release.contains("BluRay") ? "bluray" : "web"
+            return .object(["name": "T\n1080p [RD+]", "title": .string("\(release)\n💾 2 GB"), "url": .string("https://rd.example/\(file).mkv")])
+        }
+        reordered.reverse()
+        reordered.insert(.object(["name": "T\n1080p [RD+]", "title": "Show.S01E01.CAM.LATINO\n💾 1 GB", "url": "https://rd.example/cam.mkv"]), at: 0)
+        rig.http.json[url] = ["streams": .array(reordered)]
+        rig.http.delays[url] = 1500
+        for position in [400.0, 450, 500] { await wait(rig, at: position, bytesPerSecond: 100_000) }
+        await rig.model.waitForTransition()
+        let opened = try XCTUnwrap(rig.engine.loads.last?.url.absoluteString)
+        XCTAssertNotEqual(opened, "https://rd.example/cam.mkv", "nunca otra versión por el mismo número en otra lista")
+        XCTAssertFalse(opened.contains("latino"), "del mismo idioma")
+        XCTAssertNotEqual(rig.model.source?.key, current.key, "sí cambió, con la lista que había")
+        XCTAssertTrue(opened.hasSuffix("bluray.mkv") || opened.hasSuffix("web.mkv"))
+    }
+
+    /// Revisión 2: lo que eliges tú no se cambia solo, aunque se trabe.
+    func testTheVersionYouPickedIsNeverSwitchedBySpeed() async throws {
+        let rig = try await rig()
+        let other = try XCTUnwrap(rig.model.sourceChoices.first { !$0.release.contains("LATINO") && $0.index != rig.model.source?.index })
+        await wait(rig, at: 400, bytesPerSecond: 100_000)
+        await wait(rig, at: 450, bytesPerSecond: 100_000)
+        await rig.model.switchSource(to: other.index)   // la eliges a mano
+        await playOn(rig, at: 450)
+        let loads = rig.engine.loads.count
+        await wait(rig, at: 500, bytesPerSecond: 100_000)   // las dos de antes no cuentan contra la tuya
+        for position in [550.0, 600, 650] { await wait(rig, at: position, bytesPerSecond: 100_000) }   // ni tres suyas
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.engine.loads.count, loads, "la elegiste tú: se queda")
+        XCTAssertEqual(rig.model.source?.index, other.index)
+    }
+
+    /// Revisión 2: cada carga cuenta sus esperas desde cero (como la TV); las de la versión anterior no cuentan.
+    func testEachLoadCountsItsOwnWaits() async throws {
+        let rig = try await rig()
+        await wait(rig, at: 400, bytesPerSecond: 100_000)
+        await wait(rig, at: 450, bytesPerSecond: 100_000)
+        await rig.model.retryWithAnotherSource("se cortó")?.value   // otra versión, no elegida por ti
+        await playOn(rig, at: 450)
+        let loads = rig.engine.loads.count
+        await wait(rig, at: 500, bytesPerSecond: 100_000)
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.engine.loads.count, loads, "una espera de esta carga, no tres")
+    }
+
+    /// Revisión 3: arrastrar la barra a media espera (o justo antes) no es que la versión se trabe.
+    func testDraggingTheBarIsNotAWait() async throws {
+        let rig = try await rig()
+        let loads = rig.engine.loads.count
+        for position in [400.0, 450, 500] {
+            rig.clock.advance(20)
+            await rig.model.handle(rig.playing(position, audio: [eng], state: .buffering, selectedAudio: 1))
+            rig.clock.advance(1)
+            rig.model.scrub(to: position + 30)   // arrastras a media espera
+            rig.clock.advance(2)
+            rig.engine.bytes = (rig.engine.bytes ?? 0) + 300_000
+            await rig.model.handle(rig.playing(position + 30, audio: [eng], selectedAudio: 1))
+        }
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.engine.loads.count, loads)
+    }
+
+    /// La otra versión no abre: se vuelve a la de antes, en el mismo segundo.
+    func testIfTheFasterOneFailsItGoesBackToTheOneBefore() async throws {
+        let rig = try await rig()
+        let first = try XCTUnwrap(rig.model.source)
+        for position in [400.0, 450, 500] { await wait(rig, at: position, bytesPerSecond: 100_000) }
+        await rig.model.waitForTransition()
+        XCTAssertNotEqual(rig.model.source?.index, first.index)
+        await rig.model.handle(rig.playing(0, state: .failed("no abre")))
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.model.source?.key, first.key, "a la de antes")
+        XCTAssertEqual(rig.engine.loads.last?.start ?? 0, 500.1, accuracy: 0.5, "en el mismo segundo")
+    }
+
+    /// Revisión 5: sin bytes nuevos no hay dato (AirPlay, un motor que no cuenta): no se cambia.
+    func testNoNewBytesIsNoDataNotZeroMbps() async throws {
+        let rig = try await rig()
+        let loads = rig.engine.loads.count
+        for position in [400.0, 450, 500] { await wait(rig, at: position, bytesPerSecond: 0) }
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.engine.loads.count, loads)
+    }
+
+    /// Revisión 6: una pista «spa» sin variante, con latino pedido, cuenta como latino (castellano no es «el mismo idioma»).
+    func testPlainSpanishTrackIsTheVariantYouAskedFor() async throws {
+        let rig = try Rig()
+        rig.http.json["https://a.example/stream/series/tt0386676%3A1%3A1.json"] = ["streams": [
+            .object(["name": "T\n1080p [RD+]", "title": "Show.S01E01.1080p.SPANISH\n💾 2 GB", "url": "https://rd.example/spanish.mkv"]),
+        ]]
+        await rig.model.begin(rig.request())
+        let spa = MediaTrack(id: 1, kind: .audio, language: "spa")
+        await rig.model.handle(rig.playing(300, audio: [spa], selectedAudio: 1))
+        XCTAssertEqual(rig.titlePrefs.languages(for: "tt0386676", settings: rig.settings.value).prefs.wanted, "es-419", "precondición: pides latino")
+        XCTAssertEqual(rig.model.heardForSpeed(), "es-419")
+    }
 }

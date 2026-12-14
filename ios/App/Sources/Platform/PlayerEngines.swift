@@ -194,7 +194,8 @@ final class AVPlayerEngine: VideoPlayerEngine, @unchecked Sendable {
     @MainActor var shownTime: Double { player.currentTime().seconds }
     /// SL-1: lo que AVPlayer lleva bajado de este video (su registro de acceso).
     func receivedBytes() async -> Int? {
-        guard let events = player.currentItem?.accessLog()?.events, !events.isEmpty else { return nil }
+        // Con AirPlay baja la Apple TV, no el iPhone: no hay dato (y sin dato no se cambia de versión).
+        guard !player.isExternalPlaybackActive, let events = player.currentItem?.accessLog()?.events, !events.isEmpty else { return nil }
         return Int(events.reduce(Int64(0)) { $0 + max(0, $1.numberOfBytesTransferred) })
     }
 

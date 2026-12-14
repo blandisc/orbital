@@ -220,12 +220,15 @@ public final class LocalStreamProxy: @unchecked Sendable {
 extension ParallelStream {
     /// Lo de verdad: cada pedazo con `URLSession` y su `Range` (tiene que contestar 206, si no el origen no deja saltar y se
     /// lee directo). Los mismos encabezados que el reproductor mandaría.
-    public static func urlSessionFetch(headers: [String: String], session: URLSession = ParallelStream.session) -> Fetch {
+    /// `meter`: cuenta lo que llega conforme llega (SL-1).
+    public static func urlSessionFetch(headers: [String: String], session: URLSession = ParallelStream.session, meter: ByteMeter? = nil) -> Fetch {
         { url, range in
             var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
             request.setValue("bytes=\(range.lowerBound)-\(range.upperBound)", forHTTPHeaderField: "Range")
-            let (data, response) = try await session.data(for: request)
+            let probe = meter?.probe()
+            defer { if let probe { meter?.finish(probe) } }
+            let (data, response) = try await session.data(for: request, delegate: probe)
             guard let http = response as? HTTPURLResponse else { throw Failure.empty }
             guard http.statusCode == 206 else { throw Failure.refused(http.statusCode) }
             let total = (http.value(forHTTPHeaderField: "Content-Range")?.split(separator: "/").last).flatMap { Int($0) }

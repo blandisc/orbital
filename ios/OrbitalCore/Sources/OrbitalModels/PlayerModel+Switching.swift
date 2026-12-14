@@ -12,10 +12,12 @@ extension PlayerModel {
     /// segundo exacto; cuenta como «la elegiste tú» (ya no se ofrece cambiar otra vez); si no abre, se vuelve a la que veías
     /// en el mismo segundo (antes caía a cualquier otra); el idioma elegido sigue en los siguientes episodios.
     /// Si la lista de fuentes es vieja (los enlaces de Real-Debrid caducan) se pide de nuevo, ya con la carga a la vista.
-    /// `automatic`: la cambia el reproductor (SL-1, la versión iba lenta): no cuenta como tuya y el aviso lo dice.
-    public func switchSource(to index: Int, language: String? = nil, automatic: Bool = false) async {
+    /// `automatic`: la versión que pone el reproductor (SL-1, la de ahora iba lenta), ya elegida de la lista: no cuenta como
+    /// tuya, el aviso lo dice y aquí no se vuelve a pedir la lista (con otra lista, el mismo número sería otra versión: otro
+    /// idioma, una CAM…). Se busca por su huella (`key`), no por su número.
+    public func switchSource(to index: Int, language: String? = nil, automatic: Source? = nil) async {
         guard let request, !closing else { return }
-        if !automatic { userTouched() }
+        if automatic == nil { userTouched() }
         let wasPlaying = snapshot.state == .playing || snapshot.state == .buffering
         if snapshot.state == .playing { await engine.pause() }
         generation += 1
@@ -26,22 +28,23 @@ extension PlayerModel {
         let position = hasPlayed ? snapshot.position : (inFlight?.position ?? loadTarget)
         let previous = inFlight?.source ?? source
         let previousPhase = phase
-        notice = automatic ? .lookingForFasterVersion : nil   // el aviso era de la versión que dejas
+        notice = automatic != nil ? .lookingForFasterVersion : nil   // el aviso era de la versión que dejas
         acceptingSnapshots = false
         phase = .preparing   // la carga se ve al tocar, también mientras se piden enlaces nuevos
-        if clock().timeIntervalSince(choicesAt) > Self.choicesLifetime {
+        if automatic == nil, clock().timeIntervalSince(choicesAt) > Self.choicesLifetime {
             let prefs = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs
             if let fresh = try? await finder.find(kind: request.kind, videoID: request.videoID, prefs: prefs, fresh: true) { sourceChoices = fresh; choicesAt = clock() }
         }
         guard mine == generation, !closing else { return }   // ya pediste otra: esa manda
-        guard let choice = sourceChoices.first(where: { $0.index == index }) ?? sourceChoices.first(where: { $0.release == source?.release && $0.index == index }),
+        let picked = automatic.map { auto in sourceChoices.first { $0.key == auto.key } ?? auto }
+        guard let choice = picked ?? sourceChoices.first(where: { $0.index == index }) ?? sourceChoices.first(where: { $0.release == source?.release && $0.index == index }),
               let url = choice.playbackURL else {
             // Ya no está (o no tiene enlace): sigues en la que veías, como estaba.
             acceptingSnapshots = true; phase = previousPhase
             if wasPlaying { await engine.play() }
             return
         }
-        if !automatic { self.request?.sourceIndex = index }
+        if automatic == nil { self.request?.sourceIndex = choice.index }
         self.request?.audioLanguage = nil   // lo de «solo esta vez» era de la versión que dejas; manda lo que elijas aquí
         let subtitlesWereOn = snapshot.selectedSubtitle != nil
         rememberChoice(anyTime: true, going: choice)   // tus pistas del primer minuto pasan a la otra versión (13 dic 2026)

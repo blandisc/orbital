@@ -33,6 +33,7 @@ final class SlowVersionTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(mbps), 1.0, accuracy: 0.001, "500 KB en 4 s = 1 Mbps (lo de hace 24 s ya no cuenta)")
         XCTAssertNil(SlowVersion.mbps([(t0, 0)], now: t0), "una sola muestra no dice la velocidad")
         XCTAssertNil(SlowVersion.mbps([(t0, 900), (t0.addingTimeInterval(3), 10)], now: t0.addingTimeInterval(3)), "otro archivo: el contador volvió a empezar")
+        XCTAssertNil(SlowVersion.mbps([(t0, 500), (t0.addingTimeInterval(5), 500)], now: t0.addingTimeInterval(5)), "sin bytes nuevos no hay dato, no «0 Mbps»")
     }
 
     private func source(_ i: Int, _ name: String, url: String, audio: [AudioLanguage], cached: Bool = true) -> Source {

@@ -59,10 +59,15 @@ public actor ParallelStream {
     private var epoch = 0
     /// Para el diagnóstico (y las pruebas): cuántos pedazos se pidieron a la red.
     public private(set) var fetched = 0
-    /// SL-1: los bytes que llegaron de la red (para medir a qué velocidad baja cuando el video se traba).
-    public private(set) var receivedBytes = 0
+    /// SL-1: los bytes que llegaron de la red (para medir a qué velocidad baja cuando el video se traba): conforme llegan si
+    /// hay medidor (`ByteMeter`, el de `urlSessionFetch`); si no, al terminar cada pedido.
+    public var receivedBytes: Int { meter?.total ?? completedBytes }
+    private var completedBytes = 0
+    /// El medidor que comparte con su `fetch` (`urlSessionFetch(meter:)`).
+    public nonisolated let meter: ByteMeter?
 
-    public init(url: URL, config: Config, folder: URL, fetch: @escaping Fetch) {
+    public init(url: URL, config: Config, folder: URL, fetch: @escaping Fetch, meter: ByteMeter? = nil) {
+        self.meter = meter
         self.url = url; self.config = config; self.folder = folder; self.fetch = fetch; connections = max(1, config.connections)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     }
@@ -195,7 +200,7 @@ public actor ParallelStream {
             let piece = try await fetch(url, low...high)
             if closed || mine != epoch { return }   // de antes de `rearm`: ya se pidió otra vez
             guard !piece.data.isEmpty else { throw Failure.empty }
-            receivedBytes += piece.data.count
+            completedBytes += piece.data.count
             if let final = piece.finalURL { url = final }
             if let size = piece.total { total = size }
             for i in indices {
@@ -310,8 +315,9 @@ public enum ParallelPrewarm {
     private static let allowedBox = OSAllocatedUnfairLock<(@Sendable () -> Bool)?>(initialState: nil)
     /// Cómo se arma el `ParallelStream` (las pruebas ponen el suyo).
     private static let makeBox = OSAllocatedUnfairLock<@Sendable (URL) -> ParallelStream>(initialState: { url in
-        ParallelStream(url: url, config: .wifi, folder: FileManager.default.temporaryDirectory.appendingPathComponent("warm-\(UUID().uuidString)", isDirectory: true),
-                       fetch: ParallelStream.urlSessionFetch(headers: PlaybackHeaders.headers(for: url)))
+        let meter = ByteMeter()
+        return ParallelStream(url: url, config: .wifi, folder: FileManager.default.temporaryDirectory.appendingPathComponent("warm-\(UUID().uuidString)", isDirectory: true),
+                              fetch: ParallelStream.urlSessionFetch(headers: PlaybackHeaders.headers(for: url), meter: meter), meter: meter)
     })
     static var make: @Sendable (URL) -> ParallelStream {
         get { makeBox.withLock { $0 } }

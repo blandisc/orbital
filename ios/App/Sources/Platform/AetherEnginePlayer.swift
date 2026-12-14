@@ -207,8 +207,9 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
             return local
         }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("stream-\(UUID().uuidString)", isDirectory: true)
+        let meter = ByteMeter()   // SL-1: lo que llega, conforme llega
         let stream = ParallelStream(url: url, config: cellular ? .cellular : .wifi, folder: folder,
-                                    fetch: ParallelStream.urlSessionFetch(headers: headers))
+                                    fetch: ParallelStream.urlSessionFetch(headers: headers, meter: meter), meter: meter)
         PlayerModel.note("varias conexiones: \(cellular ? 4 : 8), colchón \(cellular ? 30 : 120) s")
         return LocalStreamProxy.shared.serve(stream, name: url.lastPathComponent.isEmpty ? "video" : url.lastPathComponent)
     }
