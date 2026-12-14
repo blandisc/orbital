@@ -185,7 +185,8 @@ public final class OrbitalPartidas {
     public let partidas: [Partida]
     let defaults: UserDefaults
     private var observers: [NSObjectProtocol] = []
-    private var trabajando = false
+    /// Hay una vuelta de juntar en curso (las pruebas la simulan).
+    var trabajando = false
     /// Hasta cuándo se puede cambiar la partida de aquí: lo pone `antesDeJugar` también para la corrida que ya iba (la de
     /// `start`), porque pasado ese momento el juego pudo arrancar con la de aquí y escribirla encima la rompería.
     var plazo: ContinuousClock.Instant?
@@ -205,15 +206,31 @@ public final class OrbitalPartidas {
         #endif
     }
 
-    /// Pide a iOS tiempo en segundo plano y devuelve con qué soltarlo. Por omisión, `beginBackgroundTask`; las pruebas lo
-    /// cambian para ver cuándo se pide.
-    var pedirTiempo: () -> (() -> Void) = {
+    /// Pide a iOS tiempo en segundo plano y devuelve con qué soltarlo; `alVencer` corre si iOS lo quita antes (y entonces
+    /// hay que soltarlo ahí mismo). Por omisión, `beginBackgroundTask`; las pruebas lo cambian.
+    var pedirTiempo: (_ alVencer: @escaping @Sendable () -> Void) -> (@Sendable () -> Void) = { alVencer in
         #if canImport(UIKit)
-        let task = UIApplication.shared.beginBackgroundTask(withName: "Partidas con la TV")
+        let task = UIApplication.shared.beginBackgroundTask(withName: "Partidas con la TV") { alVencer() }
         return { UIApplication.shared.endBackgroundTask(task) }
         #else
         return {}
         #endif
+    }
+
+    /// iOS quitó el tiempo de segundo plano: lo que falta de `alSalir` ya no empieza (la app se va a suspender).
+    private(set) var sinTiempo = false
+
+    /// El tiempo de segundo plano de una salida: se pide al instante y se suelta una sola vez, sea al terminar o al
+    /// vencerse (quinta revisión del 14 dic 2026: antes no había nada para cuando iOS lo quitaba, y la app moría).
+    func tomarTiempo() -> TiempoDeFondo {
+        let tiempo = TiempoDeFondo()
+        tiempo.poner(pedirTiempo { [weak self, tiempo] in
+            // Primero se corta lo que falta (`juntar` ya no escribe nada) y luego se suelta: iOS avisa en el hilo principal.
+            let cortar: @MainActor () -> Void = { self?.sinTiempo = true; self?.plazo = .now }
+            if Thread.isMainThread { MainActor.assumeIsolated(cortar) } else { Task { @MainActor in cortar() } }
+            tiempo.soltar()
+        })
+        return tiempo
     }
 
     /// La pregunta de qué partida que está en pantalla, para quitarla cuando ya no hace falta (`detener`, `alSalir`).
@@ -277,7 +294,11 @@ public final class OrbitalPartidas {
         if escucharSalida {
             let center = NotificationCenter.default
             me.observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil,
-                                                   queue: .main) { _ in Task { @MainActor in await me.alSalir() } })
+                                                   queue: .main) { _ in
+                // El tiempo se pide aquí mismo, dentro del aviso (antes, en una tarea que corría después: iOS podía
+                // suspender la app antes de pedirlo). Quinta revisión del 14 dic 2026.
+                MainActor.assumeIsolated { me.alIrAFondo() }
+            })
         }
         #endif
         if juntarAlAbrir { Task { @MainActor in await me.alAbrir() } }
@@ -336,11 +357,23 @@ public final class OrbitalPartidas {
     /// Al salir: solo se manda lo que cambió aquí (nunca se escribe mientras el juego puede seguir abierto).
     /// Si ya se estaba juntando (el `alAbrir` de antes de jugar, o el guardado al ir a segundo plano), espera a que
     /// termine, como mucho `espera`; antes se salía sin mandar y la partida no llegaba a la TV.
-    public func alSalir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }, espera: Duration = esperaAlSalir) async {
-        // Lo primero, el tiempo de iOS en segundo plano: antes se pedía después de leer la partida y fijar la elección, y
-        // iOS podía suspender la app en medio (cuarta revisión del 14 dic 2026).
-        let soltarTiempo = pedirTiempo()
-        defer { soltarTiempo() }
+    public func alSalir(tv: @autoclosure () -> PartidasTV? = TVLink.load().map { PartidasTV(link: $0) },
+                        espera: Duration = esperaAlSalir) async {
+        await salir(tv: tv(), espera: espera, tiempo: tomarTiempo())
+    }
+
+    /// Lo que corre al ir a segundo plano: el tiempo ya, y luego `alSalir` (la llave de la TV se lee ya con el tiempo).
+    @discardableResult
+    func alIrAFondo(tv: @escaping @MainActor () -> PartidasTV? = { TVLink.load().map { PartidasTV(link: $0) } },
+                    espera: Duration = esperaAlSalir) -> Task<Void, Never> {
+        let tiempo = tomarTiempo()
+        return Task { @MainActor in await self.salir(tv: tv(), espera: espera, tiempo: tiempo) }
+    }
+
+    /// `alSalir` con el tiempo de segundo plano ya pedido (lo primero: antes se pedía después de leer la partida y fijar
+    /// la elección, y iOS podía suspender la app en medio; cuarta revisión). Se suelta al terminar, una sola vez.
+    private func salir(tv: PartidasTV?, espera: Duration, tiempo: TiempoDeFondo) async {
+        defer { tiempo.soltar() }
         salidas += 1   // la vuelta de `alAbrir` que iba se corta en la siguiente partida
         // Con la pregunta abierta, lo demás no se mandaba (esperaba a que contestaras): se quita y queda para la próxima.
         cerrarPregunta()
@@ -355,12 +388,15 @@ public final class OrbitalPartidas {
                 if Self.saliendo[id] == 0 { Self.saliendo[id] = nil }
             }
         }
-        while trabajando, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
+        while trabajando, !sinTiempo, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
         // Si mientras esperaba la reemplazó la sesión nueva (`start`), igual manda: la nueva espera a que termine.
-        guard !trabajando else { return }
+        guard !trabajando, !sinTiempo else { return }
         trabajando = true
         defer { trabajando = false }
-        for partida in partidas { await juntar(partida, tv, alAbrir: false) }
+        for partida in partidas {
+            guard !sinTiempo else { break }   // iOS quitó el tiempo: lo demás, la próxima vez
+            await juntar(partida, tv, alAbrir: false)
+        }
     }
 
     func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool, hasta: ContinuousClock.Instant? = nil) async {
@@ -638,4 +674,31 @@ final class Bandera: @unchecked Sendable {
     private var valor = false
     func poner() { lock.withLock { valor = true } }
     var puesta: Bool { lock.withLock { valor } }
+}
+
+/// El tiempo de segundo plano de una salida, que se suelta una sola vez aunque lo suelten el final de `alSalir` y el aviso
+/// de iOS de que se acabó, en cualquier orden y desde cualquier hilo (`NSLock`).
+final class TiempoDeFondo: @unchecked Sendable {
+    private let cerrojo = NSLock()
+    private var soltarlo: (@Sendable () -> Void)?
+    private var pedido = false
+    private var suelto = false
+
+    /// Con qué se suelta. Si ya se pidió soltarlo (iOS lo quitó al instante), se suelta ya.
+    func poner(_ soltar: @escaping @Sendable () -> Void) {
+        cerrojo.lock()
+        guard pedido, !suelto else { soltarlo = soltar; cerrojo.unlock(); return }
+        suelto = true
+        cerrojo.unlock()
+        soltar()
+    }
+
+    func soltar() {
+        cerrojo.lock()
+        pedido = true
+        guard !suelto, let soltar = soltarlo else { cerrojo.unlock(); return }
+        suelto = true; soltarlo = nil
+        cerrojo.unlock()
+        soltar()
+    }
 }

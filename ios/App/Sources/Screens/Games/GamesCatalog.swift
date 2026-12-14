@@ -206,9 +206,10 @@ final class GamesCatalog {
     /// Uno solo para la pestaña y para Ajustes › Juegos (AJ-A): lo que ocupan tus juegos se lee del mismo catálogo, abras
     /// Ajustes desde la pestaña que sea. Con `-demo-games`, la muestra de las pantallas.
     /// Con `-demo-games-late`, la muestra empieza vacía, como al abrir en frío, y llega con `restoreRemembered`; con
-    /// `-demo-games-later`, llega 1.5 s después (como la TV); con `-demo-games-never`, nunca.
+    /// `-demo-games-later`, llega 1.5 s después (como la TV); con `-demo-games-at5`, 5 s después (la TV lenta: más que
+    /// los 3.5 s que la pausa espera tras la respuesta, menos que el techo); con `-demo-games-never`, nunca.
     static let shared = Demo.has("-demo-games") && !demoStartsEmpty ? GamesCatalog.demo() : GamesCatalog(games: [])
-    static var demoStartsEmpty: Bool { ["-demo-games-late", "-demo-games-later", "-demo-games-never"].contains(where: Demo.has) }
+    static var demoStartsEmpty: Bool { ["-demo-games-late", "-demo-games-later", "-demo-games-at5", "-demo-games-never"].contains(where: Demo.has) }
     @ObservationIgnored private var demoArriving = false
 
     var onPhone: [GameItem] { games.filter { $0.place == .phone } }
@@ -394,8 +395,9 @@ extension GamesCatalog {
     /// recién abierto (tercera revisión del 14 dic 2026), y al abrir Juegos.
     func restoreRemembered() {
         if games.isEmpty, Demo.has("-demo-games-late") { games = GamesCatalog.demo().games; return }
-        if games.isEmpty, Demo.has("-demo-games-later") {
-            if !demoArriving { demoArriving = true; Task { try? await Task.sleep(for: .seconds(1.5)); games = GamesCatalog.demo().games } }
+        if games.isEmpty, Demo.has("-demo-games-later") || Demo.has("-demo-games-at5") {
+            let after: Duration = Demo.has("-demo-games-at5") ? .seconds(5) : .seconds(1.5)
+            if !demoArriving { demoArriving = true; Task { try? await Task.sleep(for: after); games = GamesCatalog.demo().games } }
             return
         }
         if Demo.has("-demo-games-never") { return }

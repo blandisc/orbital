@@ -164,8 +164,8 @@ public struct MotorInfo: Codable, Equatable, Sendable {
 }
 
 /// `orbital-ios://pausa?juego=<id del iPhone>` (revisión del 14 dic 2026): la app de consola dice de qué juego es la pausa
-/// (el del pedido que tomó, `Buzon.enCurso`) y Orbital prefiere ese id al que recuerda. Sin pedido (la abriste a mano),
-/// la dirección sola, como antes.
+/// (el que tiene abierto: lo dice con `Buzon.jugando` donde de verdad lo arranca, `Buzon.enCurso`) y Orbital prefiere ese
+/// id al que recuerda. Sin juego abierto desde Orbital (la abriste a mano), la dirección sola, como antes.
 public enum DireccionDePausa {
     public static let base = "orbital-ios://pausa"
 

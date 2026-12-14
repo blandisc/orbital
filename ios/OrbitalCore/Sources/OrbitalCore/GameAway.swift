@@ -50,6 +50,7 @@ public struct GameAway: Codable, Equatable, Sendable {
         playing = Visit(id: id, phone: phone, since: playing?.id == id ? playing?.since ?? since : since)
         last = id; lastAt = now
         welcomed = nil; welcomedAt = nil
+        dropPendingPause()   // volviste a jugar («Seguir»): la pausa que esperaba ya no va (quinta revisión)
     }
 
     /// `orbital-ios://pausa`: de qué juego es. `asked`: el que dice la app (`?juego=`, id del iPhone): manda sobre lo que
@@ -57,6 +58,8 @@ public struct GameAway: Codable, Equatable, Sendable {
     /// había dado por hecha (la activación llegó antes que la dirección): sigues jugando allá, y lo que la vuelta empezó se
     /// cancela.
     public mutating func pause(now: Date = Date(), asked: String? = nil) -> (id: String, undo: Bool)? {
+        // Una pausa nueva reemplaza a la que esperaba al catálogo: la de antes ya no sale encima (quinta revisión).
+        dropPendingPause()
         if playing == nil, let back = welcomed, let at = welcomedAt, now.timeIntervalSince(at) < Self.undoWindow,
            asked.map(back.matches) ?? true {
             playing = back
@@ -76,12 +79,24 @@ public struct GameAway: Codable, Equatable, Sendable {
         return recent.map { ($0, false) }
     }
 
-    /// Lo más que una pausa espera al catálogo: después ya no sale y la vuelta se da por hecha (cuarta revisión).
+    /// Lo que una pausa todavía espera después de que la TV contestó sin su juego: después ya no sale y la vuelta se da
+    /// por hecha. Se cuenta desde la respuesta, no desde que llegó la pausa (quinta revisión del 14 dic 2026: con la TV
+    /// lenta, la pausa se rendía antes de que el catálogo llegara).
     public static let pendingFor: TimeInterval = 3.5
+    /// Lo más que espera en total, conteste o no la TV.
+    public static let pendingCeiling: TimeInterval = 10
     public private(set) var pendingSince: Date?
+    /// Cuándo terminó de pedirle el catálogo a la TV (con o sin su juego), mientras la pausa esperaba.
+    public private(set) var pendingTried: Date?
 
     /// La pausa espera al catálogo (no tenía el juego todavía).
-    public mutating func holdPause(_ id: String, now: Date = Date()) { pendingPause = id; pendingSince = now }
+    public mutating func holdPause(_ id: String, now: Date = Date()) { pendingPause = id; pendingSince = now; pendingTried = nil }
+
+    /// La TV ya contestó (o no contestó): desde ahora la pausa espera `pendingFor` como mucho.
+    public mutating func catalogTried(now: Date = Date()) {
+        guard pendingPause != nil else { return }
+        pendingTried = now
+    }
 
     public enum PendingPause: Equatable, Sendable {
         /// Ya está en el catálogo: se abre su pausa.
@@ -102,11 +117,20 @@ public struct GameAway: Codable, Equatable, Sendable {
     }
 
     private func pendingExpired(_ now: Date) -> Bool {
-        pendingSince.map { now.timeIntervalSince($0) >= Self.pendingFor } ?? true
+        guard let since = pendingSince, now.timeIntervalSince(since) < Self.pendingCeiling else { return true }
+        return pendingTried.map { now.timeIntervalSince($0) >= Self.pendingFor } ?? false
+    }
+
+    /// Cuánto le queda a la pausa que espera, para rendirse a tiempo; nil si no espera.
+    public func pendingLeft(now: Date = Date()) -> TimeInterval? {
+        guard pendingPause != nil, let since = pendingSince else { return nil }
+        let ceiling = Self.pendingCeiling - now.timeIntervalSince(since)
+        let afterTV = pendingTried.map { Self.pendingFor - now.timeIntervalSince($0) } ?? .infinity
+        return max(0, min(ceiling, afterTV))
     }
 
     /// La pausa que esperaba ya no va (te quedaste en Orbital, o el juego no está).
-    public mutating func dropPendingPause() { pendingPause = nil; pendingSince = nil }
+    public mutating func dropPendingPause() { pendingPause = nil; pendingSince = nil; pendingTried = nil }
 
     /// Volviste de jugar (y no a la pausa): la visita que termina; nil si no había, o si una pausa está esperando al
     /// catálogo (no volviste: vas a la pausa).

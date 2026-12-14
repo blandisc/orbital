@@ -1351,10 +1351,13 @@ salir aunque el mando ya no esté y solo regresa el manejador de antes si nadie 
 juego (la pregunta de qué partida, un aviso, el telón) va en la ventana de la app que está al frente (`Escena.actual`), y una
 pregunta sin respuesta se quita de la pantalla al vencerse o cuando ya no hace falta (revisión del 14 dic 2026). La pausa de
 una app de consola es siempre la del juego que tienes abierto allá: la app lo dice (`orbital-ios://pausa?juego=…`), sale
-aunque iOS haya cerrado Orbital (espera al catálogo unos segundos sin dar la vuelta por hecha, y nunca encima de otro
-juego), sin un juego que se haya ido hace poco no hay pausa y de una visita de horas no se dice «Jugaste…». Lo que llega de la TV toca solo los archivos de ese juego, nunca la tarjeta entera,
-y un pedido que se vuelve a dejar en el buzón es de ahora (tercera revisión). Lo cuidan `HomeButtonRuleTests`,
-`GameAwayTests`, `RevisionCatorceDicTests` y `RevisionTerceraTests`.
+aunque iOS haya cerrado Orbital (espera al catálogo hasta unos segundos después de que conteste la TV, 10 s como mucho,
+sin dar la vuelta por hecha; nunca encima de otro juego, y una pausa nueva o «Seguir» quitan la que esperaba), sin un juego
+que se haya ido hace poco no hay pausa y de una visita de horas no se dice «Jugaste…». Lo que llega de la TV toca solo los
+archivos de ese juego, nunca la tarjeta entera, y un pedido que se vuelve a dejar en el buzón es de ahora (tercera
+revisión). Al irte a segundo plano, el tiempo de iOS se pide en ese instante, y si iOS lo quita antes de terminar, se suelta
+ahí mismo, una vez, y lo que faltaba de mandar a la TV queda para la próxima (quinta revisión). Lo cuidan
+`HomeButtonRuleTests`, `GameAwayTests`, `RevisionCatorceDicTests`, `RevisionTerceraTests` y `RevisionQuintaTests`.
 
 OneDrive en la ficha (OD-B, 4 dic 2026): la TV guarda sola cada juego, así que la ficha no lo menciona cuando todo está bien y no hay
 tarjeta «OneDrive» en la fila de acciones (parecía un paso por hacer). Su ajuste vive en «Más» («No guardar en OneDrive» / «Guardar en

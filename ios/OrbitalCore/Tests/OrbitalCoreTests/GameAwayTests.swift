@@ -99,6 +99,7 @@ final class GameAwayTests: XCTestCase {
         var away = GameAway()
         away.left("halo2", since: since, now: since)
         away.holdPause("halo2", now: now)
+        away.catalogTried(now: now)
         XCTAssertNil(away.welcome(now: now.addingTimeInterval(1)), "dentro del tope: espera")
         XCTAssertEqual(away.welcome(now: now.addingTimeInterval(GameAway.pendingFor + 0.5))?.id, "halo2",
                        "pasado el tope: volviste, y se dice cómo va tu avance")
@@ -107,11 +108,60 @@ final class GameAwayTests: XCTestCase {
         var otra = GameAway()
         otra.left("halo2", since: since, now: since)
         otra.holdPause("halo2", now: now)
+        otra.catalogTried(now: now)
         XCTAssertEqual(otra.resolvePendingPause(has: { _ in false }, busy: false, now: now.addingTimeInterval(GameAway.pendingFor)), .drop)
         var abierto = GameAway()
         abierto.left("halo2", since: since, now: since)
         abierto.holdPause("halo2", now: now)
         XCTAssertEqual(abierto.resolvePendingPause(has: { _ in true }, busy: true, now: now), .drop,
                        "con un juego abierto en Orbital, la pausa no va encima")
+    }
+
+    /// Quinta revisión, punto 2: los 3.5 s se cuentan desde que la TV contestó sin el juego, no desde que llegó la pausa
+    /// (la TV lenta tardaba más que eso y la pausa se rendía antes de que llegara su juego); y en total, 10 s como mucho.
+    func testAWaitingPauseCountsFromTheTVAnswer() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var away = GameAway()
+        away.left("halo2", since: now.addingTimeInterval(-600), now: now.addingTimeInterval(-600))
+        away.holdPause("halo2", now: now)
+        XCTAssertEqual(away.resolvePendingPause(has: { _ in false }, busy: false, now: now.addingTimeInterval(5)), .wait,
+                       "a los 5 s la TV todavía no contesta: sigue esperando")
+        XCTAssertEqual(away.pendingLeft(now: now.addingTimeInterval(5)), GameAway.pendingCeiling - 5)
+        away.catalogTried(now: now.addingTimeInterval(6))
+        XCTAssertEqual(away.resolvePendingPause(has: { _ in false }, busy: false, now: now.addingTimeInterval(9)), .wait,
+                       "3 s después de la respuesta: todavía")
+        XCTAssertEqual(away.pendingLeft(now: now.addingTimeInterval(9))!, 0.5, accuracy: 0.001)
+        XCTAssertEqual(away.resolvePendingPause(has: { $0 == "halo2" }, busy: false, now: now.addingTimeInterval(9.2)), .show("halo2"))
+
+        var lenta = GameAway()
+        lenta.left("halo2", since: now.addingTimeInterval(-600), now: now.addingTimeInterval(-600))
+        lenta.holdPause("halo2", now: now)
+        lenta.catalogTried(now: now.addingTimeInterval(8))
+        XCTAssertEqual(lenta.resolvePendingPause(has: { _ in false }, busy: false, now: now.addingTimeInterval(10)), .drop,
+                       "a los 10 s se rinde aunque la TV haya contestado tarde")
+
+        var sinTV = GameAway()
+        sinTV.left("halo2", since: now.addingTimeInterval(-600), now: now.addingTimeInterval(-600))
+        sinTV.holdPause("halo2", now: now)
+        XCTAssertNil(sinTV.welcome(now: now.addingTimeInterval(9)), "sin respuesta, espera hasta el techo")
+        XCTAssertEqual(sinTV.welcome(now: now.addingTimeInterval(10))?.id, "halo2")
+    }
+
+    /// Quinta revisión, punto 5: la pausa que esperaba al catálogo no sobrevive a otra pausa (la del juego que sí estaba)
+    /// ni a «Seguir» (te vas a jugar otra vez): si sobreviviera, al llegar el catálogo saldría encima o diría que volviste.
+    func testAWaitingPauseEndsWithANewPauseOrWhenYouGoBack() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var away = GameAway()
+        away.left("halo2", since: now.addingTimeInterval(-60), now: now.addingTimeInterval(-60))
+        away.holdPause("halo2", now: now)
+        XCTAssertEqual(away.pause(now: now.addingTimeInterval(1), asked: "mk8")?.id, "mk8")
+        XCTAssertNil(away.pendingPause, "la pausa nueva reemplaza a la que esperaba")
+        XCTAssertNil(away.resolvePendingPause(has: { _ in true }, busy: false, now: now.addingTimeInterval(2)),
+                     "al llegar el catálogo, la de antes ya no sale")
+
+        away.holdPause("halo2", now: now.addingTimeInterval(3))
+        away.left("halo2", since: now.addingTimeInterval(4), now: now.addingTimeInterval(4))   // «Seguir»
+        XCTAssertNil(away.pendingPause, "te fuiste a jugar otra vez: ya no espera")
+        XCTAssertEqual(away.playing?.id, "halo2", "y sigues jugando allá")
     }
 }

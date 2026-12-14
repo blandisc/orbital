@@ -196,7 +196,7 @@ import GameController
         let partida = Partida(id: "pikmin", root: root, folders: [.init(tv: "", here: "Card A")]) { bitacora.anota("lee"); return $0.hasPrefix("pikmin") }
         let sync = sync([partida], acordadas: [:])
         try Eleccion.dejar(Eleccion(cual: .tv, aqui: "otra", tv: "x"), partida: "pikmin", raiz: raiz)   // así sí lee
-        sync.pedirTiempo = { bitacora.anota("pide"); return { bitacora.anota("suelta") } }
+        sync.pedirTiempo = { _ in bitacora.anota("pide"); return { bitacora.anota("suelta") } }
         TVDePartidas.apagada = true
         await sync.alSalir(tv: TVDePartidas.tv(), espera: .milliseconds(200))
         let e = bitacora.todo

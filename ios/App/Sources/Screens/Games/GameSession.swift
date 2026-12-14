@@ -89,22 +89,46 @@ import SwiftUI
         let catalog = GamesCatalog.shared
         if catalog.find(id) == nil { catalog.restoreRemembered() }
         if let game = catalog.find(id) {
+            // Una pausa de antes que seguía esperando ya no va: su espera se quita para que no salga encima de esta
+            // (quinta revisión del 14 dic 2026).
+            stopWaitingForCatalog()
             if game.phoneGame != nil { awayPause = game }
         } else {
             // Espera al catálogo: sale en cuanto llega (`onGames`), o se rinde al tope y la vuelta se da por hecha.
             away.holdPause(id)
             catalog.onGames = { [weak self] in self?.catalogLoaded(env: env) }
-            pendingGiveUp?.cancel()
-            pendingGiveUp = Task { [weak self] in
-                guard await Task.nap(for: .seconds(GameAway.pendingFor)) else { return }
-                self?.catalogLoaded(env: env)
-            }
+            giveUpLater(env: env)
         }
         return true
     }
 
     /// El tope de la pausa que espera al catálogo.
     @ObservationIgnored private var pendingGiveUp: Task<Void, Never>?
+
+    /// Se rinde cuando le toca: el techo de `GameAway.pendingCeiling`, o `pendingFor` después de que la TV contestó.
+    private func giveUpLater(env: AppEnvironment) {
+        pendingGiveUp?.cancel()
+        guard let left = away.pendingLeft() else { pendingGiveUp = nil; return }
+        pendingGiveUp = Task { [weak self] in
+            guard await Task.nap(for: .seconds(left)) else { return }
+            self?.catalogLoaded(env: env)
+        }
+    }
+
+    /// La pausa ya no espera al catálogo: ni su espera, ni el aviso del catálogo, ni el tope.
+    private func stopWaitingForCatalog() {
+        away.dropPendingPause()
+        GamesCatalog.shared.onGames = nil
+        pendingGiveUp?.cancel(); pendingGiveUp = nil
+    }
+
+    /// La TV terminó de contestar (con o sin el juego): la pausa sale si ya está, y si no, espera `pendingFor` más.
+    func catalogTried(env: AppEnvironment) {
+        guard away.pendingPause != nil else { return }
+        away.catalogTried()
+        catalogLoaded(env: env)
+        if away.pendingPause != nil { giveUpLater(env: env) }
+    }
 
     /// La pausa espera a que cargue el catálogo.
     var waitingForCatalog: Bool { away.pendingPause != nil }
@@ -138,6 +162,7 @@ import SwiftUI
     /// solo la despierta.
     func resumeAway(_ game: GameItem) {
         awayPause = nil
+        stopWaitingForCatalog()
         guard let phone = game.phoneGame else { return }
         away.left(game.id, phone: game.phone, since: .now)
         UIApplication.shared.open(phone.openURL)
@@ -198,7 +223,7 @@ private struct GameSessionHost: ViewModifier {
             }
             .onOpenURL { url in
                 guard session.pauseAway(url, env: env), session.waitingForCatalog, !Demo.has("-demo-games") else { return }
-                Task { await GamesCatalog.shared.load(from: env.services.orbital); session.catalogLoaded(env: env) }
+                Task { await GamesCatalog.shared.load(from: env.services.orbital); session.catalogTried(env: env) }
             }
             .appSheet(item: $session.firstTime) { _ in GameFirstTimeGuide { session.firstTimeDone() } }
             .appSheet(item: $session.crashed) { game in
