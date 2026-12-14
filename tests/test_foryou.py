@@ -1304,7 +1304,7 @@ def test_advanced_filter_asks_tmdb_with_every_choice(make_foryou, net, monkeypat
     fy = make_foryou(tmdb_key="k")
     monkeypatch.setattr(fy, "platforms", lambda: {"netflix": {"id": 8}})
     p = fy.filter_params("movie", {"genre": "terror", "decade": "1990", "rating": "7", "fame": "hidden", "platform": "netflix", "country": "KR"})
-    assert p["with_genres"] == 27 and p["primary_release_date.gte"] == "1990-01-01" and p["primary_release_date.lte"] == "1999-12-31"
+    assert p["with_genres"] == "27" and p["primary_release_date.gte"] == "1990-01-01" and p["primary_release_date.lte"] == "1999-12-31"
     assert p["vote_average.gte"] == 7 and p["vote_count.gte"] == 100 and p["vote_count.lte"] == 1000
     assert p["with_watch_providers"] == 8 and p["with_origin_country"] == "KR"
     assert p["with_watch_monetization_types"] == "flatrate|free|ads"  # también lo gratis, como el iPhone
@@ -1319,6 +1319,40 @@ def test_advanced_filter_asks_tmdb_with_every_choice(make_foryou, net, monkeypat
     assert fy.filtered("movie", {"genre": "comedia"}, count_only=True) == {"total": 340}
     with pytest.raises(tmdb.TmdbError):
         make_foryou().filtered("movie", {}, count_only=True)
+
+
+def test_advanced_search_several_genres_all_or_any(make_foryou, net):
+    """BA-G (Fernando, 14 dic 2026: «que pueda escoger que sea terror y comedia o terror o comedia»): varios géneros, «Todos»
+    (con «,», como el iPhone) o «Cualquiera» (con «|»); en series, con «Todos» un género que no existe deja cero, y con
+    «Cualquiera» se piden solo los que sí hay. El `genre` de un solo género de antes sigue sirviendo."""
+    fy = make_foryou(tmdb_key="k")
+    both = {"genres": ["terror", "comedia"], "genres_mode": "all"}
+    assert fy.filter_params("movie", both)["with_genres"] == "27,35"
+    assert fy.filter_params("movie", {**both, "genres_mode": "any"})["with_genres"] == "27|35"
+    assert fy.filter_params("movie", {"genres": ["comedia", "terror"]})["with_genres"] == "27,35"  # sin modo: «Todos»
+    assert fy.filter_params("series", both) is None  # Terror no existe en series: ninguna los tiene todos
+    assert fy.filter_params("series", {**both, "genres_mode": "any"})["with_genres"] == "35"
+    assert fy.filter_params("series", {"genres": ["terror", "romance"], "genres_mode": "any"}) is None
+    # En series Fantasía y Ciencia ficción son un solo género: se pide una vez.
+    assert fy.filter_params("series", {"genres": ["fantasia", "ciencia-ficcion"]})["with_genres"] == "10765"
+    # Con Animación entre los elegidos, lo infantil sí sale en series (como el iPhone).
+    assert fy.filter_params("series", {"genres": ["comedia", "animacion"]})["without_genres"] == "10763,10764,10766,10767"
+    assert fy.filter_params("movie", {"genre": "terror"})["with_genres"] == "27"  # el de antes
+    assert fy.filter_params("movie", {"genres": ["nada", "drama", "drama"]})["with_genres"] == "18"  # sin inventados ni repetidos
+    assert "with_genres" not in fy.filter_params("movie", {"genres": []})
+    assert fy.filtered("series", both, count_only=True)["total"] == 0  # cero sin preguntarle a TMDB (`net` no responde)
+
+
+def test_advanced_search_route_takes_genres_and_the_old_genre(library, make_foryou, monkeypatch):
+    """La ruta acepta `genres=terror,comedia&genres_mode=any` y el `genre` de antes (BA-G)."""
+    seen = []
+    fy = make_foryou(tmdb_key="k")
+    monkeypatch.setattr(fy, "filtered", lambda kind, f, count_only=False: seen.append(f) or {"total": 1})
+    with TestClient(create_app(library.config, library), base_url="http://127.0.0.1:8710", client=("127.0.0.1", 5000)) as c:
+        assert c.get("/api/foryou/filter?genres=terror,comedia&genres_mode=any&count=true").json() == {"total": 1}
+        assert seen[-1]["genres"] == ["terror", "comedia"] and seen[-1]["genres_mode"] == "any"
+        c.get("/api/foryou/filter?genre=terror&genres_mode=raro")
+        assert seen[-1]["genre"] == "terror" and seen[-1]["genres"] == [] and seen[-1]["genres_mode"] == "all"
 
 
 def test_advanced_search_length_and_hiding_what_you_saw_like_the_iphone(make_foryou, monkeypatch):

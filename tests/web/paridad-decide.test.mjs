@@ -15,7 +15,8 @@ test("El número en el botón de la búsqueda avanzada, con las palabras del iPh
   assert.equal(resultsLabel(1, true), "Ver hasta 1 resultado");
   assert.equal(resultsLabel(0), "Nada con estos filtros");
   assert.equal(resultsLabel(0, true), "Nada con estos filtros");
-  assert.equal(resultsLabel(25000), "Ver más de 10,000 resultados");
+  assert.equal(resultsLabel(25000), "Ver más de 20,000 resultados"); // BA-G: el tope de TMDB, como el iPhone
+  assert.equal(resultsLabel(15000), "Ver 15,000 resultados");
   // «hasta»: series con «Tiempo» (el capítulo se revisa después) o «Ocultar lo que ya vi».
   assert.equal(countIsUpTo({ kind: "series", length: "short" }), true);
   assert.equal(countIsUpTo({ kind: "movie", length: "short" }), false);
