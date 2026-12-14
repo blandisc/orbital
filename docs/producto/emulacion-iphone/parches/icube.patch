@@ -40,10 +40,10 @@ index 0a08898..414b27a 100644
      // No game is running at launch, so a Live Activity still on screen belongs to a run that was
 diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
 new file mode 100644
-index 0000000..97976f7
+index 0000000..edd4b80
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-@@ -0,0 +1,212 @@
+@@ -0,0 +1,230 @@
 +// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube o Wii.
 +import Foundation
 +import ImageIO
@@ -65,6 +65,7 @@ index 0000000..97976f7
 +
 +  private static let recordados = "OrbitalJugar.partidas"   // [lugar: código del disco]
 +  private static var observador: NSObjectProtocol?
++  private static var finObservador: NSObjectProtocol?
 +
 +  /// Al arrancar la app (AppDelegate).
 +  static func arrancar() {
@@ -77,11 +78,21 @@ index 0000000..97976f7
 +        forName: NSNotification.Name("DOLEmulationDidStartNotification"), object: nil, queue: .main
 +      ) { _ in
 +        Task { @MainActor in
++          // Antes que nada: ya arrancó con la tarjeta que había, así que lo que llegue tarde de la TV ya no se pone.
++          OrbitalPartidas.shared?.cerrarPlazo()
 +          MotorInfo.anotarRapido(JitManager.shared().acquiredJit, motor: motor)
 +          TelonOrbital.quitar()
 +          aplicarAjustes()
 +          recordarElQueArranco()
 +        }
++      }
++    }
++    if finObservador == nil {
++      // El juego terminó (o falló): se van el botoncito y el botón de inicio del mando.
++      finObservador = NotificationCenter.default.addObserver(
++        forName: NSNotification.Name("DOLEmulationDidEndNotification"), object: nil, queue: .main
++      ) { _ in
++        Task { @MainActor in BotonDeInicio.terminar() }
 +      }
 +    }
 +    if preparadoPorOrbital {
@@ -193,10 +204,10 @@ index 0000000..97976f7
 +
 +  /// Un juego de GameCube que arrancó en iCube, aunque no lo haya abierto Orbital, también junta su partida con la TV
 +  /// (`gc-<código>`, el lugar que le da la TV, `phone_games._auto_save`). Si su disco ya tiene lugar (p. ej. `pikmin`), se
-+  /// queda con ese; los de Wii (código con R o S) no, porque su lugar en la TV depende de que ya se haya jugado allá.
++  /// queda con ese; los de Wii no, porque su lugar en la TV depende de que ya se haya jugado allá.
 +  private static func recordarElQueArranco() {
 +    let disco = TVEmulationBridge.currentGameID().uppercased()
-+    guard disco.count == 6, let primera = disco.first, !"RS".contains(primera) else { return }
++    guard disco.count == 6, !TVEmulationBridge.isCurrentSystemWii() else { return }
 +    let todos = UserDefaults.standard.dictionary(forKey: recordados) as? [String: String] ?? [:]
 +    guard !todos.values.contains(disco) else { return }
 +    // Ya está corriendo: no se trae nada de la TV encima de su tarjeta; se manda al salir.
@@ -218,19 +229,26 @@ index 0000000..97976f7
 +  /// («Physical Controller») solo ponía el recorrido, así que con un mando el clic nunca llegaba. Ahora el perfil trae los dos,
 +  /// y a un mando que ya estaba configurado (`Config/GCPadNew.ini`) se le agrega aquí: el clic es el mismo gatillo, y llega
 +  /// pasando el umbral del perfil (90 %).
-+  static func completarGatillos() {
++  static func completarGatillos(defaults: UserDefaults = .standard) {
++    // Una sola vez: si después Fer le quita el clic a mano, se respeta.
++    guard !defaults.bool(forKey: gatillosHechos) else { return }
 +    let archivo = URL(fileURLWithPath: UserFolderUtil.getUserFolder(), isDirectory: true)
 +      .appendingPathComponent("Config/GCPadNew.ini")
-+    guard let texto = try? String(contentsOf: archivo, encoding: .utf8) else { return }
++    guard let texto = try? String(contentsOf: archivo, encoding: .utf8) else { return }   // sin mando configurado todavía
 +    let nuevo = gatillosCompletos(texto)
-+    guard nuevo != texto else { return }
-+    try? nuevo.write(to: archivo, atomically: true, encoding: .utf8)
-+    NSLog("[Orbital] gatillos del mando con su clic")
++    if nuevo != texto {
++      guard (try? nuevo.write(to: archivo, atomically: true, encoding: .utf8)) != nil else { return }
++      NSLog("[Orbital] gatillos del mando con su clic")
++    }
++    defaults.set(true, forKey: gatillosHechos)
 +  }
 +
-+  /// En cada mando físico (`Device = MFi/…`) con `Triggers/R-Analog` y sin `Triggers/R`, agrega `Triggers/R` con lo mismo
-+  /// (igual con L). No toca lo que ya tiene clic ni la pantalla táctil.
++  static let gatillosHechos = "OrbitalJugar.gatillosConClic"
++
++  /// En cada mando físico (`Device = MFi/…`) con `Triggers/R-Analog` y sin `Triggers/R` (o vacío), agrega `Triggers/R` con
++  /// lo mismo (igual con L). No toca lo que ya tiene clic ni la pantalla táctil. Respeta los finales de línea (`\r\n`).
 +  nonisolated static func gatillosCompletos(_ texto: String) -> String {
++    let fin = texto.contains("\r\n") ? "\r\n" : "\n"
 +    var salida: [String] = []
 +    var seccion: [String] = []
 +    func cerrar() {
@@ -248,12 +266,12 @@ index 0000000..97976f7
 +        }
 +      }
 +    }
-+    for linea in texto.components(separatedBy: "\n") {
++    for linea in texto.components(separatedBy: fin) {
 +      if linea.hasPrefix("[") { cerrar() }
 +      seccion.append(linea)
 +    }
 +    cerrar()
-+    return salida.joined(separator: "\n")
++    return salida.joined(separator: fin)
 +  }
 +}
 diff --git a/Source/iOS/App/Common/Orbital/PausaDeOrbital.swift b/Source/iOS/App/Common/Orbital/PausaDeOrbital.swift
@@ -543,7 +561,7 @@ index 0c537dd..bf5d427 100644
  		     Provenance for gameInfo callbacks and the "Send to Provenance" probe,
  		     iFly for the Connected Apps settings leaf. -->
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/BundledControllerSkins.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/BundledControllerSkins.swift
-index cd7cc4a..16445d2 100644
+index cd7cc4a..3f629ae 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/BundledControllerSkins.swift
 +++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/BundledControllerSkins.swift
 @@ -93,4 +93,34 @@ enum BundledControllerSkins {
@@ -558,7 +576,7 @@ index cd7cc4a..16445d2 100644
 +
 +@MainActor
 +enum OrbitalControllerSkin {
-+  static let identifier = "mx.iracheta.orbital.piel.gamecube"
++  nonisolated static let identifier = "mx.iracheta.orbital.piel.gamecube"
 +  /// La versión instalada (la huella del archivo): si Orbital cambia el control, se vuelve a instalar.
 +  static let installedKey = "orbital.controlDeOrbital.huella"
 +
@@ -582,10 +600,21 @@ index cd7cc4a..16445d2 100644
 +
  #endif
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
-index 70a9880..afd6d56 100644
+index 70a9880..913da08 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
 +++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
-@@ -16,18 +16,27 @@ struct SkinLayout {
+@@ -9,25 +9,37 @@ struct SkinLayout {
+   let gameRect: CGRect?
+   let items: [(item: SkinItem, drawFrame: CGRect, hitFrame: CGRect)]
+ 
+-  static func make(_ rep: SkinRepresentation, canvas: CGSize) -> SkinLayout {
++  /// `wide`: only Orbital's own skin, whose art is transparent above its band of controls, may put the game under it at full
++  /// width (any other skin keeps the game in its own hole). `safeTop`: the status bar / Dynamic Island the game stays under.
++  static func make(_ rep: SkinRepresentation, canvas: CGSize, wide: Bool = false,
++                   safeTop: CGFloat = SkinLayout.currentSafeTop()) -> SkinLayout {
+     // Guard against zero mapping size
+     guard rep.mappingSize.width > 0, rep.mappingSize.height > 0 else {
+       return SkinLayout(skinRect: .zero, gameRect: nil, items: [])
      }
  
      // Calculate scale: fit the mapping to the canvas while maintaining aspect ratio
@@ -599,10 +628,10 @@ index 70a9880..afd6d56 100644
      let isPortrait = canvas.height > canvas.width
  
 +    // Orbital (8 y 14 dic 2026, Fer: «En modo dúo parado no llena la pantalla», «no ocupa los extremos de la derecha y la
-+    // izquierda»): standing on a screen wider than the skin (the iPhone Duo), only the band with the controls counts. The game
-+    // goes first, as wide as the screen with its shape; the whole skin then grows uniformly with the height left under it,
-+    // never below its fitted size. Nothing is split or cropped; the skin is transparent above its controls.
-+    let wideGame = Self.wideStandingGame(rep, canvas: canvas, fitScale: scale)
++    // izquierda»): standing on a screen wider than the skin (the iPhone Duo), only the band with the controls counts: the
++    // game as wide as the screen if every control keeps 44 points, otherwise the skin grows while the game keeps its size
++    // (`wideStandingGame`). Only Orbital's skin, transparent above its controls. Nothing is split or cropped.
++    let wideGame = wide ? Self.wideStandingGame(rep, canvas: canvas, fitScale: scale, safeTop: safeTop) : nil
 +    if let wide = wideGame { scale = wide.scale }
 +
 +    // Calculate scaled skin size
@@ -618,7 +647,7 @@ index 70a9880..afd6d56 100644
        // Bottom-anchored in portrait
        skinY = canvas.height - scaledSize.height
      } else {
-@@ -67,7 +76,9 @@ struct SkinLayout {
+@@ -67,7 +79,9 @@ struct SkinLayout {
  
      // Map game rect from first screen's outputFrame
      let gameRect: CGRect?
@@ -629,43 +658,88 @@ index 70a9880..afd6d56 100644
        let scaledOutputFrame = firstScreen.outputFrame.applying(CGAffineTransform(scaleX: scale, y: scale))
        gameRect = CGRect(
          x: skinOrigin.x + scaledOutputFrame.origin.x,
-@@ -81,5 +92,31 @@ struct SkinLayout {
+@@ -81,5 +95,63 @@ struct SkinLayout {
  
      return SkinLayout(skinRect: skinRect, gameRect: gameRect, items: mappedItems)
    }
 +
 +  /// Room kept above the game (status bar) and under the controls (home indicator), in points, and the skin's own gap (in
-+  /// skin points) between the game and the first control. The Orbital skin is black from that gap down.
++  /// skin points) between the game and the first control. The Orbital skin is black from that gap down. Above the game it is
++  /// the larger of 24 and the safe area: the screen's rounded corners and the island stay above the game.
 +  static let wideTop: CGFloat = 24, wideBottom: CGFloat = 16, bandGap: CGFloat = 8
++  /// Every control keeps at least this much to touch (its frame plus its extended edges), in points.
++  static let fingerSize: CGFloat = 44
 +
-+  /// Standing on a screen wider than the skin: the game first, as wide as the screen with its shape (or as wide as it can be
-+  /// while the controls keep their fitted size), centered in the room left above the band of controls; the uniform scale
-+  /// that fills the rest of the height with that band, up to the screen width; and where the skin starts so its last control
-+  /// sits just above the home indicator.
-+  static func wideStandingGame(_ rep: SkinRepresentation, canvas: CGSize, fitScale: CGFloat)
++  /// The key window's top safe area (0 off the main thread or without a window, as in the tests).
++  static func currentSafeTop() -> CGFloat {
++    guard Thread.isMainThread else { return 0 }
++    return MainActor.assumeIsolated {
++      UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
++        .first(where: \.isKeyWindow)?.safeAreaInsets.top ?? 0
++    }
++  }
++
++  /// The smallest side, in skin points, that any control is touched in.
++  static func smallestTouch(_ rep: SkinRepresentation) -> CGFloat {
++    rep.items.map { item in
++      let e = item.extendedEdges
++      return min(item.frame.width + e.left + e.right, item.frame.height + e.top + e.bottom)
++    }.min() ?? .greatestFiniteMagnitude
++  }
++
++  /// Standing on a screen wider than the skin (Orbital, 8 and 14 dic 2026; option XA-B while Fer decides):
++  /// - The game first, as wide as the screen with its shape, and the skin grows uniformly with the height left under it
++  ///   (never below its fitted size) — only if every control is still touched in at least 44 points.
++  /// - Otherwise, as before: the skin grows to the width while the game keeps its fitted height, and the game fills what is
++  ///   left above.
++  /// Returns the game, the scale and where the skin starts so its last control sits just above the home indicator.
++  static func wideStandingGame(_ rep: SkinRepresentation, canvas: CGSize, fitScale: CGFloat, safeTop: CGFloat = 0)
 +    -> (game: CGRect, scale: CGFloat, skinY: CGFloat)? {
 +    let map = rep.mappingSize
 +    guard canvas.height > canvas.width, canvas.width / canvas.height > map.width / map.height + 0.01,
 +          let hole = rep.screens.first?.outputFrame, hole.width > 0, hole.height > 0,
 +          let top = rep.items.map(\.frame.minY).min(), let bottom = rep.items.map(\.frame.maxY).max(), bottom > top else { return nil }
 +    let band = bottom - top + bandGap
-+    let free = canvas.height - wideTop - wideBottom
++    let above = max(wideTop, safeTop)
++    let free = canvas.height - above - wideBottom
 +    let shape = hole.width / hole.height
-+    let scale = min(canvas.width / map.width, max(fitScale, (free - canvas.width / shape) / band))
++    let gameFirst = min(canvas.width / map.width, max(fitScale, (free - canvas.width / shape) / band))
++    let before = min(canvas.width / map.width, (free - hole.height * fitScale) / band)
++    let scale: CGFloat
++    if smallestTouch(rep) * gameFirst >= fingerSize - 0.5, free - band * gameFirst >= hole.height * fitScale - 0.5 {
++      scale = gameFirst
++    } else if before > fitScale {
++      scale = before
++    } else {
++      return nil
++    }
 +    let room = free - band * scale
 +    let width = min(canvas.width, room * shape)
 +    guard width >= hole.width * fitScale - 0.5 else { return nil }
 +    let height = width / shape
-+    let game = CGRect(x: (canvas.width - width) / 2, y: wideTop + (room - height) / 2, width: width, height: height)
++    let game = CGRect(x: (canvas.width - width) / 2, y: above + (room - height) / 2, width: width, height: height)
 +    return (game, scale, canvas.height - wideBottom - bottom * scale)
 +  }
  }
  #endif
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift
-index 034f203..5c04e91 100644
+index 034f203..c23d3db 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift
 +++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLibrary.swift
-@@ -199,13 +199,15 @@ final class SkinLibrary: ObservableObject {
+@@ -15,6 +15,12 @@ struct InstalledSkin: Identifiable, Equatable {
+   let directory: URL
+ }
+ 
++extension InstalledSkin {
++  /// Orbital's own control: transparent above its band of controls, so on a wide screen the game can go under it at full
++  /// width (`SkinLayout.wideStandingGame`). Other skins keep the game in their own hole.
++  var letsGameGoWide: Bool { id == OrbitalControllerSkin.identifier }
++}
++
+ enum SkinImportError: Error, Equatable {
+   /// The file is not a zip archive, or could not be unpacked.
+   case unreadableArchive
+@@ -199,13 +205,15 @@ final class SkinLibrary: ObservableObject {
    }
  
    func selectedSkin(for padKind: TouchOverlayPadKind, orientation: TouchOverlayOrientation, family: SkinFamily? = nil) -> InstalledSkin? {
@@ -682,6 +756,33 @@ index 034f203..5c04e91 100644
        selection[selectionKey($0, orientation, family)] != nil || selection[selectionKey($0, orientation, nil)] != nil
      }
    }
+diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinMount.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinMount.swift
+index 8d2d1f8..c450d79 100644
+--- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinMount.swift
++++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinMount.swift
+@@ -162,7 +162,7 @@ enum SkinMount {
+     let orientation = TouchOverlayOrientation(isPortrait: canvas.height >= canvas.width)
+     guard let info = info(for: skin),
+           let representation = SkinOverlayInput.representation(info: info, isPad: isPad, orientation: orientation),
+-          let rect = SkinLayout.make(representation, canvas: canvas).gameRect,
++          let rect = SkinLayout.make(representation, canvas: canvas, wide: skin.letsGameGoWide).gameRect,
+           rect.width > 0, rect.height > 0 else { return nil }
+     return rect
+   }
+diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift
+index 5a1e9bc..177ff8b 100644
+--- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift
++++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift
+@@ -76,7 +76,8 @@ private struct SkinOverlayContent: View {
+       let orientation = TouchOverlayOrientation(isPortrait: canvas.height >= canvas.width)
+       if let info = infoBox.info,
+          let representation = SkinOverlayInput.representation(info: info, isPad: isPad, orientation: orientation) {
+-        let layout = SkinLayout.make(representation, canvas: canvas)
++        let layout = SkinLayout.make(representation, canvas: canvas, wide: skin.letsGameGoWide,
++                                     safeTop: previewDevice == nil ? insets.top : 0)
+         let opacity = representation.translucent
+           ? TouchOverlayInput.resolvedOpacity(isEditing: false, configuredOpacity: DOLConfigBridge.mainTouchPadOpacity())
+           : 1.0
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift
 index cbaae71..afb5685 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/TouchController/TCButton.swift
@@ -717,47 +818,145 @@ index 5b65d49..fd753fa 100644
          #endif
          isPressed = true
        }
+diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/TouchOverlay/TouchOverlayGalleryView.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/TouchOverlay/TouchOverlayGalleryView.swift
+index 3fffeed..da5de54 100644
+--- a/Source/iOS/App/DolphiniOS/UI/Emulation/TouchOverlay/TouchOverlayGalleryView.swift
++++ b/Source/iOS/App/DolphiniOS/UI/Emulation/TouchOverlay/TouchOverlayGalleryView.swift
+@@ -117,7 +117,7 @@ struct TouchOverlayPreviewScreen: View {
+   private func skinLayout() -> SkinLayout? {
+     guard let skin, let info = try? SkinInfo.load(directory: skin.directory),
+           let representation = SkinOverlayInput.representation(info: info, isPad: device.isPad, orientation: orientation) else { return nil }
+-    return SkinLayout.make(representation, canvas: device.size(orientation))
++    return SkinLayout.make(representation, canvas: device.size(orientation), wide: skin.letsGameGoWide, safeTop: 0)
+   }
+ 
+   /// Where EmulationScreen draws the game: aspect-fit, top-aligned under the safe area in
+diff --git a/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift b/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift
+new file mode 100644
+index 0000000..a1516dd
+--- /dev/null
++++ b/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift
+@@ -0,0 +1,65 @@
++// Orbital (14 dic 2026): los gatillos de GameCube con su clic (Fer, 13 dic 2026: «Luigi's Mansion no detecta cuando dejo
++// presionado el gatillo derecho»). El archivo de abajo es el `Config/GCPadNew.ini` real del iPhone de Fer: un DUALSHOCK 4 con
++// solo el recorrido de los gatillos y tres pantallas táctiles.
++
++#if os(iOS)
++import XCTest
++@testable import iCube
++
++final class OrbitalGatillosTests: XCTestCase {
++  private static let real = """
++    [GCPad1]
++    Device = MFi/0/DUALSHOCK 4 Wireless Controller
++    Buttons/A = `Button A`
++    Buttons/Z = `R Shoulder`
++    Triggers/L-Analog = `L Trigger`
++    Triggers/R-Analog = `R Trigger`
++    Rumble/Motor = `Rumble`
++    [GCPad2]
++    Device = iOS/0/Touchscreen
++    [GCPad3]
++    Device = iOS/0/Touchscreen
++    """
++
++  func testTheRealControllerGetsTheClickOfBothTriggers() {
++    let nuevo = OrbitalJugar.gatillosCompletos(Self.real)
++    let lineas = nuevo.components(separatedBy: "\n")
++    XCTAssertTrue(lineas.contains("Triggers/L = `L Trigger`"))
++    XCTAssertTrue(lineas.contains("Triggers/R = `R Trigger`"))
++    // El clic va antes de su recorrido, en la sección del mando, y lo demás queda igual.
++    XCTAssertLessThan(lineas.firstIndex(of: "Triggers/R = `R Trigger`")!, lineas.firstIndex(of: "Triggers/R-Analog = `R Trigger`")!)
++    XCTAssertLessThan(lineas.firstIndex(of: "Triggers/R = `R Trigger`")!, lineas.firstIndex(of: "[GCPad2]")!)
++    XCTAssertEqual(lineas.count, Self.real.components(separatedBy: "\n").count + 2)
++    XCTAssertEqual(OrbitalJugar.gatillosCompletos(nuevo), nuevo, "dos veces no agrega dos")
++  }
++
++  func testTheTouchscreenIsLeftAlone() {
++    let tactil = "[GCPad1]\nDevice = iOS/0/Touchscreen\nTriggers/R-Analog = `R`\n"
++    XCTAssertEqual(OrbitalJugar.gatillosCompletos(tactil), tactil)
++  }
++
++  func testAClickAlreadySetIsKeptAndAnEmptyOneIsFilled() {
++    let puesto = "[GCPad1]\nDevice = MFi/0/Pad\nTriggers/R = `Button X`\nTriggers/R-Analog = `R Trigger`"
++    XCTAssertEqual(OrbitalJugar.gatillosCompletos(puesto), puesto, "si Fer ya le puso otro clic, se respeta")
++    let vacio = "[GCPad1]\nDevice = MFi/0/Pad\nTriggers/R = \nTriggers/R-Analog = `R Trigger`"
++    XCTAssertTrue(OrbitalJugar.gatillosCompletos(vacio).contains("Triggers/R = `R Trigger`\n"))
++  }
++
++  func testWindowsLineEndingsStayWindowsLineEndings() {
++    let crlf = "[GCPad1]\r\nDevice = MFi/0/Pad\r\nTriggers/R = \r\nTriggers/R-Analog = `R Trigger`\r\n"
++    let nuevo = OrbitalJugar.gatillosCompletos(crlf)
++    XCTAssertTrue(nuevo.contains("Triggers/R = `R Trigger`\r\n"))
++    XCTAssertFalse(nuevo.replacingOccurrences(of: "\r\n", with: "").contains("\n"), "ningún salto suelto")
++  }
++
++  @MainActor
++  func testItRunsOnlyOnce() throws {
++    let defaults = try XCTUnwrap(UserDefaults(suiteName: "OrbitalGatillosTests"))
++    defaults.removePersistentDomain(forName: "OrbitalGatillosTests")
++    defaults.set(true, forKey: OrbitalJugar.gatillosHechos)
++    OrbitalJugar.completarGatillos(defaults: defaults)   // ya se hizo: no lee ni escribe nada
++    XCTAssertTrue(defaults.bool(forKey: OrbitalJugar.gatillosHechos))
++    defaults.removePersistentDomain(forName: "OrbitalGatillosTests")
++  }
++}
++#endif
 diff --git a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-index 8c7098c..c38bfe6 100644
+index 8c7098c..04477c7 100644
 --- a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 +++ b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-@@ -24,6 +24,35 @@ final class SkinLayoutTests: XCTestCase {
+@@ -24,6 +24,49 @@ final class SkinLayoutTests: XCTestCase {
      XCTAssertEqual(layout.gameRect, CGRect(x: 0, y: 112 + 120, width: 780, height: 584))
    }
  
 +  /// Orbital (8 dic 2026, Fer: «En modo dúo parado no llena la pantalla»): el iPhone Duo abierto y parado (669 × 951) con
 +  /// el control de Orbital (375 × 812). Cuenta solo la franja de los botones: la piel entera crece por igual hasta el ancho (sin
 +  /// repartir nada, los botones donde se dibujan) y el juego, con su forma, llena lo que queda arriba sin encimarse.
-+  func testTheDuoGrowsTheWholeSkinToTheWidthAndTheGameAboveTheControls() {
-+    let stick = SkinItem(inputs: .buttons(["a"]), frame: CGRect(x: 36, y: 515, width: 100, height: 100),
-+                         extendedEdges: .zero, asset: nil, thumbstick: nil)
-+    let quick = SkinItem(inputs: .buttons(["quickSave"]), frame: CGRect(x: 75, y: 372, width: 50, height: 16),
-+                         extendedEdges: .zero, asset: nil, thumbstick: nil)
-+    let layout = SkinLayout.make(rep(mapping: CGSize(width: 375, height: 812), items: [stick, quick],
++  /// Orbital (14 dic 2026, XA-B): parado en el Duo abierto, si cada botón se sigue tocando en 44 puntos, el juego a todo lo
++  /// ancho (Fer, 13 dic: «no ocupa los extremos de la derecha y la izquierda») y la piel crece con lo que queda.
++  func testTheDuoGrowsTheWholeSkinToTheWidthAndTheGameAboveTheControls() throws {
++    let a = SkinItem(inputs: .buttons(["a"]), frame: CGRect(x: 36, y: 515, width: 100, height: 100), extendedEdges: .zero)
++    let start = SkinItem(inputs: .buttons(["start"]), frame: CGRect(x: 160, y: 372, width: 60, height: 50), extendedEdges: .zero)
++    let layout = SkinLayout.make(rep(mapping: CGSize(width: 375, height: 812), items: [a, start],
 +                                     screen: CGRect(x: 0, y: 67, width: 375, height: 281.25)),
-+                                 canvas: CGSize(width: 669, height: 951))
++                                 canvas: CGSize(width: 669, height: 951), wide: true, safeTop: 0)
 +    let scale = layout.skinRect.width / 375
-+    let fitted = min(669.0 / 375, 951.0 / 812)
-+    XCTAssertGreaterThanOrEqual(scale, fitted - 0.001, "los botones nunca más chicos que a su tamaño")
-+    XCTAssertLessThanOrEqual(layout.skinRect.width, 669.5, "la piel cabe a lo ancho")
++    XCTAssertGreaterThanOrEqual(scale, min(669.0 / 375, 951.0 / 812) - 0.001, "los botones nunca más chicos que a su tamaño")
 +    XCTAssertEqual(layout.skinRect.height / 812, scale, accuracy: 0.001, "crece por igual")
-+    XCTAssertEqual(layout.items[0].drawFrame.minX, layout.skinRect.minX + 36 * scale, accuracy: 0.001, "el botón, donde lo dibuja la piel")
-+    XCTAssertEqual(layout.items[0].drawFrame.width, 100 * scale, accuracy: 0.001)
-+    XCTAssertEqual(layout.items[0].hitFrame, layout.items[0].drawFrame, "se toca donde se ve")
 +    XCTAssertEqual(layout.items[0].drawFrame.maxY, 951 - SkinLayout.wideBottom, accuracy: 0.5, "el último botón, arriba de la raya de inicio")
-+    let game = try! XCTUnwrap(layout.gameRect)
++    XCTAssertTrue(layout.items.allSatisfy { min($0.hitFrame.width, $0.hitFrame.height) >= SkinLayout.fingerSize - 0.5 })
++    let game = try XCTUnwrap(layout.gameRect)
 +    XCTAssertEqual(game.width / game.height, 375 / 281.25, accuracy: 0.01, "el juego con su forma")
-+    // Fer, 13 dic 2026: «no ocupa los extremos de la derecha y la izquierda». El juego primero, a todo lo ancho.
 +    XCTAssertEqual(game.width, 669, accuracy: 0.5, "el juego a todo lo ancho")
 +    XCTAssertLessThanOrEqual(game.maxY, layout.skinRect.minY + (372 - SkinLayout.bandGap) * scale + 0.5, "nada lo tapa")
 +    XCTAssertGreaterThanOrEqual(game.minY, SkinLayout.wideTop - 0.5)
-+    XCTAssertEqual(game.midX, 669 / 2, accuracy: 0.5, "al centro")
++  }
++
++  /// Si a lo ancho algún botón quedaría de menos de 44 puntos, como antes: la piel crece y el juego guarda su alto.
++  func testTheDuoKeepsTheControlsBigWhenFullWidthWouldShrinkOne() throws {
++    let a = SkinItem(inputs: .buttons(["a"]), frame: CGRect(x: 36, y: 515, width: 100, height: 100), extendedEdges: .zero)
++    let quick = SkinItem(inputs: .buttons(["quickSave"]), frame: CGRect(x: 75, y: 372, width: 50, height: 16), extendedEdges: .zero)
++    let rep = rep(mapping: CGSize(width: 375, height: 812), items: [a, quick], screen: CGRect(x: 0, y: 67, width: 375, height: 281.25))
++    let canvas = CGSize(width: 669, height: 951)
++    let fitted = min(669.0 / 375, 951.0 / 812)
++    let layout = SkinLayout.make(rep, canvas: canvas, wide: true, safeTop: 0)
++    let game = try XCTUnwrap(layout.gameRect)
++    XCTAssertGreaterThanOrEqual(game.height, 281.25 * fitted - 0.5, "el juego no se achica")
++    XCTAssertLessThan(game.width, 669 - 1, "no va a todo lo ancho")
++    XCTAssertGreaterThan(layout.skinRect.width / 375, fitted, "la piel sí crece")
++    // Otra piel (no la de Orbital, que es transparente arriba de sus botones): el juego en su hueco.
++    let other = SkinLayout.make(rep, canvas: canvas, wide: false, safeTop: 0)
++    XCTAssertEqual(other.skinRect.width / 375, fitted, accuracy: 0.001)
++    // Con área segura arriba (la isla), el juego empieza debajo.
++    let island = SkinLayout.make(rep, canvas: canvas, wide: true, safeTop: 59)
++    XCTAssertGreaterThanOrEqual(try XCTUnwrap(island.gameRect).minY, 59 - 0.5)
 +  }
 +
    func testCentresInLandscapeAndHasNoGameRectWithoutScreens() {
      let layout = SkinLayout.make(rep(mapping: CGSize(width: 844, height: 390), items: [], screen: nil),
                                   canvas: CGSize(width: 1000, height: 390))
-@@ -31,4 +60,181 @@ final class SkinLayoutTests: XCTestCase {
+@@ -31,4 +74,188 @@ final class SkinLayoutTests: XCTestCase {
      XCTAssertNil(layout.gameRect)
    }
  }
@@ -803,8 +1002,15 @@ index 8c7098c..c38bfe6 100644
 +    let info = try SkinInfo.load(directory: skin.directory)
 +    for screen in Self.screens {
 +      let rep = try XCTUnwrap(SkinOverlayInput.representation(info: info, isPad: false, orientation: screen.orientation), screen.name)
-+      let layout = SkinLayout.make(rep, canvas: screen.canvas)
++      let layout = SkinLayout.make(rep, canvas: screen.canvas, wide: true, safeTop: 0)
 +      let input = SkinOverlayInput(layout: layout, padKind: .gameCube)
++      // Con la piel real (14 dic 2026): si el juego va a todo lo ancho, cada botón se toca en 44 puntos.
++      if let game = layout.gameRect, screen.canvas.height > screen.canvas.width, game.width >= screen.canvas.width - 0.5 {
++        for entry in layout.items {
++          XCTAssertGreaterThanOrEqual(min(entry.hitFrame.width, entry.hitFrame.height), SkinLayout.fingerSize - 0.5,
++                                      "\(screen.name): \(entry.item.inputs) a lo ancho queda de menos de 44")
++        }
++      }
 +      let bounds = CGRect(origin: .zero, size: screen.canvas)
 +      let game = try XCTUnwrap(layout.gameRect, screen.name)
 +      var taps: [(CGPoint, String, Bool)] = []
