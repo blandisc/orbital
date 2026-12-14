@@ -45,6 +45,8 @@ struct Margen { let arriba: CGFloat, izq: CGFloat, abajo: CGFloat, der: CGFloat 
 struct Pantalla {
     let nombre: String; let tam: CGSize; let tipos: [String]; let parado: Margen; let acostado: Margen
     var sinBarra: (parado: Margen, acostado: Margen)? = nil
+    /// Del barrido de pie: sin imagen ni renglón en el informe, solo cuentan sus fallas.
+    var barrido = false
 }
 /// Las apps que esconden la barra de estado mientras juegas.
 let sinBarra: Set<String> = ["xbox"]
@@ -60,6 +62,28 @@ let pantallas = [
     Pantalla(nombre: "iphone-se", tam: CGSize(width: 375, height: 667), tipos: ["standard", "edgeToEdge"],
              parado: Margen(arriba: 20, izq: 0, abajo: 0, der: 0), acostado: Margen(arriba: 0, izq: 0, abajo: 0, der: 0)),
 ]
+/// Barrido de pie para iCube y DukeX (revisión del 14 dic 2026: en el iPhone Air, el iPad a la mitad o con 1 punto más de
+/// área segura quedaban 65 a 85 puntos entre el juego y el control). Anchos de 375 (el iPhone más angosto con iOS 27) a 700,
+/// altos de 600 a 1200 y la de arriba en 0, 20, 47, 56, 59, 62 y 68 (abajo, 34 con isla y 0 sin ella), con la forma de un
+/// teléfono o de un iPad partido: sin isla, al menos 1.78 de alto por ancho (el SE); con isla, al menos 2 (el Duo, más
+/// ancho, va en las cuatro de arriba). Revisa lo mismo que en ellas: el juego a todo lo ancho, a lo más `huecoParado`
+/// entre el juego y el control, los botones a los lados y cada brazo de la cruz de 44.
+let barrido: [Pantalla] = {
+    var lista: [Pantalla] = []
+    for w in [375] + Array(stride(from: 380, through: 700, by: 20)) {
+        for h in stride(from: 600, through: 1200, by: 25) {
+            for arriba in [0, 20, 47, 56, 59, 62, 68] where Double(h) >= Double(w) * (arriba > 20 ? 2.0 : 1.78) {
+                let tam = CGSize(width: CGFloat(w), height: CGFloat(h))
+                let parado = Margen(arriba: CGFloat(arriba), izq: 0, abajo: arriba > 20 ? 34 : 0, der: 0)
+                let nada = Margen(arriba: 0, izq: 0, abajo: 0, der: 0)
+                lista.append(Pantalla(nombre: "barrido-\(w)x\(h)-\(arriba)", tam: tam, tipos: ["edgeToEdge"], parado: parado,
+                                      acostado: nada, barrido: true))
+            }
+        }
+    }
+    return lista
+}()
+var barridoCasos = 0, barridoFallas: [String] = []
 /// La forma del juego cuando la piel no dice dónde va.
 let forma: [String: CGFloat] = ["gba": 240.0 / 160, "gbc": 160.0 / 144, "gamecube": 4.0 / 3, "xbox": 4.0 / 3, "nds": 256.0 / 192]
 let nombres: [String: String] = ["a": "A", "b": "B", "x": "X", "y": "Y", "l": "L", "r": "R", "l1": "LB", "r1": "RB",
@@ -118,8 +142,8 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
     let iphone = (info["representations"] as! [String: Any])["iphone"] as! [String: Any]
     let manic = archivo.pathExtension == "manicskin"
     informe += "## \(consola)\n\n"
-    for pantalla in pantallas {
-        for acostado in [false, true] {
+    for pantalla in pantallas + (manic ? barrido : []) {
+        for acostado in pantalla.barrido ? [false] : [false, true] {
             let tam = acostado ? CGSize(width: pantalla.tam.height, height: pantalla.tam.width) : pantalla.tam
             let normal: (parado: Margen, acostado: Margen) = (pantalla.parado, pantalla.acostado)
             let margenes = sinBarra.contains(consola) ? pantalla.sinBarra ?? normal : normal
@@ -180,7 +204,8 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
                     if w >= hueco.width * s - 0.5 {
                         s = crece
                         piel = CGRect(x: centro - m.width * s / 2, y: tam.height - 16 - abajo * s, width: m.width * s, height: m.height * s)
-                        juegoAncho = CGRect(x: centro - w / 2, y: margenArriba + (sobra - h) / 2, width: w, height: h)
+                        // Pegado al control: lo que sobre queda arriba del juego, nunca entre él y los botones.
+                        juegoAncho = CGRect(x: centro - w / 2, y: margenArriba + sobra - h, width: w, height: h)
                     }
                 }
             }
@@ -359,6 +384,13 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
                     toques.append((punto, etiqueta, ok))
                 }
             }
+            if pantalla.barrido {
+                // Solo lo que pide el barrido (de pie: a lo ancho, sin hueco, botones a los lados, cruz de 44).
+                let suyas = problemas.filter { $0.hasPrefix("parado,") || $0.contains("de la cruz se toca") }
+                barridoCasos += 1
+                barridoFallas += suyas.map { "\(consola)-\(pantalla.nombre): \($0)" }
+                continue
+            }
             fallas += problemas.count
             let caso = "\(consola)-\(pantalla.nombre)-\(acostado ? "acostado" : "parado")"
             for problema in problemas { vistas.insert("\(caso): \(problema)") }
@@ -408,6 +440,11 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
     }
     informe += "\n"
 }
+informe += "Barrido de pie (iCube y DukeX): \(barridoCasos) pantallas, \(barridoFallas.count) fallas.\n"
+for f in barridoFallas.prefix(40) { informe += "- \(f)\n" }
+fallas += barridoFallas.count
+// El barrido no tiene lista de conocidas: cualquier falla es nueva.
+for f in barridoFallas { vistas.insert(f) }
 informe += fallas == 0 ? "Todo bien.\n" : "\(fallas) cosas por arreglar.\n"
 try informe.write(to: salida.appendingPathComponent("informe.md"), atomically: true, encoding: .utf8)
 print(informe)

@@ -1353,7 +1353,7 @@ index b48244fd2c..740953daad 100644
          exitButton.isEnabled = true
          cancelButton.isEnabled = true
 diff --git a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
-index 43cfffde60..0712751a75 100644
+index 43cfffde60..dfddb441f5 100644
 --- a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 +++ b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 @@ -23,6 +23,14 @@ struct ManicSkin {
@@ -1396,7 +1396,7 @@ index 43cfffde60..0712751a75 100644
              deviceKey: deviceKey,
              styleKey: styleKey,
              orientationKey: orientationKey
-@@ -85,8 +107,53 @@ struct ManicSkin {
+@@ -85,8 +107,54 @@ struct ManicSkin {
              return nil
          }
  
@@ -1445,14 +1445,15 @@ index 43cfffde60..0712751a75 100644
 +                    skinFrame = CGRect(x: lados.midX - designSize.width * grown / 2, y: bounds.maxY - 16 - bottom * grown,
 +                                       width: designSize.width * grown, height: designSize.height * grown)
 +                    let height = width / shape
-+                    wideGame = CGRect(x: lados.midX - width / 2, y: bounds.minY + above + (room - height) / 2, width: width, height: height)
++                    // Pegado al control (8 de la piel entre los dos); lo que sobre queda arriba del juego, nunca entre él y los botones.
++                    wideGame = CGRect(x: lados.midX - width / 2, y: bounds.minY + above + room - height, width: width, height: height)
 +                }
 +            }
 +        }
          func transformedFrame(_ frame: ManicSkinFrame) -> CGRect {
              CGRect(
                  x: skinFrame.minX + frame.x * scale,
-@@ -163,7 +230,7 @@ struct ManicSkin {
+@@ -163,7 +231,7 @@ struct ManicSkin {
                  scale: scale
              )
          }
@@ -1461,7 +1462,7 @@ index 43cfffde60..0712751a75 100644
              .compactMap(\.outputFrame)
              .map(transformedFrame)
              .first
-@@ -270,17 +337,38 @@ struct ManicSkin {
+@@ -270,17 +338,38 @@ struct ManicSkin {
          return hasUnsafeEdges ? "edgeToEdge" : "standard"
      }
  
@@ -1503,7 +1504,7 @@ index 43cfffde60..0712751a75 100644
          }
      }
  }
-@@ -594,6 +682,14 @@ enum ManicSkinPDFRenderer {
+@@ -594,6 +683,14 @@ enum ManicSkinPDFRenderer {
          return size
      }
  
@@ -1518,7 +1519,7 @@ index 43cfffde60..0712751a75 100644
      static func image(for resource: ManicSkinResource, targetSize: CGSize, scale: CGFloat) -> UIImage? {
          guard targetSize.width > 1, targetSize.height > 1 else {
              return nil
-@@ -619,7 +715,11 @@ enum ManicSkinPDFRenderer {
+@@ -619,7 +716,11 @@ enum ManicSkinPDFRenderer {
                  cgContext.saveGState()
                  cgContext.translateBy(x: 0, y: bounds.height)
                  cgContext.scaleBy(x: 1, y: -1)

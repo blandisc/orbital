@@ -215,6 +215,38 @@ enum Revision {
                 fallas.append("\(c.nombre) acostado: la piel no llena ni a lo ancho ni a lo alto")
             }
         }
+        // Barrido de pie (14 dic 2026), como el del revisor y el de iCube: anchos de 375 a 700, altos de 600 a 1200, arriba 0,
+        // 20, 47, 56, 59, 62 y 68, con forma de teléfono o de iPad partido. El juego a lo ancho, a lo más 40 puntos entre él y
+        // el control (antes, centrado en lo que sobraba: 73 en el iPhone Air), los botones a los lados y cada brazo de la cruz
+        // de 44 (DukeX cuenta una dirección pasado el 28 % del medio lado).
+        var barridas = 0
+        for w in [375] + Array(stride(from: 380, through: 700, by: 20)) {
+            for h in stride(from: 600, through: 1200, by: 25) {
+                for arriba in [0, 20, 47, 56, 59, 62, 68] where Double(h) >= Double(w) * (arriba > 20 ? 2.0 : 1.78) {
+                    let c = Caso(nombre: "barrido \(w)×\(h) arriba \(arriba)", tam: CGSize(width: w, height: h),
+                                 seguro: UIEdgeInsets(top: CGFloat(arriba), left: 0, bottom: arriba > 20 ? 34 : 0, right: 0))
+                    guard let r = resolver(c, postura: .portrait, traits: traits), let juego = r.screenFrame else {
+                        fallas.append("\(c.nombre): sin piel"); continue
+                    }
+                    barridas += 1
+                    let botones = r.items.map(\.frame)
+                    let primero = botones.map(\.minY).min() ?? 0
+                    if !cerca(juego.width, c.tam.width) { fallas.append("\(c.nombre): el juego mide \(Int(juego.width))") }
+                    if primero - juego.maxY > huecoMaximo { fallas.append("\(c.nombre): \(Int(primero - juego.maxY)) puntos entre el juego y el control") }
+                    if (botones.map(\.minX).min() ?? 0) > 12 || c.tam.width - (botones.map(\.maxX).max() ?? 0) > 12 {
+                        fallas.append("\(c.nombre): los botones no llegan a los lados")
+                    }
+                    for item in r.items {
+                        guard case .directionalPad = item.kind else { continue }
+                        let d = item.frame, t = item.hitFrame
+                        let brazo = min(d.midY - t.minY - 0.28 * d.height / 2, t.maxY - d.midY - 0.28 * d.height / 2,
+                                        d.midX - t.minX - 0.28 * d.width / 2, t.maxX - d.midX - 0.28 * d.width / 2)
+                        if brazo < 44 - 0.5 { fallas.append("\(c.nombre): un brazo de la cruz de \(Int(brazo))") }
+                    }
+                }
+            }
+        }
+        if barridas < 900 { fallas.append("barrido: solo \(barridas) pantallas") }
         // El dibujo llena la piel (14 dic 2026: en el Duo abierto la piel es más grande que su PDF y el dibujo se quedaba a su
         // tamaño, al centro y encima del juego): lo que se ve llega a las dos orillas de la piel, en cada pantalla y postura.
         for (c, postura) in parados.map({ ($0, UIInterfaceOrientation.portrait) }) + acostados.map({ ($0, .landscapeRight) }) {

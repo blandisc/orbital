@@ -279,6 +279,16 @@ def test_de_pie_el_control_llena_lo_de_abajo() -> None:
     revisor = (PIEL / "revisar-control.swift").read_text(encoding="utf-8")
     assert "let huecoParado: CGFloat = 40" in revisor and "sin botones entre el juego y el control" in revisor
     assert "parado, los botones no llegan a los lados" in revisor
+    # Revisión del 14 dic 2026: con espacio de sobra el juego iba centrado y dejaba 65 a 85 puntos de hueco (iPhone Air, iPad
+    # partido, 1 punto más de área segura). Ahora va pegado al control y lo que sobra queda arriba; un barrido de pie (anchos
+    # de 375 a 700, altos de 600 a 1200, siete áreas seguras de arriba) lo cuida en el revisor, en iCube y en el arnés de DukeX.
+    assert "wideGame = CGRect(x: lados.midX - width / 2, y: bounds.minY + above + room - height" in dukex
+    assert "let game = CGRect(x: centreX - width / 2, y: above + room - height" in icube
+    assert "y: margenArriba + sobra - h, width: w" in revisor
+    assert "let barrido: [Pantalla] = {" in revisor and "for arriba in [0, 20, 47, 56, 59, 62, 68]" in revisor
+    assert "func testStandingSweepKeepsTheGameWideAndTheControlsClose()" in icube
+    arnes = (PARCHES / "pruebas" / "dukex-piel-arnes.swift").read_text(encoding="utf-8")
+    assert "for arriba in [0, 20, 47, 56, 59, 62, 68]" in arnes and "puntos entre el juego y el control" in arnes
 
 
 def test_al_girar_manda_la_forma_de_la_pantalla() -> None:
@@ -396,6 +406,8 @@ def test_el_revisor_compara_contra_las_fallas_conocidas_por_nombre() -> None:
             linea = next(l for l in bien.stdout.splitlines() if f"**{caso}**" in l)
             assert "bien" in linea, linea
     assert not any("-parado:" in r for r in consolas)
+    m = re.search(r"Barrido de pie \(iCube y DukeX\): (\d+) pantallas, (\d+) fallas", bien.stdout)
+    assert m and int(m.group(1)) > 1800 and m.group(2) == "0", m and m.group(0)
     with tempfile.TemporaryDirectory() as tmp:
         de_mas = Path(tmp) / "de-mas.txt"
         de_mas.write_text("xbox-duo-cerrado-parado: A se sale de la pantalla\n", encoding="utf-8")

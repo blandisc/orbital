@@ -865,7 +865,7 @@ index 22a42fe..1602f77 100644
  
    /// Reads `<directory>/info.json`.
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
-index 70a9880..27dc8d4 100644
+index 70a9880..42f04ba 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
 +++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
 @@ -9,25 +9,48 @@ struct SkinLayout {
@@ -935,7 +935,7 @@ index 70a9880..27dc8d4 100644
        let scaledOutputFrame = firstScreen.outputFrame.applying(CGAffineTransform(scaleX: scale, y: scale))
        gameRect = CGRect(
          x: skinOrigin.x + scaledOutputFrame.origin.x,
-@@ -81,5 +106,76 @@ struct SkinLayout {
+@@ -81,5 +106,77 @@ struct SkinLayout {
  
      return SkinLayout(skinRect: skinRect, gameRect: gameRect, items: mappedItems)
    }
@@ -1007,7 +1007,8 @@ index 70a9880..27dc8d4 100644
 +    let width = min(side, room * shape)
 +    guard width >= hole.width * fitScale - 0.5 else { return nil }
 +    let height = width / shape
-+    let game = CGRect(x: centreX - width / 2, y: above + (room - height) / 2, width: width, height: height)
++    // Against the controls (8 skin points between them); any spare height goes above the game, never between.
++    let game = CGRect(x: centreX - width / 2, y: above + room - height, width: width, height: height)
 +    return (game, scale, canvas.height - wideBottom - bottom * scale)
 +  }
  }
@@ -1504,7 +1505,7 @@ index 0000000..c820e57
 +}
 +#endif
 diff --git a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-index 8c7098c..5864344 100644
+index 8c7098c..0637e88 100644
 --- a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 +++ b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 @@ -24,6 +24,70 @@ final class SkinLayoutTests: XCTestCase {
@@ -1578,7 +1579,7 @@ index 8c7098c..5864344 100644
    func testCentresInLandscapeAndHasNoGameRectWithoutScreens() {
      let layout = SkinLayout.make(rep(mapping: CGSize(width: 844, height: 390), items: [], screen: nil),
                                   canvas: CGSize(width: 1000, height: 390))
-@@ -31,4 +95,228 @@ final class SkinLayoutTests: XCTestCase {
+@@ -31,4 +95,267 @@ final class SkinLayoutTests: XCTestCase {
      XCTAssertNil(layout.gameRect)
    }
  }
@@ -1620,6 +1621,45 @@ index 8c7098c..5864344 100644
 +
 +  override func tearDownWithError() throws {
 +    try? FileManager.default.removeItem(at: root)
++  }
++
++  /// Barrido de pie (14 dic 2026: en el iPhone Air, el iPad partido o con 1 punto más de área segura quedaban 65 a 85 puntos
++  /// entre el juego y el control): anchos de 375 a 700, altos de 600 a 1200 y la de arriba en 0, 20, 47, 56, 59, 62 y 68, con
++  /// forma de teléfono o de iPad partido (sin isla, 1.78 de alto por ancho o más; con isla, 2 o más). En cada una, el juego a
++  /// todo lo ancho, a lo más 40 puntos entre él y el control, los botones a los lados y cada brazo de la cruz de 44 (desde la
++  /// orilla de su toque hasta la zona muerta de `TouchOverlayHitTester.dpadDirections`). Igual que el barrido del revisor.
++  func testStandingSweepKeepsTheGameWideAndTheControlsClose() throws {
++    let archive = try XCTUnwrap(Bundle(for: AppDelegate.self).url(forResource: "orbital-gamecube", withExtension: "manicskin",
++                                                                  subdirectory: "BundledSkins"))
++    let info = try SkinInfo.load(directory: try SkinLibrary(rootURL: root).importSkin(from: archive).directory)
++    var checked = 0
++    for w in [375] + Array(stride(from: 380, through: 700, by: 20)) {
++      for h in stride(from: 600, through: 1200, by: 25) {
++        for top in [0, 20, 47, 56, 59, 62, 68] where Double(h) >= Double(w) * (top > 20 ? 2.0 : 1.78) {
++          let canvas = CGSize(width: w, height: h)
++          let safe = UIEdgeInsets(top: CGFloat(top), left: 0, bottom: top > 20 ? 34 : 0, right: 0)
++          let name = "\(w)×\(h), arriba \(top)"
++          let rep = try XCTUnwrap(SkinOverlayInput.representation(info: info, isPad: false, orientation: .portrait,
++                                                                   canvas: canvas, safe: safe), name)
++          let layout = SkinLayout.make(rep, canvas: canvas, wide: true, safe: safe)
++          let game = try XCTUnwrap(layout.gameRect, name)
++          XCTAssertEqual(game.width, canvas.width, accuracy: 0.5, "\(name): el juego no va a todo lo ancho")
++          let first = try XCTUnwrap(layout.items.map(\.drawFrame.minY).min())
++          XCTAssertLessThanOrEqual(first - game.maxY, 40, "\(name): un hueco sin botones entre el juego y el control")
++          XCTAssertLessThanOrEqual(try XCTUnwrap(layout.items.map(\.drawFrame.minX).min()), 12, "\(name): no llega a la izquierda")
++          XCTAssertGreaterThanOrEqual(try XCTUnwrap(layout.items.map(\.drawFrame.maxX).max()), canvas.width - 12,
++                                      "\(name): no llega a la derecha")
++          for entry in layout.items {
++            guard case .directional = entry.item.inputs, entry.item.thumbstick == nil else { continue }
++            let d = entry.drawFrame, t = entry.hitFrame, dead = min(d.width, d.height) * 0.18
++            let arm = min(d.midY - t.minY, t.maxY - d.midY, d.midX - t.minX, t.maxX - d.midX) - dead
++            XCTAssertGreaterThanOrEqual(arm, SkinLayout.fingerSize - 0.5, "\(name): un brazo de la cruz de \(Int(arm)) puntos")
++          }
++          checked += 1
++        }
++      }
++    }
++    XCTAssertGreaterThan(checked, 900)
 +  }
 +
 +  func testEveryControlAnswersWhereItIsDrawnOnEveryScreen() throws {

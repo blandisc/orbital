@@ -424,7 +424,8 @@ func paradoAlto(alto: CGFloat, tam: CGSize) -> (lugar: [String: CGRect], palanca
         let f = min(grande / 130, (w - 8 - palancaIzq.maxX - 8) / 159)
         let ox = w - 8 - 159 * f, oy = y0 + (grande - 130 * f) / 2
         for (k, r) in base { lugar[k] = CGRect(x: ox + (r.minX - 192) * f, y: oy + (r.minY - 626) * f, width: r.width * f, height: r.height * f) }
-        let cruz = min(grande, tres ? 130 : 140), c = min(grande, tres ? 110 : 100)
+        // La cruz de 140 en la alta: sus brazos miden 44 desde el iPhone de 375 (con 130 eran 42; barrido del 14 dic 2026).
+        let cruz = min(grande, 140), c = min(grande, tres ? 110 : 100)
         return (lugar, palancaIzq, CGRect(x: w - 14 - c, y: pie - c, width: c, height: c), CGRect(x: 14, y: pie - cruz, width: cruz, height: cruz))
     }
     lugar = ["l2": CGRect(x: 4, y: top, width: 68, height: 46), "l1": CGRect(x: 76, y: top, width: 68, height: 46),
