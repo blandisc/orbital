@@ -151,7 +151,7 @@ public enum PartidaHash {
     /// Los tamaños de la memoria de cada consola y el reloj que puede traer al final (16 bytes en GBA, 44 o 48 en GB/GBC, 122
     /// en DS). Los mismos que `PartidaDeOtraApp.tamanos` (OrbitalCore), y una prueba de allá los compara: cámbialos juntos.
     static let tamanos: [String: (base: Set<Int>, reloj: Set<Int>)] = [
-        "gba": ([512, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024], [0, 16]),
+        "gba": ([512, 2 * 1024, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024], [0, 16]),
         "gb": ([512, 2 * 1024, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024], [0, 44, 48]),
         "nds": ([512, 8 * 1024, 32 * 1024, 64 * 1024, 256 * 1024, 512 * 1024, 1024 * 1024, 2048 * 1024, 4096 * 1024, 8192 * 1024],
                 [0, 122]),

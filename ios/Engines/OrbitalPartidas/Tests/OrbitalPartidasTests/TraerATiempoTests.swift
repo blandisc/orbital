@@ -148,6 +148,45 @@ final class TraerATiempoTests: XCTestCase {
         try await abrirEnBlancoSinLaDeLaTV(bundle: 0.05, falla: true, aviso: Textos.tvNoLlego)
     }
 
+    /// Revisión de ace35574f: cierras el telón y vuelves a entrar. La sesión nueva acuerda con la TV a tiempo; la bajada tardía
+    /// de la vieja no borra lo que acordó la nueva (si no, al abrir se preguntaba aunque la del iPhone era la buena).
+    func testALateOldSessionDoesNotForgetWhatTheNewOneAgreed() async throws {
+        try FileManager.default.removeItem(at: root.appendingPathComponent("Kirby & The Amazing Mirror (USA).sav"))
+        let files = [tvSave: deLaTV]
+        let hash = PartidaHash.of(files), zip = StoredZip.make(files)
+        let bajadas = Contador()
+        TVFalsa.responder = { req in
+            if req.url?.path.hasSuffix("/bundle") == true {
+                return (200, ["Content-Type": "application/zip"], zip)
+            }
+            if req.httpMethod == "PUT" { return (200, [:], Data(#"{"hash":"subida"}"#.utf8)) }
+            return (200, ["Content-Type": "application/json"], Data(#"{"hash":"\#(hash)","updated":1}"#.utf8))
+        }
+        TVFalsa.demora = { req in   // la bajada de la sesión vieja tarda
+            guard req.url?.path.hasSuffix("/bundle") == true else { return 0 }
+            bajadas.sumar()
+            return bajadas.valor == 1 ? 1.5 : 0
+        }
+        defer { TVFalsa.demora = { _ in 0 } }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TVFalsa.self]
+        // Cada sesión con su conexión: la bajada lenta de la vieja no detiene a la nueva.
+        func tv() -> PartidasTV { PartidasTV(link: TVLink(base: "https://tv.falsa", key: "llave"), session: URLSession(configuration: config)) }
+        let defaults = UserDefaults(suiteName: "traer-\(UUID().uuidString)")!
+        defaults.set(hash, forKey: "OrbitalPartidas.\(partida.id)")
+        let vieja = sync(defaults: defaults)
+        let laVieja = Task { @MainActor in await vieja.antesDeJugar(espera: .milliseconds(200), traer: .milliseconds(400), tv: tv()) }
+        try await Task.sleep(for: .milliseconds(500))   // el juego ya abrió; cierras y vuelves a entrar
+        let nueva = sync(defaults: defaults)
+        await nueva.antesDeJugar(espera: .seconds(2), traer: .seconds(4), tv: tv())
+        XCTAssertEqual(aqui, deLaTV, "la nueva la trajo a tiempo")
+        await laVieja.value
+        try await Task.sleep(for: .seconds(1.3))   // la bajada de la vieja termina tarde
+        XCTAssertEqual(avisos.last, Textos.tvTarde, "la de la vieja sí llegó tarde")
+        XCTAssertEqual(defaults.string(forKey: "OrbitalPartidas.\(partida.id)"), hash, "lo que acordó la nueva sigue ahí")
+        vieja.detener(); nueva.detener()
+    }
+
     private func abrirEnBlancoSinLaDeLaTV(bundle: TimeInterval, falla: Bool, aviso: String) async throws {
         let guardado = root.appendingPathComponent("Kirby & The Amazing Mirror (USA).sav")
         try FileManager.default.removeItem(at: guardado)   // borraste el juego: aquí no hay partida

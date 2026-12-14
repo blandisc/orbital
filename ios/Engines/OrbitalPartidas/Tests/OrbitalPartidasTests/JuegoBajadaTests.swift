@@ -244,9 +244,19 @@ final class JuegoBajadaHuellaTests: XCTestCase {
 /// Una TV de mentira: contesta lo que diga `responder` a cada petición.
 final class TVFalsa: URLProtocol {
     nonisolated(unsafe) static var responder: (URLRequest) -> (Int, [String: String], Data) = { _ in (404, [:], Data()) }
+    /// Cuánto tarda en contestar sin detener a las demás (`Thread.sleep` en `responder` las detiene a todas: comparten hilo).
+    nonisolated(unsafe) static var demora: (URLRequest) -> TimeInterval = { _ in 0 }
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
+        let espera = Self.demora(request)
+        guard espera <= 0 else {
+            DispatchQueue.global().asyncAfter(deadline: .now() + espera) { [self] in contestar() }
+            return
+        }
+        contestar()
+    }
+    private func contestar() {
         let (status, headers, data) = Self.responder(request)
         if status < 0 {   // la TV no contesta: el error de red que iOS da con la TV apagada o fuera de su red
             client?.urlProtocol(self, didFailWithError: URLError(URLError.Code(rawValue: status)))

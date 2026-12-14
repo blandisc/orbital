@@ -357,7 +357,14 @@ public final class OrbitalPartidas {
     static let sondeo: Duration = .milliseconds(100)
 
     private func acordada(_ id: String) -> String? { defaults.string(forKey: "OrbitalPartidas.\(id)") }
-    private func acordar(_ id: String, _ hash: String) { defaults.set(hash, forKey: "OrbitalPartidas.\(id)") }
+    private func acordar(_ id: String, _ hash: String) {
+        defaults.set(hash, forKey: "OrbitalPartidas.\(id)")
+        Self.acuerdos[id, default: 0] += 1
+    }
+    /// Cuántas veces se acordó cada partida en este proceso (todas las sesiones). Una sesión vieja que llega tarde solo olvida
+    /// si nadie acordó mientras: la nueva suele acordar la misma huella, así que comparar la huella no basta (revisión de
+    /// ace35574f).
+    static private(set) var acuerdos: [String: Int] = [:]
     private func olvidar(_ id: String) { defaults.removeObject(forKey: "OrbitalPartidas.\(id)") }
 
     /// Al abrir: lo que diga `PartidaPaso` para cada partida.
@@ -550,6 +557,8 @@ public final class OrbitalPartidas {
             ultimo[partida.id] = "pendiente para la próxima vez que abras"
             return
         }
+        /// Los acuerdos al empezar: si una sesión nueva acuerda mientras esta espera, esta no lo olvida (revisión de ace35574f).
+        let acuerdosAntes = Self.acuerdos[partida.id]
         var remota: TVPartida?
         /// Lo que tiene la TV al terminar: tras mandar, la de aquí (no la de antes, que haría creer que hay que elegir).
         var tvAhora: TVPartida?
@@ -613,13 +622,13 @@ public final class OrbitalPartidas {
                 // (revisión del 14 dic 2026: el mismo camino que Kirby, al borrar y volver a bajar el juego).
                 let noLlego = { [self] (nota: String, titulo: String) in
                     ultimo[partida.id] = nota
-                    if enBlancoAqui { olvidar(partida.id) }
+                    if enBlancoAqui, !detenida, Self.acuerdos[partida.id] == acuerdosAntes { olvidar(partida.id) }
                     // Se dice (antes, nada; Kirby, 14 dic 2026). No si cerraste el telón (detenida) ni si iOS quitó el tiempo.
                     if !detenida, !vencido() { avisar(titulo, Textos.tvTardeDetalle) }
                 }
                 let files: [String: Data]
                 do { files = try await tv.bajar(partida.id) } catch {
-                    noLlego("la de la TV no llegó: se pregunta al salir", Textos.tvNoLlego)
+                    noLlego("la de la TV no llegó: se pregunta al abrir", Textos.tvNoLlego)
                     break
                 }
                 guard puedeEscribir() else {

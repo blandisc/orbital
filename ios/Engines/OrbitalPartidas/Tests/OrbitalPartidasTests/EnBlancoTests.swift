@@ -75,6 +75,47 @@ final class EnBlancoTests: XCTestCase {
         XCTAssertFalse(PartidaHash.enBlanco([nombre: Data(count: 1000) + reloj]), "un tamaño que no es de consola: el final cuenta")
     }
 
+    /// Contrato con la TV: cada cola del reloj y cada tamaño de `orbital/saves.py › CLOCK_TAILS` (cola → tamaños) también es
+    /// «en blanco» aquí. La TV se lee del repo, como la prueba de las leyendas: si cambia allá y no aquí, esta falla.
+    func testTheClockSizesMatchTheTV() throws {
+        var repo = URL(fileURLWithPath: #filePath)
+        while !FileManager.default.fileExists(atPath: repo.appendingPathComponent("orbital/saves.py").path) {
+            repo.deleteLastPathComponent()
+            if repo.path == "/" { throw XCTSkip("sin el repo de la TV junto") }
+        }
+        let py = try String(contentsOf: repo.appendingPathComponent("orbital/saves.py"), encoding: .utf8)
+        /// «512, 2 * _KB, …» → bytes.
+        func tamanos(_ lista: Substring) -> [Int] {
+            lista.split(separator: ",").compactMap { parte in
+                let numeros = parte.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+                guard let n = numeros.first else { return nil }
+                return parte.contains("_KB") ? n * 1024 : n
+            }
+        }
+        func conjunto(_ nombre: String) throws -> [Int] {
+            let inicio = try XCTUnwrap(py.range(of: nombre + " = frozenset({"), nombre)
+            let fin = try XCTUnwrap(py.range(of: "})", range: inicio.upperBound..<py.endIndex))
+            return tamanos(py[inicio.upperBound..<fin.lowerBound])
+        }
+        let gb = try conjunto("_GB_SIZES")
+        let inicio = try XCTUnwrap(py.range(of: "CLOCK_TAILS: dict[int, frozenset[int]] = {"))
+        let fin = try XCTUnwrap(py.range(of: "\n}", range: inicio.upperBound..<py.endIndex))
+        let bloque = py[inicio.upperBound..<fin.lowerBound]
+        let entrada = try NSRegularExpression(pattern: #"(\d+): (_GB_SIZES|frozenset\(\{([^}]*)\}\))"#)
+        let texto = String(bloque)
+        var casos = 0
+        for m in entrada.matches(in: texto, range: NSRange(texto.startIndex..., in: texto)) {
+            let cola = Int(texto[Range(m.range(at: 1), in: texto)!])!
+            let medidas = m.range(at: 3).location == NSNotFound ? gb : tamanos(texto[Range(m.range(at: 3), in: texto)!])
+            for tamano in medidas {
+                let datos = Data(count: tamano) + Data(repeating: 7, count: cola)
+                XCTAssertTrue(PartidaHash.enBlanco([nombre: datos]), "\(tamano) + reloj de \(cola), como en la TV")
+                casos += 1
+            }
+        }
+        XCTAssertGreaterThan(casos, 20, "se leyó la tabla de la TV")
+    }
+
     /// Al salir con la de aquí en blanco y la TV con datos (y sin cambios allá): antes `.mandar` la subía. Ya no sube nada.
     func testABlankSaveIsNeverSentOverTheTVsOnExit() async throws {
         try enBlanco.write(to: root.appendingPathComponent(nombre))
