@@ -296,7 +296,9 @@ def test_companion_now_requires_a_token(library):
         assert c.get("/api/companion/now").status_code == 401
 
 
-def test_companion_now_is_null_without_anything_open(library):
+def test_companion_now_is_null_without_anything_open(library, monkeypatch):
+    # Orbital al frente: en la CI de Windows la ventana de enfrente es otra y contaría como "other" (CC, f51c956).
+    monkeypatch.setattr(companion, "_front", lambda catalog, shell: "ui")
     main = create_app(library.config, library)
     with TestClient(create_public_app(library.config, main)) as c:
         r = c.get("/api/companion/now", headers={"Authorization": "Bearer secreto"})
