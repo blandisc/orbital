@@ -41,10 +41,10 @@ def pr(tmp_path, monkeypatch):
 
 
 class TeleFalsa:
-    """La TV de mentiras, que se porta como la de verdad (`orbital/server/public.py` y `orbital/switch_prep.py` de hoy): la
-    Mac le habla con el `Tele` real (avisar, sigue, sabe, pedidos) y esta contesta lo que contestaría la TV. Como la TV de
-    hoy, NO guarda `motivo` ni compara `asked` (contesta con el pedido que tiene y la Mac nota si ya es otro); un estado
-    que no conoce es 422 y un juego que no está, 404. Lo que depende de que la TV cambie va en `xfail` con su porqué.
+    """La TV de mentiras, que se porta como la de verdad (`orbital/server/public.py` y `Queue.report` de
+    `orbital/switch_prep.py`, b6403247): la Mac le habla con el `Tele` real (avisar, sigue, sabe, pedidos) y esta contesta
+    lo que contestaría la TV: guarda `motivo`; con otro `asked`, 409 sin tocar nada; un aviso que no es final sobre un pedido
+    ya terminado no lo toca; un estado que no conoce es 422 y un juego que no está, 404. `GET /prepare` trae `now`.
     `apagada`: rutas que contestan como la TV reiniciándose (502 de Funnel)."""
 
     def __init__(self, pr, pedidos, capacidades=(), now=None):
@@ -75,7 +75,7 @@ class TeleFalsa:
         if ruta == "/api/ping":
             return {"ok": True, "capabilities": sorted(self.capacidades)}
         if ruta == "/api/companion/games/prepare":
-            return {"games": [dict(p) for p in self.lista.values()], **({"now": self.now} if self.now else {})}
+            return {"games": [dict(p) for p in self.lista.values()], "now": self.now or self.reloj}
         if ruta.startswith("/api/companion/games/files"):
             self.bajadas += 1
             return {"files": []}
@@ -87,9 +87,14 @@ class TeleFalsa:
             entrada = self.lista.get(cuerpo["id"])
             if entrada is None:
                 raise urllib.error.HTTPError(ruta, 404, "Ese juego no está en la lista", None, None)
+            if cuerpo.get("asked") is not None and cuerpo["asked"] != entrada.get("asked"):
+                raise urllib.error.HTTPError(ruta, 409, "Ese pedido ya es otro: lo volvieron a pedir", None, None)
+            finales = ("lista", "error", "no-convertible")
+            if entrada.get("state") in finales and cuerpo["state"] not in finales:
+                return dict(entrada)
             self.reloj += 1
             entrada.update(state=cuerpo["state"], progress=cuerpo.get("progress"), detail=cuerpo.get("detail") or None,
-                           changed=self.reloj)
+                           motivo=(cuerpo.get("motivo") or None), changed=self.reloj)
             self.dichos.append((cuerpo["state"], cuerpo.get("detail"), cuerpo.get("motivo")))
             return dict(entrada)
         raise AssertionError(ruta)
@@ -101,10 +106,7 @@ def _pedido(**extra):
 
 
 def _ultimo(tele):
-    """El pedido como lo tiene la TV, más el `motivo` que la Mac mandó la última vez (la TV de hoy no lo guarda)."""
-    entrada = dict(next(iter(tele.lista.values())))
-    entrada["motivo"] = next((m for _, _, m in reversed(tele.dichos) if m), None)
-    return entrada
+    return next(iter(tele.lista.values()))
 
 
 def test_sin_nxnative_falla_de_inmediato_en_espanol_y_sin_bajar_nada(pr):
@@ -225,9 +227,8 @@ def test_el_trabajo_viejo_no_le_habla_al_pedido_nuevo(pr, monkeypatch):
         pr.Tele("https://tv", "llave").avisar("emu:switch:9", "convirtiendo", corrida=100.0)
 
 
-@pytest.mark.xfail(strict=True, reason="depende de la TV: hoy no compara `asked` en /prepare/state (pedido: contestar 409 y no "
-                   "tocar el pedido nuevo); el aviso viejo alcanza a pisar su estado antes de que la Mac lo note")
 def test_el_aviso_viejo_no_pisa_el_pedido_nuevo(pr):
+    """Con la TV de b6403247: 409 y el pedido nuevo queda como estaba; la Mac lo toma como cancelado."""
     tele = TeleFalsa(pr, [_pedido(state="bajando")])
     tele.lista["emu:switch:9"].update(state="pedido", asked=200.0)
     with pytest.raises(pr.Cancelado):
@@ -293,6 +294,8 @@ def test_el_iphone_dice_lo_mismo_que_la_mac():
     swift = (RAIZ / "ios/OrbitalCore/Sources/OrbitalCore/SwitchPrep.swift").read_text(encoding="utf-8")
     assert f'"{textos["no-convertible"]}"' in swift
     assert '"no-convertible"' in swift
+    lleno = re.search(r'static let phoneFull = "([^"]+)"', swift).group(1)
+    assert textos["sin-espacio-iphone"].startswith(lleno), "la fila del iPhone dice tal cual lo de tu iPhone lleno"
 
 
 def test_cada_juego_se_arma_con_el_orbitalpartidas_de_hoy(pr, tmp_path):
