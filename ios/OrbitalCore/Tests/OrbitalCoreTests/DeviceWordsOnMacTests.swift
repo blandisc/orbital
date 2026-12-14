@@ -91,6 +91,7 @@ final class DeviceWordsOnMacTests: XCTestCase {
         "La foto llega la próxima vez que salgas del juego en tu iPhone.",
         "No se pudo abrir el archivo. Cópialo a «En mi iPhone» en Archivos y elígelo de ahí.",   // modo rápido de Juegos
         "Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone. Fuera de casa no se podrá bajar.",
+        "Solo en este iPhone",   // los momentos del juego de dentro (solo hay en el iPhone)
         "Solo tu iPhone o la TV pueden quitar otro aparato.", "Uno de tu iPhone", "Y tu iPhone ya es el control de tu TV.",
         "en tu iPhone", "en tu iPhone, revisa tu partida", "síguela en mi iPhone",
     ]

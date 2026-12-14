@@ -30,6 +30,16 @@ enum Orientation {
     static func beginDeviceNotifications() { UIDevice.current.beginGeneratingDeviceOrientationNotifications() }
     static func endDeviceNotifications() { UIDevice.current.endGeneratingDeviceOrientationNotifications() }
     static let deviceDidRotate = UIDevice.orientationDidChangeNotification
+    /// Cómo tienes el teléfono, ya como la orientación de la interfaz que le toca (el teléfono a la izquierda deja la
+    /// interfaz a la derecha); nil boca arriba, boca abajo o sin saber.
+    static var deviceInterface: UIInterfaceOrientation? {
+        switch UIDevice.current.orientation {
+        case .landscapeLeft: .landscapeRight
+        case .landscapeRight: .landscapeLeft
+        case .portrait: .portrait
+        default: nil
+        }
+    }
 
     /// Sigue al teléfono (solo llega si el candado de rotación del sistema está quitado). Una sola petición, a la
     /// orientación exacta: la preferencia de `requestGeometryUpdate` se queda pegada, así que no basta el giro solo de UIKit.

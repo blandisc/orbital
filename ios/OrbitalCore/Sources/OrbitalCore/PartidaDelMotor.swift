@@ -34,15 +34,33 @@ public enum PartidaDelMotor {
         return completa
     }
 
-    /// La huella del contenido de una partida: «Partida guardada» sale solo si cambió.
+    /// La huella del contenido de una partida, para anotar cuál era (`UltimoGuardado`).
     public static func huella(_ datos: Data) -> String {
         SHA256.hash(data: datos).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// Si avisar «Partida guardada»: solo si ya había partida (la primera escritura no cuenta) y su contenido cambió.
+    /// Si avisar «Partida guardada»: si cambió lo de adentro. En un juego nuevo (sin partida antes), la primera escritura
+    /// cuenta solo si trae algo: un búfer vacío (todo 0x00 o todo 0xFF) es el núcleo creando el archivo, no tú guardando
+    /// (revisión del 14 dic 2026: el primer guardado de verdad de un juego nuevo no avisaba).
     public static func huboCambio(antes: Data?, nueva: Data?) -> Bool {
-        guard let antes, let nueva else { return false }
-        return huella(antes) != huella(nueva)
+        guard let nueva else { return false }
+        guard let antes else { return !vacia(nueva) }
+        return antes != nueva
+    }
+
+    /// Una partida sin nada: sin bytes, o todos 0x00 o todos 0xFF (así nace la memoria de un cartucho).
+    public static func vacia(_ datos: Data) -> Bool {
+        guard let primero = datos.first else { return true }
+        return (primero == 0x00 || primero == 0xFF) && !datos.contains { $0 != primero }
+    }
+}
+
+/// Cuándo DeltaCore puede reanudar el juego por su cuenta (al volver la app a estar activa, al cambiar el foco del teclado,
+/// con un toque en la pantalla): nunca con la pausa de Orbital puesta ni con un momento escribiéndose (revisión del 14 dic
+/// 2026: el juego corría debajo de la pausa). Arrancar (el núcleo detenido) siempre se puede.
+public enum ReanudarDelta {
+    public static func puede(pausado: Bool, pausaDeOrbital: Bool, escribiendo: Bool) -> Bool {
+        !pausado || (!pausaDeOrbital && !escribiendo)
     }
 }
 
@@ -73,9 +91,14 @@ public final class FilaDeMomentos: @unchecked Sendable {
     @discardableResult
     public func esperar(tope: DispatchTime = .distantFuture) -> Bool { grupo.wait(timeout: tope) == .success }
 
-    /// Hace `accion` cuando ya no hay nada escribiéndose.
-    public func despues<T>(_ accion: () throws -> T) rethrows -> T {
-        esperar()
+    /// Lo más que se espera en el hilo principal a un momento que se escribe (revisión del 14 dic 2026: sin tope, un núcleo
+    /// trabado dejaba la app congelada).
+    public static let tope: DispatchTimeInterval = .seconds(4)
+
+    /// Hace `accion` cuando ya no hay nada escribiéndose. Si pasa `tope` y sigue escribiendo, no la hace y devuelve nil
+    /// (quien llama decide: salir para el núcleo de todos modos).
+    public func despues<T>(tope: DispatchTimeInterval = FilaDeMomentos.tope, _ accion: () throws -> T) rethrows -> T? {
+        guard esperar(tope: .now() + tope) else { return nil }
         return try accion()
     }
 }

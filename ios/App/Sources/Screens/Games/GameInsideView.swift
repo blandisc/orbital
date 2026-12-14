@@ -169,14 +169,13 @@ struct GameInsideView: View {
                 notice = .pad(pad.vendorName ?? "Mando", max(1, pad.playerIndex.rawValue + 1), home: home)
             }
             loadMoments()
-            let partida = playing.session.partida.id, save = playing.session.save
-            gameSavedAt = UltimoGuardado.leer(partida, ahora: try? Data(contentsOf: save))
+            let partida = playing.session.partida.id
             // Cuando el juego guarda algo nuevo desde su menú (o solo, como Kirby), se dice al momento: «Partida guardada».
-            playing.open.alGuardarPartida? {
+            playing.open.alGuardarPartida?(datos: { datos in
                 gameSavedAt = .now
-                if let datos = try? Data(contentsOf: save) { UltimoGuardado.anotar(partida, datos: datos) }
+                UltimoGuardado.anotar(partida, datos: datos)
                 if notice == nil || notice == .gameSaved { notice = .gameSaved }
-            }
+            })
             if InsideCheatsModel.supported(playing.open) { cheats = InsideCheatsModel(session: playing.session, open: playing.open) }
             if InsideSkinsModel.supported(playing.open) { skins = InsideSkinsModel(console: playing.session.console, open: playing.open) }
             playing.open.alAcelerar? { rate in
@@ -188,6 +187,9 @@ struct GameInsideView: View {
             if Demo.has("-demo-skins") { paused = true; showsSkins = true }
             if Demo.has("-demo-game-paused") { paused = true }
             if Demo.has("-demo-moments") { paused = true; showsMoments = true }
+            // La hora del último guardado de verdad, leída por detrás; si el juego ya guardó mientras, gana esa.
+            let leida = await Self.lastSave(partida, file: playing.session.save)
+            if gameSavedAt == nil { gameSavedAt = leida }
             if playing.open.responds(to: #selector(getter: OrbitalJuegoAbierto.acelerarAlSostener)), !holdHintShown {
                 holdHintShown = true
                 withAnimation(DS.Motion.base(reduceMotion)) { showsHoldHint = true }
@@ -249,6 +251,11 @@ struct GameInsideView: View {
         return Text("Tu partida se guardó \(gameSavedAt.formatted(.relative(presentation: .named))) · va a la TV")
     }
 
+    /// La hora del último guardado de verdad, leída fuera del hilo principal (la partida puede pesar 128 KB).
+    @concurrent nonisolated private static func lastSave(_ partida: String, file: URL) async -> Date? {
+        UltimoGuardado.leer(partida, ahora: try? Data(contentsOf: file))
+    }
+
     /// Cómo tienes el iPhone ahora (`InsidePosture.opening`): de lado si la pantalla ya está de lado (giro bloqueado así)
     /// o si lo sostienes así; boca arriba o sin saber, como estuvo de lado la última vez.
     private static var holding: UIInterfaceOrientationMask {
@@ -259,7 +266,7 @@ struct GameInsideView: View {
         default: nil
         }
         noteSide()
-        switch InsidePosture.opening(screen: screen, device: device, lastKnown: lastKnown) {
+        switch InsidePosture.opening(screen: screen, device: device, lastKnown: InsidePosture.remembered()) {
         case .landscapeLeft: return .landscapeLeft
         case .landscapeRight: return .landscapeRight
         case .portrait: return .portrait
@@ -268,18 +275,19 @@ struct GameInsideView: View {
 
     /// El teléfono, ya en la orientación de la interfaz que le toca; nil boca arriba, boca abajo o sin saber.
     private static var device: InsidePosture? {
-        switch UIDevice.current.orientation {
-        case .landscapeLeft: .landscapeRight   // el teléfono a la izquierda deja la interfaz a la derecha
-        case .landscapeRight: .landscapeLeft
+        switch Orientation.deviceInterface {
+        case .landscapeLeft: .landscapeLeft
+        case .landscapeRight: .landscapeRight
         case .portrait: .portrait
         default: nil
         }
     }
 
-    /// Cómo lo tenías la última vez que se supo (parado o de lado; boca arriba no cuenta).
-    private static var lastKnown: InsidePosture?
-    private static func noteSide() {
-        if let side = device { lastKnown = side }
+    /// Anota cómo lo tienes (parado o de lado; boca arriba no cuenta), guardado para la próxima vez que abras la app
+    /// (`InsidePosture.remember`). La ficha del juego ya escucha al teléfono (`GameDetailView`), así que al tocar «Jugar» ya
+    /// se sabe aunque el juego abra en frío.
+    static func noteSide() {
+        if let side = device { InsidePosture.remember(side) }
     }
 
     private var keys: [GamePauseKey] {

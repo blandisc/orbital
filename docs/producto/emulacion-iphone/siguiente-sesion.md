@@ -688,6 +688,15 @@ Comprobar en el 17 Pro de pie y acostado con GBA y DS (dos pantallas).
   espera la subida de la anterior (`OrbitalPartidas.saliendo`). Acostado, el toque de «Orbital» mide 44 puntos también en
   el Duo cerrado y arriba no abre el Centro de notificaciones al primer jalón. El fundido de los botones no corre con
   «Reducir movimiento». Boca arriba, el juego abre como lo tenías la última vez que se supo.
+- **Segunda revisión del 14 dic 2026**: regla: **el juego nunca corre debajo de la pausa de Orbital**: DeltaCore no lo
+  reanuda solo (al volver de Centro de control, al cambiar el foco del teclado o con un toque) mientras la pausa está
+  puesta o un momento se escribe (`ReanudarDelta.puede`, `gameViewControllerShouldResumeEmulation`; prueba
+  `PartidaDelMotorTests.testDeltaNoReanudaDebajoDeLaPausa`). El primer guardado de un juego nuevo sí avisa si trae algo (un
+  búfer todo 0x00 o 0xFF no cuenta); la partida se vigila desde antes de que arranque el núcleo. Seguir, guardar y salir
+  esperan al momento como mucho 4 s (`FilaDeMomentos.tope`): si se pasa, no tocan el núcleo y salir lo para igual. La
+  postura se guarda entre aperturas (`InsidePosture.remember`) y la ficha del juego ya escucha al teléfono. «Partida
+  guardada» recibe lo escrito (sin volver a leerlo) y la hora se lee fuera del hilo principal. Una «Tuya» de una importada
+  de un solo dibujo vuelve a la suya por las posturas que el editor no tocaba y la consola.
 - **DS en el iPhone de Fer**: el motor (melonDS) sí está. La TV no manda ningún juego de DS (0 de 45 en su catálogo): falta
   melonDS en la TV (Orbital de la TV › emuladores lo instala) y juegos `.nds` (los `.zip` de DS no viajan al iPhone).
 - **Orientación**: el juego abre en la orientación en que tienes el iPhone (con el giro bloqueado de lado, se queda así).

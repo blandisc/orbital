@@ -5,6 +5,7 @@ import DeltaCore
 import GBADeltaCore
 import GBCDeltaCore
 import MelonDSDeltaCore
+import os
 
 /// El motor de Delta dentro de Orbital (DL-A): DeltaCore (pantalla, pieles, mandos) con los núcleos de GBA, GB/GBC y DS.
 /// Es la clase principal del framework (`NSPrincipalClass`); Orbital la crea con `init()` tras `Bundle.load()`.
@@ -104,6 +105,23 @@ struct JuegoDeOrbital: GameProtocol {
 /// o, si hay un mando (Bluetooth o teclado), el mando, con la piel escondida (como Delta: `updateControllers`).
 final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     var alPausar: (@MainActor () -> Void)?
+
+    /// La pausa de Orbital está puesta, o un momento se escribe: DeltaCore no reanuda el juego por su cuenta (al volver la
+    /// app a estar activa, al cambiar el foco del teclado o con un toque), que si no corría debajo de la pausa (revisión del
+    /// 14 dic 2026). DeltaCore pregunta desde su cola: se lee con candado.
+    private let candadoDePausa = NSLock()
+    nonisolated(unsafe) private var enPausaDeOrbital = false
+    nonisolated(unsafe) var escribiendo: (@Sendable () -> Bool)?
+    var pausaDeOrbital: Bool {
+        get { candadoDePausa.withLock { enPausaDeOrbital } }
+        set { candadoDePausa.withLock { enPausaDeOrbital = newValue } }
+    }
+
+    nonisolated func gameViewControllerShouldResumeEmulation(_ gameViewController: GameViewController) -> Bool {
+        let pausa = candadoDePausa.withLock { enPausaDeOrbital }
+        return ReanudarDelta.puede(pausado: gameViewController.emulatorCore?.state == .paused, pausaDeOrbital: pausa,
+                                   escribiendo: escribiendo?() ?? false)
+    }
     /// La piel importada que elegiste (DL-5); nil, la estándar.
     var pielElegida: ControllerSkin?
 
@@ -271,6 +289,8 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         self.juego = juego
         super.init()
         vista.alPausar = alPausar
+        let momentos = momentos
+        vista.escribiendo = { momentos.escribiendo }
         vista.alEmpezar = { [weak self] in
             guard let self else { return }
             // Suena aunque el iPhone esté en silencio, como un video (Fer, 11 dic 2026). DeltaCore, por omisión, respeta el
@@ -286,17 +306,28 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
             }
             for (codigo, formato) in trucos { _ = activar(codigo, formato: formato) }
             if !sonido { ponerSonido(false) }
-            vigilarPartida()
         }
         vista.delegate = vista
         vista.game = juego
         vista.velocidadAlSostener = velocidadMaxima
+        // Antes de que arranque el núcleo (lo crea `game`): así ninguna escritura de la partida pasa sin mirarse.
+        vigilarPartida()
     }
 
     var pantalla: UIViewController { vista }
-    func pausar() { vista.pauseEmulation() }
-    func seguir() { momentos.despues { _ = vista.resumeEmulation() } }
-    func guardar() { momentos.despues { vista.emulatorCore?.save() } }
+    func pausar() {
+        vista.pausaDeOrbital = true
+        vista.pauseEmulation()
+    }
+    func seguir() {
+        guard momentos.despues({ vista.pausaDeOrbital = false; _ = vista.resumeEmulation(); return true }) == true else {
+            return Self.log.error("Seguir: el momento no terminó de escribirse a tiempo")
+        }
+    }
+    func guardar() {
+        if momentos.despues({ vista.emulatorCore?.save(); return true }) != true { Self.log.error("Guardar: un momento seguía escribiéndose") }
+    }
+    private static let log = Logger(subsystem: "mx.iracheta.orbital", category: "motor-delta")
 
     /// Los momentos que se escriben por detrás, uno a la vez; seguir, salir, cargar y guardar esperan a lo pendiente
     /// (revisión del 14 dic 2026: DeltaCore no toma su candado al escribir un estado y chocaba con seguir o salir).
@@ -308,12 +339,12 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     /// escribe una partida más chica encima de una más grande.
     private let partidaLock = NSLock()
     nonisolated(unsafe) private var partidaConocida: Data?
-    private var avisarPartida: (@MainActor () -> Void)?
+    private var avisarPartida: (@MainActor (Data) -> Void)?
 
-    func alGuardarPartida(_ avisar: @escaping @MainActor () -> Void) { avisarPartida = avisar }
+    func alGuardarPartida(datos avisar: @escaping @MainActor (Data) -> Void) { avisarPartida = avisar }
 
     /// Cada vez que el núcleo escribe la partida (el juego guardó, o Orbital la escribe al salir): si cambió lo de adentro,
-    /// se avisa (la primera escritura no cuenta). Una EEPROM de 8 KB escrita como de 512 B se completa
+    /// se avisa con lo que quedó (en un juego nuevo, si no es un búfer vacío). Una EEPROM de 8 KB escrita como de 512 B se completa
     /// (`PartidaDelMotor.cuidarTamano`); si no se pudo escribir, lo conocido no baja.
     private func vigilarPartida() {
         let url = juego.gameSaveURL
@@ -327,14 +358,15 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
                 defer { self.partidaConocida = nueva }
                 return PartidaDelMotor.huboCambio(antes: self.partidaConocida, nueva: nueva)
             }
-            if cambio { DispatchQueue.main.async { MainActor.assumeIsolated { self.avisarPartida?() } } }
+            if cambio { DispatchQueue.main.async { MainActor.assumeIsolated { self.avisarPartida?(nueva) } } }
         }
     }
 
     func terminar() {
         guard let core = vista.emulatorCore else { return }
-        momentos.despues {
-            core.save()
+        // Si un momento no termina a tiempo, la partida no se escribe encima de él, pero el juego se para igual.
+        if momentos.despues({ core.save(); core.stop(); return true }) != true {
+            Self.log.error("Salir: un momento seguía escribiéndose; se para sin guardar la partida")
             core.stop()
         }
     }
@@ -353,7 +385,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     /// instante anterior entero, nunca uno a medias.
     func guardarEstado(en url: URL) -> Bool {
         guard let core = vista.emulatorCore else { return false }
-        return momentos.despues { Self.escribirEstado(core, en: url) }
+        return momentos.despues { Self.escribirEstado(core, en: url) } ?? false
     }
 
     nonisolated private static func escribirEstado(_ core: EmulatorCore, en url: URL) -> Bool {
@@ -378,8 +410,8 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     func cargarEstado(de url: URL) -> Bool { cargarEstado(de: url, borrarSiFalla: false) }
 
     func cargarEstado(de url: URL, borrarSiFalla: Bool) -> Bool {
-        guard let core = vista.emulatorCore, FileManager.default.fileExists(atPath: url.path) else { return false }
-        momentos.esperar()
+        guard let core = vista.emulatorCore, FileManager.default.fileExists(atPath: url.path),
+              momentos.esperar(tope: .now() + FilaDeMomentos.tope) else { return false }
         do { try core.load(SaveState(fileURL: url, gameType: juego.type)); return true } catch {
             if borrarSiFalla { try? FileManager.default.removeItem(at: url) }
             return false

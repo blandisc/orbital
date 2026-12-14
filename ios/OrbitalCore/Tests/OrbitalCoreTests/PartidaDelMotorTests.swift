@@ -62,13 +62,42 @@ final class PartidaDelMotorTests: XCTestCase {
         XCTAssertNil(PartidaDelMotor.cuidarTamano(url, antes: bytes(8 * 1024, 0xAA), gba: true) { _, _ in throw SinLugar() })
     }
 
-    /// «Partida guardada» solo si cambió lo que hay adentro, y nunca en la primera escritura.
+    /// «Partida guardada» solo si cambió lo que hay adentro.
     func testSoloAvisaSiCambioElContenido() {
         let a = bytes(8 * 1024, 1), b = bytes(8 * 1024, 2)
-        XCTAssertFalse(PartidaDelMotor.huboCambio(antes: nil, nueva: a), "la primera escritura no cuenta")
         XCTAssertFalse(PartidaDelMotor.huboCambio(antes: a, nueva: a), "lo mismo otra vez no es guardar")
         XCTAssertTrue(PartidaDelMotor.huboCambio(antes: a, nueva: b))
         XCTAssertFalse(PartidaDelMotor.huboCambio(antes: a, nueva: nil))
+    }
+
+    /// Un juego nuevo: el núcleo crea la partida vacía (no avisa) y luego guardas de verdad (sí avisa).
+    func testElPrimerGuardadoDeUnJuegoNuevoAvisaSiTraeAlgo() {
+        XCTAssertFalse(PartidaDelMotor.huboCambio(antes: nil, nueva: bytes(32 * 1024, 0xFF)), "la memoria recién nacida")
+        XCTAssertFalse(PartidaDelMotor.huboCambio(antes: nil, nueva: bytes(8 * 1024, 0x00)))
+        XCTAssertFalse(PartidaDelMotor.huboCambio(antes: nil, nueva: Data()))
+        var jugada = bytes(32 * 1024, 0xFF)
+        jugada[100] = 0x42
+        XCTAssertTrue(PartidaDelMotor.huboCambio(antes: nil, nueva: jugada), "tu primer guardado")
+        XCTAssertTrue(PartidaDelMotor.huboCambio(antes: bytes(32 * 1024, 0xFF), nueva: jugada))
+    }
+
+    /// DeltaCore no reanuda solo con la pausa de Orbital puesta ni con un momento escribiéndose; arrancar sí.
+    func testDeltaNoReanudaDebajoDeLaPausa() {
+        XCTAssertFalse(ReanudarDelta.puede(pausado: true, pausaDeOrbital: true, escribiendo: false))
+        XCTAssertFalse(ReanudarDelta.puede(pausado: true, pausaDeOrbital: false, escribiendo: true))
+        XCTAssertTrue(ReanudarDelta.puede(pausado: true, pausaDeOrbital: false, escribiendo: false), "seguir de Orbital")
+        XCTAssertTrue(ReanudarDelta.puede(pausado: false, pausaDeOrbital: true, escribiendo: false), "arrancar el núcleo")
+    }
+
+    /// Esperar tiene tope: si el momento no termina, no se toca el núcleo y quien llama decide.
+    func testEsperarTieneTope() {
+        let fila = FilaDeMomentos()
+        fila.porDetras({ Thread.sleep(forTimeInterval: 1); return true }, alTerminar: { _ in })
+        let antes = Date()
+        let hizo = fila.despues(tope: .milliseconds(200)) { true }
+        XCTAssertNil(hizo, "no tocó el núcleo con el momento a medias")
+        XCTAssertLessThan(Date().timeIntervalSince(antes), 0.8)
+        fila.esperar()
     }
 
     /// Seguir y salir esperan al momento que se escribe por detrás (el núcleo no se lee y se mueve a la vez).
@@ -78,7 +107,7 @@ final class PartidaDelMotorTests: XCTestCase {
         fila.porDetras({ Thread.sleep(forTimeInterval: 0.3); listo.poner(); return true }, alTerminar: { _ in })
         XCTAssertTrue(fila.escribiendo)
         let vioTerminado = fila.despues { listo.puesta }   // lo que hacen seguir, terminar, cargar y guardar
-        XCTAssertTrue(vioTerminado, "siguió antes de que terminara de escribirse el momento")
+        XCTAssertEqual(vioTerminado, true, "siguió antes de que terminara de escribirse el momento")
         XCTAssertFalse(fila.escribiendo)
     }
 

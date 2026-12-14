@@ -98,6 +98,11 @@ struct GameDetailView: View {
                 guard let engine = catalog.game(id)?.phoneGame?.engine else { return }
                 engineDaysLeft = Demo.value(after: "-demo-motor-vence").flatMap(Int.init) ?? MotorInfo.leer(motor: engine.id)?.diasQueQuedan()
             }
+            // Desde la ficha se escucha cómo tienes el teléfono: al tocar «Jugar» el juego ya abre de pie o acostado
+            // aunque la app venga en frío (revisión del 14 dic 2026).
+            .onAppear { Orientation.beginDeviceNotifications(); GameInsideView.noteSide() }
+            .onDisappear { Orientation.endDeviceNotifications() }
+            .onReceive(NotificationCenter.default.publisher(for: Orientation.deviceDidRotate)) { _ in GameInsideView.noteSide() }
             .onAppear {
                 if let raw = Demo.value(after: "-demo-game-toast") { GameSession.shared.finished(.saved(GameItem.Save(rawValue: raw) ?? .synced), game: game, env: env) }
                 if let raw = Demo.value(after: "-demo-game-sheet") { problem = GameProblem(rawValue: raw) }

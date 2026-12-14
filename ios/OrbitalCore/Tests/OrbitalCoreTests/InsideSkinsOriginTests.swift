@@ -52,6 +52,29 @@ final class InsideSkinsOriginTests: XCTestCase {
         XCTAssertNil(InsideSkins.origin(of: mine, among: skins))
     }
 
+    /// El `info.json` de una piel: su consola y una postura por clave (`edgeToEdge/portrait`), cada una con su marca.
+    private func info(_ console: String, _ postures: [String: String]) -> String {
+        var reps: [String: [String: [String: String]]] = [:]
+        for (key, mark) in postures {
+            let parts = key.split(separator: "/").map(String.init)
+            reps[parts[0], default: [:]][parts[1]] = ["assets": mark]
+        }
+        let json: [String: Any] = ["gameTypeIdentifier": console, "name": "x", "representations": ["iphone": reps]]
+        return String(decoding: (try? JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])) ?? Data(), as: UTF8.self)
+    }
+
+    /// Dos importadas de un solo dibujo (el mismo PDF): la «Tuya» redibujó una postura; las otras dicen de cuál salió.
+    func testASingleDrawingSkinIsToldApartByItsUntouchedPostures() throws {
+        let gba = "com.rileytestut.delta.game.gba"
+        let pdf = ["skin.pdf": "un solo dibujo"]
+        _ = try skin("clara.deltaskin", pdf.merging(["info.json": info(gba, ["edgeToEdge/portrait": "clara p", "edgeToEdge/landscape": "clara l"])]) { a, _ in a })
+        let retro = try skin("retro.deltaskin", pdf.merging(["info.json": info(gba, ["edgeToEdge/portrait": "retro p", "edgeToEdge/landscape": "retro l"])]) { a, _ in a })
+        _ = try skin("otra-consola.deltaskin", pdf.merging(["info.json": info("com.rileytestut.delta.game.gbc", ["edgeToEdge/portrait": "acomodada", "edgeToEdge/landscape": "retro l"])]) { a, _ in a })
+        let mine = try skin("orbital-tuya.deltaskin", pdf.merging(["info.json": info(gba, ["edgeToEdge/portrait": "acomodada", "edgeToEdge/landscape": "retro l"])]) { a, _ in a })
+        let skins = InsideSkins.skins(in: try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil))
+        XCTAssertEqual(InsideSkins.origin(of: mine, among: skins)?.lastPathComponent, retro.lastPathComponent)
+    }
+
     func testHalfWrittenLeftoversAreFound() {
         let files = [".\(UUID().uuidString).tmp", "retro.deltaskin", ".DS_Store", "nota.tmp"].map { folder.appendingPathComponent($0) }
         XCTAssertEqual(InsideSkins.leftovers(in: files), [files[0]])

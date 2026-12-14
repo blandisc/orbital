@@ -55,16 +55,45 @@ public enum InsideSkins {
     /// la piel de origen entera y solo redibujaba una postura, así que es la importada con la que comparte más dibujos
     /// iguales. nil: salió de la de Orbital (no comparte ninguno). Al retirarla vuelve esa (revisión del 14 dic 2026).
     public static func origin(of arranged: URL, among skins: [URL]) -> URL? {
-        func drawings(_ url: URL) -> [String: Data] {
-            guard let data = try? Data(contentsOf: url), let files = try? Zip.entries(data) else { return [:] }
-            return Dictionary(files.filter { $0.0 != "info.json" }, uniquingKeysWith: { a, _ in a })
-        }
-        let mine = drawings(arranged)
+        let mine = Huella(arranged)
         guard !mine.isEmpty else { return nil }
-        let shared = skins.filter { $0.standardizedFileURL != arranged.standardizedFileURL }.map { skin in
-            (skin, drawings(skin).filter { mine[$0.key] == $0.value }.count)
+        let shared = skins.filter { $0.standardizedFileURL != arranged.standardizedFileURL }.compactMap { skin -> (URL, Int)? in
+            let other = Huella(skin)
+            // De otra consola no pudo salir (el editor no cambiaba `gameTypeIdentifier`).
+            guard other.console == mine.console else { return nil }
+            return (skin, other.shared(with: mine))
         }
         guard let best = shared.max(by: { $0.1 < $1.1 }), best.1 > 0 else { return nil }
         return best.0
+    }
+
+    /// Lo que el editor no tocaba de una piel: sus dibujos y, en `info.json`, la consola y las posturas que no redibujaste.
+    /// Una importada de un solo dibujo comparte su único PDF con cualquier otra que lo use; las posturas la distinguen.
+    struct Huella {
+        var drawings: [String: Data] = [:]
+        var postures: [String: Data] = [:]
+        var console: String?
+        var isEmpty: Bool { drawings.isEmpty && postures.isEmpty }
+
+        init(_ url: URL) {
+            guard let data = try? Data(contentsOf: url), let files = try? Zip.entries(data) else { return }
+            let all = Dictionary(files, uniquingKeysWith: { a, _ in a })
+            drawings = all.filter { $0.key != "info.json" }
+            guard let json = all["info.json"] else { return }
+            let info: [String: Any]
+            do { info = try JSONSerialization.jsonObject(with: json) as? [String: Any] ?? [:] } catch { return }
+            console = info["gameTypeIdentifier"] as? String
+            for (device, screens) in info["representations"] as? [String: Any] ?? [:] {
+                for (screen, orientations) in screens as? [String: Any] ?? [:] {
+                    for (orientation, rep) in orientations as? [String: Any] ?? [:] {
+                        do { postures["\(device)/\(screen)/\(orientation)"] = try JSONSerialization.data(withJSONObject: rep, options: [.sortedKeys]) } catch { continue }
+                    }
+                }
+            }
+        }
+
+        func shared(with other: Huella) -> Int {
+            drawings.filter { other.drawings[$0.key] == $0.value }.count + postures.filter { other.postures[$0.key] == $0.value }.count
+        }
     }
 }

@@ -159,6 +159,38 @@ final class BuzonTests: XCTestCase {
         XCTAssertEqual(vieja.ultimo["mps"], "mandada a la TV")
     }
 
+    /// La sesión vieja estaba ocupada (trayendo de la TV) cuando saliste; mientras esperaba para mandar, la reemplazó la
+    /// nueva (`start` llama `detener()`). Igual manda lo que jugaste, y la nueva espera a que suba.
+    @MainActor func testAStoppedSessionStillSendsWhatItWasWaitingToSend() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("vuelta-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let partida = Partida(id: "kirby", root: root, folders: [.init(tv: "0", here: "save")])
+        try partida.write(["0/kirby.sav": Data("al abrir".utf8)])
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TVQueTardaEnSubir.self]
+        let tv = PartidasTV(link: TVLink(base: "https://tv.falsa", key: "llave"), session: URLSession(configuration: config))
+        TVQueTardaEnSubir.reiniciar(tardaEnContestar: 0.6)
+        let defaults = UserDefaults(suiteName: "vuelta-\(UUID().uuidString)")!
+        defaults.set("de antes", forKey: "OrbitalPartidas.kirby")
+        let vieja = OrbitalPartidas([partida], defaults: defaults)
+        vieja.informa = false
+        let abrir = Task { await vieja.alAbrir(tv: tv) }   // ocupada: la TV tarda en contestar
+        try await Task.sleep(for: .milliseconds(100))
+        try partida.write(["0/kirby.sav": Data("jugada".utf8)])
+        let salir = Task { await vieja.alSalir(tv: tv, espera: .seconds(5)) }
+        try await Task.sleep(for: .milliseconds(200))   // a media espera
+        vieja.detener()
+        let nueva = OrbitalPartidas([partida], defaults: defaults)
+        nueva.informa = false
+        await nueva.antesDeJugar(espera: .seconds(5), tv: tv)
+        await abrir.value
+        await salir.value
+        XCTAssertEqual(TVQueTardaEnSubir.subida, Data("jugada".utf8), "lo que jugaste no llegó a la TV")
+        XCTAssertEqual(vieja.ultimo["kirby"], "mandada a la TV", "la vieja dejó de mandar al reemplazarla")
+        XCTAssertEqual(nueva.ultimo["kirby"], "al día", "la nueva ya la encontró en la TV")
+        XCTAssertFalse(TVQueTardaEnSubir.preguntoMientrasSubia, "la sesión nueva le preguntó a la TV mientras subía la anterior")
+    }
+
     /// L4: las copias de una partida no pasan del tope en bytes (la más nueva se queda siempre).
     @MainActor func testBackupsStayUnderTheSizeCap() throws {
         let raiz = FileManager.default.temporaryDirectory.appendingPathComponent("respaldos-\(UUID().uuidString)")
@@ -182,16 +214,36 @@ final class TVQueTardaEnSubir: URLProtocol, @unchecked Sendable {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var subiendo = false
     nonisolated(unsafe) private static var pregunto = false
+    nonisolated(unsafe) private static var tarda: Double = 0
+    nonisolated(unsafe) private static var ultimaSubida: Data?
+    /// Lo que la TV dice tener: «de antes» hasta que le suben algo.
+    nonisolated(unsafe) private static var tiene = "de antes"
+    nonisolated(unsafe) private static var subidas = 0
     static var preguntoMientrasSubia: Bool { lock.withLock { pregunto } }
-    static func reiniciar() { lock.withLock { subiendo = false; pregunto = false } }
+    /// Lo último que recibió (la partida de dentro del cuerpo, si la trae).
+    static var subida: Data? { lock.withLock { ultimaSubida } }
+    static func reiniciar(tardaEnContestar: Double = 0) {
+        lock.withLock { subiendo = false; pregunto = false; tarda = tardaEnContestar; ultimaSubida = nil; tiene = "de antes"; subidas = 0 }
+    }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         let sube = request.httpMethod == "PUT" || request.httpMethod == "POST"
-        Self.lock.withLock { if sube { Self.subiendo = true } else if Self.subiendo { Self.pregunto = true } }
-        let cuerpo = Data(sube ? #"{"hash":"nuevo"}"# .utf8 : #"{"hash":"de antes"}"# .utf8)
-        DispatchQueue.global().asyncAfter(deadline: .now() + (sube ? 0.8 : 0)) { [self] in
+        let enviado = request.httpBody ?? request.httpBodyStream.map(Self.leer)
+        let (espera, hash) = Self.lock.withLock { () -> (Double, String) in
+            if sube {
+                Self.subiendo = true
+                let archivos = enviado.flatMap { try? StoredZip.read($0) }
+                Self.ultimaSubida = archivos?.values.first
+                Self.subidas += 1
+                // La primera dice «nuevo» (como antes); las demás, la huella de verdad de lo que llegó.
+                Self.tiene = Self.subidas == 1 ? "nuevo" : archivos.map(PartidaHash.of) ?? "nuevo"
+            } else if Self.subiendo { Self.pregunto = true }
+            return (Self.tarda, Self.tiene)
+        }
+        let cuerpo = Data(#"{"hash":"\#(hash)"}"# .utf8)
+        DispatchQueue.global().asyncAfter(deadline: .now() + (sube ? 0.8 : espera)) { [self] in
             if sube { Self.lock.withLock { Self.subiendo = false } }
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
                                            headerFields: ["Content-Type": "application/json", "Content-Length": "\(cuerpo.count)"])!
@@ -201,4 +253,16 @@ final class TVQueTardaEnSubir: URLProtocol, @unchecked Sendable {
         }
     }
     override func stopLoading() {}
+
+    private static func leer(_ stream: InputStream) -> Data {
+        var data = Data(), buffer = [UInt8](repeating: 0, count: 4096)
+        stream.open()
+        defer { stream.close() }
+        while stream.hasBytesAvailable {
+            let n = stream.read(&buffer, maxLength: buffer.count)
+            guard n > 0 else { break }
+            data.append(buffer, count: n)
+        }
+        return data
+    }
 }

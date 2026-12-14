@@ -14,4 +14,11 @@ final class InsidePostureTests: XCTestCase {
         XCTAssertEqual(InsidePosture.opening(screen: .portrait, device: .portrait, lastKnown: .landscapeLeft), .portrait)
         XCTAssertEqual(InsidePosture.opening(screen: .portrait, device: .landscapeLeft, lastKnown: nil), .landscapeLeft)
     }
+
+    func testTheLastPostureSurvivesAColdStart() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "postura-\(UUID().uuidString)"))
+        XCTAssertNil(InsidePosture.remembered(defaults: defaults))
+        InsidePosture.remember(.landscapeRight, defaults: defaults)
+        XCTAssertEqual(InsidePosture.remembered(defaults: defaults), .landscapeRight, "la app se cerró y lo sigue sabiendo")
+    }
 }

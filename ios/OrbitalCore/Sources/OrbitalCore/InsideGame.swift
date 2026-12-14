@@ -91,8 +91,19 @@ public enum InsideGame {
 /// Cómo abre el juego de adentro según cómo tienes el iPhone (Fer, 13 dic 2026: «la pantalla bloqueada en modo horizontal
 /// cerrado se quede así»). Primero cómo está la pantalla; si no está de lado, cómo lo sostienes; boca arriba, boca abajo o
 /// sin saber (revisión del 14 dic 2026), como lo tenías la última vez que se supo; si nunca, parado.
-public enum InsidePosture: Equatable, Sendable {
+public enum InsidePosture: String, Equatable, Sendable {
     case portrait, landscapeLeft, landscapeRight
+
+    static let key = "games.inside.lastPosture"
+
+    /// Anota cómo lo tenías, para la próxima vez aunque la app se cierre (revisión del 14 dic 2026: en frío no se sabía).
+    public static func remember(_ posture: InsidePosture, defaults: UserDefaults = .standard) {
+        defaults.set(posture.rawValue, forKey: key)
+    }
+
+    public static func remembered(defaults: UserDefaults = .standard) -> InsidePosture? {
+        defaults.string(forKey: key).flatMap(InsidePosture.init(rawValue:))
+    }
 
     /// `pantalla`: la orientación de la interfaz si está de lado. `teléfono`: la del teléfono si está de lado (ya traducida
     /// a la de la interfaz), `.portrait` si está parado, nil si está plano o no se sabe.
