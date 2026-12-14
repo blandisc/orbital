@@ -290,6 +290,10 @@ class LiveTV:
         if self._stop.wait(START_DELAY):
             return
         while not self._stop.is_set():
+            if synthetic.game_open(self.services):  # 180 canales a la vez, no detrás de un juego: al cerrarlo
+                if self._stop.wait(synthetic.GAME_POLL):
+                    return
+                continue
             self.refresh()
             if self._stop.wait(iptv_health.CHECK_EVERY):
                 return

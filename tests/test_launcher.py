@@ -647,3 +647,12 @@ def test_retitle_names_what_is_open_and_its_busy_mark(tmp_path):
     assert _json.loads(mark.read_text(encoding="utf-8"))["title"] == "Interstellar"
     assert not launcher.retitle("la película", "Otra")  # ya no se llama así: no se toca
     launcher.current = None
+
+
+def test_game_open_cuenta_juegos_y_no_el_reproductor():
+    lau = Launcher()
+    assert lau.game_open() is False  # nada abierto
+    lau.current = Running("switch:mk8", "Mario Kart 8 Deluxe", FakeProcess(7), runner="switch-eden")
+    assert lau.game_open() is True
+    lau.current = Running(launcher_mod.PLAYER_ID, "Los Simpson", FakeProcess(8), runner="Reproductor")
+    assert lau.game_open() is False  # una película o la TV no es un juego

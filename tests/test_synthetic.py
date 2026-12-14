@@ -5,6 +5,8 @@ from __future__ import annotations
 import time
 from types import SimpleNamespace
 
+import pytest
+
 from orbital import player, synthetic
 from orbital.library import streams
 from orbital.playback import dub_track
@@ -437,3 +439,30 @@ def test_v2_un_canal_avisa_aparte_lo_que_dejaste_a_medias_y_lo_que_terminaste():
         time.sleep(.02)
     assert saved == []
     assert sorted((a[1], a[4]) for a in told) == [(600.0, False), (1310.0, True)]
+
+
+def test_con_un_juego_abierto_no_revisa_episodios(tmp_path):
+    catalog, _ = fake_catalog({"tt1:3:1": [source(0, "Dual-Lat")]})
+    playing = [True]
+    catalog.launcher.game_open = lambda: playing[0]
+    tv = synthetic.SyntheticTV(catalog, [CHANNEL], clock=lambda: synthetic.EPOCH + 10.0, directory=tmp_path)
+    tv._stop = SimpleNamespace(wait=lambda seconds: False, is_set=lambda: False)
+    assert tv.scan(limit=100) == 0  # detrás de Mario Kart no sale a buscar fuentes
+    playing[0] = False
+    assert tv.scan(limit=100) == 12  # al cerrarlo, sí
+
+
+def test_el_bucle_de_fondo_espera_a_que_cierres_el_juego(monkeypatch, tmp_path):
+    catalog, _ = fake_catalog({})
+    catalog.launcher.game_open = lambda: True
+    tv = synthetic.SyntheticTV(catalog, [CHANNEL], directory=tmp_path)
+    waits = []
+
+    def wait(seconds):
+        waits.append(seconds)
+        return len(waits) > 2  # arranque, una espera por el juego… y se detiene
+
+    tv._stop = SimpleNamespace(wait=wait, is_set=lambda: False)
+    monkeypatch.setattr(tv, "scan", lambda limit=40: pytest.fail("no revisa con un juego abierto"))
+    tv._scan_loop()
+    assert waits == [synthetic.SCAN_DELAY, synthetic.GAME_POLL, synthetic.GAME_POLL]

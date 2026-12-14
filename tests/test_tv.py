@@ -5,11 +5,12 @@ from __future__ import annotations
 import io
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
-from orbital import player, tv
+from orbital import player, synthetic, tv
 from orbital.config import parse_config
 from orbital.library import iptv
 from orbital.library.iptv_health import Unreachable
@@ -571,3 +572,23 @@ def test_tus_canales_vienen_de_tu_lista_de_trakt(client):
     assert len(fake.lists["Tus canales"]) == 6  # las cinco de arranque y la nueva
     tv.set_mine("tt0096697", "Los Simpson", False)
     assert [ch.id for ch in tv.synthetic.mine][0] == "mine:tt0386676"
+
+
+def test_con_un_juego_abierto_la_revision_de_canales_espera(monkeypatch):
+    playing = [True]
+    live = make_tv(load=False)
+    live.services = SimpleNamespace(launcher=SimpleNamespace(game_open=lambda: playing[0]))
+    refreshed, waits = [], []
+    monkeypatch.setattr(live, "refresh", lambda background=False: refreshed.append(True))
+
+    def wait(seconds):
+        waits.append(seconds)
+        if len(waits) == 3:
+            playing[0] = False  # cerró Mario Kart
+        return len(waits) > 3
+
+    live._stop = SimpleNamespace(wait=wait, is_set=lambda: False)
+    live._loop()
+    # arranque, dos minutos con el juego (sin revisar), luego revisa una vez y espera las 6 h
+    assert waits[:3] == [tv.START_DELAY, synthetic.GAME_POLL, synthetic.GAME_POLL]
+    assert refreshed == [True] and waits[3] > synthetic.GAME_POLL
