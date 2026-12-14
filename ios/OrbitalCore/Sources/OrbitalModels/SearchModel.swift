@@ -257,20 +257,17 @@ public final class SearchModel: ObservableModel {
     }
 
     /// Qué tan conocida es cada una (id → fama), pidiendo sus fichas a la vez; lo que no llega en `fameLimit`, sin dato.
+    /// Con tope de verdad: al vencer `limit` se entrega lo que ya contestó, sin esperar a las fichas que siguen bajando
+    /// (antes el grupo esperaba a la última aunque se cancelara: una serie de 130 KB detenía la pantalla 1 s más).
     nonisolated static func fame(of items: [(kind: String, id: String)], cinemeta: Cinemeta, limit: UInt64 = fameLimit) async -> [String: Double] {
-        await withTaskGroup(of: (String, Double?).self) { group in
+        guard !items.isEmpty else { return [:] }
+        let race = FameRace(expected: items.count)
+        return await withCheckedContinuation { continuation in
+            race.start(continuation)
             for item in items {
-                group.addTask { (item.id, (try? await cinemeta.meta(kind: item.kind, id: item.id)).flatMap(CinemetaParsing.fame)) }
+                Task.detached { race.add(item.id, (try? await cinemeta.meta(kind: item.kind, id: item.id)).flatMap(CinemetaParsing.fame)) }
             }
-            group.addTask { _ = await Task.nap(nanoseconds: limit); return ("", nil) }
-            var found: [String: Double] = [:], answered = 0
-            for await (id, value) in group {
-                if id.isEmpty { group.cancelAll(); break }
-                answered += 1
-                if let value { found[id] = value }
-                if answered == items.count { group.cancelAll(); break }
-            }
-            return found
+            Task.detached { _ = await Task.nap(nanoseconds: limit); race.finish() }
         }
     }
 
@@ -492,5 +489,24 @@ private final class Gate<T: Sendable>: @unchecked Sendable {
             }
             if let ready { c.resume(with: ready) }
         }
+    }
+}
+
+/// Lo que llegó de la fama, con tope: lo primero entre «contestaron todas» y «se acabó el tiempo» entrega una sola vez.
+private final class FameRace: @unchecked Sendable {
+    private let lock = NSLock()
+    private var found: [String: Double] = [:], answered = 0, continuation: CheckedContinuation<[String: Double], Never>?
+    private let expected: Int
+    init(expected: Int) { self.expected = expected }
+    func start(_ c: CheckedContinuation<[String: Double], Never>) { lock.withLock { continuation = c } }
+    func add(_ id: String, _ value: Double?) {
+        let done: Bool = lock.withLock { if let value { found[id] = value }; answered += 1; return answered >= expected }
+        if done { finish() }
+    }
+    func finish() {
+        let (c, result) = lock.withLock { () -> (CheckedContinuation<[String: Double], Never>?, [String: Double]) in
+            let c = continuation; continuation = nil; return (c, found)
+        }
+        c?.resume(returning: result)
     }
 }

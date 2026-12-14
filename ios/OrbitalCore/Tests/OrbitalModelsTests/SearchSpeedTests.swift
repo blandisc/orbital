@@ -54,4 +54,16 @@ final class SearchSpeedTests: XCTestCase {
         let later = SearchModel.reordered(now, by: ["f", "a", "e", "b", "c", "d"], keepingFirst: 4)
         XCTAssertEqual(later.map(\.metaID), ["a", "b", "c", "d", "f", "e"], "los primeros cuatro, quietos; abajo, el orden nuevo")
     }
+
+    /// Una ficha que tarda (una serie de 130 KB) ya no detiene la búsqueda: el tope de la fama es de verdad (antes el grupo
+    /// esperaba a la última aunque se cancelara).
+    func testUnaFichaLentaNoDetieneLaBusqueda() async throws {
+        let rig = try rig()
+        rig.http.delays["https://v3-cinemeta.strem.io/meta/series/tt20.json"] = 3000
+        let model = SearchModel(rig.services)
+        let start = Date()
+        await model.search("star")
+        XCTAssertFalse(model.results.isEmpty)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 1.5, "salió sin esperar la ficha lenta")
+    }
 }
