@@ -155,6 +155,11 @@ final class VigilanteTests: XCTestCase {
         // `case .failed?` es otra cosa: el paso en que tu Mac no pudo armar un juego de Switch (`game.prep?.step`), no el telón.
         XCTAssertNil(telon.range(of: #"case \.failed(?!\?)"#, options: .regularExpression),
                      "un fallo del modo rápido nunca termina sin abrir el juego como antes")
-        XCTAssertTrue(telon.contains("try Buzon.dejar(PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title, partida: phone.partida),\n                                motor: phone.engine.id)"), "al abrir como antes, el pedido vuelve al buzón")
+        XCTAssertTrue(telon.contains("do { try Buzon.dejar(request, motor: phone.engine.id) } catch { url = phone.launch }   // sin buzón"),
+                      "al abrir como antes, el pedido vuelve al buzón")
+        XCTAssertTrue(telon.contains("try? Buzon.dejar(request, motor: phone.engine.id)\n                outcome = await RapidLaunch.prepare("),
+                      "y antes del reintento del modo rápido (la app pudo haberlo tomado)")
+        XCTAssertTrue(rapido.contains("if paso == reopenStep, let request { try? Buzon.dejar(request, motor: motor) }"),
+                      "y antes de que el motor reabra la app")
     }
 }

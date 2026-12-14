@@ -85,6 +85,25 @@ public struct Partida: Sendable {
         }
     }
 
+    /// Les pone `fecha` a los archivos de esta partida y a sus carpetas: la de cuando se guardó en la TV, al traerla (así no
+    /// parece que la jugaste ahora). Solo lo de esta partida (`match`), nunca lo de otros juegos de la misma tarjeta.
+    public func fechar(_ fecha: Date, _ fm: FileManager = .default) {
+        for folder in folders {
+            let base = folder.here.isEmpty ? root : root.appendingPathComponent(folder.here)
+            var urls = [base]
+            if isDirectory(base, fm), let walker = fm.enumerator(at: base, includingPropertiesForKeys: [.isRegularFileKey]) {
+                for case let url as URL in walker {
+                    let archivo = (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
+                    if !archivo || match(url.lastPathComponent) { urls.append(url) }
+                }
+            }
+            // Primero lo de adentro: cambiar un archivo no mueve la fecha de su carpeta, pero así queda claro el orden.
+            for url in urls.reversed() where fm.fileExists(atPath: url.path) {
+                try? fm.setAttributes([.modificationDate: fecha], ofItemAtPath: url.path)
+            }
+        }
+    }
+
     private func remove(_ name: String, _ fm: FileManager) throws {
         guard let folder = folders.first(where: { $0.tv.isEmpty || name == $0.tv || name.hasPrefix($0.tv + "/") }) else { return }
         let rest = name == folder.tv ? "" : String(name.dropFirst(folder.tv.isEmpty ? 0 : folder.tv.count + 1))

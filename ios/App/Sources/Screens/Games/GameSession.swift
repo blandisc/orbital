@@ -25,12 +25,12 @@ import SwiftUI
     var crashed: GameItem?
     /// Sube cada vez que se cierra un juego: la ficha abierta vuelve a leer la foto de tu partida.
     private(set) var closes = 0
-    /// Se fue a la app de consola: qué juego y desde cuándo (para «jugaste 40 min» y revisar la partida al volver).
-    private var away: (id: String, since: Date)?
+    /// Se fue a la app de consola: qué juego y desde cuándo (para «jugaste 40 min» y revisar la partida al volver), y el
+    /// último que se fue (el botón de la app no sabe qué juego es, Orbital sí). Guardado en el iPhone: si iOS cerró Orbital
+    /// mientras jugabas allá, la pausa igual sabe de qué juego es (revisión del 14 dic 2026).
+    @ObservationIgnored private var away = GameAway.load() { didSet { away.save() } }
     /// La pausa del juego que sigue abierto en su app de consola (`orbital-ios://pausa`, 13 dic 2026).
     var awayPause: GameItem?
-    /// El último juego que se fue a su app de consola: el botón de la app no sabe qué juego es, Orbital sí.
-    private var lastAway: String?
     /// La revisión de «cómo va tu avance» en curso: una a la vez (volver otra vez a la app cancela la anterior).
     @ObservationIgnored private var returnCheck: Task<Void, Never>?
 
@@ -65,8 +65,7 @@ import SwiftUI
         switch how {
         case .crashed: crashed = game
         case .handedOff(let since):
-            away = (game.id, since)
-            lastAway = game.id
+            away.left(game.id, since: since)
             if Demo.has("-demo-engines") { welcomeBack(env: env) }   // en el simulador no hay consola: se regresa luego luego
         case .saved(let save):
             GamesCatalog.shared.setSave(game.id, save)
@@ -79,7 +78,9 @@ import SwiftUI
     /// que dejaste allá (sin juego que recordar, Orbital se abre como siempre). true: era esa dirección.
     @discardableResult func pauseAway(_ url: URL) -> Bool {
         guard url.absoluteString.hasPrefix(PausaOrbital.direccionDePausa) else { return false }
-        guard open == nil, let id = away?.id ?? lastAway, let game = GamesCatalog.shared.game(id), game.phoneGame != nil else { return true }
+        guard open == nil, let (id, undo) = away.pause(), let game = GamesCatalog.shared.game(id), game.phoneGame != nil else { return true }
+        // La activación llegó antes que la dirección y la vuelta ya había empezado: se cancela («subiendo a la TV» no va).
+        if undo { returnCheck?.cancel(); returnCheck = nil }
         awayPause = game
         return true
     }
@@ -102,8 +103,7 @@ import SwiftUI
     func resumeAway(_ game: GameItem) {
         awayPause = nil
         guard let phone = game.phoneGame else { return }
-        away = (game.id, away?.since ?? .now)
-        lastAway = game.id
+        away.left(game.id, since: .now)
         UIApplication.shared.open(phone.openURL)
     }
 
@@ -112,8 +112,8 @@ import SwiftUI
     func welcomeBack(env: AppEnvironment) {
         // Con la pausa de un juego que sigue en su app (`orbital-ios://pausa`) no se volvió de jugar: ni «subiendo a la TV»
         // ni se reinicia desde cuándo juegas (revisión del 13 dic 2026). Se dice al quedarte en Orbital (`stayHere`).
-        guard awayPause == nil, let (id, since) = away else { return }
-        away = nil
+        guard awayPause == nil, let visit = away.welcome() else { return }
+        let id = visit.id, since = visit.since
         // VP-4: iOS deja una VPN a la vez; si la de Orbital apagó Tailscale (o la que fuera) al preparar el juego, se dice.
         if LocalTunnel.replacedAnother {
             LocalTunnel.forgetReplaced()

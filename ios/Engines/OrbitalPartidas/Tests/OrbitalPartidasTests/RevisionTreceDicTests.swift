@@ -13,10 +13,10 @@ final class RevisionTreceDicTests: XCTestCase {
     /// La pregunta de qué partida nunca espera para siempre: sin respuesta, nil (pendiente) y la app sigue juntando.
     func testAQuestionWithoutAnswerEndsAsPending() async {
         let inicio = ContinuousClock.now
-        let r: Bool? = await Respuesta.conTope(.milliseconds(100)) { _ in }   // nadie contesta (la alerta se fue con el telón)
+        let r: Bool? = await Respuesta.conTope(.milliseconds(100)) { _ in }   // nadie contesta
         XCTAssertNil(r)
         XCTAssertLessThan(ContinuousClock.now - inicio, .seconds(2))
-        let si: Bool? = await Respuesta.conTope(.seconds(5)) { done in done(true); done(false) }
+        let si: Bool? = await Respuesta.conTope(.seconds(5)) { caja in caja.dar(true); caja.dar(false) }
         XCTAssertEqual(si, true, "la primera respuesta gana")
     }
 

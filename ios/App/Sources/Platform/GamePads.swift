@@ -71,11 +71,13 @@ final class GamePads {
     ///
     /// Con Xbox, PlayStation o Switch Pro ya es el «menú» de Delta (la pausa; sostenido, acelerar): no se vigila, porque el
     /// mismo apretón pausaba y salía del juego a la vez (revisión del 13 dic 2026). Con los MFi (GameSir, Backbone…) Delta no
-    /// lo usa: lo mira `VigiaDeInicio` (OrbitalPartidas), que no depende del manejador que el motor pisaba.
+    /// lo usa: lo mira `VigiaDeInicio` (OrbitalPartidas), que no depende del manejador que el motor pisaba. El vigía es uno
+    /// para todos los mandos y decide por cada uno en cada vuelta (revisión del 14 dic 2026: con uno de Xbox y uno MFi a la
+    /// vez tomaba los dos, y si el primero era de Xbox no se creaba y el MFi no hacía nada).
     @discardableResult static func onHome(_ pad: GCController, pause: @escaping @MainActor () -> Void) -> String? {
         guard let home = pad.extendedGamepad?.buttonHome else { return nil }
-        if !InsideGame.deltaUsesHome(productCategory: pad.productCategory), homeWatch == nil {
-            homeWatch = VigiaDeInicio(alApretar: pause)
+        if homeWatch == nil {
+            homeWatch = VigiaDeInicio(toma: { !InsideGame.deltaUsesHome(productCategory: $0) }, alApretar: pause)
         }
         return home.sfSymbolsName ?? "house.circle"
     }

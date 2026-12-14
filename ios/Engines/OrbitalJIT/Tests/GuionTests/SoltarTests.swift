@@ -10,12 +10,14 @@ final class SoltarTests: XCTestCase {
         var detenidaPor: Int
         var comandos: [String] = []
         var cerrado = false
+        /// Como el debugserver de verdad: tras «D» cierra la conexión (y «?» ya no contesta nada).
+        var cierraTrasSoltar = false
         init(detenidaPor: Int) { self.detenidaPor = detenidaPor }
         func enviar(_ comando: String) throws -> String {
             comandos.append(comando)
             if cerrado { throw NSError(domain: "cerrado", code: 1) }
             if comando == "?" { return detenidaPor > 0 ? "T05thread:1a;" : "E45" }
-            if comando == "D" { detenidaPor = max(0, detenidaPor - 1); return "OK" }
+            if comando == "D" { detenidaPor = max(0, detenidaPor - 1); cerrado = cierraTrasSoltar; return "OK" }
             return ""
         }
         func prepararMemoria(desde: UInt64, tamano: UInt64) throws {}
@@ -47,6 +49,60 @@ final class SoltarTests: XCTestCase {
         XCTAssertEqual(d.comandos.filter { $0 == "D" }.count, Soltar.intentos)
     }
 
+    /// Revisión del 14 dic 2026: tras «D» el depurador cierra la conexión, así que «?» no dice si la app siguió. Se confirma
+    /// con el latido de la app misma: si no late después de soltarla, no se soltó (y se abre otra vez).
+    func testWithTheDebuggerGoneTheAppMustBeat() {
+        var reloj = Date(timeIntervalSince1970: 1_000)
+        let ahora = { reloj }, dormir = { (s: TimeInterval) in reloj.addTimeInterval(s) }
+        // La app quedó trabada: su último latido es de antes de soltarla.
+        let trabada = Depurador(detenidaPor: 0)
+        trabada.cerrado = true   // el guion ya mandó «D» y la conexión se cerró
+        XCTAssertEqual(Soltar.confirmar(trabada, deLaApp: { Date(timeIntervalSince1970: 990) }, ahora: ahora, dormir: dormir),
+                       Soltar.problema, "sin latido después de soltarla: no se soltó")
+        XCTAssertLessThanOrEqual(reloj.timeIntervalSince1970, 1_000 + Soltar.esperaDelLatido + 1, "espera poco")
+        // La app sigue: late a los 0.6 s.
+        reloj = Date(timeIntervalSince1970: 2_000)
+        let suelta = Depurador(detenidaPor: 1)
+        suelta.cierraTrasSoltar = true
+        XCTAssertNil(Soltar.confirmar(suelta, deLaApp: { reloj.timeIntervalSince1970 >= 2_000.6 ? reloj : nil },
+                                      ahora: ahora, dormir: dormir))
+        XCTAssertEqual(suelta.comandos, ["?", "D", "?"], "el «?» tras «D» ya no contesta: decide el latido")
+        // Una app de antes, que no late: como antes, se confía en el depurador.
+        let vieja = Depurador(detenidaPor: 0)
+        vieja.cerrado = true
+        XCTAssertNil(Soltar.confirmar(vieja))
+    }
+
+    /// Revisión del 14 dic 2026: al reabrir, antes se avisa (Orbital deja el pedido otra vez en el buzón) y solo una vez.
+    func testReopeningLeavesTheRequestFirst() {
+        var orden: [String] = []
+        let limite = Date().addingTimeInterval(60)
+        let r = Reabrir.correr(limite: limite, antes: { orden.append("pedido otra vez") }) { intento in
+            orden.append("abrir \(intento)")
+            return Soltar.problema
+        }
+        XCTAssertEqual(r, Soltar.problema)
+        XCTAssertEqual(orden, ["abrir 0", "pedido otra vez", "abrir 1"], "el pedido vuelve antes de abrir; una sola vez")
+        orden = []
+        _ = Reabrir.correr(limite: Date().addingTimeInterval(5), antes: { orden.append("pedido otra vez") }) { _ in
+            orden.append("abrir"); return Soltar.problema
+        }
+        XCTAssertEqual(orden, ["abrir"], "sin tiempo, no se reabre")
+        orden = []
+        _ = Reabrir.correr(limite: limite, antes: { orden.append("pedido otra vez") }) { _ in orden.append("abrir"); return "sin-vpn" }
+        XCTAssertEqual(orden, ["abrir"], "otro problema no se arregla reabriendo")
+    }
+
+    /// Los pasos del telón nunca van hacia atrás, aunque se reabra.
+    func testTheStepsOnlyGoForward() {
+        var vistos: [String] = []
+        let pasos = Pasos { vistos.append($0) }
+        for p in ["imagen", "tunel", "abierta", "preparando", Pasos.reabrir, "imagen", "tunel", "abierta", "preparando", "suelta"] {
+            pasos.paso(p)
+        }
+        XCTAssertEqual(vistos, ["imagen", "tunel", "abierta", "preparando", Pasos.reabrir, "suelta"])
+    }
+
     /// El motor confirma con `Soltar` y ya no manda una interrupción a ciegas después del guion.
     func testTheEngineConfirmsAndDoesNotInterruptBlindly() throws {
         let raiz = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -54,6 +110,8 @@ final class SoltarTests: XCTestCase {
         XCTAssertTrue(dispositivo.contains("Soltar.confirmar("), "tras el guion se confirma que la app corre")
         XCTAssertFalse(dispositivo.contains("0x03"), "sin interrupción a ciegas después de soltarla")
         let motor = try String(contentsOf: raiz.appendingPathComponent("Sources/OrbitalJIT.swift"), encoding: .utf8)
-        XCTAssertTrue(motor.contains("Soltar.problema"), "si no se soltó, se abre otra vez una vez")
+        XCTAssertTrue(motor.contains("Reabrir.correr(") && motor.contains("pasos.paso(Pasos.reabrir)"),
+                      "si no se soltó, se abre otra vez una vez, avisando antes (el pedido vuelve al buzón)")
+        XCTAssertTrue(dispositivo.contains("deLaApp: deLaApp"), "y se confirma con el latido de la app")
     }
 }

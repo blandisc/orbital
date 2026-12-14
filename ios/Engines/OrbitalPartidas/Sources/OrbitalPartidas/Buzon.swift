@@ -63,7 +63,8 @@ public struct MotorInfo: Codable, Equatable, Sendable {
 
     /// Lo que trae esta versión del paquete: el buzón (fase 2), la carpeta compartida (fase 4), la foto y lo que elijas
     /// entre dos partidas (fase 6).
-    public static let todo = ["buzon", "carpeta", "foto", "eleccion"]
+    /// `latido`: late mientras Orbital la prepara con el modo rápido (`LatidoDeApp`, 14 dic 2026).
+    public static let todo = ["buzon", "carpeta", "foto", "eleccion", "latido"]
 
     /// Lo que puede, contando a las versiones de antes (que ya leían el buzón y la carpeta).
     public func sabe(_ cosa: String) -> Bool { (puede ?? ["buzon", "carpeta"]).contains(cosa) }
@@ -108,6 +109,7 @@ public struct MotorInfo: Codable, Equatable, Sendable {
         // Abierta por Orbital: su telón desde que la app tiene pantalla, no después de pintar su propia lista.
         if Thread.isMainThread { MainActor.assumeIsolated { TelonOrbital.alArrancar(motor: motor) } }
         #endif
+        if Thread.isMainThread { MainActor.assumeIsolated { LatidoDeApp.empezar(motor: motor, raiz: raiz) } }
     }
 
     /// Fase 5: la app de consola, al arrancar un juego, anota si consiguió el modo rápido.

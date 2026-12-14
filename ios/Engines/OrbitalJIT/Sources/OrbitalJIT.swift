@@ -3,7 +3,7 @@ import Foundation
 /// La clase principal del motor (NSPrincipalClass): Orbital la crea con `InsideEngines.principal(of: "OrbitalJIT")` y la
 /// usa por el contrato `OrbitalModoRapido`. Una preparación a la vez; si llega otra, la primera manda.
 @objc(OrbitalJIT) public final class OrbitalJIT: NSObject, OrbitalModoRapido {
-    public var version: String { "OrbitalJIT 4 · vigilante 5 s · emparejar con PIN · monta la imagen · idevice 63713ea" }
+    public var version: String { "OrbitalJIT 5 · vigilante 5 s · emparejar con PIN · monta la imagen · latido de la app · idevice 63713ea" }
     /// Segundos sin respuesta del depurador antes de cerrar la app (Orbital no usa un motor que no lo diga).
     public var vigilante: TimeInterval { Vigilante.espera }
 
@@ -22,13 +22,17 @@ import Foundation
 
         Self.cola.async {
             let limite = Date().addingTimeInterval(tope)
-            var problema: String?
-            // Si la app no se soltó (quedó detenida tras «D»), se cierra y se abre otra vez, una sola vez, si queda tiempo.
-            for intento in 0..<2 {
-                problema = nil
+            let pasos = Pasos(paso)   // siempre hacia adelante, también al reabrir
+            // Si la app no se soltó (quedó detenida tras «D»), se cierra y se abre otra vez, una sola vez, si queda tiempo; antes,
+            // Orbital deja otra vez el pedido en el buzón (`Pasos.reabrir`).
+            let problema = Reabrir.correr(limite: limite, antes: {
+                NSLog("OrbitalJIT: %@ no se soltó; se abre otra vez", bundleID)
+                pasos.paso(Pasos.reabrir)
+            }) { _ in
+                var problema: String?
                 do {
                     let dispositivo = Dispositivo(emparejamiento: emparejamiento)
-                    try dispositivo.depurar(bundleID: bundleID, entorno: entorno, paso: paso) { pid, depurador, vigilante in
+                    try dispositivo.depurar(bundleID: bundleID, entorno: entorno, paso: pasos.paso) { pid, depurador, vigilante in
                         let canal = CanalReal(dispositivo: dispositivo, depurador: depurador, latido: vigilante.latido)
                         let r = Guion.correr(Self.guion, pid: pid, canal: canal, tope: limite, latido: vigilante.latido,
                                              enMarcha: vigilante.enMarcha)
@@ -46,10 +50,9 @@ import Foundation
                 } catch {
                     problema = "fallo: \(error)"
                 }
-                guard intento == 0, problema == Soltar.problema, limite.timeIntervalSinceNow > 15 else { break }
-                NSLog("OrbitalJIT: %@ no se soltó; se abre otra vez", bundleID)
+                return problema
             }
-            if problema == nil { paso("suelta") }
+            if problema == nil { pasos.paso("suelta") }
             Self.candado.lock(); Self.ocupado = false; Self.candado.unlock()
             terminado(problema)
         }

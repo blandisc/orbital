@@ -1,6 +1,7 @@
 import Foundation
 import OrbitalAddons
 import OrbitalCore
+import OrbitalPartidas
 import os
 import UIKit
 
@@ -51,7 +52,12 @@ import UIKit
         return await RapidModeProbe.state() == .ready
     }
 
-    static func prepare(_ phone: PhoneGame) async -> Outcome {
+    /// El paso con que el motor avisa que va a abrir la app otra vez (no se soltó): el pedido vuelve al buzón antes, porque la
+    /// app lo tomó la primera vez y la segunda abría sin saber qué juego (revisión del 14 dic 2026).
+    nonisolated static let reopenStep = "reabrir"
+
+    /// `request`: el pedido que se dejó en el buzón (vuelve a dejarse si el motor reabre la app).
+    static func prepare(_ phone: PhoneGame, request: PedidoDeJuego?) async -> Outcome {
         if let demo = Demo.value(after: "-demo-jit") { return await fake(demo) }
         guard let bundle = phone.engine.rapidBundleID, let engine, let pairing = RapidMode.pairingFile() else {
             return .fallback("fallo: sin motor o sin emparejamiento")
@@ -70,6 +76,12 @@ import UIKit
         // La tarea de fondo dura hasta que la VPN quedó apagada: si iOS suspendía antes, la VPN de Orbital se quedaba prendida
         // y la siguiente vez parecía ajena (y ya no se apagaba).
         defer { Task { if ownTunnel { await LocalTunnel.down() }; tarea.terminar() } }
+        // Si la app sabe latir, el motor confirma con su latido que de verdad siguió tras soltarla (revisión del 14 dic 2026).
+        var environment = ["ORBITAL_JUGAR": "1"]
+        let motor = phone.engine.id
+        if MotorInfo.leer(motor: motor)?.sabe("latido") == true, let beat = LatidoDeApp.ruta(motor: motor) {
+            environment[LatidoDeApp.variable] = beat
+        }
         let answered = OSAllocatedUnfairLock(initialState: false)
         let timer = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
         defer { timer.withLock { $0?.cancel() } }   // el motor contestó: el reloj de los 90 s ya no hace falta
@@ -78,8 +90,12 @@ import UIKit
                 guard answered.withLock({ was in defer { was = true }; return !was }) else { return }
                 done.resume(returning: error)
             }
-            engine.preparar(bundleID: bundle, entorno: ["ORBITAL_JUGAR": "1"], emparejamiento: pairing, tope: longestWait - 10,
-                            paso: { @Sendable paso in Task { @MainActor in trace("paso \(paso)") } },
+            engine.preparar(bundleID: bundle, entorno: environment, emparejamiento: pairing, tope: longestWait - 10,
+                            paso: { @Sendable paso in
+                                // En el hilo del motor y antes de que reabra: el pedido tiene que estar cuando la app lo busque.
+                                if paso == reopenStep, let request { try? Buzon.dejar(request, motor: motor) }
+                                Task { @MainActor in trace("paso \(paso)") }
+                            },
                             terminado: { @Sendable error in Task { @MainActor in trace("terminó \(error ?? "bien")") }; finish(error) })
             // Si el motor nunca contesta, Orbital no se queda esperando: sigue como antes.
             timer.withLock { $0 = Task { @MainActor in

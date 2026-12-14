@@ -16,7 +16,8 @@ import Foundation
     /// Corre en un hilo propio y tarda lo que tarde la app en soltarse (DukeX ~20 s); no bloquea al que llama.
     /// - `bundleID`: la app a abrir; `entorno`: variables para su proceso (p. ej. `ORBITAL_JUGAR=1`).
     /// - `emparejamiento`: el archivo de StikDebug (RPPairing). Es una credencial: el motor no lo escribe a ningún lado.
-    /// - `paso`: avisos para el telón («tunel», «abierta», «preparando», «suelta»), en cualquier hilo.
+    /// - `paso`: avisos para el telón («tunel», «abierta», «preparando», «suelta»; siempre hacia adelante), en cualquier hilo.
+    ///   «reabrir»: la app no se soltó y se abre otra vez; quien llama deja el pedido otra vez en el buzón ahí mismo (el motor reabre al volver de `paso`).
     /// - `terminado`: nil si la app quedó lista; si no, el problema en una palabra («sin-vpn», «emparejamiento»,
     ///   «no-abre», «sin-imagen» (falta la imagen de desarrollador y no se pudo montar), «tiempo», «vigilante», «fallo: …»).
     ///   Se llama una vez, en cualquier hilo.

@@ -164,6 +164,18 @@ public struct Eleccion: Codable, Equatable, Sendable {
         try? dejar(Eleccion(cual: eleccion.cual, aqui: aqui, tv: eleccion.tv, fecha: .distantPast), partida: partida, raiz: raiz)
     }
 
+    /// Al abrir y al salir (revisión del 14 dic 2026): la elección queda atada a la partida de aquí de ahora. Si ya no vale
+    /// (al salir, cualquier cambio aquí; al abrir, uno que no cabe en `vigencia`) se borra; si vale pero la de aquí cambió un
+    /// poco (al abrir), pasa a exacta con la de ahora, así la flexibilidad se usa una sola vez y nunca tapa lo que juegues.
+    static func fijar(partida: String, aqui: String, alAbrir: Bool, raiz: URL?, ahora: Date = Date()) {
+        guard let eleccion = pendiente(partida: partida, raiz: raiz) else { return }
+        if !eleccion.vale(aqui: aqui, tv: eleccion.tv, flexible: alAbrir, ahora: ahora) {
+            cumplida(partida: partida, raiz: raiz)
+        } else if eleccion.aqui != aqui {
+            soloExacta(eleccion, aqui: aqui, partida: partida, raiz: raiz)
+        }
+    }
+
     public static func cumplida(partida: String, raiz: URL? = CarpetaCompartida.juegos) {
         if let url = lugar(partida, raiz: raiz) { try? FileManager.default.removeItem(at: url) }
     }

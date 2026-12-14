@@ -173,8 +173,11 @@ final class Dispositivo {
         }
         // El guion ya mandó «D»; se confirma que la app de verdad siguió (12 dic 2026: DukeX quedó detenida en
         // `jit26_detach` y iOS la mató). Ya no se manda una interrupción a ciegas: podía volver a detenerla.
+        // Y si la app sabe latir (Orbital pasó dónde), que lata después de soltarla: tras «D» el depurador suele cerrar la
+        // conexión y «?» ya no dice nada (revisión del 14 dic 2026).
+        let deLaApp = entorno[Soltar.variableDelLatido].map { ruta in { Soltar.leerLatido(ruta) } }
         if Soltar.confirmar(CanalReal(dispositivo: self, depurador: depurador, latido: vigilante.latido),
-                            latido: vigilante.latido) != nil {
+                            latido: vigilante.latido, deLaApp: deLaApp) != nil {
             throw Fallo(clave: "fallo", detalle: Soltar.detalle)   // el defer la cierra; OrbitalJIT la abre otra vez
         }
         soltada = true

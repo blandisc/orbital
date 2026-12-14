@@ -218,9 +218,10 @@ struct GameLaunchView: View {
         // Fase 2: el pedido va en el buzón y la dirección solo despierta a la app. Si el buzón no se pudo escribir, la
         // dirección de siempre (abre la app con el juego, sin «Volver a Orbital»), no una app que despierta sin saber qué abrir.
         var url = phone.openURL
+        let request = PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title, partida: phone.partida)
         if phone.engine.usesMailbox {
             await leaveArt(phone)
-            do { try Buzon.dejar(PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title, partida: phone.partida), motor: phone.engine.id) }
+            do { try Buzon.dejar(request, motor: phone.engine.id) }
             catch { url = phone.launch }
         }
         // JT-B: con el pedido en el buzón, Orbital Ultra abre la app ya con el modo rápido (sin StikDebug). Un juego nunca deja
@@ -228,20 +229,19 @@ struct GameLaunchView: View {
         // antes, con el pedido otra vez en el buzón (la app pudo haberlo tomado).
         if url == phone.openURL, await RapidLaunch.applies(phone) {
             withAnimation(DS.Motion.base(reduceMotion)) { rapid = true }
-            var outcome = await RapidLaunch.prepare(phone)
-            // Un tropiezo de la VPN o del tiempo se reintenta una vez sola antes de abrir por el camino lento (10 dic 2026).
+            var outcome = await RapidLaunch.prepare(phone, request: request)
+            // Un tropiezo de la VPN o del tiempo se reintenta una vez sola antes de abrir por el camino lento (10 dic 2026). La
+            // app pudo haber tomado el pedido: vuelve al buzón antes (revisión del 14 dic 2026).
             if case .fallback(let why) = outcome, ["sin-vpn", "tiempo", "sin-imagen"].contains(why), !Task.isCancelled {
                 RapidLaunch.trace("reintento tras \(why)")
-                outcome = await RapidLaunch.prepare(phone)
+                try? Buzon.dejar(request, motor: phone.engine.id)
+                outcome = await RapidLaunch.prepare(phone, request: request)
             }
             if outcome == .ready { rapid = false; close(.handedOff(since)); return }
             await whileAway()   // si la app se cerró, Orbital sigue atrás: se espera a que vuelvas para abrir
             withAnimation(DS.Motion.base(reduceMotion)) { rapidFailed = true; rapid = false }
             do { try await Task.sleep(for: DS.Games.rapidFallbackNotice) } catch { return }   // cerraste el telón
-            do {
-                try Buzon.dejar(PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title, partida: phone.partida),
-                                motor: phone.engine.id)
-            } catch { url = phone.launch }   // sin buzón, la dirección de siempre
+            do { try Buzon.dejar(request, motor: phone.engine.id) } catch { url = phone.launch }   // sin buzón, la dirección de siempre
         }
         guard !Task.isCancelled else { return }
         await reveal()

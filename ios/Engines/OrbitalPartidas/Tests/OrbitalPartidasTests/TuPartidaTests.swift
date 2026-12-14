@@ -97,6 +97,38 @@ final class TuPartidaTests: XCTestCase {
         XCTAssertEqual(preguntas, 1, "se pregunta, como cuando cambiaron las dos")
     }
 
+    /// Revisión del 14 dic: elegiste la de la TV en Orbital, la app abrió sin alcanzar a la TV y jugaste. Al volver a abrir
+    /// antes de 10 min, la de la TV no pisa lo jugado, hayas salido bien (con `alSalir`) o te haya cerrado iOS (sin él).
+    @MainActor func testOpeningWithoutTVAndAgainSoonNeverEatsWhatYouPlayed() async throws {
+        for saleBien in [true, false] {
+            TVDePartidas.reset()
+            let root = raiz.deletingLastPathComponent().appendingPathComponent("app-\(saleBien)")
+            let partida = Partida(id: "pikmin", root: root, folders: [.init(tv: "", here: "Card A")])
+            try FileManager.default.createDirectory(at: root.appendingPathComponent("Card A"), withIntermediateDirectories: true)
+            try Data("la de aquí".utf8).write(to: root.appendingPathComponent("Card A/save.gci"))
+            TVDePartidas.archivos = ["save.gci": Data("la de la tv".utf8)]
+            let defaults = UserDefaults(suiteName: "sin-tv-\(UUID().uuidString)")!
+            defaults.set("acordada-vieja", forKey: "OrbitalPartidas.pikmin")
+            let sync = OrbitalPartidas([partida], defaults: defaults)
+            sync.informa = false
+            sync.raizCompartida = raiz
+            var preguntas = 0
+            sync.preguntar = { _, _, _ in preguntas += 1; return nil }
+            // Orbital vio una de aquí un poco distinta (la app la cambió después de avisar): recién elegido.
+            try Eleccion.dejar(Eleccion(cual: .tv, aqui: "la-que-vio-orbital", tv: PartidaHash.of(TVDePartidas.archivos)),
+                               partida: "pikmin", raiz: raiz)
+            TVDePartidas.apagada = true
+            await sync.alAbrir(tv: TVDePartidas.tv())   // abre, la TV no contesta, se juega con la de aquí
+            try Data("jugué aquí sin TV".utf8).write(to: root.appendingPathComponent("Card A/save.gci"))
+            if saleBien { await sync.alSalir(tv: TVDePartidas.tv()) }
+            TVDePartidas.apagada = false
+            await sync.alAbrir(tv: TVDePartidas.tv())   // otra vez, a los 3 min
+            XCTAssertEqual(try partida.read()["save.gci"], Data("jugué aquí sin TV".utf8),
+                           "la de la TV no pisa lo jugado (saliendo bien: \(saleBien))")
+            XCTAssertEqual(preguntas, 1, "cambiaron las dos: se pregunta")
+        }
+    }
+
     func testOrbitalKnowsWhenToAsk() {
         XCTAssertEqual(PartidaJunta.de(aqui: "a", acordada: "a", tv: "a"), .juntas)
         XCTAssertEqual(PartidaJunta.de(aqui: "b", acordada: "a", tv: "a"), .porMandar)
@@ -217,7 +249,11 @@ final class TuPartidaTests: XCTestCase {
 final class TVDePartidas: URLProtocol {
     nonisolated(unsafe) static var archivos: [String: Data] = [:]
     nonisolated(unsafe) static var forzada = false
-    static func reset() { archivos = [:]; forzada = false }
+    /// La TV no contesta (apagada, fuera de casa).
+    nonisolated(unsafe) static var apagada = false
+    /// Las partidas de otros ids (las demás van en `archivos`).
+    nonisolated(unsafe) static var otras: [String: [String: Data]] = [:]
+    static func reset() { archivos = [:]; forzada = false; apagada = false; otras = [:] }
 
     static func tv() -> PartidasTV {
         let config = URLSessionConfiguration.ephemeral
@@ -231,16 +267,22 @@ final class TVDePartidas: URLProtocol {
 
     override func startLoading() {
         let url = request.url!
+        if Self.apagada { client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost)); return }
+        let partes = url.path.split(separator: "/").map(String.init)   // api, saves, <id>[, bundle]
+        let id = partes.count > 2 ? partes[2] : ""
+        let deOtra = Self.otras[id] != nil
+        var archivos: [String: Data] { deOtra ? Self.otras[id]! : Self.archivos }
         var status = 200, body = Data()
         if url.path.hasSuffix("/bundle"), request.httpMethod == "PUT" {
             let datos = request.httpBody ?? request.httpBodyStream.map(Self.leer) ?? Data()
-            Self.archivos = (try? StoredZip.read(datos)) ?? [:]
+            let nuevos = (try? StoredZip.read(datos)) ?? [:]
+            if deOtra { Self.otras[id] = nuevos } else { Self.archivos = nuevos }
             Self.forzada = url.query?.contains("force=true") ?? false
-            body = try! JSONSerialization.data(withJSONObject: ["hash": PartidaHash.of(Self.archivos)])
+            body = try! JSONSerialization.data(withJSONObject: ["hash": PartidaHash.of(nuevos)])
         } else if url.path.hasSuffix("/bundle") {
-            body = StoredZip.make(Self.archivos)
+            body = StoredZip.make(archivos)
         } else {
-            body = try! JSONSerialization.data(withJSONObject: ["hash": PartidaHash.of(Self.archivos), "updated": 1.0])
+            body = try! JSONSerialization.data(withJSONObject: ["hash": PartidaHash.of(archivos), "updated": 1.0])
         }
         if body.isEmpty { status = 500 }
         client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!,

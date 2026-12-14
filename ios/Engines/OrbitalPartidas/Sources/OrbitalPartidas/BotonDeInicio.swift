@@ -47,20 +47,35 @@ import UIKit
     }
 
     static func avisar(nombre: String, simbolo: String) {
-        guard let escena = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
         ventana?.isHidden = true
+        ventana = AvisoBreve.poner(AvisoDeMando(nombre: nombre, simbolo: simbolo),
+                                   anuncio: "\(nombre) conectado. Para volver a Orbital, pica el botón de inicio del mando")
+    }
+}
+
+/// Un aviso corto arriba, que no se queda con los toques y se va solo a los 5 s: el del mando y el de «queda para la
+/// próxima» de la partida.
+@MainActor enum AvisoBreve {
+    private static var ventana: UIWindow?
+
+    static func mostrar(titulo: String, detalle: String, simbolo: String) {
+        ventana?.isHidden = true
+        ventana = poner(AvisoDeMando(titulo: titulo, detalle: Text(detalle), simbolo: simbolo), anuncio: "\(titulo). \(detalle)")
+    }
+
+    static func poner(_ vista: AvisoDeMando, anuncio: String) -> UIWindow? {
+        guard let escena = Escena.actual else { return nil }
         let v = PassthroughWindow(windowScene: escena)
         v.windowLevel = .alert + 1
-        let host = UIHostingController(rootView: AvisoDeMando(nombre: nombre, simbolo: simbolo))
+        let host = UIHostingController(rootView: vista)
         host.view.backgroundColor = .clear
         v.rootViewController = host
         v.isHidden = false
-        ventana = v
-        UIAccessibility.post(notification: .announcement, argument: "\(nombre) conectado. Para volver a Orbital, pica el botón de inicio del mando")
+        UIAccessibility.post(notification: .announcement, argument: anuncio)
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
-            guard ventana === v else { return }
-            UIView.animate(withDuration: 0.25, animations: { v.alpha = 0 }) { _ in v.isHidden = true; if ventana === v { ventana = nil } }
+            UIView.animate(withDuration: 0.25, animations: { v.alpha = 0 }) { _ in v.isHidden = true }
         }
+        return v
     }
 }
 
@@ -74,13 +89,16 @@ import UIKit
     public static let cadaCuanto: TimeInterval = 1.0 / 12
     private let alApretar: @MainActor () -> Void
     private var reloj: Timer?
-    private var flancos = Flancos()
+    private var regla: ReglaDeInicio
     /// El manejador que tenía cada botón antes del nuestro: el nuestro lo llama primero (no se lo quita a nadie) y al soltar
-    /// se le regresa. Así un toque corto (menos de una vuelta) también cuenta mientras nadie nos lo cambie.
-    private var previos: [ObjectIdentifier: (boton: GCControllerButtonInput, manejador: GCControllerButtonValueChangedHandler?)] = [:]
+    /// se le regresa, solo si nadie puso otro encima. Así un toque corto (menos de una vuelta) también cuenta.
+    private var relevos = Relevos<GCControllerButtonInput, GCControllerButtonValueChangedHandler>()
 
-    public init(alApretar: @escaping @MainActor () -> Void) {
+    /// `toma`: por la categoría de cada mando (`productCategory`), si su botón de inicio es nuestro. Dentro de Orbital, el
+    /// de los mandos con los que el emulador ya pausa (DeltaCore) no: si no, ese botón pausaba y salía a la vez.
+    public init(toma: @escaping (String) -> Bool = { _ in true }, alApretar: @escaping @MainActor () -> Void) {
         self.alApretar = alApretar
+        self.regla = ReglaDeInicio(toma: toma)
         // En `.common`: también mientras arrastras una lista o un menú (en `.default` el reloj se detenía).
         let reloj = Timer(timeInterval: Self.cadaCuanto, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.mirar() }
@@ -89,35 +107,47 @@ import UIKit
         self.reloj = reloj
     }
 
-    /// Lo que pasa en cada vuelta: solo el momento en que se aprieta cuenta (mantenerlo no repite).
+    /// Lo que pasa en cada vuelta: solo el momento en que se aprieta cuenta (mantenerlo no repite). Cada mando por su lado:
+    /// con un mando de Xbox y uno MFi a la vez, solo el MFi es nuestro.
     func mirar(_ mandos: [GCController] = GCController.controllers()) {
-        var ahora: [ObjectIdentifier: Bool] = [:]
+        var vistos: [MandoVisto] = []
         for mando in mandos where !mando.isSnapshot {
             guard let inicio = mando.extendedGamepad?.buttonHome else { continue }
-            if inicio.preferredSystemGestureState != .alwaysReceive { inicio.preferredSystemGestureState = .alwaysReceive }
-            let id = ObjectIdentifier(mando)
-            envolver(inicio, id: id)
-            ahora[id] = inicio.isPressed
+            let id = ObjectIdentifier(mando), categoria = mando.productCategory
+            if regla.toma(categoria) {
+                if inicio.preferredSystemGestureState != .alwaysReceive { inicio.preferredSystemGestureState = .alwaysReceive }
+                envolver(inicio, id: id, categoria: categoria)
+            }
+            vistos.append(MandoVisto(id: id, categoria: categoria, apretado: inicio.isPressed))
         }
-        if flancos.vuelta(ahora) { alApretar() }
+        if regla.vuelta(vistos) { alApretar() }
     }
 
-    private func envolver(_ inicio: GCControllerButtonInput, id: ObjectIdentifier) {
-        guard previos[id] == nil else { return }
+    private func envolver(_ inicio: GCControllerButtonInput, id: ObjectIdentifier, categoria: String) {
+        guard !relevos.tiene(id) else { return }
         let previo = inicio.pressedChangedHandler
-        previos[id] = (inicio, previo)
         inicio.pressedChangedHandler = { [weak self] boton, valor, apretado in
             previo?(boton, valor, apretado)
-            DispatchQueue.main.async { MainActor.assumeIsolated { if self?.flancos.cambio(id, apretado) == true { self?.alApretar() } } }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    if self?.regla.cambio(id, categoria: categoria, apretado: apretado) == true { self?.alApretar() }
+                }
+            }
         }
+        relevos.tomar(id, boton: inicio, previo: previo, nuestro: Self.manejador(de: inicio))
     }
 
-    /// Deja de mirar y el botón vuelve a ser de iOS (y de quien lo tenía antes).
+    /// El manejador que tiene el botón ahora, como objeto (un bloque): para saber si sigue siendo el nuestro.
+    private static func manejador(de boton: GCControllerButtonInput) -> AnyObject? {
+        boton.value(forKey: "pressedChangedHandler") as AnyObject?
+    }
+
+    /// Deja de mirar y el botón vuelve a ser de iOS (y de quien lo tenía antes, si nadie puso otro manejador encima: el del
+    /// emulador que llegó después no se borra; revisión del 14 dic 2026).
     public func soltar() {
         reloj?.invalidate(); reloj = nil
-        for (_, previo) in previos { previo.boton.pressedChangedHandler = previo.manejador }
-        previos = [:]
-        for mando in GCController.controllers() where !mando.isSnapshot {
+        for (boton, previo) in relevos.soltar(actual: Self.manejador(de:)) { boton.pressedChangedHandler = previo }
+        for mando in GCController.controllers() where !mando.isSnapshot && regla.toma(mando.productCategory) {
             mando.extendedGamepad?.buttonHome?.preferredSystemGestureState = .enabled
         }
     }
@@ -160,7 +190,7 @@ import UIKit
     private static func acomodar() {
         guard hayMando else { ventana?.isHidden = true; return }
         if let ventana { ventana.isHidden = false; return }
-        guard let escena = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        guard let escena = Escena.actual else { return }
         let v = BotonOrbitalVentana(windowScene: escena)
         v.windowLevel = .alert   // debajo del telón y del aviso del mando
         v.rootViewController = BotonOrbitalPantalla { alTocar() }
@@ -214,16 +244,23 @@ private final class PassthroughWindow: UIWindow {
 
 /// El aviso, como el de Orbital (`DSToastPill` oscuro): arriba al centro, el mando, su nombre y cómo volver.
 struct AvisoDeMando: View {
-    let nombre: String
+    let titulo: String
+    let detalle: Text
     let simbolo: String
+
+    init(titulo: String, detalle: Text, simbolo: String) { self.titulo = titulo; self.detalle = detalle; self.simbolo = simbolo }
+    init(nombre: String, simbolo: String) {
+        self.init(titulo: "\(nombre) conectado", detalle: Text("Para volver a Orbital, pica \(Image(systemName: simbolo))"),
+                  simbolo: "gamecontroller.fill")
+    }
 
     var body: some View {
         VStack {
             HStack(spacing: 10) {
-                Image(systemName: "gamecontroller.fill").font(.system(size: 18, weight: .semibold))
+                Image(systemName: simbolo).font(.system(size: 18, weight: .semibold))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(nombre) conectado").font(.system(size: 15, weight: .semibold))
-                    Text("Para volver a Orbital, pica \(Image(systemName: simbolo))").font(.system(size: 13)).opacity(0.8)
+                    Text(titulo).font(.system(size: 15, weight: .semibold))
+                    detalle.font(.system(size: 13)).opacity(0.8)
                 }
             }
             .foregroundStyle(.white)
@@ -259,3 +296,50 @@ struct Flancos {
     }
 }
 
+/// Un mando en una vuelta del vigía: quién es, de qué tipo (`productCategory`) y si su botón de inicio está apretado.
+struct MandoVisto {
+    let id: ObjectIdentifier
+    let categoria: String
+    let apretado: Bool
+}
+
+/// Lo que decide el vigía, sin GameController (así se prueba): qué mandos son nuestros, mirados uno por uno en cada vuelta,
+/// y cuándo un apretón cuenta (revisión del 14 dic 2026: con un mando de Xbox y uno MFi conectados, el vigía tomaba los dos
+/// y el de Xbox pausaba en el emulador y salía a Orbital a la vez).
+struct ReglaDeInicio {
+    let toma: (String) -> Bool
+    private var flancos = Flancos()
+
+    init(toma: @escaping (String) -> Bool) { self.toma = toma }
+
+    mutating func vuelta(_ mandos: [MandoVisto]) -> Bool {
+        var ahora: [ObjectIdentifier: Bool] = [:]
+        for mando in mandos where toma(mando.categoria) { ahora[mando.id] = mando.apretado }
+        return flancos.vuelta(ahora)
+    }
+
+    mutating func cambio(_ id: ObjectIdentifier, categoria: String, apretado: Bool) -> Bool {
+        toma(categoria) ? flancos.cambio(id, apretado) : false
+    }
+}
+
+/// Los manejadores que se tomaron y el que se puso encima de cada uno. Al soltar, a cada botón se le regresa el suyo solo
+/// si el de ahora sigue siendo el nuestro: si el emulador puso el suyo después, se queda el del emulador.
+struct Relevos<Boton: AnyObject, Manejador> {
+    private var tomados: [ObjectIdentifier: (boton: Boton, previo: Manejador?, nuestro: AnyObject?)] = [:]
+
+    func tiene(_ id: ObjectIdentifier) -> Bool { tomados[id] != nil }
+
+    mutating func tomar(_ id: ObjectIdentifier, boton: Boton, previo: Manejador?, nuestro: AnyObject?) {
+        tomados[id] = (boton, previo, nuestro)
+    }
+
+    /// A cuáles regresarles su manejador. `actual`: el que tiene cada botón ahora.
+    mutating func soltar(actual: (Boton) -> AnyObject?) -> [(Boton, Manejador?)] {
+        defer { tomados = [:] }
+        return tomados.values.compactMap { t in
+            guard let nuestro = t.nuestro, let ahora = actual(t.boton), ahora === nuestro else { return nil }
+            return (t.boton, t.previo)
+        }
+    }
+}

@@ -148,7 +148,7 @@ public struct TelonOrbital: View {
             if porConfirmar { porConfirmar = false; programarTope(tope) }
             return
         }
-        guard let escena = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        guard let escena = Escena.actual else { return }
         poner(nombre: nombre, motor: motor, en: escena)
         programarTope(tope)
     }
@@ -166,7 +166,7 @@ public struct TelonOrbital: View {
             Self.poner(nombre: pedido.nombre, motor: motor, en: escena)
             programarTope(topeSinConfirmar)
         }
-        if let escena = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first { poner(escena); return }
+        if let escena = Escena.actual { poner(escena); return }
         vigilante = NotificationCenter.default.addObserver(forName: UIScene.willConnectNotification, object: nil, queue: .main) { nota in
             MainActor.assumeIsolated {
                 if let v = vigilante { NotificationCenter.default.removeObserver(v); vigilante = nil }
@@ -300,6 +300,9 @@ enum Textos {
     static var seguir: String { ingles ? "Resume" : "Seguir" }
     static var cerrar: String { ingles ? "Close and keep playing" : "Cerrar y seguir jugando" }
     static var volver: String { ingles ? "Back to Orbital" : "Volver a Orbital" }
+    /// Contestaste «la de la TV» cuando el juego ya había empezado con la de aquí.
+    static var tvLaProxima: String { ingles ? "You chose the TV save" : "Elegiste la partida de la TV" }
+    static var tvLaProximaDetalle: String { ingles ? "It comes in the next time you open the game" : "Llega la próxima vez que abras el juego" }
     static var volverDetalle: String { ingles ? "Your progress goes to the TV" : "Tu avance va a la TV" }
     static var guardarMomento: String { ingles ? "Save this moment" : "Guardar este momento" }
     static var botones: String { ingles ? "Buttons" : "Botones" }

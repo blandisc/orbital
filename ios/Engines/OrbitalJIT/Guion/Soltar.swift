@@ -11,16 +11,46 @@ public enum Soltar {
     public static let intentos = 3
 
     /// nil si la app quedó corriendo; si no, el problema. `latido` va con cada respuesta (el vigilante sigue contando).
-    public static func confirmar(_ canal: CanalDepurador, intentos: Int = Soltar.intentos,
-                                 latido: () -> Void = {}) -> String? {
+    ///
+    /// `deLaApp`: la última vez que la app misma dio señales desde su hilo principal (`LatidoDeApp`, en la carpeta
+    /// compartida). Tras «D» el depurador suele cerrar la conexión y entonces «?» no dice nada (revisión del 14 dic 2026):
+    /// con esto, la app tiene que latir después de soltarla, como mucho `espera` segundos. nil: una app que no late (de
+    /// antes); se confía en el depurador como antes.
+    public static func confirmar(_ canal: CanalDepurador, intentos: Int = Soltar.intentos, latido: () -> Void = {},
+                                 deLaApp: (() -> Date?)? = nil, espera: TimeInterval = esperaDelLatido,
+                                 ahora: () -> Date = Date.init, dormir: (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) })
+        -> String? {
+        let soltada = ahora()
+        /// Tras soltarla: que la app misma lata (si sabe), o nada que esperar.
+        func late(desde: Date) -> String? {
+            guard let deLaApp else { return nil }
+            let limite = desde.addingTimeInterval(espera)
+            while true {
+                if let ultimo = deLaApp(), ultimo > desde { return nil }
+                guard ahora() < limite else { return problema }
+                latido()
+                dormir(0.2)
+            }
+        }
         for _ in 0..<intentos {
-            guard let estado = try? canal.enviar("?"), detenida(estado) else { return nil }
+            guard let estado = try? canal.enviar("?"), detenida(estado) else { return late(desde: soltada) }
             latido()
             _ = try? canal.enviar("D")
             latido()
         }
         if let estado = try? canal.enviar("?"), detenida(estado) { return problema }
-        return nil
+        return late(desde: soltada)
+    }
+
+    /// Lo más que se espera a que la app lata después de soltarla: menos que lo que iOS tarda en matar una app trabada (~10 s).
+    public static let esperaDelLatido: TimeInterval = 6
+    /// La variable con que Orbital le dice al motor dónde late la app (solo si la app sabe latir: `MotorInfo.sabe("latido")`).
+    public static let variableDelLatido = "ORBITAL_LATIDO"
+
+    /// La última vez que latió la app, del archivo que escribe (`LatidoDeApp` en OrbitalPartidas): segundos desde 1970.
+    public static func leerLatido(_ ruta: String) -> Date? {
+        guard let texto = try? String(contentsOfFile: ruta, encoding: .utf8), let segundos = Double(texto) else { return nil }
+        return Date(timeIntervalSince1970: segundos)
     }
 
     /// Lo que se le dice a Orbital (y lo que `OrbitalJIT` reintenta una vez abriendo la app de nuevo).

@@ -29,8 +29,8 @@ final class HomeButtonRuleTests: XCTestCase {
         }
         let pads = swiftFiles("App/Sources").first { $0.0 == "GamePads.swift" }?.1 ?? ""
         XCTAssertTrue(pads.contains("VigiaDeInicio("), "los juegos de dentro de Orbital vigilan el botón de inicio (MFi)")
-        XCTAssertTrue(pads.contains("!InsideGame.deltaUsesHome(productCategory: pad.productCategory)"),
-                      "con Xbox, PlayStation o Switch Pro el botón ya es la pausa de Delta: no se vigila (pausaba y salía a la vez)")
+        XCTAssertTrue(pads.contains("toma: { !InsideGame.deltaUsesHome(productCategory: $0) }"),
+                      "con Xbox, PlayStation o Switch Pro el botón ya es la pausa de Delta: no se vigila (pausaba y salía a la vez), mando por mando")
         let boton = swiftFiles("Engines/OrbitalPartidas/Sources").first { $0.0 == "BotonDeInicio.swift" }?.1 ?? ""
         XCTAssertTrue(boton.contains("VigiaDeInicio {") && boton.contains("BotonOrbital.poner()"),
                       "las apps de consola vigilan el botón de inicio y ponen el botoncito para volver")
@@ -68,7 +68,8 @@ final class HomeButtonRuleTests: XCTestCase {
     /// Volver con `orbital-ios://pausa` no es volver de jugar: sin «subiendo a la TV» ni reiniciar desde cuándo juegas.
     func testThePauseURLIsNotAWelcomeBack() {
         let session = swiftFiles("App/Sources").first { $0.0 == "GameSession.swift" }?.1 ?? ""
-        XCTAssertTrue(session.contains("guard awayPause == nil, let (id, since) = away"))
+        XCTAssertTrue(session.contains("guard awayPause == nil, let visit = away.welcome() else { return }"))
+        XCTAssertTrue(session.contains("if undo { returnCheck?.cancel()"), "la pausa que llega tarde deshace la vuelta (GameAwayTests)")
         XCTAssertTrue(session.contains("await session.returned(env: env)"), "la activación espera por si llega la pausa")
     }
 }

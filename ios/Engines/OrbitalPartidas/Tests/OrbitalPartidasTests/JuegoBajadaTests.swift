@@ -74,6 +74,8 @@ final class JuegoBajadaHuellaTests: XCTestCase {
         bajada = JuegoBajada(carpeta: root, identificador: "", defaults: UserDefaults(suiteName: "juegos-\(UUID().uuidString)")!)
         bajada.informa = false
         let notas = self.notas
+        let link = self.link
+        bajada.enlaceTV = { link }   // nunca el llavero de verdad (en la Mac de pruebas daba «sin TV» o la TV de casa)
         bajada.cambio = { estado, _ in notas.add(estado) }
     }
 

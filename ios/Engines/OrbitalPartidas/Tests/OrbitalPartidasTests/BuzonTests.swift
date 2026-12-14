@@ -105,7 +105,8 @@ final class BuzonTests: XCTestCase {
         XCTAssertLessThan(ContinuousClock.now - antes, .seconds(2))   // «Jugar» no esperó a la TV
         try await Task.sleep(for: .seconds(7))
         XCTAssertEqual(try partida.read()["0/hs_save_data"], Data("de aqui".utf8))
-        XCTAssertEqual(sync.ultimo["mps"], "pendiente: se pregunta la próxima vez")
+        // Revisión del 14 dic: tu respuesta no se pierde; se trae la próxima vez que abras.
+        XCTAssertEqual(sync.ultimo["mps"], OrbitalPartidas.tvLaProximaNota)
     }
 
     /// E2: si al salir todavía se estaba juntando, `alSalir` espera y sí manda (antes se iba sin mandar).
