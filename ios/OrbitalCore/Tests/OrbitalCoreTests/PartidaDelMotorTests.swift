@@ -133,13 +133,48 @@ final class PartidaDelMotorTests: XCTestCase {
     }
 
     /// DS (melonDS): igual que GB/GBC, nunca avisa. Al salir del juego, lo que escribe Orbital trae el guardado y cuenta.
+    /// Empieza sin archivo, como melonDS: no lo crea hasta que el juego escribe.
     func testEnDSLaPrimeraEscrituraConAlgoAvisa() {
-        let vigia = VigiaDePartida(conocida: bytes(512 * 1024, 0x00), avisaElNucleo: false)
+        let vigia = VigiaDePartida(conocida: nil, avisaElNucleo: false)
         vigia.siguienteSinAviso { XCTAssertFalse(vigia.escribio(bytes(512 * 1024, 0x00))) }
+        XCTAssertFalse(vigia.esperaBase)
         var ds = bytes(512 * 1024, 0x00)
         ds[100] = 0x42
         XCTAssertTrue(vigia.escribio(ds))
         XCTAssertEqual(vigia.conocida, ds)
+    }
+
+    /// DS: la base a los 12 s no escribe nada si el juego aún no escribe (melonDS no crea el archivo). Se sigue esperando la
+    /// base, y es la siguiente escritura de verdad (al pausar o salir), con la firma del juego (sexta revisión del 14 dic
+    /// 2026).
+    func testBaseSinArchivoLaFirmaPosteriorNoAvisa() {
+        let vigia = VigiaDePartida(conocida: nil, avisaElNucleo: false)
+        vigia.siguienteSinAviso {}   // el núcleo guardó, pero no quedó archivo: no llega ninguna escritura
+        XCTAssertTrue(vigia.esperaBase, "sin escritura no hay base")
+        var firma = bytes(512 * 1024, 0x00)
+        firma.replaceSubrange(0..<4, with: [0x4D, 0x4B, 0x44, 0x53])
+        XCTAssertFalse(vigia.escribio(firma), "la firma posterior es la base, no «Partida guardada»")
+        XCTAssertFalse(vigia.esperaBase)
+        var guardada = firma
+        guardada[300] = 0x09
+        XCTAssertTrue(vigia.escribio(guardada), "guardar después sí avisa")
+    }
+
+    /// Un temporizador por apertura; la base solo con la app activa, el núcleo corriendo y sin un momento a medio escribir
+    /// (si no, se reintenta), y nada si ya no hace falta (sexta revisión del 14 dic 2026).
+    func testElTemporizadorDeLaBase() {
+        var base = BaseEnSilencio()
+        XCTAssertTrue(base.armar())
+        XCTAssertFalse(base.armar(), "un solo temporizador por apertura")
+        XCTAssertEqual(BaseEnSilencio.paso(esperaBase: true, activa: true, corriendo: true, escribiendo: false), .tomar)
+        XCTAssertEqual(BaseEnSilencio.paso(esperaBase: true, activa: false, corriendo: true, escribiendo: false), .reintentar,
+                       "en segundo plano borraría la pausa rápida")
+        XCTAssertEqual(BaseEnSilencio.paso(esperaBase: true, activa: true, corriendo: false, escribiendo: false), .reintentar,
+                       "con la pausa de Orbital, al volver")
+        XCTAssertEqual(BaseEnSilencio.paso(esperaBase: true, activa: true, corriendo: true, escribiendo: true), .reintentar)
+        XCTAssertEqual(BaseEnSilencio.paso(esperaBase: false, activa: true, corriendo: true, escribiendo: false), .nada)
+        XCTAssertGreaterThanOrEqual(BaseEnSilencio.primera, 10)
+        XCTAssertLessThanOrEqual(BaseEnSilencio.primera, 15)
     }
 
     /// Un juego nuevo de GB/GBC o DS pone su firma en la memoria al arrancar: la primera pausa no es «Partida guardada»

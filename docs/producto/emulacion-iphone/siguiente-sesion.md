@@ -730,7 +730,11 @@ Comprobar en el 17 Pro de pie y acostado con GBA y DS (dos pantallas).
   por eso a los ~12 s de juego se toma una base en silencio (`siguienteSinAviso`) y solo avisa lo que cambie después. Lo
   que el cierre retiene (el juego y su vista) se suelta en el hilo principal. Ningún toque de botón entra en la pantalla
   táctil del DS, y en la de arriba solo L y R. Pendiente de Fer: Pokémon Gen 1/2 usa la memoria de la partida como
-  borrador y puede avisar sin que hayas guardado. Quedan en `fallas-conocidas.txt` las de Delta que no se
+  borrador y puede avisar sin que hayas guardado.
+- **Sexta revisión del 14 dic 2026**: la base solo cuenta si escribió algo (melonDS no crea el archivo hasta que el juego
+  escribe); si no, la base es la siguiente escritura, al pausar o salir. Se toma una vez por apertura, solo con la app activa y
+  el juego corriendo (en segundo plano dejaría vieja la pausa rápida), con `pause()`/`resume()` del núcleo (`BaseEnSilencio`).
+  La prueba de toques del DS arma la piel con la misma cadena que `hacer-piel.swift` y cubre el Duo abierto. Quedan en `fallas-conocidas.txt` las de Delta que no se
   arreglan sin cambiar cómo se ve el juego (área segura de los lados y ABXY que Delta encima a propósito): esperan a Fer.
 - **DS en el iPhone de Fer**: el motor (melonDS) sí está. La TV no manda ningún juego de DS (0 de 45 en su catálogo): falta
   melonDS en la TV (Orbital de la TV › emuladores lo instala) y juegos `.nds` (los `.zip` de DS no viajan al iPhone).

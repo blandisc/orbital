@@ -307,7 +307,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
             for (codigo, formato) in trucos { _ = activar(codigo, formato: formato) }
             if !sonido { ponerSonido(false) }
             distinguirLoQueGuardaElJuego()
-            tomarBaseEnSilencio()
+            if base.armar() { tomarBaseEnSilencio() }
         }
         vista.delegate = vista
         vista.game = juego
@@ -391,15 +391,26 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     }
     /// GB/GBC y DS con un juego nuevo: a los ~12 s de juego, la partida se escribe una vez en silencio y esa es la base (el
     /// juego ya puso su firma al arrancar). Solo avisa lo que cambie después (quinta revisión del 14 dic 2026: la primera
-    /// pausa decía «Partida guardada» sin guardar). Si un momento se está escribiendo, se intenta un poco después.
-    private func tomarBaseEnSilencio(en segundos: Double = 12) {
+    /// pausa decía «Partida guardada» sin guardar). Un solo temporizador por apertura; solo con la app activa y el núcleo
+    /// corriendo, y con `pause()` y `resume()` del núcleo, que guarda bajo su propio candado sin tocar la pausa de Orbital
+    /// (sexta revisión del 14 dic 2026). Si no se puede, se intenta en un rato (`BaseEnSilencio`).
+    private var base = BaseEnSilencio()
+    private var temporizadorBase: DispatchWorkItem?
+    private func tomarBaseEnSilencio(en segundos: TimeInterval = BaseEnSilencio.primera) {
         guard vigia.esperaBase else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + segundos) { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self, let core = self.vista.emulatorCore, core.state != .stopped else { return }
-                guard !self.momentos.escribiendo else { return self.tomarBaseEnSilencio(en: 2) }
-                self.vigia.siguienteSinAviso { core.save() }
-            }
+        temporizadorBase?.cancel()
+        let item = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.sonoLaBase() } }
+        temporizadorBase = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + segundos, execute: item)
+    }
+    private func sonoLaBase() {
+        temporizadorBase = nil
+        guard let core = vista.emulatorCore, core.state != .stopped else { return }
+        switch BaseEnSilencio.paso(esperaBase: vigia.esperaBase, activa: UIApplication.shared.applicationState == .active,
+                                   corriendo: core.state == .running, escribiendo: momentos.escribiendo) {
+        case .nada: return
+        case .reintentar: tomarBaseEnSilencio(en: BaseEnSilencio.reintento)
+        case .tomar: vigia.siguienteSinAviso { core.pause(); core.resume() }
         }
     }
     private func distinguirLoQueGuardaElJuego(intento: Int = 0) {
@@ -422,6 +433,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     /// de él (parar el núcleo a media escritura lo rompía) y la vista sale sin esperar; la partida queda en el iPhone al
     /// terminar y sube a la TV la próxima vez.
     func terminar() {
+        temporizadorBase?.cancel()
         guard let core = vista.emulatorCore else { return }
         // El juego y su vista siguen vivos hasta que el cierre encolado termina, aunque la pantalla ya se haya ido.
         if !momentos.cerrar(manteniendo: [self, vista], { core.save(); core.stop() }) {

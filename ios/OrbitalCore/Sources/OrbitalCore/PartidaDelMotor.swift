@@ -71,9 +71,20 @@ public enum PartidaDelMotor {
 /// escribió en esos 5 s y el aviso todavía no llegaba (`juegoPendiente`). En GB/GBC y DS no hay otra manera de enterarse que
 /// comparar, y un juego nuevo pone su firma en la memoria al arrancar (quinta revisión del 14 dic 2026: la primera pausa
 /// decía «Partida guardada» sin guardar). Por eso, con un juego nuevo en esos núcleos, lo que se escribe antes de la base
-/// (`siguienteSinAviso`, que el motor toma a los ~12 s de juego) solo se recuerda; avisa lo que cambie después.
+/// (`siguienteSinAviso`, que el motor toma a los ~12 s de juego) solo se recuerda; avisa lo que cambie después. Si la base no
+/// escribió nada (melonDS no crea el archivo hasta que el juego escribe), se sigue esperando: la base es la siguiente escritura
+/// de verdad, al pausar o al salir (sexta revisión del 14 dic 2026).
 public final class VigiaDePartida: Sendable {
-    private struct Estado { var conocida: Data?; var escribeElJuego = false; var sinBase: Bool }
+    private struct Estado {
+        var conocida: Data?
+        var escribeElJuego = false
+        /// Falta la base: lo que se escribe solo se recuerda.
+        var sinBase: Bool
+        /// Se está tomando la base, y si ya escribió algo.
+        var tomando = false, escribioTomando = false
+        /// La base se intentó sin escribir nada: la siguiente escritura es la base.
+        var laSiguienteEsBase = false
+    }
     private let estado: OSAllocatedUnfairLock<Estado>
     /// Si el núcleo avisa cuando el juego guarda (solo GBA).
     public let avisaElNucleo: Bool
@@ -91,10 +102,19 @@ public final class VigiaDePartida: Sendable {
 
     /// Lo que escribe `escribir` se recuerda sin avisar: es la base de un juego nuevo, con la firma que pone al arrancar. Lo
     /// que cambie después sí avisa.
+    /// Solo deja de esperar la base si de verdad quedó algo escrito; si no, la base es la siguiente escritura.
     public func siguienteSinAviso(_ escribir: () -> Void) {
-        estado.withLock { $0.sinBase = true }
+        let esperaba = estado.withLock { e in
+            defer { e.sinBase = true; e.tomando = true; e.escribioTomando = false }
+            return e.sinBase
+        }
         escribir()
-        estado.withLock { $0.sinBase = false }
+        estado.withLock { e in
+            e.tomando = false
+            if e.escribioTomando { e.sinBase = false; e.laSiguienteEsBase = false }
+            else if esperaba { e.laSiguienteEsBase = true }
+            else { e.sinBase = false }
+        }
     }
 
     /// Lo que escribe `escribir` lo escribe el juego (su propio «guardar»), no Orbital. Solo lo llama el núcleo que avisa.
@@ -109,7 +129,11 @@ public final class VigiaDePartida: Sendable {
         let avisa = avisaElNucleo
         return estado.withLock { e in
             defer { e.conocida = nueva }
-            if e.sinBase { return false }
+            if e.sinBase {
+                if e.tomando { e.escribioTomando = true }
+                else if e.laSiguienteEsBase { e.sinBase = false; e.laSiguienteEsBase = false }
+                return false
+            }
             let deOrbital = avisa && !e.escribeElJuego && !juegoPendiente
             return PartidaDelMotor.huboCambio(antes: e.conocida, nueva: nueva, deOrbital: deOrbital)
         }
@@ -122,6 +146,32 @@ public final class VigiaDePartida: Sendable {
                            escribir: (Data, URL) throws -> Void = { try $0.write(to: $1, options: .atomic) }) -> Data? {
         guard let nueva = PartidaDelMotor.cuidarTamano(url, antes: conocida, gba: gba, escribir: escribir) else { return nil }
         return escribio(nueva, juegoPendiente: juegoPendiente) ? nueva : nil
+    }
+}
+
+/// Cuándo tomar la base en silencio de un juego nuevo en GB/GBC y DS (sexta revisión del 14 dic 2026). Un solo temporizador
+/// por apertura, a los 12 s; solo con la app activa y el núcleo corriendo (en segundo plano reescribir la partida dejaría
+/// más vieja la pausa rápida que ya se guardó, y se borraría), y nunca a media escritura de un momento. Si no se puede, se
+/// vuelve a intentar en un rato, hasta que se pueda o ya no haga falta.
+public struct BaseEnSilencio: Sendable, Equatable {
+    public enum Paso: Sendable, Equatable { case tomar, reintentar, nada }
+    public static let primera: TimeInterval = 12
+    public static let reintento: TimeInterval = 3
+
+    public private(set) var armada = false
+    public init() {}
+
+    /// Al abrir el juego: true solo la primera vez (un temporizador por apertura).
+    public mutating func armar() -> Bool {
+        guard !armada else { return false }
+        armada = true
+        return true
+    }
+
+    /// Lo que toca cuando suena el temporizador.
+    public static func paso(esperaBase: Bool, activa: Bool, corriendo: Bool, escribiendo: Bool) -> Paso {
+        guard esperaBase else { return .nada }
+        return activa && corriendo && !escribiendo ? .tomar : .reintentar
     }
 }
 
