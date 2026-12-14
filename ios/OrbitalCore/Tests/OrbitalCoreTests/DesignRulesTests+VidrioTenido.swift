@@ -41,5 +41,14 @@ extension DesignRulesTests {
         let indicators = try XCTUnwrap(try sources(["Design"]).first { $0.name == "PlayerIndicators.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(indicators.contains("Capsule().fill(.clear)\n                    .glassEffect(.regular.tint(DS.scrimStrong.mix(with: DS.live"), "el vidrio del ×2 va atrás y se tiñe al llenarse")
         XCTAssertTrue(indicators.contains("style: .continuous).fill(.clear)\n                .glassEffect(.regular.tint(DS.scrimStrong)"), "la columna de brillo y volumen: el vidrio atrás")
+        // Una sola orilla (coordinador, 14 dic 2026): el vidrio dibuja su contorno oscuro por fuera de su forma; se recorta a
+        // su cápsula, y nada de un trazo encima para taparlo (dejaba un aro doble: claro por dentro, oscuro por fuera).
+        let start = try XCTUnwrap(indicators.range(of: "struct DSSpeedPill"))
+        let end = try XCTUnwrap(indicators.range(of: "struct SpeedChevrons", range: start.upperBound..<indicators.endIndex))
+        let pill = String(indicators[start.lowerBound..<end.lowerBound])
+        let glass = try XCTUnwrap(pill.range(of: ".glassEffect("))
+        let after = pill[glass.upperBound...].split(separator: "\n").dropFirst().first { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+        XCTAssertEqual(after?.trimmingCharacters(in: .whitespaces), ".clipShape(Capsule())", "el vidrio del ×2 va recortado a su cápsula: sin contorno oscuro por fuera del color")
+        XCTAssertFalse(pill.contains(".stroke(") || pill.contains(".strokeBorder("), "el ×2 no lleva aro: el color termina en la orilla del vidrio")
     }
 }

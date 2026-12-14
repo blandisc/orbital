@@ -251,6 +251,9 @@ struct DSSpeedPill: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(.clear)
                     .glassEffect(.regular.tint(DS.scrimStrong.mix(with: DS.live, by: level * DS.PlayerPanel.speedGlassTint)).interactive(locked && !holding), in: Capsule())
+                    // El vidrio dibuja su contorno oscuro ~1 pt por fuera de su forma: era la raya negra alrededor del color (y, con
+                    // un trazo encima, un aro doble). Recortado a su cápsula, el color termina en una sola orilla, la del vidrio.
+                    .clipShape(Capsule())
                 // El líquido: un degradado turquesa traslúcido (el vidrio se sigue viendo a través), con su orilla de luz.
                 GeometryReader { box in
                     LinearGradient(colors: [DS.live.opacity(DS.PlayerPanel.speedLiquidTop), DS.live.opacity(DS.PlayerPanel.speedLiquidBottom)],
@@ -269,10 +272,6 @@ struct DSSpeedPill: View {
                 }
                 .clipShape(Capsule())
                 .allowsHitTesting(false)
-                // La orilla del vidrio también se tiñe: el contorno del vidrio oscuro es una raya negra que quedaba alrededor
-                // del color. Va sobre el borde (mitad adentro, mitad afuera) y crece con lo lleno.
-                Capsule().stroke(DS.live.opacity(DS.PlayerPanel.speedGlassRim * level), lineWidth: DS.Stroke.selected)
-                    .allowsHitTesting(false)
             }
         }
         // El vidrio se desvanece al irse: con la transición de siempre se quitaba de un cuadro a otro (crítica del 11 dic).
