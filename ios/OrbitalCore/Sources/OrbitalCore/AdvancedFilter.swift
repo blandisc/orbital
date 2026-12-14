@@ -89,9 +89,10 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
 
     /// Qué tipos se buscan: los dos, o solo uno. «Taquilleras» son de películas.
     public var kinds: [String] {
-        // Si todos los géneros que elegiste no existen en series (Terror, Romance…), no se buscan series: antes «Series +
-        // Terror» pedía las series sin género y salían todas.
-        let onlyMovieGenres = !genres.isEmpty && moviesOnlyGenres.count == genres.count
+        // Los géneros se piden todos a la vez: si alguno no existe en series (Terror, Romance…), ninguna serie los tiene todos
+        // y no se buscan series. Antes bastaba uno de series para encenderlas y «Terror + Comedia» pasaba de 3 668 a 13 828
+        // (Fer, 13 dic 2026: «pones un filtro más, querían ser menos resultados y te dan más»).
+        let onlyMovieGenres = !moviesOnlyGenres.isEmpty
         // «Que acabe antes de las…» con menos de una hora: no cabe ninguna película (antes se pedían películas de 60 minutos
         // o más y de 40 o menos a la vez, y salía «Nada con esos filtros» sin decir por qué).
         if noMovieFits { return format == .movie || usesLetterboxd || fame == .blockbusters || onlyMovieGenres ? [] : ["series"] }
@@ -196,7 +197,8 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
             unwanted += Self.tvFiller
             if !genres.contains("familia"), !genres.contains("animacion") { unwanted.append(Self.tvKids) }
         }
-        if !wanted.isEmpty { p.append(("with_genres", Set(wanted).sorted().map(String.init).joined(separator: "|"))) }
+        // «,» = todos los géneros (cada uno que agregas acota); antes «|» = cualquiera, y cada género sumaba resultados.
+        if !wanted.isEmpty { p.append(("with_genres", Set(wanted).sorted().map(String.init).joined(separator: ","))) }
         if !unwanted.isEmpty { p.append(("without_genres", Set(unwanted).sorted().map(String.init).joined(separator: ","))) }
         // Nunca lo que aún no se estrena (antes solo con «Más nuevas»): con o sin años, hasta hoy.
         let field = series ? "first_air_date" : "primary_release_date"
@@ -364,6 +366,10 @@ extension Tmdb {
 public struct FilterCount: Sendable, Equatable, Codable {
     public var movies = 0, series = 0
     public var total: Int { movies + series }
+    /// TMDB no cuenta más allá de 20 001 por tipo: con eso, el número de verdad no se sabe y se dice «Más de 20 000» (antes
+    /// «Todo» sin filtros decía 26 215, una suma inventada).
+    public static let cap = 20_000
+    public var capped: Bool { movies > Self.cap || series > Self.cap }
     public init(movies: Int = 0, series: Int = 0) { self.movies = movies; self.series = series }
     /// Los resultados ya hechos (premios): cuántas películas y cuántas series.
     public init(_ items: [Suggestion]) {

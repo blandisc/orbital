@@ -49,14 +49,16 @@ final class AdvancedFilterTests: XCTestCase {
         f.genres = ["terror", "comedia"]; f.excluded = ["animacion"]
         f.years = 1990...1999; f.length = .short
         let m = dict(f.params(kind: "movie"))
-        XCTAssertEqual(m["with_genres"], "27|35", "cualquiera de los dos")
+        XCTAssertEqual(m["with_genres"], "27,35", "los dos a la vez: cada género acota")
         XCTAssertEqual(m["without_genres"], "16")
         XCTAssertEqual(m["primary_release_date.gte"], "1990-01-01")
         XCTAssertEqual(m["primary_release_date.lte"], "1999-12-31")
         XCTAssertEqual(m["with_runtime.lte"], "95")
         XCTAssertEqual(m["with_runtime.gte"], "60", "sin cortometrajes")
+        XCTAssertEqual(f.kinds, ["movie"], "Terror no existe en series: ninguna serie tiene los dos")
+        f.genres = ["comedia"]
         let s = dict(f.params(kind: "series"))
-        XCTAssertEqual(s["with_genres"], "35", "Terror no tiene género de series en TMDB")
+        XCTAssertEqual(s["with_genres"], "35")
         XCTAssertEqual(s["first_air_date.gte"], "1990-01-01")
         XCTAssertNil(s["with_runtime.lte"], "en series TMDB casi no trae el largo del capítulo: se revisa con la ficha")
         XCTAssertTrue(f.fits(kind: "series", runtime: 25))
@@ -156,7 +158,7 @@ final class AdvancedFilterTests: XCTestCase {
         f.genres = ["terror"]
         XCTAssertEqual(f.kinds, ["movie"], "Terror no existe en series: con «Todo» no salen series de otro género")
         f.genres = ["terror", "comedia"]
-        XCTAssertEqual(f.kinds, ["movie", "series"])
+        XCTAssertEqual(f.kinds, ["movie"], "agregar Comedia no enciende las series: ninguna es de Terror")
         XCTAssertEqual(f.moviesOnlyGenres.map(\.slug), ["terror"])
         f.format = .series; f.genres = ["terror"]
         XCTAssertEqual(f.kinds, [], "«Series + Terror» no trae todas las series: no hay")
@@ -243,6 +245,22 @@ final class AdvancedFilterTests: XCTestCase {
         let back = try JSONDecoder().decode(AdvancedFilter.self, from: JSONEncoder().encode(f))
         XCTAssertEqual(back.minLetterboxd, 3.5)
         XCTAssertEqual(back.sort, .letterboxd)
+    }
+
+    /// Regla: agregar un género nunca agranda lo que sale (Fer, 13 dic 2026: «pones un filtro más… y te dan más resultados»).
+    func testAgregarUnGeneroNuncaAgranda() {
+        let slugs = Tmdb.filterGenres.map(\.slug)
+        for a in slugs { for b in slugs where b != a {
+            var one = AdvancedFilter(); one.genres = [a]
+            var two = one; two.genres.insert(b)
+            XCTAssertTrue(Set(two.kinds).isSubset(of: Set(one.kinds)), "\(a)+\(b) enciende un tipo que \(a) solo no tenía")
+            for kind in two.kinds {
+                let g1 = dict(one.params(kind: kind, years: nil))["with_genres"] ?? ""
+                let g2 = dict(two.params(kind: kind, years: nil))["with_genres"] ?? ""
+                XCTAssertFalse(g2.contains("|"), "los géneros se piden todos, no cualquiera")
+                XCTAssertTrue(Set(g1.split(separator: ",")).isSubset(of: Set(g2.split(separator: ","))), "\(a)+\(b) en \(kind)")
+            }
+        } }
     }
 }
 

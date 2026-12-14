@@ -87,7 +87,7 @@ struct FilterEditor: View {
                 }
             }
             if !excluding, filter.genres.count > 1 {
-                Text("Salen las que tengan cualquiera de estos géneros, no solo las que tengan todos.").recipe(.footnote, color: DS.textMuted)
+                Text("Salen solo las que tengan todos estos géneros.").recipe(.footnote, color: DS.textMuted)
             }
             // TMDB no tiene Terror, Romance, Suspenso ni Aventura para series: lo dice en vez de traer series de otro género.
             let onlyMovies = filter.moviesOnlyGenres

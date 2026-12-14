@@ -25038,6 +25038,17 @@
         }
       }
     },
+    "Más de": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than"
+          }
+        }
+      }
+    },
     "Más antiguas": {
       "extractionState": "manual",
       "localizations": {
@@ -46346,6 +46357,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "View details"
+          }
+        }
+      }
+    },
+    "Ver más de %@ resultados": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See more than %@ results"
           }
         }
       }

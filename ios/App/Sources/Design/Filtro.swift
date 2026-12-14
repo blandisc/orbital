@@ -329,10 +329,11 @@ struct ResultCountHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.s2) {
-                Text(verbatim: Strings.count(count.total, language: language)).recipe(.stat).contentTransition(.numericText())
+                if count.capped { Text("Más de").recipe(.labelLarge, color: DS.textMuted) }
+                Text(verbatim: Strings.count(count.capped ? FilterCount.cap : count.total, language: language)).recipe(.stat).contentTransition(.numericText())
                 (count.total == 1 ? Text("título") : Text("títulos")).recipe(.labelLarge, color: DS.textMuted)
             }
-            if count.movies > 0, count.series > 0 {
+            if count.movies > 0, count.series > 0, !count.capped {
                 HStack(spacing: DS.Space.s4) {
                     part("movie", count.movies)
                     part("series", count.series)

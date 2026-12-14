@@ -163,6 +163,7 @@ struct AdvancedFilterSheet: View {
         let n = preview.count.total
         if n == 0 { return Text("Nada con estos filtros") }
         let number = Strings.count(n, language: env.services.appSettings.uiLanguage)
+        if preview.count.capped { return Text("Ver más de \(Strings.count(FilterCount.cap, language: env.services.appSettings.uiLanguage)) resultados") }
         switch (preview.upTo, n == 1) {
         case (false, true): return Text("Ver 1 resultado")
         case (false, false): return Text("Ver \(number) resultados")
