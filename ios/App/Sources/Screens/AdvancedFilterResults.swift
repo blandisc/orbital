@@ -24,7 +24,7 @@ struct FilterResultsView: View {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 if let count = model.count {
                     // Opción A (Fernando, 2 nov 2026): la cifra al frente y, debajo, cuántas películas y cuántas series.
-                    ResultCountHeader(count: count, beforeWatched: model.filter.hideWatched && model.filter.awards.isEmpty, language: language)
+                    ResultCountHeader(count: count, beforeWatched: model.filter.hideWatched && model.filter.awards.isEmpty, upTo: model.countUpTo, language: language)
                         .padding(.horizontal, DS.Space.gutter)
                 }
                 ScrollView(.horizontal, showsIndicators: false) {   // sin flechas: cuadros del filtro

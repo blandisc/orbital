@@ -88,7 +88,10 @@ extension AdvancedFilter {
         var p = params(ask)
         guard rated else { return p }
         let floor = ask.small ? Self.ratedFloorSmall : Self.ratedFloor
-        let wanted = ask.kind == "series" ? floor.series : floor.movie
+        var wanted = ask.kind == "series" ? floor.series : floor.movie
+        // «De nicho» tiene un techo de votos: el piso de «Mejor calificadas» no lo pasa (antes, con México, quedaba en
+        // exactamente el techo: solo salían las de 100 votos; revisión del 14 dic 2026).
+        if let i = p.firstIndex(where: { $0.0 == "vote_count.lte" }), let top = Int(p[i].1) { wanted = min(wanted, top / 2) }
         if let i = p.firstIndex(where: { $0.0 == "vote_count.gte" }), let now = Int(p[i].1) { p[i].1 = String(max(now, wanted)) }
         else { p.append(("vote_count.gte", String(wanted))) }
         return p

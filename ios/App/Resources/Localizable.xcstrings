@@ -18427,6 +18427,17 @@
         }
       }
     },
+    "Hasta": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to"
+          }
+        }
+      }
+    },
     "Hasta %lld": {
       "extractionState": "manual",
       "localizations": {

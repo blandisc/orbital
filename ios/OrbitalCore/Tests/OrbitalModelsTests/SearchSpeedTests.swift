@@ -7,8 +7,8 @@ import XCTest
 /// mueve lo que ya ves.
 @MainActor
 final class SearchSpeedTests: XCTestCase {
-    func rig() throws -> ServicesRig {
-        let rig = try ServicesRig()
+    func rig(tmdbKey: String = "") throws -> ServicesRig {
+        let rig = try ServicesRig(tmdbKey: tmdbKey)
         func metas(_ prefix: String, _ n: Int) -> JSON {
             .array((0..<n).map { .object(["id": .string("tt\(prefix)\($0)"), "name": .string("Star \($0)"), "poster": .string("https://images.metahub.space/poster/medium/tt\(prefix)\($0)/img")]) })
         }
@@ -25,8 +25,8 @@ final class SearchSpeedTests: XCTestCase {
     }
 
     func testLoBuscadoSaleAlInstanteAlVolverAAbrir() async throws {
-        SearchModel.persistDelay = 1_000_000
-        defer { SearchModel.persistDelay = 2_000_000_000 }
+        SearchMemory.persistDelay = 1_000_000
+        defer { SearchMemory.persistDelay = 2_000_000_000 }
         let rig = try rig()
         let first = SearchModel(rig.services)
         await first.search("star")
@@ -55,6 +55,89 @@ final class SearchSpeedTests: XCTestCase {
         XCTAssertEqual(later.map(\.metaID), ["a", "b", "c", "d", "f", "e"], "los primeros cuatro, quietos; abajo, el orden nuevo")
     }
 
+    /// Con «Series» elegido, lo de arriba es lo que ves: las primeras series no se mueven aunque haya películas antes.
+    func testLaFamaTardiaRespetaLoQueVesConElTipo() {
+        func r(_ id: String, _ kind: String) -> SearchModel.Result { .init(kind: kind, metaID: id, title: id, originalTitle: id, poster: nil, year: "") }
+        let now = [r("m1", "movie"), r("m2", "movie"), r("s1", "series"), r("s2", "series"), r("s3", "series")]
+        let later = SearchModel.reordered(now, by: ["s3", "s2", "s1", "m2", "m1"], keepingFirst: 2, kind: "series")
+        let series = later.filter { $0.kind == "series" }.map(\.metaID)
+        XCTAssertEqual(Array(series.prefix(2)), ["s1", "s2"], "las dos series de arriba, quietas")
+    }
+
+    /// Lo de otro alfabeto sigue al final al reordenar.
+    func testLaFamaTardiaDejaAlFinalLoDeOtroAlfabeto() {
+        func r(_ id: String, _ title: String) -> SearchModel.Result { .init(kind: "movie", metaID: id, title: title, originalTitle: title, poster: nil, year: "") }
+        let now = [r("a", "Star"), r("b", "スター"), r("c", "Stars")]
+        let later = SearchModel.reordered(now, by: ["b", "c", "a"], keepingFirst: 1)
+        XCTAssertEqual(later.map(\.metaID), ["a", "c", "b"])
+    }
+
+    /// Lo guardado sale con su fondo en «Mejor resultado» (antes, al volver a buscarlo, salía sin fondo).
+    func testLoGuardadoSaleConFondo() async throws {
+        let rig = try rig(tmdbKey: "K")
+        rig.http.prefix["https://api.themoviedb.org/3/find/"] = ["movie_results": [["backdrop_path": "/b.jpg"]], "tv_results": []]
+        let model = SearchModel(rig.services)
+        await model.search("star")
+        let top = try XCTUnwrap(model.results.first)
+        await model.search("")
+        let other = SearchModel(rig.services)   // otra vez la app: lo guardado, sin fondos decididos
+        await other.search("star")
+        for _ in 0..<100 where other.art[top.metaID] == nil { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertNotNil(other.art[top.metaID], "el fondo del mejor resultado se pide también en lo guardado")
+    }
+
+    /// «Borrar búsquedas recientes» borra también lo guardado de esas búsquedas.
+    func testBorrarRecientesBorraLoGuardado() async throws {
+        SearchMemory.persistDelay = 1_000_000
+        defer { SearchMemory.persistDelay = 2_000_000_000 }
+        let rig = try rig()
+        let model = SearchModel(rig.services)
+        await model.search("star")
+        XCTAssertTrue(model.isRemembered("star"))
+        model.clearRecent()
+        XCTAssertFalse(model.isRemembered("star"))
+        try await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertFalse(SearchModel(rig.services).isRemembered("star"), "tampoco al volver a abrir")
+    }
+
+    /// Lo guardado vence al día, también si la app sigue abierta; la fama de uno de este año, al día; la de otros, a la semana.
+    func testLoGuardadoVence() {
+        var now = Date()
+        let memory = SearchMemory(store: InMemoryKeyValueStore(), legacy: InMemoryKeyValueStore(), clock: { now })
+        memory.remember([.init(kind: "movie", metaID: "tt1", title: "A", originalTitle: "A", poster: nil, year: "")], for: "k")
+        memory.rememberFame(["tt1": 5, "tt2": 7], recent: ["tt2"])
+        XCTAssertNotNil(memory.results("k"))
+        now += SearchMemory.ttl + 1
+        XCTAssertNil(memory.results("k"), "vence en memoria")
+        XCTAssertNil(memory.fame("tt2"), "la de este año, un día")
+        XCTAssertEqual(memory.fame("tt1"), 5, "la de otros, siete días")
+    }
+
+    /// Cada búsqueda guarda unos 40 resultados, y no más de 40 búsquedas.
+    func testLoGuardadoTieneTope() {
+        let memory = SearchMemory(store: InMemoryKeyValueStore(), legacy: InMemoryKeyValueStore())
+        let many = (0..<100).map { SearchModel.Result(kind: "movie", metaID: "tt\($0)", title: "A", originalTitle: "A", poster: nil, year: "") }
+        for i in 0..<50 { memory.remember(many, for: "q\(i)") }
+        XCTAssertEqual(memory.results("q49")?.count, SearchMemory.perSearch)
+        XCTAssertNil(memory.results("q0"), "la más vieja ya no")
+    }
+
+    /// Con otra sesión de Trakt, lo guardado de la anterior no sale.
+    func testOtraSesionDeTraktNoVeLoGuardado() async throws {
+        let rig = try ServicesRig(traktClientID: "CID")
+        for q in ["star"] {
+            rig.http.json["https://v3-cinemeta.strem.io/catalog/movie/top/search=\(q).json"] = ["metas": [["id": "tt11", "name": "Star", "poster": "https://images.metahub.space/poster/medium/tt11/img"]]]
+            rig.http.json["https://v3-cinemeta.strem.io/catalog/series/top/search=\(q).json"] = ["metas": []]
+        }
+        rig.http.prefix["https://api.trakt.tv/search/"] = .array([])
+        let model = SearchModel(rig.services)
+        await model.search("star")
+        XCTAssertTrue(model.isRemembered("star"))
+        rig.secrets.set(SecretKey.traktTokens, #"{"access_token":"AT","refresh_token":"RT","expires_at":1760086400}"#)
+        XCTAssertEqual(rig.services.trakt?.linked, true)
+        XCTAssertFalse(model.isRemembered("star"), "la llave lleva la sesión de Trakt")
+    }
+
     /// Una ficha que tarda (una serie de 130 KB) ya no detiene la búsqueda: el tope de la fama es de verdad (antes el grupo
     /// esperaba a la última aunque se cancelara).
     func testUnaFichaLentaNoDetieneLaBusqueda() async throws {
@@ -66,4 +149,42 @@ final class SearchSpeedTests: XCTestCase {
         XCTAssertFalse(model.results.isEmpty)
         XCTAssertLessThan(Date().timeIntervalSince(start), 1.5, "salió sin esperar la ficha lenta")
     }
+
+    /// Al escribir encima de búsquedas guardadas se espera a que termines (no parpadea); al borrar, sale sin esperar.
+    func testAlEscribirSobreLoGuardadoSeEspera() {
+        XCTAssertTrue(SearchModel.waits(deleting: false, remembered: true), "escribiendo: se espera")
+        XCTAssertFalse(SearchModel.waits(deleting: true, remembered: true), "borrando: al instante")
+        XCTAssertTrue(SearchModel.waits(deleting: true, remembered: false), "borrando hacia algo no buscado: se espera")
+    }
+
+    /// Si otra búsqueda cancela el reloj del fondo, se queda el de metahub (antes se quedaba sin fondo).
+    func testElFondoCanceladoQuedaConElDeMetahub() async throws {
+        SearchModel.artWait = 5_000_000_000
+        defer { SearchModel.artWait = 450_000_000 }
+        let rig = try rig(tmdbKey: "K")
+        rig.http.prefix["https://api.themoviedb.org/3/find/"] = ["movie_results": [["backdrop_path": "/b.jpg"]], "tv_results": []]
+        rig.http.prefixDelays["https://api.themoviedb.org/3/find/"] = 1000
+        let model = SearchModel(rig.services)
+        let first = Task { await model.search("star") }
+        while !rig.http.calls.contains(where: { $0.contains("/find/") }) { await Task.yield() }   // el fondo ya se pidió
+        await model.search("x")   // otra búsqueda: se cancela el fondo de la anterior
+        for _ in 0..<1000 where model.art.isEmpty { await Task.yield() }
+        XCTAssertTrue(model.art.values.contains(""), "el de metahub, ya: \(model.art)")
+        await first.value
+    }
+
+    /// Las fichas de fama de una búsqueda vieja se cancelan: lo que espera la fama termina en cuanto llega otra búsqueda.
+    func testLaFamaViejaSeCancela() async throws {
+        let rig = try rig()
+        rig.http.delays["https://v3-cinemeta.strem.io/meta/series/tt20.json"] = 5000
+        let holder = RaceHolder()
+        let start = Date()
+        let waiting = Task { await SearchModel.fame(of: [(kind: "series", id: "tt20")], cinemeta: rig.services.cinemeta, limit: 5_000_000_000, race: { holder.race = $0 }) }
+        while holder.race == nil { await Task.yield() }
+        holder.race?.cancel()
+        _ = await waiting.value
+        XCTAssertLessThan(Date().timeIntervalSince(start), 1, "no esperó los 5 s")
+    }
 }
+
+@MainActor private final class RaceHolder { var race: FameRace? }

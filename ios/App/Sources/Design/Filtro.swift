@@ -324,12 +324,15 @@ struct ResultCountHeader: View {
     let count: FilterCount
     /// «Sin vistas» puesto: el número es de antes de quitarlas.
     var beforeWatched = false
+    /// Es un máximo: «Hasta 1,758 títulos» (con «Mejor calificadas», Letterboxd o la duración de las series).
+    var upTo = false
     let language: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.s2) {
                 if count.capped { Text("Más de").recipe(.labelLarge, color: DS.textMuted) }
+                else if upTo { Text("Hasta").recipe(.labelLarge, color: DS.textMuted) }
                 Text(verbatim: Strings.count(count.capped ? FilterCount.cap : count.total, language: language)).recipe(.stat).contentTransition(.numericText())
                 (count.total == 1 ? Text("título") : Text("títulos")).recipe(.labelLarge, color: DS.textMuted)
             }
