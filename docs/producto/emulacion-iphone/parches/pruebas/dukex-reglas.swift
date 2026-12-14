@@ -25,9 +25,12 @@ final class PartidasFalsas: PartidasDelDisco {
 final class TVFalsa: URLProtocol {
     nonisolated(unsafe) static var archivos: [String: Data] = [:]
     nonisolated(unsafe) static var apagada = false
-    /// Lo que pasa en la TV justo después de guardar una subida y antes de contestar (octava revisión: detener a media
-    /// subida). Corre en el hilo principal.
+    /// Lo que pasa en la TV justo después de guardar una subida y antes de contestar (octava y novena revisión: encender
+    /// la Xbox y detener a media subida). Corre en el hilo principal y la respuesta llega un poco después: si en ese rato
+    /// cancelan la tarea que sube, URLSession para esta carga (`stopLoading`) y la subida lanza `URLError.cancelled`,
+    /// como en la app.
     nonisolated(unsafe) static var alSubir: (@MainActor () -> Void)?
+    private var parado = false
     static var hash: String { PartidaHash.of(archivos) }
 
     static func tv() -> PartidasTV {
@@ -38,7 +41,7 @@ final class TVFalsa: URLProtocol {
 
     override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "tv.falsa" }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-    override func stopLoading() {}
+    override func stopLoading() { parado = true }
 
     override func startLoading() {
         let url = request.url!
@@ -55,7 +58,18 @@ final class TVFalsa: URLProtocol {
             } else {
                 Self.archivos = (try? StoredZip.read(datos)) ?? [:]
                 body = try! JSONSerialization.data(withJSONObject: ["hash": Self.hash])
-                if let alSubir = Self.alSubir { DispatchQueue.main.sync { MainActor.assumeIsolated { alSubir() } } }
+                if let alSubir = Self.alSubir {
+                    DispatchQueue.main.async { MainActor.assumeIsolated { alSubir() } }
+                    let respuesta = body
+                    DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { [self] in
+                        guard !parado else { return }   // cancelada: URLSession ya lanzó `URLError.cancelled`
+                        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil,
+                                                                              headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+                        client?.urlProtocol(self, didLoad: respuesta)
+                        client?.urlProtocolDidFinishLoading(self)
+                    }
+                    return
+                }
             }
         } else if url.path.hasSuffix("/bundle") {
             body = StoredZip.make(Self.archivos)
@@ -401,10 +415,13 @@ struct Pruebas {
             try? c.write(to: carpetaS.appendingPathComponent("xbox_hdd.qcow2"))
             defaults.set(true, forKey: DiscoDeXbox.clave)
             let d = DiscoDeXbox(defaults: defaults, partidas: vieja)
-            TVFalsa.alSubir = { vieja.op.detener() }
-            let cumplida = await d.responder(.aqui)
+            // Como en la app (novena revisión): contestas «Mandar este» y, a media subida, la Xbox se enciende (cancela la
+            // pregunta y con ella `forzar`) y el OrbitalPartidas se detiene.
+            d.preguntar = { .aqui }
+            TVFalsa.alSubir = { d.seEnciende(); vieja.op.detener() }
+            await d.resolver(alVolverAlFrente: false)
             TVFalsa.alSubir = nil
-            espera(!cumplida && TVFalsa.archivos["xbox_hdd.qcow2"] == c, "detenida a media subida: la TV ya tiene la de aquí")
+            espera(d.sucio && TVFalsa.archivos["xbox_hdd.qcow2"] == c, "detenida a media subida: la TV ya tiene la de aquí")
             espera(defaults.string(forKey: "OrbitalPartidas.\(idS)") == PartidaHash.of(["xbox_hdd.qcow2": c]),
                    "detenida a media subida: se acuerda igual")
             d.seEnciende()

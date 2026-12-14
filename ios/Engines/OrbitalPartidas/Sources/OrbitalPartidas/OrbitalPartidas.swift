@@ -419,7 +419,12 @@ public final class OrbitalPartidas {
                 tvAhora = remota
                 ultimo[partida.id] = "elegiste la de la TV"
             case .aqui:
-                let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true)
+                // Novena revisión: la subida no hereda la cancelación de quien llama. En DukeX, `seEnciende` cancela la
+                // pregunta (y con ella este `forzar`): la cancelación llegaba a la subida, que lanzaba `URLError.cancelled`
+                // con la TV ya guardada, y sin acordar salía otra pregunta falsa.
+                let nueva = try await Task { @MainActor in
+                    try await tv.subir(partida.id, aqui, base: nil, force: true)
+                }.value
                 // La TV ya tiene la de aquí: se acuerda siempre, aunque la hayan detenido o cancelado mientras subía (octava
                 // revisión de consolas: sin acordar, la TV quedaba en la nueva y lo acordado en la vieja, y al abrir salía
                 // una pregunta falsa que, eligiendo la TV, perdía lo jugado). Detenida o cancelada: false (la Xbox se
