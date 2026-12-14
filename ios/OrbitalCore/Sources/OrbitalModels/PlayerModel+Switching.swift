@@ -20,7 +20,8 @@ extension PlayerModel {
     var playingYourPick: Bool {
         guard let request, let source else { return false }
         if let key = request.sourceKey { return key == source.key }
-        return request.sourceIndex != nil && request.sourceIndex == source.index
+        // Con tu copia (`ownCopy`) el número es de tu OneDrive, no de la lista de Real-Debrid.
+        return !request.ownCopy && request.sourceIndex != nil && request.sourceIndex == source.index
     }
 
     public func switchSource(to index: Int, language: String? = nil, automatic: Source? = nil) async {
@@ -39,19 +40,22 @@ extension PlayerModel {
         notice = automatic != nil ? .lookingForFasterVersion : nil   // el aviso era de la versión que dejas
         acceptingSnapshots = false
         phase = .preparing   // la carga se ve al tocar, también mientras se piden enlaces nuevos
+        // Tocaste la de esa fila: se busca por su huella, porque al renovar la lista el número puede ser de otra versión.
+        let wanted = automatic?.key ?? sourceChoices.first(where: { $0.index == index })?.key
         if automatic == nil, clock().timeIntervalSince(choicesAt) > Self.choicesLifetime {
             let prefs = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs
             if let fresh = try? await finder.find(kind: request.kind, videoID: request.videoID, prefs: prefs, fresh: true) { sourceChoices = fresh; choicesAt = clock() }
         }
         guard mine == generation, !closing else { return }   // ya pediste otra: esa manda
-        let picked = automatic.map { auto in sourceChoices.first { $0.key == auto.key } ?? auto }
-        guard let choice = picked ?? sourceChoices.first(where: { $0.index == index }) ?? sourceChoices.first(where: { $0.release == source?.release && $0.index == index }),
+        let picked = wanted.flatMap { key in sourceChoices.first { $0.key == key } } ?? automatic
+        guard let choice = picked ?? (wanted == nil ? sourceChoices.first(where: { $0.index == index }) : nil),
               let url = choice.playbackURL else {
             // Ya no está (o no tiene enlace): sigues en la que veías, como estaba.
             acceptingSnapshots = true; phase = previousPhase
             if wasPlaying { await engine.play() }
             return
         }
+        let pickBefore = inFlight?.pick ?? (index: self.request?.sourceIndex, key: self.request?.sourceKey)   // para volver tal cual si no abre
         if automatic == nil { self.request?.sourceIndex = choice.index; self.request?.sourceKey = choice.key }
         self.request?.audioLanguage = nil   // lo de «solo esta vez» era de la versión que dejas; manda lo que elijas aquí
         let subtitlesWereOn = snapshot.selectedSubtitle != nil
@@ -63,7 +67,7 @@ extension PlayerModel {
         guard mine == generation, !closing else { return }
         startLoading()
         if !choice.instant { queued.mark(choice.key, at: clock()) }   // abrirla le pide a Real-Debrid que la baje
-        if let previous { switchBack = (previous, position); slow.automaticSwitch = automatic != nil }
+        if let previous { switchBack = (previous, position, pickBefore); slow.automaticSwitch = automatic != nil }
         forgetSubtitleSearch()   // otro archivo: «coincide con tu copia» se vuelve a calcular con su huella
         if subtitlesWereOn { askInSync = true }   // otro archivo, la sincronía empieza en 0: «¿Va a tiempo?»
         do {
@@ -82,12 +86,13 @@ extension PlayerModel {
     func goBackAfterSwitch() -> Bool {
         guard let back = switchBack, let url = back.source.playbackURL, !closing else { return false }
         switchBack = nil
+        // Lo elegido vuelve a como estaba antes del cambio: tuya si lo era, de la app si la puso la app.
+        request?.sourceIndex = back.pick.index; request?.sourceKey = back.pick.key
         rememberChoice(anyTime: true, going: back.source)
         if let source, source.key != back.source.key { markFailed(source, "la elegiste y no llegó a sonar: se vuelve a la de antes") }
         generation += 1
         let mine = generation
         acceptingSnapshots = false
-        if !slow.automaticSwitch { request?.sourceIndex = back.source.index; request?.sourceKey = back.source.key }   // la de antes no era «tuya» si el cambio fue solo
         source = back.source
         phase = .preparing
         if notice != .notReadyOnRealDebrid { notice = .switchFailedBack }

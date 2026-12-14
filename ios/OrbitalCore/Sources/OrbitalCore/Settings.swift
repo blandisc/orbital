@@ -261,10 +261,13 @@ public struct ResumeChoice: Codable, Equatable, Sendable {
     public var at: Double?
     /// El idioma original de la obra: el siguiente episodio desde una descarga o tu OneDrive (sin él en la fuente) lo sabe.
     public var original: String?
+    /// La versión la elegiste tú (en la ficha o en el reproductor), no la app: al reabrirla con «Continuar» sigue siendo tuya y
+    /// el cambio solo a una más rápida no la toca (SL-1). nil en lo guardado antes y en lo que manda la TV.
+    public var sourceChosen: Bool?
     public init(videoID: String, source: String? = nil, audio: Track? = nil, subtitle: Track? = nil, binge: String? = nil, at: Double? = nil,
-                original: String? = nil) {
+                original: String? = nil, sourceChosen: Bool? = nil) {
         self.videoID = videoID; self.source = source; self.audio = audio; self.subtitle = subtitle; self.binge = binge; self.at = at
-        self.original = original
+        self.original = original; self.sourceChosen = sourceChosen
     }
 
     /// Lo mismo sin la hora (para saber si cambió algo).

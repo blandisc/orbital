@@ -208,7 +208,7 @@ public final class PlayerModel: ObservableModel {
     var restoringInPlace = false
     /// Cambiaste de versión a mano: a cuál y a qué segundo volver si la nueva no llega a sonar (falla después de abrir, se
     /// acaba el plazo o es el aviso de Real-Debrid). Antes caía a cualquier otra fuente.
-    var switchBack: (source: Source, position: Double)?
+    var switchBack: (source: Source, position: Double, pick: (index: Int?, key: String?))?
     // Cambios dentro del reproductor (`PlayerModel+Switching.swift`): el segundo de la carga en curso, el último guardado en
     // camino, el audio elegido que el motor aún pone y con qué elección se sumó el último subtítulo de internet.
     var loadTarget: Double = 0, pendingSave: Task<Void, Never>?, pendingAudioAt: Date?, addedSubtitleTicket = 0
@@ -411,12 +411,12 @@ public final class PlayerModel: ObservableModel {
                 choicesAt = clock()
                 guard mine == generation, !closing else { return }
                 await resumeSync?.value
-                if let chosen = request.sourceIndex, failedSources.isEmpty, let pick = sourceChoices.first(where: { choice in request.sourceKey.map { choice.key == $0 } ?? (choice.index == chosen) }) { found = pick; self.request?.sourceIndex = pick.index }
+                if let chosen = request.sourceIndex, failedSources.isEmpty, let pick = sourceChoices.first(where: { choice in request.sourceKey.map { choice.key == $0 } ?? (!request.ownCopy && choice.index == chosen) }) { found = pick; self.request?.sourceIndex = pick.index }
                 // «Continuar» del mismo episodio (aquí o desde la TV): la versión con que lo estabas viendo, si sigue ahí, antes que
                 // lo que pediste a tu nube (Fernando, 25 nov 2026: escogía un paquete pedido que para ese episodio era el aviso de
                 // 30 s de Real-Debrid y luego no hallaba la suya). Para otro episodio, lo pedido sigue ganando (error 9).
-                else if failedSources.isEmpty, !request.fromStart, let key = titlePrefs.resumeChoice(metaID: request.metaID, videoID: request.videoID)?.source,
-                        let pick = sourceChoices.first(where: { $0.key == key && !$0.isOtherTitle }), !retrySkip.contains(pick.index) { found = pick }
+                else if failedSources.isEmpty, !request.fromStart, let resume = titlePrefs.resumeChoice(metaID: request.metaID, videoID: request.videoID), let key = resume.source,
+                        let pick = sourceChoices.first(where: { $0.key == key && !$0.isOtherTitle }), !retrySkip.contains(pick.index) { found = pick; if resume.sourceChosen == true { self.request?.sourceIndex = pick.index; self.request?.sourceKey = key } }
                 // Lo que pediste y ya está (la misma regla que «Ver» de la ficha, `SourcesModel.toPlay`).
                 else if failedSources.isEmpty, let ready = SourcesModel.toPlay(sourceChoices, resume: nil, family: nil), ready.requested, !retrySkip.contains(ready.index) { found = ready }
                 // Otro episodio: la misma familia de versión con que dejaste la serie (no solo el mismo idioma).

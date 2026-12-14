@@ -280,7 +280,7 @@ extension PlayerModel {
         var audio = pick(snapshot.audioTracks, snapshot.selectedAudio).flatMap { $0.off ? nil : $0 }
         audio?.chosen = audioChosenByYou   // explícito: `false` es «no lo tocaste»; nil queda para lo de antes y lo de la TV
         return ResumeChoice(videoID: request.videoID, source: source?.key, audio: audio,
-                            subtitle: subtitle, binge: source?.binge, original: workOriginal(request.metaID))
+                            subtitle: subtitle, binge: source?.binge, original: workOriginal(request.metaID), sourceChosen: playingYourPick)
     }
 
     /// Ya se sabe la duración: se va al punto que dio Trakt (una vez). El aviso de «Viendo» a Trakt sale ya con ese avance.
@@ -315,7 +315,7 @@ extension PlayerModel {
         guard let request, !request.offTheRecord,
               anyTime ? tracksApplied && !snapshot.subtitleTracks.isEmpty : snapshot.position >= PlaybackRules.rememberChoiceAfter,
               var choice = currentChoice() else { return }
-        if let going { choice.source = going.key; choice.binge = going.binge }
+        if let going { choice.source = going.key; choice.binge = going.binge; choice.sourceChosen = request.sourceKey == going.key }
         titlePrefs.remember(metaID: request.metaID, choice: choice)
     }
 
