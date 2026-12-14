@@ -155,6 +155,7 @@ import UIKit.UIGestureRecognizerSubclass
         let catalog = GamesCatalog.shared
         guard let what = away.resolvePendingPause(has: { catalog.find($0)?.phoneGame != nil }, busy: open != nil),
               what != .wait else { return }
+        AnyTouch.stop()
         catalog.onGames = nil
         pendingGiveUp?.cancel(); pendingGiveUp = nil
         if case .show(let id) = what, let game = catalog.find(id) { awayPause = game } else { welcomeBack(env: env) }
@@ -170,6 +171,7 @@ import UIKit.UIGestureRecognizerSubclass
     /// «Volver a Orbital» en esa pausa: ahora sí volviste de jugar.
     func stayHere(env: AppEnvironment) {
         awayPause = nil
+        AnyTouch.stop()
         away.dropPendingPause()
         welcomeBack(env: env)
     }
@@ -295,14 +297,42 @@ final class AnyTouch: UIGestureRecognizer, UIGestureRecognizerDelegate {
     static func stop() {
         guard let watcher = current else { return }
         current = nil
+        watcher.onTouch = nil   // un toque que ya iba en camino tampoco avisa
         watcher.view?.removeGestureRecognizer(watcher)
     }
 
+    /// Dónde empezó el toque: solo un toque que termina donde empezó cuenta (séptima revisión del 14 dic 2026: avisar al
+    /// empezar contaba también el arrastre desde el borde de abajo, el de iOS para ir al inicio).
+    private var startedAt: CGPoint?
+    /// Lo más que se mueve un toque para seguir siendo un toque y no un arrastre.
+    static let tapSlop: CGFloat = 20
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        let touched = onTouch
-        onTouch = nil
-        state = .failed
-        DispatchQueue.main.async { touched?() }   // después de que el toque siga su camino
+        // Se queda en `.possible` hasta que termine (nunca se reconoce: no le quita el toque a nadie).
+        if startedAt == nil, let touch = touches.first, let view { startedAt = touch.location(in: view) }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        defer { startedAt = nil; state = .failed }
+        guard let start = startedAt, let touch = touches.first, let view else { return }
+        let end = touch.location(in: view)
+        guard hypot(end.x - start.x, end.y - start.y) <= Self.tapSlop, let touched = onTouch else { return }
+        // Después de que el toque siga su camino, y solo con Orbital al frente (no un toque que llegó al irse).
+        DispatchQueue.main.async { [weak self] in
+            guard UIApplication.shared.applicationState == .active, let self, self.onTouch != nil else { return }
+            self.onTouch = nil
+            touched()
+        }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        startedAt = nil
+        state = .failed   // iOS se llevó el toque (un gesto del sistema): no cuenta
+    }
+
+    override func reset() {
+        super.reset()
+        startedAt = nil
     }
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
