@@ -33,7 +33,7 @@ public enum SubtitleMode: Sendable, Equatable {
 public enum TrackChooser {
     /// Los códigos con que un archivo etiqueta un idioma («es» → es, spa, Spanish, es-419…).
     public static func codes(_ language: String) -> [String] {
-        ["en": ["en", "eng", "english"], "es": ["es", "spa", "spanish", "es-419", "es-mx", "es-es", "español", "latino", "castellano"]][language] ?? [language.lowercased()]
+        ["en": ["en", "eng", "english"], "es": ["es", "spa", "spanish", "es-419", "es-mx", "es-es", "español", "latino", "castellano", "lat"]][language] ?? [language.lowercased()]
     }
 
     public static func matches(_ track: MediaTrack, _ language: String) -> Bool {
@@ -77,13 +77,14 @@ public enum TrackChooser {
         return lang == "es-es" || ["castellano", "castilian", "españa", "spain", "european"].contains { name.contains($0) }
     }
 
-    /// «Continuar» con los subtítulos guardados: se vuelven a poner solo si acompañaban a ese mismo audio. Los guardaste con
-    /// el audio en otro idioma (inglés con subtítulos en español) y ahora suena el idioma de esos subtítulos (otra versión,
-    /// latino): sobran, y decide la regla de siempre (11 dic 2026: Los Simpson en latino arrancaban con subtítulos en español).
-    /// Si los pusiste con ese mismo audio (español con subtítulos en español), se respetan.
-    public static func keepsResumeSubtitle(subtitle: String?, savedAudio: String?, nowAudio: String?) -> Bool {
-        guard let sub = SubtitleLanguage.code(subtitle), let now = SubtitleLanguage.code(nowAudio), sub == now else { return true }
-        return SubtitleLanguage.code(savedAudio) == sub
+    /// Subtítulos recordados («Continuar», la versión que elegiste en el título): con el audio en su mismo idioma, o en el tuyo
+    /// (`home`), vuelven solo si tú los pusiste con ese mismo audio; con otro audio, siempre. Lo que puso el motor o la regla
+    /// (`chosen` falso) no cuenta como tuyo (11 y 13 dic 2026: Los Simpson en latino arrancaban con subtítulos en español).
+    public static func keepsResumeSubtitle(subtitle: String?, savedAudio: String?, nowAudio: String?, chosen: Bool, home: String = "es") -> Bool {
+        guard let sub = SubtitleLanguage.code(subtitle), let now = SubtitleLanguage.code(nowAudio) else { return true }
+        let wantsNone = sub == now || modeFor(.language(sub), audioLanguage: now, home: home) == .forced
+        guard wantsNone else { return true }
+        return chosen && SubtitleLanguage.code(savedAudio) == now
     }
 
     /// Con el audio en tu idioma (`home`), los subtítulos completos sobran: solo los forzados (carteles y lo que se dice en
@@ -99,6 +100,18 @@ public enum TrackChooser {
         // Solo el idioma de la app: lo que suena en el idioma que pediste para subtítulos sí los lleva (Fernando, 29 nov 2026:
         // con subtítulos en inglés, una serie en inglés salía solo con los forzados y los tuvo que poner a mano).
         return !heard.isEmpty && heard == base(home) ? .forced : mode
+    }
+
+    /// Los idiomas de subtítulos que se le piden al motor antes de abrir (los enciende él solo, desde el primer cuadro). La
+    /// misma regla que después (`modeFor`, `keepsResumeSubtitle`): con el audio en tu idioma no va ninguno completo, salvo
+    /// los que tú pusiste con ese mismo audio. Antes iban siempre los de Ajustes y el motor ya los traía puestos cuando la
+    /// regla decidía «solo carteles» (Fer, 13 dic 2026: «por qué me pones español con subtítulos en español como default»).
+    public static func subtitlesAtLoad(resumed: String?, resumedAudio: String?, chosen: Bool, setting: String, onlyForced: Bool, audio: String?, home: String) -> [String] {
+        var out: [String] = []
+        if let resumed, !resumed.isEmpty, keepsResumeSubtitle(subtitle: resumed, savedAudio: resumedAudio, nowAudio: audio, chosen: chosen, home: home) { out.append(resumed) }
+        let rule = modeFor(SubtitleMode(settings: setting, onlyForced: onlyForced), audioLanguage: audio ?? "", home: home)
+        if case .language(let lang) = rule, !out.contains(lang) { out.append(lang) }
+        return out
     }
 
     /// Los subtítulos según el modo; nil = sin subtítulos.

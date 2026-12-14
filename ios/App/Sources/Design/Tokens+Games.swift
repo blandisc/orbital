@@ -6,10 +6,6 @@ import OrbitalCore
 /// consola, la ficha y los botones en pantalla. Todo lo demás sale de los tokens de siempre.
 extension DS {
     enum Games {
-        /// JC2-A, «Acomodar botones»: cuánto se puede achicar o agrandar un botón (veces su tamaño de fábrica) y cuánto se
-        /// encoge su nombre si no cabe.
-        static let editorScale: ClosedRange<CGFloat> = 0.7...1.6
-        static let editorTextShrink: CGFloat = 0.3
         /// La caja de un juego sin consola conocida (3:4) y la tarjeta ancha de «Recientes».
         static let boxAspect: CGFloat = 3.0 / 4.0
         /// La forma de la caja de cada consola (ancho entre alto, la del estuche): la portada va completa adentro.
@@ -81,8 +77,12 @@ extension DS {
         /// Cuánto se achica el dato o el nombre de una pieza antes de cortarse (un renglón cada uno, QJ-B).
         static let factShrink: CGFloat = 0.75
         /// JF-A: la caja del juego sobre su fondo, en la ficha.
-        /// A la izquierda (QJ-C) no debe tocar el botón de atrás: 80 pt de ancho dejan aire bajo él en el 17 Pro y en el SE.
-        static let fichaBox: CGFloat = 80
+        /// A la izquierda (QJ-C) no debe tocar el botón de atrás: 112 pt dejan aire bajo él en el 17 Pro y en el SE (Fer, 13
+        /// dic 2026: «el icono del póster más grande»; antes 80).
+        static let fichaBox: CGFloat = 112
+        /// La caja chica que se queda arriba junto al nombre al deslizar la ficha (Fer, 13 dic 2026: «que se quede arriba en el
+        /// título cuando hagas scroll»).
+        static let pinnedBox: CGFloat = 30
         /// La portada chica de cada renglón de «En tu iPhone».
         static let listCover: CGFloat = 44
         /// «Seguir jugando» en Inicio (UX2-A): lo jugado en estos últimos días.
@@ -135,6 +135,8 @@ extension DS {
         /// Cuánto se queda «Volviste a un momento · Deshacer» y el aviso de que se borró el más viejo.
         static let undoFor: Duration = .seconds(6)
         static let momentNoticeFor: Duration = .seconds(3)
+        /// Al volver a Orbital, cuánto se espera a la TV antes de irse (lo demás sigue por detrás): un vistazo, no una espera.
+        static let exitSyncPeek: Duration = .milliseconds(1200)
         static let momentQuality: CGFloat = 0.8
         /// R3: hasta cuántos píxeles (el lado largo) se leen las fotos de los momentos y la de dónde te quedaste: miniaturas
         /// hechas por detrás, no la foto entera decodificada al pintar.
@@ -203,6 +205,8 @@ extension DS {
         static let launchFlashPeak: Duration = .milliseconds(240)
         /// Al volver de jugar: cada cuánto se revisa si tu avance ya llegó a la TV y hasta cuándo.
         static let returnCheckEvery: Duration = .seconds(2), returnCheckFor: Duration = .seconds(90)
+        /// Al volver a Orbital: lo que se espera por si llegó `orbital-ios://pausa` (la pausa gana al «volviste de jugar»).
+        static let pauseURLGrace: Duration = .milliseconds(400)
         /// Cada cuánto la ficha relee cómo va una bajada (lo escribe quien baja en el llavero).
         static let downloadPoll: Duration = .seconds(1)
         /// Cada cuánto se le pregunta a la TV cómo va lo que tu Mac prepara (Switch, ES-A): la Mac avisa por pasos de minutos.

@@ -20,6 +20,14 @@ extension Buzon {
         try? data.write(to: url, options: .atomic)
     }
 
+    /// El pedido de ahora sin tomarlo (para poner el telón antes de que la app lo lea). nil si no hay o es viejo.
+    static func ver(motor: String, raiz: URL? = CarpetaCompartida.juegos, ahora: Date = Date()) -> PedidoDeJuego? {
+        guard let url = lugar(motor, raiz: raiz), let datos = try? Data(contentsOf: url),
+              let pedido = try? JSONDecoder().decode(PedidoDeJuego.self, from: datos),
+              abs(ahora.timeIntervalSince1970 - pedido.fecha) <= vigencia else { return nil }
+        return pedido
+    }
+
     /// La app de consola: el arte del pedido de ahora, si Orbital lo dejó.
     public static func arte(motor: String, raiz: URL? = CarpetaCompartida.juegos) -> Data? {
         guard let url = lugarDelArte(motor, raiz: raiz) else { return nil }
@@ -124,23 +132,71 @@ public struct TelonOrbital: View {
 
     /// La app de consola: lo pone encima de todo al tomar el pedido; `quitar()` cuando el juego ya se ve.
     @MainActor private static var ventana: UIWindow?
+    /// Se puso solo al arrancar la app (`alArrancar`), antes de que la app tomara el pedido: si nadie lo confirma con
+    /// `mostrar`, se quita pronto.
+    @MainActor private static var porConfirmar = false
+    @MainActor private static var vigilante: NSObjectProtocol?
+    /// Nunca tapa para siempre: si el juego no avisa que arrancó, se va solo (la regla de Orbital: un juego nunca deja la
+    /// pantalla negra esperando, tampoco un telón). DukeX tarda ~20 s en encender la Xbox: antes, a los 25 s se quitaba y
+    /// se veía la lista de DukeX con el juego todavía cargando.
+    static let tope: TimeInterval = 45
+    /// Puesto al arrancar y sin pedido tomado: lo que espera antes de quitarse.
+    static let topeSinConfirmar: TimeInterval = 15
 
     @MainActor public static func mostrar(nombre: String, motor: String) {
-        guard ventana == nil, let escena = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        if ventana != nil {   // ya estaba desde el arranque: ahora sí es de un pedido tomado
+            if porConfirmar { porConfirmar = false; programarTope(tope) }
+            return
+        }
+        guard let escena = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        poner(nombre: nombre, motor: motor, en: escena)
+        programarTope(tope)
+    }
+
+    /// Fer, 13 dic 2026: «que se pule la transición de entrada a Orbital Xbox». Abierta en frío por Orbital, la app pintaba
+    /// su propia lista unos segundos (cargando juegos, esperando el modo rápido) antes de tomar el pedido y poner el telón:
+    /// del telón de Orbital se pasaba a la lista de DukeX y luego otra vez al telón. Ahora, en cuanto la app tiene pantalla y
+    /// hay un pedido de Orbital esperando en el buzón (sin tomarlo), el telón ya está; el arte y el nombre son los mismos.
+    /// Lo llama `MotorInfo.anunciar`, que cada app ya llama al arrancar.
+    @MainActor static func alArrancar(motor: String) {
+        guard ventana == nil, vigilante == nil, let pedido = Buzon.ver(motor: motor) else { return }
+        let poner: (UIWindowScene) -> Void = { escena in
+            guard ventana == nil else { return }
+            porConfirmar = true
+            Self.poner(nombre: pedido.nombre, motor: motor, en: escena)
+            programarTope(topeSinConfirmar)
+        }
+        if let escena = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first { poner(escena); return }
+        vigilante = NotificationCenter.default.addObserver(forName: UIScene.willConnectNotification, object: nil, queue: .main) { nota in
+            MainActor.assumeIsolated {
+                if let v = vigilante { NotificationCenter.default.removeObserver(v); vigilante = nil }
+                if let escena = nota.object as? UIWindowScene { poner(escena) }
+            }
+        }
+    }
+
+    @MainActor private static func poner(nombre: String, motor: String, en escena: UIWindowScene) {
         let arte = Buzon.arte(motor: motor).flatMap(UIImage.init(data:))
         let v = UIWindow(windowScene: escena)
         v.windowLevel = .alert + 1
         v.rootViewController = UIHostingController(rootView: TelonOrbital(nombre: nombre, arte: arte))
         v.isHidden = false
         ventana = v
-        // Nunca tapa para siempre: si el juego no avisa que arrancó, se va solo (la regla de Orbital: un juego nunca deja
-        // la pantalla negra esperando, tampoco un telón).
-        DispatchQueue.main.asyncAfter(deadline: .now() + 25) { quitar() }
+    }
+
+    @MainActor private static func programarTope(_ segundos: TimeInterval) {
+        let v = ventana
+        DispatchQueue.main.asyncAfter(deadline: .now() + segundos) {
+            guard let v, ventana === v else { return }
+            if segundos == topeSinConfirmar, !porConfirmar { return }   // ya lo confirmó un pedido: manda su tope
+            quitar()
+        }
     }
 
     @MainActor public static func quitar() {
         guard let v = ventana else { return }
-        UIView.animate(withDuration: 0.25, animations: { v.alpha = 0 }) { _ in v.isHidden = true; ventana = nil }
+        porConfirmar = false
+        UIView.animate(withDuration: 0.25, animations: { v.alpha = 0 }) { _ in v.isHidden = true; if ventana === v { ventana = nil } }
     }
 }
 

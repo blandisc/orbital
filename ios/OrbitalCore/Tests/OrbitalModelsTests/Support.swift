@@ -107,6 +107,12 @@ final class FakeEngine: PlayerEngine, @unchecked Sendable {
     }
     func selectAudio(_ id: Int?) async { note("audio \(id.map(String.init) ?? "none")") }
     func selectSubtitle(_ id: Int?) async { note("sub \(id.map(String.init) ?? "none")") }
+    /// Los idiomas de subtítulos que se le pidieron antes de abrir (el motor real los enciende solo).
+    var preparedSubtitles: [String]? { lock.withLock { _preparedSubtitles } }
+    private var _preparedSubtitles: [String]?
+    func prepare(audioLanguages: [String], subtitleLanguages: [String], externalSubtitles: [URL]) async {
+        lock.withLock { _preparedSubtitles = subtitleLanguages }
+    }
     func addSubtitle(url: URL, language: String?) async { lock.withLock { _subs.append(url) }; note("addsub \(language ?? "")") }
     func setRate(_ rate: Float) async { note("rate \(rate)") }
     /// SU-A: el audio que «suena» (nil: como AVPlayer, sin audio que oír). Cada pedido entrega todo y se cierra.

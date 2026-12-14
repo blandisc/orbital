@@ -36,6 +36,19 @@ CAPABILITIES: dict[str, tuple[tuple[str, str], ...]] = {
     "island_push": (("POST", "/api/companion/activity"),),  # LA-B: la TV le avisa a la isla del iPhone
     "game_alerts": (("POST", "/api/companion/alerts"),),  # NT-A: «Ya está en tu iPhone» de un juego que tu Mac preparó
     "remote_input": (("POST", "/api/companion/input"),),
+    # CC (13 dic 2026: «el control falla»). Teclas en lote y en orden con `seq` por aparato (una repetida no se aplica dos
+    # veces); `ok`/`target` dicen la verdad (otra ventana al frente, la interfaz sin conexión).
+    "remote_batch": (("POST", "/api/companion/input"),),
+    # `rev` y `at` en /now (y en `ui`): sube con cada cambio de lo que enseña el control.
+    "remote_rev": (("GET", "/api/companion/now"),),
+    # /now?since=<rev>&wait=<s>: contesta en cuanto algo cambia (pantalla, foco, lo que suena, volumen, controles).
+    "remote_wait": (("GET", "/api/companion/now"),),
+    # En casa, el control por la red de casa (sin Funnel): la dirección, el saludo y un pase del aparato.
+    "remote_lan": (("GET", "/api/companion/lan"),),
+    # Con un juego al frente `ui.screen` es "game"; con otra ventana, "other" (y las teclas no van a la interfaz escondida).
+    "remote_truth": (("GET", "/api/companion/now"), ("POST", "/api/companion/input")),
+    # `players` en /now: los controles conectados con su pila, de dónde salen y si ya mandaron algo (`heard`).
+    "players_live": (("GET", "/api/companion/now"),),
     "remote_text": (("POST", "/api/companion/text"),),
     "player_control": (("POST", "/api/companion/player"),),
     # Buscar más subtítulos (28 nov 2026): la lista completa, poner uno, «Este no quedó» y «Ajustar tiempo».
@@ -178,25 +191,42 @@ REMOTE_ACTIONS = {"up", "down", "left", "right", "select", "back", "home", "menu
 REMOTE_TEXT_MAX = 500
 
 
-def remote_input(catalog, shell, action: str) -> str:
-    """Un botón del control del iPhone. Devuelve a dónde fue: "ui" (la interfaz, como el mando), "player" (el
-    reproductor al frente: ← → buscan, A pausa, B sale) o "game" (un juego al frente: solo Inicio hace algo, como el
-    botón Home del mando)."""
+# A dónde fue una tecla del control (`target`): "ui" (la interfaz, como el mando), "player" (el reproductor al frente: ← →
+# buscan, A pausa, B sale), "game" (un juego al frente: solo Inicio hace algo, como el botón Home del mando), "other" (otra
+# ventana de Windows al frente sin nada abierto: la interfaz está escondida y la tecla no va; Inicio trae Orbital) y
+# "offline" (la interfaz no está conectada al servidor: la tecla no tiene a quién llegar).
+REMOTE_TARGETS = ("ui", "player", "game", "other", "offline")
+REMOTE_MISSED = {"game": "Hay un juego al frente: desde el control solo sirve Inicio",
+                 "other": "En la TV hay otra ventana al frente: Inicio trae Orbital",
+                 "offline": "La interfaz de la TV no está conectada: la tecla no llegó"}
+
+
+def remote_input(catalog, shell, action: str, *, ui_ready=None, front: str | None = None) -> str:
+    """Un botón del control del iPhone. Devuelve a dónde fue (REMOTE_TARGETS). `ui_ready()`: ¿hay una interfaz escuchando
+    los avisos del servidor? (sin ella la tecla se perdía y el iPhone oía «ok»). `front`: lo que ya se leyó al frente."""
     if action not in REMOTE_ACTIONS:
         raise ValueError("Ese botón no existe")
-    front = _front(catalog, shell)
+    front = front or _front(catalog, shell)
     if action == "home" and (front != "ui" or _video_in_corner(catalog)):
         # Como el botón Home del mando: Orbital al frente (el juego o el video se pausan o se van a la esquina) y, con el
         # video en pequeño, de vuelta a pantalla completa. Antes, en pequeño, Inicio del iPhone iba a la interfaz y el video
-        # se quedaba en la esquina sin salida desde el control (Fernando, 25 nov 2026).
+        # se quedaba en la esquina sin salida desde el control (Fernando, 25 nov 2026). Con otra ventana al frente, Orbital
+        # vuelve a verse.
         shell.home()
-        return "player" if front == "ui" else front
+        return "player" if front == "ui" else "ui" if front == "other" else front
     if front == "player":
         catalog.watch.player.phone_button(action)
     elif front == "ui":
+        if ui_ready is not None and not ui_ready():
+            return "offline"
         # `ms`: cuándo salió de aquí; la interfaz anota cuánto tardó en llegarle (entrada.log, «iphone→interfaz»).
         catalog.events.publish({"type": "input", "action": action, "ms": round(time.time() * 1000)})
     return front
+
+
+def remote_ok(action: str, target: str) -> bool:
+    """¿La tecla hizo algo? Con un juego al frente, solo Inicio (en "other", Inicio ya devuelve "ui")."""
+    return target in ("ui", "player") or (action == "home" and target == "game")
 
 
 def remote_text(catalog, text: str, submit: bool, replace: bool = False) -> None:
@@ -214,7 +244,8 @@ def _video_in_corner(catalog) -> bool:
 
 
 def _front(catalog, shell) -> str:
-    """Qué está al frente: la interfaz de Orbital, el reproductor o un juego."""
+    """Qué está al frente: la interfaz de Orbital ("ui"), el reproductor ("player"), un juego ("game") u otra ventana de
+    Windows sin nada abierto ("other")."""
     if shell is None:
         return "ui"
     win = shell.win
@@ -228,7 +259,21 @@ def _front(catalog, shell) -> str:
     running = catalog.launcher.status()
     if running and running.get("id") == "media:player":
         return "player"
-    return "game" if running else "ui"
+    # Otra ventana (Chrome, el escritorio, Ajustes de Windows) sin nada de Orbital abierto: la interfaz está escondida. Antes
+    # contaba como "ui" y la tecla movía una interfaz que no se veía (CC, 13 dic 2026).
+    return "game" if running else "other"
+
+
+def state_key(payload: dict) -> list:
+    """Lo que el control enseña de `/api/companion/now`, sin lo que cambia solo (el minuto del video, la cuenta regresiva
+    del juego en pausa, la hora del reporte): si esto cambia, `rev` sube (companion_live.Live.observe)."""
+    playing = payload.get("playing")
+    game = payload.get("game")
+    ui = payload.get("ui") or {}
+    return [{k: v for k, v in playing.items() if k not in ("position", "duration")} if playing else None,
+            {k: v for k, v in game.items() if k != "closes_at"} if game else None,
+            {k: v for k, v in ui.items() if k not in ("rev", "at")},
+            payload.get("volume"), payload.get("players"), [i.get("id") for i in payload.get("inbox") or []]]
 
 
 def now_playing(catalog) -> dict | None:
@@ -258,10 +303,14 @@ def volume_state(catalog, system: dict | None) -> dict | None:
     return {**state, "extra": int(getattr(catalog.watch.player, "boost", 100))}
 
 
-def ui_state(catalog, shell, reported: dict) -> dict:
-    """Qué pantalla tiene la TV para el control del iPhone: la que cuenta la interfaz, salvo con el reproductor al
-    frente: entonces "player" (o "live", la TV en vivo) y la leyenda del reproductor (X = Audio y subtítulos…)."""
-    if _front(catalog, shell) != "player":
+def ui_state(catalog, shell, reported: dict, front: str | None = None) -> dict:
+    """Qué pantalla tiene la TV para el control del iPhone: la que cuenta la interfaz, salvo con otra cosa al frente: el
+    reproductor ("player", o "live" con la TV en vivo, y su leyenda: X = Audio y subtítulos…), un juego ("game") u otra
+    ventana de Windows ("other"). Antes, con un juego, repetía la última pantalla de la interfaz (CC, 13 dic 2026)."""
+    front = front or _front(catalog, shell)
+    if front in ("game", "other"):
+        return {**reported, "screen": front, "text_field": False, "legend": {}, "focus": None}
+    if front != "player":
         return reported
     player = catalog.watch.player
     segment = player.segment
@@ -537,10 +586,12 @@ def game_action(catalog, shell, action: str) -> dict | None:
     return game_now(catalog, shell)
 
 
-def _battery_level(value) -> str:
+def _battery_level(value) -> str | None:
+    """La pila como la dice XInput. None si no se sabe: antes un control sin dato salía como «wired» (con cable) y el
+    iPhone le pintaba el enchufe (CC, 13 dic 2026)."""
     if value in ("wired", "full", "medium", "low", "empty"):
         return value
-    return BATTERY_LEVELS.get(value, "wired") if isinstance(value, int) else "wired"
+    return BATTERY_LEVELS.get(value) if isinstance(value, int) else None
 
 
 def console_state(catalog) -> dict:
@@ -557,8 +608,8 @@ def console_state(catalog) -> dict:
     return {
         "battery": snap.get("battery"), "power_mode": snap.get("power_mode"), "brightness": snap.get("brightness"),
         "wifi": {"ssid": wifi.get("ssid"), "signal": wifi.get("signal")} if wifi else None,
-        "controllers": [{"kind": c.get("kind", "other"), "battery": _battery_level(c.get("battery"))}
-                        for c in gamepad.connected_controllers()],
+        "controllers": [{"kind": c.get("kind", "other"), "battery": _battery_level(c.get("battery")),
+                         "heard": c.get("heard")} for c in gamepad.connected_controllers()],
         "memory": {"free_gb": round(free / 1024, 1) if free is not None else None,
                    "apps": [{"name": a.name, "gb": round(a.mb / 1024, 1), "closable": a.closable} for a in apps]},
     }

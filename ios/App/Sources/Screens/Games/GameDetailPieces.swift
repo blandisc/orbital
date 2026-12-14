@@ -104,3 +104,41 @@ extension EngineLink.DownloadState.Issue {
         }
     }
 }
+
+/// Arriba de la ficha, al deslizar: la caja chica y el nombre del juego, como el título de la barra (Fer, 13 dic 2026: «el
+/// icono del póster… que se quede arriba en el título cuando hagas scroll»).
+struct GamePinnedTitle: View {
+    let game: GameItem
+
+    var body: some View {
+        HStack(spacing: DS.Space.s2) {
+            if let cover = game.art.cover ?? game.art.hero {
+                GameArt(title: game.title, url: cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
+                    .aspectRatio(game.console.boxAspect, contentMode: .fit)
+                    .frame(height: DS.Games.pinnedBox)
+                    .clipShape(.rect(cornerRadius: DS.Radius.sm, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            Text(game.title).recipe(.labelLarge).lineLimit(1).minimumScaleFactor(DS.Games.factShrink)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("game-pinned-title")
+    }
+
+    /// Arriba, junto a ‹, como el nombre en la ficha de una película (`TitleScrollChrome`: se dibuja encima porque en la barra
+    /// transparente el sistema no lo enseña). Siempre está y solo cambia su opacidad: sin entrar y salir no se duplica.
+    func pinnedInBar(_ shown: Bool) -> some View {
+        frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget, alignment: .leading)
+            .padding(.leading, DS.TitleAction.barTitleLeading + DS.Space.s2)
+            .padding(.trailing, DS.TitleAction.barGroupPadding + DS.TitleAction.barButton * 2 + DS.TitleAction.barLogoGap)
+            // Lo que sube por debajo se apaga detrás de la barra (no se encima con el nombre).
+            .background {
+                LinearGradient(colors: [DS.bg, DS.bg, DS.bg, .clear], startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -DS.Size.touchTarget * 2).padding(.bottom, -DS.Space.s4)
+            }
+            .offset(y: -DS.Size.touchTarget - DS.Space.s2)
+            .opacity(shown ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(!shown)
+    }
+}

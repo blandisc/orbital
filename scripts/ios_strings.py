@@ -2287,6 +2287,14 @@ TRANSLATIONS.update({  # Switch que tu Mac arma e instala, desde la ficha del iP
     "Tu Mac lo arma con el juego de la TV, y la TV no está al alcance. Pídeselo cuando estés en casa.":
         "Your Mac builds it from the TV's game, and the TV isn't in reach. Ask for it when you're home.",
 })
+# 14 dic 2026: control CT-C, búsqueda avanzada con «todos los géneros» y juegos con mando.
+TRANSLATIONS.update({
+    'Jugador %@ · Para la pausa, pica %@': 'Player %@ · For the pause menu, press %@',
+    'Pieles: no se quitó la acomodada (%@)': "Skins: the rearranged one wasn't removed (%@)",
+    'Salen solo las que tengan todos estos géneros.': 'Only titles with all of these genres show up.',
+    'Sin noticias de la TV hace %@ s': 'No word from the TV for %@ s',
+    'Sin noticias de la TV hace %@ min': 'No word from the TV for %@ min',
+})
 
 TRANSLATIONS.update(RUNTIME_KEYS)
 

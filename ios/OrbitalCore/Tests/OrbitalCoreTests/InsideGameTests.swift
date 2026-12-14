@@ -59,4 +59,15 @@ struct InsideGameTests {
         #expect(InsideGame.saveOutcome(note: "cambió en la TV mientras jugabas: se pregunta al abrir") == "choose")
         #expect(InsideGame.saveOutcome(note: "pendiente para la próxima vez que abras") == "notYet")
     }
+
+    /// La partida de la TV se llama `<ROM>.sav` también en el DS, aunque aquí sea `.dsv` (13 dic 2026): si no, la de la TV
+    /// no se podía poner aquí y nunca eran «la misma».
+    @Test func theTVSaveKeepsItsName() {
+        let gba = URL(fileURLWithPath: "/j/delta/kirby/Kirby & The Amazing Mirror (USA).gba")
+        #expect(InsideGame.tvSave(for: gba) == "Kirby & The Amazing Mirror (USA).sav")
+        #expect(InsideGame.save(for: gba, console: "gba").lastPathComponent == InsideGame.tvSave(for: gba))
+        let ds = URL(fileURLWithPath: "/j/delta/mario/Mario & Luigi - Bowser's Inside Story (USA).nds")
+        #expect(InsideGame.save(for: ds, console: "nds").pathExtension == "dsv")
+        #expect(InsideGame.tvSave(for: ds) == "Mario & Luigi - Bowser's Inside Story (USA).sav")
+    }
 }

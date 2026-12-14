@@ -63,7 +63,7 @@ final class DemoTVWatch: @unchecked Sendable {
         let focus: JSON = what == "game"
             ? ["title": "Elden Ring", "image": "https://cdn.cloudflare.steamstatic.com/steam/apps/1245620/library_600x900.jpg", "kind": "game",
                "id": .null, "detail": "Steam · 72 h", "watchable": false]
-            : ["title": "Dune: Parte dos", "image": .null, "kind": "movie", "id": "tt15239678", "detail": "2024 · Ciencia ficción", "watchable": true]
+            : ["title": .string(DemoTVLink.shared.focusTitle), "image": .null, "kind": "movie", "id": "tt15239678", "detail": "2024 · Ciencia ficción", "watchable": true]
         return ["screen": "home", "text_field": false, "section": "Inicio", "focus": focus,
                 "legend": ["select": what == "game" ? "Jugar" : "Ver", "back": "Atrás", "alt": "Mi lista", "options": "Más", "menu": "Menú", "search": "Buscar"],
                 "volume": ["level": 40, "muted": false, "extra_max": 200]]

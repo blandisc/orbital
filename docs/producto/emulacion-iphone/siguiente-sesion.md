@@ -667,3 +667,19 @@ Comprobar en el 17 Pro de pie y acostado con GBA y DS (dos pantallas).
 - Acostado (GBA) y DS (de pie y acostado) guardan bien: prueba `testLandscapeAndDSSave`. Arreglado al probarlo: el DS se dibujaba como GBA, y redibujar la piel ya armada chocaba Start con Orbital; ahora se dibuja desde la estándar del motor, como la Mac.
 - **Comprobado con toques**: A en la piel redibujada llega al juego (rom-pausa se pone amarilla).
 - **Sin comprobar**: acostado con toques (la pantalla no gira en el simulador).
+
+## JC2-A quitado y pendientes de Fer del 13 dic 2026 (GBA, GB/GBC y DS)
+
+- **«Acomodar botones» ya no existe** (Fer: «quitar la pantalla de personalización de posición de los controles»): fuera la
+  fila de la pausa, `GameButtonsEditor`, el módulo `OrbitalPiel` y sus pruebas. Si alguien guardó una piel «Tuya», al abrir
+  el juego se borra y vuelve la de Orbital (`InsideSkinsModel.retireArranged`).
+- **Botones como Delta**: en el Duo abierto, GBA y GB/GBC usan la piel de iPad de Delta (lo que hace Delta); acostados,
+  «Orbital» va arriba al centro y el juego baja lo justo (`orbitalArribaAlCentro`). En GB/GBC acostado se queda en su
+  esquina, como Delta. La luz de un botón se apaga con un fundido corto (`parches/deltacore.patch`).
+- **Guardado**: la pausa dice cuándo se guardó la partida del juego y que va a la TV; «Tus momentos · Solo en este iPhone»;
+  al guardar desde el menú del juego sale «Partida guardada». Volver a Orbital ya no espera a la TV más de 1.2 s (la subida
+  sigue por detrás). Un momento con la pausa abierta se escribe por detrás. Una partida nunca se escribe más chica que la
+  que había (VBA-M escribía 512 bytes de EEPROM antes de saber que eran 8 KB: el caso de Kirby).
+- **DS en el iPhone de Fer**: el motor (melonDS) sí está. La TV no manda ningún juego de DS (0 de 45 en su catálogo): falta
+  melonDS en la TV (Orbital de la TV › emuladores lo instala) y juegos `.nds` (los `.zip` de DS no viajan al iPhone).
+- **Orientación**: el juego abre en la orientación en que tienes el iPhone (con el giro bloqueado de lado, se queda así).

@@ -1,0 +1,88 @@
+import XCTest
+
+/// CT-C «Según la tele» (Fer, 14 dic 2026): el control cambia solo según la pantalla de la TV y arriba dice qué cree que hay y
+/// qué tan al día está. Toques de verdad contra la TV de mentira (`DemoTVLink`, `DemoTVWatch`).
+final class RemoteSegunLaTeleUITests: XCTestCase {
+    private func launch(_ extra: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-appearance", "dark"] + extra
+        app.launch()
+        return app
+    }
+
+    private func any(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+
+    private func line(_ app: XCUIApplication, contains text: String, timeout: TimeInterval = 20) -> Bool {
+        let found = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        return found.waitForExistence(timeout: timeout)
+    }
+
+    /// Viendo algo: el control de video y la línea «Reproduciendo en la TV · al día»; la pausa responde.
+    func testWatchingShowsTheVideoControl() {
+        let app = launch(["-demo-tv-horror", "-demo-open", "remote-full"])
+        XCTAssertTrue(any(app, "remote-link").waitForExistence(timeout: 20), "la línea de arriba")
+        XCTAssertTrue(line(app, contains: "al día"), "dice que está al día")
+        let pause = app.buttons["Pausa"].firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 5), "la pausa grande")
+        pause.tap()
+        XCTAssertTrue(app.buttons["Continuar"].firstMatch.waitForExistence(timeout: 5), "y responde")
+        XCTAssertFalse(any(app, "remote-basic-keys").exists, "al día: sin pad básico")
+    }
+
+    /// Nada sonando y la TV en Inicio: «Seguir viendo» para mandar y el pad; al moverte, el eco dice lo que quedó elegido.
+    func testIdleSendsAndThePadEchoesWhatGotSelected() {
+        let app = launch(["-demo-tv-focus", "-demo-open", "remote-idle"])
+        XCTAssertTrue(line(app, contains: "Nada sonando en la TV"), "la línea dice que no suena nada")
+        let pad = any(app, "Pad de la TV")
+        XCTAssertTrue(pad.waitForExistence(timeout: 10), "el pad")
+        XCTAssertFalse(any(app, "remote-echo").exists, "en reposo no repite lo enfocado (8b755afc)")
+        let start = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        start.press(forDuration: 0.02, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        XCTAssertTrue(any(app, "remote-echo").waitForExistence(timeout: 5), "tras deslizar, el eco de lo que quedó elegido")
+    }
+
+    /// La TV pide escribir: el campo con el teclado arriba.
+    func testTypingBringsTheKeyboard() {
+        let app = launch(["-demo-tv-screen", "typing", "-demo-open", "remote-idle"])
+        XCTAssertTrue(line(app, contains: "La TV pide escribir"))
+        XCTAssertTrue(app.textFields["Escribir en la TV"].waitForExistence(timeout: 5), "el campo")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "y el teclado, solo")
+    }
+
+    /// En un menú (Ajustes de la TV): el pad y sus teclas.
+    func testAMenuShowsThePad() {
+        let app = launch(["-demo-tv-screen", "menu", "-demo-open", "remote-idle"])
+        XCTAssertTrue(line(app, contains: "Un menú de la TV"))
+        XCTAssertTrue(any(app, "Pad de la TV").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["remote-back"].exists, "Atrás")
+    }
+
+    /// Un juego: «Cerrar» y los controles con su pila.
+    func testAGameShowsCloseAndTheControllers() {
+        let app = launch(["-demo-game", "-demo-open", "remote-idle"])
+        XCTAssertTrue(line(app, contains: "Jugando en la TV"))
+        let close = app.buttons["remote-close-game"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "«Cerrar el juego»")
+        XCTAssertTrue(any(app, "remote-controllers").waitForExistence(timeout: 10), "los controles")
+        close.tap()
+        XCTAssertTrue(app.staticTexts["¿Cerrar el juego?"].waitForExistence(timeout: 5) || app.buttons["¿Cerrar el juego?"].exists, "pregunta antes")
+    }
+
+    /// Sin noticias de la TV: lo de abajo se queda, la línea cuenta los segundos y sale el pad básico.
+    func testWithoutNewsTheBasicPadAppears() {
+        let app = launch(["-demo-tv-horror", "-demo-tv-link", "stale", "-demo-open", "remote-full"])
+        XCTAssertTrue(any(app, "remote-basic-keys").waitForExistence(timeout: 20), "el pad básico")
+        XCTAssertTrue(line(app, contains: "Sin noticias de la TV hace", timeout: 2))
+        XCTAssertTrue(app.buttons["Pausa"].firstMatch.exists || app.buttons["Continuar"].firstMatch.exists, "lo de abajo se queda")
+    }
+
+    /// Se cayó: dice qué tramo falló con «Intentar ya», que se puede tocar.
+    func testWhenTheTVIsDownItSaysWhatFailed() {
+        let app = launch(["-demo-tv-link", "down", "-demo-open", "remote-idle"])
+        let retry = app.buttons["remote-link-retry"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 30), "«Intentar ya»")
+        XCTAssertTrue(line(app, contains: "La TV no contesta", timeout: 10), "qué tramo")
+        retry.tap()
+        XCTAssertTrue(retry.waitForExistence(timeout: 30), "sigue diciéndolo mientras no vuelva")
+    }
+}

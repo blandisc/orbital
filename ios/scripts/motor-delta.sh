@@ -19,6 +19,13 @@ SALIDA=$IOS/Vendor/motores/delta
 [ -d "$CORES/DeltaCore" ] || { echo "No encuentro DeltaCore en $CORES" >&2; exit 1; }
 mkdir -p "$TRABAJO"
 
+# Lo de Orbital en DeltaCore (docs/producto/emulacion-iphone/parches/deltacore.patch): la luz de un botón se apaga con un
+# fundido al soltarlo (14 dic 2026). Se pone una vez; si ya está puesto, no se toca.
+PARCHE=${IOS:h}/docs/producto/emulacion-iphone/parches/deltacore.patch
+if ! git -C "$CORES/DeltaCore" apply --reverse --check "$PARCHE" 2>/dev/null; then
+  git -C "$CORES/DeltaCore" apply "$PARCHE" || { echo "No se pudo poner $PARCHE en DeltaCore" >&2; exit 1; }
+fi
+
 # El adaptador, generado fuera del repo (el .xcodeproj no se sube).
 rsync -a --delete "$IOS/Engines/OrbitalDeltaMotor/" "$TRABAJO/OrbitalDeltaMotor/"
 # DL-4: el catálogo de trucos del DS (CheatBase de Delta) en dos tablas, `juegos` (sha1 → romID) y `trucos`, comprimido.

@@ -41,7 +41,8 @@ final class RemoteUITests: XCTestCase {
         XCTAssertTrue(pad.waitForExistence(timeout: 20), "sin nada en la TV abre el control completo")
         // Desde el título de la hoja (antes era un punto fijo de la pantalla, justo encima de la hoja: con el aire de arriba
         // de 32 de las hojas, 4 nov, la hoja subió y ese punto quedó en la orilla).
-        let title = app.staticTexts["Tu Orbital"].firstMatch
+        // Desde la línea de arriba (CT-C, 14 dic 2026: «Nada sonando en la TV · al día»; antes «Tu Orbital»).
+        let title = app.descendants(matching: .any)["remote-link"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         let top = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         top.press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))

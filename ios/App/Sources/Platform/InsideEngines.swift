@@ -29,17 +29,6 @@ import UIKit
         return found
     }
 
-    /// La piel de Orbital de una consola, la que trae el motor (JC2-A la usa de base para acomodar los botones).
-    static func standardSkin(console: String) -> URL? {
-        frameworkURL("OrbitalDeltaMotor")?.appendingPathComponent("Orbital-\(InsideSkins.skinConsole(console)).deltaskin")
-    }
-
-    /// La piel estándar de Delta de la que sale la de Orbital: el editor dibuja desde ella, como el script de la Mac.
-    static func drawingSkin(console: String) -> URL? {
-        let core = ["gba": "GBADeltaCore", "gbc": "GBCDeltaCore", "nds": "MelonDSDeltaCore"][InsideSkins.skinConsole(console)]
-        return core.flatMap { frameworkURL($0) }?.appendingPathComponent("Standard.deltaskin")
-    }
-
     private static func frameworkURL(_ name: String) -> URL? {
         guard Edition.bundled() == .ultra, !ProcessInfo.onMac else { return nil }
         return Bundle.main.privateFrameworksURL?.appendingPathComponent("\(name).framework")

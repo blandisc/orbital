@@ -64,6 +64,14 @@ public final class AdvancedFilterModel: ObservableModel {
     public private(set) var preview: Preview? { didSet { if preview != oldValue { changed() } } }
     /// Lo ya contado en esta sesión, por filtro (volver a uno que ya tenías no pregunta otra vez).
     private var previews: [AdvancedFilter: FilterCount] = [:]
+    /// La primera página que trajo la cuenta del cajón: «Ver resultados» la enseña sin volver a pedirla (antes se tiraba y
+    /// se pedía otra vez al tocar).
+    private var previewPage: (filter: AdvancedFilter, page: FilterResultsPage)?
+    /// Pide de antemano los pósters (la app le pone `ImagePipeline`): los de la primera pantalla ya están en memoria al tocar
+    /// «Ver resultados» (Fer, 13 dic 2026: «mejorar el tiempo de carga de los pósters en búsqueda muchísimo»).
+    public var prefetchPosters: (@MainActor ([String]) -> Void)?
+    /// Cuántos pósters y fichas se piden de antemano desde el cajón: la primera pantalla y un poco más.
+    static let warmCount = 18
     var previewTask: Task<Void, Never>?
     /// Cuánto se espera sin cambios antes de preguntar (mover el deslizador no manda una pregunta por paso).
     static var previewDelay: Duration = .milliseconds(500)
@@ -73,7 +81,7 @@ public final class AdvancedFilterModel: ObservableModel {
     public func schedulePreview() {
         previewTask?.cancel()
         let asked = filter
-        let upTo = asked.minLetterboxd != nil && asked.usesLetterboxd || asked.length != .any && asked.kinds.contains("series")
+        let upTo = asked.activeLetterboxd != nil || asked.length != .any && asked.kinds.contains("series")
         if !asked.awards.isEmpty {
             previewTask = Task { [weak self] in
                 guard let self else { return }
@@ -90,10 +98,24 @@ public final class AdvancedFilterModel: ObservableModel {
         previewTask = Task { [weak self] in
             _ = await Task.nap(for: Self.previewDelay)
             guard !Task.isCancelled else { return }
-            let found = try? await tmdb.discoverCounting(asked).count
+            let page = try? await tmdb.discoverPage(asked)
             guard let self, !Task.isCancelled, asked == self.filter else { return }
+            let found = page?.count
             if let found { self.previews[asked] = found; if self.previews.count > 40 { self.previews.removeAll() } }
             self.preview = found.map { Preview(count: $0, upTo: upTo) }
+            if let page { self.previewPage = (asked, page); self.warm(page.rows) }
+        }
+    }
+
+    /// Los pósters y las fichas de las primeras filas, de antemano (mientras sigues en el cajón).
+    private func warm(_ rows: [FilterRow]) {
+        let first = Array(rows.prefix(Self.warmCount))
+        prefetchPosters?(first.compactMap(\.poster))
+        let tmdb = services.tmdb
+        Task.detached(priority: .utility) {
+            await withTaskGroup(of: Void.self) { group in
+                for r in first { group.addTask { _ = try? await tmdb.details(kind: r.row.kind, tmdbID: r.row.id) } }
+            }
         }
     }
 
@@ -112,13 +134,13 @@ public final class AdvancedFilterModel: ObservableModel {
     /// Busca desde la primera página con el filtro de ahora (si es el mismo de la última vez, no vuelve a pedir).
     public func search() async {
         guard searched != filter || results.isEmpty else { return }
+        if searched == filter, loading != nil { return }   // ya va en camino (la pantalla y el cajón lo pidieron a la vez)
         generation += 1   // lo que aún llegue de la búsqueda anterior ya no entra (aunque el filtro vuelva a ser el mismo)
-        let mine = generation
+        loading?.cancel()
         searched = filter; page = 0; exhausted = false; results = []; failed = false; moreFailed = false; letterboxdDown = false
-        // Lo visto llega antes de pedir páginas: mientras se leía, una página de esta búsqueda podía entrar sin filtrarlo.
-        if filter.hideWatched, let watchedSource { isLoading = true; watched = await watchedSource(); isLoading = false }
-        guard mine == generation else { return }
-        await more()
+        // Lo visto se pide a la vez que la primera página (antes se esperaba a Trakt y luego se pedía TMDB): se usa al llegar.
+        watchedTask = filter.hideWatched ? watchedSource.map { source in Task { await source() } } : nil
+        await load()
     }
 
     /// Cuántos títulos nuevos trae cada «más» como mínimo: una pantalla llena.
@@ -128,43 +150,67 @@ public final class AdvancedFilterModel: ObservableModel {
     /// Cada búsqueda desde la primera página: una página que llega de otra búsqueda se descarta. Comparar el filtro no
     /// bastaba: con A→B→A rápido, la página de la primera A entraba en la segunda y se perdían las de antes.
     private var generation = 0
+    /// La única carga de páginas en curso (antes podía haber dos a la vez: una de la búsqueda vieja que seguía pidiendo con
+    /// el filtro nuevo, y salían títulos repetidos y se brincaba la página 2).
+    private var loading: Task<Void, Never>?
+    /// Lo que ya viste, en camino (se pidió junto con la primera página).
+    private var watchedTask: Task<Set<String>, Never>?
     /// Una página siguiente no llegó (ya había resultados): la pantalla ofrece «Reintentar» al final.
     public private(set) var moreFailed = false { didSet { if oldValue != moreFailed { changed() } } }
 
     /// Las páginas que sigan hasta juntar una pantalla de títulos nuevos (hasta cinco). Antes paraba con uno solo: con
     /// «Sin lo que ya vi» la primera página quedaba en tres o cuatro y, si el último ya se veía, nunca pedía la segunda.
     public func more() async {
-        guard !isLoading else { wantsMore = true; return }
-        repeat {
-            wantsMore = false
-            let before = results.count
-            for _ in 0..<5 {
-                await nextPage()
-                if results.count - before >= Self.fillTarget || exhausted || failed || moreFailed { break }
-            }
-        } while wantsMore && !exhausted && !failed && !moreFailed
+        if loading != nil { wantsMore = true; return }
+        await load()
     }
 
-    private func nextPage() async {
+    /// Una sola carga a la vez: la de la búsqueda de ahora. Si la cancela otra búsqueda, no toca nada de la nueva.
+    private func load() async {
+        let run = generation
+        let task = Task { [weak self] in
+            guard let self, run == self.generation else { return }
+            self.isLoading = true
+            repeat {
+                self.wantsMore = false
+                let before = self.results.count
+                for _ in 0..<5 {
+                    await self.nextPage(run)
+                    guard run == self.generation, !Task.isCancelled else { return }
+                    if self.results.count - before >= Self.fillTarget || self.exhausted || self.failed || self.moreFailed { break }
+                }
+            } while self.wantsMore && !self.exhausted && !self.failed && !self.moreFailed
+            if run == self.generation { self.isLoading = false; self.loading = nil }
+        }
+        loading = task
+        await task.value
+    }
+
+    private func nextPage(_ run: Int) async {
         // Los premios vienen con la app: no necesitan la clave de TMDB (sin ella, «Óscar» daba cero resultados).
-        guard !isLoading, !exhausted, available || !filter.awards.isEmpty else { return }
-        let asked = filter, run = generation
+        guard run == generation, !Task.isCancelled, !exhausted, available || !filter.awards.isEmpty else { return }   // una carga vieja ya no pide nada
+        let asked = searched ?? filter   // lo que se buscó (si ya cambió, esta carga se descarta: viene otra)
         moreFailed = false
-        isLoading = true
-        defer { isLoading = false }
         do {
             // Premios: sus ganadores, que vienen con la app (una sola «página»).
             if !asked.awards.isEmpty {
+                if asked.hideWatched, let watchedTask { watched = await watchedTask.value }
+                guard run == generation else { return }
                 let hidden = asked.hideWatched ? watched : []
                 results = asked.awardWinners(hiding: hidden)
                 count = FilterCount(results); page = 1; exhausted = true
                 return
             }
-            let (rows, _, found) = try await services.tmdb.discoverCounting(asked, page: page + 1)
+            let found: FilterResultsPage
+            if page == 0, let kept = previewPage, kept.filter.withoutClock == asked.withoutClock { found = kept.page }   // la del cajón
+            else { found = try await services.tmdb.discoverPage(asked, page: page + 1) }
             guard run == generation, asked.withoutClock == filter.withoutClock else { return }   // cambiaste el filtro mientras llegaba: se descarta
-            if page == 0 { count = found }
+            if page == 0 { count = found.count }
             page += 1
-            if rows.isEmpty { exhausted = true; return }
+            if found.rows.isEmpty { exhausted = true; return }
+            prefetchPosters?(found.rows.prefix(Self.warmCount).compactMap(\.poster))
+            if asked.hideWatched, let watchedTask { watched = await watchedTask.value }
+            guard run == generation else { return }
             // Cada título sale en cuanto llega su detalle (en orden), no cuando llegan los veinte (o los cientos de «Repartido
             // por décadas»): antes la pantalla esperaba a la última ficha para enseñar la primera.
             var have = Set(results.map(\.imdb))
@@ -172,7 +218,7 @@ public final class AdvancedFilterModel: ObservableModel {
             // Con Letterboxd, la página se junta, se pregunta a Letterboxd y entra ya filtrada y en orden (si saliera de a uno,
             // los que no pasan aparecerían y se irían).
             var held: [Suggestion] = []
-            _ = await ForYou.streamSuggestions(rows, reason: .popular, tmdb: services.tmdb) { [weak self] batch in
+            _ = await ForYou.streamSuggestions(found.rows, reason: .popular, tmdb: services.tmdb, urgent: page == 1) { [weak self] batch in
                 guard let self, run == self.generation, asked.withoutClock == self.filter.withoutClock else { return false }   // cambiaste el filtro: lo demás ya no sirve
                 let fresh = batch.filter { !hidden.contains($0.imdb) && asked.fits(kind: $0.kind, runtime: $0.runtime) && have.insert($0.imdb).inserted }
                 if asked.usesLetterboxd { held += fresh } else if !fresh.isEmpty { self.results += fresh }
@@ -187,9 +233,9 @@ public final class AdvancedFilterModel: ObservableModel {
                 // 30 nov 2026).
                 if averages.isEmpty { letterboxdDown = true; failed = results.isEmpty; moreFailed = !results.isEmpty; page -= 1; return }
                 let rated = held.map { s in var s = s; s.letterboxdRating = averages[s.imdb]; return s }
-                    .filter { s in asked.minLetterboxd.map { min in (s.letterboxdRating ?? 0) >= min } ?? true }
+                    .filter { s in asked.activeLetterboxd.map { min in (s.letterboxdRating ?? 0) >= min } ?? true }
                 // Cada página en orden de Letterboxd, abajo de lo que ya ves (reordenar todo movería lo que estás viendo).
-                results += asked.sort == .letterboxd ? rated.sorted { ($0.letterboxdRating ?? 0) > ($1.letterboxdRating ?? 0) } : rated
+                results += asked.letterboxdSort ? rated.sorted { ($0.letterboxdRating ?? 0) > ($1.letterboxdRating ?? 0) } : rated
             }
         } catch {
             guard run == generation else { return }
@@ -203,6 +249,7 @@ public final class AdvancedFilterModel: ObservableModel {
         fresh.region = filter.region; fresh.hideWatched = filter.hideWatched   // tus preferencias se quedan
         // El orden también, salvo el de Letterboxd: ese deja solo películas y, escondido, parecía que faltaban las series.
         fresh.sort = filter.sort == .letterboxd ? .popular : filter.sort
+        generation += 1; loading?.cancel(); loading = nil; isLoading = false   // lo que venía en camino ya no entra
         filter = fresh; results = []; searched = nil; count = nil
     }
 

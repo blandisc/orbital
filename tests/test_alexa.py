@@ -380,9 +380,10 @@ def test_iphone_remote_buttons_go_to_whatever_is_in_front(public, monkeypatch):
     assert client.post("/api/companion/input", json={"action": "down"}).status_code == 401
     events = []
     main.state.catalog.events.subscribe(events.append)
+    main.state.bus.subscribe()  # la interfaz de la TV, conectada a los avisos (sin ella, la tecla no llega: "offline")
     monkeypatch.setattr(companion, "_front", lambda catalog, shell: "ui")
     r = client.post("/api/companion/input", json={"action": "down"}, headers=auth)
-    assert r.status_code == 200 and r.json() == {"ok": True, "target": "ui"}
+    assert r.status_code == 200 and r.json()["ok"] is True and r.json()["target"] == "ui"
     sent = [e for e in events if e.get("type") == "input"]
     assert [e["action"] for e in sent] == ["down"] and abs(sent[0]["ms"] / 1000 - time.time()) < 60  # con la hora: entrada.log
     assert client.post("/api/companion/input", json={"action": "borrar-todo"}, headers=auth).status_code == 400
@@ -404,6 +405,7 @@ def test_iphone_remote_answers_with_every_ordinary_thread_busy(public, monkeypat
     plain, main = public
     auth = {"Authorization": "Bearer secreto"}
     monkeypatch.setattr(companion, "_front", lambda catalog, shell: "ui")
+    main.state.bus.subscribe()  # la interfaz de la TV, conectada
     with plain as client:
         _remote_with_one_busy_thread(client, auth, monkeypatch)
     logged = [json.loads(line) for line in input_log.default_path().read_text(encoding="utf-8").splitlines()]
@@ -457,6 +459,8 @@ def test_the_tv_reports_its_screen_for_the_iphone(public):
     legend = {"select": "Ver", "back": "Atrás", "alt": "Mi lista", "section": "Sección"}
     assert local.post("/api/ui/state", json={"screen": "search", "text_field": True, "section": "Inicio", "legend": legend}).status_code == 200
     ui = client.get("/api/companion/now", headers={"Authorization": "Bearer secreto"}).json()["ui"]
+    # CC: cada reporte es otra revisión, con su hora (`rev`, `at`).
+    assert ui.pop("rev") >= 1 and ui.pop("at") > 0
     assert ui == {"screen": "search", "text_field": True, "section": "Inicio", "legend": legend, "focus": None}
     # CT-A: lo enfocado llega al control del iPhone; solo un IMDb de verdad y textos cortos.
     focus = {"title": "Dune: Parte dos", "image": "https://x/p.jpg", "kind": "movie", "id": "tt15239678", "detail": "2024", "watchable": True}

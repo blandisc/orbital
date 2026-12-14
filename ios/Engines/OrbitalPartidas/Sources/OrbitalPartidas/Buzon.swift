@@ -104,6 +104,10 @@ public struct MotorInfo: Codable, Equatable, Sendable {
         info.puede = puede
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(info).write(to: url, options: .atomic)
+        #if canImport(UIKit)
+        // Abierta por Orbital: su telón desde que la app tiene pantalla, no después de pintar su propia lista.
+        if Thread.isMainThread { MainActor.assumeIsolated { TelonOrbital.alArrancar(motor: motor) } }
+        #endif
     }
 
     /// Fase 5: la app de consola, al arrancar un juego, anota si consiguió el modo rápido.

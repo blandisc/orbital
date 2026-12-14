@@ -566,6 +566,14 @@ function reportUiSoon() {
   if (reportUiTimer) return;
   reportUiTimer = setTimeout(() => { reportUiTimer = 0; reportUi(); }, REPORT_UI_WAIT);
 }
+/** CC (13 dic 2026: «el control no refleja lo que está en la TV»): tras una tecla del iPhone se cuenta al momento, sin los
+ *  300 ms (el iPhone espera esa respuesta en /api/companion/now?since=), y otra vez al asentarse (una ficha que se abre). */
+function reportUiNow() {
+  clearTimeout(reportUiTimer);
+  reportUiTimer = 0;
+  reportUi();
+  reportUiSoon();
+}
 
 // P1 (ronda 1): TV en vivo suelta su señal mientras algo la tapa: una pantalla completa (Ajustes, la ficha, Buscar…), y
 // desde la ronda 2 (C2) también un menú (☰, Y) o la pantalla de carga; antes el video seguía decodificándose debajo.
@@ -2601,7 +2609,7 @@ const { tvFocused, tvActivate, handleTv, tvRefresh } = createTvScreen({ state, u
 const { handleEvent, openView } = createServerEvents({ state, ui, openSearch, openTitle, goToSection, applyStatus, openMenu, findItem,
   handleAction, padWake: () => { input.wake({ fresh: true }); stir(); }, remoteText, applySettings, deferred, openQuick, pollSystem,
   loadLibrary, pollStatus, runCommand, offerVoiceAction, downloadProgress, loadDownloads, buildCuration, traktFrom: () => traktFrom,
-  phoneFrom: () => phoneFrom, loadCuration, markPip, boot, warnDebridExpiry, traktLinked, traceInput });
+  phoneFrom: () => phoneFrom, loadCuration, markPip, boot, warnDebridExpiry, traktLinked, traceInput, reportUiNow });
 
 // ---------------------------------------------------------------- arranque
 // Con un video a pantalla completa el mando es del video, aunque Windows le deje el foco a Orbital (detrás): el servidor
@@ -2622,6 +2630,7 @@ const input = createInput({
     if (videoInFront() && !ui.launch.visible) return;
     feel(action, options); // hacia dónde vas y el hundido de A (core/feel.js)
     handleAction(action, options);
+    reportUiSoon(); // también si solo cambió lo enfocado (no todas las vistas repintan el pie al moverse)
   },
   onModality: setModality,
   onTouch: () => { if (state.modality !== "touch") touchSince = performance.now(); }, // el aspecto cambia tras su clic

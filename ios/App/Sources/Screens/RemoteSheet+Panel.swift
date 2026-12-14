@@ -46,6 +46,7 @@ extension RemoteSheet {
 
     /// Lo que hay en la tele: lo que suena con su reproductor, o tus «Seguir viendo» si está en reposo.
     @ViewBuilder private func panelTop(_ model: TVNowModel) -> some View {
+        linkLine(model)   // CT-C: qué cree el iPhone que hay en la TV y qué tan al día está
         if let now = model.now {
             VStack(alignment: .leading, spacing: DS.Remote.groupGap) {
                 switch model.context {
@@ -66,7 +67,8 @@ extension RemoteSheet {
         } else {
             VStack(alignment: .leading, spacing: DS.Remote.groupGap) {
                 RemoteStatusCard(tvNow: tvNow)
-                if model.answered, !model.unreachable, !model.tokenProblem {
+                if model.mode == .game { gameDeck(model) }
+                else if model.answered, !model.unreachable, !model.tokenProblem {
                     RemotePanelIdle(hints: model.hints, say: { say(model, $0) })
                 }
             }
@@ -129,15 +131,20 @@ extension RemoteSheet {
 struct RemotePanelIdle: View {
     let hints: [String]
     let say: (String) -> Void
+    var limit = DS.Remote.panelContinueCount
+    /// En la hoja del iPhone (CT-C, la tele en reposo): el título sin su línea de arriba y sin las frases de la voz (la voz ya
+    /// está arriba), para que el control quepa debajo.
+    var compact = false
     @Environment(AppEnvironment.self) private var env
     @Environment(\.titleName) private var titleName
     @State private var home = ModelObserver(HomeModel(AppEnvironment.shared.services))
 
     var body: some View {
-        let items = Array(home.model.continueWatching.prefix(DS.Remote.panelContinueCount))
+        let items = Array(home.model.continueWatching.prefix(limit))
         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             if !items.isEmpty {
-                DSSectionHead(title: Text("Seguir viendo"), eyebrow: Text("Un toque y empieza en la TV"))
+                if compact { DSSectionHead(title: Text("Seguir viendo en la TV")) }
+                else { DSSectionHead(title: Text("Seguir viendo"), eyebrow: Text("Un toque y empieza en la TV")) }
                 ForEach(items) { item in
                     let name = titleName(item.title, id: item.metaID, kind: item.kind)
                     Button { Task { await env.playOnTV(kind: item.kind, metaID: item.metaID, videoID: item.videoID, title: item.title) } } label: {
@@ -149,7 +156,7 @@ struct RemotePanelIdle: View {
                     .accessibilityLabel(Text("Ver en la TV: \(name)"))
                     .accessibilityIdentifier("remote-send-\(item.metaID)")
                 }
-            } else if !hints.isEmpty {
+            } else if !hints.isEmpty, !compact {
                 DSSectionHead(title: Text("Nada en la TV"), eyebrow: Text("Prueba a decirle"))
                 ForEach(hints, id: \.self) { phrase in
                     Button { say(phrase) } label: { DSListRow(lead: .symbol("mic"), title: Text(verbatim: "«\(phrase)»")) }   // una frase para la voz: se toca y va como si la dijeras

@@ -41,8 +41,16 @@ class CompanionConsole(BaseModel):
     close_app: str | None = Field(None, max_length=80)  # el nombre de la lista de memoria («Chrome»)
 
 
+REMOTE_BATCH_MAX = 20  # teclas en una sola petición (lo que se juntó mientras la anterior viajaba)
+
+
 class CompanionInput(BaseModel):
-    action: str  # up, down, left, right, select, back, home, menu, search, options, pageleft, pageright
+    action: str | None = None  # up, down, left, right, select, back, home, menu, search, options, pageleft, pageright
+    # CC (remote_batch): varias en orden, y `seq` creciente por aparato (una repetida o atrasada no se aplica otra vez).
+    # `session`: lo que el iPhone elija por arranque de la app (su `seq` puede volver a empezar en 1 sin chocar).
+    actions: list[str] | None = Field(default=None, max_length=REMOTE_BATCH_MAX)
+    seq: int | None = Field(default=None, ge=0, le=2 ** 53)
+    session: str | None = Field(default=None, max_length=40)
 
 
 class CompanionText(BaseModel):

@@ -25,6 +25,13 @@ public struct Partida: Sendable {
         self.id = id; self.root = root; self.folders = folders; self.copies = copies; self.match = match
     }
 
+    /// Una partida de un solo archivo junto al juego (los de dentro de Orbital): aquí `guardado` (el DS la llama `.dsv`) y en
+    /// la TV `enTV` (`<ROM>.sav`, como la dejan mGBA y melonDS). Antes las dos tenían el nombre de aquí y la de la TV no se
+    /// podía poner (13 dic 2026).
+    public static func junto(id: String, guardado: URL, enTV: String) -> Partida {
+        Partida(id: id, root: guardado.deletingLastPathComponent(), folders: [.init(tv: enTV, here: guardado.lastPathComponent)])
+    }
+
     /// Los archivos de la partida que hay aquí, con el nombre que tienen en la TV.
     public func read(_ fm: FileManager = .default) throws -> [String: Data] {
         var out: [String: Data] = [:]

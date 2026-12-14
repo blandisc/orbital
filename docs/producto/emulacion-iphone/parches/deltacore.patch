@@ -1,0 +1,35 @@
+diff --git a/DeltaCore/UI/Controller/ButtonsInputView.swift b/DeltaCore/UI/Controller/ButtonsInputView.swift
+index a7ea143..b497446 100644
+--- a/DeltaCore/UI/Controller/ButtonsInputView.swift
++++ b/DeltaCore/UI/Controller/ButtonsInputView.swift
+@@ -36,6 +36,9 @@ class ButtonsInputView: UIView
+     
+     private var ciImage: CIImage?
+     private var pressedCIImage: CIImage?
++
++    /// Cuánto tarda en apagarse la luz de un botón al soltarlo (Orbital).
++    static let apagarLuz: TimeInterval = 0.32
+     
+     private let imageView = UIImageView(frame: .zero)
+     
+@@ -322,7 +325,19 @@ private extension ButtonsInputView
+             }
+             
+             let uiimage = UIImage(ciImage: ciimage)
+-            self.imageView.image = uiimage
++            // Orbital (Fer, 13 dic 2026: «desaparece muy rápido y de manera muy abrupta»): al soltar, la luz del botón se apaga
++            // con un fundido; al apretar se enciende al instante.
++            if !deactivatedItems.isEmpty && activatedItems.isEmpty
++            {
++                UIView.transition(with: self.imageView, duration: ButtonsInputView.apagarLuz, options: [.transitionCrossDissolve, .curveEaseOut, .allowUserInteraction, .beginFromCurrentState]) {
++                    self.imageView.image = uiimage
++                }
++            }
++            else
++            {
++                self.imageView.layer.removeAllAnimations()
++                self.imageView.image = uiimage
++            }
+         }
+         
+         self.activeTouchItems = activeTouchItems

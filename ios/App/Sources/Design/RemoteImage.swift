@@ -57,7 +57,7 @@ struct RemoteImage<Content: View>: View {
     /// salir y volver a entrar; y como el fallo se anota un minuto, las demás piezas con esa imagen ni lo intentaban.
     private func load() async {
         let pixels = maxPoints * ImagePipeline.screenScale
-        if let hit = ImagePipeline.shared.cached(url, maxPixel: pixels) { if loaded !== hit { loaded = hit }; if let perfTag { Perf.mark(perfTag + ".image") }; return }   // al volver a aparecer, la misma: no se repinta
+        if let hit = ImagePipeline.shared.cached(url, maxPixel: pixels) { if loaded !== hit { loaded = hit }; if let perfTag { Self.seen(perfTag) }; return }   // al volver a aparecer, la misma: no se repinta
         loaded = nil   // otra URL en la misma vista: no se queda la imagen de antes mientras llega (o si falla) la nueva
         #if DEBUG
         let asked = Perf.now()   // con `-perf`: cuánto esperó este póster en pantalla hasta verse (`Perf.imageWait`)
@@ -84,7 +84,7 @@ struct RemoteImage<Content: View>: View {
             // salían juntas y las ~100 de un mosaico frío peleaban la red con sus 100 versiones buenas (21 MB contra 7 MB);
             // ahora la pantalla entera se ve primero y luego se enfoca.
             if let quick = await ImagePipeline.shared.image(quickURL, maxPixel: CGFloat(preview.pixels), urgent: true), !Task.isCancelled {
-                if loaded == nil { arrive(quick); if let perfTag { Perf.mark(perfTag + ".image") } }
+                if loaded == nil { arrive(quick); if let perfTag { Self.seen(perfTag) } }
             }
             if Task.isCancelled { return }
             let image = await ImagePipeline.shared.image(url, maxPixel: pixels)
@@ -94,7 +94,22 @@ struct RemoteImage<Content: View>: View {
         }
         let image = await ImagePipeline.shared.image(url, maxPixel: pixels)
         if Task.isCancelled { return }
-        if let image { arrive(image); if let perfTag { Perf.mark(perfTag + ".image") } } else { didFail = true }
+        if let image { arrive(image); if let perfTag { Self.seen(perfTag) } } else { didFail = true; Self.failed(url) }
+    }
+
+    /// Con `-perf`: la primera imagen de la vista («tag.image») y la sexta («tag.image6»: la primera pantalla de una
+    /// cuadrícula, la medida de «los pósters cargan en…», Fer, 13 dic 2026).
+    @MainActor private static func seen(_ tag: String) {
+        Perf.mark(tag + ".image")
+        guard Perf.isOn else { return }
+        ImageTally.count[tag, default: 0] += 1
+        if ImageTally.count[tag] == 6 { Perf.mark(tag + ".image6") }
+    }
+
+    /// Con `-perf`: cuál imagen no cargó (después de sus reintentos), para encontrar los pósters que no salen.
+    @MainActor private static func failed(_ url: URL) {
+        guard Perf.isOn else { return }
+        Perf.record("image.failed " + url.absoluteString.replacingOccurrences(of: " ", with: "%20"), 0)
     }
 
     /// Lo que llega de la red entra con un fundido corto (sobre el tono de la pieza, y la versión buena sobre la ligera: se
@@ -104,3 +119,6 @@ struct RemoteImage<Content: View>: View {
         withAnimation(DS.Motion.fade) { loaded = image }
     }
 }
+
+/// Cuántas imágenes llevan cargadas por etiqueta de `-perf` (en un tipo aparte: `RemoteImage` es genérico).
+@MainActor private enum ImageTally { static var count: [String: Int] = [:] }

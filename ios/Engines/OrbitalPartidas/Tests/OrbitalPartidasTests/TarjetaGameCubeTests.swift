@@ -64,7 +64,11 @@ final class TarjetaGameCubeTests: XCTestCase {
             throw XCTSkip("Todavía no hay parches/icube.patch")
         }
         let agregadas = texto.split(separator: "\n").filter { $0.hasPrefix("+") && !$0.hasPrefix("+++") }
-        let fijas = agregadas.filter { $0.contains("\"pikmin\"") || $0.contains("\"gc-") || $0.contains("GPIE") }
+        // La única excepción: el lugar de un juego que arrancó sin Orbital sale de su propio disco, no es fijo.
+        let deSuDisco = "+    recordar(\"gc-\" + disco.lowercased(), disco: disco, traer: false)"
+        let fijas = agregadas.filter {
+            ($0.contains("\"pikmin\"") || $0.contains("\"gc-") || $0.contains("GPIE")) && $0 != deSuDisco
+        }
         XCTAssertEqual(fijas, [], "el lugar de la partida y el disco vienen del pedido de Orbital")
     }
 }

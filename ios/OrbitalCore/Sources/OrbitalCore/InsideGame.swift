@@ -43,6 +43,22 @@ public enum InsideGame {
         rom.deletingPathExtension().appendingPathExtension(console.lowercased() == "nds" ? "dsv" : "sav")
     }
 
+    /// Cómo se llama esa partida en la TV: `<ROM>.sav` en todas (mGBA y melonDS la dejan así junto al ROM, `phone_games.auto_saves`).
+    /// El DS de aquí la guarda como `.dsv` (los mismos bytes): sin esto la partida de la TV no se podía poner aquí (no
+    /// coincidía con ningún archivo de la partida) y la de aquí nunca era «la misma» que la de la TV (13 dic 2026).
+    public static func tvSave(for rom: URL) -> String { rom.deletingPathExtension().appendingPathExtension("sav").lastPathComponent }
+
+    /// Si Delta ya usa el botón de inicio de este mando como su «menú» (la pausa; sostenido, acelerar): lo hace con todos
+    /// los que no son MFi ni Joy-Con sueltos ni los de NES/SNES (`MFiGameController`: Xbox, PlayStation, Switch Pro…). Con
+    /// esos Orbital no lo vigila: antes el mismo apretón pausaba y salía del juego a la vez (revisión del 13 dic 2026).
+    public static func deltaUsesHome(productCategory: String) -> Bool {
+        !["MFi", "Nintendo Switch Joy-Con (L)", "Nintendo Switch Joy-Con (R)",
+          "Switch NES Controller", "Switch SNES Controller"].contains(productCategory)
+    }
+
+    /// El botoncito casi invisible de la pausa (con mando): no en el DS, donde esa esquina es de la pantalla táctil.
+    public static func showsQuietPause(console: String) -> Bool { console.lowercased() != "nds" }
+
     /// Los topes de acelerar, como Delta: GB y GBC ×4, GBA y DS ×3.
     public static func maxSpeed(console: String) -> Double {
         switch console.lowercased() {

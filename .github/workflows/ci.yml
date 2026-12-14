@@ -120,9 +120,9 @@ jobs:
           sudo xcode-select -s "$app"
           xcodebuild -version
 
-      - name: Pieles de Orbital para las pruebas del editor de botones
-        # `ios/Vendor` no va a git (lo arma motor-delta.sh en la Mac). Las pruebas de «Acomodar botones» (PielAcomodadaTests)
-        # leen la piel de Orbital (GBA, GBC y DS) y la estándar de cada núcleo, así que aquí se arman igual que allá, solo esas (11 dic 2026).
+      - name: Pieles de Orbital (el dibujo compila y su revisión pasa)
+        # `ios/Vendor` no va a git (lo arma motor-delta.sh en la Mac). Aquí se arman igual que allá la piel de Orbital de GBA,
+        # GBC y DS: si el dibujo no compila o un botón no se puede tocar, la CI lo dice antes de armar el motor (14 dic 2026).
         run: |
           set -euo pipefail
           T="$RUNNER_TEMP/delta"; V=ios/Vendor/motores/delta/iphoneos; PIEL=ios/Engines/OrbitalDeltaMotor/Piel

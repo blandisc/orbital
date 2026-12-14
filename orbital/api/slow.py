@@ -61,6 +61,12 @@ def remote(fn: F) -> F:
     return _in_lane(fn, "remote")
 
 
+async def in_lane(fn: Callable[..., Any], *args: Any, lane: Lane = "remote") -> Any:
+    """Corre `fn(*args)` en un hilo del carril (`remote` o `slow`), desde una ruta `async` (la espera larga del control
+    del iPhone espera en el bucle y solo toma hilo para leer la TV)."""
+    return await anyio.to_thread.run_sync(functools.partial(fn, *args), limiter=limiter(lane))
+
+
 def _in_lane(fn: F, lane: Lane) -> F:
     hints = typing.get_type_hints(fn)
     sig = inspect.signature(fn)

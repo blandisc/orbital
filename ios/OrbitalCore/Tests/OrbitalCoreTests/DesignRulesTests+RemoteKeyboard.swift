@@ -8,8 +8,9 @@ extension DesignRulesTests {
         func text(_ name: String) throws -> String { try XCTUnwrap(files.first { $0.name == name }).lines.joined(separator: "\n") }
         let field = try text("Remote.swift")
         XCTAssertFalse(field.contains("focused = wants"), "que la TV deje el campo no esconde el teclado")
-        let sheet = try text("RemoteSheet.swift")
-        XCTAssertTrue(sheet.contains("editing && model.context == .browse ? .typing"), "con el teclado arriba, el control no cambia de forma")
+        // La hoja y sus modos (CT-C, 14 dic 2026: RemoteSheet+Modes.swift).
+        let sheet = try text("RemoteSheet.swift") + "\n" + text("RemoteSheet+Modes.swift")
+        XCTAssertTrue(sheet.contains("editing && (model.mode == .menu || model.mode == .idle) ? TVNowModel.Mode.typing"), "con el teclado arriba, el control no cambia de forma")
         XCTAssertTrue(sheet.contains("remote-close-game") && sheet.contains("model.game(\"close\")"), "el control cierra un juego")
         XCTAssertTrue(sheet.contains("timeIntervalSince(submittedAt) > 1"), "un «Buscar» repetido al instante no sale")
         // Fer (11 dic 2026): el teclado se baja con un botón, y el control no se queda en «escribir» si la TV deja la búsqueda.
@@ -49,7 +50,9 @@ extension DesignRulesTests {
     /// arriba y abajo se compriman un poquito y se abra con una animación elegante»).
     func testRemoteFitsTheClosedDuoAndAnimatesBetweenShapes() throws {
         let screens = try sources(["Screens"]), design = try sources(["Design"])
-        let sheet = try XCTUnwrap(screens.first { $0.name == "RemoteSheet.swift" }).lines.joined(separator: "\n")
+        let sheet = try ["RemoteSheet.swift", "RemoteSheet+Modes.swift"].map { name in
+            try XCTUnwrap(screens.first { $0.name == name }).lines.joined(separator: "\n")
+        }.joined(separator: "\n")
         let tokens = try XCTUnwrap(design.first { $0.name == "Tokens+Tints.swift" }).lines.joined(separator: "\n")
         let key = try XCTUnwrap(design.first { $0.name == "Remote.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(tokens.contains("static var tight: Bool { maxHeightFitted < roomyHeight }"), "se aprieta cuando la hoja no da el alto (el Duo cerrado), por el espacio y no por el aparato")

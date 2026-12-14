@@ -3,6 +3,13 @@
 Los motores se compilan fuera del repo (`/var/tmp/orbital-motores/<motor>`). Lo que les cambiamos vive aquí para volver a
 armarlos.
 
+**Regla: una app de consola no se entrega si no abre.** Se instala con `ios/scripts/instalar-consola.sh <app> <iPhone>`,
+que antes corre `ios/scripts/revisar-simbolos.py`: cada biblioteca de adentro (y de sus extensiones) viene en la app y
+encuentra lo que pide de las otras; y
+las dependencias que llegan ya compiladas van fijas a una versión exacta (14 dic 2026: iCube 13 se cerraba al abrir porque
+PVLookup subió solo a la 1.2.2, armada con otro SQLite que el de la app; «GameCube está tronando»). Prueba:
+`tests/test_parches_consolas.py`.
+
 **Regla: cada app junta con la TV solo la partida de su propio juego.** El lugar sale de la app que corre (su bundle id o
 el Title ID del juego), nunca fijo en un código que comparten varios juegos; un juego sin lugar no se junta. Prueba:
 `tests/test_parches_partidas.py`. (2 dic 2026: las apps convertidas de Luigi's Mansion 3 y Mario Kart 8 salieron del mismo
@@ -10,19 +17,30 @@ nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party
 
 **Regla: cada botón se ve y se toca entero donde está dibujado, con el color de su consola.** En iCube y DukeX la piel crece
 entera y por igual, nunca por pedazos. En una pantalla más ancha que la piel, parada (el Duo), cuenta solo la franja de los
-botones: crece hasta el ancho mientras el juego guarde al menos su tamaño, y el juego, con su forma, llena lo que queda
-arriba (la piel es negra solo de los botones para abajo). Así Xbox llena el Duo abierto; GameCube, con más botones a lo alto,
-crece hasta donde no achica el juego (Fer, 8 dic 2026: «no llena la pantalla»). Si no, la piel va a su tamaño y el juego en
-el hueco que ella le deja. Nunca se reparten los botones ni se corta el dibujo en pedazos; ningún
+botones. Si cada botón se sigue tocando en 44 puntos, el juego va a todo lo ancho con su forma y la piel crece por igual
+con el alto que queda; si no, como antes: la piel crece hasta el ancho y el juego guarda al menos su alto (opción XA-B,
+14 dic 2026, mientras Fer decide). Solo con la piel de Orbital, que es transparente arriba de sus botones y negra de ahí
+para abajo; arriba del juego, 24 puntos o el área segura si es mayor (la isla y las esquinas redondas). Igual en iCube
+(`SkinLayout.wideStandingGame`), DukeX (`ManicSkin`) y el revisor. Con las pieles de hoy, en el Duo abierto parado
+GameCube queda en 541.6 de 669 puntos (su franja de botones es alta) y Xbox en 439 (a lo ancho, Select quedaría de 37
+puntos): igual que antes del 13 dic (Fer, 8 dic 2026: «no llena la pantalla»; 13 dic: «no ocupa los extremos de la
+derecha y la izquierda»). Si no, la piel va a su tamaño y el juego en el hueco que ella le deja. Nunca se reparten los botones ni se corta el dibujo en pedazos; ningún
 botón se sale de la pantalla, la bolita de la palanca cabe en su aro, cada botón se toca en al menos 44 puntos donde haya
 espacio (sin meterse en el área de otro: Delta aprieta todos los que tienen el dedo) y «Orbital» guarda aire de lo que se
 aprieta sin mirar (8 dic 2026: cuadros negros, X y Y cortadas, palanca al doble, sticks que no respondían; «que funcione,
 no que llene»). Los botones llevan el color de la consola de verdad (`colores` en cada piel). Antes de entregar:
-`xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> gba=… gbc=… nds=… gamecube=… xbox=…` toca
-cada botón de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
+`xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> --tope=32 gba=… gbc=… nds=… gamecube=… xbox=…`
+(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX: 32 fallas
+conocidas el 14 dic 2026; si hay más, sale con 1) toca todos los botones (también Guardar y Cargar) de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
 caso; en iCube, además, `OrbitalSkinTouchTests` lo hace con el código de la app. Los juegos de dentro de Orbital (GBA,
-GB/GBC y DS con Delta) sí llenan el Duo: si la piel no trae acomodo, la de Orbital lo arma (`hacer-piel.swift`).
-Prueba: `tests/test_parches_pantalla.py` (7 y 8 dic 2026).
+GB/GBC y DS con Delta) llevan los botones donde los pone Delta, en cada postura: en el Duo abierto, si la consola no trae
+acomodo, el de iPad de Delta (lo mismo que hace Delta); acostados, «Orbital» va arriba al centro y el juego baja lo justo
+para que no lo tape (`hacer-piel.swift`; Fer, 13 dic 2026: «la distribución de teclas como Delta», en el DS «arriba en
+medio»). Prueba: `tests/test_parches_pantalla.py` (7, 8 y 13 dic 2026).
+
+**DeltaCore (`deltacore.patch`, lo aplica `ios/scripts/motor-delta.sh`)**: al soltar un botón, su luz se apaga con un
+fundido corto (`ButtonsInputView.apagarLuz`) en vez de desaparecer de golpe; al apretar, se prende al instante (Fer, 13 dic
+2026: «el botón de puntear desaparece muy rápido y de manera muy abrupta»).
 
 **Regla: con mando, el juego es todo de la pantalla y el botón de inicio del mando regresa a Orbital.** En un juego que abrió
 Orbital no se dibuja nada alrededor (iCube ponía sola su tele de adorno en cuanto conectabas un mando y el juego quedaba con
@@ -37,7 +55,7 @@ sea como el regresar a Orbital y que salga una notificación». Prueba: `tests/t
 `MaftyManicEMU/DukeX` en `56898d11be3eca4d50961fba4f5e12b27eddb634`, más `dukex.patch` (`git apply`). Luego:
 
 1. `ios/Engines/OrbitalPartidas/copiar-a-motor.sh <dukex>/ios/DukeX/DukeX/OrbitalPartidas` y agregar sus tres archivos al
-   destino DukeX (el parche no lleva el `project.pbxproj`; con la gema `xcodeproj`: `new_file` en un grupo
+   destino DukeX, y también `App/OrbitalJugar.swift` (el parche no lleva el `project.pbxproj`; con la gema `xcodeproj`: `new_file` en un grupo
    `OrbitalPartidas` y `source_build_phase.add_file_reference`).
 2. El control de Orbital (CT-A): `cat ios/Engines/OrbitalDeltaMotor/Piel/{vidrio,piel-transparente}.swift | xcrun swift -
    "ios/DukeX/DukeX/Skins/DukeX Default.manicskin" ios/DukeX/DukeX/Skins/Orbital.manicskin xbox` (la carpeta `Skins` va
@@ -78,6 +96,14 @@ Qué cambia el parche:
 - **Juegos que bajó Orbital**: DukeX también lista `Juegos/dukex/<juego>/` del grupo `group.mx.iracheta.orbital.juegos` (solo
   los lee; las bajadas a medias no cuentan). **Sin repetidos:** si el mismo archivo está en ROMs y en esa carpeta, se ve una
   vez, el de Orbital.
+- **Sin logo al abrir** (14 dic 2026): la pantalla de arranque es negra (`UILaunchScreen` con el color `LaunchBlack`), para
+  que entre el telón de Orbital y el de DukeX no salga nada. Si solo se cambia Swift, el núcleo (`libxemu-ios-core.dylib`,
+  `libslirp.0.dylib`) y MoltenVK pueden salir de la app anterior: `XEMU_IOS_CORE_DYLIB=… XEMU_IOS_SLIRP_DYLIB=…`.
+- **La zona de JIT, fuera del hilo principal** (14 dic 2026; Fer, 13 dic: «tronó con el de lanzar»): antes de
+  `xemu_ios_main`, `EmulatorCoreRuntime` llama `xemu_ios_universal_jit_early_setup` en un hilo aparte (`Task.detached`),
+  con el tamaño de `tb-size`; el núcleo la reusa. Con el depurador deteniendo la app en el hilo principal, iOS la cerraba
+  (0x8BADF00D).
+- **Volver a «Jugar» con el juego abierto** no pone el telón encima (antes tapaba el juego 45 s); iCube igual.
 - **Pantalla de adentro del Duo**: el Duo tiene dos pantallas propias; la de adentro ya no se toma por tele externa (antes el
   juego se iba a la de afuera y adentro se veía negro).
 - **Modo rápido de Orbital (JT-3, 2 dic 2026)**: si la abrió el motor OrbitalJIT de Orbital Ultra (`ORBITAL_JUGAR=1`, ya
@@ -130,7 +156,10 @@ Qué cambia el parche:
   buzón, trae la partida de la TV (hasta 5 s) y abre el juego por su código de disco (`GameLaunchRequest`).
 - **Partidas de cualquier juego**: el lugar viene en el pedido (`gc-<código>` de la fila de la TV, o `pikmin` si la TV lo
   trae anotado) y los archivos son los `.gci` de ese código en `GC/<región>/Card A` (`TarjetaGameCube` del paquete). Cada
-  lugar jugado se recuerda para juntarlo al salir. Nada fijo por juego: `TarjetaGameCubeTests` lee este parche y falla si
+  lugar jugado se recuerda para juntarlo al salir, y también el de un juego de GameCube que arrancó sin Orbital
+  (`recordarElQueArranco`, al `DOLEmulationDidStart`: `gc-<código>`, sin traer nada encima de la tarjeta que ya usa; si
+  su disco ya tenía lugar, como `pikmin`, se queda con ese; Wii no). Al arrancar, antes que nada, se cierra el plazo de la
+  traída (`cerrarPlazo`): lo que llegue tarde de la TV ya no pisa la tarjeta a media partida. Nada fijo por juego: `TarjetaGameCubeTests` lee este parche y falla si
   aparece un lugar o un disco escrito a mano.
 - **Juegos que bajó Orbital**: la lista también lee `Juegos/icube` de la carpeta compartida (`LocalGameRoots` en
   `GameFileCacheManager.mm`), solo para leer.
@@ -148,6 +177,12 @@ Qué cambia el parche:
     `scripts/icono_de_consola/icono_de_consola.py GameCube` en `AppIconSideload.appiconset/icon.png`.
 - **La foto de dónde te quedaste**: al irte de iCube con un juego de Orbital abierto, la captura de Dolphin
   (`DOLDebugBridge.screenshotPNG`) va a `Fotos/<partida>.jpg`.
+- **Gatillos con su clic** (14 dic 2026; Fer: «Luigi's Mansion no detecta cuando dejo presionado el gatillo derecho»): el
+  perfil `Data/Sys/Profiles/GCPad/Physical Controller.ini` pone `Triggers/L` y `Triggers/R` (el clic al fondo del gatillo)
+  además de su recorrido, y `OrbitalJugar.completarGatillos` se los agrega una sola vez a un mando ya configurado en
+  `Config/GCPadNew.ini` (si después se le quita, se respeta). Prueba: `OrbitalGatillosTests`, con el archivo real.
+- **PVLookup fijo en 1.2.1** (`Project.swift`): la 1.2.2 viene armada con otro SQLite y la app no abría.
+- **Sin logo al abrir**: `LaunchScreen.storyboard` es negra, para que entre el telón de Orbital y el de iCube no salga nada.
 
 ## Olympus (PS4: God of War III)
 

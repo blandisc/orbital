@@ -24,7 +24,7 @@ from ..api import (
 )
 from ..api.live import VoiceRequest
 from ..api.play import humane_error  # noqa: F401 - se importa desde aquí
-from ..api.slow import remote, slow
+from ..api.slow import in_lane, remote, slow
 from ..api.ui import SETTINGS  # noqa: F401
 from ..config import Config
 from ..foryou import SERVICE_ERRORS, TV_ONLY_PREFIXES, entries
@@ -83,6 +83,18 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
 
     guard = guard or FailedTokens()
     measured: set[tuple[bool, bool]] = set()
+
+    protos: set[tuple] = set()
+
+    def proto_of(request: Request) -> str:
+        """CC: con qué HTTP llegó la petición a Orbital. Funnel (tailscaled) entrega en HTTP/1.1 por localhost aunque el
+        iPhone le hable en HTTP/2: si el túnel lo dice en una cabecera (`Via`, `X-Forwarded-Proto`), se anota una vez."""
+        version = str(request.scope.get("http_version") or "?")
+        combo = (version, request.headers.get("via", "")[:40], request.headers.get("x-forwarded-proto", "")[:10])
+        if combo not in protos and len(protos) < 8:
+            protos.add(combo)
+            log.info("Túnel: HTTP/%s · Via %s · X-Forwarded-Proto %s", *(c or "no" for c in combo))
+        return version
 
     def seen_headers(request: Request) -> None:
         """CX6: ¿el túnel (Funnel) dice quién llama? Se anota una vez por combinación si trae las cabeceras, nunca su valor."""
@@ -237,6 +249,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         return {"tmdb_key": key("tmdb_key"), "trakt_client_id": key("trakt_client_id"), "region": p.region,
                 "pairing": 2,  # K1-12: esta TV reparte llaves por aparato
                 "tv_id": main_app.state.devices.tv_id(),  # TEC-30: una TV reinstalada tiene otro
+                "lan": lan_info(device_of(request)),  # CC · remote_lan: el control por la red de casa (None: por Funnel)
                 **companion.contract()}  # F1: versión del contrato y capacidades
 
     @public.get("/escribir/{code}")
@@ -300,19 +313,98 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
 
     _foryou_public_routes(public, main_app)
 
-    @public.get("/api/companion/now")
-    @remote
-    def companion_now(request: Request) -> dict:
-        """«Viendo en la TV» del iPhone: qué se ve ahora (o `null` si no hay nada abierto)."""
+    now_logged = [0.0]  # la última vez que entrada.log anotó un /now rápido (uno por minuto; los lentos, todos)
+
+    def now_payload(request: Request | None) -> tuple[dict, dict]:
+        """«Viendo en la TV» del iPhone: qué se ve ahora, con la revisión (`rev`) que lo dice. Sin `request` es la mirada
+        de quien espera (no cuenta como visita del iPhone). Devuelve también cuánto tardó cada parte."""
+        from ..api.ui import connected_players
+
+        clock = time.perf_counter
+        took: dict[str, float] = {}
+        mark = [clock()]
+
+        def lap(name: str) -> None:
+            now = clock()
+            took[name] = round((now - mark[0]) * 1000, 1)
+            mark[0] = now
+
+        catalog, shell = main_app.state.catalog, main_app.state.shell
+        if request is not None:
+            saw_phone(request)  # lo que el iPhone pide abierto (antes solo contaba /api/companion, que pide al emparejarse)
+        front = companion._front(catalog, shell)  # noqa: SLF001
+        lap("front_ms")
+        catalog.launcher.status()
+        lap("status_ms")
+        playing = companion.now_playing(catalog)  # con un video, le pregunta a mpv
+        lap("playing_ms")
+        game = companion.game_now(catalog, shell)  # el modo acompañante (None sin juego)
+        # qué pantalla y si hay un campo de texto (el iPhone enseña «Escribir»); con el reproductor al frente,
+        # "player"/"live" y su leyenda; con un juego, "game"; con otra ventana, "other"
+        ui = companion.ui_state(catalog, shell, dict(main_app.state.ui_state), front=front)
+        lap("game_ms")
+        system = _volume()
+        lap("volume_ms")
+        players = connected_players()
+        lap("players_ms")
         # Lo que la TV le dejó al iPhone («Enviar» / «Descargar en el iPhone») viaja aquí: ni una petición de más.
-        catalog = main_app.state.catalog
-        saw_phone(request)  # lo que el iPhone pide cada 5 s abierto (antes solo contaba /api/companion, que pide al emparejarse)
-        return {"playing": companion.now_playing(catalog), "inbox": companion.inbox_pending(catalog.state),
-                "game": companion.game_now(catalog, main_app.state.shell),  # el modo acompañante (None sin juego)
-                # qué pantalla y si hay un campo de texto (el iPhone enseña «Escribir»); con el reproductor al frente,
-                # "player"/"live" y su leyenda
-                "ui": companion.ui_state(catalog, main_app.state.shell, main_app.state.ui_state),
-                "volume": companion.volume_state(catalog, _volume())}  # {"level", "muted"} y el Extra: la barra del control del iPhone
+        payload = {"playing": playing, "inbox": companion.inbox_pending(catalog.state), "game": game, "ui": ui,
+                   "volume": companion.volume_state(catalog, system),  # {"level", "muted"} y el Extra
+                   "players": players}  # los controles de la TV, al momento (antes solo en /api/system)
+        live = main_app.state.companion_live
+        payload["rev"] = live.observe(companion.state_key(payload))
+        payload["at"] = round(live.at, 3)
+        return payload, took
+
+    async def answer_now(request: Request, since: int | None, wait: float, via: str) -> dict:
+        """/now al momento o, con `since` y `wait`, en cuanto algo cambie (esperando en el bucle, sin hilo)."""
+        live = main_app.state.companion_live
+        started = time.perf_counter()
+        waited = None
+        if since is not None and wait > 0:
+            await live.wait(since, wait, lambda: in_lane(now_payload, None))
+            waited = round(time.perf_counter() - started, 2)
+        built = time.perf_counter()
+        payload, took = await in_lane(now_payload, request)
+        total = round((time.perf_counter() - built) * 1000, 1)
+        if total > 40 or waited is not None or time.monotonic() - now_logged[0] > 60:
+            now_logged[0] = time.monotonic()
+            input_log.record([{"from": "iphone-now", "via": via, "proto": proto_of(request), "ms": total, **took,
+                               "since": since, "waited_s": waited, "rev": payload["rev"]}])
+        return payload
+
+    @public.get("/api/companion/now")
+    async def companion_now(request: Request, since: int | None = None, wait: float = 0) -> dict:
+        """«Viendo en la TV» del iPhone (o `null` si no hay nada abierto). CC: con `since` (el `rev` que ya tiene) y `wait`
+        (segundos, hasta 25), contesta en cuanto algo cambia: la pantalla, el foco, lo que suena, el volumen, los controles."""
+        return await answer_now(request, since, wait, "funnel")
+
+    public.state.control_now = answer_now
+
+    def lan_info(device: dict | None) -> dict | None:
+        """CC · remote_lan: cómo llegar al control por la red de casa (la dirección, el saludo y un pase de este aparato).
+        None sin llave de aparato o si la TV no sirve en la red de casa."""
+        if not device or device.get("platform") == "mac":
+            return None
+        port = getattr(public.state, "lan_port", None)
+        address = home_lan.private_ipv4() if port else None
+        if not address:
+            return None
+        passes: home_lan.Passes = public.state.lan_passes
+        return {"base": f"http://{address}:{port}", "orbital": passes.orbital,
+                "pass": passes.issue_control(device["device_id"]), "header": "X-Orbital-Pass",
+                "expires": int(time.time()) + home_lan.CONTROL_TTL - 60,
+                "input": "/control/input", "now": "/control/now"}
+
+    @public.get("/api/companion/lan", dependencies=[Depends(save_key)])
+    def companion_lan(request: Request) -> JSONResponse:
+        """CC · el control por la red de casa: `GET <base>/hola` dice `orbital` (que es esta TV); luego `POST <base>/control/input`
+        y `GET <base>/control/now` con el pase en `X-Orbital-Pass` (nunca la llave). 404 si la TV no sirve en la red de casa:
+        el control sigue por Funnel."""
+        info = lan_info(device_of(request))
+        if info is None:
+            return JSONResponse({"detail": "La TV no está en la red de casa", "code": "sin red de casa"}, status_code=404)
+        return JSONResponse(info, headers={"Cache-Control": "no-store"})
 
     @public.post("/api/companion/activity")
     def companion_activity(body: dict) -> dict:
@@ -529,35 +621,113 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         return await run_in_threadpool(addons.receive_request, main_app.state.catalog.watch, raw)
 
     remote_bucket = {"tokens": 20.0, "at": time.monotonic()}  # el pad manda ~10 por segundo al mantener
-    remote_bucket_lock = threading.Lock()  # C9 (ronda 2): hasta ocho hilos del carril `@remote` lo leen y escriben a la vez
+    remote_bucket_lock = threading.Lock()  # el carril del control tiene varios hilos
 
-    def remote_allowed() -> bool:
+    def remote_allowed(cost: int = 1) -> bool:
         with remote_bucket_lock:
             now = time.monotonic()
             remote_bucket["tokens"] = min(20.0, remote_bucket["tokens"] + (now - remote_bucket["at"]) * 15)
             remote_bucket["at"] = now
-            if remote_bucket["tokens"] < 1:
+            if remote_bucket["tokens"] < cost:
                 return False
-            remote_bucket["tokens"] -= 1
+            remote_bucket["tokens"] -= cost
             return True
 
-    @public.post("/api/companion/input")
-    @remote
-    def companion_input(body: CompanionInput) -> dict:
-        """El control remoto del iPhone: un botón, como si fuera del mando (a la interfaz o al reproductor)."""
-        if not remote_allowed():
-            input_log.record([{"from": "iphone", "action": body.action, "refused": "429"}])
-            raise HTTPException(429, "Más despacio")
+    def device_key(request: Request) -> str:
+        """Quién manda la tecla, para su `seq`: la llave del aparato, o el id que manda la app (con el token de antes)."""
+        keyed = device_of(request)
+        if keyed:
+            return keyed["device_id"]
+        found = companion.device_from(request.headers)
+        return f"h:{found['id']}" if found else "token"
+
+    def ui_ready() -> bool:
+        """¿Hay una interfaz escuchando los avisos del servidor? (sin ella, una tecla para la interfaz no llega)."""
+        bus = getattr(main_app.state, "bus", None)
+        listeners = getattr(bus, "listeners", None)
+        return listeners is None or listeners() > 0
+
+    def apply_input(body: CompanionInput, device: str, via: str, proto: str) -> dict:
+        """El control remoto del iPhone: una tecla o varias en orden, como si fueran del mando (a la interfaz, al
+        reproductor; con un juego al frente, solo Inicio). Con `seq`, una petición repetida no se aplica dos veces."""
+        arrived = time.time()
         started = time.perf_counter()
+        actions = body.actions if body.actions is not None else [body.action] if body.action else []
+        if not actions:
+            raise HTTPException(400, "Falta qué botón")
+        if any(a not in companion.REMOTE_ACTIONS for a in actions):
+            raise HTTPException(400, "Ese botón no existe")
+        live = main_app.state.companion_live
+        key = f"{device}#{body.session}" if body.session else device
+        if not remote_allowed(len(actions)):
+            input_log.record([{"from": "iphone", "action": actions[0], "n": len(actions), "seq": body.seq,
+                               "refused": "429", "via": via}])
+            raise HTTPException(429, "Más despacio")
+        if body.seq is not None:
+            seen = live.claim(key, body.seq)
+            if seen is not None:  # el iPhone reintentó (no le llegó la respuesta) o llegó atrasada: ya se aplicó
+                input_log.record([{"from": "iphone", "action": actions[0], "n": len(actions), "seq": body.seq,
+                                   "repeated": seen[0], "via": via}])
+                return {"ok": True, "target": seen[1] or "ui", "applied_seq": seen[0], "ui_rev": live.rev, "applied": 0,
+                        "repeated": True}
+        catalog, shell = main_app.state.catalog, main_app.state.shell
+        targets, entries, front = [], [], None
+        for n, action in enumerate(actions):
+            t0 = time.perf_counter()
+            if front is None:
+                front = companion._front(catalog, shell)  # noqa: SLF001 - una vez por lote (Inicio la cambia)
+            t1 = time.perf_counter()
+            try:
+                target = companion.remote_input(catalog, shell, action, ui_ready=ui_ready, front=front)
+            except ValueError as exc:
+                raise HTTPException(400, str(exc))
+            t2 = time.perf_counter()
+            if action == "home":
+                front = None
+            targets.append(target)
+            # entrada.log: cada tecla del iPhone, cuándo llegó (`arrived`, ms de la TV), a dónde fue, cuánto tardó en saber
+            # qué hay al frente (`front_ms`) y en entregarla al reproductor o al bus de la interfaz (`deliver_ms`), y por
+            # dónde vino. La interfaz anota cuándo le llegó a ella (from "iphone→interfaz", con su `lag`).
+            entries.append({"from": "iphone", "action": action, "target": target, "seq": body.seq, "n": n, "via": via,
+                            "proto": proto, "device": key[-6:], "arrived": round(arrived * 1000),
+                            "front_ms": round((t1 - t0) * 1000, 1), "deliver_ms": round((t2 - t1) * 1000, 1),
+                            "ms": round((t2 - started) * 1000, 1)})
+        input_log.record(entries)
+        if body.seq is not None:
+            live.applied(key, body.seq, targets[-1])
+        ok = all(companion.remote_ok(a, t) for a, t in zip(actions, targets, strict=True))
+        out: dict[str, Any] = {"ok": ok, "target": targets[-1], "applied_seq": body.seq, "ui_rev": live.rev,
+                               "applied": len(actions)}
+        if len(actions) > 1:
+            out["targets"] = targets
+        if not ok:
+            missed = next(t for a, t in zip(actions, targets, strict=True) if not companion.remote_ok(a, t))
+            out["detail"] = companion.REMOTE_MISSED.get(missed, "")
+        return out
+
+    @public.post("/api/companion/input")
+    async def companion_input(body: CompanionInput, request: Request) -> dict:
+        """El control remoto del iPhone (CC: en lote, en orden, sin repetir y diciendo la verdad). Va por su carril."""
+        return await in_lane(apply_input, body, device_key(request), "funnel", proto_of(request))
+
+    async def lan_input(raw: bytes, device_id: str, request: Request) -> tuple[int, dict]:
+        """La misma tecla por la red de casa (home_lan, `POST /control/input` con el pase del aparato)."""
+        import json
+
+        from pydantic import ValidationError
+
         try:
-            target = companion.remote_input(main_app.state.catalog, main_app.state.shell, body.action)
-        except ValueError as exc:
-            raise HTTPException(400, str(exc))
-        # entrada.log: cada tecla del iPhone, a dónde fue y cuánto tardó aquí (antes no quedaba rastro: «el control falla»
-        # no se podía cruzar con lo que hizo la tele). La interfaz anota cuándo le llegó (from "iphone→interfaz").
-        input_log.record([{"from": "iphone", "action": body.action, "target": target,
-                           "ms": round((time.perf_counter() - started) * 1000, 1)}])
-        return {"ok": True, "target": target}
+            body = CompanionInput.model_validate(json.loads(raw or b"{}"))
+        except (ValueError, ValidationError):
+            return 400, {"detail": "Petición inválida"}
+        try:
+            return 200, await in_lane(apply_input, body, device_id, "lan", proto_of(request))
+        except HTTPException as exc:
+            return exc.status_code, {"detail": exc.detail}
+
+    public.state.control_input = lan_input
+    public.state.control_device_ok = lambda device_id: any(
+        d["device_id"] == device_id for d in main_app.state.devices.listing())
 
     @public.post("/api/companion/text")
     @remote

@@ -14,6 +14,12 @@ casa, 20–45 min. Cómo, según la revisión técnica de `docs/producto/emulaci
   `remoteip=localsubnet`, para el programa de Orbital. Sin esa regla el servidor no arranca: Windows enseñaría su aviso
   «¿Permitir acceso?» en la tele.
 - Si la red de casa no contesta, el iPhone baja por Funnel como siempre.
+
+CC (13 dic 2026: «el control falla»): el control de la TV también va por aquí en casa. El iPhone pide por Funnel, con su
+llave, un **pase de control** (`/api/companion/lan`): sirve solo para `POST /control/input` y `GET /control/now` (las
+mismas teclas y el mismo «qué hay en la TV» que por Funnel), es de ese aparato, vence en `CONTROL_TTL` y deja de servir si
+la TV quita el aparato. Nada de escribir texto, ni de abrir títulos, ni de la llave: viaja en claro por la wifi, como los
+pases de archivo.
 """
 
 from __future__ import annotations
@@ -35,6 +41,10 @@ log = logging.getLogger(__name__)
 
 RULE_NAME = "Orbital - juegos por la red de casa"
 PASS_TTL = 24 * 3600  # un juego grande por la red de casa tarda menos de una hora; se deja un día por las pausas
+CONTROL_TTL = 12 * 3600  # el pase del control: el iPhone pide otro por Funnel al abrir el control si le queda poco
+CONTROL_HEADER = "x-orbital-pass"  # el pase del control va en esta cabecera (nunca en la dirección: no queda en registros)
+MAX_CONTROL_BODY = 4 * 1024
+CONTROL_DOMAIN = chr(1) + "control"  # el pase del control nunca vale como pase de un archivo (ni al revés)
 _PRIVATE = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
 
 
@@ -78,6 +88,22 @@ class Passes:
     def issue(self, game_id: str, path: str, version: str, ttl: int = PASS_TTL) -> str:
         expires = int(self.clock()) + ttl
         return f"{expires}.{self._mac(game_id, path, version, expires)}"
+
+    def issue_control(self, device_id: str, ttl: int = CONTROL_TTL) -> str:
+        """El pase del control de un aparato: «<aparato>.<vence>.<firma>»."""
+        expires = int(self.clock()) + ttl
+        return f"{device_id}.{expires}.{self._mac(CONTROL_DOMAIN, device_id, '', expires)}"
+
+    def control_device(self, token: str) -> str | None:
+        """De quién es este pase del control (None si no sirve o ya venció)."""
+        device_id, _, rest = (token or "").partition(".")
+        expires_text, _, mac = rest.partition(".")
+        if not device_id or not (expires_text.isascii() and expires_text.isdigit()) or not mac:
+            return None
+        expires = int(expires_text)
+        if expires < self.clock() or not hmac.compare_digest(mac, self._mac(CONTROL_DOMAIN, device_id, '', expires)):
+            return None
+        return device_id
 
     def check(self, game_id: str, path: str, version: str, token: str) -> bool:
         expires_text, _, mac = token.partition(".")
@@ -251,9 +277,42 @@ def create_lan_app(public_app):
 
         return await run_in_threadpool(serve_file, request, game_id, path, True, version)
 
+    def control_owner(request: Request) -> str | None:
+        """CC: el aparato del pase del control, si es de la red de casa, sin la llave y todavía emparejado."""
+        if not local_only(request) or "authorization" in request.headers:
+            return None
+        device_id = passes.control_device(request.headers.get(CONTROL_HEADER, ""))
+        still = public_app.state.control_device_ok
+        return device_id if device_id and still(device_id) else None
+
+    async def control_input(request: Request) -> Response:
+        device_id = control_owner(request)
+        if device_id is None:
+            return JSONResponse({"detail": "Ese pase ya no sirve", "code": "pase"}, status_code=403)
+        body = await request.body()
+        if len(body) > MAX_CONTROL_BODY:
+            return JSONResponse({"detail": "Petición demasiado grande"}, status_code=413)
+        status, out = await public_app.state.control_input(body, device_id, request)
+        return JSONResponse(out, status_code=status, headers={"Cache-Control": "no-store"})
+
+    async def control_now(request: Request) -> Response:
+        device_id = control_owner(request)
+        if device_id is None:
+            return JSONResponse({"detail": "Ese pase ya no sirve", "code": "pase"}, status_code=403)
+        q = request.query_params
+        try:
+            since = int(q["since"]) if q.get("since") not in (None, "") else None
+            wait = float(q.get("wait") or 0)
+        except ValueError:
+            return JSONResponse({"detail": "Petición inválida"}, status_code=400)
+        out = await public_app.state.control_now(request, since, wait, "lan")
+        return JSONResponse(out, headers={"Cache-Control": "no-store"})
+
     async def nada(request: Request) -> Response:
         return Response(status_code=404)
 
     app = Starlette(routes=[Route("/hola", hola, methods=["GET"]), Route("/archivo", archivo, methods=["GET"]),
+                            Route("/control/input", control_input, methods=["POST"]),
+                            Route("/control/now", control_now, methods=["GET"]),
                             Route("/{rest:path}", nada, methods=["GET", "POST", "PUT", "DELETE", "PATCH"])])
     return app

@@ -163,7 +163,7 @@ struct BrowseView: View {
             env.ui.openAdvancedFilter = false; filterStart = nil; showFilter = true
         }
         .navigationDestination(isPresented: $showResults) {
-            FilterResultsView(model: env.advancedFilter) { page in
+            FilterResultsView(model: env.advancedFilter, editing: showFilter) { page in
                 filterStart = page
                 showFilter = true
             }
@@ -178,6 +178,15 @@ struct BrowseView: View {
             await search.model.search(query)
         }
         .task {
+            // Los pósters de la primera pantalla de resultados se piden desde el cajón, mientras eliges (Fer, 13 dic 2026).
+            env.advancedFilter.prefetchPosters = { ImagePipeline.shared.prefetchPosters($0) }
+            // Y los de la búsqueda, en cuanto contesta Cinemeta (antes de la fama y los nombres): los pósters de la cuadrícula y
+            // el arte de los primeros, por si alguno queda como «Mejor resultado».
+            search.model.prefetch = { found in
+                ImagePipeline.shared.prefetchPosters(found.prefix(DS.Size.searchPrefetch).compactMap { Artwork.thumbnail($0.poster) })
+                let tops = found.prefix(Self.topPrefetch).filter { $0.metaID.hasPrefix("tt") }
+                ImagePipeline.shared.prefetchPosters(tops.map { String(format: ForYou.metahubBackground, $0.metaID) }, maxPoints: DS.Image.wide)
+            }
             #if DEBUG
             if Demo.isOn, let text = Demo.search { query = text }
             // `-demo-filter series|awards`: un filtro ya puesto, para capturar los mosaicos encendidos.
@@ -205,6 +214,9 @@ struct BrowseView: View {
         // se topa en el tamaño más grande que sí pinta.
         .dynamicTypeSize(...DS.Typeface.searchFieldMax)
     }
+
+    /// De cuántos de los primeros se pide el arte grande de antemano (el «Mejor resultado» sale de ahí casi siempre).
+    private static let topPrefetch = 3
 
     // MARK: resultados
     @ViewBuilder private var results: some View {

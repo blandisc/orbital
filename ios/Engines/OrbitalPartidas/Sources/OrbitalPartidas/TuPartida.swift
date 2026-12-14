@@ -129,15 +129,39 @@ public struct Eleccion: Codable, Equatable, Sendable {
         try JSONEncoder().encode(eleccion).write(to: url, options: .atomic)
     }
 
+    /// Cuánto vale lo que elegiste en Orbital aunque la de aquí haya cambiado un poco: lo que tarda en abrir la app.
+    public static let vigencia: TimeInterval = 10 * 60
+
     /// Lo elegido para esas dos versiones (sin borrarlo: se borra al cumplirlo con `cumplida`). nil si no hay o es de otras.
-    public static func para(partida: String, aqui: String, tv: String, raiz: URL? = CarpetaCompartida.juegos) -> Eleccion? {
+    ///
+    /// La de la TV tiene que ser la misma que viste. La de aquí puede ser otra solo al abrir (`alAbrir`) y si elegiste hace
+    /// poco (`vigencia`): Orbital la conoce por lo último que dejó la app, y algunas la cambian después de avisar (DukeX
+    /// escribe el disco de la Xbox al encender). Antes eso hacía que la app volviera a preguntar lo que ya elegiste en Orbital
+    /// (Fer, 13 dic 2026: «pregunta dos veces qué partida quieres, si la del teléfono o la de la tele»). Al salir, solo la
+    /// exacta: si elegiste la de la TV, no llegó a tiempo y jugaste aquí, lo jugado no se pisa (se vuelve a preguntar).
+    public static func para(partida: String, aqui: String, tv: String, alAbrir: Bool = false,
+                            raiz: URL? = CarpetaCompartida.juegos, ahora: Date = Date()) -> Eleccion? {
         guard let url = lugar(partida, raiz: raiz), let datos = try? Data(contentsOf: url),
               let eleccion = try? JSONDecoder().decode(Eleccion.self, from: datos) else { return nil }
-        guard eleccion.aqui == aqui, eleccion.tv == tv else {
+        guard eleccion.vale(aqui: aqui, tv: tv, flexible: alAbrir, ahora: ahora) else {
             try? FileManager.default.removeItem(at: url)   // de otras versiones: ya no dice nada
             return nil
         }
         return eleccion
+    }
+
+    /// Si vale para esas dos versiones. `flexible`: la de aquí puede haber cambiado un poco desde que elegiste (recién
+    /// elegido, al abrir). Lo mismo para Orbital (`GameSaves.chosen`) y para la app de consola.
+    public func vale(aqui: String, tv: String, flexible: Bool, ahora: Date = Date()) -> Bool {
+        guard self.tv == tv else { return false }
+        if self.aqui == aqui { return true }
+        return flexible && abs(ahora.timeIntervalSince1970 - fecha) <= Self.vigencia
+    }
+
+    /// La app abrió pero la de la TV no llegó a tiempo: la elección sigue, pero ya solo para la de aquí de ahora. Si juegas
+    /// con ella, cambia y se vuelve a preguntar (antes, al abrir otra vez antes de 10 min, la de la TV pisaba lo jugado).
+    static func soloExacta(_ eleccion: Eleccion, aqui: String, partida: String, raiz: URL?) {
+        try? dejar(Eleccion(cual: eleccion.cual, aqui: aqui, tv: eleccion.tv, fecha: .distantPast), partida: partida, raiz: raiz)
     }
 
     public static func cumplida(partida: String, raiz: URL? = CarpetaCompartida.juegos) {

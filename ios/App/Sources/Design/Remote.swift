@@ -8,6 +8,9 @@ import OrbitalCore
 struct TouchPad: View {
     /// Lo que hace tocar (la A) en la pantalla de la TV ahora («Ver», «Escribir», «Jugar»…), de su leyenda; nil: «A».
     var selectLabel: String?
+    /// El eco de CT-A (Fer, 14 dic 2026): tras una tecla, el nombre de lo que quedó enfocado en la TV, al centro del pad un
+    /// momento; así sabes que llegó sin mirar la tele. nil: lo de siempre (qué hace tocar).
+    var echo: String? = nil
     let onAction: (OrbitalRemote.InputAction) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var stepper: SwipeStepper?
@@ -96,14 +99,23 @@ struct TouchPad: View {
             VStack { chevron("chevron.up", .up); Spacer(); chevron("chevron.down", .down) }
             HStack { chevron("chevron.left", .left); Spacer(); chevron("chevron.right", .right) }
             VStack(spacing: DS.Space.s1) {
-                // Dice lo que va a pasar al tocar, como el pie de la TV; sin leyenda, «Elegir» (no la letra del mando: A16).
-                (selectLabel.map { Text(tv: $0) } ?? Text("Elegir")).recipe(.title, color: DS.textMuted).lineLimit(1).contentTransition(.opacity)
-                // Con letra de accesibilidad el pad no da para dos renglones entre las flechas: queda solo lo que hace tocar.
-                if !typeSize.isAccessibilitySize {
-                    Text("Desliza para moverte").recipe(.caption, color: DS.textFaint)
-                        .lineLimit(1)
+                if let echo {
+                    // Lo que quedó elegido en la TV, en turquesa (la voz de la app) y con su palomita.
+                    Label { Text(verbatim: echo) } icon: { Image(systemName: "checkmark") }
+                        .recipe(.title, color: DS.accent).lineLimit(1)
+                        .accessibilityIdentifier("remote-echo")
+                    if !typeSize.isAccessibilitySize { Text("Quedó elegido en la TV").recipe(.caption, color: DS.textFaint).lineLimit(1).minimumScaleFactor(DS.Size.statScale) }
+                } else {
+                    // Dice lo que va a pasar al tocar, como el pie de la TV; sin leyenda, «Elegir» (no la letra del mando: A16).
+                    (selectLabel.map { Text(tv: $0) } ?? Text("Elegir")).recipe(.title, color: DS.textMuted).lineLimit(1).contentTransition(.opacity)
+                    // Con letra de accesibilidad el pad no da para dos renglones entre las flechas: queda solo lo que hace tocar.
+                    if !typeSize.isAccessibilitySize {
+                        Text("Desliza para moverte").recipe(.caption, color: DS.textFaint)
+                            .lineLimit(1)
+                    }
                 }
             }
+            .animation(DS.Motion.fade, value: echo)
             .minimumScaleFactor(DS.Size.statScale)
             // Entre las flechas, sin encimarse: con letra de accesibilidad «Reproducir» tapaba las de arriba y abajo.
             .padding(.horizontal, DS.Space.s6).padding(.vertical, DS.Space.s6)

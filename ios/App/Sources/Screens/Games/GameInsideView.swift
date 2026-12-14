@@ -18,7 +18,6 @@ struct GameInsideView: View {
     let exit: (GameExit) -> Void
     @Binding var paused: Bool
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(AppEnvironment.self) private var env
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var leaving = false
@@ -35,7 +34,6 @@ struct GameInsideView: View {
     /// Las pieles (DL-5): solo si el motor sabe de ellas.
     @State private var skins: InsideSkinsModel?
     @State private var showsSkins = false
-    @State private var arranging = false
     /// PM1: el sonido del juego (Fer, 2 dic 2026). Vale para todos los juegos dentro; el del iPhone no se toca.
     /// PM1 y UJ-3: el sonido es el de Orbital › Ajustes › Juegos › Ajustes para jugar; la tecla de la pausa lo cambia ahí mismo.
     @State private var sound = AjustesDeJuego.leer().sonido
@@ -49,9 +47,13 @@ struct GameInsideView: View {
     /// MO-B: la colección completa, el momento a borrar (pide confirmarlo) y el aviso de lo que acaba de pasar.
     @State private var showsMoments = false
     @State private var notice: MomentNotice?
+    /// Con mando la piel se esconde y no queda botón «Orbital» en la pantalla.
+    @State private var pads = GamePads()
 
     /// Lo que se avisa al guardar (y si se borró el más viejo) y al volver a un momento. Se ve también con la pausa abierta.
-    private enum MomentNotice: Hashable { case saved, returned, full, pad(String, Int, home: String?) }
+    private enum MomentNotice: Hashable { case saved, returned, full, gameSaved, pad(String, Int, home: String?) }
+    /// Cuándo escribió el juego su partida por última vez (la de su menú, la que va a la TV): la pausa lo dice.
+    @State private var gameSavedAt: Date?
 
     var body: some View {
         ZStack {
@@ -81,15 +83,27 @@ struct GameInsideView: View {
                     .accessibilityIdentifier("hold-speed")
             }
         }
+        // Fer, 13 dic 2026: «dejar un botoncito siempre como que oculto a la derecha o abajo, transparente. Que le piques y
+        // te saque el menú de pausa». Con mando no hay piel ni botón «Orbital»; este queda abajo a la derecha, apenas visible.
+        // Las apps de consola tienen el mismo (`BotonOrbital` de OrbitalPartidas), que vuelve aquí con la pausa abierta.
+        .overlay(alignment: .bottomTrailing) {
+            if pads.connected, !paused, !leaving, InsideGame.showsQuietPause(console: playing.session.console) {
+                DSIconButton(symbol: "smallcircle.filled.circle", label: "Pausa", size: .small) { askPause() }
+                    .opacity(DS.Opacity.faint).padding(DS.Space.s2)
+                    .accessibilityIdentifier("game-quiet-pause")
+            }
+        }
         .animation(DS.Motion.base(reduceMotion), value: holdRate)
         .animation(DS.Motion.base(reduceMotion), value: notice)
         .animation(DS.Motion.base(reduceMotion), value: paused)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
-        .onAppear { Orientation.rotate(allowed: .allButUpsideDown, to: .portrait) }
+        // Regla (Fer, 13 dic 2026: «la pantalla bloqueada en modo horizontal cerrado se quede así»): el juego abre en la
+        // orientación en que tienes el iPhone; con el giro bloqueado de lado, se queda de lado.
+        .onAppear { Orientation.rotate(allowed: .allButUpsideDown, to: Self.holding) }
         .onDisappear {
             Orientation.rotate(allowed: .portrait, to: .portrait)
-            for pad in GamePads.pads { GamePads.onHome(pad, nil) }   // fuera del juego, el botón vuelve a ser de iOS
+            GamePads.stopHome()   // fuera del juego, el botón vuelve a ser de iOS (aunque el mando ya no esté)
         }
         .onChange(of: paused) { _, now in
             if now {
@@ -131,8 +145,8 @@ struct GameInsideView: View {
             Task { @MainActor in
                 GamePads.assignPlayers()
                 let player = max(1, pad.playerIndex.rawValue + 1)
-                // Con mando no hay botones en la pantalla: su botón de inicio te regresa a Orbital (guardando), y el aviso lo dice.
-                let home = GamePads.onHome(pad) { goBack() }
+                // Con mando no hay botones en la pantalla: su botón de inicio abre la pausa, y el aviso lo dice.
+                let home = GamePads.onHome(pad) { askPause() }
                 notice = .pad(pad.vendorName ?? "Mando", player, home: home)
                 GamePads.rumble(.connected)
                 GamePads.light(nil)
@@ -142,10 +156,16 @@ struct GameInsideView: View {
         .onChange(of: paused) { _, now in GamePads.rumble(now ? .pause : .resume) }
         .task {
             // El mando que ya estaba conectado al abrir también regresa a Orbital con su botón de inicio (y se dice una vez).
-            if let pad = GamePads.playerOne, let home = GamePads.onHome(pad, { goBack() }) {
+            if let pad = GamePads.playerOne, let home = GamePads.onHome(pad, pause: { askPause() }) {
                 notice = .pad(pad.vendorName ?? "Mando", max(1, pad.playerIndex.rawValue + 1), home: home)
             }
             loadMoments()
+            gameSavedAt = Self.modified(playing.session.save)
+            // Cuando el juego guarda desde su menú (o solo, como Kirby), se dice al momento: «Partida guardada».
+            playing.open.alGuardarPartida? {
+                gameSavedAt = .now
+                if notice == nil || notice == .gameSaved { notice = .gameSaved }
+            }
             if InsideCheatsModel.supported(playing.open) { cheats = InsideCheatsModel(session: playing.session, open: playing.open) }
             if InsideSkinsModel.supported(playing.open) { skins = InsideSkinsModel(console: playing.session.console, open: playing.open) }
             playing.open.alAcelerar? { rate in
@@ -173,10 +193,6 @@ struct GameInsideView: View {
         }
         .appSheet(isPresented: $showsCheats) { if let cheats { GameCheatsSettings(model: cheats) } }
         .appSheet(isPresented: $showsSkins) { if let skins { GameSkinsSettings(model: skins) } }
-        .fullScreenCover(isPresented: $arranging) {
-            Group { if let skins { GameButtonsEditor(model: skins, landscape: WindowMetrics.column.width > WindowMetrics.column.height) } }
-                .environment(env).duoBars()   // en la Mac la cubierta no hereda el entorno a tiempo (DesignRulesTests+Covers)
-        }
         .appSheet(isPresented: $showsMoments) {
             GameMomentsGallery(title: game.title, moments: gameMoments, open: { m in showsMoments = false; loadMoment(m) },
                                delete: deleteMoment, save: { saveMoment() })
@@ -189,12 +205,14 @@ struct GameInsideView: View {
             DSToastPill(text: "Volviste a ese momento", symbol: "arrow.uturn.backward",
                         action: .init(title: "Deshacer") { undoReturn() }, dark: true)
         case .saved:
-            DSToastPill(text: "Momento guardado", symbol: DS.Symbol.saveState, dark: true)
+            DSToastPill(text: "Momento guardado", detail: Text("Solo en este iPhone"), symbol: DS.Symbol.saveState, dark: true)
         case .full:
             DSToastPill(text: "Momento guardado", detail: Text("Se borró el más viejo (caben \(InsideStates.keep))"),
                         symbol: DS.Symbol.saveState, dark: true)
+        case .gameSaved:
+            DSToastPill(text: "Partida guardada", detail: Text("Va a la TV al volver a Orbital"), symbol: "checkmark.circle.fill", dark: true)
         case .pad(let name, let player, let home):
-            let detail = home.map { Text("Jugador \(player) · Para volver a Orbital, pica \(Image(systemName: $0))") } ?? Text("Jugador \(player)")
+            let detail = home.map { Text("Jugador \(player) · Para la pausa, pica \(Image(systemName: $0))") } ?? Text("Jugador \(player)")
             DSToastPill(text: "\(name) conectado", detail: detail, symbol: "gamecontroller.fill", dark: true)
         }
     }
@@ -203,12 +221,37 @@ struct GameInsideView: View {
     /// en cuando y salir guardando.
     private var pause: some View {
         GamePauseStage(frozen: frozen, accent: accent, resume: { if !leaving { paused = false } }) {
-            GamePause(title: game.title, keys: keys, leaving: leaving,
+            GamePause(title: game.title, keys: keys, saved: gameSavedLine, leaving: leaving,
                       resume: { paused = false }, back: goBack) {
                 GameMomentStrip(moments: gameMoments, total: moments.count, open: loadMoment, delete: deleteMoment,
                                 save: saveMoment, all: { showsMoments = true })
             } extras: {
                 extraRows
+            }
+        }
+    }
+
+    /// Qué hay guardado de la partida del juego (Fer, 13 dic 2026: «no es claro el guardado»): la del menú del juego va a la
+    /// TV; los momentos de abajo son solo de este iPhone.
+    private var gameSavedLine: Text {
+        guard let gameSavedAt else { return Text("Tu partida: guárdala desde el menú del juego") }
+        return Text("Tu partida se guardó \(gameSavedAt.formatted(.relative(presentation: .named))) · va a la TV")
+    }
+
+    private static func modified(_ url: URL) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+    }
+
+    /// Cómo tienes el iPhone ahora: de lado si la pantalla ya está de lado (giro bloqueado así) o si lo sostienes así.
+    private static var holding: UIInterfaceOrientationMask {
+        switch AppWindows.scene?.effectiveGeometry.interfaceOrientation {
+        case .landscapeLeft: return .landscapeLeft
+        case .landscapeRight: return .landscapeRight
+        default:
+            switch UIDevice.current.orientation {
+            case .landscapeLeft: return .landscapeRight   // el teléfono a la izquierda deja la interfaz a la derecha
+            case .landscapeRight: return .landscapeLeft
+            default: return .portrait
             }
         }
     }
@@ -244,11 +287,13 @@ struct GameInsideView: View {
         if let skins {
             DSRow(title: Text("Piel"), detail: skins.chosenName.map { Text(verbatim: $0) } ?? Text(verbatim: "Orbital"),
                   symbol: "rectangle.on.rectangle") { showsSkins = true }
-            // JC2-A: mover y agrandar los botones de la pantalla, en la postura en la que estás.
-            DSRow(title: Text("Acomodar botones"), detail: skins.hasArranged ? Text("A tu medida") : nil,
-                  symbol: "hand.draw") { arranging = true }
-                .accessibilityIdentifier("pause-arrange")
         }
+    }
+
+    /// La pausa que pides tú (el botoncito o el botón de inicio del mando): nunca sola.
+    private func askPause() {
+        guard !leaving else { return }
+        paused = true   // lo pides tú: un toque
     }
 
     private func goBack() {
@@ -286,25 +331,30 @@ struct GameInsideView: View {
         }
     }
 
+    /// Guardar un momento no traba nada (Fer, 13 dic 2026: «guardar es lento y se traba»): con la pausa abierta el estado se
+    /// escribe por detrás y la foto se comprime aparte; el aviso sale cuando ya quedó.
     private func saveMoment() {
         let wasFull = InsideStates.full(moments)
         let name = InsideStates.name(at: .now)
         let state = playing.session.states.appendingPathComponent(name).appendingPathExtension("state")
-        guard playing.open.guardarEstado(en: state) else { return Self.log.error("Juego dentro: no se guardó el momento") }
-        // La foto se toma aquí (es del cuadro de ahora) y se comprime y escribe por detrás: el juego no se traba al guardar.
-        if let shot = playing.open.foto() {
-            let photo = state.deletingPathExtension().appendingPathExtension("jpg")
-            let quality = DS.Games.momentQuality, log = Self.log
-            Task {
-                if await Self.escribirFoto(shot, calidad: quality, en: photo, log: log) { loadMoments() }
+        let shot = playing.open.foto()   // la foto es del cuadro de ahora
+        let done: @MainActor (Bool) -> Void = { saved in
+            guard saved else { return Self.log.error("Juego dentro: no se guardó el momento") }
+            if let shot {
+                let photo = state.deletingPathExtension().appendingPathExtension("jpg")
+                let quality = DS.Games.momentQuality, log = Self.log
+                Task {
+                    if await Self.escribirFoto(shot, calidad: quality, en: photo, log: log) { loadMoments() }
+                }
             }
+            let files = FileManager.default.enumerator(at: playing.session.states, includingPropertiesForKeys: nil,
+                                                       options: [.skipsSubdirectoryDescendants])?.allObjects as? [URL] ?? []
+            for old in InsideStates.extra(InsideStates.slots(in: files)) { remove(old.state); remove(old.photo) }
+            loadMoments()
+            GamePads.rumble(.saved)
+            notice = wasFull ? .full : .saved
         }
-        let files = FileManager.default.enumerator(at: playing.session.states, includingPropertiesForKeys: nil,
-                                                   options: [.skipsSubdirectoryDescendants])?.allObjects as? [URL] ?? []
-        for old in InsideStates.extra(InsideStates.slots(in: files)) { remove(old.state); remove(old.photo) }
-        loadMoments()
-        GamePads.rumble(.saved)
-        notice = wasFull ? .full : .saved
+        if let behind = playing.open.guardarEstadoPorDetras { behind(state, done) } else { done(playing.open.guardarEstado(en: state)) }
     }
 
     /// Volver a un momento: antes, dónde ibas queda como «antes de volver», y «Deshacer» regresa ahí unos segundos.
@@ -346,8 +396,7 @@ struct GameInsideView: View {
     private func leave() async {
         let s = playing.session
         // Si mandas la app atrás justo al volver, iOS da tiempo a terminar de guardar y subir (revisión del 11 dic 2026).
-        let tarea = TareaDeFondo(nombre: "orbital.salirDelJuego")
-        defer { tarea.terminar() }
+        let tarea = TareaDeFondo(nombre: "orbital.salirDelJuego")   // la cierra la subida a la TV, al terminar
         if let foto = playing.open.foto()?.cgImage {
             _ = FotoDePartida.guardar(foto, partida: s.partida.id, motor: s.engine, juego: s.game)
         }
@@ -358,16 +407,31 @@ struct GameInsideView: View {
         do { try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback) } catch {
             Self.log.error("Juego dentro: no volvió el audio del reproductor (\(error.localizedDescription, privacy: .public))")
         }
-        await s.partidas.alSalir()
-        let note = s.partidas.ultimo[s.partida.id]
-        s.partidas.detener()
+        // Fer, 13 dic 2026: «guardar es lento y se traba». La partida ya quedó en el iPhone; mandarla a la TV sigue por
+        // detrás. Se espera solo un vistazo (si la TV contesta rápido, la ficha dice «al día»); si no, se vuelve ya.
+        let sync = ExitSync()
+        Task {
+            await s.partidas.alSalir()
+            sync.note = s.partidas.ultimo[s.partida.id]
+            sync.done = true
+            s.partidas.detener()
+            tarea.terminar()
+        }
+        let until = ContinuousClock.now + DS.Games.exitSyncPeek
+        while !sync.done, ContinuousClock.now < until { _ = await Task.nap(for: .milliseconds(50)) }
         // VE-A: «Guardado» solo con el archivo de la partida en el iPhone; si no existe, se dice cómo guardar.
-        let outcome = InsideGame.saveOutcome(note: note, saveOnDisk: FileManager.default.fileExists(atPath: s.save.path))
+        let outcome = InsideGame.saveOutcome(note: sync.done ? sync.note : nil, saveOnDisk: FileManager.default.fileExists(atPath: s.save.path))
         // Se aleja y se funde a negro antes de volver: la ficha entra sobre negro, no sobre el juego cortado de golpe.
         withAnimation(DS.Motion.base(reduceMotion)) { closing = true }
         if !reduceMotion { _ = await Task.nap(for: .seconds(DesignTokens.Motion.base)) }
         exit(.saved(GameItem.Save(rawValue: outcome) ?? .notYet))
     }
+}
+
+/// Lo que contestó la TV al volver a Orbital, si contestó a tiempo.
+@MainActor private final class ExitSync {
+    var done = false
+    var note: String?
 }
 
 /// La pantalla del motor (un UIViewController de DeltaCore) dentro de SwiftUI.

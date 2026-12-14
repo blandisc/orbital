@@ -23,25 +23,31 @@ import Foundation
         Self.cola.async {
             let limite = Date().addingTimeInterval(tope)
             var problema: String?
-            do {
-                let dispositivo = Dispositivo(emparejamiento: emparejamiento)
-                try dispositivo.depurar(bundleID: bundleID, entorno: entorno, paso: paso) { pid, depurador, vigilante in
-                    let canal = CanalReal(dispositivo: dispositivo, depurador: depurador, latido: vigilante.latido)
-                    let r = Guion.correr(Self.guion, pid: pid, canal: canal, tope: limite, latido: vigilante.latido,
-                                         enMarcha: vigilante.enMarcha)
-                    problema = r.error
-                    if let e = r.error {
-                        NSLog("OrbitalJIT: %@ tras %d pausas. %@", e, r.pausas, r.ultimas.suffix(8).joined(separator: " | "))
-                    } else {
-                        NSLog("OrbitalJIT: %@ suelta tras %d pausas", bundleID, r.pausas)
+            // Si la app no se soltó (quedó detenida tras «D»), se cierra y se abre otra vez, una sola vez, si queda tiempo.
+            for intento in 0..<2 {
+                problema = nil
+                do {
+                    let dispositivo = Dispositivo(emparejamiento: emparejamiento)
+                    try dispositivo.depurar(bundleID: bundleID, entorno: entorno, paso: paso) { pid, depurador, vigilante in
+                        let canal = CanalReal(dispositivo: dispositivo, depurador: depurador, latido: vigilante.latido)
+                        let r = Guion.correr(Self.guion, pid: pid, canal: canal, tope: limite, latido: vigilante.latido,
+                                             enMarcha: vigilante.enMarcha)
+                        problema = r.error
+                        if let e = r.error {
+                            NSLog("OrbitalJIT: %@ tras %d pausas. %@", e, r.pausas, r.ultimas.suffix(8).joined(separator: " | "))
+                        } else {
+                            NSLog("OrbitalJIT: %@ suelta tras %d pausas", bundleID, r.pausas)
+                        }
+                        return r.error == nil && r.suelta
                     }
-                    return r.error == nil && r.suelta
+                } catch let fallo as Dispositivo.Fallo {
+                    NSLog("OrbitalJIT: %@", fallo.description)
+                    problema = fallo.clave == "fallo" ? "fallo: \(fallo.detalle)" : fallo.clave
+                } catch {
+                    problema = "fallo: \(error)"
                 }
-            } catch let fallo as Dispositivo.Fallo {
-                NSLog("OrbitalJIT: %@", fallo.description)
-                problema = fallo.clave == "fallo" ? "fallo: \(fallo.detalle)" : fallo.clave
-            } catch {
-                problema = "fallo: \(error)"
+                guard intento == 0, problema == Soltar.problema, limite.timeIntervalSinceNow > 15 else { break }
+                NSLog("OrbitalJIT: %@ no se soltó; se abre otra vez", bundleID)
             }
             if problema == nil { paso("suelta") }
             Self.candado.lock(); Self.ocupado = false; Self.candado.unlock()

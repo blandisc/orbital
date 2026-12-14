@@ -1,4 +1,5 @@
 import OrbitalCore
+import OrbitalPartidas
 import SwiftUI
 
 /// UP-A (Fernando, 7 dic 2026: «que se sienta como una experiencia única»): un juego se abre y se cierra igual venga de
@@ -26,6 +27,10 @@ import SwiftUI
     private(set) var closes = 0
     /// Se fue a la app de consola: qué juego y desde cuándo (para «jugaste 40 min» y revisar la partida al volver).
     private var away: (id: String, since: Date)?
+    /// La pausa del juego que sigue abierto en su app de consola (`orbital-ios://pausa`, 13 dic 2026).
+    var awayPause: GameItem?
+    /// El último juego que se fue a su app de consola: el botón de la app no sabe qué juego es, Orbital sí.
+    private var lastAway: String?
     /// La revisión de «cómo va tu avance» en curso: una a la vez (volver otra vez a la app cancela la anterior).
     @ObservationIgnored private var returnCheck: Task<Void, Never>?
 
@@ -61,6 +66,7 @@ import SwiftUI
         case .crashed: crashed = game
         case .handedOff(let since):
             away = (game.id, since)
+            lastAway = game.id
             if Demo.has("-demo-engines") { welcomeBack(env: env) }   // en el simulador no hay consola: se regresa luego luego
         case .saved(let save):
             GamesCatalog.shared.setSave(game.id, save)
@@ -69,10 +75,44 @@ import SwiftUI
         }
     }
 
+    /// `orbital-ios://pausa`: el botoncito de la app de consola o el botón de inicio del mando. Se abre la pausa del juego
+    /// que dejaste allá (sin juego que recordar, Orbital se abre como siempre). true: era esa dirección.
+    @discardableResult func pauseAway(_ url: URL) -> Bool {
+        guard url.absoluteString.hasPrefix(PausaOrbital.direccionDePausa) else { return false }
+        guard open == nil, let id = away?.id ?? lastAway, let game = GamesCatalog.shared.game(id), game.phoneGame != nil else { return true }
+        awayPause = game
+        return true
+    }
+
+    /// Al volver a primer plano, un momento después: si llegó `orbital-ios://pausa`, iOS lo entrega junto con la activación
+    /// y en cualquier orden; esperar un poco deja que la pausa gane y `welcomeBack` no corra.
+    func returned(env: AppEnvironment) async {
+        _ = await Task.nap(for: DS.Games.pauseURLGrace)
+        welcomeBack(env: env)
+    }
+
+    /// «Volver a Orbital» en esa pausa: ahora sí volviste de jugar.
+    func stayHere(env: AppEnvironment) {
+        awayPause = nil
+        welcomeBack(env: env)
+    }
+
+    /// «Seguir» en esa pausa: de vuelta a la app de consola, donde el juego sigue abierto. Sin pedido en el buzón, su dirección
+    /// solo la despierta.
+    func resumeAway(_ game: GameItem) {
+        awayPause = nil
+        guard let phone = game.phoneGame else { return }
+        away = (game.id, away?.since ?? .now)
+        lastAway = game.id
+        UIApplication.shared.open(phone.openURL)
+    }
+
     /// Al volver de la app de la consola, en cualquier pestaña: se dice cómo va tu avance, revisando lo que deja la consola
     /// hasta que llegue a la TV (o se rinda: «va a la TV en cuanto la alcance»). VE-A: nunca «ya está» sin prueba.
     func welcomeBack(env: AppEnvironment) {
-        guard let (id, since) = away else { return }
+        // Con la pausa de un juego que sigue en su app (`orbital-ios://pausa`) no se volvió de jugar: ni «subiendo a la TV»
+        // ni se reinicia desde cuándo juegas (revisión del 13 dic 2026). Se dice al quedarte en Orbital (`stayHere`).
+        guard awayPause == nil, let (id, since) = away else { return }
         away = nil
         // VP-4: iOS deja una VPN a la vez; si la de Orbital apagó Tailscale (o la que fuera) al preparar el juego, se dice.
         if LocalTunnel.replacedAnother {
@@ -113,12 +153,21 @@ private struct GameSessionHost: ViewModifier {
                 GameLaunchView(game: open.game, inside: open.inside) { how in session.finished(how, game: open.game, env: env) }
                     .environment(env).environment(GamesCatalog.shared).duoBars()
             }
+            .background {
+                Color.clear.fullScreenCover(item: $session.awayPause) { game in
+                    GameAwayPause(game: game, resume: { session.resumeAway(game) }, stay: { session.stayHere(env: env) })
+                        .environment(env).duoBars()
+                }
+            }
+            .onOpenURL { url in session.pauseAway(url) }
             .appSheet(item: $session.firstTime) { _ in GameFirstTimeGuide { session.firstTimeDone() } }
             .appSheet(item: $session.crashed) { game in
                 GameCrashPrompt(game: game) { again in session.crashed = nil; if again { session.play(game) } }
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { session.welcomeBack(env: env); Task { await GameStates.shared.refresh() } }
+                // Al volver de una app de consola (aunque la hayas abierto directo, sin Orbital) la fecha de tu partida cambió:
+                // «Seguir jugando» se vuelve a armar con ella (13 dic 2026).
+                if phase == .active { Task { await session.returned(env: env) }; Task { await GameStates.shared.refresh(); HomeGamesStore.shared.repick() } }
             }
     }
 }

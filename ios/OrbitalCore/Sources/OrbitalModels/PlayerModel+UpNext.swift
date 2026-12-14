@@ -304,6 +304,7 @@ extension PlayerModel {
             let watched = LibraryRules.finished(position: snapshot.position, duration: snapshot.duration, kind: base.kind)
             if !finalReported { sendReport(.stopped(finished: watched)) }
             guard !closing, phase != .closed else { advancing = false; return }
+            rememberChoice(anyTime: true)   // tus subtítulos del primer minuto también pasan al siguiente (13 dic 2026)
             var next = base
             next.videoID = videoID; next.fromStart = true; next.binge = source?.binge
             next.audioLanguage = nil   // «Solo este episodio»: el siguiente vuelve al idioma de la serie
@@ -356,6 +357,7 @@ extension PlayerModel {
             if !finalReported { sendReport(.stopped(finished: true)) }   // aparte: el siguiente no espera a la red
             guard !closing, phase != .closed else { advancing = false; return }
             if request.localFile != nil, LibraryRules.finished(position: snapshot.position, duration: snapshot.duration, kind: request.kind) { onFinishedLocal?(request) }
+            rememberChoice(anyTime: true)
             var next = request
             next.videoID = card.videoID; next.fromStart = true; next.binge = source?.binge
             next.audioLanguage = nil   // «Solo este episodio»: el siguiente vuelve al idioma de la serie
