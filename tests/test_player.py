@@ -705,6 +705,27 @@ def test_keyboard_glyphs_never_overlap_their_label():
         player_ui.set_input("gamepad")
 
 
+def test_the_dpad_is_a_cross_not_a_playstation_triangle():
+    """14 dic 2026 (Fernando: «▲ Mostrar y Guardado» parecía el triángulo de PlayStation): la cruceta del reproductor («◀ ▶
+    Adelantar», «↑ ↓ Sincronía») es una cruz dibujada con sus flechas, nunca el texto «◀ ▶»; con teclado sigue siendo la tecla."""
+    from orbital import player_ui
+    from orbital.player_ui import draw
+
+    for label, arrows in (("◀ ▶", 2), ("↑ ↓", 2), ("▲", 1)):
+        ass, width = player_ui.glyph(0, 50, label, 34)
+        assert "◀" not in ass and "▲" not in ass and "↑" not in ass, ass  # ningún triángulo de texto
+        assert width == 34  # del tamaño de un botón de cara
+        shapes = [ln for ln in ass.splitlines() if r"\p1}" in ln]
+        assert len(shapes) == 3, ass  # el disco, la cruz tenue y las flechas
+        assert shapes[2].count("m ") == arrows
+    assert draw.dpad(0, 0, 16, ("up",)).count("m ") == 2  # la cruz y una flecha
+    player_ui.set_input("keyboard")
+    try:
+        assert "← →" in player_ui.glyph(0, 50, "◀ ▶", 34)[0]  # con teclado, la tecla de siempre
+    finally:
+        player_ui.set_input("gamepad")
+
+
 def test_the_memory_watchdog_reopens_a_channel_and_only_warns_in_a_video():
     """Con una versión de desarrollo de mpv, la tele llegó a 8 GB: un canal se vuelve a abrir en un mpv nuevo (una vez);
     un video solo avisa, no se corta."""

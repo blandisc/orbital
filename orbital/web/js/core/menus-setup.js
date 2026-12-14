@@ -157,8 +157,9 @@ const KEYBOARD_ROWS = [["Ir a Orbital · volver al juego", "Ctrl + Inicio"], ["V
 export const SHORTCUTS = {
   orbital: [["Abrir", "A"], ["Atrás", "B"], ["Opciones", "Y"], ["Otro emulador o la ficha", "X"],
     ["Cambiar de sección", "LB / RB"], ["Saltar (fila, grupo, consola o categoría)", "LT / RT"], ["Buscar", "Vista ⧉"], ["Decide por mí", "R3 (clic del stick derecho)"], ["Menú", "☰"]],
-  player: [["Pausa", "A"], ["Adelantar", "◀ ▶"], ["Audio y subtítulos", "X"], ["Episodios y versión", "Y"],
-    ["Capítulo · episodio", "LB/RB · mantén LT/RT"], ["Volumen", "▲ ▼"], ["Salir", "Mantén B"]],
+  // La cruceta en palabras (14 dic 2026): «▲ ▼» parecía el triángulo de PlayStation.
+  player: [["Pausa", "A"], ["Adelantar", "Cruceta a los lados"], ["Audio y subtítulos", "X"], ["Episodios y versión", "Y"],
+    ["Capítulo · episodio", "LB/RB · mantén LT/RT"], ["Volumen", "Cruceta arriba y abajo"], ["Salir", "Mantén B"]],
 };
 
 /** «Cómo se usa»: una sola hoja en tres partes, con los atajos del mando que tienes. */

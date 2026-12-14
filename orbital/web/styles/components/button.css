@@ -67,8 +67,16 @@ body[data-toast-owns="options"] .button--round .button__glyph:has(.glyph) { visi
 [data-input="touch"] .button--round { min-height: 0; padding: 0; }
 [data-input="touch"] .button__disc { width: var(--touch-target); height: var(--touch-target); }
 /* V17 (ronda 1): en la tele, el botón del mando de un redondo («Y» en «···») es una insignia de esquina de verdad: sólida (el
-   filo del círculo ya no se ve a través de ella) y separada del círculo por una línea del fondo, más afuera de su orilla. */
-[data-layout="tv"] .button--round .button__glyph { right: calc(-1 * var(--space-4)); bottom: calc(-1 * var(--space-2)); }
+   filo del círculo ya no se ve a través de ella) y separada del círculo por una línea del fondo, más afuera de su orilla.
+   14 dic 2026 (Fernando, en la tele: «la Y sigue montada en la orilla»): va abajo a la derecha, toda fuera del círculo: su
+   centro a la distancia del radio del círculo, más la mitad de la insignia, más --space-1 de aire, 30° bajo la horizontal
+   (× .866 de lado, × .5 hacia abajo: a 45° bajaba tanto que el destacado de Películas y series la cortaba). Así ningún tamaño
+   del círculo (--control-height: el Inicio, la ficha) la vuelve a montar. */
+[data-layout="tv"] .button--round .button__glyph {
+  --badge-reach: calc(var(--control-height) / 2 + var(--glyph-size-sm) / 2 + var(--space-1));
+  right: calc(var(--control-height) / 2 - var(--badge-reach) * .866 - var(--glyph-size-sm) / 2);
+  bottom: calc(var(--control-height) / 2 - var(--badge-reach) * .5 - var(--glyph-size-sm) / 2);
+}
 [data-layout="tv"] .button--round .button__glyph .glyph { --glyph-bg: var(--glyph-bg-solid); backdrop-filter: none;
   box-shadow: var(--edge-glyph), var(--ring-mid) var(--glyph-ring), var(--ring-chosen-gap) var(--color-bg); }
 /* G8 (ronda 1): en la tele, con el dedo, el nombre de un redondo sale debajo de su círculo sin agrandar la fila: antes la fila

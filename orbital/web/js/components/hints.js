@@ -15,7 +15,7 @@ export function createHints({ onAction } = {}) {
   const press = (node, action) => {
     node.classList.add("hints__press");
     node.setAttribute("role", "button");
-    node.addEventListener("click", (event) => { event.stopPropagation(); onAction?.(action); });
+    node.addEventListener("click", (event) => { event.stopPropagation(); if (action) onAction?.(action); });
   };
   const item = ({ glyph, label, end, secondary, status, collapsible }) => {
     // T9: un estado, sin tecla («Bajando en la nube · 42 %»): lo que tiene lo enfocado, dicho con palabras.
@@ -24,8 +24,17 @@ export function createHints({ onAction } = {}) {
     const node = KeyHint(glyph, label, { small: false, className: ["hints__item", end && "hints__item--end", secondary && "hints__item--secondary",
       collapsible && "hints__item--collapsible"] });
     const actions = String(glyph).split(" ").map(glyphAction);
+    const glyphs = node.querySelectorAll(".glyph");
     if (actions.length === 1 && actions[0]) press(node, actions[0]);
-    else node.querySelectorAll(".glyph").forEach((g, i) => actions[i] && press(g, actions[i]));
+    // Un par de la cruceta va en una sola cruz («◀ ▶»): el clic en su mitad izquierda (o de arriba) hace la primera.
+    else if (glyphs.length === 1 && actions.length === 2 && actions.every(Boolean)) {
+      press(glyphs[0], null);
+      glyphs[0].addEventListener("click", (event) => {
+        const r = glyphs[0].getBoundingClientRect();
+        const first = actions[0] === "left" || actions[0] === "right" ? event.clientX < r.left + r.width / 2 : event.clientY < r.top + r.height / 2;
+        onAction?.(first ? actions[0] : actions[1]);
+      });
+    } else glyphs.forEach((g, i) => actions[i] && press(g, actions[i]));
     return node;
   };
   // `offscreen`: no se dibuja (la barra de arriba ya lo enseña); sigue en la lista para el control del iPhone.

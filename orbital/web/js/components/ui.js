@@ -3,7 +3,7 @@ import { ICONS } from "../core/icons.js";
 import { reasonOnly } from "../core/format.js";
 import { reducedMotion } from "../core/motion.js";
 import { Button } from "./button.js";
-import { Glyph } from "./glyph.js";
+import { dpadDirections, Glyph } from "./glyph.js";
 
 /**
  * Piezas base del sistema de diseño (estilos en styles/components/ui.css). Las pantallas se arman
@@ -272,7 +272,8 @@ export const Stars = (n = 0, { className = null } = {}) => h("span", { class: ["
 Array.from({ length: 5 }, (_, i) => h("span", { class: ["stars__star", i < n && "stars__star--on"], "aria-hidden": "true" }, "★")));
 
 export const KeyHint = (glyph, label, { className = null, small = true } = {}) =>
-  h("span", { class: ["key-hint", className] }, String(glyph).split(" ").map((g) => Glyph(g, { small })),
+  // Un par de la cruceta («◀ ▶») es una sola cruz con sus dos flechas, no dos triángulos sueltos (14 dic 2026).
+  h("span", { class: ["key-hint", className] }, (dpadDirections(glyph) ? [String(glyph)] : String(glyph).split(" ")).map((g) => Glyph(g, { small })),
     h("span", { class: "key-hint__label" }, label));
 
 
@@ -322,7 +323,8 @@ export function refitLines(root = document) {
 
 // De lado, sin holgura: scrollWidth es entero y el navegador ya pone «…» con una fracción de píxel de más («Recuerdos del
 // ayer» medía 98 en 97 y salía «Recuerd…» con letra muy grande, 7 dic 2026).
-const overflows = (el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth;
+// `data-fit-slack`: lo que un nombre grande deja asomar abajo a propósito (la cola de su último renglón, --clip-tail) no es no caber.
+const overflows = (el) => el.scrollHeight > el.clientHeight + (Number(el.dataset.fitSlack) || 1) || el.scrollWidth > el.clientWidth;
 
 /** Una fila de nombres bajo pósters (la saga, el momento, una cuadrícula, una fila): un solo tamaño para todos, el que necesite el
  *  nombre más difícil (QA 7 dic 2026: «Terminator» y «Depredador» quedaban más chicos que «Blade Runner» y la fila se veía
