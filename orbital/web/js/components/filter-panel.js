@@ -118,7 +118,7 @@ export function rescueTries(f, limit = TRY_REMOVING) {
   return tries.slice(0, limit);
 }
 
-export function createFilterPanel({ preview, onResults, onMove, onClose }) {
+export function createFilterPanel({ preview, onResults, onMove, onClose, onChange }) {
   const backdrop = DecideBackdrop({ soft: true });
   const head = DecideHead(h("span", { class: "filter__spacer" }), { title: "Búsqueda avanzada", icon: "sliders" });
   const rows = h("div", { class: "filter__rows", role: "list" });
@@ -150,7 +150,12 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
 
   /** Llegar a una pregunta: a Género desde arriba, a sus píldoras; desde abajo, a «Todos · Cualquiera» si está. */
   function goTo(next) {
-    if (next === GENRES && at !== GENRES) sub = next < at && several() ? "mode" : "chips";
+    if (next === GENRES && at !== GENRES) {
+      sub = next < at && several() ? "mode" : "chips";
+      // M·B11 (ronda 3): al llegar, el foco va a la primera marcada (antes siempre a «Acción», aunque marcaste «Terror»).
+      const first = FILTERS[GENRES].options.findIndex(([v]) => filter.genres.includes(v));
+      pick = Math.max(0, first);
+    }
     at = next;
   }
 
@@ -239,7 +244,7 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
    */
   async function findRescue(mine) {
     const tries = await Promise.all(rescueTries(filter).map((t) => preview({ ...filter, ...t.patch })
-      .then((res) => ({ ...t, total: res.total ?? (res.items || []).length }), () => null)));
+      .then((res) => ({ ...t, total: res.total ?? (res.items || []).length, items: (res.items || []).slice(0, PREVIEW) }), () => null)));
     if (mine !== token) return;
     rescue = tries.filter((t) => t && t.total > 0).sort((a, b) => b.total - a.total)[0] || null;
     if (rescue) paintSide();
@@ -267,7 +272,20 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
     }));
     rows.querySelector(".filter__row--open")?.scrollIntoView({ block: "nearest" });
     paintSide();
+    requestAnimationFrame(wholeRows);
   }
+
+  /** V4 (ronda 3): una pregunta a medias en la orilla de la lista («Dónde verla» cortada a media letra encima de los botones;
+   *  «Época» con letra muy grande) no se ve: o entera o nada. La lista sigue deslizándose a la abierta. */
+  function wholeRows() {
+    const box = rows.getBoundingClientRect();
+    for (const row of rows.children) {
+      const r = row.getBoundingClientRect();
+      row.classList.toggle("filter__row--cut", r.top < box.top - 1 || r.bottom > box.bottom + 1);
+    }
+  }
+  addEventListener("resize", () => { if (!el.hidden) requestAnimationFrame(wholeRows); });
+  rows.addEventListener("scroll", () => requestAnimationFrame(wholeRows), { passive: true });
 
   /** La enfocada se abre: sus respuestas en píldoras, la elegida con ✓ y con el foco (◀▶ eligen al instante). */
   function singleOptions(row) {
@@ -308,6 +326,12 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
     const go = Button({ label, variant: at === FILTERS.length ? "primary" : "ghost", glyph: g.options, busy: waiting, onPress: () => (failed ? refresh() : results()) });
     go.classList.toggle("is-focused", at === FILTERS.length);
     const posters = found && !failed ? found.items : [];
+    // B8 (ronda 3): con cero, la salida va junto al «0» y su explicación (antes abajo a la izquierda, lejos de lo que la
+    // explica) y a la derecha se ve, atenuado, lo que trae: «Con «Cualquiera» ves 740» con sus pósters.
+    const fix = none && rescue ? Button({ label: rescue.button, glyph: g.options, variant: "primary",
+      onPress: () => removeRescue() }) : null;
+    if (fix) fix.classList.toggle("is-focused", at === FILTERS.length);
+    const wall = none ? (rescue?.items || []) : posters;
     mount(side,
       h("div", { class: ["filter__count", (counting || found === null) && "filter__count--counting"] },
         h("strong", { class: "filter__total" }, found === null ? "…" : failed ? "—" : countText(total)),
@@ -315,18 +339,21 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
         h("span", { class: "filter__total-label" }, found === null ? "Contando títulos…" : failed
           ? "No pude contarlos ahora; tus filtros siguen puestos." : none
           ? (rescue ? rescue.say(countText(rescue.total)) : "Nada con estos filtros. Prueba quitar uno (X borra todos).")
-          : `${total === 1 ? "título" : "títulos"}${active() ? " con lo que elegiste" : ""}`)),
-      // Con cero, sin muro (las cajas vacías parecían «cargando»).
-      !none && h("div", { class: ["filter__wall", (counting || found === null) && "filter__wall--loading"], "aria-hidden": "true" },
+          : `${total === 1 ? "título" : "títulos"}${active() ? " con lo que elegiste" : ""}`),
+        fix && h("div", { class: "button-row filter__rescue-row" }, fix)),
+      // Con cero y sin salida, sin muro (las cajas vacías parecían «cargando»); con salida, sus pósters, atenuados.
+      (!none || wall.length > 0) && h("div", { class: ["filter__wall", (counting || found === null) && "filter__wall--loading",
+        none && "filter__wall--other"], "aria-hidden": "true" },
         Array.from({ length: PREVIEW }, (_, i) => {
-          const p = posters[i];
+          const p = wall[i];
           return p?.image ? h("img", { class: "filter__poster", src: sized(p.image, 240), alt: "", loading: "lazy", decoding: "async" })
             : h("span", { class: "filter__poster filter__poster--empty" });
         })));
-    mount(actions, none
-      ? [rescue && Button({ label: rescue.button, glyph: g.options, variant: "primary", onPress: () => removeRescue() }),
-        Button({ label: "Borrar filtros", glyph: g.alt, variant: rescue ? "ghost" : "primary", icon: rescue ? "close" : null, onPress: () => clear() })]
-      : [go, active() > 0 && Button({ label: "Borrar filtros", glyph: g.alt, icon: "close", onPress: () => clear() })]);
+    // V12 (ronda 3): «Borrar filtros», un botón con su nombre al lado (antes un redondo con la X montada en su orilla y
+    // pegada a su nombre).
+    const erase = (primary) => Button({ label: "Borrar filtros", glyph: g.alt, variant: primary ? "primary" : "ghost", onPress: () => clear() });
+    mount(actions, none ? [erase(!rescue)] : [go, active() > 0 && erase(false)]);
+    onChange?.(); // el pie depende de la cuenta (con cero, A hace la salida): se pone al día cuando llega
   }
 
   function results() {
@@ -382,7 +409,7 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
       return at === GENRES ? stepGenres(action === "left" ? -1 : 1) : step(action === "left" ? -1 : 1);
     }
     if (action === "select") {
-      if (at === FILTERS.length) results();
+      if (at === FILTERS.length) { if (found?.total === 0) removeRescue(); else results(); } // con cero, A hace la salida
       else if (at === GENRES && sub === "chips") toggleGenre(FILTERS[GENRES].options[pick][0]); // A marca o quita
       else { goTo(at + 1); paint(); onMove?.(); } // A: lista esta pregunta, a la siguiente
       return true;
@@ -393,8 +420,13 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
   const hints = (g) => {
     if (at === GENRES && sub === "chips") { // BA-G: en sus píldoras, ◀▶ mueven y A marca o quita
       const on = filter.genres.includes(FILTERS[GENRES].options[pick][0]);
-      return [{ glyph: g.sides, label: "Mover" }, { glyph: g.select, label: on ? "Quitar" : "Marcar" }, { glyph: g.back, label: "Atrás", end: true }];
+      // M·B11 (ronda 3): con dos o más, ↓ baja a «Todos · Cualquiera»: el pie lo dice.
+      return [{ glyph: g.sides, label: "Mover" }, { glyph: g.select, label: on ? "Quitar" : "Marcar" },
+        several() && { glyph: g.down, label: "Todos · Cualquiera" }, { glyph: g.back, label: "Atrás", end: true }].filter(Boolean);
     }
+    const zero = found?.total === 0;
+    if (at === FILTERS.length && zero) return [rescue && { glyph: g.select, label: rescue.button }, { glyph: g.alt, label: "Borrar filtros" },
+      { glyph: g.back, label: "Atrás", end: true }].filter(Boolean);
     return [at === FILTERS.length ? { glyph: g.select, label: "Ver los resultados" } : { glyph: g.sides, label: "Elegir" },
       at < FILTERS.length && { glyph: g.select, label: "Siguiente pregunta" }, { glyph: g.back, label: "Atrás", end: true }].filter(Boolean);
   };

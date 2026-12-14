@@ -47,6 +47,13 @@ const GLYPH_ACTIONS = {
   A: "select", B: "back", "☰": "menu", "⧉": "search", LT: "pageleft", RT: "pageright", LB: "prevsection", RB: "nextsection", "▲": "up", "▼": "down", "◀": "left", "▶": "right",
 };
 export const glyphAction = (glyph) => GLYPH_ACTIONS[glyph] ?? null;
+/** Las acciones de un glifo del pie, en orden: «LB RB» → [prevsection, nextsection]; la cruceta de un solo glifo, por sus
+ *  flechas («↕» y «↑↓» → [up, down], M9 ronda 3: antes null y no se podía tocar). Las que no hacen nada, null. */
+export const glyphActions = (glyph) => String(glyph ?? "").split(" ").filter(Boolean).flatMap((g) => {
+  if (GLYPH_ACTIONS[g]) return [GLYPH_ACTIONS[g]];
+  const arrows = [...g].flatMap((c) => (c === "↕" ? ["▲", "▼"] : [c]));
+  return arrows.length > 1 && arrows.every((c) => GLYPH_ACTIONS[c]) ? arrows.map((c) => GLYPH_ACTIONS[c]) : [null];
+});
 
 export const keyToAction = (key) => KEYMAP[key] ?? KEYMAP[key?.toLowerCase?.()] ?? null;
 

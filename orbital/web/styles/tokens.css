@@ -383,7 +383,7 @@
   --row-episode-room: calc(var(--gap-card-caption) + var(--type-caption) * var(--leading-title));
   --row-height-timeline: calc(var(--row-height) + var(--row-day-room) + max(0rem, var(--row-episode-room) - var(--space-4)));
   --row-height-coming: calc(var(--row-height) + var(--row-day-room) * var(--card-focus-scale));
-  --row-peek: 2.6rem; /* cuánto asoma la fila siguiente */
+  --row-peek: 0rem; /* B15 (ronda 3): la señal de la fila siguiente va en el renglón del pie también en la mano (antes 2,6rem de franja) */
   --row-height-tallest: max(var(--row-height-timeline), var(--row-height-coming)); /* BC-A: Películas y series guarda siempre este alto */
   --hints-room: calc(3.4rem + var(--space-4) + var(--safe-y)); /* lo que deja libre el pie de controles abajo */
   --control-height: 3rem; /* un botón, un aviso, la barra de arriba */
@@ -562,7 +562,7 @@
     --tv-tab-fade-clear: 1.5rem;
     /* Ajustes: la columna de «dónde estás» (el nombre de la categoría y su entradilla) y lo que le toca al nombre de un renglón
        antes de que su control baje a otro renglón (V5: «Letra de / los / subtítulos» se partía en tres). */
-    --settings-where-width: 24rem;
+    --settings-where-width: 20rem; /* B12 (ronda 3): antes 24rem: con el riel abierto quedaban 350 px vacíos entre el riel y los renglones */
     --settings-name-min: 15rem;
     --row-peek: 0rem; /* Películas y series: la señal de la fila siguiente baja al renglón del pie (shelf.css) */
 }

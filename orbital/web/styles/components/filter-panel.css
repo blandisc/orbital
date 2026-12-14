@@ -57,7 +57,11 @@
 .filter__poster { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: var(--radius-sm); box-shadow: var(--edge-glass-hairline), var(--shadow-card); background: var(--color-glass); }
 .filter__poster--empty { display: block; box-shadow: var(--edge-glass-hairline); }
 .filter__actions { flex: none; padding: var(--space-2) var(--space-4) var(--space-2); }
-.filter__actions .button--round:has(.button__glyph) .button__name { display: inline-flex; }
+/* V4 (ronda 3): una pregunta a medias en la orilla no se ve (filter-panel.js · wholeRows): o entera o nada. */
+.filter__row--cut { visibility: hidden; }
+/* B8 (ronda 3): con cero, la salida junto al «0»; debajo, atenuado, lo que trae. */
+.filter__rescue-row { margin-top: var(--space-4); }
+.filter__wall--other { opacity: var(--opacity-away); }
 
 /* Género (BA-G): con dos o más marcados, debajo de sus píldoras «Todos · Cualquiera» (`Segmented`) y qué quiere decir. Sin el
    foco, lo elegido en vidrio (como la píldora elegida de una pregunta); con el foco, en papel y un poco más grande. */

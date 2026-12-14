@@ -167,7 +167,19 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
   function paint() {
     for (const node of grid.children) node.classList.toggle("is-focused", !!node.dataset.focusId && node.dataset.focusId === focusId);
     grid.querySelector(".tile.is-focused")?.scrollIntoView({ block: "nearest" });
+    requestAnimationFrame(wholeCards);
   }
+
+  /** V14 (ronda 3): lo que queda cortado por una orilla de la lista (los pósters de la de arriba bajo el encabezado, «Para hoy»
+   *  a media letra abajo) no se ve: o entero o nada. */
+  function wholeCards() {
+    const box = grid.getBoundingClientRect();
+    for (const node of grid.children) {
+      const r = node.getBoundingClientRect();
+      node.classList.toggle("showcase__cut", r.top < box.top - 1 || r.bottom > box.bottom + 1);
+    }
+  }
+  grid.addEventListener("scroll", () => requestAnimationFrame(wholeCards), { passive: true });
 
   function close() {
     if (el.hidden) return;

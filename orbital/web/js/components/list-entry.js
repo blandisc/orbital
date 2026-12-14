@@ -26,10 +26,12 @@ export function ListEntry(c, attrs = {}) {
     c.meta && h("span", { class: "list-entry__meta" }, c.meta));
   const row = c.cover
     ? h("span", { class: "list-entry__chips" }, picks.map((p) => h("span", { class: "list-entry__chip" }, [p.detail, p.title].filter(Boolean).join(" · "))))
-    : h("span", { class: "list-entry__row", "aria-hidden": "true" }, picks.map((p) => h("img", {
-      class: "list-entry__poster", src: sized(p.image, 110, 1.5), alt: "", decoding: "async", loading: "lazy" })));
+    : h("span", { class: "list-entry__row", "aria-hidden": "true" }, picks.map((p) => h("span", { class: ["list-entry__pick", p.seen && "list-entry__pick--seen"] },
+      h("img", { class: "list-entry__poster", src: sized(p.image, 110, 1.5), alt: "", decoding: "async", loading: "lazy" }),
+      // V14 (ronda 3): la que ya viste lo dice en su póster (una saga: «Solo te falta una» y no se sabía cuál faltaba).
+      p.seen && h("span", { class: "list-entry__seen" }, "Vista"))));
   const more = c.family === "moment" ? null : h("span", { class: "list-entry__more" },
     h("span", { class: "list-entry__more-label" }, `${LIST_MORE} ›`), h("span", { class: "list-entry__count" }, entryCount(c)));
   return h("div", { ...attrs, class: ["tile", "list-entry", c.cover && "list-entry--cover", attrs.class].filter(Boolean).join(" "),
-    "aria-label": `${c.eyebrow ? `${c.eyebrow}: ` : ""}${c.title}. ${picks.map((p) => p.title).join(", ")}` }, head, row, more);
+    "aria-label": `${c.eyebrow ? `${c.eyebrow}: ` : ""}${c.title}. ${picks.map((p) => (p.seen ? `${p.title} (vista)` : p.title)).join(", ")}` }, head, row, more);
 }

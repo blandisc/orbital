@@ -348,6 +348,7 @@ const ui = {
   filter: createFilterPanel({
     preview: (f) => api.forYouFilter(f, false), // FA-1: cuántos y los primeros, en vivo
     onResults: (f, label) => openFilterResults(f, label),
+    onChange: () => renderHints(), // la cuenta llegó: el pie dice lo que hace A con ella
     onMove: () => { sound.play("move"); renderHints(); },
     onClose: () => { sound.play("back"); renderHints(); },
   }),
@@ -790,7 +791,10 @@ let layoutTimer = 0;
 function applyLayoutSoon() {
   clearTimeout(layoutTimer);
   if (!ui.settings?.isOpen) return applyLayout();
-  layoutTimer = setTimeout(applyLayout, tokenMs("--duration-layout-settle"));
+  // M·B8 (ronda 3): mientras espera, el renglón de «Modo de pantalla» dice «Se aplica en un momento…».
+  const mode = state.settings?.display_mode || "auto";
+  ui.settings.update({ layoutPending: layoutFor(mode, screen.width, screen.height) !== document.documentElement.dataset.layout });
+  layoutTimer = setTimeout(() => { applyLayout(); ui.settings.update({ layoutPending: false }); }, tokenMs("--duration-layout-settle"));
 }
 
 /** Cuando la pantalla de arranque ya se fue (se desvanece un rato después de boot.finish). */
@@ -1459,8 +1463,9 @@ function loadMediaDecide() {
 }
 function decideRow() {
   if (!mediaDecide || state.online === false) return [];
-  const door = { id: "decide:door", source: "collection", title: "Decide por mí", hero: mediaDecide[0].hero, image: mediaDecide[0].image,
-    collection: { type: "decide", picks: mediaDecide, detail: doorLine() }, extra: {} }; // sus nombres ya se ven al lado (se cortaban)
+  // B7 (ronda 3): arriba, la promesa («Tres para hoy»); la tarjeta ya dice «Decide por mí» (antes lo decían las dos).
+  const door = { id: "decide:door", source: "collection", title: doorLine(), hero: mediaDecide[0].hero, image: mediaDecide[0].image,
+    collection: { type: "decide", picks: mediaDecide }, extra: {} }; // sus nombres ya se ven al lado (se cortaban); la promesa ya es el título
   return [{ id: "curated:decide", title: "¿No sabes qué ver?", group: "decide", items: [door, ...mediaDecide.map((p) => ({ ...curatedItem(p), rank: undefined, trend: undefined }))] }]; // sin la cifra de su Top
 }
 
@@ -2214,8 +2219,9 @@ async function runCommand(command, context = null) {
       case "media-goto": { // Ir a…: los grupos de la sección, con una palomita en el que estás
         const here = state.rows?.[state.focus.r]?.group;
         const present = GROUPS.filter((g) => state.rows.some((row) => row.group === g.id));
+        // M·B9 (ronda 3): el foco empieza en el grupo donde estás (el de la ✓), no en «Destacados».
         return openMenu({ title: "Ir a…", options: present.map((g) => ({ icon: "list", label: groupLabel(g), value: g.id === here ? "✓" : "",
-          command: { type: "media-goto-row", group: g.id } })) }, nested(context));
+          command: { type: "media-goto-row", group: g.id } })) }, { ...nested(context), index: Math.max(0, present.findIndex((g) => g.id === here)) });
       }
       case "media-goto-row": {
         const to = state.rows.findIndex((row) => row.group === command.group);

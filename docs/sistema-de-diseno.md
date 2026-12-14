@@ -1102,10 +1102,32 @@ pieza, se paga de paso.
 | Medidas sueltas en rem (.55, .6, .15…) que no coinciden con un `--space-*`, **fuera de los rellenos, márgenes y huecos** (posiciones, anchos, desplazamientos en `em`) | Son ajustes ópticos de cada pieza; un token por cada una no aclararía nada. Los rellenos, márgenes y huecos ya van todos en la escala (B1, 24 nov 2026). |
 | El mosaico de Para ti llega a 9 px del borde de la pantalla | Es a propósito (los pósters pasan por los lados); con sobrebarrido de la TV, ajustar «Márgenes de la TV» no lo mueve. |
 
+### Ronda 3 de la tele (14 dic 2026): reglas que salieron
+
+- **O entero o nada.** Lo que una orilla corta (una pestaña de TV en vivo, una casilla del riel, una pregunta de la búsqueda
+  avanzada, una entrada de Colecciones) se esconde entero (`visibility: hidden`, medido en JS contra su caja); el fundido de
+  la orilla dice que hay más. Nunca media letra.
+- **«Atrás» siempre a la derecha, junto a Menú,** en todos los pies (`hints.js · toRight`, una regla y no una por pantalla). La
+  señal de «hay más abajo» va en el mismo renglón, a la izquierda de ese grupo (`--hints-end`, medido), en la tele y en la mano.
+- **La barra de arriba nunca se encima:** cada lado mide al menos lo suyo (`minmax(max-content, 1fr)`) y las secciones no se
+  encogen; si no cabe, cede en pasos (`fit`). Lo que se abre al enfocarlo (el nombre de Alexa, el de los controles) sale en una
+  etiqueta debajo, no al lado.
+- **La cruceta es un disco** con cualquier entrada; la cruz en contorno y sus flechas plenas. «↕» y «↑↓» se tocan por mitades
+  (`glyphActions`).
+- **En la barra, el mismo pie en el Inicio y en TV en vivo:** «A Buscar · ↓ Volver · Menú» (`bar.js · barHints`).
+- **Un botón sin el foco es secundario, no apagado:** vidrio y letra blanca («Ver el canal» con el foco en las pestañas).
+- **Ajustes:** Resumen es la portada y su título dice «Ajustes»; un ícono distinto por renglón en una misma página.
+
 ## Historial
 
 Cómo estaban las cosas antes de cada regla (la regla, arriba, va en presente). Solo para entender de dónde viene.
 
+- **Ronda 3 de la tele (14 dic 2026):** «Alexa» enfocada se encimaba en «TV en vivo» y la E (el lado derecho no cabía en su
+  mitad); «Atrás» caía a media fila en TV en vivo; «↕» no se podía tocar; con Buscar enfocado se iba solo Q; los focos de los
+  controles enfocados no se veían sobre el blanco; una columna enfocada de Explorar dejaba franjas negras; «Ver el canal» sin
+  el foco parecía deshabilitado; la entrada enfocada de Colecciones era una losa crema de 1460×440; «Las 100 de Navidad»
+  llevaba el ícono de familia; Ajustes no se volvía a medir al cambiar de modo; en la mano la señal de «hay más abajo» iba al
+  centro encima de las filas (`--row-peek: 2.6rem`).
 - **Ronda 2 de la tele (14 dic 2026):** lo que va encima de todo (menús, Ajustes, «Versión», «¿Cerrar…?») tapaba al 95 % y lo de
   atrás se leía: ahora `--tv-scrim-overlay` es opaco. Los tokens solo de la tele se llaman `--tv-*` y viven en
   `:root[data-layout="tv"]` (`--tv-scrim-live`, `--tv-scrim-overlay`, `--tv-veil-bar`, `--tv-scrim-rows`: el velo de Películas y

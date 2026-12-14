@@ -91,10 +91,22 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions, outside = () =
     // por cada alto de casilla que corre el dedo; hacia arriba, las de abajo.
     if (Math.abs(dy) > Math.abs(dx) * 1.5) {
       const size = grid.querySelector(".tv__tile")?.offsetHeight || 1;
-      for (let i = swipeSteps(dy, size); i > 0; i--) handle(dy < 0 ? "down" : "up");
+      // M6 (ronda 3): el dedo se detiene en la primera fila (en la tele seguía de largo a las pestañas y a la barra de arriba;
+      // en la mano ya paraba). A las pestañas se llega tocándolas.
+      for (let i = swipeSteps(dy, size); i > 0; i--) {
+        if (dy > 0 && firstRow()) break;
+        handle(dy < 0 ? "down" : "up");
+      }
     }
   });
 
+  /** ¿El foco está en la primera fila de canales (o fuera de ellos)? */
+  function firstRow() {
+    if (!focusId.startsWith("channel:")) return true;
+    const first = grid.querySelector(".tv__tile");
+    const node = grid.querySelector(`[data-focus-id="${focusId}"]`);
+    return !first || !node || node.offsetTop <= first.offsetTop;
+  }
   const allChannels = () => channelsIn(data, ALL);
   const byId = (id) => allChannels().find((c) => c.id === id) ?? null;
   const recent = () => (data?.recent || []).map(byId).filter(Boolean);
@@ -240,6 +252,15 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions, outside = () =
     }
     cats.classList.toggle("tv__cats--less", cats.scrollLeft > 2);
     cats.classList.toggle("tv__cats--more", cats.scrollLeft + cats.clientWidth < cats.scrollWidth - 2);
+    // V4 (ronda 3): la pestaña que cruza una orilla (o queda en su tramo transparente) se esconde entera: nunca media letra.
+    const box = cats.getBoundingClientRect();
+    const clear = tokenPx("--tv-tab-fade-clear");
+    const lo = box.left + (cats.scrollLeft > 2 ? clear : -1);
+    const hi = box.right - (cats.scrollLeft + cats.clientWidth < cats.scrollWidth - 2 ? clear : -1);
+    for (const tab of cats.children) {
+      const r = tab.getBoundingClientRect();
+      tab.classList.toggle("tv__cat--cut", r.left < lo || r.right > hi);
+    }
   }
 
   /** Lo que dice al lado de la miniatura: qué canal es y qué hace A. En la tele, además, su logo grande y sus botones. */

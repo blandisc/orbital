@@ -26,7 +26,10 @@ export const dpadDirections = (text) => {
   const chars = [...String(text).replace(/\s+/g, "")].flatMap((c) => (c === "↕" ? ["▲", "▼"] : [c]));
   return chars.length && chars.every((c) => DPAD[c]) ? chars.map((c) => DPAD[c]) : null;
 };
-const dpadSvg = (dirs) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${CROSS}" fill="currentColor" opacity=".24"/>`
+// V13 (ronda 3): la cruz, en contorno (antes un gris lleno al 24 % sobre el disco gris: a 3 m no se leía, y la flecha blanca
+// encima de un gris claro perdía contraste); sus flechas, llenas y en la tinta plena.
+const dpadSvg = (dirs) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${CROSS}" fill="currentColor" fill-opacity=".14"`
+  + ` stroke="currentColor" stroke-opacity=".62" stroke-width=".9" stroke-linejoin="round"/>`
   + `<path d="${dirs.map((d) => ARROWS[d]).join("")}" fill="currentColor"/></svg>`;
 
 /** Botón del mando o tecla: "A", "Esc"... Los botones de cara llevan su color con mando. La letra va en su propia caja

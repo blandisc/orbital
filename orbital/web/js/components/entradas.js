@@ -66,7 +66,7 @@ export function sagaEntry(saga) {
   if (!saga?.next || !saga.parts?.length) return null;
   return { id: `saga:${saga.next.imdb}`, family: "saga", section: "saga", title: sagaName(saga.name || ""), eyebrow: sagaPhrase(saga),
     meta: "Para terminar", total: saga.parts.length, unit: "películas",
-    picks: saga.parts.map((p) => ({ meta_id: p.imdb, kind: "movie", title: p.title, image: p.poster })), saga };
+    picks: saga.parts.map((p) => ({ meta_id: p.imdb, kind: "movie", title: p.title, image: p.poster, seen: !!p.seen })), saga };
 }
 
 /** «Beetlejuice - Colección» → «Beetlejuice»: el «Colección» de TMDB sobra junto a «Para terminar» (`SagaMosaic.cleanName`). */

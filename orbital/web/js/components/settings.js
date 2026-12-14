@@ -2,6 +2,7 @@ import { h, hideAfterExit, mount, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
 import { footerHelp, SETTINGS_CATEGORIES, settingsCategory, settingsMeta, settingsPage } from "../core/menus.js";
 import { motion } from "../core/motion.js";
+import { tokenMs } from "../core/tokens.js";
 import { Flag } from "./flag.js";
 import { createRail } from "./rail.js";
 import { Segmented } from "./ui.js";
@@ -72,7 +73,9 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
     const def = settingsCategory(id(), data.settings, data);
     options = def.options;
     if (!focusable(row)) row = Math.max(0, firstRow());
-    pageTitle.textContent = def.title;
+    // B12 (ronda 3): Resumen es la portada de Ajustes: su título grande dice «Ajustes» (la etiqueta chica de encima se calla).
+    pageTitle.textContent = id() === "summary" ? "Ajustes" : def.title;
+    el.dataset.category = id();
     lead.textContent = def.lead;
     mount(list, options.map((o, i) => o.heading
       ? h("div", { class: "sheet__heading", role: "presentation" }, o.label)
@@ -85,10 +88,14 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
       },
       h("span", { class: ["sheet__icon", o.mark && "sheet__icon--mark"] }, o.mark ? h("img", { class: "sheet__mark", src: o.mark, alt: "" }) : svg(ICONS[o.icon] || ICONS.settings)),
       h("span", { class: "sheet__text" }, h("span", { class: "sheet__label" }, o.label),
-        o.hint && h("small", { class: "sheet__hint sheet__hint--below" }, o.hint)),
+        pendingHint(o) && h("small", { class: "sheet__hint sheet__hint--below" }, pendingHint(o))),
       value(o, i))));
     paintHelp();
   }
+
+  /** M·B8 (ronda 3): «Modo de pantalla» se aplica cuando dejas de cambiarlo (main.js · applyLayoutSoon): mientras espera, su
+   *  renglón lo dice (antes no pasaba nada un momento y parecía que no había agarrado). */
+  const pendingHint = (o) => (data.layoutPending && o.command?.key === "display_mode" ? "Se aplica en un momento…" : o.hint);
 
   function paintHelp() {
     const o = focused();
@@ -236,6 +243,14 @@ export function createSettings({ load, onCommand, onMove, onClose }) {
       { glyph: g.back, label: returnTo ? SETTINGS_CATEGORIES[returnTo.category].title : "Categorías", end: true },
     ].filter(Boolean);
   };
+
+  // V4/M8 (ronda 3): al cambiar de modo con Ajustes abierto, el riel y la lámina se vuelven a medir con los tamaños nuevos (antes
+  // quedaban los del modo anterior, disparejos, y la categoría elegida fuera de la vista). Otra vez al terminar sus transiciones.
+  addEventListener("layoutchange", () => {
+    if (el.hidden) return;
+    requestAnimationFrame(paint);
+    setTimeout(() => { if (!el.hidden) paint(); }, tokenMs("--duration-slow"));
+  });
 
   return { el, open, close, handle, hints, update, refresh,
     get isOpen() { return !el.hidden && !el.classList.contains("screen--leaving"); },

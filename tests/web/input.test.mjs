@@ -94,6 +94,14 @@ test("los glifos de la leyenda dicen qué acción hacen (tocarlos en el pie = la
   assert.equal(glyphAction("E"), "nextsection");
   assert.equal(glyphAction("B"), "back");
   assert.equal(glyphAction("↑↓"), null); // moverse no es un botón
+  // M9 (ronda 3): pero en el pie la cruz de «↕» o «↑↓» se toca por mitades, como «◀ ▶».
+  const { glyphActions } = await import("../../orbital/web/js/core/input.js");
+  assert.deepEqual(glyphActions("↕"), ["up", "down"]);
+  assert.deepEqual(glyphActions("↑↓"), ["up", "down"]);
+  assert.deepEqual(glyphActions("◀ ▶"), ["left", "right"]);
+  assert.deepEqual(glyphActions("LB RB"), ["prevsection", "nextsection"]);
+  assert.deepEqual(glyphActions("Esc"), ["back"]);
+  assert.deepEqual(glyphActions("Ctrl Inicio"), [null, null]);
   // Todo glifo de una acción de un botón (teclado y mando) tiene su acción.
   for (const set of [GLYPHS.keyboard, GLYPHS.gamepad]) {
     for (const key of ["select", "back", "alt", "options", "menu", "search", "page", "section"]) {

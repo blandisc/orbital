@@ -129,6 +129,10 @@ def saga(foryou, today: date | None = None, missing: tuple[int, ...] | None = SA
     (`missing=None`: le falte una o varias), de preferencia otra que la del Inicio (`skip`)."""
     if not foryou.tmdb.configured:  # lo último que viste ya viene de Trakt: sin Trakt, no hay semillas
         return None
+    # V14 (ronda 3): sin Trakt conectado no se dice cuánto llevas («Solo te falta una» junto a «Conecta Trakt para ver cuánto
+    # llevas»): lo que quedara en caché de antes ya no cuenta.
+    if not getattr(foryou.trakt, "linked", True):
+        return None
     day = (today or date.today()).isoformat()
     recent = [s for s in foryou._recent_seeds() if s.get("kind") == "movie" and s.get("imdb")]
     watched = set(foryou.watched_ids()) | {s["imdb"] for s in recent}

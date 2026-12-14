@@ -212,17 +212,16 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
   // --- acomodo ----------------------------------------------------------------------------------
   let unitW = 0; // el ancho de una columna sin foco (las piezas verticales miden eso, también en la columna enfocada)
 
-  /** Solo la enfocada se abre a lo ancho; las demás de su columna siguen en vertical, del ancho de siempre y centradas
-   *  (queda aire a los lados, pero no cambian de forma). Sin foco, todas en vertical (las cajas de GBA, casi cuadradas). */
+  /** La enfocada se abre a lo ancho y alta; las demás de su columna, del alto de siempre y a todo lo ancho de la columna con su
+   *  arte ancho (V·B14, ronda 3: antes quedaban en vertical y centradas, con franjas negras a los lados). Sin foco, todas en
+   *  vertical (las cajas de GBA, casi cuadradas). */
   function tileHeight(col, c, r, item) {
     if (mode === "focus" && c === focus.col && r === focus.row) return Math.round(col.w * .64);
     return Math.round((unitW || col.w) / posterRatio(item));
   }
 
-  function tileInset(col, c, r) {
-    const narrow = mode === "focus" && c === focus.col && r !== focus.row && unitW && col.w > unitW;
-    return narrow ? `${Math.round((col.w - unitW) / 2)}px` : "";
-  }
+  // Ninguna pieza se encoge dentro de su columna (V·B14): sin franjas a los lados.
+  const tileInset = () => "";
 
   /** Anchos de columna, alto y lugar de cada pieza; siempre con piezas de sobra abajo. */
   function layout() {
@@ -264,14 +263,15 @@ export function createForYouMosaic({ onFocus, onPick, covered = () => false }) {
     let y = col.tiles[0]?.top ?? 0; // desde donde empieza lo que sigue vivo (lo de arriba pudo podarse)
     col.tiles.forEach((t, r) => {
       const on = mode === "focus" && c === focus.col && r === focus.row;
+      const wide = mode === "focus" && c === focus.col && unitW && col.w > unitW; // su columna enfocada: todas a lo ancho
       t.h = tileHeight(col, c, r, t.item);
       t.top = y;
       y += t.h + g;
       t.node.style.top = `${t.top}px`;
       t.node.style.height = `${t.h}px`;
       t.node.style.left = t.node.style.right = tileInset(col, c, r);
-      t.node.classList.toggle("foryou-mosaic__tile--land", on);
-      if (on) t.loadWide();
+      t.node.classList.toggle("foryou-mosaic__tile--land", on || !!wide);
+      if (on || wide) t.loadWide();
       t.node.classList.toggle("is-focused", on);
     });
   }

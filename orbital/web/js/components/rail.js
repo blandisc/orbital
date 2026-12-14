@@ -1,6 +1,7 @@
 import { h, mount, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
 import { Glyph } from "./glyph.js";
+import { tokenPx } from "../core/tokens.js";
 
 /**
  * Riel lateral de una vista con secciones (Juegos: tus consolas · Para ti: tus listas). Cerrado es
@@ -90,8 +91,18 @@ export function createRail({ label, onPick, onStep }) {
   function edges(shift) {
     const room = windowEl.clientHeight;
     const full = track.scrollHeight;
-    windowEl.classList.toggle("rail__window--more-up", shift > 1);
-    windowEl.classList.toggle("rail__window--more-down", shift < full - room - 1);
+    const up = shift > 1;
+    const down = shift < full - room - 1;
+    windowEl.classList.toggle("rail__window--more-up", up);
+    windowEl.classList.toggle("rail__window--more-down", down);
+    // V4 (ronda 3): una casilla que cruza el fundido de una orilla se esconde entera («Fuentes y claves» a media letra abajo).
+    // Se mide contra donde quedará el riel (`shift`), no contra donde va a medio deslizar.
+    const fade = up || down ? tokenPx("--rail-fade", el) : 0;
+    for (const node of track.querySelectorAll(".rail__item")) {
+      const top = node.offsetTop - shift;
+      const bottom = top + node.offsetHeight;
+      node.classList.toggle("rail__item--cut", (up && top < fade * .5) || (down && bottom > room - fade * .5));
+    }
   }
 
   return { el, window: windowEl, track, edges, render, show, get count() { return entries.filter((e) => !e.heading).length; } };

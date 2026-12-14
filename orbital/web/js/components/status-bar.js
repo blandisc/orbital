@@ -168,7 +168,15 @@ export function createStatusBar({ onBrand, onSection, onSearch, onAlexa, onPads 
   // 3) sin el número de la batería; 4) sin la palabra «orbital» (queda el planeta); 5) sin los glifos Q/E junto a las
   // pestañas (el pie ya dice «Q E Sección»); 6) pestañas y hora un poco más chicas. La hora nunca se va.
   const TIGHT = 6;
-  const overflows = () => time.getBoundingClientRect().right > el.getBoundingClientRect().right + 1;
+  // M5 (ronda 3): también cuenta que un lado no quepa en su mitad (Alexa, el Wi-Fi y los controles a la derecha): antes se
+  // salía hacia las secciones y se encimaba en «TV en vivo» y la E. Las secciones siguen al centro y la barra cede.
+  const overflows = () => {
+    const t = tabs.getBoundingClientRect();
+    const air = parseFloat(getComputedStyle(el).columnGap) / 2 || 0; // al menos medio hueco entre cada lado y las secciones
+    return time.getBoundingClientRect().right > el.getBoundingClientRect().right + 1
+      || time.parentElement.getBoundingClientRect().left < t.right + air
+      || searchSlot.getBoundingClientRect().right > t.left - air;
+  };
   let fitting = 0;
   /** IN3-A: el hueco de Buscar mide lo que mide plegado (abierto, crece encima del aire de su derecha). */
   const open = () => search.matches(":hover, :focus-visible, .is-focused");

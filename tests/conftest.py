@@ -14,6 +14,12 @@ def _no_network_art(monkeypatch, tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_nds_cache(monkeypatch, tmp_path):
+    """El .nds de un zip para el iPhone (DS-Z, C6) se saca a la caché de la prueba, nunca a la de verdad (LOCALAPPDATA)."""
+    monkeypatch.setattr("orbital.phone_games.NDS_CACHE_ROOT", tmp_path / "cache")
+
+
+@pytest.fixture(autouse=True)
 def _no_real_hardware(monkeypatch):
     """Ninguna prueba cambia el volumen, el brillo o el modo de energía de la consola de verdad
     (un comando de voz «pon el volumen en 9999» en una prueba lo hacía)."""

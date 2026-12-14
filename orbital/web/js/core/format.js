@@ -202,16 +202,25 @@ export function textLanguage(text) {
 }
 
 /** IN2-A: lo que dicen los focos de la barra al señalarlos (y lo que lee el lector de pantalla): «2 controles»,
- * «1 control · batería baja», «2 controles · Jugador 2 con batería baja» o «Sin controles». */
+ * «1 control · batería baja», «2 controles · Jugador 2: batería baja» o «Sin controles». B13 (ronda 3, 14 dic 2026): lo de
+ * cada jugador va junto («Jugador 2: batería baja, sin usar»; antes «Jugador 2 con batería baja · Jugador 2 apagado o sin
+ * usar», el mismo jugador dos veces y en dos renglones disparejos); los que dicen lo mismo, juntos («Jugador 1 y 3: …»). */
 export function padsLabel(players) {
   if (!players.length) return "Sin controles";
   const count = `${players.length} ${players.length === 1 ? "control" : "controles"}`;
-  const who = (level) => players.filter((p) => p.battery === level).map((p) => p.player);
-  const one = players.length === 1;
-  const say = (list, phrase) => (!list.length ? null : one ? phrase : `Jugador ${list.join(" y ")} ${phrase === "batería baja" ? "con batería baja" : phrase}`);
-  // CF-2 (13 dic 2026): un control que nunca mandó nada (`heard: false`: un receptor USB con su control apagado) va atenuado
-  // y lo dice; «wired» no siempre es cable, y uno de Windows (heard: null) no se sabe: ese no se marca.
-  const quiet = players.filter((p) => p.heard === false).map((p) => p.player);
-  // «empty» se pinta rojo: se dice distinto de «low» (ámbar).
-  return [count, say(who("empty"), "casi sin batería"), say(who("low"), "batería baja"), say(quiet, "apagado o sin usar")].filter(Boolean).join(" · ");
+  // «empty» se pinta rojo: se dice distinto de «low» (ámbar). CF-2 (13 dic 2026): un control que nunca mandó nada (`heard:
+  // false`: un receptor USB con su control apagado) va atenuado y lo dice; «wired» no siempre es cable, y uno de Windows
+  // (heard: null) no se sabe: ese no se marca.
+  const notes = (p) => {
+    const battery = p.battery === "empty" ? "casi sin batería" : p.battery === "low" ? "batería baja" : null;
+    if (p.heard !== false) return battery;
+    return battery ? `${battery}, sin usar` : "apagado o sin usar";
+  };
+  if (players.length === 1) return [count, notes(players[0])].filter(Boolean).join(" · ");
+  const groups = new Map();
+  for (const p of players) {
+    const said = notes(p);
+    if (said) groups.set(said, [...(groups.get(said) || []), p.player]);
+  }
+  return [count, ...[...groups].map(([said, who]) => `Jugador ${who.join(" y ")}: ${said}`)].join(" · ");
 }

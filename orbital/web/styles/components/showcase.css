@@ -63,3 +63,5 @@
 .showcase__counting { margin: 0; color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
 /* OE-A (8 dic 2026): el rótulo de cada parte (Para hoy, Descubre, Colecciones), a todo lo ancho; no se enfoca. */
 .showcase__section { grid-column: 1 / -1; margin: var(--space-4) 0 0; font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); }
+/* V14 (ronda 3): lo cortado por una orilla de la lista no se ve (showcase.js · wholeCards): o entero o nada. */
+.showcase__cut { visibility: hidden; }

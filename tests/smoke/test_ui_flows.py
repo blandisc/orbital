@@ -669,7 +669,8 @@ def test_switching_games_fast_does_not_blink(browser, server):  # noqa: F811
     page.keyboard.press("e")  # Juegos
     page.wait_for_timeout(1200)
     page.keyboard.press("PageDown")  # Switch
-    page.locator(".games__fact--platform", has_text="Switch").wait_for(timeout=5000)
+    # En la tele el renglón de la plataforma no se dibuja (11 dic 2026): basta con que ya diga Switch (el juego ya cambió).
+    page.locator(".games__fact--platform", has_text="Switch").first.wait_for(state="attached", timeout=5000)
     page.wait_for_timeout(1500)
     page.evaluate("""() => { window.__frames = []; const hero = document.querySelector('.games__hero');
       const tick = () => { window.__frames.push([+getComputedStyle(hero).opacity, hero.offsetHeight,
