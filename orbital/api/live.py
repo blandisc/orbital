@@ -64,6 +64,11 @@ class SseHub:
             queue.put_nowait(CLOSE)
             log.info("Una pantalla se atrasó con los avisos: cierro su conexión para que se reconecte")
 
+    def listeners(self) -> int:
+        """Cuántas pantallas escuchan ahora (la interfaz de la TV, y quien abra Orbital en otro navegador). Sin ninguna,
+        una tecla del iPhone para la interfaz no tiene a quién llegar (companion.remote_input → "offline")."""
+        return len(self._subscribers)
+
     def publish_threadsafe(self, event: dict) -> None:
         """Para hilos que no son el del servidor (p. ej. el vigilante de procesos)."""
         if self.loop and not self.loop.is_closed():

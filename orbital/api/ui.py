@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.concurrency import run_in_threadpool
 
 from .. import __version__, companion, input_log, system
+from ..companion_live import Live
 from .deps import Deps
 
 # Ajustes que se pueden cambiar desde la interfaz (y sus valores válidos).
@@ -75,11 +76,23 @@ def connected_players() -> list[dict] | None:
     watcher = players.watcher or gamepad._watcher  # noqa: SLF001 - el único que sondea los mandos
     if watcher is None:
         return None
-    found = [{"player": p["player"], "battery": p["battery"]} for p in players.snapshot()]
+    # Al momento, no de un caché: `watcher.devices` lo pone al día el hilo de los mandos (30 veces por segundo con uno
+    # conectado; un lugar vacío, una vez por segundo) y la pila se le pregunta a XInput en cada llamada. Lo que XInput no
+    # sabe, se dice (CC, 13 dic 2026: «dice que están conectados y no»):
+    # - `heard`: ese control ya mandó algo desde que se conectó. Un receptor USB (GameSir) con su control apagado sigue
+    #   «conectado» en XInput, pero nunca manda nada; un control prendido manda en cuanto lo tocas.
+    # - `battery`: lo que dice XInput. «wired» es «con cable» para XInput, y también lo dice un receptor que no cuenta la pila
+    #   de su control; None: no se sabe.
+    # - `source`: "xinput" o "windows" (los que XInput no ve, por Raw Input: PlayStation, Switch Pro; Windows dice que
+    #   están, no si están prendidos ni su pila).
+    heard = dict(getattr(watcher, "heard", {}) or {})
+    found = [{"player": p["player"], "battery": p["battery"], "kind": p.get("kind", "other"), "source": "xinput",
+              "heard": p.get("slot") in heard} for p in players.snapshot()]
     # Los que XInput no ve (Fernando, 27 nov 2026): PlayStation, Switch Pro. Windows los ve por Raw Input (gamepad.py); no dicen su batería (su foco
     # va prendido sin color de pila). Se suman después de los de XInput. La central de la Legion Go no cuenta (gamepad.GHOST_HUBS).
     extra = gamepad.counted_others(watcher.others()) if hasattr(watcher, "others") else []
-    return found + [{"player": len(found) + i, "battery": None} for i in range(1, len(extra) + 1)]
+    return found + [{"player": len(found) + i, "battery": None, "kind": "other", "source": "windows", "heard": None}
+                    for i in range(1, len(extra) + 1)]
 
 
 def router(d: Deps) -> APIRouter:
@@ -187,6 +200,7 @@ def router(d: Deps) -> APIRouter:
         return get_settings()
 
     ui_state = d.extra.setdefault("ui_state", {"screen": "home", "text_field": False})
+    live: Live = d.extra.setdefault("companion_live", Live())  # CC: la revisión que espera el control del iPhone
 
     def _focus(raw: object) -> dict | None:
         """Lo enfocado en la TV para la tarjeta del control del iPhone (CT-A): solo textos cortos y el IMDb."""
@@ -211,7 +225,11 @@ def router(d: Deps) -> APIRouter:
                         section=section if isinstance(section, str) and len(section) < 40 else None,
                         legend=dict(list(clean.items())[:16]),
                         focus=_focus(body.get("focus")))
-        return {"ok": True}
+        # CC: cada reporte es otra revisión (el iPhone que espera en /api/companion/now?since= se entera al momento) y
+        # dice cuándo llegó.
+        rev = live.bump()
+        ui_state.update(rev=rev, at=live.at)
+        return {"ok": True, "rev": rev}
 
     @r.post("/api/ui/trace")
     def trace_input(body: dict) -> dict:

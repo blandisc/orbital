@@ -185,6 +185,7 @@ def create_app(config: Config, catalog: Catalog | None = None, kiosk=None, short
                  update.router(d, updater), foryou.router(d), tv.router(d), onedrive.router(d), downloads.router(d),
                  addons.router(d, is_local_request), opensubtitles.router(d), saves.router(d), phone_games.router(d)):
         app.include_router(part)
+    app.state.companion_live = d.extra["companion_live"]  # CC: la revisión del control del iPhone (la crea ui.router)
     _companion_routes(app, config)
     _remote_input_routes(app, config)
     app.state.run_voice = d.extra["run_voice"]

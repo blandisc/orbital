@@ -59,6 +59,7 @@ def connected_controllers() -> list[dict]:
         return []
     state, found = _XInputState(), []
     battery = _load_battery()
+    heard = dict(getattr(_watcher, "heard", {}) or {}) if _watcher is not None else None
     for slot in range(4):
         if get_state(slot, ctypes.byref(state)) != 0:
             continue
@@ -66,7 +67,9 @@ def connected_controllers() -> list[dict]:
         combo = close_combo_for(vid)
         found.append({"slot": slot + 1, "kind": VENDORS.get(vid or 0, "other"),
                       "close": CLOSE_LABELS[combo], "home": f"toca {CLOSE_LABELS[combo]}" if taps_home(combo) else "Home",
-                      "battery": battery(slot) if battery else None})
+                      "battery": battery(slot) if battery else None,
+                      # ¿ya mandó algo desde que se conectó? (GamepadWatcher.heard; None sin el hilo de los mandos)
+                      "heard": (slot in heard) if heard is not None else None})
     return found
 
 
@@ -449,6 +452,15 @@ def _load_battery():
     return read
 
 
+def _battery_text(slot: int) -> str:
+    """Para el registro: lo que dice XInput de la pila de ese control al conectarse (¿un receptor dice «wired»?)."""
+    try:
+        read = _load_battery()
+        return str(read(slot) if read else None)
+    except OSError:
+        return "?"
+
+
 class _XInputVibration(ctypes.Structure):
     _fields_ = [("wLeftMotorSpeed", ctypes.c_ushort), ("wRightMotorSpeed", ctypes.c_ushort)]
 
@@ -507,6 +519,10 @@ class GamepadWatcher:
         self.last_input = time.monotonic()  # cuándo se apretó algo por última vez (para saber si la consola está sola)
         self.guide_at = float("-inf")  # cuándo se apretó el botón del centro (Home/Xbox) por última vez (ver shell)
         self.connected_at: dict[int, float] = {}  # lugar -> cuándo llegó (el orden de los jugadores, ver players.py)
+        # lugar -> la última vez que ese control mandó algo (su número de paquete de XInput cambió). Un receptor USB con su
+        # control apagado sigue «conectado» en XInput y nunca cambia: así no se cuenta como un control que se usa (CC, 13
+        # dic 2026: «dice que están conectados y no»).
+        self.heard: dict[int, float] = {}
         self.versions: dict[tuple[int, int], int] = {}  # (marca, modelo) -> versión del producto (ver emulator_input)
         # (lugar, conectado, (marca, modelo)): un mando que llega o se va. No suena por los que ya estaban al arrancar
         # ni al despertar (ver QUIET).
@@ -583,6 +599,7 @@ class GamepadWatcher:
         traced: list[tuple | None] = [None] * 4  # lo último anotado en entrada.log, por lugar
         quiet_until = time.monotonic() + self.QUIET
         probe_at = [0.0] * 4  # cuándo volver a preguntar por cada lugar vacío
+        packets: list[int | None] = [None] * 4  # el número de paquete de XInput al conectarse y tras cada cambio
         while not self._stop.is_set():
             now = time.monotonic()
             if self._redetect.is_set():
@@ -608,8 +625,8 @@ class GamepadWatcher:
                         if ver is not None:
                             self.versions[found] = ver
                     detector.combo = close_combo_for(vid)
-                    log.info("Mando %d (%s): cerrar juego con %s", slot + 1, "%04X:%04X" % found if found else "?",
-                             CLOSE_LABELS[detector.combo])
+                    log.info("Mando %d (%s): cerrar juego con %s · pila según XInput: %s", slot + 1,
+                             "%04X:%04X" % found if found else "?", CLOSE_LABELS[detector.combo], _battery_text(slot))
                     self.connected_at.setdefault(slot, now)
                     self._pad_changed(slot, True, found, quiet=now < quiet_until)
                 if was_connected[slot] and not connected:
@@ -621,6 +638,14 @@ class GamepadWatcher:
                     self._pad_changed(slot, False, self.devices.pop(slot, None), quiet=False)
                 if not connected:
                     self.devices.pop(slot, None)
+                    self.heard.pop(slot, None)
+                    packets[slot] = None
+                elif packets[slot] is None or not was_connected[slot]:
+                    packets[slot] = state.dwPacketNumber  # recién llegado: desde aquí se cuenta si manda algo
+                    self.heard.pop(slot, None)
+                elif state.dwPacketNumber != packets[slot]:
+                    packets[slot] = state.dwPacketNumber
+                    self.heard[slot] = now
                 was_connected[slot] = connected
                 buttons = state.Gamepad.wButtons if connected else 0
                 if buttons & ~pressed[slot]:
