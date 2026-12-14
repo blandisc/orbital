@@ -237,6 +237,29 @@ def test_with_the_player_in_front_the_iphone_sees_the_player_legend(library):
     assert companion.ui_state(library, orbital_front, {"screen": "home"}) == {"screen": "home"}
 
 
+def test_a_video_holding_the_screen_owns_the_iphone_remote_too(library):
+    """13 dic 2026: con el video a pantalla completa y el foco de Windows en Orbital (detrás), el mando ya era del video
+    (shell.video_holds_screen) pero el iPhone no: sus teclas iban a la interfaz escondida (A le daba «Ver» a la ficha de
+    atrás) y el control enseñaba la leyenda de la interfaz."""
+    p, _ = _play_episode(library)
+    p.on_episode = lambda meta, step: None
+    pressed, events = [], []
+    library.events.publish = events.append
+    monkeypatch_button = p.phone_button
+    p.phone_button = pressed.append
+    holds = [True]
+    shell = SimpleNamespace(win=SimpleNamespace(foreground=lambda: 1), is_orbital=lambda hwnd: True,
+                            video_holds_screen=lambda: holds[0])
+    assert companion.remote_input(library, shell, "select") == "player"
+    assert pressed == ["select"] and events == []
+    assert companion.ui_state(library, shell, {"screen": "home", "legend": {"select": "Ver"}})["screen"] == "player"
+    holds[0] = False  # volviste a Orbital (Home): la interfaz es otra vez del iPhone
+    assert companion.remote_input(library, shell, "select") == "ui"
+    assert [e["action"] for e in events] == ["select"] and pressed == ["select"]
+    assert companion.ui_state(library, shell, {"screen": "home"}) == {"screen": "home"}
+    p.phone_button = monkeypatch_button
+
+
 def test_home_from_the_iphone_brings_the_small_video_back(library):
     """Con el video en pequeño y Orbital al frente, Inicio del control del iPhone hace lo del mando: lo regresa a pantalla
     completa (antes iba a la interfaz y el video se quedaba en la esquina)."""
@@ -249,7 +272,7 @@ def test_home_from_the_iphone_brings_the_small_video_back(library):
     assert homes == [True] and events == []
     p.pip = False
     assert companion.remote_input(library, shell, "home") == "ui"
-    assert homes == [True] and events == [{"type": "input", "action": "home"}]
+    assert homes == [True] and [(e["type"], e["action"]) for e in events] == [("input", "home")]
 
 
 def test_text_can_replace_the_whole_field(library):

@@ -194,7 +194,8 @@ def remote_input(catalog, shell, action: str) -> str:
     if front == "player":
         catalog.watch.player.phone_button(action)
     elif front == "ui":
-        catalog.events.publish({"type": "input", "action": action})
+        # `ms`: cuándo salió de aquí; la interfaz anota cuánto tardó en llegarle (entrada.log, «iphone→interfaz»).
+        catalog.events.publish({"type": "input", "action": action, "ms": round(time.time() * 1000)})
     return front
 
 
@@ -219,7 +220,11 @@ def _front(catalog, shell) -> str:
     win = shell.win
     fg = win.foreground()
     if not fg or shell.is_orbital(fg):
-        return "ui"
+        # Un video a pantalla completa con el foco de Windows en Orbital (detrás): el mando ya es del video
+        # (shell.video_holds_screen) y el iPhone también. Antes sus teclas iban a la interfaz escondida (A le daba «Ver» a la
+        # ficha de atrás) y el control enseñaba la leyenda de la interfaz, no la del video (13 dic 2026).
+        holds = getattr(shell, "video_holds_screen", None)
+        return "player" if holds is not None and holds() else "ui"
     running = catalog.launcher.status()
     if running and running.get("id") == "media:player":
         return "player"

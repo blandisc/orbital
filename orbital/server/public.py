@@ -14,7 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 
-from .. import __version__, companion, devices, home_lan, phone_games
+from .. import __version__, companion, devices, home_lan, input_log, phone_games
 from ..api import (
     addons,
     foryou,
@@ -24,6 +24,7 @@ from ..api import (
 )
 from ..api.live import VoiceRequest
 from ..api.play import humane_error  # noqa: F401 - se importa desde aquí
+from ..api.slow import remote, slow
 from ..api.ui import SETTINGS  # noqa: F401
 from ..config import Config
 from ..foryou import SERVICE_ERRORS, TV_ONLY_PREFIXES, entries
@@ -300,6 +301,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
     _foryou_public_routes(public, main_app)
 
     @public.get("/api/companion/now")
+    @remote
     def companion_now(request: Request) -> dict:
         """«Viendo en la TV» del iPhone: qué se ve ahora (o `null` si no hay nada abierto)."""
         # Lo que la TV le dejó al iPhone («Enviar» / «Descargar en el iPhone») viaja aquí: ni una petición de más.
@@ -538,17 +540,25 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         return True
 
     @public.post("/api/companion/input")
+    @remote
     def companion_input(body: CompanionInput) -> dict:
         """El control remoto del iPhone: un botón, como si fuera del mando (a la interfaz o al reproductor)."""
         if not remote_allowed():
+            input_log.record([{"from": "iphone", "action": body.action, "refused": "429"}])
             raise HTTPException(429, "Más despacio")
+        started = time.perf_counter()
         try:
             target = companion.remote_input(main_app.state.catalog, main_app.state.shell, body.action)
         except ValueError as exc:
             raise HTTPException(400, str(exc))
+        # entrada.log: cada tecla del iPhone, a dónde fue y cuánto tardó aquí (antes no quedaba rastro: «el control falla»
+        # no se podía cruzar con lo que hizo la tele). La interfaz anota cuándo le llegó (from "iphone→interfaz").
+        input_log.record([{"from": "iphone", "action": body.action, "target": target,
+                           "ms": round((time.perf_counter() - started) * 1000, 1)}])
         return {"ok": True, "target": target}
 
     @public.post("/api/companion/text")
+    @remote
     def companion_text(body: CompanionText) -> dict:
         """«Escribir» del control del iPhone: el texto al campo con foco de la tele (sin QR)."""
         if not remote_allowed():
@@ -557,11 +567,13 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         return {"ok": True}
 
     @public.get("/api/art/{item_id:path}")
+    @slow  # puede bajar el arte de internet: que no le quite hilos al control
     def companion_art(item_id: str, kind: str = "cover", w: int | None = None):
         """El arte de un juego para el iPhone (portada, fondo, logo): lo mismo que la tele, con el token del puerto público."""
         return library.art_response(main_app.state.catalog, item_id, kind, w)
 
     @public.get("/api/companion/games", dependencies=[Depends(save_key)])
+    @slow
     def companion_games(lang: str = "") -> dict:
         """Los juegos de emulador de la tele para la pestaña «Juegos» del iPhone (IJ1-A, UX1-B): nombre, consola, cuándo y cuánto
         se jugó y qué arte tiene (se pide por /api/art). Solo con la llave del aparato, como las partidas. `lang`: el idioma
@@ -905,6 +917,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
             raise HTTPException(409, str(exc))
 
     @public.post("/api/companion/game")
+    @remote
     def companion_game(body: CompanionGame) -> dict:
         """Volver al juego, ir al Inicio o cerrarlo desde el iPhone."""
         try:
@@ -915,6 +928,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
             raise HTTPException(400, str(exc))
 
     @public.post("/api/companion/player")
+    @remote
     def companion_player(body: CompanionPlayerAction) -> dict:
         """Un botón de la tarjeta «Viendo en la TV»: pausa, adelantar, siguiente episodio o canal…"""
         try:
@@ -972,6 +986,7 @@ def _foryou_public_routes(public: FastAPI, main_app: FastAPI) -> None:
         return main_app.state.catalog.foryou
 
     @public.get("/api/foryou")
+    @slow  # como en la tele (api/foryou.py): las listas esperan a TMDB y Trakt; el control del iPhone no espera detrás
     def overview() -> dict:
         data = foryou_of().overview()
         # Ni juegos ni lo que solo arma la TV (premios, estudios, años…): el iPhone calcula los suyos.
@@ -980,6 +995,7 @@ def _foryou_public_routes(public: FastAPI, main_app: FastAPI) -> None:
         return data
 
     @public.get("/api/foryou/moment")
+    @slow
     def moment() -> dict:
         """ME-A y MO-A dinámico: el momento del turno que eligió la TV, para el Explorar del iPhone (Fernando, 7 dic 2026, 2A)."""
         try:
@@ -988,6 +1004,7 @@ def _foryou_public_routes(public: FastAPI, main_app: FastAPI) -> None:
             raise HTTPException(502, "No pude armar el momento. Inténtalo de nuevo.")
 
     @public.get("/api/foryou/list")
+    @slow
     def items(id: str, kind: str | None = None) -> dict:
         list_id = id[:120]
         if _is_game_list(list_id) or list_id.startswith(TV_ONLY_PREFIXES):
@@ -1002,6 +1019,7 @@ def _foryou_public_routes(public: FastAPI, main_app: FastAPI) -> None:
             raise HTTPException(502, "No pude cargar esta lista. Revisa tu conexión e inténtalo de nuevo.")
 
     @public.get("/api/foryou/details")
+    @slow
     def details(key: str, kind: str | None = None) -> dict:
         value = key[:320]
         if value.startswith(("rawg:", "game:")):

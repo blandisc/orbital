@@ -199,9 +199,10 @@ def router(d: Deps) -> APIRouter:
                 "watchable": raw.get("watchable") is True}
 
     @r.post("/api/ui/state")
-    def report_state(body: dict) -> dict:
+    async def report_state(body: dict) -> dict:
         """La interfaz cuenta qué pantalla tiene al frente y si hay un campo de texto: el control del iPhone enseña
-        «Escribir» solo cuando sirve (/api/companion/now → ui)."""
+        «Escribir» solo cuando sirve (/api/companion/now → ui). En el bucle, sin hilo: solo copia unos textos, y con los
+        hilos ocupados (listas lentas) el iPhone se quedaba con la pantalla de antes (13 dic 2026)."""
         screen, section, legend = body.get("screen"), body.get("section"), body.get("legend")
         clean = {k: v[:40] for k, v in legend.items() if isinstance(k, str) and len(k) < 20 and isinstance(v, str)} \
             if isinstance(legend, dict) else {}
