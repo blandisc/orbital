@@ -56,3 +56,21 @@ def test_icube_junta_cualquier_juego_de_gamecube() -> None:
 def test_sin_logo_entre_los_telones() -> None:
     """La pantalla de arranque de iCube y DukeX es negra: entre el telón de Orbital y el de la app no sale su logo."""
     assert 'hidden="YES"' in agregado("icube") and "LaunchBlack" in agregado("dukex")
+
+
+def test_xbox_arma_el_jit_fuera_del_hilo_principal() -> None:
+    """Fer, 13 dic 2026: «tronó con el de lanzar». La zona de JIT se armaba con el depurador desde el hilo principal; la app
+    no le contestaba a iOS y el vigilante (0x8BADF00D) la cerraba. Ahora se arma en un hilo aparte antes de xemu_ios_main."""
+    dukex = agregado("dukex")
+    assert 'dlsym(handle, "xemu_ios_universal_jit_early_setup")' in dukex
+    assert "await Task.detached(priority: .userInitiated) { armar(tamano) }.value" in dukex
+    parche = (PARCHES / "dukex.patch").read_text(encoding="utf-8")
+    assert parche.index("armar(tamano) }.value") < parche.index("let status = Self.invoke("), "antes de arrancar el núcleo"
+
+
+def test_volver_a_jugar_no_tapa_el_juego_abierto() -> None:
+    """Con el juego ya abierto, volver a picar «Jugar» en Orbital no pone el telón encima (se quedaba 45 s)."""
+    dukex = agregado("dukex")
+    assert "if !runtime.state.isRunning { TelonOrbital.mostrar(" in dukex
+    icube = agregado("icube")
+    assert "if TVEmulationBridge.isRunning() {" in icube and "TelonOrbital.quitar()" in icube

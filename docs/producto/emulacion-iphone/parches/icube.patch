@@ -40,10 +40,10 @@ index 0a08898..414b27a 100644
      // No game is running at launch, so a Live Activity still on screen belongs to a run that was
 diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
 new file mode 100644
-index 0000000..eacd26a
+index 0000000..97976f7
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,212 @@
 +// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube o Wii.
 +import Foundation
 +import ImageIO
@@ -100,6 +100,13 @@ index 0000000..eacd26a
 +  static func tomarPedido() {
 +    guard let pedido = Buzon.tomar(motor: motor) else { return }
 +    NSLog("[Orbital] Orbital pide %@ (%@)", pedido.juego, pedido.abrir ?? "sin disco")
++    // Con un juego ya abierto (volviste a Orbital y picaste «Jugar» otra vez) no se tapa ni se vuelve a arrancar, como en
++    // DukeX: el juego sigue ahí. Se quita el telón que pudo poner MotorInfo.anunciar al volver a la app.
++    if TVEmulationBridge.isRunning() {
++      TelonOrbital.quitar()
++      BotonDeInicio.empezar()
++      return
++    }
 +    // UJ-2: el mismo telón de Orbital, encima de la biblioteca de iCube, hasta que el juego enseña su primer cuadro.
 +    juegoDeOrbital = pedido.nombre
 +    lugarDeOrbital = pedido.partida

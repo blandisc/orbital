@@ -88,6 +88,11 @@ Qué cambia el parche:
 - **Sin logo al abrir** (14 dic 2026): la pantalla de arranque es negra (`UILaunchScreen` con el color `LaunchBlack`), para
   que entre el telón de Orbital y el de DukeX no salga nada. Si solo se cambia Swift, el núcleo (`libxemu-ios-core.dylib`,
   `libslirp.0.dylib`) y MoltenVK pueden salir de la app anterior: `XEMU_IOS_CORE_DYLIB=… XEMU_IOS_SLIRP_DYLIB=…`.
+- **La zona de JIT, fuera del hilo principal** (14 dic 2026; Fer, 13 dic: «tronó con el de lanzar»): antes de
+  `xemu_ios_main`, `EmulatorCoreRuntime` llama `xemu_ios_universal_jit_early_setup` en un hilo aparte (`Task.detached`),
+  con el tamaño de `tb-size`; el núcleo la reusa. Con el depurador deteniendo la app en el hilo principal, iOS la cerraba
+  (0x8BADF00D).
+- **Volver a «Jugar» con el juego abierto** no pone el telón encima (antes tapaba el juego 45 s); iCube igual.
 - **Pantalla de adentro del Duo**: el Duo tiene dos pantallas propias; la de adentro ya no se toma por tele externa (antes el
   juego se iba a la de afuera y adentro se veía negro).
 - **Modo rápido de Orbital (JT-3, 2 dic 2026)**: si la abrió el motor OrbitalJIT de Orbital Ultra (`ORBITAL_JUGAR=1`, ya

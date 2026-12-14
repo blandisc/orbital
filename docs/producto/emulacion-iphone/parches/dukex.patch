@@ -39,7 +39,7 @@ index df7e57e7f2..34dc09d8c3 100644
 +
  #endif /* TCG_IOS_JIT_H */
 diff --git a/ios/DukeX/DukeX/App/ContentView.swift b/ios/DukeX/DukeX/App/ContentView.swift
-index ab0229d271..c018c562c2 100644
+index ab0229d271..6774678934 100644
 --- a/ios/DukeX/DukeX/App/ContentView.swift
 +++ b/ios/DukeX/DukeX/App/ContentView.swift
 @@ -272,6 +272,19 @@ struct ContentView: View {
@@ -137,7 +137,7 @@ index ab0229d271..c018c562c2 100644
          if let callbackScheme = GameLibraryExportLink.callbackScheme(from: url) {
              handleGameLibraryExportRequest(callbackScheme: callbackScheme)
              return
-@@ -928,6 +984,52 @@ struct ContentView: View {
+@@ -928,6 +984,54 @@ struct ContentView: View {
                  return
              }
  
@@ -158,7 +158,8 @@ index ab0229d271..c018c562c2 100644
 +        OrbitalJugar.nombre = pedido.nombre
 +        OrbitalJugar.aplicarAjustes()
 +        // UJ-2: el mismo telón de Orbital hasta que el juego arranca (o no se encuentra).
-+        TelonOrbital.mostrar(nombre: pedido.nombre, motor: OrbitalJugar.motor)
++        // Con el juego ya abierto (volviste a Orbital y picaste «Jugar» otra vez) no se tapa: el juego sigue ahí.
++        if !runtime.state.isRunning { TelonOrbital.mostrar(nombre: pedido.nombre, motor: OrbitalJugar.motor) }
 +        // Con mando, su botón de inicio regresa a Orbital, y un aviso lo dice (Fer, 11 dic 2026).
 +        BotonDeInicio.empezar()
 +        selectedTab = .games
@@ -170,6 +171,7 @@ index ab0229d271..c018c562c2 100644
 +            }
 +            await store.prepareAndRefresh()
 +            if jugando {
++                TelonOrbital.quitar()   // el que pudo poner MotorInfo.anunciar al volver a la app
 +                return
 +            }
 +            let porTitulo = pedido.abrir.flatMap { $0.isEmpty ? nil : store.game(matchingTitleID: $0) }
@@ -190,7 +192,7 @@ index ab0229d271..c018c562c2 100644
              launchGame(game)
          }
      }
-@@ -1018,6 +1120,8 @@ struct ContentView: View {
+@@ -1018,6 +1122,8 @@ struct ContentView: View {
      }
  
      private func launchWithoutAutoJIT(_ target: AutoJITLaunchTarget) {
@@ -199,7 +201,7 @@ index ab0229d271..c018c562c2 100644
          do {
              let plan = try makePlan(for: target)
              activeRuntimeWasGame = target == .game
-@@ -1101,6 +1205,7 @@ struct ContentView: View {
+@@ -1101,6 +1207,7 @@ struct ContentView: View {
      private func scheduleAutoJITFallbackIfNeeded() {
          Task { @MainActor in
              try? await Task.sleep(nanoseconds: 14_000_000_000)
@@ -207,7 +209,7 @@ index ab0229d271..c018c562c2 100644
              guard autoJIT.hasPendingLaunch,
                    UIApplication.shared.applicationState == .active,
                    runtime.state.canLaunch else {
-@@ -1192,3 +1297,7 @@ private struct ControllerLandscapeButtonGlyph: View {
+@@ -1192,3 +1299,7 @@ private struct ControllerLandscapeButtonGlyph: View {
                          in: Capsule(style: .continuous))
      }
  }
@@ -1021,10 +1023,62 @@ index 50ea038b0d..ea12a3bd97 100644
          }
          if externalDisplayWindow?.screen === screen {
 diff --git a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
-index 90460545f3..b75da75ec7 100644
+index 90460545f3..569d48266a 100644
 --- a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
 +++ b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
-@@ -246,6 +246,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -80,6 +80,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+         UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
+     ) -> Int32
+     private typealias XemuPrimeCoroutines = @convention(c) (CUnsignedInt) -> Void
++    private typealias XemuJITEarlySetup = @convention(c) (Int) -> Void
+     private typealias XemuSetExternalMetalLayer = @convention(c) (UnsafeMutableRawPointer?) -> Void
+     private typealias XemuRequestShutdown = @convention(c) () -> Void
+     private typealias QemuSystemResetRequest = @convention(c) (Int32) -> Void
+@@ -176,6 +177,19 @@ final class EmulatorCoreRuntime: ObservableObject {
+                         XboxCameraFrameSource.shared.stop()
+                     }
+                 }
++                // Orbital (14 dic 2026; Fer, 13 dic: «tronó con el de lanzar»): la zona de JIT se arma con el depurador,
++                // que detiene la app en cada pedido. Hecho en el hilo principal, la app dejaba de contestarle a iOS y el
++                // vigilante (0x8BADF00D) la cerraba. Se arma aquí, en un hilo aparte; `xemu_ios_main` la encuentra hecha y
++                // la reusa («ya hay zona… se reusa»). Nada de esto toca UIKit ni Metal: mmap, vm_remap y los brk.
++                if universalJITEnabled, let armar = Self.loadJITEarlySetup(handle: self.handle) {
++                    let tamano = Self.tamanoDeZonaJIT(arguments)
++                    if tamano > 0 {
++                        setenv("XEMU_IOS_UNIVERSAL_JIT", "1", 1)
++                        setenv("XEMU_IOS_JIT_MODE", jitMode.environmentValue, 1)
++                        NSLog("[Orbital] zona de JIT de %d bytes fuera del hilo principal", tamano)
++                        await Task.detached(priority: .userInitiated) { armar(tamano) }.value
++                    }
++                }
+                 let status = Self.invoke(
+                     entryPoint,
+                     arguments: arguments,
+@@ -209,6 +223,23 @@ final class EmulatorCoreRuntime: ObservableObject {
+         }
+     }
+ 
++    /// El tamaño de la zona de JIT, como lo lee el núcleo (`ios_jit_tb_size_from_argv` en ui/xemu.c): `tb-size=N` (MB) de
++    /// `-accel`; 0 si no viene o se sale de 1…2048.
++    nonisolated static func tamanoDeZonaJIT(_ argumentos: [String]) -> Int {
++        guard argumentos.count > 2 else { return 0 }
++        for i in 1..<(argumentos.count - 1) where argumentos[i] == "-accel" {
++            guard let r = argumentos[i + 1].range(of: "tb-size=") else { continue }
++            let mb = Int(argumentos[i + 1][r.upperBound...].prefix { $0.isNumber }) ?? 0
++            if mb > 0, mb <= 2048 { return mb << 20 }
++        }
++        return 0
++    }
++
++    private static func loadJITEarlySetup(handle: UnsafeMutableRawPointer?) -> XemuJITEarlySetup? {
++        guard let handle, let symbol = dlsym(handle, "xemu_ios_universal_jit_early_setup") else { return nil }
++        return unsafeBitCast(symbol, to: XemuJITEarlySetup.self)
++    }
++
+     func prepareBeforeAutoJIT(coroutineReserve: CUnsignedInt = 640) throws {
+         guard !state.isRunning else {
+             return
+@@ -246,6 +277,7 @@ final class EmulatorCoreRuntime: ObservableObject {
  
          NSLog("Resolved xemu_ios_main")
          self.handle = handle
@@ -1032,7 +1086,7 @@ index 90460545f3..b75da75ec7 100644
          let entryPoint = unsafeBitCast(symbol, to: XemuMain.self)
          self.entryPoint = entryPoint
          return entryPoint
-@@ -556,7 +557,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -556,7 +588,7 @@ final class EmulatorCoreRuntime: ObservableObject {
      ) -> Int32 {
          MetalDiagnostics.configurePerformanceHUD()
          let bundleIdentifier = Bundle.main.bundleIdentifier?.lowercased() ?? ""
