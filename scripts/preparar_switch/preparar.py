@@ -46,6 +46,19 @@ GB = 1_000_000_000
 HOLGURA = 2 * GB
 # Un pedido que la Mac empezó y nunca terminó (el proceso murió a la mitad) se intenta a lo más estas veces.
 TOPE_INTENTOS = 3
+# Con la app ya armada, cuánto espera la Mac a que el iPhone la acepte (bloqueado, lejos o sin espacio) antes de rendirse.
+# Mientras, la app se queda armada y cada vuelta lo vuelve a intentar.
+TOPE_ESPERA_IPHONE = 48 * 3600
+# Lo más que puede tardar `devicectl install` en una vuelta (un iPhone bloqueado puede no contestar nunca).
+TOPE_INSTALAR = 15 * 60
+
+# 1 (revisión del 14 dic 2026): «no se puede convertir» es definitivo (no se ofrece pedirlo otra vez y se borra lo bajado),
+# así que solo sale con la firma de «no soportado» de nxnative, al principio de una línea de su salida. Sumar aquí las que
+# se vean de verdad. Todo lo demás (sin espacio, sin memoria, llaves viejas, la licencia de Xcode) es «general».
+NO_SOPORTADO = re.compile(r"(?im)^\s*(error:\s*)?(unsupported|not supported|notsupportederror|no soportado)\b")
+SIN_ESPACIO = re.compile(r"(?i)no space left on device|\bENOSPC\b|disk (is )?full|not enough (free )?(disk )?space")
+# devicectl con el iPhone lleno.
+SIN_ESPACIO_IPHONE = re.compile(r"(?i)\benough\s+(free\s+)?(storage|space)|insufficient\s+(storage|space)|no space left|out of space")
 BITACORA = "~/Library/Logs/orbital-preparar-switch.log"
 _ultima_linea = ""
 
@@ -75,6 +88,9 @@ TEXTOS = {
     "sin-llaves": "Faltan las llaves de la Switch en tu Mac: guárdalas en su llavero",
     "sin-partidas": "Falta OrbitalPartidas junto al vigilante de tu Mac: vuelve a instalarlo",
     "sin-espacio": "Tu Mac no tiene espacio: libera {gb} GB",
+    # 5: se llenó a la mitad y no se sabe cuánto falta: sin cifra inventada.
+    "sin-espacio-sin-cifra": "Tu Mac se quedó sin espacio: libera espacio y pídelo otra vez",
+    "sin-espacio-iphone": "Tu iPhone no tiene espacio: libera espacio en él y se instala solo",
     "no-convertible": "Este juego no se puede convertir",
     # Con una TV que dice «No se puede convertir» (switch_no_convertible) el detail es el porqué, sin repetir el título.
     "no-convertible-porque": "Este juego usa algo que tu Mac aún no sabe convertir",
@@ -117,23 +133,44 @@ def esperar_turno(vigilar=None) -> None:
 
 
 def esquema(workspace: Path, nombre: str) -> str:
-    lista = subprocess.run(["xcodebuild", "-list", "-workspace", str(workspace)], capture_output=True, text=True).stdout
-    for linea in lista.splitlines():
+    """El esquema que dejó nxnative. Si `xcodebuild -list` no corre (licencia sin aceptar, Xcode movido), es Xcode; si
+    corre y no está el esquema, algo falló en el armado (no el juego): «general», que se puede pedir otra vez."""
+    lista = subprocess.run(["xcodebuild", "-list", "-workspace", str(workspace)], capture_output=True, text=True)
+    if lista.returncode != 0:
+        paso(f"xcodebuild -list no pudo: {(lista.stderr or '').strip()[-300:]}")
+        if re.search(r"(?i)license|xcode-select|requires xcode|developer directory", lista.stderr or ""):
+            raise falla("sin-xcode")
+        raise falla("general")
+    for linea in lista.stdout.splitlines():
         linea = linea.strip()
         if linea.startswith(f"{nombre} (") and linea.endswith(")"):
             return linea
-    raise falla("no-convertible")  # nxnative terminó sin dejar su proyecto: el juego no se pudo convertir
+    paso(f"nxnative no dejó el esquema «{nombre}»")
+    raise falla("general")
 
 
-def correr(cmd: list[str], vigilar=None, **kw) -> None:
-    """Corre un paso largo; cada 30 s le pregunta a `vigilar` si sigue (la TV dice si el iPhone lo canceló)."""
+def falla_de_salida(texto: str) -> Falla:
+    """1: qué quiere decir que nxnative haya fallado, por lo que dijo. Lo definitivo solo con su firma."""
+    if SIN_ESPACIO.search(texto):
+        return Falla("sin-espacio", TEXTOS["sin-espacio-sin-cifra"])
+    if NO_SOPORTADO.search(texto):
+        return falla("no-convertible")
+    return falla("general")
+
+
+def correr(cmd: list[str], vigilar=None, limite: float | None = None, **kw) -> None:
+    """Corre un paso largo; cada 30 s le pregunta a `vigilar` si sigue (la TV dice si el iPhone lo canceló). Con `limite`
+    (segundos), lo detiene si tarda más y avisa con TimeoutExpired."""
     proceso = subprocess.Popen(cmd, **kw)
+    inicio = time.monotonic()
     try:
         while True:
             try:
-                codigo = proceso.wait(timeout=30)
+                codigo = proceso.wait(timeout=30 if limite is None else max(1, min(30, limite - (time.monotonic() - inicio))))
                 break
             except subprocess.TimeoutExpired:
+                if limite is not None and time.monotonic() - inicio >= limite:
+                    raise subprocess.TimeoutExpired(cmd[:2], limite) from None
                 if vigilar is not None:
                     vigilar()
     except BaseException:
@@ -218,7 +255,13 @@ def herramientas(nxnative: Path) -> None:
     """2b: lo que hace falta antes de bajar 8–15 GB. Si algo falta, falla ya, sin bajar nada."""
     if not (nxnative / ".venv/bin/python").is_file() or not (MOTORES / "NxNative.xcworkspace").exists():
         raise falla("sin-convertidor")
-    if shutil.which("xcodebuild") is None:
+    # 7: `which` no basta (un Xcode movido o con la licencia sin aceptar sigue en el PATH): que conteste de verdad.
+    try:
+        xcode = subprocess.run(["xcode-select", "-p"], capture_output=True, text=True).returncode == 0 and \
+            subprocess.run(["xcodebuild", "-version"], capture_output=True, text=True).returncode == 0
+    except OSError:
+        xcode = False
+    if not xcode:
         raise falla("sin-xcode")
     if subprocess.run(["security", "find-generic-password", "-s", LLAVERO, "-a", "prod.keys"],
                       capture_output=True).returncode != 0:
@@ -228,9 +271,10 @@ def herramientas(nxnative: Path) -> None:
 
 
 def espacio(por_bajar: int, juego: int, carpeta: Path = MOTORES) -> None:
-    """2d: lo que falta bajar, más la carpeta de trabajo (del tamaño del juego) y un margen. Si no cabe, dice cuánto liberar."""
+    """2d y 5: lo que falta bajar, más la carpeta de trabajo de nxnative y la compilación (cada una del tamaño del juego:
+    el juego cabe 3 veces) y un margen. Si no cabe, dice cuánto liberar."""
     carpeta.mkdir(parents=True, exist_ok=True)
-    falta = por_bajar + juego + HOLGURA - shutil.disk_usage(carpeta).free
+    falta = por_bajar + 2 * juego + HOLGURA - shutil.disk_usage(carpeta).free
     if falta > 0:
         raise falla("sin-espacio", gb=max(1, -(-falta // GB)))
 
@@ -254,7 +298,11 @@ def preparar(a: argparse.Namespace, avisar=lambda estado: paso(estado), vigilar=
                        vigilar, cwd=nxnative, env=env, stdout=salida, stderr=subprocess.STDOUT)
         except subprocess.CalledProcessError as exc:
             paso(f"nxnative no pudo: {ultima_linea_util(registro)}")
-            raise falla("no-convertible") from exc
+            try:
+                dijo = registro.read_text(errors="replace")[-200_000:]
+            except OSError:
+                dijo = ""
+            raise falla_de_salida(dijo) from exc
         except FileNotFoundError as exc:
             raise falla("sin-convertidor") from exc
     # Las llaves ya se borraron: lo que sigue no las necesita.
@@ -277,6 +325,12 @@ def preparar(a: argparse.Namespace, avisar=lambda estado: paso(estado), vigilar=
                    vigilar, stdout=bitacora, stderr=subprocess.STDOUT)
     except subprocess.CalledProcessError as exc:
         paso(f"xcodebuild no pudo ({bitacora_xcode}): {ultima_linea_util(bitacora_xcode)}")
+        try:
+            dijo = bitacora_xcode.read_text(errors="replace")[-200_000:]
+        except OSError:
+            dijo = ""
+        if SIN_ESPACIO.search(dijo):
+            raise Falla("sin-espacio", TEXTOS["sin-espacio-sin-cifra"]) from exc
         raise falla("general") from exc
     app = derivados / "Build/Products/Release-iphoneos/DmIOS.app"
     plist = subprocess.run(["/usr/libexec/PlistBuddy", "-c", "Print :OrbitalPartida", str(app / "Info.plist")],
@@ -287,15 +341,23 @@ def preparar(a: argparse.Namespace, avisar=lambda estado: paso(estado), vigilar=
     return app
 
 
-def instalar(app: Path, iphone: str) -> None:
-    """4b: con tiempo límite (un iPhone bloqueado puede no contestar nunca) y, si no se puede, dicho en español."""
+def instalar(app: Path, iphone: str, vigilar=None, bitacora: Path | None = None) -> None:
+    """4b: con tiempo límite (un iPhone bloqueado puede no contestar nunca) y con latido mientras (4: si no, el iPhone diría
+    «Tu Mac no contesta»). Si no se puede, dicho en español: iPhone sin espacio o iPhone que no contestó."""
     paso("instalando")
+    bitacora = bitacora or MOTORES / "nx-instalar.log"
+    bitacora.parent.mkdir(parents=True, exist_ok=True)
     try:
-        subprocess.run(["xcrun", "devicectl", "device", "install", "app", "--device", iphone, str(app)], check=True,
-                       timeout=15 * 60, capture_output=True)
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-        paso(f"devicectl no pudo: {(getattr(exc, 'stderr', None) or b'').decode(errors='replace').strip()[-300:]}")
-        raise falla("sin-iphone") from exc
+        with open(bitacora, "w") as salida:
+            correr(["xcrun", "devicectl", "device", "install", "app", "--device", iphone, str(app)], vigilar,
+                   limite=TOPE_INSTALAR, stdout=salida, stderr=subprocess.STDOUT)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, FileNotFoundError) as exc:
+        try:
+            dijo = bitacora.read_text(errors="replace")
+        except OSError:
+            dijo = ""
+        paso(f"devicectl no pudo: {dijo.strip()[-300:]}")
+        raise falla("sin-espacio-iphone" if SIN_ESPACIO_IPHONE.search(dijo) else "sin-iphone") from exc
 
 
 # --- Con la TV (NS-1, MC-A): la Mac toma los pedidos del iPhone, baja el juego y va diciendo cómo va ----------------------
@@ -444,7 +506,7 @@ def iphone_al_alcance(iphone: str) -> bool:
     return any(iphone in linea and "unavailable" not in linea for linea in salida.splitlines())
 
 
-def atender(tele: Tele, pedido: dict, iphone: str, limpiar: bool) -> None:
+def atender(tele: Tele, pedido: dict, iphone: str, limpiar: bool, intentos: Intentos | None = None) -> None:
     juego, app_id = pedido["id"], pedido.get("app") or pedido.get("phone") or ""  # una TV de antes no manda `app`
     corrida = pedido.get("asked")
     if not ID.match(app_id):
@@ -453,28 +515,51 @@ def atender(tele: Tele, pedido: dict, iphone: str, limpiar: bool) -> None:
     app = trabajo / "xcode-derived-data/Build/Products/Release-iphoneos/DmIOS.app"
 
     def decir(estado: str, avance: float | None = None, detalle: str | None = None) -> None:
-        pedido["state"], pedido["progress"] = estado, avance
+        pedido["state"], pedido["progress"], pedido["detail"] = estado, avance, detalle
         tele.avisar(juego, estado, avance, detalle, corrida=corrida)
 
     # El latido (cada 30 s mientras convierte, compila o espera turno): dice que la Mac sigue viva, con el avance que llevaba,
     # y se entera si el iPhone canceló.
-    vigilar = lambda: tele.avisar(juego, pedido["state"], pedido.get("progress"), corrida=corrida)  # noqa: E731
+    # 3: si la TV no contesta (se reinicia unos 30 s), la conversión sigue; solo un pedido cancelado la detiene.
+    def vigilar() -> None:
+        try:
+            tele.avisar(juego, pedido["state"], pedido.get("progress"), pedido.get("detail"), corrida=corrida)
+        except TeleApagada as exc:
+            paso(f"latido sin respuesta: {exc}")
+
+    intentos = intentos or Intentos(MOTORES / "preparar-intentos.json")
     if pedido["state"] != "instalando" or not app.is_dir():  # «instalando» con la app hecha: solo faltaba el iPhone
         herramientas(MOTORES / "nxnative")  # 2b: sin convertidor, sin Xcode o sin llaves no se baja nada
         decir("bajando", 0)
         bajar(tele, pedido, fuente)
         a = argparse.Namespace(id=app_id, nombre=pedido["title"], partida=pedido.get("partida"), carpeta=fuente)
         app = preparar(a, decir, vigilar)
+    # 2: la app ya está armada. Si el iPhone no la acepta (bloqueado, lejos, sin espacio), se queda en «instalando» con el
+    # porqué, la app se guarda y la siguiente vuelta lo intenta otra vez, hasta TOPE_ESPERA_IPHONE.
     if not iphone_al_alcance(iphone):
-        decir("instalando", None, "Esperando a tu iPhone")  # ES-A: se instala en cuanto aparezca
+        esperar_iphone(pedido, intentos, decir, "Esperando a tu iPhone")
         return
     decir("instalando")
-    instalar(app, iphone)
+    try:
+        instalar(app, iphone, vigilar, MOTORES / f"nx-instalar-{app_id}.log")
+    except Falla as exc:
+        if exc.motivo not in ("sin-iphone", "sin-espacio-iphone"):
+            raise
+        esperar_iphone(pedido, intentos, decir, exc.texto, exc)
+        return
     if tele.sigue(pedido):
         decir("lista")
     if limpiar:
         shutil.rmtree(fuente, ignore_errors=True)
         shutil.rmtree(trabajo, ignore_errors=True)
+
+
+def esperar_iphone(pedido: dict, intentos: Intentos, decir, texto: str, exc: Falla | None = None) -> None:
+    """2: dice por qué espera al iPhone; pasado TOPE_ESPERA_IPHONE desde la primera vez, se rinde con la falla."""
+    if intentos.esperando(pedido) > TOPE_ESPERA_IPHONE:
+        raise exc or falla("sin-iphone")
+    paso(f"esperando al iPhone: {texto}")
+    decir("instalando", None, texto)  # ES-A: se instala en cuanto aparezca
 
 
 class Intentos:
@@ -505,10 +590,25 @@ class Intentos:
         datos = self._leer()
         clave = str(pedido["id"])
         anterior = datos.get(clave) or {}
-        n = (anterior.get("n", 0) if anterior.get("asked") == pedido.get("asked") else 0) + 1
-        datos[clave] = {"asked": pedido.get("asked"), "n": n}
+        mismo = anterior.get("asked") == pedido.get("asked")
+        n = (anterior.get("n", 0) if mismo else 0) + 1
+        datos[clave] = {**(anterior if mismo else {}), "asked": pedido.get("asked"), "n": n}
         self._escribir(datos)
         return n
+
+    def esperando(self, pedido: dict, ahora: float | None = None) -> float:
+        """Cuántos segundos lleva esperando al iPhone este pedido (la primera vez se anota)."""
+        ahora = time.time() if ahora is None else ahora
+        datos = self._leer()
+        clave = str(pedido["id"])
+        anterior = datos.get(clave) or {}
+        if anterior.get("asked") != pedido.get("asked"):
+            anterior = {"asked": pedido.get("asked"), "n": 0}
+        if "espera" not in anterior:
+            anterior["espera"] = ahora
+            datos[clave] = anterior
+            self._escribir(datos)
+        return ahora - anterior["espera"]
 
     def descontar(self, pedido: dict) -> None:
         datos = self._leer()
@@ -527,13 +627,14 @@ def detalle_de(exc: BaseException) -> tuple[str, str]:
     """El porqué para Fer, en español, y su motivo. Lo técnico (inglés, rutas, traceback) va solo a la bitácora."""
     if isinstance(exc, Falla):
         return exc.texto, exc.motivo
-    if isinstance(exc, OSError) and getattr(exc, "errno", None) == 28:  # ENOSPC: se llenó a la mitad
-        return TEXTOS["sin-espacio"].format(gb=HOLGURA // GB), "sin-espacio"
+    if isinstance(exc, OSError) and getattr(exc, "errno", None) == 28:  # ENOSPC: se llenó a la mitad; no se sabe cuánto
+        return TEXTOS["sin-espacio-sin-cifra"], "sin-espacio"
     return TEXTOS["general"], "general"
 
 
 # Lo que ya terminó: la Mac no lo vuelve a tomar. «no-convertible» (14 dic 2026) es final, como en orbital/switch_prep.py.
 FINALES = ("lista", "error", "no-convertible")
+EN_LA_MAC = ("bajando", "convirtiendo", "compilando", "instalando")
 
 
 def decir_falla(tele: Tele, pedido: dict, texto: str, motivo: str) -> None:
@@ -555,6 +656,14 @@ def vuelta(tele: Tele, iphone: str, limpiar: bool, intentos: Intentos | None = N
     """Atiende los pedidos que no han terminado, uno por uno (convertir pesa: 8–21 min y 8–13 GB). Devuelve cuántos vio."""
     intentos = intentos or Intentos(MOTORES / "preparar-intentos.json")
     pendientes = [p for p in tele.pedidos() if p.get("state") not in FINALES]
+    # 4: el latido de todos los que la Mac ya tomó, no solo del que atiende (uno esperando al iPhone mientras otro se
+    # convierte 20 min no debe salir como «Tu Mac no contesta»).
+    for p in pendientes:
+        if p.get("state") in EN_LA_MAC:
+            try:
+                tele.avisar(p["id"], p["state"], p.get("progress"), p.get("detail"), corrida=p.get("asked"))
+            except (Cancelado, TeleApagada, urllib.error.HTTPError):
+                pass
     for pedido in pendientes:
         app_id = pedido.get("app") or pedido.get("phone") or ""
         try:
@@ -562,7 +671,7 @@ def vuelta(tele: Tele, iphone: str, limpiar: bool, intentos: Intentos | None = N
             # retoma, pero no para siempre. Esperar a la TV o al iPhone no cuenta.
             if intentos.otro(pedido) > TOPE_INTENTOS:
                 raise falla("intentos", n=TOPE_INTENTOS)
-            atender(tele, pedido, iphone, limpiar)
+            atender(tele, pedido, iphone, limpiar, intentos)
             if pedido.get("state") == "lista":
                 intentos.olvidar(pedido)
             else:

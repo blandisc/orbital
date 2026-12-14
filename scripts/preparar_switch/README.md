@@ -61,17 +61,26 @@ Fer, 14 dic 2026: «vamos a usar puros juegos construidos para iOS… ver que fu
   nxnative otra vez», «Tu Mac no tiene espacio: libera N GB», «Este juego no se puede convertir»… El error técnico, la ruta
   y el traceback van solo a la bitácora (lo que dijo nxnative, en `nx-convertir-<id>.log`; lo de Xcode, en `nx-xcode-<id>.log`).
   Con cada falla va su `motivo`; con «no-convertible», el iPhone no ofrece «Pedirlo otra vez».
+- **«No se puede convertir» solo con la firma de nxnative** (`NO_SOPORTADO`, revisión del 14 dic): es definitivo y borra lo
+  bajado, así que sin espacio, sin memoria, llaves viejas, la licencia de Xcode o un esquema que no apareció son «error»
+  («general» o «sin-xcode») y lo bajado se queda. Un disco que se llenó a la mitad no inventa cifra.
 - **Antes de bajar 8–15 GB se revisa lo que hace falta**: nxnative, Xcode, las llaves, OrbitalPartidas y el espacio en
-  disco (lo que falta bajar, más lo que ocupa armarlo, más 2 GB). Si algo falta, falla ya, sin bajar nada.
+  disco (lo que falta bajar, más dos veces el juego —convertido y compilado—, más 2 GB). Xcode tiene que contestar
+  (`xcode-select -p` y `xcodebuild -version`), no basta con estar en el PATH. Si algo falta, falla ya, sin bajar nada.
+- **Si el iPhone no acepta la app, se espera; la app no se borra**: bloqueado, lejos o lleno, el pedido se queda en
+  «instalando» con el porqué («Tu iPhone no contestó…» o «Tu iPhone no tiene espacio…») y cada vuelta lo intenta otra vez,
+  hasta 48 h desde la primera (`TOPE_ESPERA_IPHONE`); cada intento dura a lo más 15 min y lleva latido.
 - **La TV reiniciándose no es un error**: un 5xx de Funnel, un tiempo agotado o una conexión cortada son «la TV no contesta»
   (una línea en la bitácora, sin traceback) y la siguiente vuelta sigue donde iba.
 - **El trabajo viejo no le habla al pedido nuevo**: cada aviso lleva el `asked` del pedido; si la TV ya tiene otro (lo
   cancelaron y lo volvieron a pedir), se detiene, y nunca manda «lista» ni «no se pudo» de un pedido que no es el suyo.
 - **Al cancelar se borra lo bajado y lo armado** (`nx-src-<id>` y `nx-work-<id>`).
-- **El latido**: mientras arma, la Mac avisa cada 30 s (también esperando turno para compilar o sacando la huella); el
-  iPhone dice «Tu Mac no contesta» si pasan 10 minutos sin nada (`SwitchPrep.macSilence`).
+- **El latido**: mientras arma, la Mac avisa cada 30 s (también esperando turno para compilar, instalando o sacando la
+  huella) y al empezar cada vuelta toca todos los pedidos que ya tomó. Si la TV no contesta un latido, la conversión sigue;
+  solo un pedido cancelado la detiene. El iPhone dice «Tu Mac no contesta» tras 10 min sin nada si la TV manda su hora
+  (`now`), o tras 30 min si no (`SwitchPrep.macSilence`).
 - **Cada juego se arma con el OrbitalPartidas de hoy**: antes de convertir, `preparar.py` lo copia a nxnative con
-  `copiar-a-motor.sh` (lo que trae `nxnative.patch` se queda atrás; 7e).
+  la lista de `copiar-a-motor.sh`, copiando con Python (lo que trae `nxnative.patch` se queda atrás; 7e).
 
 Respeta la regla de compilaciones (máximo 2 `xcodebuild` en la Mac). Cada paso sale como `paso: …` (convirtiendo,
 compilando, instalando, lista) para quien lo vigile.

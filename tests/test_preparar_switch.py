@@ -41,42 +41,63 @@ def pr(tmp_path, monkeypatch):
 
 
 class TeleFalsa:
-    """La TV de mentiras: una lista de pedidos y lo que la Mac le fue diciendo."""
+    """La TV de mentiras, que se porta como la de verdad (`orbital/server/public.py` y `Queue.report` de
+    `orbital/switch_prep.py`, b6403247): la Mac le habla con el `Tele` real (avisar, sigue, sabe, pedidos) y esta contesta
+    lo que contestaría la TV: guarda `motivo`; con otro `asked`, 409 sin tocar nada; un aviso que no es final sobre un pedido
+    ya terminado no lo toca; un estado que no conoce es 422 y un juego que no está, 404. `GET /prepare` trae `now`.
+    `apagada`: rutas que contestan como la TV reiniciándose (502 de Funnel)."""
 
-    def __init__(self, pr, pedidos, capacidades=()):
+    def __init__(self, pr, pedidos, capacidades=(), now=None):
         self.pr, self.lista, self.dichos, self.bajadas = pr, {p["id"]: dict(p) for p in pedidos}, [], 0
-        self.capacidades = set(capacidades)
+        self.capacidades, self.now, self.apagada, self.reloj = set(capacidades), now, set(), 1000.0
+
+    # El Tele de verdad.
+    def avisar(self, *a, **k):
+        return self.pr.Tele.avisar(self, *a, **k)
+
+    def sigue(self, pedido):
+        return self.pr.Tele.sigue(self, pedido)
 
     def sabe(self, capacidad):
-        return capacidad in self.capacidades
+        return self.pr.Tele.sabe(self, capacidad)
 
     def pedidos(self):
-        return [dict(p) for p in self.lista.values()]
-
-    def json(self, ruta, cuerpo=None):
-        if ruta.startswith("/api/companion/games/files"):
-            self.bajadas += 1
-            return {"files": []}
-        raise AssertionError(ruta)
+        return self.pr.Tele.pedidos(self)
 
     def pedir(self, *a, **k):
         self.bajadas += 1
         raise AssertionError("no debía bajar nada")
 
-    def avisar(self, juego, estado, avance=None, detalle=None, motivo=None, corrida=None):
-        entrada = self.lista.get(juego)
-        if entrada is None:
-            raise self.pr.Cancelado(juego)
-        if corrida is not None and entrada.get("asked") not in (None, corrida):
-            raise self.pr.Cancelado(juego)
-        if estado not in self.pr.FINALES + ("pedido", "bajando", "convirtiendo", "compilando", "instalando") or (
-                estado == "no-convertible" and "switch_no_convertible" not in self.capacidades):
-            raise urllib.error.HTTPError("/state", 422, "estado desconocido", None, None)  # una TV vieja
-        entrada.update(state=estado, progress=avance, detail=detalle, motivo=motivo)
-        self.dichos.append((estado, detalle, motivo))
-
-    def sigue(self, pedido):
-        return self.pr.Tele.sigue(self, pedido)
+    # Lo que contesta la TV.
+    def json(self, ruta, cuerpo=None):
+        if any(ruta.startswith(r) for r in self.apagada):
+            raise self.pr.TeleApagada("la TV no contesta (502)")
+        if ruta == "/api/ping":
+            return {"ok": True, "capabilities": sorted(self.capacidades)}
+        if ruta == "/api/companion/games/prepare":
+            return {"games": [dict(p) for p in self.lista.values()], "now": self.now or self.reloj}
+        if ruta.startswith("/api/companion/games/files"):
+            self.bajadas += 1
+            return {"files": []}
+        if ruta == "/api/companion/games/prepare/state":
+            estados = ("pedido", "bajando", "convirtiendo", "compilando", "instalando", "lista", "error") + (
+                ("no-convertible",) if "switch_no_convertible" in self.capacidades else ())
+            if cuerpo["state"] not in estados:
+                raise urllib.error.HTTPError(ruta, 422, "Falta qué juego o en qué va", None, None)
+            entrada = self.lista.get(cuerpo["id"])
+            if entrada is None:
+                raise urllib.error.HTTPError(ruta, 404, "Ese juego no está en la lista", None, None)
+            if cuerpo.get("asked") is not None and cuerpo["asked"] != entrada.get("asked"):
+                raise urllib.error.HTTPError(ruta, 409, "Ese pedido ya es otro: lo volvieron a pedir", None, None)
+            finales = ("lista", "error", "no-convertible")
+            if entrada.get("state") in finales and cuerpo["state"] not in finales:
+                return dict(entrada)
+            self.reloj += 1
+            entrada.update(state=cuerpo["state"], progress=cuerpo.get("progress"), detail=cuerpo.get("detail") or None,
+                           motivo=(cuerpo.get("motivo") or None), changed=self.reloj)
+            self.dichos.append((cuerpo["state"], cuerpo.get("detail"), cuerpo.get("motivo")))
+            return dict(entrada)
+        raise AssertionError(ruta)
 
 
 def _pedido(**extra):
@@ -136,15 +157,15 @@ def test_un_pedido_que_mata_al_proceso_se_reintenta_con_tope(pr, monkeypatch):
 
 
 def test_esperar_a_la_tv_o_al_iphone_no_gasta_intentos(pr, monkeypatch):
-    def tv_apagada(*a, **k):
-        raise pr.TeleApagada("la TV no contesta (502)")
-
-    monkeypatch.setattr(pr, "atender", tv_apagada)
+    """La TV se reinicia a media bajada (502): el atender de verdad sale con TeleApagada y la vuelta no gasta intento."""
+    monkeypatch.setattr(pr, "herramientas", lambda nxnative: None)
     tele = TeleFalsa(pr, [_pedido(state="bajando")])
+    tele.apagada = {"/api/companion/games/files"}
     for _ in range(pr.TOPE_INTENTOS + 2):
         with pytest.raises(pr.TeleApagada):
             pr.vuelta(tele, "iphone", True)
     assert _ultimo(tele)["state"] == "bajando"
+    assert tele.bajadas == 0
 
 
 def test_sin_espacio_dice_cuanto_liberar(pr, monkeypatch):
@@ -152,7 +173,7 @@ def test_sin_espacio_dice_cuanto_liberar(pr, monkeypatch):
     with pytest.raises(pr.Falla) as falla:
         pr.espacio(por_bajar=8 * pr.GB, juego=8 * pr.GB, carpeta=pr.MOTORES)
     assert falla.value.motivo == "sin-espacio"
-    assert falla.value.texto == "Tu Mac no tiene espacio: libera 13 GB"
+    assert falla.value.texto == "Tu Mac no tiene espacio: libera 21 GB", "el juego cabe 3 veces: bajado, convertido y compilado"
     pr.espacio(por_bajar=0, juego=pr.GB, carpeta=pr.MOTORES)  # cabe: no dice nada
 
 
@@ -194,7 +215,6 @@ def test_el_trabajo_viejo_no_le_habla_al_pedido_nuevo(pr, monkeypatch):
     with pytest.raises(pr.Cancelado):
         tele.avisar(viejo["id"], "convirtiendo", corrida=viejo["asked"])
     assert not tele.sigue(viejo)
-    assert tele.lista["emu:switch:9"]["state"] == "pedido"
 
     # La Tele de verdad: la TV contesta con el pedido nuevo (otro `asked`) y la Mac lo nota.
     respuesta = {"id": "emu:switch:9", "state": "convirtiendo", "asked": 200.0}
@@ -205,6 +225,15 @@ def test_el_trabajo_viejo_no_le_habla_al_pedido_nuevo(pr, monkeypatch):
     monkeypatch.setattr(pr.urllib.request, "urlopen", lambda req, timeout: Respuesta(json.dumps(respuesta).encode()))
     with pytest.raises(pr.Cancelado):
         pr.Tele("https://tv", "llave").avisar("emu:switch:9", "convirtiendo", corrida=100.0)
+
+
+def test_el_aviso_viejo_no_pisa_el_pedido_nuevo(pr):
+    """Con la TV de b6403247: 409 y el pedido nuevo queda como estaba; la Mac lo toma como cancelado."""
+    tele = TeleFalsa(pr, [_pedido(state="bajando")])
+    tele.lista["emu:switch:9"].update(state="pedido", asked=200.0)
+    with pytest.raises(pr.Cancelado):
+        tele.avisar("emu:switch:9", "convirtiendo", corrida=100.0)
+    assert tele.lista["emu:switch:9"]["state"] == "pedido"
 
 
 @pytest.mark.parametrize(("capacidades", "estado", "detalle"), [
@@ -265,6 +294,8 @@ def test_el_iphone_dice_lo_mismo_que_la_mac():
     swift = (RAIZ / "ios/OrbitalCore/Sources/OrbitalCore/SwitchPrep.swift").read_text(encoding="utf-8")
     assert f'"{textos["no-convertible"]}"' in swift
     assert '"no-convertible"' in swift
+    lleno = re.search(r'static let phoneFull = "([^"]+)"', swift).group(1)
+    assert textos["sin-espacio-iphone"].startswith(lleno), "la fila del iPhone dice tal cual lo de tu iPhone lleno"
 
 
 def test_cada_juego_se_arma_con_el_orbitalpartidas_de_hoy(pr, tmp_path):
@@ -314,3 +345,171 @@ def test_el_vigilante_no_hereda_llaves_de_api(pr, monkeypatch):
     agente = (RAIZ / "scripts/preparar_switch/agente.sh").read_text(encoding="utf-8")
     assert re.search(r"<string>/usr/bin/env</string><string>-i</string>", agente), "launchd: entorno limpio"
     assert "EnvironmentVariables" not in agente
+
+
+# --- Revisión adversarial del 14 dic 2026 -------------------------------------------------------------------------------
+
+
+def _armar_hasta_nxnative(pr, monkeypatch, salida, codigo=1):
+    """El pedido llega a nxnative de verdad (`preparar`); nxnative dice `salida` y sale con `codigo`."""
+    monkeypatch.setattr(pr, "herramientas", lambda nxnative: None)
+    monkeypatch.setattr(pr, "bajar", lambda tele, pedido, destino: destino.mkdir(parents=True, exist_ok=True))
+    monkeypatch.setattr(pr, "llaves", lambda destino: destino / "prod.keys")
+    monkeypatch.setattr(pr, "copiar_partidas", lambda nxnative: None)
+
+    def correr(cmd, vigilar=None, **kw):
+        kw["stdout"].write(salida)
+        if codigo:
+            raise subprocess.CalledProcessError(codigo, cmd[:2])
+
+    monkeypatch.setattr(pr, "correr", correr)
+
+
+@pytest.mark.parametrize(("salida", "estado", "detalle", "se_queda"), [
+    ("Unsupported: this title uses a feature nxnative cannot translate\n", "no-convertible",
+     "Este juego usa algo que tu Mac aún no sabe convertir", False),
+    ("OSError: [Errno 28] No space left on device\n", "error", "Tu Mac se quedó sin espacio: libera espacio y pídelo otra vez",
+     True),
+    ("MemoryError\n", "error", "Algo falló en tu Mac; el detalle está en su bitácora", True),
+    ("KeyError: missing key area_application_key_00 (prod.keys viejas)\n", "error",
+     "Algo falló en tu Mac; el detalle está en su bitácora", True),
+    ("warning: unsupported option --foo, ignored\nTraceback (most recent call last):\nRuntimeError: boom\n", "error",
+     "Algo falló en tu Mac; el detalle está en su bitácora", True),
+])
+def test_solo_la_firma_de_nxnative_dice_que_no_se_puede_convertir(pr, monkeypatch, salida, estado, detalle, se_queda):
+    """1: «no se puede convertir» es definitivo y borra lo bajado (15 GB). Sin espacio, sin memoria o con llaves viejas se
+    puede pedir otra vez: «error», y lo bajado se queda para no volver a bajarlo."""
+    _armar_hasta_nxnative(pr, monkeypatch, salida)
+    tele = TeleFalsa(pr, [_pedido()], ("switch_no_convertible",))
+    pr.vuelta(tele, "iphone", True)
+    final = _ultimo(tele)
+    assert (final["state"], final["detail"]) == (estado, detalle)
+    assert (pr.MOTORES / "nx-src-mario-party").exists() is se_queda
+
+
+def test_si_xcodebuild_list_falla_no_es_el_juego(pr, monkeypatch):
+    def lista(codigo, err="", out=""):
+        monkeypatch.setattr(pr.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, codigo, out, err))
+
+    lista(69, err="You have not agreed to the Xcode license agreements.")
+    with pytest.raises(pr.Falla) as falla:
+        pr.esquema(pr.MOTORES / "NxNative.xcworkspace", "Mario Party")
+    assert falla.value.motivo == "sin-xcode"
+    lista(1, err="xcodebuild: error: something odd")
+    with pytest.raises(pr.Falla) as falla:
+        pr.esquema(pr.MOTORES / "NxNative.xcworkspace", "Mario Party")
+    assert falla.value.motivo == "general"
+    lista(0, out="Schemes:\n    Otro (Otro)\n")
+    with pytest.raises(pr.Falla) as falla:
+        pr.esquema(pr.MOTORES / "NxNative.xcworkspace", "Mario Party")
+    assert falla.value.motivo == "general", "sin el esquema: falló el armado, no «no se puede convertir»"
+    lista(0, out="Schemes:\n    Mario Party (DmIOS)\n")
+    assert pr.esquema(pr.MOTORES / "NxNative.xcworkspace", "Mario Party") == "Mario Party (DmIOS)"
+
+
+def _app_armada(pr, monkeypatch):
+    app = pr.MOTORES / "nx-work-mario-party/xcode-derived-data/Build/Products/Release-iphoneos/DmIOS.app"
+    app.mkdir(parents=True)
+    monkeypatch.setattr(pr, "herramientas", lambda nxnative: None)
+    monkeypatch.setattr(pr, "bajar", lambda tele, pedido, destino: None)
+    monkeypatch.setattr(pr, "preparar", lambda a, decir, vigilar: app)
+    return app
+
+
+@pytest.mark.parametrize(("dijo", "detalle"), [
+    ("ERROR: The device is locked. (com.apple.dt.CoreDeviceError error 4000)\n",
+     "Tu iPhone no contestó: desbloquéalo y déjalo cerca de tu Mac"),
+    ("ERROR: The device does not have enough storage space to install the app.\n",
+     "Tu iPhone no tiene espacio: libera espacio en él y se instala solo"),
+])
+def test_si_el_iphone_no_acepta_la_app_se_espera_y_la_app_se_guarda(pr, monkeypatch, dijo, detalle):
+    """2: con el iPhone bloqueado (o lleno) el pedido no termina en error ni se borra la app ya armada: «instalando» con el
+    porqué, y la siguiente vuelta lo intenta otra vez, hasta TOPE_ESPERA_IPHONE."""
+    app = _app_armada(pr, monkeypatch)
+    vigilado = []
+
+    def devicectl(cmd, vigilar=None, limite=None, **kw):
+        vigilado.append((vigilar is not None, limite))
+        kw["stdout"].write(dijo)
+        raise subprocess.CalledProcessError(1, cmd[:2])
+
+    monkeypatch.setattr(pr, "correr", devicectl)
+    tele = TeleFalsa(pr, [_pedido()])
+    pr.vuelta(tele, "iphone", True)
+    final = _ultimo(tele)
+    assert (final["state"], final["detail"]) == ("instalando", detalle)
+    assert app.is_dir(), "la app armada se guarda para el siguiente intento"
+    assert vigilado == [(True, pr.TOPE_INSTALAR)], "4: instalar lleva latido y su tope"
+    pr.vuelta(tele, "iphone", True)  # la siguiente vuelta: no vuelve a convertir, solo reintenta
+    assert len(vigilado) == 2 and _ultimo(tele)["state"] == "instalando"
+    monkeypatch.setattr(pr, "TOPE_ESPERA_IPHONE", -1)
+    pr.vuelta(tele, "iphone", True)
+    assert _ultimo(tele)["state"] == "error"
+
+
+def test_la_espera_al_iphone_cuenta_desde_la_primera_vez(pr):
+    intentos = pr.Intentos(pr.MOTORES / "intentos.json")
+    pedido = _pedido()
+    assert intentos.esperando(pedido, ahora=1000) == 0
+    intentos.otro(pedido)
+    assert intentos.esperando(pedido, ahora=1600) == 600, "contar un intento no borra cuándo empezó a esperar"
+    assert intentos.esperando({**pedido, "asked": 200.0}, ahora=2000) == 0, "un pedido nuevo empieza de cero"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="usa sleep")
+def test_correr_respeta_su_limite(pr):
+    with pytest.raises(subprocess.TimeoutExpired):
+        pr.correr(["sleep", "5"], limite=1)
+
+
+def test_el_latido_sobrevive_a_la_tv_reiniciandose(pr, monkeypatch):
+    """3: un 502 de la TV a media conversión no mata la conversión; solo un pedido cancelado la detiene."""
+    monkeypatch.setattr(pr, "herramientas", lambda nxnative: None)
+    monkeypatch.setattr(pr, "bajar", lambda tele, pedido, destino: None)
+    tele = TeleFalsa(pr, [_pedido()])
+    vio = []
+
+    def preparar(a, decir, vigilar):
+        tele.apagada = {"/api/companion/games/prepare/state"}
+        vigilar()  # no truena
+        tele.apagada = set()
+        vio.append("sigue")
+        tele.lista.clear()  # lo cancelaron
+        vigilar()
+        vio.append("no debía seguir")
+
+    monkeypatch.setattr(pr, "preparar", preparar)
+    pr.vuelta(tele, "iphone", True)
+    assert vio == ["sigue"]
+
+
+def test_cada_vuelta_le_da_latido_a_todos_los_pedidos_de_la_mac(pr, monkeypatch):
+    """4: uno esperando al iPhone mientras otro se convierte no debe salir como «Tu Mac no contesta»."""
+    monkeypatch.setattr(pr, "atender", lambda *a, **k: None)
+    espera = _pedido(id="emu:switch:1", state="instalando", detail="Esperando a tu iPhone", changed=1.0)
+    nuevo = _pedido(id="emu:switch:2", state="pedido", changed=1.0)
+    tele = TeleFalsa(pr, [espera, nuevo])
+    pr.vuelta(tele, "iphone", True)
+    assert tele.lista["emu:switch:1"]["changed"] > 1.0
+    assert tele.lista["emu:switch:1"]["detail"] == "Esperando a tu iPhone", "el latido no borra el porqué"
+    assert tele.lista["emu:switch:2"]["changed"] == 1.0, "lo que la Mac no ha tomado sigue «Esperando a tu Mac»"
+
+
+def test_un_disco_que_se_llena_a_la_mitad_no_inventa_cifra(pr):
+    texto, motivo = pr.detalle_de(OSError(28, "No space left on device"))
+    assert motivo == "sin-espacio" and not re.search(r"\d", texto)
+
+
+def test_xcode_tiene_que_contestar_no_basta_con_estar_en_el_path(pr, monkeypatch):
+    nxnative = pr.MOTORES / "nxnative"
+    (nxnative / ".venv/bin").mkdir(parents=True)
+    (nxnative / ".venv/bin/python").write_text("")
+    (pr.MOTORES / "NxNative.xcworkspace").mkdir()
+
+    def run(cmd, **k):
+        return subprocess.CompletedProcess(cmd, 69 if cmd[:2] == ["xcodebuild", "-version"] else 0, "", "")
+
+    monkeypatch.setattr(pr.subprocess, "run", run)
+    with pytest.raises(pr.Falla) as falla:
+        pr.herramientas(nxnative)
+    assert falla.value.motivo == "sin-xcode"
