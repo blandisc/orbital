@@ -527,6 +527,24 @@ index 0000000000..02574e1192
 +    /// El menú del juego pidió «Volver a Orbital».
 +    static let orbitalVolver = Notification.Name("OrbitalVolverAOrbital")
 +}
+diff --git a/ios/DukeX/DukeX/Assets.xcassets/LaunchBlack.colorset/Contents.json b/ios/DukeX/DukeX/Assets.xcassets/LaunchBlack.colorset/Contents.json
+new file mode 100644
+index 0000000000..d536092688
+--- /dev/null
++++ b/ios/DukeX/DukeX/Assets.xcassets/LaunchBlack.colorset/Contents.json
+@@ -0,0 +1,12 @@
++{
++  "colors" : [
++    {
++      "color" : {
++        "color-space" : "srgb",
++        "components" : { "alpha" : "1.000", "blue" : "0.000", "green" : "0.000", "red" : "0.000" }
++      },
++      "idiom" : "universal"
++    }
++  ],
++  "info" : { "author" : "xcode", "version" : 1 }
++}
 diff --git a/ios/DukeX/DukeX/DukeX.entitlements b/ios/DukeX/DukeX/DukeX.entitlements
 index 0c67376eba..829f6d9c48 100644
 --- a/ios/DukeX/DukeX/DukeX.entitlements
@@ -549,7 +567,7 @@ index 0c67376eba..829f6d9c48 100644
 +</dict>
  </plist>
 diff --git a/ios/DukeX/DukeX/Info.plist b/ios/DukeX/DukeX/Info.plist
-index 744d4bdab8..b010e2bfbf 100644
+index 744d4bdab8..91a3a057cf 100644
 --- a/ios/DukeX/DukeX/Info.plist
 +++ b/ios/DukeX/DukeX/Info.plist
 @@ -26,6 +26,14 @@
@@ -567,6 +585,18 @@ index 744d4bdab8..b010e2bfbf 100644
  	</array>
  	<key>CFBundleShortVersionString</key>
  	<string>$(MARKETING_VERSION)</string>
+@@ -75,7 +83,10 @@
+ 	<key>UIFileSharingEnabled</key>
+ 	<true/>
+ 	<key>UILaunchScreen</key>
+-	<dict/>
++	<dict>
++		<key>UIColorName</key>
++		<string>LaunchBlack</string>
++	</dict>
+ 	<key>UISupportedInterfaceOrientations</key>
+ 	<array>
+ 		<string>UIInterfaceOrientationPortrait</string>
 diff --git a/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift b/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift
 index b3b4f2c127..4116b8084a 100644
 --- a/ios/DukeX/DukeX/Library/Models/EmulatorLibraryModels.swift
@@ -846,7 +876,7 @@ index b48244fd2c..740953daad 100644
          exitButton.isEnabled = true
          cancelButton.isEnabled = true
 diff --git a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
-index 43cfffde60..ee6e42ce57 100644
+index 43cfffde60..f8d5a953cf 100644
 --- a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 +++ b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 @@ -23,6 +23,11 @@ struct ManicSkin {
@@ -861,7 +891,7 @@ index 43cfffde60..ee6e42ce57 100644
      init?(baseURL: URL) {
          let resources = ManicSkinResourceProvider(baseURL: baseURL)
          do {
-@@ -85,8 +90,31 @@ struct ManicSkin {
+@@ -85,8 +90,34 @@ struct ManicSkin {
              return nil
          }
  
@@ -869,11 +899,13 @@ index 43cfffde60..ee6e42ce57 100644
 -        let scale = min(skinFrame.width / designSize.width, skinFrame.height / designSize.height)
 +        var skinFrame = AVMakeRect(aspectRatio: designSize, insideRect: bounds)
 +        var scale = min(skinFrame.width / designSize.width, skinFrame.height / designSize.height)
-+        // Orbital (8 dic 2026, Fer: «En modo dúo parado no llena la pantalla»): standing on a screen wider than the skin (the
-+        // iPhone Duo), only the band with the controls counts. The whole skin grows uniformly toward the screen width while
-+        // the game keeps at least its fitted size above that band; 24 points stay above the game (status bar), 16 under the
-+        // controls (home indicator) and 8 skin points between them (the Orbital skin is black from there down). Nothing is
-+        // split or cropped; the skin is transparent above its controls.
++        // Orbital (8 y 14 dic 2026, Fer: «En modo dúo parado no llena la pantalla», «no ocupa los extremos de la derecha y
++        // la izquierda»): standing on a screen wider than the skin (the iPhone Duo), only the band with the controls counts.
++        // The game goes first, as wide as the screen with its shape (or as wide as it can be while the controls keep their
++        // fitted size); the whole skin then grows uniformly with the height left under it, up to the screen width. 24 points
++        // stay above the game (status bar), 16 under the controls (home indicator) and 8 skin points between them (the
++        // Orbital skin is black from there down). Nothing is split or cropped; the skin is transparent above its controls.
++        // Same as iCube's SkinLayout.wideStandingGame.
 +        var wideGame: CGRect?
 +        let frames = representation.items.compactMap(\.frame)
 +        if bounds.height > bounds.width, bounds.width / bounds.height > designSize.width / designSize.height + 0.01,
@@ -881,21 +913,22 @@ index 43cfffde60..ee6e42ce57 100644
 +           let top = frames.map(\.y).min(), let bottom = frames.map({ $0.y + $0.height }).max(), bottom > top {
 +            let band = bottom - top + 8
 +            let free = bounds.height - 24 - 16
-+            let grown = min(bounds.width / designSize.width, (free - hole.height * scale) / band)
-+            if grown > scale {
++            let shape = hole.width / hole.height
++            let grown = min(bounds.width / designSize.width, max(scale, (free - bounds.width / shape) / band))
++            let room = free - band * grown
++            let width = min(bounds.width, room * shape)
++            if width >= hole.width * scale - 0.5 {
 +                scale = grown
 +                skinFrame = CGRect(x: bounds.midX - designSize.width * grown / 2, y: bounds.maxY - 16 - bottom * grown,
 +                                   width: designSize.width * grown, height: designSize.height * grown)
-+                let room = free - band * grown
-+                let width = min(bounds.width, room * hole.width / hole.height)
-+                let height = width * hole.height / hole.width
++                let height = width / shape
 +                wideGame = CGRect(x: bounds.midX - width / 2, y: bounds.minY + 24 + (room - height) / 2, width: width, height: height)
 +            }
 +        }
          func transformedFrame(_ frame: ManicSkinFrame) -> CGRect {
              CGRect(
                  x: skinFrame.minX + frame.x * scale,
-@@ -163,7 +191,7 @@ struct ManicSkin {
+@@ -163,7 +194,7 @@ struct ManicSkin {
                  scale: scale
              )
          }

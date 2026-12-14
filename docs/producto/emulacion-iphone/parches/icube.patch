@@ -1,3 +1,18 @@
+diff --git a/Data/Sys/Profiles/GCPad/Physical Controller.ini b/Data/Sys/Profiles/GCPad/Physical Controller.ini
+index 38573b2..64a97bc 100644
+--- a/Data/Sys/Profiles/GCPad/Physical Controller.ini	
++++ b/Data/Sys/Profiles/GCPad/Physical Controller.ini	
+@@ -20,8 +20,8 @@ C-Stick/Down = `R Stick Y-`
+ C-Stick/Left = `R Stick X-`
+ C-Stick/Right = `R Stick X+`
+ C-Stick/Radius = 100,000000
+-Triggers/L = 
+-Triggers/R = 
++Triggers/L = `L Trigger`
++Triggers/R = `R Trigger`
+ Triggers/L-Analog = `L Trigger`
+ Triggers/R-Analog = `R Trigger`
+ Triggers/Threshold = 90,000000
 diff --git a/Source/iOS/App/Common/AppDelegate.swift b/Source/iOS/App/Common/AppDelegate.swift
 index 0a08898..414b27a 100644
 --- a/Source/iOS/App/Common/AppDelegate.swift
@@ -25,10 +40,10 @@ index 0a08898..414b27a 100644
      // No game is running at launch, so a Live Activity still on screen belongs to a run that was
 diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
 new file mode 100644
-index 0000000..43353d5
+index 0000000..eacd26a
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,205 @@
 +// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube o Wii.
 +import Foundation
 +import ImageIO
@@ -53,6 +68,7 @@ index 0000000..43353d5
 +
 +  /// Al arrancar la app (AppDelegate).
 +  static func arrancar() {
++    completarGatillos()
 +    MotorInfo.anunciar(motor: motor, puede: ["buzon", "carpeta"])
 +    empezarFoto()
 +    empezarPartidas()
@@ -64,6 +80,7 @@ index 0000000..43353d5
 +          MotorInfo.anotarRapido(JitManager.shared().acquiredJit, motor: motor)
 +          TelonOrbital.quitar()
 +          aplicarAjustes()
++          recordarElQueArranco()
 +        }
 +      }
 +    }
@@ -91,6 +108,7 @@ index 0000000..43353d5
 +    // Con mando, su botón de inicio regresa a Orbital, y un aviso lo dice (Fer, 11 dic 2026).
 +    BotonDeInicio.empezar()
 +    Task { @MainActor in
++      completarGatillos()   // Dolphin lee los controles del archivo al encender el juego
 +      if let lugar = pedido.partida, let disco = pedido.abrir { recordar(lugar, disco: disco) }
 +      await OrbitalPartidas.shared?.antesDeJugar()
 +      if let disco = pedido.abrir, !disco.isEmpty { GameLaunchRequest.launch(gameID: disco) }
@@ -158,27 +176,82 @@ index 0000000..43353d5
 +  /// Lo leen los botones de la pantalla (`TCButton`) antes de vibrar.
 +  nonisolated static let vibrarClave = "orbital_vibrar"
 +
-+  private static func recordar(_ lugar: String, disco: String) {
++  private static func recordar(_ lugar: String, disco: String, traer: Bool = true) {
 +    var todos = UserDefaults.standard.dictionary(forKey: recordados) as? [String: String] ?? [:]
 +    guard todos[lugar] != disco.uppercased() else { return }
 +    todos[lugar] = disco.uppercased()
 +    UserDefaults.standard.set(todos, forKey: recordados)
-+    empezarPartidas()
++    empezarPartidas(traer: traer)
++  }
++
++  /// Un juego de GameCube que arrancó en iCube, aunque no lo haya abierto Orbital, también junta su partida con la TV
++  /// (`gc-<código>`, el lugar que le da la TV, `phone_games._auto_save`). Si su disco ya tiene lugar (p. ej. `pikmin`), se
++  /// queda con ese; los de Wii (código con R o S) no, porque su lugar en la TV depende de que ya se haya jugado allá.
++  private static func recordarElQueArranco() {
++    let disco = TVEmulationBridge.currentGameID().uppercased()
++    guard disco.count == 6, let primera = disco.first, !"RS".contains(primera) else { return }
++    let todos = UserDefaults.standard.dictionary(forKey: recordados) as? [String: String] ?? [:]
++    guard !todos.values.contains(disco) else { return }
++    // Ya está corriendo: no se trae nada de la TV encima de su tarjeta; se manda al salir.
++    recordar("gc-" + disco.lowercased(), disco: disco, traer: false)
 +  }
 +
 +  /// Junta con la TV cada lugar que se jugó desde Orbital (al abrir trae, al salir manda).
-+  private static func empezarPartidas() {
++  private static func empezarPartidas(traer: Bool = true) {
 +    let usuario = URL(fileURLWithPath: UserFolderUtil.getUserFolder(), isDirectory: true)
 +    let todos = UserDefaults.standard.dictionary(forKey: recordados) as? [String: String] ?? [:]
 +    let partidas = todos.sorted { $0.key < $1.key }.compactMap { lugar, disco in
 +      TarjetaGameCube.partida(id: lugar, disco: disco, usuario: usuario)
 +    }
-+    OrbitalPartidas.start(partidas)
++    OrbitalPartidas.start(partidas, juntarAlAbrir: traer)
++  }
++
++  /// Gatillos con su clic (Fer, 13 dic 2026: «Luigi's Mansion no detecta cuando dejo presionado el gatillo derecho»). El L y
++  /// el R de GameCube tienen recorrido y, al fondo, un clic; Luigi's Mansion aspira con el clic. El perfil del mando
++  /// («Physical Controller») solo ponía el recorrido, así que con un mando el clic nunca llegaba. Ahora el perfil trae los dos,
++  /// y a un mando que ya estaba configurado (`Config/GCPadNew.ini`) se le agrega aquí: el clic es el mismo gatillo, y llega
++  /// pasando el umbral del perfil (90 %).
++  static func completarGatillos() {
++    let archivo = URL(fileURLWithPath: UserFolderUtil.getUserFolder(), isDirectory: true)
++      .appendingPathComponent("Config/GCPadNew.ini")
++    guard let texto = try? String(contentsOf: archivo, encoding: .utf8) else { return }
++    let nuevo = gatillosCompletos(texto)
++    guard nuevo != texto else { return }
++    try? nuevo.write(to: archivo, atomically: true, encoding: .utf8)
++    NSLog("[Orbital] gatillos del mando con su clic")
++  }
++
++  /// En cada mando físico (`Device = MFi/…`) con `Triggers/R-Analog` y sin `Triggers/R`, agrega `Triggers/R` con lo mismo
++  /// (igual con L). No toca lo que ya tiene clic ni la pantalla táctil.
++  nonisolated static func gatillosCompletos(_ texto: String) -> String {
++    var salida: [String] = []
++    var seccion: [String] = []
++    func cerrar() {
++      defer { salida += seccion; seccion = [] }
++      guard seccion.contains(where: { $0.hasPrefix("Device = MFi/") }) else { return }
++      for lado in ["L", "R"] {
++        let clic = "Triggers/\(lado) ="
++        guard let analogo = seccion.firstIndex(where: { $0.hasPrefix("Triggers/\(lado)-Analog = ") }) else { continue }
++        let valor = seccion[analogo].dropFirst("Triggers/\(lado)-Analog = ".count).trimmingCharacters(in: .whitespaces)
++        guard !valor.isEmpty else { continue }
++        if let i = seccion.firstIndex(where: { $0.hasPrefix(clic) }) {
++          if seccion[i].dropFirst(clic.count).trimmingCharacters(in: .whitespaces).isEmpty { seccion[i] = "\(clic) \(valor)" }
++        } else {
++          seccion.insert("\(clic) \(valor)", at: analogo)
++        }
++      }
++    }
++    for linea in texto.components(separatedBy: "\n") {
++      if linea.hasPrefix("[") { cerrar() }
++      seccion.append(linea)
++    }
++    cerrar()
++    return salida.joined(separator: "\n")
 +  }
 +}
 diff --git a/Source/iOS/App/Common/Orbital/PausaDeOrbital.swift b/Source/iOS/App/Common/Orbital/PausaDeOrbital.swift
 new file mode 100644
-index 0000000..8f60483
+index 0000000..984d99f
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/PausaDeOrbital.swift
 @@ -0,0 +1,46 @@
@@ -205,7 +278,7 @@ index 0000000..8f60483
 +    if mas {
 +      menuCompleto()
 +    } else {
-+      PausaOrbital(juego: juego, teclas: teclas, seguir: seguir, volver: PausaOrbital.abrirOrbital)
++      PausaOrbital(juego: juego, teclas: teclas, seguir: seguir, volver: { PausaOrbital.abrirOrbital() })
 +        .presentationBackground(.clear)
 +        .onAppear { token = PauseArbiter.shared.adoptPending() ?? PauseArbiter.shared.claim(Self.razon) }
 +        .onDisappear {
@@ -362,6 +435,28 @@ index 2d49595..4eeea64 100644
      std::vector<std::string> all = UICommon::FindAllGamePaths(AsViews(localRoots), true);
      DOLDebugLog(@"CACHE MGR: Found %lu local paths", (unsigned long)all.size());
  
+diff --git a/Source/iOS/App/DolphiniOS/Base.lproj/LaunchScreen.storyboard b/Source/iOS/App/DolphiniOS/Base.lproj/LaunchScreen.storyboard
+index 12844b2..e2e0ee1 100644
+--- a/Source/iOS/App/DolphiniOS/Base.lproj/LaunchScreen.storyboard
++++ b/Source/iOS/App/DolphiniOS/Base.lproj/LaunchScreen.storyboard
+@@ -16,7 +16,7 @@
+                         <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                         <subviews>
+-                            <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="center" spacing="20" translatesAutoresizingMaskIntoConstraints="NO" id="BRA-nd-STACK">
++                            <stackView hidden="YES" opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="center" spacing="20" translatesAutoresizingMaskIntoConstraints="NO" id="BRA-nd-STACK">
+                                 <rect key="frame" x="32" y="303" width="329" height="246"/>
+                                 <subviews>
+                                     <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="iCube-Logo-Square-NoText" translatesAutoresizingMaskIntoConstraints="NO" id="DLO-go-IMG">
+@@ -62,7 +62,7 @@
+                             </stackView>
+                         </subviews>
+                         <viewLayoutGuide key="safeArea" id="6Tk-OE-BBY"/>
+-                        <color key="backgroundColor" name="LaunchCanvas"/>
++                        <color key="backgroundColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                         <constraints>
+                             <constraint firstItem="BRA-nd-STACK" firstAttribute="centerX" secondItem="6Tk-OE-BBY" secondAttribute="centerX" id="brand-centerX"/>
+                             <constraint firstItem="BRA-nd-STACK" firstAttribute="centerY" secondItem="6Tk-OE-BBY" secondAttribute="centerY" id="brand-centerY"/>
 diff --git a/Source/iOS/App/DolphiniOS/DolphiniOS.entitlements b/Source/iOS/App/DolphiniOS/DolphiniOS.entitlements
 index a5f3d5a..84d609a 100644
 --- a/Source/iOS/App/DolphiniOS/DolphiniOS.entitlements
@@ -480,7 +575,7 @@ index cd7cc4a..16445d2 100644
 +
  #endif
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
-index 70a9880..f3fbb74 100644
+index 70a9880..afd6d56 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
 +++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
 @@ -16,18 +16,27 @@ struct SkinLayout {
@@ -496,10 +591,10 @@ index 70a9880..f3fbb74 100644
      // Determine if portrait (canvas taller than wide)
      let isPortrait = canvas.height > canvas.width
  
-+    // Orbital (8 dic 2026, Fer: «En modo dúo parado no llena la pantalla»): standing on a screen wider than the skin (the
-+    // iPhone Duo), only the band with the controls counts. The whole skin grows uniformly toward the screen width while the
-+    // game keeps at least its fitted size above that band. Nothing is split or cropped; the skin is transparent above its
-+    // controls.
++    // Orbital (8 y 14 dic 2026, Fer: «En modo dúo parado no llena la pantalla», «no ocupa los extremos de la derecha y la
++    // izquierda»): standing on a screen wider than the skin (the iPhone Duo), only the band with the controls counts. The game
++    // goes first, as wide as the screen with its shape; the whole skin then grows uniformly with the height left under it,
++    // never below its fitted size. Nothing is split or cropped; the skin is transparent above its controls.
 +    let wideGame = Self.wideStandingGame(rep, canvas: canvas, fitScale: scale)
 +    if let wide = wideGame { scale = wide.scale }
 +
@@ -527,7 +622,7 @@ index 70a9880..f3fbb74 100644
        let scaledOutputFrame = firstScreen.outputFrame.applying(CGAffineTransform(scaleX: scale, y: scale))
        gameRect = CGRect(
          x: skinOrigin.x + scaledOutputFrame.origin.x,
-@@ -81,5 +92,29 @@ struct SkinLayout {
+@@ -81,5 +92,31 @@ struct SkinLayout {
  
      return SkinLayout(skinRect: skinRect, gameRect: gameRect, items: mappedItems)
    }
@@ -536,9 +631,10 @@ index 70a9880..f3fbb74 100644
 +  /// skin points) between the game and the first control. The Orbital skin is black from that gap down.
 +  static let wideTop: CGFloat = 24, wideBottom: CGFloat = 16, bandGap: CGFloat = 8
 +
-+  /// Standing on a screen wider than the skin: the uniform scale that makes the band of controls as wide as the screen, or as
-+  /// wide as it can be while the game keeps its fitted height above it; the game, centered in the room left above the band
-+  /// (as wide as the screen at most); and where the skin starts so its last control sits just above the home indicator.
++  /// Standing on a screen wider than the skin: the game first, as wide as the screen with its shape (or as wide as it can be
++  /// while the controls keep their fitted size), centered in the room left above the band of controls; the uniform scale
++  /// that fills the rest of the height with that band, up to the screen width; and where the skin starts so its last control
++  /// sits just above the home indicator.
 +  static func wideStandingGame(_ rep: SkinRepresentation, canvas: CGSize, fitScale: CGFloat)
 +    -> (game: CGRect, scale: CGFloat, skinY: CGFloat)? {
 +    let map = rep.mappingSize
@@ -547,11 +643,12 @@ index 70a9880..f3fbb74 100644
 +          let top = rep.items.map(\.frame.minY).min(), let bottom = rep.items.map(\.frame.maxY).max(), bottom > top else { return nil }
 +    let band = bottom - top + bandGap
 +    let free = canvas.height - wideTop - wideBottom
-+    let scale = min(canvas.width / map.width, (free - hole.height * fitScale) / band)
-+    guard scale > fitScale else { return nil }
++    let shape = hole.width / hole.height
++    let scale = min(canvas.width / map.width, max(fitScale, (free - canvas.width / shape) / band))
 +    let room = free - band * scale
-+    let width = min(canvas.width, room * hole.width / hole.height)
-+    let height = width * hole.height / hole.width
++    let width = min(canvas.width, room * shape)
++    guard width >= hole.width * fitScale - 0.5 else { return nil }
++    let height = width / shape
 +    let game = CGRect(x: (canvas.width - width) / 2, y: wideTop + (room - height) / 2, width: width, height: height)
 +    return (game, scale, canvas.height - wideBottom - bottom * scale)
 +  }
@@ -614,10 +711,10 @@ index 5b65d49..fd753fa 100644
          isPressed = true
        }
 diff --git a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-index 8c7098c..b4358c8 100644
+index 8c7098c..c38bfe6 100644
 --- a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 +++ b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-@@ -24,6 +24,32 @@ final class SkinLayoutTests: XCTestCase {
+@@ -24,6 +24,35 @@ final class SkinLayoutTests: XCTestCase {
      XCTAssertEqual(layout.gameRect, CGRect(x: 0, y: 112 + 120, width: 780, height: 584))
    }
  
@@ -633,7 +730,9 @@ index 8c7098c..b4358c8 100644
 +                                     screen: CGRect(x: 0, y: 67, width: 375, height: 281.25)),
 +                                 canvas: CGSize(width: 669, height: 951))
 +    let scale = layout.skinRect.width / 375
-+    XCTAssertEqual(layout.skinRect.width, 669, accuracy: 0.5, "la piel llena el ancho")
++    let fitted = min(669.0 / 375, 951.0 / 812)
++    XCTAssertGreaterThanOrEqual(scale, fitted - 0.001, "los botones nunca más chicos que a su tamaño")
++    XCTAssertLessThanOrEqual(layout.skinRect.width, 669.5, "la piel cabe a lo ancho")
 +    XCTAssertEqual(layout.skinRect.height / 812, scale, accuracy: 0.001, "crece por igual")
 +    XCTAssertEqual(layout.items[0].drawFrame.minX, layout.skinRect.minX + 36 * scale, accuracy: 0.001, "el botón, donde lo dibuja la piel")
 +    XCTAssertEqual(layout.items[0].drawFrame.width, 100 * scale, accuracy: 0.001)
@@ -641,7 +740,8 @@ index 8c7098c..b4358c8 100644
 +    XCTAssertEqual(layout.items[0].drawFrame.maxY, 951 - SkinLayout.wideBottom, accuracy: 0.5, "el último botón, arriba de la raya de inicio")
 +    let game = try! XCTUnwrap(layout.gameRect)
 +    XCTAssertEqual(game.width / game.height, 375 / 281.25, accuracy: 0.01, "el juego con su forma")
-+    XCTAssertGreaterThan(game.width, 375 * 1.17, "el juego no se achica")
++    // Fer, 13 dic 2026: «no ocupa los extremos de la derecha y la izquierda». El juego primero, a todo lo ancho.
++    XCTAssertEqual(game.width, 669, accuracy: 0.5, "el juego a todo lo ancho")
 +    XCTAssertLessThanOrEqual(game.maxY, layout.skinRect.minY + (372 - SkinLayout.bandGap) * scale + 0.5, "nada lo tapa")
 +    XCTAssertGreaterThanOrEqual(game.minY, SkinLayout.wideTop - 0.5)
 +    XCTAssertEqual(game.midX, 669 / 2, accuracy: 0.5, "al centro")
@@ -650,7 +750,7 @@ index 8c7098c..b4358c8 100644
    func testCentresInLandscapeAndHasNoGameRectWithoutScreens() {
      let layout = SkinLayout.make(rep(mapping: CGSize(width: 844, height: 390), items: [], screen: nil),
                                   canvas: CGSize(width: 1000, height: 390))
-@@ -31,4 +57,181 @@ final class SkinLayoutTests: XCTestCase {
+@@ -31,4 +60,181 @@ final class SkinLayoutTests: XCTestCase {
      XCTAssertNil(layout.gameRect)
    }
  }
@@ -833,7 +933,7 @@ index 8c7098c..b4358c8 100644
 +}
  #endif
 diff --git a/Source/iOS/App/Project.swift b/Source/iOS/App/Project.swift
-index 8ff00ee..db85e26 100644
+index 8ff00ee..18f04b2 100644
 --- a/Source/iOS/App/Project.swift
 +++ b/Source/iOS/App/Project.swift
 @@ -62,7 +62,7 @@ let configTable: [AppConfig] = [
@@ -845,6 +945,17 @@ index 8ff00ee..db85e26 100644
      AppConfig(name: "Release (Beta, Non-Jailbroken)", debug: false, bundleId: "com.joemattiello.iCube-njb-patreon-beta", entitlements: dfEnt),
      AppConfig(name: "Release (Jailbroken)",           debug: false, bundleId: "com.joemattiello.iCube-jb",               entitlements: dfEnt),
      AppConfig(name: "Release (TrollStore)",           debug: false, bundleId: "com.joemattiello.iCube-ts",               entitlements: dfEnt),
+@@ -918,7 +918,9 @@ let project = Project(
+         // database bytes: see databases.lock.json and the "Fetch Lookup Databases" phase. Its
+         // SQLite.swift and ZIPFoundation come from Provenance-Emu/PVDependencies, like SkinKit's.
+         .remote(url: "https://github.com/Provenance-Emu/PVSystems.git", requirement: .upToNextMajor(from: "1.0.4")),
+-        .remote(url: "https://github.com/Provenance-Emu/PVLookup.git", requirement: .upToNextMajor(from: "1.1.1")),
++        // Orbital (14 dic 2026): fijo en 1.2.1. La 1.2.2 trae sus binarios armados con PVDependencies 1.0.2 (SQLite.swift
++        // 0.17) y aquí PVDependencies va fijo en 1.0.1: la app no abría («Symbol not found … SQLite.Connection.JournalMode»).
++        .remote(url: "https://github.com/Provenance-Emu/PVLookup.git", requirement: .exact("1.2.1")),
+         // Keep the transitive SQLite and ZIPFoundation binaries on the symbol-bearing release.
+         .remote(url: "https://github.com/Provenance-Emu/PVDependencies.git", requirement: .exact("1.0.1")),
+         // Home screen game list widgets, shared with Provenance and iFly. 0.x: a minor may break.
 diff --git a/Source/iOS/App/Project/Config/Presets/Release (Non-Jailbroken).xcconfig b/Source/iOS/App/Project/Config/Presets/Release (Non-Jailbroken).xcconfig
 index 4a821df..6fd77ba 100644
 --- a/Source/iOS/App/Project/Config/Presets/Release (Non-Jailbroken).xcconfig	

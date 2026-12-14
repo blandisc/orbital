@@ -1,0 +1,58 @@
+"""Las apps de consola (iCube y DukeX): que abran, que el mando apriete los gatillos completos, que el juego vaya primero a
+lo ancho, que junten cualquier juego y que arranquen sin logo (reglas en parches/README.md, 14 dic 2026)."""
+
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+PARCHES = RAIZ / "docs" / "producto" / "emulacion-iphone" / "parches"
+
+
+def agregado(motor: str) -> str:
+    texto = (PARCHES / f"{motor}.patch").read_text(encoding="utf-8")
+    return "\n".join(l for l in texto.splitlines() if l.startswith("+"))
+
+
+def test_una_app_de_consola_no_se_entrega_si_no_abre() -> None:
+    """Fer, 13 dic 2026: «GameCube está tronando». iCube 13 se cerraba al abrir: PVLookup subió solo a la 1.2.2, armada con
+    un SQLite más nuevo que el de la app («Symbol not found: SQLite.Connection.JournalMode»). Las dependencias que llegan
+    compiladas van fijas, y antes de entregar se revisa que cada biblioteca encuentre lo que pide."""
+    icube = agregado("icube")
+    assert 'PVLookup.git", requirement: .exact("1.2.1")' in icube, "PVLookup fijo en la que se armó con PVDependencies 1.0.1"
+    revisor = RAIZ / "ios" / "scripts" / "revisar-simbolos.py"
+    assert revisor.exists() and "dyld_info" in revisor.read_text(encoding="utf-8")
+    readme = (PARCHES / "README.md").read_text(encoding="utf-8")
+    assert "**Regla: una app de consola no se entrega si no abre.**" in readme
+    assert "ios/scripts/revisar-simbolos.py" in readme
+
+
+def test_el_mando_aprieta_el_gatillo_completo() -> None:
+    """Fer, 13 dic 2026: «Luigi's Mansion no detecta cuando dejo presionado el gatillo derecho». Los gatillos de GameCube
+    tienen recorrido y clic al fondo; el perfil del mando solo ponía el recorrido, y Luigi's Mansion aspira con el clic."""
+    icube = agregado("icube")
+    assert "+Triggers/R = `R Trigger`" in icube and "+Triggers/L = `L Trigger`" in icube, "el perfil trae el clic"
+    assert "static func gatillosCompletos(" in icube, "a un mando ya configurado se le agrega el clic"
+    assert "completarGatillos()" in icube
+
+
+def test_el_juego_va_primero_a_lo_ancho() -> None:
+    """Fer, 13 dic 2026, Xbox en el Duo: «no ocupa los extremos de la derecha y la izquierda». Parado en una pantalla más
+    ancha que la piel, el juego va a todo lo ancho con su forma y los botones toman lo que queda (nunca más chicos que a su
+    tamaño). Igual en iCube, DukeX y el revisor del control."""
+    assert "max(fitScale, (free - canvas.width / shape) / band)" in agregado("icube")
+    assert "max(scale, (free - bounds.width / shape) / band)" in agregado("dukex")
+    revisor = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "revisar-control.swift").read_text(encoding="utf-8")
+    assert "max(s, (libre - tam.width / forma) / franja)" in revisor
+    assert "XCTAssertEqual(game.width, 669, accuracy: 0.5" in agregado("icube"), "la prueba de iCube pide el juego a lo ancho"
+
+
+def test_icube_junta_cualquier_juego_de_gamecube() -> None:
+    """iCube solo juntaba con la TV las partidas de los juegos que ya había abierto Orbital. Ahora, al arrancar cualquier
+    juego de GameCube, recuerda su lugar (`gc-<código>`) sin traer nada encima de la tarjeta que ya está usando."""
+    icube = agregado("icube")
+    assert "recordarElQueArranco()" in icube
+    assert 'recordar("gc-" + disco.lowercased(), disco: disco, traer: false)' in icube
+
+
+def test_sin_logo_entre_los_telones() -> None:
+    """La pantalla de arranque de iCube y DukeX es negra: entre el telón de Orbital y el de la app no sale su logo."""
+    assert 'hidden="YES"' in agregado("icube") and "LaunchBlack" in agregado("dukex")
