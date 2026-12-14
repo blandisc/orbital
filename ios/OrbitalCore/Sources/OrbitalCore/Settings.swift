@@ -259,8 +259,12 @@ public struct ResumeChoice: Codable, Equatable, Sendable {
     public var binge: String?
     /// Cuándo lo viste así (segundos desde 1970): en «Continuar» gana lo último, en este aparato o en otro (vía tu Orbital).
     public var at: Double?
-    public init(videoID: String, source: String? = nil, audio: Track? = nil, subtitle: Track? = nil, binge: String? = nil, at: Double? = nil) {
+    /// El idioma original de la obra: el siguiente episodio desde una descarga o tu OneDrive (sin él en la fuente) lo sabe.
+    public var original: String?
+    public init(videoID: String, source: String? = nil, audio: Track? = nil, subtitle: Track? = nil, binge: String? = nil, at: Double? = nil,
+                original: String? = nil) {
         self.videoID = videoID; self.source = source; self.audio = audio; self.subtitle = subtitle; self.binge = binge; self.at = at
+        self.original = original
     }
 
     /// Lo mismo sin la hora (para saber si cambió algo).
@@ -412,13 +416,7 @@ public final class TitlePreferences: @unchecked Sendable {
         guard let exchange = exchangeResume else { return }
         let sent = lock.withLock { Dictionary(uniqueKeysWithValues: resumePending.compactMap { id in resumes[id].map { (id, $0) } }) }
         guard !sent.isEmpty || !want.isEmpty else { return }
-        let reply: [String: ResumeChoice]? = await withTaskGroup(of: [String: ResumeChoice]??.self) { group in
-            group.addTask { await exchange(sent, want) }
-            group.addTask { _ = await Task.nap(for: .seconds(timeout)); return .some(nil) }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first ?? nil
-        }
+        let reply: [String: ResumeChoice]? = await Deadline.within(timeout, or: nil) { await exchange(sent, want) }
         guard let reply else { return }
         lock.withLock {
             for (id, choice) in sent where resumes[id] == choice { resumePending.remove(id) }   // lo que cambió mientras, va la próxima
@@ -440,7 +438,7 @@ public final class TitlePreferences: @unchecked Sendable {
             if let audioTrack, let lang = Self.versionLanguage(audioTrack) {
                 saved.audio = lang
                 if audioTrack == "es-419" || audioTrack == "es-ES" { saved.spanish = audioTrack } else if lang != "es" { saved.spanish = nil }
-            } else if SubtitleLanguage.code(audioTrack) != nil { saved.audio = nil; saved.spanish = nil }   // «und», «mul» o vacío: nada
+            } else if SubtitleLanguage.code(audioTrack) != nil { saved.audio = nil }   // «und», «mul» o vacío: nada; tu variante se queda
             // Cualquier idioma (antes solo español e inglés: elegir francés no se recordaba). "" = apagados.
             if let subtitleTrack { saved.subtitles = subtitleTrack.isEmpty ? "" : (SubtitleLanguage.code(subtitleTrack) ?? PlaybackRules.languageCode(subtitleTrack) ?? subtitleTrack) }
             let before = all[metaID]
@@ -476,10 +474,10 @@ public final class TitlePreferences: @unchecked Sendable {
     private func queue(_ metaID: String, from before: Saved?, to saved: Saved) {
         var change = sync.pending[metaID] ?? OrbitalRemote.ChoiceChange(base: sync.revs[metaID] ?? 0)
         if saved.audio != before?.audio, let v = saved.audio { change.audio = v; change.forget.removeAll { $0 == "audio" } }
-        // Se borró el audio del título (un idioma que las versiones no conocen): la TV también lo olvida, con su variante.
+        // Se borró el audio del título (un idioma que las versiones no conocen): la TV también lo olvida; la variante se queda.
         if before?.audio != nil, saved.audio == nil {
-            change.audio = nil; change.spanish = nil
-            for key in ["audio", "spanish"] where !change.forget.contains(key) { change.forget.append(key) }
+            change.audio = nil
+            if !change.forget.contains("audio") { change.forget.append("audio") }
         }
         if saved.spanish != before?.spanish, let v = saved.spanish { change.spanish = v; change.forget.removeAll { $0 == "spanish" } }
         if saved.subtitles != before?.subtitles, let v = saved.subtitles { change.subtitles = v; change.forget.removeAll { $0 == "subtitles" } }

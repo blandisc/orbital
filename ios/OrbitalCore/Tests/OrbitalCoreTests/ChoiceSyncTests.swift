@@ -169,16 +169,18 @@ final class ChoiceSyncTests: XCTestCase {
         XCTAssertNotNil(prefs.remembered()["tt2"])
     }
 
-    /// Un audio que las versiones no conocen borra el del título: la TV también lo olvida, con su variante (revisión 10).
+    /// Un audio que las versiones no conocen borra el del título: la TV también lo olvida; la variante se queda (revisiones 10 y 11).
     func testUnknownAudioForgetsTheTitleAudioOnTheTVToo() async {
         let (prefs, tv, remote, _) = rig()
         prefs.remember(metaID: "tt1", audioTrack: "es-419")
         await prefs.syncChoices(with: remote)
         XCTAssertEqual(tv.titles["tt1"]?["audio"], "es")
         prefs.remember(metaID: "tt1", audioTrack: "haw")
-        XCTAssertEqual(prefs.pendingChoices["tt1"]?.forget.sorted(), ["audio", "spanish"])
+        XCTAssertEqual(prefs.pendingChoices["tt1"]?.forget, ["audio"], "solo el audio: tu variante se queda")
         await prefs.syncChoices(with: remote)
         XCTAssertNil(tv.titles["tt1"]?["audio"], "la TV ya no lo tiene")
-        XCTAssertNil(tv.titles["tt1"]?["spanish"])
+        XCTAssertEqual(tv.titles["tt1"]?["spanish"], "es-419", "la variante sigue en la TV")
+        prefs.remember(metaID: "tt1", audioTrack: "es")   // vuelves al español sin decir cuál: sigue tu latino
+        XCTAssertEqual(prefs.remembered()["tt1"]?.spanish, "es-419", "y aquí")
     }
 }

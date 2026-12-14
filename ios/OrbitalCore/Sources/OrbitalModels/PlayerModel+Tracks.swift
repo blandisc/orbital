@@ -157,7 +157,7 @@ extension PlayerModel {
         let audio = main.isEmpty ? all : main
         let lastChoice = titlePrefs.lastChoice(metaID: request.metaID)
         if let last = SubtitleLanguage.code(TrackChooser.resumeAudio(lastChoice?.audio, titleAudio: langs.prefs.audio, spanish: langs.prefs.spanish,
-                                                                     original: source?.originalLanguage, sameEpisode: lastChoice?.videoID == request.videoID)?.language),
+                                                                     original: resumeOriginal(request.metaID), sameEpisode: lastChoice?.videoID == request.videoID)?.language),
            last != langs.prefs.audio, audio.isEmpty || audio.contains(where: { TrackChooser.matches($0, last) }) {
             langs.prefs.audio = last
             if last != "es" { langs.prefs.spanish = "" }
@@ -215,7 +215,7 @@ extension PlayerModel {
             if track.id != s.selectedAudio { await engine.selectAudio(track.id) }
             nowAudio = sounds(track)
         } else if let request, case let title = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs,
-                  let audio = TrackChooser.resumeAudio(choice.audio, titleAudio: title.audio, spanish: title.spanish, original: source?.originalLanguage,
+                  let audio = TrackChooser.resumeAudio(choice.audio, titleAudio: title.audio, spanish: title.spanish, original: resumeOriginal(request.metaID),
                                                        sameEpisode: sameEpisode || choice.videoID == request.videoID),
                   let track = findAudio(s.audioTracks, audio) {
             if track.id != s.selectedAudio { await engine.selectAudio(track.id) }
@@ -256,6 +256,17 @@ extension PlayerModel {
         return (false, resumed)
     }
 
+    /// El idioma original de la obra: el de la fuente o, desde una descarga o tu OneDrive, el que guardó el episodio anterior.
+    func workOriginal(_ metaID: String) -> String? { source?.originalLanguage ?? titlePrefs.lastChoice(metaID: metaID)?.original }
+
+    /// El original para `resumeAudio`: solo si el título no tiene audio recordado o lo recordado es ese mismo idioma (un título
+    /// guardado en latino no se pasa al inglés original porque un episodio sonó en inglés sin que lo tocaras; revisión 11).
+    func resumeOriginal(_ metaID: String) -> String? {
+        guard let original = workOriginal(metaID) else { return nil }
+        guard let remembered = titlePrefs.remembered()[metaID]?.audio else { return original }
+        return TitlePreferences.versionLanguage(remembered) == TitlePreferences.versionLanguage(original) ? original : nil
+    }
+
     /// La fuente y las pistas que tienes puestas ahora: para «Continuar» y para pasarlas a la TV («Ver en la TV»).
     public func currentChoice() -> ResumeChoice? {
         guard let request else { return nil }
@@ -269,7 +280,7 @@ extension PlayerModel {
         var audio = pick(snapshot.audioTracks, snapshot.selectedAudio).flatMap { $0.off ? nil : $0 }
         audio?.chosen = audioChosenByYou   // explícito: `false` es «no lo tocaste»; nil queda para lo de antes y lo de la TV
         return ResumeChoice(videoID: request.videoID, source: source?.key, audio: audio,
-                            subtitle: subtitle, binge: source?.binge)
+                            subtitle: subtitle, binge: source?.binge, original: workOriginal(request.metaID))
     }
 
     /// Ya se sabe la duración: se va al punto que dio Trakt (una vez). El aviso de «Viendo» a Trakt sale ya con ese avance.

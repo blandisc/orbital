@@ -1028,6 +1028,37 @@ final class PlayerModelTests: XCTestCase {
         }
     }
 
+    /// Revisión 11: el original cuenta solo si el título no tiene audio recordado o lo recordado es ese idioma. Guardado en
+    /// latino, un episodio que sonó en inglés sin tocarlo (original inglés) no se arrastra: el siguiente suena en latino.
+    func testOriginalDoesNotBeatTheAudioYouRememberedForTheTitle() async throws {
+        let latino = MediaTrack(id: 8, kind: .audio, language: "spa", title: "Latino")
+        let english = MediaTrack(id: 1, kind: .audio, language: "eng")
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
+        rig.titlePrefs.remember(metaID: "tt0386676", audioTrack: "es-419")
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "eng", title: nil, chosen: false)), share: false)
+        await rig.model.begin(rig.request())
+        rig.model.source?.originalLanguage = "en"
+        await rig.model.handle(rig.playing(0, audio: [english, latino], subs: [subEn, subEs], selectedAudio: 1))
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("audio ") }, "audio 8", "suena en latino: \(rig.engine.calls)")
+    }
+
+    /// Desde una descarga o tu OneDrive la fuente no sabe el original: lo guarda «Continuar» del episodio anterior (revisión 11).
+    func testOriginalTravelsInContinueForDownloadsAndYourMedia() async throws {
+        let latino = MediaTrack(id: 8, kind: .audio, language: "spa", title: "Latino")
+        let english = MediaTrack(id: 1, kind: .audio, language: "eng")
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "eng", title: nil, chosen: false),
+                                                                       original: "en"), share: false)
+        await rig.model.begin(rig.request())
+        rig.model.source?.originalLanguage = nil
+        await rig.model.handle(rig.playing(0, audio: [english, latino], subs: [subEn, subEs], selectedAudio: 1))
+        XCTAssertNil(rig.engine.calls.last { $0.hasPrefix("audio ") }, "sigue en el inglés original: \(rig.engine.calls)")
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "con subtítulos en español")
+        XCTAssertEqual(rig.model.currentChoice()?.original, "en", "y lo vuelve a guardar")
+    }
+
     /// El episodio 1 solo traía castellano (no lo elegiste); el 2 trae latino y castellano: suena tu latino.
     func testSpanishVariantYouDidNotChooseDoesNotTravel() async throws {
         let castellano = MediaTrack(id: 7, kind: .audio, language: "spa", title: "Castellano")

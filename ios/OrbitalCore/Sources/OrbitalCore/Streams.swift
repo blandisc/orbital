@@ -181,8 +181,9 @@ public struct TitleOrigin: Sendable, Equatable {
     /// El código del audio original: «es-419» si es de México o Latinoamérica, «es-ES» si es de España; nil si no se sabe.
     public var originalCode: String? {
         let countries = (country ?? "").lowercased().split(whereSeparator: { $0 == "," || $0 == "/" }).map { $0.trimmingCharacters(in: .whitespaces) }
-        let lang = language?.lowercased() ?? countries.lazy.compactMap { Self.countryLanguages[$0] ?? (Self.latinNames.contains($0) || Self.spainNames.contains($0) ? "es" : nil) }.first
-        guard let lang, !lang.isEmpty else { return nil }
+        let named = language?.lowercased() ?? countries.lazy.compactMap { Self.countryLanguages[$0] ?? (Self.latinNames.contains($0) || Self.spainNames.contains($0) ? "es" : nil) }.first
+        guard let raw = named, !raw.isEmpty else { return nil }
+        let lang = TitlePreferences.versionLanguage(raw) ?? raw   // «cn» → «zh», «jpn» → «ja»: como las pistas
         guard lang == "es" else { return lang }
         // El primer país de habla hispana que se nombra es el de la producción («Argentina, Spain»: argentina, latina).
         for country in countries {

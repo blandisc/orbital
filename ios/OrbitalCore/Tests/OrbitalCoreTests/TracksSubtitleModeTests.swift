@@ -49,6 +49,16 @@ final class TracksSubtitleModeTests: XCTestCase {
     }
 
     /// «und», «zxx», «mul» y «mis» no son un idioma (el sistema los devolvía tal cual).
+    /// TMDB dice «cn» para el chino de Hong Kong: el original es «zh», y la pista en cantonés («yue») que no elegiste es ese
+    /// original (revisión 11).
+    func testCnOriginalIsChineseLikeACantoneseTrack() {
+        XCTAssertEqual(TitleOrigin(language: "cn").originalCode, "zh")
+        XCTAssertEqual(TitleOrigin(language: "jpn").originalCode, "ja")
+        let yue = ResumeChoice.Track(language: "yue", title: nil, chosen: false)
+        XCTAssertNotNil(TrackChooser.resumeAudio(yue, titleAudio: "es", original: TitleOrigin(language: "cn").originalCode, sameEpisode: false))
+        XCTAssertNotNil(TrackChooser.resumeAudio(yue, titleAudio: "es", original: "cn", sameEpisode: false))
+    }
+
     func testUndeterminedTagsAreNoLanguage() {
         for tag in ["und", "zxx", "mul", "mis", "UND"] { XCTAssertNil(SubtitleLanguage.code(tag), tag) }
         // Los de tres letras que traduce el sistema (no los de `aliases`) y los que no tienen de dos.
