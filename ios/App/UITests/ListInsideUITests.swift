@@ -6,6 +6,12 @@ import XCTest
 final class ListInsideUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
+    /// Una opción de un selector por su nombre. `app.buttons["Cualquiera"]` también encuentra los mosaicos cuyo valor es
+    /// «Cualquiera» (Época, Tiempo…) y tocaba otro.
+    private func option(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+    }
+
     private func shot(_ app: XCUIApplication, _ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
     }
@@ -18,33 +24,41 @@ final class ListInsideUITests: XCTestCase {
         XCTAssertTrue(comedy.waitForExistence(timeout: 25), "el cajón abre en Género")
         // Con uno solo no hay «Todos · Cualquiera»: aparece debajo de los géneros cuando hay dos o más marcados (como la TV).
         comedy.tap()
-        XCTAssertFalse(app.buttons["Cualquiera"].waitForExistence(timeout: 2), "con un género, sin selector")
+        XCTAssertFalse(option(app, "Cualquiera").waitForExistence(timeout: 2), "con un género, sin selector")
         let drama = app.buttons["filter-genre-drama"]
         XCTAssertTrue(drama.waitForExistence(timeout: 5))
         drama.tap()
         let all = app.staticTexts["Que tenga todos a la vez"]
         XCTAssertTrue(all.waitForExistence(timeout: 5), "de entrada, «Todos»")
-        let any = app.buttons["Cualquiera"]
+        let any = option(app, "Cualquiera")
         XCTAssertTrue(any.waitForExistence(timeout: 5), "el selector «Todos · Cualquiera» bajo los géneros")
         XCTAssertGreaterThan(any.frame.minY, drama.frame.maxY, "debajo de los géneros, no arriba")
+        // Va al pie de los géneros: se sube la hoja para que no quede bajo «Ver resultados».
+        let middle = app.windows.firstMatch.frame.midY
+        if any.frame.midY > middle {
+            let from = drama.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: middle - any.frame.midY)))
+        }
+        sleep(1)
+        shot(app, "genero-todos")
         any.tap()
         XCTAssertTrue(app.staticTexts["Que tenga al menos uno"].waitForExistence(timeout: 5), "con «Cualquiera» basta uno")
         shot(app, "genero-cualquiera")
-        app.buttons["Todos"].tap()
+        option(app, "Todos").tap()
         XCTAssertTrue(all.waitForExistence(timeout: 5), "y de regreso a «Todos»")
         // «No quiero» no tiene «Todos · Cualquiera» (lo que quitas, se quita siempre).
-        app.buttons["No quiero"].tap()
-        XCTAssertFalse(app.buttons["Cualquiera"].waitForExistence(timeout: 2))
-        app.buttons["Quiero"].tap()
-        XCTAssertTrue(app.buttons["Cualquiera"].waitForExistence(timeout: 5))
+        option(app, "No quiero").tap()
+        XCTAssertFalse(option(app, "Cualquiera").waitForExistence(timeout: 2))
+        option(app, "Quiero").tap()
+        XCTAssertTrue(option(app, "Cualquiera").waitForExistence(timeout: 5))
         // Quitar uno de los dos: el selector se va.
         drama.tap()
-        XCTAssertFalse(app.buttons["Cualquiera"].waitForExistence(timeout: 2), "con uno solo otra vez, sin selector")
+        XCTAssertFalse(option(app, "Cualquiera").waitForExistence(timeout: 2), "con uno solo otra vez, sin selector")
     }
 
     func testUnaListaPorDentro() {
         let app = XCUIApplication()
-        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-appearance", "dark", "-demo-list", "season:navidad"]
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-appearance", "dark", "-demo-tab", "1", "-demo-list", "season:navidad"]
         app.launch()
         let title = app.staticTexts["list-inside-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 25), "el nombre grande de la lista")

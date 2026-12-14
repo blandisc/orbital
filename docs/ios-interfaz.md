@@ -914,8 +914,8 @@ fondo… una nueva receta para corregir todos a la vez»): **detrás, su arte bo
 grande y el nombre en letra de título; bajo cada póster, el nombre y el año en letra de dato, sin partirse y con el año a la
 misma altura en toda la fila**. El nombre pasa a la barra de arriba cuando el grande sale de la pantalla. Una sola receta:
 `.listInside(title:art:tint:)` (`Design/ListInside.swift`) con el encabezado de siempre en su estilo de lista
-(`DSPageHeader(style: .inside…)`) y sus medidas en `DS.ListInside`. Lo cuidan `DesignRulesTests+ListInside` y
-`ListInsideUITests`.
+(`DSPageHeader(style: .inside…)`) y sus medidas en `DS.ListInside`. El mismo pie va en los resultados de la búsqueda
+avanzada (14 dic 2026: «pule la pantalla de resultados»). Lo cuidan `DesignRulesTests+ListInside` y `ListInsideUITests`.
 
 ### Una pregunta, una puerta (13 nov 2026)
 

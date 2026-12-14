@@ -112,8 +112,11 @@ struct FilterResultsView: View {
                             .padding(DS.Space.s1)
                     }
                 }
-            Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)).recipe(.footnote).lineLimit(1)
-            facts(s).recipe(.caption, color: DS.textMuted).lineLimit(1)
+            // El pie de LI-A (como `TitleLink` en una lista): el nombre y «2018 · 2 h 7 min» en letra de dato, un renglón cada uno
+            // (sin año, el renglón se queda: los de la fila quedan a la misma altura).
+            Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)).recipe(.data, color: DS.text).lineLimit(1)
+                .dsClamp("el nombre de un póster: el ancho es el del póster")
+            facts(s).recipe(.data, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.ListInside.titleMinScale)
         }
     }
 
@@ -122,7 +125,7 @@ struct FilterResultsView: View {
         var parts: [String] = []
         if let y = s.year { parts.append(String(y)) }
         if let m = s.runtime, m > 0 { parts.append(Strings.duration(m)) }
-        return Text(verbatim: parts.joined(separator: " · "))
+        return Text(verbatim: parts.isEmpty ? " " : parts.joined(separator: " · "))
     }
 
     private struct SearchKey: Equatable { let filter: AdvancedFilter; let editing: Bool }

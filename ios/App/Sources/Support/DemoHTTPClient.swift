@@ -215,7 +215,8 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
                 let id: Int = 100 + (offset + i) % Self.demoIMDb.count
                 return ["id": .int(id), "vote_average": .double(9 - Double(i) / 10), "popularity": .double(100 - Double(i))]
             }
-            body = ["results": .array(rows)]
+            // `-demo-many`: el número topado («Más de 20,000»).
+            body = Demo.has("-demo-many") ? ["results": .array(rows), "total_results": 25_000] : ["results": .array(rows)]
         } else if let id = Int(url.lastPathComponent), id >= 100, Self.demoIMDb.indices.contains(id - 100) {
             let pick = Self.demoIMDb[id - 100]
             body = ["id": .int(id), "title": .string(pick.1), "name": .string(pick.1), "imdb_id": .string(pick.0), "release_date": "2024-03-01", "first_air_date": "2024-03-01"]

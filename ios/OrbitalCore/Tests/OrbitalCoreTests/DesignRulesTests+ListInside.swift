@@ -52,4 +52,17 @@ extension DesignRulesTests {
         XCTAssertTrue(caption.contains("detail ?? Text(verbatim: \" \")"), "sin año, su renglón se guarda: los años de la fila quedan alineados")
         XCTAssertFalse(caption.contains("detailLines"), "el dato bajo el póster va en un renglón")
     }
+
+    /// Los resultados de la búsqueda avanzada llevan el mismo pie que una lista (Fer, 14 dic 2026: «pule la pantalla de
+    /// resultados»): antes el nombre iba en nota y el año en leyenda, más chicos que en las listas.
+    func testFilterResultsCaptionIsTheListCaption() throws {
+        let code = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/AdvancedFilterResults.swift"), encoding: .utf8)
+        guard let start = code.range(of: "private func cell("), let end = code.range(of: "private struct SearchKey", range: start.upperBound..<code.endIndex) else {
+            return XCTFail("no se encontró la celda de los resultados")
+        }
+        let cell = String(code[start.upperBound..<end.lowerBound])
+        XCTAssertEqual(cell.components(separatedBy: ".recipe(.data").count - 1, 2, "el nombre y el año en letra de dato")
+        XCTAssertTrue(cell.contains("minimumScaleFactor"), "el año no se parte: se achica")
+        XCTAssertTrue(cell.contains("parts.isEmpty ? \" \""), "sin año, su renglón se guarda")
+    }
 }

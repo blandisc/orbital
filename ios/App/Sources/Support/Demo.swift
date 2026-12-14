@@ -281,7 +281,8 @@ enum Demo {
     }()
     /// `-demo-repisa oscar`: abre Colecciones en esa colección (oscar, palm, criterion, top250…).
     static var repisa: String? { value(after: "-demo-repisa") }
-    /// `-demo-list season:navidad` (o `genre:terror`, `award:oscar`, `year:2024`, `weekly:<id>`): una lista abierta (LI-A).
+    /// `-demo-list season:navidad` (o `genre:terror`, `award:oscar`, `year:2024`, `weekly:<id>`): una lista abierta (LI-A). Va con
+    /// `-demo-tab 1` (si no, la pestaña de la demo vuelve a Inicio).
     static var list: String? { value(after: "-demo-list") }
     /// `-demo-gesture brightness|brightness-max|volume|seek|fastforward|fastforward-locked`: simula el gesto a medio camino
     /// (sin tocar la pantalla), para capturar su indicador en el simulador. `fastforward-locked` deja el ×2 fijo.

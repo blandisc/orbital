@@ -393,7 +393,9 @@ struct FilterSummarySquare: View {
         Button(action: edit) {
             VStack(spacing: DS.Space.s1) {
                 Image(systemName: symbol).font(DS.TextRecipe.secondary.font).foregroundStyle(remove == nil ? DS.textMuted : hue)
-                title.recipe(.badge, color: remove == nil ? DS.textMuted : DS.text).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
+                // Dos renglones antes de achicarse: «7.5+ y ★3.8+» se leía más chico que «Películas» (pulido de resultados, 14 dic 2026).
+                title.recipe(.badge, color: remove == nil ? DS.textMuted : DS.text).lineLimit(2).multilineTextAlignment(.center)
+                    .minimumScaleFactor(DS.Size.statScale)
             }
             .padding(.horizontal, DS.Space.s1)
             .frame(width: DS.Filter.summarySquare, height: DS.Filter.summarySquare)
