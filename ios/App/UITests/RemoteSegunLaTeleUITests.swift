@@ -30,7 +30,7 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         let pause = app.buttons["Pausa"].firstMatch
         XCTAssertTrue(pause.waitForExistence(timeout: 5), "la pausa grande")
         pause.tap()
-        XCTAssertTrue(app.buttons["Continuar"].firstMatch.waitForExistence(timeout: 5), "y responde")
+        XCTAssertTrue(app.buttons["Seguir viendo"].firstMatch.waitForExistence(timeout: 5), "y responde")
         XCTAssertFalse(any(app, "remote-basic-keys").exists, "al día: sin pad básico")
     }
 
@@ -119,7 +119,7 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         let app = launch(["-demo-tv-horror", "-demo-tv-link", "stale", "-demo-open", "remote-full"])
         XCTAssertTrue(any(app, "remote-basic-keys").waitForExistence(timeout: 20), "el pad básico")
         XCTAssertTrue(line(app, contains: "Sin noticias de la TV hace", timeout: 2))
-        XCTAssertTrue(app.buttons["Pausa"].firstMatch.exists || app.buttons["Continuar"].firstMatch.exists, "lo de abajo se queda")
+        XCTAssertTrue(app.buttons["Pausa"].firstMatch.exists || app.buttons["Seguir viendo"].firstMatch.exists, "lo de abajo se queda")
     }
 
     /// Se cayó: dice qué tramo falló con «Intentar ya», que se puede tocar.

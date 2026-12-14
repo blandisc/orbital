@@ -33,8 +33,9 @@ public enum RefusalWords {
         case .menu: String(localized: "Menú")
         case .search: String(localized: "Buscar")
         case .options: String(localized: "Opciones")
-        case .pageleft: String(localized: "Anterior")
-        case .pageright: String(localized: "Siguiente")
+        // Como se llaman sus teclas en el control (saltan 5 en la fila de la TV).
+        case .pageleft: String(localized: "−5 en la fila")
+        case .pageright: String(localized: "+5 en la fila")
         case .alt, .prevsection, .nextsection, .refresh: nil
         }
     }

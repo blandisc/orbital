@@ -89,7 +89,7 @@
       "ios/App/Sources/Screens/Onboarding/OnboardingTrakt.swift": 1,
       "ios/App/Sources/Screens/OneDriveSettings.swift": 2,
       "ios/App/Sources/Screens/OrbitalConnectViews.swift": 1,
-      "ios/App/Sources/Screens/RemoteSheet.swift": 4,
+      "ios/App/Sources/Screens/RemoteSheet.swift": 1,
       "ios/App/Sources/Screens/SavedListMenu.swift": 1,
       "ios/App/Sources/Screens/SettingsView.swift": 1,
       "ios/App/Sources/Screens/SimpsonsRoulette.swift": 1,
@@ -101,7 +101,6 @@
       "orbital/web/js/core/watch.js": 1
     },
     "SB-2": {
-      "ios/App/Sources/Design/BrandGuideCloud.swift": 2,
       "ios/App/Sources/Design/BrandGuideTV.swift": 2,
       "ios/App/Sources/Design/BrandGuideTrakt.swift": 5
     },

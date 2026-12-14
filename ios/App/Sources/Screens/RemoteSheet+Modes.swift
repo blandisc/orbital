@@ -237,9 +237,9 @@ extension RemoteSheet {
         HStack(spacing: DS.Space.s2) {
             if series { RemoteKey(symbol: "backward.end.fill", title: Text("Anterior"), crowded: true) { Task { await model.press(.pageleft) } } }
             RemoteKey(symbol: DS.Symbol.skipBack, title: Text("−10 s"), crowded: true) { Task { await model.control("skip", delta: -10) } }
-            RemoteKey(symbol: now.paused ? "play.fill" : "pause.fill", title: now.paused ? Text("Continuar") : Text("Pausa"), crowded: true) { Task { await model.control("toggle") } }
+            RemoteKey(symbol: now.paused ? "play.fill" : "pause.fill", title: now.paused ? Text("Seguir viendo") : Text("Pausa"), crowded: true) { Task { await model.control("toggle") } }
             RemoteKey(symbol: DS.Symbol.skipForward, title: Text("+10 s"), crowded: true) { Task { await model.control("skip", delta: 10) } }
-            if series { RemoteKey(symbol: "forward.end.fill", title: Text("Siguiente"), crowded: true) { Task { await model.control("next") } } }
+            if series { RemoteKey(symbol: "forward.end.fill", title: Text("Siguiente episodio"), crowded: true) { Task { await model.control("next") } } }
         }
         .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
         // IV-A e IV-B (26 nov 2026): Idioma y Subtítulos cambian con un toque; mantenerlas o Versión abre «Cómo lo ves» en el
@@ -292,6 +292,7 @@ extension RemoteSheet {
                     EmptyView()
                 }
             }
+            // sistema-base: ignora tecla de dirección: «Anterior / Siguiente» con el nombre de la sección de la TV en medio
             key(model, "chevron.right.2", nil, Text("Siguiente"), .nextsection)
         }
         .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
