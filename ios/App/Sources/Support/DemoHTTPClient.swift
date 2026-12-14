@@ -395,7 +395,7 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
     }
 
     /// `/api/companion/now` y `/api/companion/player`: una serie de mentira, viendo su episodio 5 de la temporada 2.
-    private var demoGamePaused = false, demoGameOpen = true, demoPowerMode = "balanced"
+    private var demoGamePaused = Demo.has("-demo-game-paused"), demoGameOpen = true, demoPowerMode = "balanced"
 
     private func nowPlaying(path: String, body: JSON?) -> HTTPResponse {
         let now = Date()

@@ -428,6 +428,8 @@ public struct OrbitalRemote: Sendable {
         public var screen: String?, focus: Focus?
         /// `players_live`: los controles vienen en el mismo /now (`players` presente; null: la TV no los lee). nil: no los trae.
         public var players: [ConnectedPlayer]??
+        /// `remote_rev`: el número de lo que la TV sabe de sí misma (sube con cada cambio) y su hora (segundos, reloj de la TV).
+        public var rev: Int?, at: Double?
 
         public init(playing: NowPlaying?, inbox: [InboxItem], textField: Bool? = nil, legend: [String: String] = [:], section: String? = nil) {
             self.playing = playing; self.inbox = inbox; self.textField = textField; self.legend = legend; self.section = section
@@ -436,7 +438,13 @@ public struct OrbitalRemote: Sendable {
 
     /// Qué se ve ahora en la TV y qué le dejó la TV al iPhone, en una sola petición.
     public func snapshot() async throws -> Snapshot {
-        let json = try await send("api/companion/now", method: "GET", body: nil)
+        Self.parseSnapshot(try await send("api/companion/now", method: "GET", body: nil), base: base)
+    }
+
+    static func parseSnapshot(_ json: JSON?, base: URL?) -> Snapshot {
+        func absolute(_ n: NowPlaying) -> NowPlaying { OrbitalRemote.absolute(n, base: base) }
+        func absolute(_ i: InboxItem) -> InboxItem { OrbitalRemote.absolute(i, base: base) }
+        func absolute(_ g: Game) -> Game { OrbitalRemote.absolute(g, base: base) }
         var playing: NowPlaying?
         if let raw = json?["playing"], !raw.isNull { playing = NowPlaying.parse(raw).map(absolute) }
         var snapshot = Snapshot(playing: playing, inbox: (json?["inbox"]?.array ?? []).compactMap(InboxItem.parse).map(absolute),
@@ -447,6 +455,7 @@ public struct OrbitalRemote: Sendable {
         snapshot.volume = Volume.parse(json?["ui"]?["volume"] ?? json?["volume"])
         snapshot.game = Game.parse(json?["game"]).map(absolute)
         if let raw = json?["players"] { snapshot.players = .some(raw.isNull ? nil : Self.players(raw)) }
+        snapshot.rev = json?["rev"]?.intValue; snapshot.at = json?["at"]?.doubleValue
         return snapshot
     }
 
@@ -471,7 +480,8 @@ public struct OrbitalRemote: Sendable {
         _ = try await send("api/companion/console", method: "POST", body: JSON.object(body).serialized())
     }
 
-    private func absolute(_ game: Game) -> Game {
+    private func absolute(_ game: Game) -> Game { Self.absolute(game, base: base) }
+    static func absolute(_ game: Game, base: URL?) -> Game {
         var g = game
         func fix(_ s: String?) -> String? {
             guard let s, s.hasPrefix("/"), let base else { return s }
@@ -525,13 +535,15 @@ public struct OrbitalRemote: Sendable {
     }
 
     /// Una imagen que la consola sirve ella misma («/api/img?…») se pide a su dirección.
-    private func absolute(_ item: InboxItem) -> InboxItem {
+    private func absolute(_ item: InboxItem) -> InboxItem { Self.absolute(item, base: base) }
+    static func absolute(_ item: InboxItem, base: URL?) -> InboxItem {
         guard var session = item.played, let art = session.art, art.hasPrefix("/"), let base else { return item }
         session.art = URL(string: art, relativeTo: base)?.absoluteString
         return item.with(played: session)
     }
 
-    private func absolute(_ now: NowPlaying) -> NowPlaying {
+    private func absolute(_ now: NowPlaying) -> NowPlaying { Self.absolute(now, base: base) }
+    static func absolute(_ now: NowPlaying, base: URL?) -> NowPlaying {
         var n = now
         func fix(_ s: String?) -> String? {
             guard let s, s.hasPrefix("/"), let base else { return s }

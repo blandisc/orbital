@@ -5,8 +5,9 @@ import OrbitalCore
 /// - `-demo-tv-link stale`: contesta las primeras veces y luego se calla (cada pregunta se vence): «Sin noticias de la TV hace
 ///   9 s» con el pad básico y, al rato, «se cayó».
 /// - `-demo-tv-link down`: no contesta desde el principio (502: «La TV no contesta: puede estar apagada» con «Intentar ya»).
-/// - `-demo-tv-link slow`: cada tecla tarda 1,2 s en su «recibido» («Esperando a que la TV confirme…»).
-/// - `-demo-tv-screen menu|typing|idle`: nada sonando y la TV en Ajustes, en su búsqueda o en su Inicio.
+/// - `-demo-tv-link slow`: cada tecla tarda 1,2 s en su «recibido» (el punto de la línea se pone ámbar).
+/// - `-demo-tv-screen menu|typing|idle|opening`: nada sonando y la TV en Ajustes, en su búsqueda, en su Inicio o abriendo el
+///   reproductor. Con `-demo-game -demo-game-paused`, el juego en pausa y Orbital al frente.
 /// - Con `-demo-tv-focus`, cada tecla mueve el foco al siguiente título (el eco de CT-A en el pad).
 final class DemoTVLink: @unchecked Sendable {
     static let shared = DemoTVLink()
@@ -56,6 +57,7 @@ final class DemoTVLink: @unchecked Sendable {
         case "menu": return ["screen": "settings", "text_field": false, "section": "Inicio", "legend": legend, "volume": volume]
         case "typing": return ["screen": "search", "text_field": true, "section": "Inicio", "legend": legend, "volume": volume]
         case "idle": return ["screen": "home", "text_field": false, "section": "Inicio", "legend": legend, "volume": volume]
+        case "opening": return ["screen": "player", "text_field": false, "legend": legend, "volume": volume]   // el reproductor, aún sin título
         default: return nil
         }
     }

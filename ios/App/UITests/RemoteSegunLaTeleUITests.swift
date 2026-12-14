@@ -21,7 +21,7 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
     func testWatchingShowsTheVideoControl() {
         let app = launch(["-demo-tv-horror", "-demo-open", "remote-full"])
         XCTAssertTrue(any(app, "remote-link").waitForExistence(timeout: 20), "la línea de arriba")
-        XCTAssertTrue(line(app, contains: "al día"), "dice que está al día")
+        XCTAssertTrue(line(app, contains: "Al día · Reproduciendo en la TV"), "el estado primero")
         let pause = app.buttons["Pausa"].firstMatch
         XCTAssertTrue(pause.waitForExistence(timeout: 5), "la pausa grande")
         pause.tap()
@@ -38,7 +38,10 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         XCTAssertFalse(any(app, "remote-echo").exists, "en reposo no repite lo enfocado (8b755afc)")
         let start = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         start.press(forDuration: 0.02, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
-        XCTAssertTrue(any(app, "remote-echo").waitForExistence(timeout: 5), "tras deslizar, el eco de lo que quedó elegido")
+        XCTAssertTrue(any(app, "remote-echo").waitForExistence(timeout: 5), "tras deslizar, el eco de lo enfocado en la TV")
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Quedó elegido")).firstMatch.exists,
+                       "dice que es lo de la TV («En la TV:»), no algo elegido")
+        XCTAssertEqual(app.keyboards.count, 0, "en reposo el teclado no sale solo")
     }
 
     /// La TV pide escribir: el campo con el teclado arriba.
@@ -55,6 +58,7 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         XCTAssertTrue(line(app, contains: "Un menú de la TV"))
         XCTAssertTrue(any(app, "Pad de la TV").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["remote-back"].exists, "Atrás")
+        XCTAssertEqual(app.keyboards.count, 0, "en un menú el teclado no sale solo")
     }
 
     /// Un juego: «Cerrar» y los controles con su pila.
@@ -62,10 +66,26 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         let app = launch(["-demo-game", "-demo-open", "remote-idle"])
         XCTAssertTrue(line(app, contains: "Jugando en la TV"))
         let close = app.buttons["remote-close-game"]
-        XCTAssertTrue(close.waitForExistence(timeout: 5), "«Cerrar el juego»")
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "«Cerrar el juego»")
         XCTAssertTrue(any(app, "remote-controllers").waitForExistence(timeout: 10), "los controles")
         close.tap()
         XCTAssertTrue(app.staticTexts["¿Cerrar el juego?"].waitForExistence(timeout: 5) || app.buttons["¿Cerrar el juego?"].exists, "pregunta antes")
+    }
+
+    /// El juego en pausa con Orbital al frente: «Cerrar» sigue, «Volver al juego» aparece y el pad debajo.
+    func testAPausedGameKeepsCloseAndBringsThePad() {
+        let app = launch(["-demo-game", "-demo-game-paused", "-demo-open", "remote-idle"])
+        XCTAssertTrue(line(app, contains: "Juego en pausa en la TV"))
+        XCTAssertTrue(app.buttons["remote-close-game"].waitForExistence(timeout: 5), "«Cerrar» no desaparece en pausa")
+        XCTAssertTrue(app.buttons["remote-resume-game"].exists, "«Volver al juego»")
+        XCTAssertTrue(any(app, "Pad de la TV").exists, "el pad para Orbital")
+    }
+
+    /// La TV ya abre el reproductor y lo que suena no llega: «Abriendo en la TV…», nunca «Nada sonando».
+    func testOpeningThePlayerIsNotNothingPlaying() {
+        let app = launch(["-demo-tv-screen", "opening", "-demo-open", "remote-idle"])
+        XCTAssertTrue(line(app, contains: "Abriendo en la TV"))
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Nada sonando")).firstMatch.exists)
     }
 
     /// Sin noticias de la TV: lo de abajo se queda, la línea cuenta los segundos y sale el pad básico.

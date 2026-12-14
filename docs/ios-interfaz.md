@@ -276,12 +276,17 @@ Fer eligió CT-C «Según la tele» («Vamos a hacer de acuerdo a tu recomendaci
 veces se traba» y «los controles aparecen los dos como conectados cuando no lo están».
 
 - **Lo que el iPhone enseña de la TV nunca se ve más vivo de lo que es.** Arriba del control (hoja y panel) va siempre la
-  línea `RemoteLinkLine`: qué cree que hay en la TV y si está al día (punto turquesa), esperando el «recibido» de una orden,
-  sin noticias («Sin noticias de la TV hace 9 s», con el pad básico) o caída (qué tramo falló e «Intentar ya»). Un control
-  de juego que la TV no oye va atenuado, y «wired» no se pinta como cable (puede ser el receptor USB).
-- El control cambia solo según `TVNowModel.mode` (video, en vivo, menú, escribir, juego, reposo); lo que no llegó no se
-  amontona (`maxQueuedKeys`).
-- Lo cuidan `DesignRulesTests.testTheRemoteSaysHowFreshItIs`, `TVNowLinkTests` y `RemoteSegunLaTeleUITests`.
+  línea `RemoteLinkLine`, armada de `TVNowModel.link`, con el estado primero:
+  - «Al día · …»: solo con una respuesta de /now (o de una orden del reproductor) pedida después de activar. Al volver a la
+    app o abrir el control dice «Poniéndose al día…»; el «recibido» de una tecla no cuenta.
+  - «Sin noticias de la TV hace 9 s»: no se quita con una respuesta suelta, y saca el pad básico abajo.
+  - Caída: qué tramo falló, con «Intentar ya».
+  - Una tecla que la TV no tomó: a dónde fue, en palabras.
+- Un control de juego que la TV no oye va atenuado, y «wired» no se pinta como cable (puede ser el receptor USB).
+- El control cambia solo según `TVNowModel.mode`. Con un juego abierto, aunque esté en pausa, siempre está «Cerrar».
+- Lo que no llegó no se amontona (`maxQueuedKeys`).
+- Lo que la TV anuncia (lotes con `seq`, espera larga, `rev`, red de casa) se usa solo si lo anuncia (`TVNowModel+Wire`).
+- Lo cuidan `DesignRulesTests.testTheRemoteSaysHowFreshItIs`, `TVNowLinkTests`, `TVNowWireTests` y `RemoteSegunLaTeleUITests`.
 
 ### La versión vive en el botón (11 nov 2026)
 

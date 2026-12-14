@@ -41,39 +41,44 @@ extension RemoteSheet {
         }
         // De reposo a sonando (y al revés) solo cambia lo de arriba, con un fundido; el control de abajo no se mueve.
         .animation(DS.Motion.smooth(reduceMotion), value: model.now == nil)
-        .animation(DS.Motion.smooth(reduceMotion), value: model.context)
+        .animation(DS.Motion.smooth(reduceMotion), value: model.mode)
     }
 
     /// Lo que hay en la tele: lo que suena con su reproductor, o tus «Seguir viendo» si está en reposo.
     @ViewBuilder private func panelTop(_ model: TVNowModel) -> some View {
         linkLine(model)   // CT-C: qué cree el iPhone que hay en la TV y qué tan al día está
-        if let now = model.now {
-            VStack(alignment: .leading, spacing: DS.Remote.groupGap) {
-                switch model.context {
-                case .player:
-                    RemoteNowHeader(now: now, fetchedAt: model.fetchedAt, language: env.language, continueHere: { onContinueHere(now) })
-                    playerDeck(model, now)
-                case .live:
-                    RemoteNowHeader(now: now, fetchedAt: model.fetchedAt, language: env.language)
-                    liveDeck(model)
-                case .browse, .typing:
+        RemoteStatusCard(tvNow: tvNow)   // solo si la TV ya no reconoce este iPhone
+        // Armado por `mode`, como la hoja: lo de arriba es lo que hay en la TV.
+        VStack(alignment: .leading, spacing: DS.Remote.groupGap) {
+            switch model.mode {
+            case .video, .live:
+                if let now = model.now {
+                    if model.mode == .video {
+                        RemoteNowHeader(now: now, fetchedAt: model.fetchedAt, language: env.language, continueHere: { onContinueHere(now) })
+                        playerDeck(model, now)
+                    } else {
+                        RemoteNowHeader(now: now, fetchedAt: model.fetchedAt, language: env.language)
+                        liveDeck(model)
+                    }
+                } else {
+                    Text("Abriendo en la TV…").recipe(.footnote, color: DS.textMuted)
+                }
+            case .game:
+                gameDeck(model)
+            case .menu, .typing:
+                if let now = model.now {
                     // Algo en pausa detrás de un menú de la TV: la tarjeta de siempre (pausa, ±10 y «Seguir aquí» en «Más»).
                     NowPlayingCard(now: now, fetchedAt: model.fetchedAt, busy: model.busy,
                                    onAction: { action, delta in Task { await model.control(action, delta: delta) } },
                                    onContinueHere: { onContinueHere(now) }, framed: false, scares: model.scares ?? [])
                 }
-            }
-            .transition(.opacity)
-        } else {
-            VStack(alignment: .leading, spacing: DS.Remote.groupGap) {
-                RemoteStatusCard(tvNow: tvNow)
-                if model.mode == .game { gameDeck(model) }
-                else if model.answered, !model.unreachable, !model.tokenProblem {
+            case .idle:
+                if model.answered, !model.unreachable, !model.tokenProblem {
                     RemotePanelIdle(hints: model.hints, say: { say(model, $0) })
                 }
             }
-            .transition(.opacity)
         }
+        .transition(.opacity)
     }
 
     /// El control, en el orden de siempre y anclado abajo: el pad (`navigation(growing:)`) se estira con lo que sobra.
@@ -83,8 +88,8 @@ extension RemoteSheet {
             voice(model)
             volume(model)
             // Con el reproductor arriba, sus botones ya dicen Salir, subtítulos, audio y Versión: aquí no se repiten.
-            navigation(model, growing: true, contextKeys: model.context != .player)
-            typing(model, autoFocus: model.context == .typing || model.textField == true)
+            navigation(model, growing: true, contextKeys: model.mode != .video)
+            typing(model, autoFocus: model.mode == .typing || model.textField == true)
         }
         .frame(maxHeight: .infinity, alignment: .bottom)
     }
@@ -137,7 +142,9 @@ struct RemotePanelIdle: View {
     var compact = false
     @Environment(AppEnvironment.self) private var env
     @Environment(\.titleName) private var titleName
-    @State private var home = ModelObserver(HomeModel(AppEnvironment.shared.services))
+    /// Uno solo para el control (hoja y panel): abrirlo no vuelve a cargar «Seguir viendo» desde cero ni lo hace brincar.
+    @State private var home = Self.sharedHome
+    @MainActor private static let sharedHome = ModelObserver(HomeModel(AppEnvironment.shared.services))
 
     var body: some View {
         let items = Array(home.model.continueWatching.prefix(limit))

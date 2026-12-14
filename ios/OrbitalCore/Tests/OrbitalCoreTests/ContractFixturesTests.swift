@@ -147,6 +147,26 @@ final class ContractFixturesTests: XCTestCase {
         XCTAssertEqual(snapshot.volume, OrbitalRemote.Volume(level: 50, muted: false, extra: nil, extraMax: 200))
     }
 
+    /// CT-C con lo que anuncia la TV (e451a373): /now trae `rev` y `at` (`remote_rev`), los controles (`players_live`), y el
+    /// «recibido» de una tecla dice a dónde fue (`remote_batch`, `remote_truth`). El ping anuncia todo eso.
+    func testTheRemoteCapabilitiesReadWhatTheTVSays() async throws {
+        let snapshot = try await remote(try FixtureTV("companion_now")).snapshot()
+        XCTAssertEqual(snapshot.rev, 0)
+        XCTAssertEqual(snapshot.at, 1_700_000_000)
+        XCTAssertNotNil(snapshot.players, "`players` viene (null: la TV no los lee)")
+        XCTAssertNil(snapshot.players ?? nil)
+        let input = try FixtureTV("companion_input")
+        let receipt = try await remote(input).input([.select], seq: 1, session: "prueba")
+        XCTAssertEqual(receipt, OrbitalRemote.InputReceipt(ok: true, target: "ui", appliedSeq: nil, uiRev: 0, applied: 1))
+        let sent = try XCTUnwrap(JSON.parse(try XCTUnwrap(input.sent.first?.body)))
+        XCTAssertEqual(sent["actions"]?.array?.compactMap(\.string), ["select"])
+        XCTAssertEqual(sent["seq"]?.intValue, 1)
+        let contract = try await remote(try FixtureTV("ping")).check()
+        for capability in ["remote_batch", "remote_rev", "remote_wait", "remote_lan", "remote_truth", "players_live"] {
+            XCTAssertTrue(contract.supports(capability), capability)
+        }
+    }
+
     func testNowWithAnEpisode() async throws {
         let snapshot = try await remote(try FixtureTV("companion_now_episode")).snapshot()
         let playing = try XCTUnwrap(snapshot.playing)

@@ -100,11 +100,10 @@ struct TouchPad: View {
             HStack { chevron("chevron.left", .left); Spacer(); chevron("chevron.right", .right) }
             VStack(spacing: DS.Space.s1) {
                 if let echo {
-                    // Lo que quedó elegido en la TV, en turquesa (la voz de la app) y con su palomita.
-                    Label { Text(verbatim: echo) } icon: { Image(systemName: "checkmark") }
-                        .recipe(.title, color: DS.accent).lineLimit(1)
+                    // Lo enfocado en la TV tras tu tecla, en turquesa (la voz de la app): lo que dice la TV, no algo elegido.
+                    if !typeSize.isAccessibilitySize { Text("En la TV:").recipe(.caption, color: DS.textFaint).lineLimit(1).minimumScaleFactor(DS.Size.statScale) }
+                    Text(verbatim: echo).recipe(.title, color: DS.accent).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
                         .accessibilityIdentifier("remote-echo")
-                    if !typeSize.isAccessibilitySize { Text("Quedó elegido en la TV").recipe(.caption, color: DS.textFaint).lineLimit(1).minimumScaleFactor(DS.Size.statScale) }
                 } else {
                     // Dice lo que va a pasar al tocar, como el pie de la TV; sin leyenda, «Elegir» (no la letra del mando: A16).
                     (selectLabel.map { Text(tv: $0) } ?? Text("Elegir")).recipe(.title, color: DS.textMuted).lineLimit(1).contentTransition(.opacity)

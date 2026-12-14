@@ -5,39 +5,39 @@ import OrbitalModels
 /// CT-C «Según la tele» (Fer, 14 dic 2026: «Vamos a hacer de acuerdo a tu recomendación»): el control completo cambia solo
 /// según lo que hay en la TV (`TVNowModel.mode`) y enseña nada más lo que sirve ahí, en grande:
 /// - **Viendo algo**: el control de video (la barra, ±10, pausa, subtítulos, audio, episodios y el volumen); el pad, a un toque.
+///   Si la TV ya está en el reproductor y lo que suena aún no llega, «Abriendo en la TV…».
 /// - **En vivo**: canal anterior y siguiente, la guía y el volumen.
-/// - **En un menú**: el pad y las teclas, con el eco de CT-A (lo que quedó elegido en la TV aparece en el pad).
+/// - **En un menú**: el pad y las teclas, con el eco de CT-A (lo que quedó enfocado tras tu tecla aparece en el pad).
 /// - **La TV pide escribir**: el campo con el teclado arriba y, debajo, el pad para los resultados.
-/// - **Un juego**: «Cerrar» y la batería de los controles.
-/// - **Nada sonando**: tus «Seguir viendo» para mandarlos a la tele, y el pad debajo.
-/// Arriba siempre la línea de cómo está la TV (`linkLine`); si se queda sin noticias, aparece el pad básico (`basicKeys`).
+/// - **Un juego** (al frente o en pausa): «Volver al juego», «Cerrar» y el volumen; en pausa, el pad debajo.
+/// - **Nada sonando**: el pad y, debajo (para que el pad no brinque al llegar de un menú), tus «Seguir viendo».
+/// Arriba siempre la línea de cómo está la TV (`linkLine`); sin noticias, el pad básico sale abajo (`basicKeys`), sin mover lo
+/// que ya tenías bajo el dedo.
 extension RemoteSheet {
     @ViewBuilder func full(_ model: TVNowModel) -> some View {
         let mode = editing && (model.mode == .menu || model.mode == .idle) ? TVNowModel.Mode.typing : model.mode
         VStack(spacing: DS.Remote.groupGap) {
             if model.remoteOutdated { DSNotice(text: "Actualiza tu Orbital para usar el control completo.", tone: .warn) }
             voice(model).remoteMorph("voice", in: morph)
-            // Sin noticias de la TV: lo de abajo se queda y aparece el pad básico, que sirve en cualquier pantalla (donde ya hay
-            // pad, no hace falta).
-            if model.stale, !model.unreachable, !showsPad, [.video, .live, .game].contains(mode) { basicKeys(model).transition(Self.reveal) }
             switch mode {
             // Reproduciendo o en vivo, el pad no se suma abajo (no cabía y repetía pausa, ±10, volumen, pistas y salir):
             // reemplaza lo de arriba cuando hace falta moverse por un panel de la TV (episodios, fuentes, la guía).
-            case .video:
-                deckOrPad(model) {
-                    if let now = model.now { playerDeck(model, now) }
-                    volume(model)
-                }
-            case .live:
-                deckOrPad(model) {
-                    liveDeck(model)
+            case .video, .live:
+                if let now = model.now {
+                    deckOrPad(model) {
+                        if mode == .video { playerDeck(model, now) } else { liveDeck(model) }
+                        volume(model)
+                    }
+                } else {
+                    opening
                     volume(model)
                 }
             case .game:
-                // Sin el lugar del pad (`deckOrPad`): con un juego no hay botón para cambiar al pad y quedaba un hueco abajo.
                 VStack(spacing: DS.Remote.groupGap) {
                     gameDeck(model)
                     volume(model)
+                    // En pausa, Orbital está al frente: el pad para moverte por ella (al frente el juego, el mando es el suyo).
+                    if model.game?.paused == true { navigation(model) }
                 }
                 .transition(Self.reveal)
             case .typing:
@@ -48,18 +48,20 @@ extension RemoteSheet {
                 .transition(Self.reveal)
             case .menu, .idle:
                 VStack(spacing: DS.Remote.groupGap) {
-                    // Caída la TV, mandar no serviría: no se ofrece.
-                    if mode == .idle, !model.unreachable {
-                        RemotePanelIdle(hints: model.hints, say: { say(model, $0) }, limit: DS.Remote.sheetContinueCount, compact: true)
-                            .transition(Self.reveal)
-                    }
                     volume(model)
                     navigation(model)
                     // En el Duo cerrado no cabe entero: el campo sale cuando la TV tiene dónde escribir (o con «Buscar»).
                     if !DS.Remote.tight || model.textField == true { typing(model, autoFocus: model.textField == true).transition(Self.reveal) }
+                    // Solo con la TV contestando: caída o sin este iPhone, mandar no serviría.
+                    if mode == .idle, model.answered, !model.unreachable, !model.tokenProblem {
+                        RemotePanelIdle(hints: model.hints, say: { say(model, $0) }, limit: DS.Remote.sheetContinueCount, compact: true)
+                            .transition(Self.reveal)
+                    }
                 }
                 .transition(Self.reveal)
             }
+            // Sin noticias de la TV: lo de arriba se queda y el pad básico sale abajo (donde ya hay pad, no hace falta).
+            if model.stale, !model.unreachable, !showsPad, needsBasicKeys(model, mode) { basicKeys(model, mode).transition(Self.reveal) }
         }
         // Con el teclado arriba el control se queda en «escribir» mientras te mueves por los resultados; si la TV se va a otra
         // pantalla o sección, se suelta y el teclado baja (Fer, 11 dic 2026: «a pesar de que habíamos cambiado de pantalla, se
@@ -67,10 +69,11 @@ extension RemoteSheet {
         .onChange(of: "\(model.screen ?? "")·\(model.section ?? "")") { _, _ in
             if editing, model.context != .typing { editing = false }
         }
-        // El eco (CT-A): lo que quedó enfocado en la TV justo después de tu tecla aparece en el pad un momento.
-        .onChange(of: model.focus?.title) { _, title in
-            guard let title, Date().timeIntervalSince(echoArmedAt) < DS.Remote.echoWindow else { return }
+        // El eco (CT-A), atado a tu tecla: lo que quedó enfocado en la respuesta que la siguió (`TVNowModel.echoTitle`).
+        .onChange(of: model.echoCount) { _, _ in
+            guard let title = model.echoTitle else { return }
             echo = title
+            AccessibilityNotification.Announcement(String(localized: "En la TV: \(title)")).post()
             Task { @MainActor in
                 _ = await Task.nap(for: .seconds(DS.Remote.echoStays))
                 if echo == title { echo = nil }
@@ -81,33 +84,62 @@ extension RemoteSheet {
         .animation(DS.Motion.smooth(reduceMotion), value: model.stale)
         .animation(DS.Motion.smooth(reduceMotion), value: showsPad)
         .animation(DS.Motion.smooth(reduceMotion), value: model.now == nil)
-        // Otra pantalla en la TV: vuelve a lo suyo (de un menú a una sección sin nada sonando, el pad se queda bajo el dedo).
-        .onChange(of: model.mode) { old, new in if !(old == .menu && new == .idle) { showsPad = false } }
+        // Otra pantalla en la TV: vuelve a lo suyo; VoiceOver se entera de que el control cambió de forma.
+        .onChange(of: model.mode) { old, new in
+            if !(old == .menu && new == .idle) { showsPad = false }
+            AccessibilityNotification.LayoutChanged().post()
+        }
+    }
+
+    /// La TV ya está en el reproductor (o en vivo) y lo que suena todavía no llega.
+    private var opening: some View {
+        HStack(spacing: DS.Space.s2) {
+            DSSpinner(small: true)
+            Text("Abriendo en la TV…").recipe(.footnote, color: DS.textMuted)
+        }
+        .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .transition(.opacity)
+    }
+
+    /// Dónde hace falta el pad básico sin noticias: donde no hay pad (video, en vivo, el juego al frente).
+    private func needsBasicKeys(_ model: TVNowModel, _ mode: TVNowModel.Mode) -> Bool {
+        switch mode {
+        case .video, .live: true
+        case .game: model.game?.paused != true
+        case .menu, .idle, .typing: false
+        }
     }
 
     /// La línea de arriba (CT-C): qué cree el iPhone que hay en la TV y qué tan al día está.
     func linkLine(_ model: TVNowModel) -> some View {
-        RemoteLinkLine(state: linkState(model), what: Self.what(model), players: model.unreachable || model.stale ? nil : model.players) {
+        RemoteLinkLine(state: linkState(model), what: Self.what(model), players: model.unreachable || model.stale ? nil : model.players,
+                       dropped: model.droppedKeys) {
             Task { linkIssue = nil; await model.retryNow(); if model.unreachable { linkIssue = await model.diagnoseConnection() } }
         }
     }
 
     private func linkState(_ model: TVNowModel) -> RemoteLinkLine.State {
-        if model.tokenProblem { return .down(.tokenChanged) }
-        if model.unreachable { return .down(linkIssue) }
-        guard let heard = model.heardAt else { return .connecting }
-        if model.stale { return .stale(since: heard) }
-        return model.unconfirmed ? .waiting : .fresh
+        switch model.link {
+        case .lostPairing: .down(.tokenChanged)
+        case .down: .down(linkIssue)
+        case .connecting: .connecting
+        case .catchingUp: .catchingUp
+        case .fresh: .fresh
+        case .waiting: .waiting
+        case .stale(let since): .stale(since: since)
+        case .refused(let target): .refused(target)
+        }
     }
 
     /// Lo que cree que hay en la TV, en pocas palabras.
     static func what(_ model: TVNowModel) -> Text {
         switch model.mode {
-        case .video: model.now?.paused == true ? Text("En pausa en la TV") : Text("Reproduciendo en la TV")
-        case .live: Text("En vivo en la TV")
+        case .video: model.now == nil ? Text("Abriendo en la TV…") : model.now?.paused == true ? Text("En pausa en la TV") : Text("Reproduciendo en la TV")
+        case .live: model.now == nil ? Text("Abriendo en la TV…") : Text("En vivo en la TV")
         case .typing: Text("La TV pide escribir")
-        case .game: Text("Jugando en la TV")
-        case .idle: Text("Nada sonando en la TV")
+        case .game: model.game?.paused == true ? Text("Juego en pausa en la TV") : Text("Jugando en la TV")
+        case .idle: model.screen == "other" ? Text("Otra app al frente en la TV") : Text("Nada sonando en la TV")
         case .menu:
             // En una sección («Inicio», «Juegos»), su nombre; encima de ella (Ajustes, una ficha, un menú), «Un menú».
             if let section = model.section, !TVNowModel.panels.contains(model.screen ?? "") { Text("\(Text(tv: section)) en la TV") }
@@ -115,7 +147,8 @@ extension RemoteSheet {
         }
     }
 
-    /// Un juego al frente: su nombre con «Cerrar» y los controles con su batería (lo que dice la TV, sin inventar).
+    /// Un juego abierto: su nombre con «Cerrar» y, en pausa, «Volver al juego». Los controles con su pila van en la línea de
+    /// arriba (lo que dice la TV, sin inventar); aquí solo si la TV dice que no ve ninguno.
     @ViewBuilder func gameDeck(_ model: TVNowModel) -> some View {
         if let game = model.game {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
@@ -128,7 +161,11 @@ extension RemoteSheet {
                     }
                     .accessibilityIdentifier("remote-close-game")
                 }
-                // Los controles con su pila van en la línea de arriba; aquí solo si la TV dice que no ve ninguno.
+                if game.paused {
+                    RemoteKey(symbol: "play.fill", title: Text("Volver al juego")) { Task { await model.game("resume") } }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("remote-resume-game")
+                }
                 if model.players?.isEmpty == true, !model.unreachable { Text("La TV no ve controles conectados").recipe(.footnote, color: DS.textMuted) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -136,19 +173,35 @@ extension RemoteSheet {
         }
     }
 
-    /// El pad básico (sin noticias de la TV): flechas, elegir y atrás, que sirven en cualquier pantalla.
-    func basicKeys(_ model: TVNowModel) -> some View {
-        HStack(spacing: DS.Space.s2) {
-            key(model, "chevron.left", nil, Text("Izquierda"), .left, crowded: true)
-            key(model, "chevron.up", nil, Text("Arriba"), .up, crowded: true)
-            key(model, "chevron.down", nil, Text("Abajo"), .down, crowded: true)
-            key(model, "chevron.right", nil, Text("Derecha"), .right, crowded: true)
-            key(model, "circle", nil, Text("Elegir"), .select, crowded: true)
-            key(model, "arrow.uturn.backward", nil, Text("Atrás"), .back, crowded: true)   // no el chevron: se confundía con ←
+    /// El pad básico (sin noticias de la TV), con lo que dice la TV que hace cada tecla. Con el juego al frente las flechas no
+    /// llegan (el mando es del juego): solo Inicio, que lo congela y regresa a Orbital.
+    func basicKeys(_ model: TVNowModel, _ mode: TVNowModel.Mode) -> some View {
+        Group {
+            if mode == .game {
+                key(model, "house", nil, Text("Inicio"), .home)
+            } else {
+                // Seis en un renglón; si no caben (Duo cerrado, letra grande), en dos de tres: antes ensanchaban la hoja.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: DS.Space.s2) { arrows(model); picks(model) }
+                    VStack(spacing: DS.Space.s2) { HStack(spacing: DS.Space.s2) { arrows(model) }; HStack(spacing: DS.Space.s2) { picks(model) } }
+                }
+            }
         }
         .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("remote-basic-keys")
+    }
+
+    @ViewBuilder private func arrows(_ model: TVNowModel) -> some View {
+        key(model, "chevron.left", nil, Text("Izquierda"), .left, crowded: true)
+        key(model, "chevron.up", nil, Text("Arriba"), .up, crowded: true)
+        key(model, "chevron.down", nil, Text("Abajo"), .down, crowded: true)
+    }
+
+    @ViewBuilder private func picks(_ model: TVNowModel) -> some View {
+        key(model, "chevron.right", nil, Text("Derecha"), .right, crowded: true)
+        key(model, "circle", "select", Text("Elegir"), .select, crowded: true)
+        key(model, "arrow.uturn.backward", "back", Text("Atrás"), .back, crowded: true)   // no el chevron: se confundía con ←
     }
 
     /// Reproduciendo: la línea de tiempo (o el mapa de sustos), los botones del reproductor y sus pistas.
@@ -218,7 +271,7 @@ extension RemoteSheet {
     /// (episodios, fuentes, la guía). Cabe en una pantalla: el pad y Atrás · Inicio · Menú · Buscar.
     @ViewBuilder func padMode(_ model: TVNowModel) -> some View {
         // Se vuelve con el botón de arriba a la derecha (el mismo que abre el pad).
-        TouchPad(selectLabel: model.legend["select"], echo: echo) { action in collapse(); echoArmedAt = Date(); Task { await model.press(action) } }
+        TouchPad(selectLabel: model.legend["select"], echo: echo) { action in collapse(); Task { await model.press(action) } }
             .animation(DS.Motion.base(reduceMotion), value: model.legend["select"])
             .frame(minHeight: DS.Remote.padHeightFitted, maxHeight: .infinity)   // llena el lugar de los botones (`deckOrPad`)
         HStack(spacing: DS.Space.s2) {
@@ -247,7 +300,7 @@ extension RemoteSheet {
             key(model, "chevron.right.2", nil, Text("Siguiente"), .nextsection)
         }
         .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
-        TouchPad(selectLabel: model.legend["select"], echo: echo) { action in collapse(); echoArmedAt = Date(); Task { await model.press(action) } }
+        TouchPad(selectLabel: model.legend["select"], echo: echo) { action in collapse(); Task { await model.press(action) } }
             .animation(DS.Motion.base(reduceMotion), value: model.legend["select"])
             // Por el alto de la pantalla (en un SE, más bajito); en el panel del iPad crece con lo que le sobra (`growing`).
             .frame(minHeight: DS.Remote.padHeightFitted, maxHeight: growing ? .infinity : DS.Remote.padHeightFitted)

@@ -17,7 +17,7 @@ public final class TVNowModel: ObservableModel {
     /// Cuándo llegó `now` (para interpolar el avance entre sondeos, sin saltar cada pocos segundos).
     public internal(set) var fetchedAt = Date()
     /// El token de tu Orbital ya no sirve: Ajustes lo enseña (la tarjeta, mientras tanto, se oculta).
-    public private(set) var tokenProblem = false { didSet { if oldValue != tokenProblem { changed() } } }
+    public internal(set) var tokenProblem = false { didSet { if oldValue != tokenProblem { changed() } } }
     /// Un botón está en vuelo: el siguiente toque se ignora (sin doble acción) y el botón se atenúa.
     public private(set) var busy = false { didSet { if oldValue != busy { changed() } } }
     /// Hay un campo de texto con foco en la TV («Escribir» en el control completo). nil: la consola no lo dice (se enseña igual).
@@ -116,7 +116,7 @@ public final class TVNowModel: ObservableModel {
     /// Tu Orbital está conectada (dirección y token): el control de la TV está a la mano aunque no se reproduzca nada.
     public var isConfigured: Bool { services.orbital.isConfigured }
     /// La consola todavía no tiene el control completo (versión anterior): el pad se esconde y se avisa.
-    public private(set) var remoteOutdated = false { didSet { if oldValue != remoteOutdated { changed() } } }
+    public internal(set) var remoteOutdated = false { didSet { if oldValue != remoteOutdated { changed() } } }
     /// Lo que la TV le dejó al iPhone viaja en el mismo sondeo; aquí se le pasa a quien lo atiende (ver `InboxModel`).
     public var inbox: InboxModel?
     let services: Services
@@ -158,7 +158,10 @@ public final class TVNowModel: ObservableModel {
         failures = 0
         answeredSinceActive = false
         self.active = active
-        staleTask?.cancel(); stale = false
+        staleTask?.cancel()
+        // Al activar (volver a la app, abrir o cerrar el control, «Intentar ya») lo de antes no se da por bueno: «poniéndose al
+        // día» hasta que conteste una pregunta hecha desde ahora, y si lo último ya es viejo, «sin noticias» de una vez.
+        if active { activatedAt = Date(); catchingUp = heardAt != nil; armStale() }
         guard active, !localPlayerOpen else { return }   // con el reproductor del iPhone abierto, en pausa (A11)
         // Al volver de segundo plano se pregunta ya (el primer sondeo va sin espera); lo último que se supo se queda mientras
         // tanto: antes se borraba y el accesorio parpadeaba («de repente desaparece»).
@@ -167,7 +170,10 @@ public final class TVNowModel: ObservableModel {
         pollTask = Task { [weak self] in
             while let self, !Task.isCancelled {
                 await self.tick()
-                guard await Task.nap(nanoseconds: Self.pollDelay(failures: self.failures, remoteOpen: self.remoteOpen, base: self.intervalNanoseconds)) else { return }
+                // `remote_wait`: la pregunta ya esperó a que algo cambiara; la siguiente sale casi de una vez.
+                let delay = self.failures == 0 && self.waits ? Self.waitGapNanoseconds
+                    : Self.pollDelay(failures: self.failures, remoteOpen: self.remoteOpen, base: self.intervalNanoseconds)
+                guard await Task.nap(nanoseconds: delay) else { return }
             }
         }
     }
@@ -201,6 +207,8 @@ public final class TVNowModel: ObservableModel {
     /// tropiezo suelto con el control abierto tampoco frena; tras eso, ×3, y desde `failuresToHide` fallos seguidos, ×12.
     static func pollDelay(failures: Int, remoteOpen: Bool, base: UInt64) -> UInt64 {
         if failures == 0 || (remoteOpen && failures == 1) { return remoteOpen ? remoteInterval : base }
+        // Con el control abierto la espera no pasa del sondeo normal (5 s): lo estás usando y «se pone al día solo» al volver.
+        if remoteOpen { return base }
         return base * (failures < failuresToHide ? slowFactor : slowestFactor)
     }
 
@@ -216,16 +224,23 @@ public final class TVNowModel: ObservableModel {
     public func setRemoteOpen(_ open: Bool) {
         guard remoteOpen != open else { return }
         remoteOpen = open
+        if open { refreshHomeRoute() }
         if active { setActive(true) }
     }
 
 
     private func tick(immediately: Bool = false) async {
         let ticket = nextTicket()
+        let asked = Date()   // la hora de la pregunta: la respuesta dice cómo estaba la TV entonces, no al llegar
+        let waited = waits && lastRev != nil
         do {
-            let snapshot = try await services.orbital.snapshot()
-            // Una respuesta más vieja que la última aplicada (un sondeo lento que llega después de una tecla) no la deshace.
-            guard accept(ticket) else { return }
+            let snapshot = try await fetchSnapshot(since: waited ? lastRev : nil, wait: waited ? longWait : 0)
+            // Una respuesta más vieja que la última aplicada (un sondeo lento que llega después de una tecla) no la deshace. La
+            // espera larga sale antes y vuelve con algo más nuevo (`rev` mayor): esa sí vale.
+            let newerRev = snapshot.rev.map { rev in lastRev.map { rev > $0 } ?? true } ?? false
+            guard accept(ticket) || (waited && newerRev) else { return }
+            guard acceptRev(snapshot.rev, at: snapshot.at) else { return }
+            answeredSinceActive = true
             setNow(snapshot.playing, immediately: immediately)
             game = snapshot.game
             answered(game: snapshot.game)
@@ -234,14 +249,16 @@ public final class TVNowModel: ObservableModel {
             section = snapshot.section
             screen = snapshot.screen
             focus = snapshot.focus
+            echoIfFocusMoved()
             if let live = snapshot.players { players = live }   // `players_live`: al día con cada respuesta
             // F1: si la TV ya dice qué sabe hacer y no anuncia el control completo, el pad se esconde sin esperar un 404.
             let remote = services.orbital
             if remote.contract.isKnown { remoteOutdated = !remote.supports("remote_input") }
             if let v = snapshot.volume, !sendingVolume, Date() >= volumeHeldUntil { volume = v }
             failures = 0
-            fetchedAt = Date()
-            heard()
+            fetchedAt = asked
+            // Tras una espera larga la TV confirma cómo está al contestar, no al preguntar.
+            heard(at: waited ? Date() : asked)
             answered = true
             unreachable = false
             tokenProblem = false
@@ -272,7 +289,7 @@ public final class TVNowModel: ObservableModel {
     /// apagaba un momento y nada; el control seguía viéndose vivo unos 35 s (revisión del 27 nov 2026).
     public var onCommandFailed: ((Error) -> Void)?
     private var lastMissed = Date.distantPast
-    private func missed(_ error: Error) {
+    func missed(_ error: Error) {
         guard !(error is CancellationError) else { return }
         refreshSoon()   // que el sondeo se entere ya de que no contesta
         guard Date().timeIntervalSince(lastMissed) > 4 else { return }   // una ráfaga de teclas: un solo aviso
@@ -314,11 +331,17 @@ public final class TVNowModel: ObservableModel {
         // En fila, una tras otra: «abajo, abajo, derecha» llega en ese orden (cada una en su propia petición podía llegar
         // revuelta por el túnel y el foco caía en otro lado).
         // Lo que no llegó no se amontona (CT-C): con unas ya esperando, la siguiente no entra (no llegan cinco flechas de golpe).
-        guard pendingKeys.count < Self.maxQueuedKeys else { return false }
+        guard pendingKeys.count < Self.maxQueuedKeys else { droppedKeys += 1; return false }
         pendingKeys.append((action, Date()))
         guard !sendingKeys else { return true }
         sendingKeys = true
         defer { sendingKeys = false }
+        // `remote_batch`: lo que se juntó mientras iba una, en un solo lote con su `seq` (`TVNowModel+Wire`).
+        if services.orbital.announces("remote_batch") {
+            let sent = await sendBatches()
+            refreshSoon()
+            return sent
+        }
         var sent = true
         while !pendingKeys.isEmpty {
             let next = pendingKeys.removeFirst()
@@ -329,7 +352,8 @@ public final class TVNowModel: ObservableModel {
             var tries = 0
             while true {
                 beginCommand(); defer { endCommand() }
-                do { try await services.orbital.input(next.action); remoteOutdated = false; heard(); break }
+                // El «recibido» solo dice que la tecla llegó (`unconfirmed`); «al día» lo dice el siguiente /now.
+                do { try await services.orbital.input(next.action); remoteOutdated = false; armEcho(); break }
                 catch OrbitalRemote.Failure.outdated { remoteOutdated = true; pendingKeys.removeAll(); sent = false; break }
                 catch let failure as OrbitalRemote.Failure where failure.lostPairing { tokenProblem = true; pendingKeys.removeAll(); sent = false; break }
                 catch {
@@ -343,7 +367,7 @@ public final class TVNowModel: ObservableModel {
         refreshSoon()
         return sent
     }
-    private var pendingKeys: [(action: OrbitalRemote.InputAction, at: Date)] = []
+    var pendingKeys: [(action: OrbitalRemote.InputAction, at: Date)] = []
     /// Cuánto puede esperar una tecla en fila. Era 1,5 s, y con la tele ocupada las teclas llegaban a ~1,2–1,5 s y se
     /// tiraban; la TV ya las atiende en su propio carril (13 dic 2026), y 3 s deja margen sin que lleguen «otra cosa».
     static let keyFreshness: TimeInterval = 3
@@ -351,6 +375,13 @@ public final class TVNowModel: ObservableModel {
     static let keyRetryNanoseconds: UInt64 = 250_000_000
     static let maxQueuedKeys = 3
     private var sendingKeys = false
+    /// `remote_rev` y `remote_lan` (`TVNowModel+Wire`): lo último que dijo la TV de sí misma, el lote que sigue y el camino de casa.
+    var lastRev: Int?, lastAt: Double?, seq = 0, homeTask: Task<Void, Never>?
+    let session = String(UUID().uuidString.prefix(12))
+    public internal(set) var home: OrbitalRemote.HomeRoute? { didSet { if oldValue != home { changed() } } }
+    /// A dónde fue la última tecla que la TV no tomó («other», «game», «offline»): la línea lo dice en palabras.
+    public internal(set) var refusedTarget: String? { didSet { if oldValue != refusedTarget { changed() } } }
+    var refusalTask: Task<Void, Never>?
 
     /// Tras una tecla, la pantalla de la TV cambió: lo que hace cada botón (la leyenda) se pide enseguida, no al siguiente
     /// sondeo; varias teclas seguidas piden una sola vez.
@@ -382,10 +413,23 @@ public final class TVNowModel: ObservableModel {
 
     /// CT-C (14 dic 2026): cuándo contestó la TV por última vez (un sondeo o el «recibido» de una orden), si ya pasó demasiado
     /// sin noticias (`stale`) y si una orden lleva más de medio segundo sin «recibido» (`unconfirmed`). Ver `TVNowModel+Link`.
-    public internal(set) var heardAt: Date? { didSet { if oldValue != heardAt { changed() } } }
+    /// Solo avisa al pasar de «nunca» a «ya contestó»: cada sondeo no repinta el control ni la isla.
+    public internal(set) var heardAt: Date? { didSet { if (oldValue == nil) != (heardAt == nil) { changed() } } }
     public internal(set) var stale = false { didSet { if oldValue != stale { changed() } } }
+    /// Desde cuándo no hay noticias (lo último que se supo al pasar a `stale`): el contador de la línea no vuelve a cero con
+    /// una respuesta suelta mientras se confirma que volvió (`staleRecoveries`).
+    public internal(set) var staleFrom: Date?
+    /// Recién activado: lo que se ve es lo de antes y todavía no contesta una pregunta nueva.
+    public internal(set) var catchingUp = false { didSet { if oldValue != catchingUp { changed() } } }
     public internal(set) var unconfirmed = false { didSet { if oldValue != unconfirmed { changed() } } }
+    /// Sube con cada tecla tirada por no amontonarse (`maxQueuedKeys`): la línea lo marca un momento.
+    public internal(set) var droppedKeys = 0 { didSet { if oldValue != droppedKeys { changed() } } }
+    /// El eco de CT-A atado a tu tecla: lo enfocado en la TV en la respuesta que siguió a ella (`echoCount` sube con cada uno).
+    public internal(set) var echoTitle: String?
+    public internal(set) var echoCount = 0 { didSet { if oldValue != echoCount { changed() } } }
+    var echoArmed: (before: String?, until: Date)?
     var staleTask: Task<Void, Never>?, confirmTask: Task<Void, Never>?, inFlight = 0
+    var activatedAt = Date.distantPast, staleSince = Date.distantPast, staleRecoveries = 0, playersFailures = 0
 
 
 
@@ -393,6 +437,7 @@ public final class TVNowModel: ObservableModel {
 
     /// Escribir en la TV (lo que tiene el foco, normalmente la búsqueda); `submit`: además, buscar.
     public func type(_ text: String, submit: Bool, replace: Bool = false) async {
+        beginCommand(); defer { endCommand() }
         do { try await services.orbital.type(text, submit: submit, replace: replace) }
         catch OrbitalRemote.Failure.outdated { remoteOutdated = true }
         catch { missed(error) }
@@ -408,6 +453,7 @@ public final class TVNowModel: ObservableModel {
         beginCommand()
         defer { busy = false; endCommand() }
         let ticket = nextTicket()
+        let asked = Date()
         do {
             var playing: OrbitalRemote.NowPlaying?
             do { playing = try await services.orbital.control(action: action, delta: delta, track: track) }
@@ -418,7 +464,7 @@ public final class TVNowModel: ObservableModel {
             guard accept(ticket) else { return true }
             applied = issued   // la respuesta de una acción es la verdad: un sondeo de antes que llegue después no la deshace
             setNow(playing, immediately: action == "stop")   // «Salir» se ve al momento
-            fetchedAt = Date(); heard()
+            fetchedAt = asked; heard(at: asked)
             tokenProblem = false
             return true
         } catch let failure as OrbitalRemote.Failure where failure.lostPairing {
@@ -459,10 +505,12 @@ public final class TVNowModel: ObservableModel {
             let step = pendingVolume
             pendingVolume = 0
             let ticket = nextTicket()
+            let asked = Date()
+            beginCommand(); defer { endCommand() }
             do {
                 let playing = try await services.orbital.control(action: "volume", delta: Double(step))
-                heard()
-                if accept(ticket) { setNow(playing); fetchedAt = Date() }   // con su hora: la barra de avance no brinca
+                heard(at: asked)
+                if accept(ticket) { setNow(playing); fetchedAt = asked }   // con su hora: la barra de avance no brinca
                 volumeOutdated = false
             } catch let failure as OrbitalRemote.Failure where failure.lostPairing {
                 tokenProblem = true; pendingVolume = 0
@@ -515,7 +563,6 @@ public final class TVNowModel: ObservableModel {
         do {
             beginCommand(); defer { endCommand() }
             let state = try await services.orbital.game(action: action)
-            heard()
             guard accept(ticket) else { return }
             applied = issued   // como `control`: un sondeo de antes que llegue después no regresa la fila del juego
             game = state

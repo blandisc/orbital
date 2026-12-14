@@ -926,17 +926,6 @@
         }
       }
     },
-    "%@ · al día": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · up to date"
-          }
-        }
-      }
-    },
     "%@ · coincide con tu copia": {
       "localizations": {
         "en": {
@@ -2988,6 +2977,17 @@
         }
       }
     },
+    "Abriendo en la TV…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening on the TV…"
+          }
+        }
+      }
+    },
     "Abrir": {
       "extractionState": "manual",
       "localizations": {
@@ -3807,6 +3807,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opening a game brings the TV save; leaving sends it back. The last 10 of each game are kept."
+          }
+        }
+      }
+    },
+    "Al día · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to date · %@"
           }
         }
       }
@@ -12679,6 +12690,17 @@
         }
       }
     },
+    "El juego está al frente: solo Inicio llega": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game is in front: only Home gets through"
+          }
+        }
+      }
+    },
     "El juego no aceptó este código": {
       "extractionState": "manual",
       "localizations": {
@@ -14139,6 +14161,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "On the TV, “Games on your iPhone” says how."
+          }
+        }
+      }
+    },
+    "En la TV:": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the TV:"
           }
         }
       }
@@ -15954,6 +15987,17 @@
         }
       }
     },
+    "Esperando a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the TV"
+          }
+        }
+      }
+    },
     "Esperando a la TV · tu Mac lo baja en cuanto vuelva": {
       "extractionState": "manual",
       "localizations": {
@@ -15961,17 +16005,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Waiting for the TV · your Mac gets it as soon as it's back"
-          }
-        }
-      }
-    },
-    "Esperando a que la TV confirme…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting for the TV to confirm…"
           }
         }
       }
@@ -19530,6 +19563,17 @@
         }
       }
     },
+    "Juego en pausa en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game paused on the TV"
+          }
+        }
+      }
+    },
     "Juegos": {
       "extractionState": "manual",
       "localizations": {
@@ -19898,6 +19942,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your TV isn't answering: your earlier saves show up with the TV on"
+          }
+        }
+      }
+    },
+    "La TV no tomó la tecla": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The TV didn’t take the key"
           }
         }
       }
@@ -20762,6 +20817,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The other one isn't deleted: it's kept aside."
+          }
+        }
+      }
+    },
+    "La pantalla de la TV no está lista": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The TV screen isn’t ready"
           }
         }
       }
@@ -28794,6 +28860,28 @@
         }
       }
     },
+    "Otra app al frente en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another app is in front on the TV"
+          }
+        }
+      }
+    },
+    "Otra app está al frente en la TV: Inicio trae Orbital": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another app is in front on the TV: Home brings Orbital back"
+          }
+        }
+      }
+    },
     "Otra fecha": {
       "extractionState": "manual",
       "localizations": {
@@ -30450,6 +30538,17 @@
         }
       }
     },
+    "Poniéndose al día…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catching up…"
+          }
+        }
+      }
+    },
     "Ponle nombre a la lista": {
       "extractionState": "manual",
       "localizations": {
@@ -31617,17 +31716,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keep the one you added"
-          }
-        }
-      }
-    },
-    "Quedó elegido en la TV": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Now selected on the TV"
           }
         }
       }
@@ -36854,6 +36942,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "No minimum"
+          }
+        }
+      }
+    },
+    "Sin noticias de la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No news from the TV"
+          }
+        }
+      }
+    },
+    "Sin noticias de la TV hace %lld min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No news from the TV for %lld min"
           }
         }
       }

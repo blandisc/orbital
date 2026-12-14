@@ -64,7 +64,7 @@ struct RemoteSheet: View {
     @State var showsPad = false   // sin private: lo usa RemoteSheet+Panel
     /// El eco de CT-A en el pad (`RemoteSheet+Modes`): lo que quedó enfocado en la TV tras tu última tecla.
     @State var echo: String?
-    @State var echoArmedAt = Date.distantPast
+    @Environment(\.scenePhase) private var scenePhase
     /// Qué tramo falló cuando la TV no contesta (la línea de arriba, CT-C).
     @State var linkIssue: ConnectionIssue?
     /// El póster, el nombre y la voz son los mismos en las dos alturas: viajan de un lugar al otro (`remoteMorph`).
@@ -132,7 +132,9 @@ struct RemoteSheet: View {
         .task(id: "\(model.context)·\(model.now?.metaID ?? "")·\(model.now?.live == true)") { await model.loadHints() }   // las frases del momento
         .task(id: model.now?.metaID) { await model.loadScares() }   // el mapa de sustos de la película que suena
         // Los controles conectados (IN2-A), al abrir y cada tanto: un control que se apagó deja de salir.
-        .task(id: model.mode) {
+        // Solo con la app al frente (en segundo plano no se ve y gasta batería).
+        .task(id: "\(model.mode)·\(scenePhase == .active)") {
+            guard scenePhase == .active else { return }
             while !Task.isCancelled {
                 await model.loadPlayers()
                 guard await Task.nap(for: .seconds(TVNowModel.playersSeconds)) else { return }
@@ -280,7 +282,7 @@ struct RemoteSheet: View {
         let named = legendKey.flatMap { model.legend[$0] }
         return RemoteKey(symbol: symbol, title: named.map { Text(tv: $0) } ?? fallback,
                          longPress: hold.map { held in { Task { await model.press(held) } } }, crowded: crowded) {
-            collapse(); echoArmedAt = Date()
+            collapse()
             Task { await model.press(action) }
         }
         .accessibilityIdentifier("remote-\(action.rawValue)")   // fijo aunque el nombre cambie con la leyenda

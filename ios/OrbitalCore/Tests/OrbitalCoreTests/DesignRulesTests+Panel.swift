@@ -12,7 +12,7 @@ extension DesignRulesTests {
         XCTAssertTrue(code.contains(".frame(minHeight: panelHeight"), "El contenido del panel mide al menos el alto del panel (si no, sobra abajo)")
         XCTAssertTrue(code.contains("onScrollGeometryChange"), "El alto del panel se mide del ScrollView")
         XCTAssertTrue(code.contains("navigation(model, growing: true"), "En el panel el pad crece con lo que sobra")
-        XCTAssertTrue(code.contains("contextKeys: model.context != .player"), "Con el reproductor arriba, el panel no repite Salir, Audio y subtítulos y Versión")
+        XCTAssertTrue(code.contains("contextKeys: model.mode != .video"), "Con el reproductor arriba, el panel no repite Salir, Audio y subtítulos y Versión")
         XCTAssertTrue(code.contains(".frame(maxHeight: .infinity, alignment: .bottom)"), "El control del panel va anclado abajo")
         XCTAssertTrue(code.contains("RemotePanelIdle("), "Con la tele en reposo, lo de arriba informa (Seguir viendo o las frases de la voz)")
         XCTAssertFalse(code.contains("Spacer()"), "Nada de un hueco: lo que sobra lo absorbe el pad, no un `Spacer`")

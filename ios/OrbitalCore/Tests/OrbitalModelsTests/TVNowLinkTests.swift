@@ -31,6 +31,25 @@ final class TVNowLinkTests: XCTestCase {
     /// Viendo algo: el control de video; en un panel de la TV: el pad; si pide escribir: el teclado; con un juego: «Cerrar» y
     /// sus controles; en una sección sin nada sonando: tus «Seguir viendo».
     func testTheRemoteFollowsWhatIsOnTheTV() async throws {
+        let hades: JSON = ["id": "steam:1", "title": "Hades II", "system": "steam", "paused": false]
+        let pausedGame: JSON = ["id": "steam:1", "title": "Hades II", "system": "steam", "paused": true]
+        // Las pantallas de verdad (13b6dabb y `remote_truth`).
+        let gamePage = try await mode(["playing": .null, "game": hades, "ui": ["screen": "game-page"]])
+        XCTAssertEqual(gamePage, .game, "la ficha del juego con el juego abierto: manda el juego")
+        let paused = try await mode(["playing": .null, "game": pausedGame, "ui": ["screen": "home", "section": "Inicio"]])
+        XCTAssertEqual(paused, .game, "con el juego en pausa «Cerrar» no desaparece")
+        let front = try await mode(["playing": .null, "game": hades, "ui": ["screen": "game"]])
+        XCTAssertEqual(front, .game)
+        let opening = try await mode(["playing": .null, "ui": ["screen": "player"]])
+        XCTAssertEqual(opening, .video, "la TV ya en el reproductor y lo que suena aún no llega: abriendo, no «nada sonando»")
+        let openingLive = try await mode(["playing": .null, "ui": ["screen": "live"]])
+        XCTAssertEqual(openingLive, .live)
+        let unknown = try await mode(["playing": .null, "ui": .null])
+        XCTAssertEqual(unknown, .idle, "una TV de antes, sin pantalla")
+        let other = try await mode(["playing": .null, "ui": ["screen": "other"]])
+        XCTAssertEqual(other, .idle, "otra ventana de Windows al frente y nada abierto")
+        let overlay = try await mode(["playing": .null, "ui": ["screen": "overlay"]])
+        XCTAssertEqual(overlay, .menu)
         let video = try await mode(["playing": Self.movie, "ui": ["screen": "player"]])
         XCTAssertEqual(video, .video)
         let menu = try await mode(["playing": .null, "ui": ["screen": "settings", "section": "Inicio"]])
@@ -64,6 +83,99 @@ final class TVNowLinkTests: XCTestCase {
         model.setActive(false)
     }
 
+    private func fresh(_ model: TVNowModel) -> Bool { model.link == .fresh }
+
+    /// Al volver (o abrir el control) lo de antes no se da por bueno: con lo último ya viejo y la TV sin contestar, nunca
+    /// «al día» (revisión del 14 dic 2026).
+    func testComingBackNeverSaysFreshWithOldNews() async throws {
+        let rig = try connected()
+        rig.http.json[now] = ["playing": Self.movie, "ui": ["screen": "player"]]
+        let model = TVNowModel(rig.services, intervalSeconds: 0.05)
+        model.setActive(true)
+        try await Task.sleep(nanoseconds: 60_000_000)
+        XCTAssertTrue(fresh(model))
+        model.setActive(false)
+        try await Task.sleep(nanoseconds: UInt64((model.staleAfter + 0.1) * 1e9))
+        rig.http.delays[now] = 2_000   // la TV ya no contesta
+        model.setActive(true)
+        for _ in 0..<10 {
+            XCTAssertFalse(fresh(model), "con noticias viejas no dice «al día»")
+            try await Task.sleep(nanoseconds: 30_000_000)
+        }
+        XCTAssertTrue(model.stale, "lo último ya era viejo: sin noticias de una vez")
+        model.setActive(false)
+    }
+
+    /// «Intentar ya»: vuelve a preguntar y, mientras no contesta, no dice «al día».
+    func testRetryAsksAgainAndWaitsForTheAnswer() async throws {
+        let rig = try connected()
+        rig.http.json[now] = ["playing": Self.movie, "ui": ["screen": "player"]]
+        let model = TVNowModel(rig.services, intervalSeconds: 5)
+        model.setActive(true)
+        try await Task.sleep(nanoseconds: 60_000_000)
+        XCTAssertTrue(fresh(model))
+        let asked = rig.http.calls.filter { $0 == now }.count
+        rig.http.delays[now] = 300
+        await model.retryNow()
+        try await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertGreaterThan(rig.http.calls.filter { $0 == now }.count, asked, "volvió a preguntar")
+        XCTAssertFalse(fresh(model), "sin la respuesta nueva, no «al día»")
+        try await Task.sleep(nanoseconds: 400_000_000)
+        XCTAssertTrue(fresh(model), "con ella, sí")
+        model.setActive(false)
+    }
+
+    /// «Sin noticias» no parpadea: una respuesta suelta no lo quita; dos seguidas, o pasado un mínimo, sí.
+    func testWithoutNewsNeedsTwoAnswersOrSomeTimeToGoAway() throws {
+        let rig = try connected()
+        let model = TVNowModel(rig.services, intervalSeconds: 5)   // mínimo de 3 s
+        model.heardAt = Date().addingTimeInterval(-model.staleAfter - 5)
+        model.armStale()
+        XCTAssertTrue(model.stale)
+        model.heard(at: Date())
+        XCTAssertTrue(model.stale, "una respuesta suelta no lo quita")
+        model.heard(at: Date())
+        XCTAssertFalse(model.stale, "dos seguidas, sí")
+        model.heardAt = Date().addingTimeInterval(-model.staleAfter - 5)
+        model.armStale()
+        model.staleSince = Date().addingTimeInterval(-model.staleHold - 1)
+        model.heard(at: Date())
+        XCTAssertFalse(model.stale, "pasado el mínimo, con una basta")
+        model.staleTask?.cancel()
+    }
+
+    /// Cada sondeo igual al anterior no repinta nada (la hora de la última noticia no se publica en cada respuesta).
+    func testAnIdenticalAnswerRepaintsNothing() async throws {
+        let rig = try connected()
+        rig.http.json[now] = ["playing": Self.movie, "ui": ["screen": "player"]]
+        let model = TVNowModel(rig.services, intervalSeconds: 0.02)
+        model.setActive(true)
+        try await Task.sleep(nanoseconds: 60_000_000)
+        var changes = 0
+        let watch = model.onChange { changes += 1 }
+        try await Task.sleep(nanoseconds: 150_000_000)
+        model.setActive(false)
+        withExtendedLifetime(watch) {}
+        XCTAssertLessThanOrEqual(changes, 2, "solo lo que cambia (al desactivar), no cada sondeo")
+    }
+
+    /// El eco va atado a tu tecla: la respuesta que la sigue con otro foco lo dice; sin tecla, nada.
+    func testTheEchoFollowsYourKey() async throws {
+        let rig = try connected()
+        rig.http.json[now] = ["playing": .null, "ui": ["screen": "home", "focus": ["title": "Dune"]]]
+        rig.http.json[input] = ["ok": true]
+        let model = TVNowModel(rig.services, intervalSeconds: 0.03)
+        model.setActive(true)
+        try await Task.sleep(nanoseconds: 80_000_000)
+        XCTAssertEqual(model.echoCount, 0, "sin tecla no hay eco")
+        await model.press(.right)
+        rig.http.json[now] = ["playing": .null, "ui": ["screen": "home", "focus": ["title": "Shōgun"]]]
+        try await Task.sleep(nanoseconds: 600_000_000)
+        model.setActive(false)
+        XCTAssertEqual(model.echoCount, 1)
+        XCTAssertEqual(model.echoTitle, "Shōgun")
+    }
+
     /// Una tecla sin «recibido» en medio segundo: el control lo enseña; al llegar, se quita.
     func testAKeyWithoutReceiptIsShownAsWaiting() async throws {
         let rig = try connected()
@@ -75,7 +187,7 @@ final class TVNowLinkTests: XCTestCase {
         XCTAssertTrue(model.unconfirmed, "pasado medio segundo sin «recibido»")
         _ = await sent.value
         XCTAssertFalse(model.unconfirmed, "llegó")
-        XCTAssertNotNil(model.heardAt, "el «recibido» cuenta como noticia de la TV")
+        XCTAssertNil(model.heardAt, "el «recibido» de una tecla no dice cómo está la TV: solo /now la pone al día")
     }
 
     /// Lo que no llegó no se amontona: con la TV lenta, de seis flechas seguidas solo van la que salió y tres en fila.
@@ -92,6 +204,7 @@ final class TVNowLinkTests: XCTestCase {
         try await Task.sleep(nanoseconds: 800_000_000)
         XCTAssertEqual(rig.http.calls.filter { $0 == input }.count, 1 + TVNowModel.maxQueuedKeys)
         XCTAssertEqual(dropped, 5 - TVNowModel.maxQueuedKeys)
+        XCTAssertEqual(model.droppedKeys, dropped, "las tiradas se avisan (la línea las marca)")
     }
 
     /// Los controles: lo que dice la TV ahora. Un control que se apagó deja de salir, y si la TV ya no los sabe, no se inventan
@@ -112,7 +225,9 @@ final class TVNowLinkTests: XCTestCase {
         await model.loadPlayers()
         rig.http.offline = true
         await model.loadPlayers()
-        XCTAssertNil(model.players, "sin respuesta no se queda lo de antes")
+        XCTAssertEqual(model.players?.count, 1, "un fallo suelto conserva lo último")
+        await model.loadPlayers()
+        XCTAssertNil(model.players, "dos seguidos: ya no se sabe, no se enseña")
     }
 
     /// `players_live`: los controles llegan con cada /now; uno que la TV no oye (un receptor con su control apagado) no

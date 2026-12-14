@@ -19,11 +19,32 @@ extension TVNowModel {
         case .live: return .live
         case .typing: return .typing
         case .browse:
+            // Con un juego abierto (al frente o en pausa) manda el juego: «Volver al juego» y «Cerrar» siempre a la mano; en
+            // pausa, el pad debajo (revisión del 14 dic 2026: con el juego en pausa desaparecía «Cerrar»).
+            if game != nil { return .game }
             if now != nil { return .menu }   // algo en pausa detrás de un menú de la TV
-            // `remote_truth`: la TV dice «game» con el juego al frente; una TV de antes, el juego sin pausar.
-            if game != nil, screen == "game" || game?.paused == false { return .game }
+            // La TV ya está en el reproductor pero lo que suena todavía no llega: «abriendo…», nunca «nada sonando».
+            if screen == "player" { return .video }
+            if screen == "live" { return .live }
             return Self.panels.contains(screen ?? "") ? .menu : .idle
         }
+    }
+
+    /// Qué tan al día está lo que enseña el control (la línea de arriba). Nunca más vivo de lo que es: «al día» solo con una
+    /// respuesta de /now (u orden del reproductor) desde que se activó y antes de `staleAfter`.
+    public enum Link: Equatable, Sendable {
+        case connecting, catchingUp, fresh, waiting, stale(since: Date), down, lostPairing
+        /// La TV recibió la tecla y no la tomó (`remote_truth`): a dónde fue.
+        case refused(String)
+    }
+    public var link: Link {
+        if tokenProblem { return .lostPairing }
+        if unreachable { return .down }
+        guard let heardAt else { return .connecting }
+        if stale { return .stale(since: staleFrom ?? heardAt) }
+        if let refusedTarget { return .refused(refusedTarget) }
+        if catchingUp { return .catchingUp }
+        return unconfirmed ? .waiting : .fresh
     }
 
     /// Las pantallas de la TV que van encima de una sección (`ui.screen`, 13b6dabb): en ellas manda el pad.
@@ -38,16 +59,53 @@ extension TVNowModel {
     /// Una orden sin «recibido» pasado esto: el control lo enseña.
     static let confirmNanoseconds: UInt64 = 500_000_000
 
-    /// La TV contestó (un sondeo o el «recibido» de una orden): al día, y el reloj de «sin noticias» empieza otra vez.
-    func heard() {
-        heardAt = Date()
-        stale = false
-        staleTask?.cancel()
-        let after = staleAfter
-        staleTask = Task { [weak self] in
-            guard await Task.nap(for: .seconds(after)), !Task.isCancelled else { return }
-            self?.stale = true
+    /// Tras «sin noticias», cuánto se queda el aviso como mínimo si no llegan dos respuestas seguidas (3 s con el sondeo de 5 s):
+    /// una respuesta suelta en medio de una racha mala no lo hace parpadear.
+    var staleHold: TimeInterval { Double(intervalNanoseconds) / 1e9 * Self.staleHoldShare }
+    static let staleHoldShare = 0.6
+
+    /// Contestó lo que suena (/now o una orden del reproductor), preguntado en `asked`: el reloj de «sin noticias» empieza
+    /// otra vez desde ahí. Una tecla no cuenta (solo dice que llegó, `unconfirmed`).
+    func heard(at asked: Date) {
+        if let last = heardAt, last > asked { return }   // una respuesta más vieja que la última no adelanta nada
+        heardAt = asked
+        if asked >= activatedAt { catchingUp = false }
+        if stale {
+            staleRecoveries += 1
+            if staleRecoveries >= 2 || Date().timeIntervalSince(staleSince) >= staleHold { stale = false; staleFrom = nil }
         }
+        armStale()
+    }
+
+    /// El reloj de «sin noticias», contado desde lo último que se supo (no desde ahora: al volver a la app con lo de hace un
+    /// rato, el aviso sale de una vez).
+    func armStale() {
+        staleTask?.cancel()
+        guard let last = heardAt else { return }
+        let left = staleAfter - Date().timeIntervalSince(last)
+        if left <= 0 { markStale(); return }
+        staleTask = Task { [weak self] in
+            guard await Task.nap(for: .seconds(left)), !Task.isCancelled else { return }
+            self?.markStale()
+        }
+    }
+
+    private func markStale() {
+        staleSince = Date(); staleRecoveries = 0
+        if !stale { staleFrom = heardAt }
+        stale = true
+    }
+
+    /// El eco: tras una tecla que llegó, la siguiente respuesta con otro foco lo dice (y nada si no cambió o tardó).
+    static let echoWindow: TimeInterval = 2.5
+    func armEcho() { echoArmed = (focus?.title, Date().addingTimeInterval(Self.echoWindow)) }
+    func echoIfFocusMoved() {
+        guard let armed = echoArmed else { return }
+        guard Date() < armed.until else { echoArmed = nil; return }
+        guard let title = focus?.title, title != armed.before else { return }
+        echoArmed = nil
+        echoTitle = title
+        echoCount += 1
     }
 
     /// Una orden salió: si en medio segundo no hay «recibido», `unconfirmed`.
@@ -87,7 +145,13 @@ extension TVNowModel {
     public func loadPlayers() async {
         // `players_live` anunciado: vienen en cada /now (`tick`). Sin anuncio (una TV de antes), se piden aquí.
         if services.orbital.contract.isKnown, services.orbital.supports("players_live") { return }
-        do { players = try await services.orbital.connectedPlayers() } catch { if !(error is CancellationError) { players = nil } }
+        // Un fallo suelto conserva lo último; dos seguidos, ya no se sabe y no se enseña.
+        do { players = try await services.orbital.connectedPlayers(); playersFailures = 0 }
+        catch {
+            guard !(error is CancellationError) else { return }
+            playersFailures += 1
+            if playersFailures >= 2 { players = nil }
+        }
     }
     public static let playersSeconds: Double = 10
 

@@ -81,7 +81,7 @@ final class TVNowModelTests: XCTestCase {
         XCTAssertEqual(TVNowModel.pollDelay(failures: 1, remoteOpen: false, base: base), 15_000_000_000)
         XCTAssertEqual(TVNowModel.pollDelay(failures: 2, remoteOpen: false, base: base), 15_000_000_000)
         XCTAssertEqual(TVNowModel.pollDelay(failures: 3, remoteOpen: false, base: base), 60_000_000_000)
-        XCTAssertEqual(TVNowModel.pollDelay(failures: 9, remoteOpen: true, base: base), 60_000_000_000)
+        XCTAssertEqual(TVNowModel.pollDelay(failures: 9, remoteOpen: true, base: base), base, "con el control abierto, el tope es el sondeo normal")
         XCTAssertEqual(TVNowModel.pollDelay(failures: 1, remoteOpen: true, base: base), TVNowModel.remoteInterval)
     }
 

@@ -163,7 +163,11 @@ extension DS {
         /// La línea de arriba del control (CT-C): el punto de «al día», «sin noticias» o «se cayó».
         static let linkDot: CGFloat = 8
         /// El eco de CT-A en el pad: cuánto después de una tecla cuenta lo que quedó enfocado en la TV, y cuánto se queda a la vista.
-        static let echoWindow: TimeInterval = 2.5, echoStays: Double = 1.6
+        static let echoStays: Double = 1.6
+        /// Cuánto se queda ámbar el punto de la línea tras una tecla tirada (no se amontonan).
+        static let droppedFlash: Double = 1
+        /// Hasta dónde crecen los controles de la línea de arriba: van a su tamaño y, más grandes, ensanchaban la hoja del Duo cerrado.
+        static let controllersTypeMax: DynamicTypeSize = .xLarge
     }
 
     /// El mosaico de «Para ti» (equivalente a `foryou-mosaic` en la TV): columnas, cuánto crece la enfocada
