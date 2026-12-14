@@ -25,12 +25,26 @@ public struct SwitchPrep: Sendable, Equatable {
     public var changed: Date?
     /// Quién lo pidió: «iphone» o «tv» (la TV lo anota desde el 14 dic 2026; una TV de antes no lo manda).
     public var askedBy: String?
+    /// `changed` ya está en la hora de este aparato porque la TV mandó la suya (`now`); si no, los relojes pueden no coincidir.
+    public var clockFromTV: Bool
 
     public init(id: String, title: String, phone: String? = nil, state: String, progress: Double? = nil, detail: String? = nil,
-                motivo: String? = nil, changed: Date? = nil, askedBy: String? = nil) {
+                motivo: String? = nil, changed: Date? = nil, askedBy: String? = nil, clockFromTV: Bool = false) {
         self.id = id; self.title = title; self.phone = phone; self.state = state; self.progress = progress; self.detail = detail
-        self.motivo = motivo; self.changed = changed; self.askedBy = askedBy
+        self.motivo = motivo; self.changed = changed; self.askedBy = askedBy; self.clockFromTV = clockFromTV
     }
+
+    /// 6 (revisión del 14 dic 2026): tu Mac instala la app en tu iPhone (devicectl a su UDID), así que «lista» quiere decir
+    /// «en este aparato» solo en el iPhone; en el iPad y en la Mac el juego sigue en la TV.
+    public static func installsHere(platform: String) -> Bool { platform == "iphone" }
+
+    /// El texto de la Mac cuando tu iPhone está lleno (`preparar.py`, `TEXTOS["sin-espacio-iphone"]`): la fila lo dice tal cual.
+    public static let phoneFull = "Tu iPhone no tiene espacio"
+    public var waitsPhoneSpace: Bool { step == .phone && detail?.hasPrefix(Self.phoneFull) == true }
+
+    /// 12b (la TV, b6403247): un pedido en camino 2 h sin aviso, o que tu Mac no toma en 7 días, la TV lo pasa a «error» con
+    /// `motivo` «sin-respuesta». Se dice «Tu Mac no contestó» y se puede pedir otra vez.
+    public var macGaveUp: Bool { step == .failed && motivo == "sin-respuesta" }
 
     /// El texto de la Mac para un juego que nxnative no convierte (`preparar.py`, `TEXTOS["no-convertible"]`; la prueba
     /// `tests/test_preparar_switch.py` cuida que sean iguales).
@@ -39,13 +53,15 @@ public struct SwitchPrep: Sendable, Equatable {
     /// Pedirlo otra vez volvería a fallar (6b, 14 dic 2026): no se ofrece «Pedirlo otra vez»; se juega en la TV.
     public var unsupported: Bool { step == .unconvertible }
 
-    /// Tu Mac armándolo y sin decir nada en este rato (2a): se apagó o se trabó a la mitad. Mientras convierte, compila o espera
-    /// turno, la Mac avisa cada 30 s; bajando, cada 10 s; esperando al iPhone, cada vuelta (2 min).
+    /// Tu Mac armándolo y sin decir nada en este rato (2a): se apagó o se trabó a la mitad. Mientras convierte, compila,
+    /// instala o espera turno, la Mac avisa cada 30 s; bajando, cada 10 s; y cada vuelta toca todos sus pedidos. Con la hora
+    /// de la TV (`now`), 10 min; sin ella, 30 (el reloj del iPhone y el de la TV pueden no coincidir).
     public static let macSilence: TimeInterval = 10 * 60
+    public static let macSilenceUnsureClock: TimeInterval = 30 * 60
 
     public func macSilent(now: Date = .now) -> Bool {
         guard step == .mac || step == .phone, let changed else { return false }
-        return now.timeIntervalSince(changed) > Self.macSilence
+        return now.timeIntervalSince(changed) > (clockFromTV ? Self.macSilence : Self.macSilenceUnsureClock)
     }
 
     /// El porqué para ponerle punto y seguir con otra frase (sin «..» si ya traía el suyo). El texto de la Mac con una TV de
@@ -114,15 +130,18 @@ public struct SwitchPrep: Sendable, Equatable {
         }
     }
 
-    /// Lo que la TV manda (`GET /api/companion/games/prepare`).
-    static func parse(_ json: JSON?) -> [SwitchPrep] {
-        (json?["games"]?.array ?? []).compactMap { entry in
+    /// Lo que la TV manda (`GET /api/companion/games/prepare`). Si trae su hora (`now`), `changed` se pasa a la de este
+    /// aparato: lo que cuenta es cuánto hace, no qué hora marca cada reloj.
+    static func parse(_ json: JSON?, now: Date = .now) -> [SwitchPrep] {
+        let tvNow = json?["now"]?.doubleValue
+        let skew = tvNow.map { now.timeIntervalSince1970 - $0 } ?? 0
+        return (json?["games"]?.array ?? []).compactMap { entry in
             guard let id = entry["id"]?.nonEmptyString, let state = entry["state"]?.nonEmptyString else { return nil }
             return SwitchPrep(id: id, title: entry["title"]?.string ?? "", phone: entry["phone"]?.nonEmptyString, state: state,
                               progress: entry["progress"]?.doubleValue, detail: entry["detail"]?.nonEmptyString,
                               motivo: entry["motivo"]?.nonEmptyString,
-                              changed: entry["changed"]?.doubleValue.map { Date(timeIntervalSince1970: $0) },
-                              askedBy: entry["asked_by"]?.nonEmptyString)
+                              changed: entry["changed"]?.doubleValue.map { Date(timeIntervalSince1970: $0 + skew) },
+                              askedBy: entry["asked_by"]?.nonEmptyString, clockFromTV: tvNow != nil)
         }
     }
 }

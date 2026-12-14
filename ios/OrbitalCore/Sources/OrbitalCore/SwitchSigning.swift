@@ -12,7 +12,11 @@ public enum SwitchSigning {
 
     public enum Notice: Equatable, Sendable { case soon, expired }
 
-    public static func notice(now: Date = .now, expires: Date = expires) -> Notice? {
+    /// 7 (revisión del 14 dic 2026): solo si tu Mac te armó al menos un juego (`builtByMac`). Si el último lo armó después de
+    /// que venciera (`lastBuilt`), ya va con el certificado nuevo: no se queda avisando para siempre.
+    public static func notice(now: Date = .now, expires: Date = expires, builtByMac: Bool = true, lastBuilt: Date? = nil) -> Notice? {
+        guard builtByMac else { return nil }
+        if let lastBuilt, lastBuilt >= expires { return nil }
         if now >= expires { return .expired }
         return now >= expires.addingTimeInterval(-warnAhead) ? .soon : nil
     }

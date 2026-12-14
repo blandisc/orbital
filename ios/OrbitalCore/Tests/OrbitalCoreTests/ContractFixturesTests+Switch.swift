@@ -11,6 +11,27 @@ extension ContractFixturesTests {
         XCTAssertEqual(prep.step, .waitsMac)
         XCTAssertEqual(prep.title, "Luigi's Mansion 3")
         XCTAssertEqual(prep.phone, "lm3")
+        XCTAssertTrue(prep.clockFromTV, "la lista trae la hora de la TV (`now`): «Tu Mac no contesta» se mide con ella")
+    }
+
+    /// Lo que la Mac le dice a la TV (`preparar.py`) y lo que la TV contesta: la entrada se lee igual que en la lista; un
+    /// aviso de un pedido que ya es otro es 409 (la Mac deja ese trabajo).
+    func testWhatYourMacReportsReadsLikeTheList() throws {
+        let state = try Fixtures.json("contract/companion_switch_prep_state.json")
+        let prep = try XCTUnwrap(SwitchPrep.parse(.object(["games": .array([try XCTUnwrap(state["response"])])])).first)
+        XCTAssertEqual(prep.step, .mac)
+        XCTAssertEqual(prep.progress, 0.4)
+        XCTAssertNotNil(state["request"]?["body"]?["asked"], "la Mac manda el `asked` de su pedido")
+        let stale = try Fixtures.json("contract/companion_switch_prep_stale.json")
+        XCTAssertEqual(stale["status"]?.intValue, 409)
+        XCTAssertNotNil(stale["response"]?["detail"]?.string)
+    }
+
+    /// 12b: lo que la TV dio por perdido dice «Tu Mac no contestó», no «No se pudo preparar · …».
+    func testWhatTheTVGaveUpOnSaysYourMacDidNotAnswer() {
+        let prep = SwitchPrep(id: "x", title: "", state: "error", detail: "Tu Mac no contestó", motivo: "sin-respuesta")
+        XCTAssertTrue(prep.macGaveUp)
+        XCTAssertFalse(prep.unsupported, "se puede pedir otra vez")
     }
 
     func testWhatYourMacCannotConvertIsNotAFailure() throws {

@@ -107,7 +107,8 @@ final class SwitchPrepTests: XCTestCase {
     func testASilentMacIsSaidSo() {
         let now = Date(timeIntervalSince1970: 2_000_000_000)
         func prep(_ state: String, ago: TimeInterval?) -> SwitchPrep {
-            SwitchPrep(id: "x", title: "", state: state, progress: 0.4, changed: ago.map { now.addingTimeInterval(-$0) })
+            SwitchPrep(id: "x", title: "", state: state, progress: 0.4, changed: ago.map { now.addingTimeInterval(-$0) },
+                       clockFromTV: true)   // con la hora de la TV; sin ella, testASilentMacIsMeasuredWithTheTVClock
         }
         XCTAssertFalse(prep("convirtiendo", ago: 60).macSilent(now: now))
         XCTAssertTrue(prep("convirtiendo", ago: 11 * 60).macSilent(now: now))
@@ -119,5 +120,40 @@ final class SwitchPrepTests: XCTestCase {
                                                           "motivo": .string("no-convertible"), "changed": .double(1_999_999_000)])])])
         XCTAssertEqual(SwitchPrep.parse(json).first?.motivo, "no-convertible")
         XCTAssertEqual(SwitchPrep.parse(json).first?.changed, Date(timeIntervalSince1970: 1_999_999_000))
+    }
+
+    /// 6 (revisión del 14 dic 2026): tu Mac instala en tu iPhone; en el iPad y la Mac, «lista» no lo pone en ese aparato.
+    func testOnlyTheIPhoneHasWhatYourMacInstalled() {
+        XCTAssertTrue(SwitchPrep.installsHere(platform: "iphone"))
+        XCTAssertFalse(SwitchPrep.installsHere(platform: "ipad"))
+        XCTAssertFalse(SwitchPrep.installsHere(platform: "mac"))
+    }
+
+    /// 4: «Tu Mac no contesta» no sale porque el reloj del iPhone vaya adelantado: con la hora de la TV se cuenta cuánto
+    /// hace; sin ella, se espera más (30 min).
+    func testASilentMacIsMeasuredWithTheTVClock() {
+        let phoneNow = Date(timeIntervalSince1970: 2_000_000_000)
+        // La TV va 20 min atrasada: su `changed` de hace 1 min parece de hace 21 con el reloj del iPhone.
+        let tvNow = phoneNow.timeIntervalSince1970 - 20 * 60
+        func list(withNow: Bool) -> JSON {
+            var top: [String: JSON] = ["games": .array([.object(["id": .string("sw"), "state": .string("convirtiendo"),
+                                                                  "changed": .double(tvNow - 60)])])]
+            if withNow { top["now"] = .double(tvNow) }
+            return .object(top)
+        }
+        let withClock = SwitchPrep.parse(list(withNow: true), now: phoneNow).first
+        XCTAssertEqual(withClock?.clockFromTV, true)
+        XCTAssertEqual(withClock?.macSilent(now: phoneNow), false, "hace 1 min, en la hora de la TV")
+        XCTAssertEqual(withClock?.macSilent(now: phoneNow.addingTimeInterval(11 * 60)), true)
+        let withoutClock = SwitchPrep.parse(list(withNow: false), now: phoneNow).first
+        XCTAssertEqual(withoutClock?.macSilent(now: phoneNow), false, "sin la hora de la TV, 30 min de margen")
+        XCTAssertEqual(withoutClock?.macSilent(now: phoneNow.addingTimeInterval(10 * 60)), true)
+    }
+
+    /// 2: con tu iPhone lleno la fila dice el porqué de tu Mac, no «desbloquéalo».
+    func testAFullIPhoneIsSaidSo() {
+        XCTAssertTrue(SwitchPrep(id: "x", title: "", state: "instalando",
+                                 detail: "Tu iPhone no tiene espacio: libera espacio en él y se instala solo").waitsPhoneSpace)
+        XCTAssertFalse(SwitchPrep(id: "x", title: "", state: "instalando", detail: "Esperando a tu iPhone").waitsPhoneSpace)
     }
 }

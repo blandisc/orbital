@@ -54,14 +54,14 @@ final class ContractFixturesTests: XCTestCase {
             "addons", "art", "art_missing", "companion", "companion_choices", "companion_console", "companion_game_409", "companion_game_files", "companion_inbox_ack", "companion_input",
             "companion_input_batch", "companion_input_repeated", "companion_lan", "control_input", "control_now",
             "companion_now", "companion_now_gone", "control_now_gone", "companion_now_episode", "companion_now_movie", "companion_player_409", "companion_player_toggle",
-            "companion_resume", "companion_subtitles", "companion_subtitles_409", "companion_subtitles_apply",
+            "companion_resume", "companion_resume_source_chosen", "companion_subtitles", "companion_subtitles_409", "companion_subtitles_apply",
             "companion_subtitles_apply_video", "companion_subtitles_delay", "companion_subtitles_notice", "companion_subtitles_offline",
-            "companion_subtitles_reject", "companion_subtitles_reject_no_more", "companion_switch_prep", "companion_switch_prep_no_convertible", "companion_text", "devices", "devices_key_required", "devices_pair", "devices_upgrade",
+            "companion_subtitles_reject", "companion_subtitles_reject_no_more", "companion_switch_prep", "companion_switch_prep_no_convertible", "companion_switch_prep_stale", "companion_switch_prep_state", "companion_text", "devices", "devices_key_required", "devices_pair", "devices_upgrade",
             "devices_upgrade_denied", "devices_upgrade_gone", "devices_upgrade_ok", "devices_upgrade_waiting", "foryou",
             "foryou_details", "foryou_dismiss", "foryou_list", "foryou_list_continue", "foryou_platforms", "foryou_platforms_put", "ping", "realdebrid", "realdebrid_requests",
             "stremio_play", "voice", "voice_hints",
         ]
-        XCTAssertEqual(names.count, 56)
+        XCTAssertEqual(names.count, 59)
         XCTAssertEqual(names, covered, "ejemplo nuevo o quitado en tests/fixtures/contract: súmale (o quítale) su prueba")
     }
 

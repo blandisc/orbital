@@ -197,7 +197,7 @@ struct GameLaunchView: View {
         let started = ContinuousClock.now   // el telón cuenta desde «Jugar»: lo que tarde la partida ya es parte de él
         // DL-A: con el motor en la app y el juego bajado se juega aquí mismo (sin revisar que esté la app Delta).
         let here = inside && InsideLaunch.ready(phone, console: game.console.id)
-        if !here, let found = GameMissing.check(phone, slowOK: slowOK, builtByMac: live?.prep?.step == .ready || MacPrepared.ids.contains(game.id)) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
+        if !here, let found = GameMissing.check(phone, slowOK: slowOK, builtByMac: MacPrepared.here && (live?.prep?.step == .ready || MacPrepared.ids.contains(game.id))) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
         // Fase 6: si las dos avanzaron por separado, se elige aquí, con las fotos, antes de abrir (la app lo cumple al
         // abrir). Se le pregunta a la TV como mucho 3 s: si no contesta, se abre y la app junta como siempre.
         if let partida = phone.partida, !chose {
@@ -485,6 +485,7 @@ private struct SwitchMissing: View {
 
     private var title: Text {
         if game.prep?.macSilent() == true { return Text("Tu Mac no contesta") }
+        if game.prep?.macGaveUp == true { return Text("Tu Mac no contestó") }
         return switch game.prep?.step {
         case .waitsMac?: Text("Esperando a tu Mac")
         case .mac?: Text("Tu Mac lo está armando")
@@ -498,6 +499,7 @@ private struct SwitchMissing: View {
 
     private var detail: Text {
         if game.prep?.macSilent() == true { return Text("Revisa que esté prendida y con internet: sigue sola donde iba.") }
+        if game.prep?.macGaveUp == true { return Text("Revisa que esté prendida y con internet, y pídeselo otra vez. Tu partida sigue en la TV.") }
         return switch game.prep?.step {
         case .waitsMac?: Text("Lo arma en cuanto la prendas, aunque cierres esto. Te avisamos cuando esté.")
         case .mac?, .phone?: Text("Tarda unos minutos. Puedes cerrar esto: te avisamos cuando esté.")

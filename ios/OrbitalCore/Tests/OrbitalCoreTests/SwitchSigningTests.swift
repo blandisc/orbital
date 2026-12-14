@@ -13,4 +13,12 @@ final class SwitchSigningTests: XCTestCase {
         let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: expires)
         XCTAssertEqual([parts.year, parts.month, parts.day], [2027, 6, 13])
     }
+
+    /// 7: sin juegos que tu Mac te armó no hay nada que avisar; uno armado después de vencer ya va firmado de nuevo.
+    func testOnlyWhenYourMacBuiltSomethingAndNotForever() {
+        let e = SwitchSigning.expires
+        XCTAssertNil(SwitchSigning.notice(now: e.addingTimeInterval(-86_400), builtByMac: false))
+        XCTAssertEqual(SwitchSigning.notice(now: e.addingTimeInterval(86_400), builtByMac: true, lastBuilt: e.addingTimeInterval(-90 * 86_400)), .expired)
+        XCTAssertNil(SwitchSigning.notice(now: e.addingTimeInterval(9 * 86_400), builtByMac: true, lastBuilt: e.addingTimeInterval(86_400)))
+    }
 }

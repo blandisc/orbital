@@ -14745,6 +14745,17 @@
         }
       }
     },
+    "En tu\\u{00A0}iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On your\\u{00A0}iPhone"
+          }
+        }
+      }
+    },
     "En tus favoritos": {
       "extractionState": "manual",
       "localizations": {
@@ -14752,6 +14763,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "In your favorites"
+          }
+        }
+      }
+    },
+    "En tu iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On your iPhone"
           }
         }
       }
@@ -33509,6 +33531,17 @@
         }
       }
     },
+    "Revisa que esté prendida y con internet, y pídeselo otra vez. Tu partida sigue en la TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that it's on and online, and ask it again. Your save stays on the TV."
+          }
+        }
+      }
+    },
     "Revisa que esté prendida y con internet: sigue sola donde iba.": {
       "extractionState": "manual",
       "localizations": {
@@ -43000,6 +43033,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your Mac isn't responding · check that it's on"
+          }
+        }
+      }
+    },
+    "Tu Mac no contestó": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac didn't answer"
+          }
+        }
+      }
+    },
+    "Tu Mac no contestó · revisa que esté prendida y pídelo otra vez": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac didn't answer · check that it's on and ask again"
           }
         }
       }

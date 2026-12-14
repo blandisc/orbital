@@ -64,8 +64,11 @@ struct GamesSettingsView: View {
 /// se avisa aquí (`SwitchSigning`); `-demo-switch-signing` lo enseña en la muestra.
 private struct SwitchSigningSection: View {
     var body: some View {
-        let now = Demo.has("-demo-switch-signing") ? SwitchSigning.expires.addingTimeInterval(-7 * 86_400) : Date.now
-        if let notice = SwitchSigning.notice(now: now) {
+        let demo = Demo.has("-demo-switch-signing")
+        let now = demo ? SwitchSigning.expires.addingTimeInterval(-7 * 86_400) : Date.now
+        // Solo con algún juego que tu Mac te armó; si el último ya se armó después de que venciera, ya va firmado de nuevo.
+        if let notice = SwitchSigning.notice(now: now, builtByMac: demo || !MacPrepared.ids.isEmpty,
+                                             lastBuilt: demo ? nil : MacPrepared.lastBuilt) {
             let day = SwitchSigning.expires.formatted(.dateTime.day().month(.abbreviated).year())
             Section {
                 Label {

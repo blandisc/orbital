@@ -17,7 +17,8 @@ extension GamesCatalog {
     /// como lm3, mk8 y mps; volver a pedirlo lo regresa a la TV mientras se arma.
     func applyPreps(_ preps: [SwitchPrep]) {
         let byID = Dictionary(preps.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
-        let byMac = live ? MacPrepared.update(preps) : MacPrepared.ids.union(SwitchPrep.readyIDs(preps))   // la muestra no se guarda
+        // 6: solo en el iPhone (tu Mac instala en tu iPhone); en el iPad y la Mac, el juego sigue en la TV.
+        let byMac = !MacPrepared.here ? [] : live ? MacPrepared.update(preps) : MacPrepared.ids.union(SwitchPrep.readyIDs(preps))   // la muestra no se guarda
         for i in games.indices where games[i].console == .nintendoSwitch {
             let before = games[i].prep, now = byID[games[i].id]
             if games[i].phoneGame?.assumedCopiedByHand != true {   // lm3, mk8 y mps ya cuentan como en el iPhone
@@ -102,13 +103,23 @@ extension GamesCatalog {
 /// Los juegos de la TV que tu Mac dejó instalados en este iPhone (A1, 14 dic 2026). Se recuerdan aquí para que «Seguir
 /// jugando» y la lista de Juegos los cuenten antes de que llegue la lista de la TV (y aunque la TV la limpie).
 enum MacPrepared {
-    private static let key = "games.preparedByMac"
-    static var ids: Set<String> { Set(UserDefaults.standard.stringArray(forKey: key) ?? []) }
+    private static let key = "games.preparedByMac", lastKey = "games.preparedByMacAt"
+    /// Solo el iPhone tiene lo que tu Mac instala (6, revisión del 14 dic 2026).
+    @MainActor static var here: Bool { SwitchPrep.installsHere(platform: ThisDevice.platform) }
+    @MainActor static var ids: Set<String> { here ? Set(UserDefaults.standard.stringArray(forKey: key) ?? []) : [] }
+    /// Cuándo te armó tu Mac el último (para saber si ya va con el certificado nuevo, `SwitchSigning`).
+    static var lastBuilt: Date? {
+        let t = UserDefaults.standard.double(forKey: lastKey)
+        return t > 0 ? Date(timeIntervalSince1970: t) : nil
+    }
 
-    @discardableResult
+    @MainActor @discardableResult
     static func update(_ preps: [SwitchPrep]) -> Set<String> {
         let before = ids, now = SwitchPrep.remember(before, preps)
         if now != before { UserDefaults.standard.set(now.sorted(), forKey: key) }
+        if let last = preps.filter({ $0.step == .ready }).compactMap(\.changed).max(), last > (lastBuilt ?? .distantPast) {
+            UserDefaults.standard.set(last.timeIntervalSince1970, forKey: lastKey)
+        }
         return now
     }
 }
@@ -123,9 +134,13 @@ extension GameItem {
         return switch prep.step {
         case .waitsMac: Text("Esperando a tu Mac · se prepara al prenderla")   // las palabras de la TV (`switchPrepWords`)
         case .mac: Text("Preparando en tu Mac · \(n)\u{00A0}%")
+        case .phone where prep.waitsPhoneSpace: Text(verbatim: prep.detail ?? "")   // «Tu iPhone no tiene espacio: …», de tu Mac
         case .phone where prep.detail != nil: Text("Esperando a tu iPhone · desbloquéalo cerca de tu Mac")
         case .phone: Text("Instalando en tu iPhone · \(n)\u{00A0}%")
-        case .ready: Text("En tu iPhone")
+        // 6: siempre «En tu iPhone» (ahí la instala tu Mac), también en el iPad y la Mac: con espacio fijo, para que no
+        // tome la versión por aparato de «En tu iPhone» («En tu iPad»).
+        case .ready: Text("En tu\u{00A0}iPhone")
+        case .failed where prep.macGaveUp: Text("Tu Mac no contestó · revisa que esté prendida y pídelo otra vez")
         case .failed: prep.detailSentence.map { Text("No se pudo preparar · \(Text(verbatim: $0))") } ?? Text("No se pudo preparar")
         case .unconvertible: prep.detailSentence.map { Text("No se puede convertir · \(Text(verbatim: $0))") } ?? Text("No se puede convertir")
         }
