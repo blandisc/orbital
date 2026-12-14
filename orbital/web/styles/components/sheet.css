@@ -182,7 +182,7 @@ body[data-pointer] .sheet__item:hover { background: var(--color-glass); }
 /* V3 (ronda 2): en la tele el título se queda arriba mientras los renglones corren debajo, y lo que pasa bajo él se funde con
    el fondo (opaco, V1) en vez de desvanecer el título con la máscara de arriba. */
 [data-layout="tv"] .sheet__title { position: sticky; top: 0; z-index: var(--z-raised); background: var(--color-backdrop-deep); }
-[data-layout="tv"] .sheet__title::after {
+[data-layout="tv"] .sheet__panel--above .sheet__title::after { /* solo ya desplazada: quieta, tapaba la entradilla de abajo */
   content: ""; position: absolute; top: 100%; left: 0; right: 0; height: var(--space-12); pointer-events: none;
   background: linear-gradient(to bottom, var(--color-backdrop-deep), transparent);
 }
