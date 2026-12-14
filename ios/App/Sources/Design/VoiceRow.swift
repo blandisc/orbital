@@ -61,7 +61,9 @@ struct VoiceRow: View {
         HStack(spacing: DS.Space.s2) {
             micButton(listening: false)
             VStack(alignment: .leading, spacing: DS.Space.s1) {
-                Button { tap(actions.mic) } label: { Text("Dile a Orbital").recipe(.cardTitle).frame(maxWidth: .infinity, alignment: .leading) }
+                Button { tap(actions.mic) } label: {
+                    Text("Dile a Orbital").recipe(.cardTitle).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                }
                     .buttonStyle(.plain)
                 subtitle
             }
@@ -75,12 +77,12 @@ struct VoiceRow: View {
         } else if heardNothing {
             Text("No te escuché. Toca y vuelve a intentar").recipe(.caption, color: DS.textMuted).lineLimit(2)
         } else if let lastAnswer {
-            Label { Text(verbatim: lastAnswer) } icon: { Image(systemName: DS.Symbol.done) }.recipe(.caption, color: DS.success).lineLimit(1)
+            Label { Text(verbatim: lastAnswer) } icon: { Image(systemName: DS.Symbol.done) }.recipe(.caption, color: DS.success).lineLimit(hintLines)
         } else if let hint {
             // La pista: una frase del momento; tocarla la manda tal cual (atajo y lección a la vez).
             Button { tap { actions.say(hint) } } label: {
                 Text("Prueba: \(Text(verbatim: "«\(hint)»").foregroundStyle(DS.text).fontWeight(DS.Weight.medium))")
-                    .recipe(.caption, color: DS.textMuted).lineLimit(typeSize.isAccessibilitySize ? nil : 1)   // I3: «Prueba: «pau…»; R4: con letra grande, entera
+                    .recipe(.caption, color: DS.textMuted).lineLimit(hintLines)   // I3: «Prueba: «pau…»; R4: con letra grande, entera
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -94,6 +96,10 @@ struct VoiceRow: View {
             Text("Toca y habla").recipe(.caption, color: DS.textMuted)
         }
     }
+
+    /// La pista y lo último que hizo: un renglón con la letra normal; desde la grande (xxxl), dos, para que la frase se lea
+    /// entera («Prueba: «siguiente epi…» se cortaba, 14 dic 2026); con las de accesibilidad, los que pida.
+    private var hintLines: Int? { typeSize.isAccessibilitySize ? nil : typeSize >= .xxxLarge ? 2 : 1 }
 
     // MARK: Abierto
 
