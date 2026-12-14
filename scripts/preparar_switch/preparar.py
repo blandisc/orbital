@@ -362,7 +362,7 @@ class Tele:
             entrada = self.json("/api/companion/games/prepare/state", {
                 "id": juego, "state": estado, "progress": avance, "detail": detalle, "motivo": motivo, "asked": corrida})
         except urllib.error.HTTPError as exc:
-            if exc.code == 404:
+            if exc.code in (404, 409):  # 409: la TV ya tiene otro pedido de este juego (este trabajo es viejo)
                 raise Cancelado(juego) from exc
             raise
         if corrida is not None and entrada.get("asked") not in (None, corrida):

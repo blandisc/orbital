@@ -940,7 +940,9 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
 
     @public.get("/api/companion/games/prepare", dependencies=[Depends(save_key)])
     def companion_prepare_list() -> JSONResponse:
-        return JSONResponse({"games": prep.all()}, headers={"Cache-Control": "no-store"})
+        # `now`: la hora de la TV (segundos), para que el iPhone mida «Tu Mac no contesta» con el reloj de la TV y no con el
+        # suyo (`changed` es de la TV).
+        return JSONResponse({"games": prep.all(), "now": time.time()}, headers={"Cache-Control": "no-store"})
 
     @public.post("/api/companion/games/prepare", dependencies=[Depends(save_key)])
     def companion_prepare(body: dict, request: Request) -> dict:
@@ -972,14 +974,26 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         if not is_mac(request):
             raise HTTPException(403, "Solo la Mac dice cómo va la preparación")
         game_id, state, progress = body.get("id"), body.get("state"), body.get("progress")
+        motivo, asked = body.get("motivo"), body.get("asked")
         if not isinstance(game_id, str) or state not in switch_prep.STATES or (
-                progress is not None and not isinstance(progress, int | float)):
+                progress is not None and not isinstance(progress, int | float)) or (
+                motivo is not None and not isinstance(motivo, str)) or (
+                asked is not None and (not isinstance(asked, int | float) or isinstance(asked, bool))):
             raise HTTPException(422, "Falta qué juego o en qué va")
-        before = next((g.get("state") for g in prep.all() if g.get("id") == game_id[:200]), None)
-        entry = prep.report(game_id[:200], state, progress, body.get("detail"))
+        game_id = game_id[:200]
+        # Antes, ¿ya estaba terminado? Uno que venció por silencio («Tu Mac no contestó») no cuenta: si la Mac vuelve y
+        # termina, sí avisa.
+        before = next(((g.get("state"), g.get("motivo")) for g in prep.all() if g.get("id") == game_id), (None, None))
+        was_final = before[0] in switch_prep.FINAL and before[1] != switch_prep.SILENT
+        try:
+            entry = prep.report(game_id, state, progress, body.get("detail"), motivo, asked)
+        except switch_prep.Stale:
+            # Lo cancelaron y lo volvieron a pedir: este aviso es del trabajo viejo y no toca el pedido nuevo. La Mac lo
+            # deja (como con 404).
+            raise HTTPException(409, "Ese pedido ya es otro: lo volvieron a pedir") from None
         if entry is None:
             raise HTTPException(404, "Ese juego no está en la lista")
-        if state in switch_prep.FINAL and before not in switch_prep.FINAL:  # NT-A: uno por juego, solo al terminar
+        if entry.get("state") == state and state in switch_prep.FINAL and not was_final:  # NT-A: uno por juego, al terminar
             alerts.game_finished_later(entry)
         return entry
 

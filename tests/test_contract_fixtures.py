@@ -437,7 +437,9 @@ def test_game_files_shapes(tmp_path, monkeypatch):
 
 def test_switch_prep_shapes(tmp_path, monkeypatch):
     """Switch sin emulador (14 dic 2026): lo que leen el iPhone y la Mac cuando el pedido lo hizo la TV (`asked_by: "tv"`)
-    y cuando la Mac dice que un juego no se puede convertir (`no-convertible`, con su porqué en `detail`)."""
+    y cuando la Mac dice que un juego no se puede convertir (`no-convertible`, con su porqué en `detail`). Revisión del iPhone
+    (14 dic 2026): la lista trae `now` (la hora de la TV) y cada pedido su `motivo`; la Mac manda `asked` y `motivo`, y un
+    aviso de un pedido que ya es otro recibe 409."""
     from orbital import phone_games
     from orbital.catalog import Catalog
     from orbital.config import parse_config
@@ -461,7 +463,9 @@ def test_switch_prep_shapes(tmp_path, monkeypatch):
     def shape(value, game_id):
         text = json.dumps(value).replace(game_id, "emu:switch:<id>")
         body = json.loads(text)
-        for entry in body.get("games", [body]):
+        if "now" in body:
+            body["now"] = 1_700_000_000
+        for entry in body.get("games", [body] if "id" in body else []):
             entry.update(asked=1_700_000_000, changed=1_700_000_000)
         return normalize(body, str(tmp_path))
 
@@ -473,8 +477,17 @@ def test_switch_prep_shapes(tmp_path, monkeypatch):
         listed = public.get("/api/companion/games/prepare", headers=phone)
         check("companion_switch_prep", {"request": {"method": "GET", "path": "/api/companion/games/prepare"},
                                         "status": listed.status_code, "response": shape(listed.json(), game_id)}, str(tmp_path))
-        body = {"id": game_id, "state": "no-convertible", "detail": "Este juego usa algo que tu Mac aún no sabe convertir"}
-        said = public.post("/api/companion/games/prepare/state", json=body, headers=mac)
-        check("companion_switch_prep_no_convertible",
-              {"request": {"method": "POST", "path": "/api/companion/games/prepare/state", "body": {**body, "id": "emu:switch:<id>"}},
-               "status": said.status_code, "response": shape(said.json(), game_id)}, str(tmp_path))
+        asked = listed.json()["games"][0]["asked"]
+        path = "/api/companion/games/prepare/state"
+
+        def said(name, body):
+            got = public.post(path, json=body, headers=mac)
+            sent = {**body, "id": "emu:switch:<id>", **({"asked": 1_700_000_000} if "asked" in body else {})}
+            check(name, {"request": {"method": "POST", "path": path, "body": sent}, "status": got.status_code,
+                         "response": shape(got.json(), game_id)}, str(tmp_path))
+
+        said("companion_switch_prep_state", {"id": game_id, "state": "convirtiendo", "progress": 0.4, "asked": asked})
+        said("companion_switch_prep_stale", {"id": game_id, "state": "lista", "asked": asked - 60})
+        said("companion_switch_prep_no_convertible",
+             {"id": game_id, "state": "no-convertible", "detail": "Este juego usa algo que tu Mac aún no sabe convertir",
+              "motivo": "no-convertible", "asked": asked})

@@ -1,8 +1,10 @@
 {
   "request": {
     "body": {
+      "asked": 1700000000,
       "detail": "Este juego usa algo que tu Mac aún no sabe convertir",
       "id": "emu:switch:<id>",
+      "motivo": "no-convertible",
       "state": "no-convertible"
     },
     "method": "POST",
@@ -15,6 +17,7 @@
     "changed": 1700000000,
     "detail": "Este juego usa algo que tu Mac aún no sabe convertir",
     "id": "emu:switch:<id>",
+    "motivo": "no-convertible",
     "partida": null,
     "phone": "lm3",
     "progress": null,

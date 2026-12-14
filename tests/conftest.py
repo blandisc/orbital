@@ -20,6 +20,13 @@ def _no_real_nds_cache(monkeypatch, tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_ryujinx(monkeypatch, tmp_path):
+    """Ninguna prueba lee el Ryujinx de verdad del equipo (`%APPDATA%/Ryujinx`): desde que un juego sin número en el
+    nombre lo busca en sus fichas (14 dic 2026), las de esta TV le daban actualizaciones a los juegos de mentira."""
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+
+
+@pytest.fixture(autouse=True)
 def _no_real_hardware(monkeypatch):
     """Ninguna prueba cambia el volumen, el brillo o el modo de energía de la consola de verdad
     (un comando de voz «pon el volumen en 9999» en una prueba lo hacía)."""

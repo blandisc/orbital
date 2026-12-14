@@ -420,6 +420,27 @@ def test_a_switch_game_without_its_number_travels_alone(tmp_path, monkeypatch):
     assert [f.path for f in phone_games.game_files(alone)] == [plain.name]
 
 
+def test_an_xci_without_its_number_finds_it_in_ryujinx_and_brings_its_update(tmp_path, monkeypatch):
+    """Un .xci sin número en el nombre (su tabla va cifrada, no se lee sin llaves): el número sale de la ficha que Ryujinx
+    guarda del juego, como para su partida, y su actualización viaja con él (revisión del iPhone, 14 dic 2026)."""
+    monkeypatch.delenv("APPDATA", raising=False)
+    monkeypatch.setattr(phone_games, "SWITCH_EXTRAS", True)
+    exe = tmp_path / "ryu" / "Ryujinx.exe"
+    (tmp_path / "ryu/portable/games/0100152000022000/gui").mkdir(parents=True)
+    (tmp_path / "ryu/portable/games/0100152000022000/gui/metadata.json").write_text(
+        '{"title": "Mario Kart 8 Deluxe"}', encoding="utf-8")
+    games = tmp_path / "switch"
+    games.mkdir()
+    xci = games / "Mario Kart 8 Deluxe.xci"
+    xci.write_bytes(b"base")
+    update = games / "Mario Kart 8 Deluxe [0100152000022800][v1].nsp"
+    update.write_bytes(b"u")
+    mk8 = LibraryItem(id="emu:switch:1", title="Mario Kart 8 Deluxe", category="emulators", source="switch",
+                      system="switch", runners=[Runner("ryujinx", "Ryujinx", [str(exe), str(xci)])])
+    assert phone_games.switch_title_id(xci) is None
+    assert [f.path for f in phone_games.game_files(mk8)] == [xci.name, f"updates/{update.name}"]
+
+
 def test_no_update_chosen_in_ryujinx_is_respected(tmp_path, monkeypatch):
     """Si en Ryujinx elegiste jugar sin actualización, no se manda la de al lado."""
     exe = tmp_path / "ryu" / "Ryujinx.exe"

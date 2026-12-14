@@ -363,8 +363,9 @@ def _pfs0_title_id(rom: Path) -> str | None:
 
 
 def switch_extras(item: LibraryItem, rom: Path) -> list[tuple[str, Path]]:
-    """La actualización (una, la elegida en Ryujinx o la más nueva) y lo descargable de un juego de Switch."""
-    base = switch_title_id(rom)
+    """La actualización (una, la elegida en Ryujinx o la más nueva) y lo descargable de un juego de Switch. El Title ID,
+    como el de su partida: del nombre o del .nsp y, si no (un .xci sin número en el nombre), de la ficha de Ryujinx."""
+    base = switch_title_id(rom) or ryujinx_tid_by_name(item)
     if base is None:
         return []
     update_id, dlc_prefix = switch_ids(base)
