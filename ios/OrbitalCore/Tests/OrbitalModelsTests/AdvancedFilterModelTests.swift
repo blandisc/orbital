@@ -516,4 +516,12 @@ final class AdvancedFilterModelTests: XCTestCase {
         var eleven = nine; eleven.nowMinute = 23 * 60
         XCTAssertNotEqual(AdvancedFilterModel.countKey(nine), AdvancedFilterModel.countKey(eleven))
     }
+
+    /// Con premios el número es el de los ganadores de verdad: nunca «hasta», aunque se ordene por calificación.
+    func testConPremiosNuncaHasta() {
+        var f = movies(); f.sort = .rating; f.awards = ["oscar"]
+        XCTAssertFalse(AdvancedFilterModel.upTo(f))
+        f.awards = []
+        XCTAssertTrue(AdvancedFilterModel.upTo(f))
+    }
 }

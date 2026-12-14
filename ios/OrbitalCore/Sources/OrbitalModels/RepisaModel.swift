@@ -193,18 +193,45 @@ public final class RepisaModel: ObservableModel {
         // OE-A (8 dic 2026): «Para hoy» son las de ánimo, dos por turno con el motor. Se piden todas: `exploreEntries` elige dos
         // que traigan algo (una vacía cede su lugar, Fer, 8 dic 2026).
         let recipes = table.moodRecipes
-        do { let tmdb = services.tmdb
-            await withTaskGroup(of: (String, [CanonCollection.Item]?).self) { group in
-                for recipe in recipes where cached(recipe.list.id, fresh: true, ttl: 86400) == nil {
-                    group.addTask {
-                        guard let rows = try? await tmdb.discover(recipe.filter, count: Self.todayCount + Self.todayMargin) else { return (recipe.list.id, nil) }
-                        let found = await ForYou.suggestions(rows, reason: .popular, tmdb: tmdb)
-                        return (recipe.list.id, found.map { .init(imdb: $0.imdb, kind: $0.kind, title: $0.title, year: $0.year) })
-                    }
+        let want = Self.todayCount + Self.todayMargin
+        let tmdb = services.tmdb
+        // Primero lo de la primera vuelta de cada una (se enseña ya); lo que falta para llegar a `want` se pide después, sin
+        // detener lo que ya se puede ver (revisión 3 del 14 dic 2026).
+        var pending: [(id: String, cursor: FilterCursor, rows: [FilterRow])] = []
+        await withTaskGroup(of: (String, [CanonCollection.Item]?, FilterCursor?, [FilterRow]).self) { group in
+            for recipe in recipes where cached(recipe.list.id, fresh: true, ttl: 86400) == nil {
+                group.addTask {
+                    let cursor = FilterCursor(recipe.filter, tmdb: tmdb)
+                    guard let rows = try? await cursor.next(want) else { return (recipe.list.id, nil, nil, []) }
+                    return (recipe.list.id, await Self.items(rows, tmdb: tmdb), cursor, rows)
                 }
-                for await (id, items) in group { if let items, !items.isEmpty { save(id, items) } }
+            }
+            for await (id, items, cursor, rows) in group {
+                if let items, !items.isEmpty { save(id, items) }
+                if let cursor, rows.count < want, !cursor.exhausted { pending.append((id, cursor, rows)) }
             }
         }
+        showToday(recipes, hide)
+        guard !pending.isEmpty else { return }
+        await withTaskGroup(of: (String, [CanonCollection.Item]?).self) { group in
+            for p in pending {
+                group.addTask {
+                    guard let more = try? await p.cursor.next(want - p.rows.count, fill: true), !more.isEmpty else { return (p.id, nil) }
+                    return (p.id, await Self.items(p.rows + more, tmdb: tmdb))
+                }
+            }
+            for await (id, items) in group { if let items, !items.isEmpty { save(id, items) } }
+        }
+        showToday(recipes, hide)
+    }
+
+    /// Las filas de un estante de «Hoy», ya como títulos (con su IMDb).
+    nonisolated static func items(_ rows: [FilterRow], tmdb: Tmdb) async -> [CanonCollection.Item]? {
+        await ForYou.suggestions(rows.map(\.row), reason: .popular, tmdb: tmdb).map { .init(imdb: $0.imdb, kind: $0.kind, title: $0.title, year: $0.year) }
+    }
+
+    /// Pone los estantes de «Hoy» con lo que ya se tiene.
+    private func showToday(_ recipes: [ExploreRecipe], _ hide: ([CanonCollection.Item]) -> [CanonCollection.Item]) {
         let today: [(ExploreList, [CanonCollection.Item])] = recipes.compactMap { r in
             let items = hide(cached(r.list.id, fresh: false) ?? [])
             return items.isEmpty ? nil : (r.list, items)

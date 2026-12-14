@@ -53,75 +53,81 @@ public final class FilterCursor: @unchecked Sendable {
     }
 
     /// Las siguientes filas: hasta `size`. Sin `fill`, entrega lo que ya está en orden en cuanto a una búsqueda se le acaba
-    /// lo pedido (no se pide de más); con `fill`, sigue pidiendo hasta juntar `size` (los estantes, que piden una vez).
+    /// lo pedido (no se pide de más); con `fill`, sigue pidiendo hasta juntar `size`. Si una vuelta falla después de juntar
+    /// algo, se entrega lo juntado (lo que falta, en la próxima).
     public func next(_ size: Int = FilterCursor.pageSize, fill: Bool = false) async throws -> [FilterRow] {
+        // «Mejor calificadas»: el número va aparte (sin el piso de las filas) y a la vez que la primera página.
+        let needsCount = count == nil && filter.ratedRows
+        async let counted: FilterCount? = needsCount ? firstCount() : nil
         var out: [FilterRow] = [], rounds = 0
-        if count == nil {
-            // El número y la primera página, a la vez.
-            async let counted = firstCount()
-            try await fetch(Array(lanes.indices))
-            if let c = try await counted { count = c }
-        }
-        while out.count < size {
-            let empty = lanes.indices.filter { lanes[$0].rows.isEmpty && !lanes[$0].done && !lanes[$0].failed }
-            if !empty.isEmpty {
-                if !out.isEmpty, !fill { break }
-                rounds += 1
-                if rounds > Self.maxRounds { break }
-                try await fetch(empty)
+        do {
+            while out.count < size {
+                let empty = lanes.indices.filter { lanes[$0].rows.isEmpty && !lanes[$0].done && !lanes[$0].failed }
+                if !empty.isEmpty {
+                    if !out.isEmpty, !fill { break }
+                    rounds += 1
+                    if rounds > Self.maxRounds { break }
+                    do { try await fetch(empty) } catch { if out.isEmpty { throw error }; break }
+                }
+                guard let row = pick() else { break }
+                if seen.insert(row.key).inserted {
+                    out.append(row)
+                    if row.row.kind == "movie" { delivered.movies += 1 } else { delivered.series += 1 }
+                }
             }
-            guard let row = pick() else { break }
-            if seen.insert(row.key).inserted {
-                out.append(row)
-                if row.row.kind == "movie" { delivered.movies += 1 } else { delivered.series += 1 }
-            }
+        } catch {
+            _ = await counted
+            throw error
         }
+        if let c = await counted, count == nil { count = c }
         for i in lanes.indices { lanes[i].failed = false }   // la que falló se vuelve a pedir en la próxima
         return out
     }
 
-    /// Solo el número (el cajón cerrado: no hace falta la página).
+    /// Solo el número (el cajón cerrado: no hace falta la página). Si una búsqueda no contesta, no hay número (no se guarda
+    /// uno a medias).
     public func countOnly() async throws -> FilterCount {
         if let count { return count }
-        let c = try await firstCount(always: true) ?? FilterCount()
+        guard let c = await firstCount() else { throw TmdbError.network("sin número") }
         count = c
         return c
     }
 
-    /// El número: de las búsquedas de siempre, sin el piso de «Mejor calificadas» (ordenar no lo cambia). Si las filas usan
-    /// esos mismos parámetros, sale de su primera página (`totals`) y no se pide aparte.
-    private func firstCount(always: Bool = false) async throws -> FilterCount? {
-        guard filter.ratedRows || always else { return nil }
-        let asks = filter.asks, filter = filter
-        return try await limited(asks.map { ask in (ask, filter.params(ask) + [("page", "1")]) }).reduce(into: FilterCount()) { c, r in
-            if r.ask.kind == "movie" { c.movies += r.total } else { c.series += r.total }
+    /// El número: de las búsquedas de siempre, sin el piso de «Mejor calificadas» (ordenar no lo cambia). nil si alguna no
+    /// contestó: un número a medias quedaba guardado (revisión 3 del 14 dic 2026).
+    private func firstCount() async -> FilterCount? {
+        let filter = filter
+        let found = await requests(filter.asks.map { ask in (ask, filter.params(ask) + [("page", "1")]) })
+        var c = FilterCount()
+        for (i, ask) in filter.asks.enumerated() {
+            guard case .success(let v)? = found[i] else { return nil }
+            if ask.kind == "movie" { c.movies += v.total } else { c.series += v.total }
         }
+        return c
     }
+    /// Lo que dijo la primera página de cada búsqueda (el número cuando las filas usan los mismos parámetros).
     private var totals = FilterCount()
+    /// Un solo tope para todo lo de este cursor: el número y las filas juntos no pasan de `maxConcurrent`.
+    private let gate = RequestGate(FilterCursor.maxConcurrent)
 
-    /// Pide esas consultas con tope de `maxConcurrent` a la vez y reintento en 429. Una que falla no tira a las demás: sale
-    /// con `error`. Si fallan todas, se avisa.
-    private func limited(_ wanted: [(ask: FilterAsk, params: [(String, String)])]) async throws -> [(ask: FilterAsk, rows: [FilterRow], total: Int, pages: Int)] {
-        let tmdb = tmdb
-        var out = [(ask: FilterAsk, rows: [FilterRow], total: Int, pages: Int)?](repeating: nil, count: wanted.count)
-        var lastError: Error?
-        for chunk in stride(from: 0, to: wanted.count, by: Self.maxConcurrent) {
-            let slice = Array(wanted.indices.dropFirst(chunk).prefix(Self.maxConcurrent))
-            await withTaskGroup(of: (Int, Result<(rows: [FilterRow], total: Int, pages: Int), Error>).self) { group in
-                for i in slice {
-                    let w = wanted[i]
-                    group.addTask { (i, await Self.ask(tmdb, w.ask, w.params)) }
-                }
-                for await (i, r) in group {
-                    switch r {
-                    case .success(let v): out[i] = (wanted[i].ask, v.rows, v.total, v.pages)
-                    case .failure(let e): lastError = e
-                    }
+    private typealias Answer = Result<(rows: [FilterRow], total: Int, pages: Int), Error>
+    /// Esas consultas, siempre con `maxConcurrent` en vuelo como mucho (en cuanto una contesta, sale la que sigue) y con
+    /// reintento en 429. Cada una con su respuesta: una que falla no tira a las demás.
+    private func requests(_ wanted: [(ask: FilterAsk, params: [(String, String)])]) async -> [Int: Answer] {
+        let tmdb = tmdb, gate = gate
+        return await withTaskGroup(of: (Int, Answer).self) { group in
+            for (i, w) in wanted.enumerated() {
+                group.addTask {
+                    await gate.enter()
+                    let r = await Self.ask(tmdb, w.ask, w.params)
+                    await gate.leave()
+                    return (i, r)
                 }
             }
+            var out: [Int: Answer] = [:]
+            for await (i, r) in group { out[i] = r }
+            return out
         }
-        if out.allSatisfy({ $0 == nil }), let lastError { throw lastError }
-        return out.compactMap { $0 }
     }
 
     /// Una consulta, con reintento si TMDB pide calma (429).
@@ -134,7 +140,8 @@ public final class FilterCursor: @unchecked Sendable {
                 return .success((rows, data["total_results"]?.intValue ?? rows.count, data["total_pages"]?.intValue ?? 0))
             } catch TmdbError.http(429) where attempt < retries {
                 attempt += 1
-                _ = await Task.nap(nanoseconds: retryDelay * UInt64(attempt))
+                // Cancelado mientras esperaba: no se vuelve a pedir.
+                guard await Task.nap(nanoseconds: retryDelay * UInt64(attempt)) else { return .failure(CancellationError()) }
             } catch { return .failure(error) }
         }
     }
@@ -143,15 +150,7 @@ public final class FilterCursor: @unchecked Sendable {
     private func fetch(_ which: [Int]) async throws {
         let filter = filter
         let wanted = which.map { (ask: lanes[$0].ask, params: filter.params(lanes[$0].ask, rated: filter.ratedRows) + [("page", String(lanes[$0].next))]) }
-        let tmdb = tmdb
-        var results = [Int: Result<(rows: [FilterRow], total: Int, pages: Int), Error>]()
-        for chunk in stride(from: 0, to: which.count, by: Self.maxConcurrent) {
-            let slice = Array(which.indices.dropFirst(chunk).prefix(Self.maxConcurrent))
-            await withTaskGroup(of: (Int, Result<(rows: [FilterRow], total: Int, pages: Int), Error>).self) { group in
-                for j in slice { let w = wanted[j]; group.addTask { (j, await Self.ask(tmdb, w.ask, w.params)) } }
-                for await (j, r) in group { results[j] = r }
-            }
-        }
+        let results = await requests(wanted)
         var lastError: Error?, anyOK = false
         for (j, i) in which.enumerated() {
             switch results[j] {
@@ -167,7 +166,9 @@ public final class FilterCursor: @unchecked Sendable {
             }
         }
         if !anyOK, let lastError { throw lastError }
-        if count == nil, !filter.ratedRows, which.count == lanes.count { count = totals }
+        // El número, cuando todas contestaron su primera página (si una falló, se espera a que conteste: antes quedaba un
+        // número a medias).
+        if count == nil, !filter.ratedRows, lanes.allSatisfy({ $0.next > 1 }) { count = totals }
     }
 
     /// La que sigue: por turnos entre las cuotas, y dentro de cada una la mejor de las cabezas (en empate, la búsqueda de
@@ -228,5 +229,20 @@ extension Tmdb {
                          title: (r["title"]?.nonEmptyString ?? r["name"]?.nonEmptyString ?? "").trimmingCharacters(in: .whitespaces),
                          posterPath: r["poster_path"]?.string.flatMap { $0.hasPrefix("/") ? $0 : nil },
                          date: r["release_date"]?.string ?? r["first_air_date"]?.string ?? "", votes: r["vote_count"]?.intValue ?? 0)
+    }
+}
+
+/// Un tope de peticiones a la vez: entra una en cuanto sale otra (ventana deslizante, no tandas).
+actor RequestGate {
+    private let limit: Int
+    private var inside = 0
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+    init(_ limit: Int) { self.limit = limit }
+    func enter() async {
+        if inside < limit { inside += 1; return }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+    func leave() {
+        if waiting.isEmpty { inside -= 1 } else { waiting.removeFirst().resume() }
     }
 }

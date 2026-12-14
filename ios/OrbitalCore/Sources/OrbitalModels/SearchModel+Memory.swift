@@ -7,8 +7,8 @@ import OrbitalCore
 /// recientes» también lo borra.
 @MainActor
 final class SearchMemory {
-    struct Entry: Codable { var results: [SearchModel.Result]; var date: Date }
-    private struct Saved: Codable { var entries: [String: Entry]; var order: [String]; var fame: [String: Double]; var fameUntil: [String: Date] }
+    struct Entry: Codable, Sendable { var results: [SearchModel.Result]; var date: Date }
+    private struct Saved: Codable, Sendable { var entries: [String: Entry]; var order: [String]; var fame: [String: Double]; var fameUntil: [String: Date] }
 
     static let key = "search-memory"
     /// Lo de antes de esta versión (en los ajustes del teléfono): se borra al leer.
@@ -18,13 +18,13 @@ final class SearchMemory {
     /// Se escribe un rato después y de una vez (las pruebas lo acortan).
     nonisolated(unsafe) static var persistDelay: UInt64 = 2_000_000_000
 
-    private let store: KeyValueStore
+    private let store: CacheStore
     private let clock: () -> Date
     private var entries: [String: Entry] = [:], order: [String] = []
     private var fame: [String: Double] = [:], fameUntil: [String: Date] = [:]
     private var scheduled = false
 
-    init(store: KeyValueStore, legacy: KeyValueStore, clock: @escaping () -> Date = { Date() }) {
+    init(store: CacheStore, legacy: KeyValueStore, clock: @escaping () -> Date = { Date() }) {
         self.store = store; self.clock = clock
         legacy.set(Self.legacyKey, data: nil)
         guard let data = store.data(Self.key), let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return }
@@ -78,7 +78,7 @@ final class SearchMemory {
             guard let self else { return }
             self.scheduled = false
             let saved = Saved(entries: self.entries, order: self.order, fame: self.fame, fameUntil: self.fameUntil)
-            self.store.set(Self.key, data: try? JSONEncoder().encode(saved))
+            self.store.set(Self.key) { try? JSONEncoder().encode(saved) }   // se codifica fuera del hilo principal
         }
     }
 }

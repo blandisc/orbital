@@ -74,14 +74,19 @@ final class SearchSpeedTests: XCTestCase {
 
     /// Lo guardado sale con su fondo en «Mejor resultado» (antes, al volver a buscarlo, salía sin fondo).
     func testLoGuardadoSaleConFondo() async throws {
+        SearchMemory.persistDelay = 1_000_000
+        defer { SearchMemory.persistDelay = 2_000_000_000 }
         let rig = try rig(tmdbKey: "K")
         rig.http.prefix["https://api.themoviedb.org/3/find/"] = ["movie_results": [["backdrop_path": "/b.jpg"]], "tv_results": []]
         let model = SearchModel(rig.services)
         await model.search("star")
         let top = try XCTUnwrap(model.results.first)
         await model.search("")
+        try await Task.sleep(nanoseconds: 50_000_000)   // se escribe (la espera de escribir, acortada)
         let other = SearchModel(rig.services)   // otra vez la app: lo guardado, sin fondos decididos
+        let cinemeta = rig.http.calls.filter { $0.contains("cinemeta") }.count
         await other.search("star")
+        XCTAssertEqual(rig.http.calls.filter { $0.contains("cinemeta") }.count, cinemeta, "salió de lo guardado, sin Cinemeta")
         for _ in 0..<100 where other.art[top.metaID] == nil { try await Task.sleep(nanoseconds: 10_000_000) }
         XCTAssertNotNil(other.art[top.metaID], "el fondo del mejor resultado se pide también en lo guardado")
     }
@@ -103,7 +108,7 @@ final class SearchSpeedTests: XCTestCase {
     /// Lo guardado vence al día, también si la app sigue abierta; la fama de uno de este año, al día; la de otros, a la semana.
     func testLoGuardadoVence() {
         var now = Date()
-        let memory = SearchMemory(store: InMemoryKeyValueStore(), legacy: InMemoryKeyValueStore(), clock: { now })
+        let memory = SearchMemory(store: CacheStore(directory: nil, legacy: InMemoryKeyValueStore()), legacy: InMemoryKeyValueStore(), clock: { now })
         memory.remember([.init(kind: "movie", metaID: "tt1", title: "A", originalTitle: "A", poster: nil, year: "")], for: "k")
         memory.rememberFame(["tt1": 5, "tt2": 7], recent: ["tt2"])
         XCTAssertNotNil(memory.results("k"))
@@ -115,7 +120,7 @@ final class SearchSpeedTests: XCTestCase {
 
     /// Cada búsqueda guarda unos 40 resultados, y no más de 40 búsquedas.
     func testLoGuardadoTieneTope() {
-        let memory = SearchMemory(store: InMemoryKeyValueStore(), legacy: InMemoryKeyValueStore())
+        let memory = SearchMemory(store: CacheStore(directory: nil, legacy: InMemoryKeyValueStore()), legacy: InMemoryKeyValueStore())
         let many = (0..<100).map { SearchModel.Result(kind: "movie", metaID: "tt\($0)", title: "A", originalTitle: "A", poster: nil, year: "") }
         for i in 0..<50 { memory.remember(many, for: "q\(i)") }
         XCTAssertEqual(memory.results("q49")?.count, SearchMemory.perSearch)
@@ -171,6 +176,12 @@ final class SearchSpeedTests: XCTestCase {
         for _ in 0..<1000 where model.art.isEmpty { await Task.yield() }
         XCTAssertTrue(model.art.values.contains(""), "el de metahub, ya: \(model.art)")
         await first.value
+        // Al volver a buscarlo, el fondo cancelado se vuelve a pedir (antes se quedaba con el de metahub para siempre).
+        rig.http.prefixDelays = [:]
+        let asked = rig.http.calls.filter { $0.contains("/find/") }.count
+        await model.search("star")
+        for _ in 0..<1000 where rig.http.calls.filter({ $0.contains("/find/") }).count == asked { await Task.yield() }
+        XCTAssertGreaterThan(rig.http.calls.filter { $0.contains("/find/") }.count, asked, "se volvió a pedir")
     }
 
     /// Las fichas de fama de una búsqueda vieja se cancelan: lo que espera la fama termina en cuanto llega otra búsqueda.
@@ -184,6 +195,20 @@ final class SearchSpeedTests: XCTestCase {
         holder.race?.cancel()
         _ = await waiting.value
         XCTAssertLessThan(Date().timeIntervalSince(start), 1, "no esperó los 5 s")
+    }
+
+    /// «Borrar búsquedas recientes» mientras una búsqueda va en camino: al llegar, ya no se guarda.
+    func testBorrarConUnaBusquedaEnCamino() async throws {
+        SearchMemory.persistDelay = 1_000_000
+        defer { SearchMemory.persistDelay = 2_000_000_000 }
+        let rig = try rig()
+        rig.http.prefixDelays["https://v3-cinemeta.strem.io/catalog/"] = 100
+        let model = SearchModel(rig.services)
+        let going = Task { await model.search("star") }
+        while !rig.http.calls.contains(where: { $0.contains("/catalog/") }) { await Task.yield() }
+        model.clearRecent()
+        await going.value
+        XCTAssertFalse(model.isRemembered("star"), "lo que llegó después de borrar no se guardó")
     }
 }
 

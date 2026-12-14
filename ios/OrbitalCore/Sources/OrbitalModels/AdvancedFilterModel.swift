@@ -33,7 +33,8 @@ public final class AdvancedFilterModel: ObservableModel {
     /// solo las que muchos calificaron. Cuando ya se vieron todas, es el de verdad (`countExact`).
     public var countUpTo: Bool { !countExact && Self.upTo(searched ?? filter) }
     nonisolated static func upTo(_ f: AdvancedFilter) -> Bool {
-        f.activeLetterboxd != nil || f.length != .any && f.kinds.contains("series") || f.ratedRows
+        // Con premios, el número es el de los ganadores de verdad: nunca «hasta».
+        f.awards.isEmpty && (f.activeLetterboxd != nil || f.length != .any && f.kinds.contains("series") || f.ratedRows)
     }
     /// Ya llegaron todas: `count` es cuántas salieron de verdad.
     public private(set) var countExact = false { didSet { if oldValue != countExact { changed() } } }

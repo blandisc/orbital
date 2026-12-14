@@ -15,18 +15,34 @@ final class FilterCursorTests: XCTestCase {
         private var _tooMany: [String: Int] = [:], _broken: [String: Int] = [:]
         var tooMany: [String: Int] { get { lock.withLock { _tooMany } } set { lock.withLock { _tooMany = newValue } } }
         var broken: [String: Int] { get { lock.withLock { _broken } } set { lock.withLock { _broken = newValue } } }
+        /// «tipo|página» que siempre falla (500).
+        private var _brokenPages: Set<String> = []
+        var brokenPages: Set<String> { get { lock.withLock { _brokenPages } } set { lock.withLock { _brokenPages = newValue } } }
+        /// Una petición lenta (la primera cuya dirección contiene esto) y cuántas empezaron mientras tanto.
+        private var _slow: String?, slowTaken = false, slowRunning = false, _startedDuringSlow = 0
+        var slow: String? { get { lock.withLock { _slow } } set { lock.withLock { _slow = newValue } } }
+        var startedDuringSlow: Int { lock.withLock { _startedDuringSlow } }
         /// Cuántas peticiones hubo a la vez, como mucho.
         private var inFlight = 0, _peak = 0
         var peak: Int { lock.withLock { _peak } }
         init(_ catalog: [String: [Title]]) { self.catalog = catalog }
         func send(_ request: HTTPRequest) async throws -> HTTPResponse {
-            lock.withLock { _calls.append(request.url.absoluteString); inFlight += 1; _peak = max(_peak, inFlight) }
-            try? await Task.sleep(nanoseconds: 3_000_000)
+            let url = request.url.absoluteString
+            let isSlow: Bool = lock.withLock {
+                _calls.append(url); inFlight += 1; _peak = max(_peak, inFlight)
+                if slowRunning { _startedDuringSlow += 1 }
+                guard let s = _slow, !slowTaken, url.contains(s) else { return false }
+                slowTaken = true; slowRunning = true
+                return true
+            }
+            try? await Task.sleep(nanoseconds: isSlow ? 300_000_000 : 3_000_000)
+            if isSlow { lock.withLock { slowRunning = false } }
             lock.withLock { inFlight -= 1 }
             let c = URLComponents(url: request.url, resolvingAgainstBaseURL: false)!
             let q = Dictionary((c.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { $1 })
             let kind = c.path.hasSuffix("/tv") ? "series" : "movie"
             if let status = broken[kind] { return HTTPResponse(status: status, data: Data()) }
+            if brokenPages.contains("\(kind)|\(q["page"] ?? "1")") { return HTTPResponse(status: 500, data: Data()) }
             let refusal: Bool = lock.withLock {
                 let k = "\(kind)|\(q["page"] ?? "1")"
                 guard let left = _tooMany[k], left > 0 else { return false }
@@ -209,5 +225,78 @@ final class FilterCursorTests: XCTestCase {
         let cursor = FilterCursor(filter(.rating), tmdb: Tmdb(http: catalog(), key: "K"))
         while !cursor.exhausted { if try await cursor.next().isEmpty { break } }
         XCTAssertLessThan(cursor.delivered.total, cursor.count?.total ?? 0, "por eso dice «hasta»")
+    }
+
+    // MARK: - Revisión 3 (14 dic 2026)
+
+    /// Si una búsqueda no contesta su primera página, no hay número (antes quedaba uno a medias, guardado); al contestar, sí.
+    func testSinTodasLasRespuestasNoHayNumero() async throws {
+        for sort in [AdvancedFilter.Sort.popular, .rating] {
+            let http = catalog()
+            http.broken = ["movie": 500]
+            let cursor = FilterCursor(filter(sort), tmdb: Tmdb(http: http, key: "K"))
+            _ = try await cursor.next()
+            XCTAssertNil(cursor.count, "a medias no hay número (\(sort))")
+            http.broken = [:]
+            _ = try await cursor.next()
+            let full = FilterCursor(filter(.popular), tmdb: Tmdb(http: catalog(), key: "K"))
+            _ = try await full.next()
+            XCTAssertEqual(cursor.count, full.count, "al contestar todas, el número completo (\(sort))")
+        }
+    }
+
+    /// El número y las filas comparten el tope: con «Mejor calificadas» tampoco pasan de 8 a la vez.
+    func testElTopeCuentaElNumeroYLasFilas() async throws {
+        let http = catalog()
+        var f = filter(.rating); f.spread = true; f.countries = ["US", "MX"]
+        _ = try await FilterCursor(f, tmdb: Tmdb(http: http, key: "K")).next()
+        XCTAssertLessThanOrEqual(http.peak, FilterCursor.maxConcurrent)
+        XCTAssertGreaterThan(http.calls.count, FilterCursor.maxConcurrent)
+    }
+
+    /// Ventana deslizante: una petición lenta no detiene a las que siguen (antes, en tandas de 8, la siguiente tanda esperaba).
+    func testUnaLentaNoDetieneLaTanda() async throws {
+        let http = catalog()
+        var f = filter(.popular); f.spread = true; f.countries = ["US", "MX"]
+        http.slow = "/discover/"
+        _ = try await FilterCursor(f, tmdb: Tmdb(http: http, key: "K")).next()
+        XCTAssertGreaterThan(http.startedDuringSlow, FilterCursor.maxConcurrent - 1, "las demás siguieron mientras la lenta tardaba")
+    }
+
+    /// Cancelado mientras espera el reintento de un 429: termina ya, sin volver a pedir.
+    func testCanceladoDuranteLaEsperaDelReintento() async throws {
+        FilterCursor.retryDelay = 5_000_000_000
+        let http = catalog()
+        http.tooMany = ["movie|1": 50, "series|1": 50]
+        let f = filter(.popular)
+        let cursor = FilterCursor(f, tmdb: Tmdb(http: http, key: "K"))
+        let start = Date()
+        let task = Task { try await cursor.next() }
+        while http.calls.count < f.asks.count { await Task.yield() }   // todas pidieron y esperan el reintento
+        task.cancel()
+        _ = try? await task.value
+        XCTAssertLessThan(Date().timeIntervalSince(start), 2, "no esperó los 5 s")
+        XCTAssertEqual(http.calls.count, f.asks.count, "sin volver a pedir")
+    }
+
+    /// Con `fill`, una segunda vuelta que falla entrega lo que ya se juntó (antes lo perdía todo).
+    func testLlenarEntregaLoJuntadoSiFallaLaSegunda() async throws {
+        let http = catalog()
+        http.brokenPages = ["movie|2"]
+        var f = filter(.newest); f.format = .movie
+        let rows = try await FilterCursor(f, tmdb: Tmdb(http: http, key: "K")).next(30, fill: true)
+        XCTAssertGreaterThanOrEqual(rows.count, 20, "la primera vuelta sí")
+        XCTAssertLessThan(rows.count, 30)
+    }
+
+    /// «Hoy»: la primera vuelta sale sola (se enseña ya) y lo que falta se completa después, sin repetidos.
+    func testHoyPrimeroLaPrimeraVueltaYDespuesElResto() async throws {
+        var f = filter(.newest); f.format = .movie
+        let cursor = FilterCursor(f, tmdb: Tmdb(http: catalog(), key: "K"))
+        let first = try await cursor.next(30)
+        XCTAssertLessThan(first.count, 30, "sin esperar la segunda página")
+        let rest = try await cursor.next(30 - first.count, fill: true)
+        XCTAssertEqual(rest.count, 30 - first.count)
+        XCTAssertTrue(Set(first.map(\.key)).isDisjoint(with: rest.map(\.key)))
     }
 }

@@ -3,7 +3,7 @@ import OrbitalCore
 
 @MainActor
 public final class SearchModel: ObservableModel {
-    public struct Result: Equatable, Identifiable, Codable {
+    public struct Result: Equatable, Identifiable, Codable, Sendable {
         public var id: String { "\(kind):\(metaID)" }
         public var kind: String, metaID: String, title: String, originalTitle: String, poster: String?, year: String
         /// El póster de TMDB, si metahub no tiene el suyo (uno de cada cuatro resultados salía gris, Fernando 5 nov).
@@ -34,6 +34,10 @@ public final class SearchModel: ObservableModel {
     /// metahub y luego cambiaba al de TMDB: parpadeaba.
     public private(set) var art: [String: String] = [:] { didSet { changed() } }
     private var artAsked = Set<String>()
+    /// Fondos que quedaron con el de metahub solo porque otra búsqueda los canceló: la próxima vez se vuelven a pedir.
+    private var artByCancel = Set<String>()
+    /// La última búsqueda de antes de «Borrar búsquedas recientes»: lo que aún llegue de ella o de antes no se guarda.
+    private var clearedAt = 0
     private var artTasks: [Task<Void, Never>] = []
     /// De cuántos de los primeros se busca el fondo: uno (el que va arriba al llegar Cinemeta; si la fama pone otro arriba,
     /// se busca el de ese). Antes tres, y en datos móviles eran tres fondos de 1280 por búsqueda.
@@ -127,7 +131,7 @@ public final class SearchModel: ObservableModel {
             if let late = lateFame.removeValue(forKey: query) { reorderWhenFameArrives(late, query: query, key: key, ticket: ticket) }
             // Solo se recuerda si contestaron todos y la traducción terminó (antes una búsqueda a medias, o vacía porque algo
             // falló, se quedaba guardada toda la sesión; cancelada por otra letra, se habrían guardado los nombres en inglés).
-            if complete, !Task.isCancelled { remember(results: localized, for: key) }
+            if complete, !Task.isCancelled, ticket > clearedAt { remember(results: localized, for: key) }
             guard ticket == latest else { return }
             if localized != results { results = localized }
             // Contestaron y no trajeron nada: también es una respuesta (antes la pantalla esperaba para siempre).
@@ -167,6 +171,7 @@ public final class SearchModel: ObservableModel {
     /// contesta se dice que no se pudo.
     private func find(_ query: String, show: @escaping @MainActor ([SearchResult]) async -> Void) async throws -> (results: [SearchResult], complete: Bool) {
         let cinemeta = services.cinemeta, trakt = services.trakt.flatMap { $0.configured ? $0 : nil }
+        let ticket = latest
         var parts: [String: [JSON]] = [:], failed = Set<String>(), fromTrakt: [SearchResult]?, traktSettled = trakt == nil
         var waited = false, shown: [SearchResult] = [], popularity: [String: Double]?
         await withTaskGroup(of: Piece.self) { group in
@@ -211,7 +216,7 @@ public final class SearchModel: ObservableModel {
                     let candidates = CinemetaParsing.fameCandidates(movies: parts["movie"] ?? [], series: parts["series"] ?? [])
                     let missing = candidates.filter { memory.fame($0.id) == nil }
                     let got = missing.isEmpty ? [:] : await Self.fame(of: missing, cinemeta: cinemeta, limit: Self.fameQuick, race: { [weak self] in self?.races.append($0) })
-                    memory.rememberFame(got, recent: Self.thisYear(parts))
+                    if ticket > clearedAt { memory.rememberFame(got, recent: Self.thisYear(parts)) }
                     popularity = Dictionary(uniqueKeysWithValues: candidates.compactMap { c in memory.fame(c.id).map { (c.id, $0) } })
                     let late = missing.filter { got[$0.id] == nil }
                     lateFame[query] = late.isEmpty ? nil : LateFame(missing: late, movies: parts["movie"] ?? [], series: parts["series"] ?? [])
@@ -243,6 +248,7 @@ public final class SearchModel: ObservableModel {
         let tmdb = services.tmdb
         // Sin clave de TMDB: el de metahub, ya.
         guard tmdb.configured else { for r in items { decideArt(r.metaID, "") }; return }
+        for r in items where artByCancel.remove(r.metaID) != nil { art[r.metaID] = nil }   // se canceló: se vuelve a pedir
         for r in items where r.metaID.hasPrefix("tt") && art[r.metaID] == nil && artAsked.insert(r.metaID).inserted {
             let task = Task { [weak self] in
                 do {
@@ -258,8 +264,9 @@ public final class SearchModel: ObservableModel {
             artTasks.append(Task { [weak self] in
                 _ = await Task.nap(nanoseconds: Self.artWait)
                 // Vencido o cancelado (otra búsqueda): el de metahub, y se puede volver a preguntar.
-                if Task.isCancelled { self?.artAsked.remove(r.metaID) }
-                self?.decideArt(r.metaID, "")
+                guard let self else { return }
+                if Task.isCancelled, self.art[r.metaID] == nil { self.artAsked.remove(r.metaID); self.artByCancel.insert(r.metaID) }
+                self.decideArt(r.metaID, "")
             })
         }
     }
@@ -360,7 +367,7 @@ public final class SearchModel: ObservableModel {
         let cinemeta = services.cinemeta
         Task { [weak self] in
             let got = await Self.fame(of: late.missing, cinemeta: cinemeta, limit: Self.fameLimit - Self.fameQuick, race: { [weak self] in self?.races.append($0) })
-            guard let self, !got.isEmpty else { return }
+            guard let self, !got.isEmpty, ticket > self.clearedAt else { return }
             self.memory.rememberFame(got, recent: Self.thisYear(["movie": late.movies, "series": late.series]))
             guard ticket == self.latest else { return }
             let candidates = CinemetaParsing.fameCandidates(movies: late.movies, series: late.series)
@@ -439,7 +446,13 @@ public final class SearchModel: ObservableModel {
     }
 
     /// Borra también lo que se guardó de esas búsquedas (resultados y fama), no solo la lista.
-    public func clearRecent() { recent = []; services.kv.set("recent-searches", data: nil); memory.clear() }
+    public func clearRecent() {
+        // Lo que aún va en camino de una búsqueda no vuelve a guardar lo que se acaba de borrar.
+        latest += 1; clearedAt = latest
+        races.forEach { $0.cancel() }; races = []
+        artTasks.forEach { $0.cancel() }; artTasks = []
+        recent = []; services.kv.set("recent-searches", data: nil); memory.clear()
+    }
 }
 
 /// Una respuesta que se da una sola vez: la primera que llega (el trabajo, el reloj o la cancelación) gana.
