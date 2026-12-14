@@ -753,10 +753,10 @@ index 0000000000..28c9741556
 +}
 diff --git a/ios/DukeX/DukeX/App/OrbitalReglas.swift b/ios/DukeX/DukeX/App/OrbitalReglas.swift
 new file mode 100644
-index 0000000000..9174212068
+index 0000000000..d4cb3ef647
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalReglas.swift
-@@ -0,0 +1,243 @@
+@@ -0,0 +1,245 @@
 +import Darwin
 +import Foundation
 +
@@ -969,7 +969,9 @@ index 0000000000..9174212068
 +    /// salir. Las dos ya son iguales: no queda nada que juntar al abrir (ni una segunda pregunta).
 +    @discardableResult
 +    func responder(_ respuesta: RespuestaDelDisco) async -> Bool {
-+        guard !encendida, await partidas.forzar(respuesta) else { return false }
++        // Séptima revisión: si la Xbox se encendió mientras se forzaba, el disco puede estar a medio escribir otra vez:
++        // sigue sucio y no se escucha la salida como si estuviera limpio.
++        guard !encendida, await partidas.forzar(respuesta), !encendida else { return false }
 +        defaults.removeObject(forKey: Self.clave)
 +        partidas.iniciar(juntarAlAbrir: false, escucharSalida: true)
 +        return true

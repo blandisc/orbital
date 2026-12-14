@@ -13,9 +13,11 @@ final class PartidasFalsas: PartidasDelDisco {
     var mandados = 0
     var forzadas: [RespuestaDelDisco] = []
     var forzarDa = true
+    /// Lo que pasa mientras se fuerza (séptima revisión: la Xbox se enciende a media subida).
+    var alForzar: () -> Void = {}
     func iniciar(juntarAlAbrir: Bool, escucharSalida: Bool) { inicios.append((juntarAlAbrir, escucharSalida)) }
     func mandarYa() { mandados += 1 }
-    func forzar(_ respuesta: RespuestaDelDisco) async -> Bool { forzadas.append(respuesta); return forzarDa }
+    func forzar(_ respuesta: RespuestaDelDisco) async -> Bool { forzadas.append(respuesta); alForzar(); return forzarDa }
 }
 
 /// La TV de mentiras para OrbitalPartidas de verdad: guarda una partida (`archivos`) y contesta como la de Orbital
@@ -322,6 +324,59 @@ struct Pruebas {
         rapido.seEnciende()
         rapido.termino(bien: true, vuelveAOrbital: false)
         espera(!rapido.sucio && falsas.mandados == mandadosAntes + 1, "modo rápido: al terminar bien se manda")
+
+        // Séptima revisión: el modo rápido con OrbitalPartidas de verdad. La TV tiene B, lo acordado es A y el de aquí está
+        // sucio: no se pregunta, juegas y sales; la TV sigue en B, sin pregunta, y la partida queda pendiente (nada se pisa).
+        do {
+            let carpetaR = FileManager.default.temporaryDirectory.appendingPathComponent("pruebas-dukex-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: carpetaR, withIntermediateDirectories: true)
+            let idR = "pruebas-dukex-\(UUID().uuidString)"
+            let partidaR = Partida(id: idR, root: carpetaR, folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
+            let a = Data("disco A".utf8), b = Data("disco B de la TV".utf8)
+            let c = Data("disco C a medio escribir".utf8), d2 = Data("disco D2 jugado".utf8)
+            let reales = PartidasReales(partida: partidaR, defaults: defaults)
+            TVFalsa.archivos = ["xbox_hdd.qcow2": b]
+            defaults.set(PartidaHash.of(["xbox_hdd.qcow2": a]), forKey: "OrbitalPartidas.\(idR)")
+            try? c.write(to: carpetaR.appendingPathComponent("xbox_hdd.qcow2"))
+            defaults.set(true, forKey: DiscoDeXbox.clave)
+            let d = DiscoDeXbox(defaults: defaults, partidas: reales)
+            d.sinPreguntar = true
+            var preguntasDisco = 0
+            d.preguntar = { preguntasDisco += 1; return .tv }
+            await d.resolver(alVolverAlFrente: false)
+            d.seEnciende()
+            try? d2.write(to: carpetaR.appendingPathComponent("xbox_hdd.qcow2"))
+            d.termino(bien: true, vuelveAOrbital: false)
+            await reales.salir()
+            espera(preguntasDisco == 0 && reales.preguntas == 0, "modo rápido de verdad: ni una pregunta")
+            espera(TVFalsa.archivos["xbox_hdd.qcow2"] == b && reales.aqui() == d2, "modo rápido de verdad: la TV sigue en B")
+            espera(reales.op.ultimo[idR]?.contains("pendiente") == true,
+                   "modo rápido de verdad: queda pendiente (\(reales.op.ultimo[idR] ?? "nada"))")
+            espera(defaults.string(forKey: "OrbitalPartidas.\(idR)") == PartidaHash.of(["xbox_hdd.qcow2": a]),
+                   "modo rápido de verdad: lo acordado no se mueve")
+            try? FileManager.default.removeItem(at: carpetaR)
+            try? FileManager.default.removeItem(at: FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/OrbitalPartidas/\(idR)"))
+            defaults.removeObject(forKey: DiscoDeXbox.clave)
+        }
+
+        // Séptima revisión: la Xbox se enciende mientras se fuerza tu respuesta. El disco sigue sucio y no se escucha la
+        // salida como si estuviera limpio (antes `responder` borraba la marca con la Xbox corriendo).
+        defaults.set(true, forKey: DiscoDeXbox.clave)
+        let aMedias = DiscoDeXbox(defaults: defaults, partidas: falsas)
+        falsas.inicios = []
+        falsas.forzarDa = true
+        falsas.alForzar = { aMedias.seEnciende() }
+        var avisosMedias = 0
+        aMedias.avisarFalla = { _ in avisosMedias += 1 }
+        let respondio = await aMedias.responder(.aqui)
+        espera(!respondio && aMedias.sucio, "encendida a media subida: sigue sucio")
+        espera(!falsas.inicios.contains { $0.escuchar }, "encendida a media subida: no escucha la salida como limpio")
+        aMedias.preguntar = { .aqui }
+        await aMedias.resolver(alVolverAlFrente: false)
+        espera(avisosMedias == 0, "encendida: no se pregunta ni se avisa falla")
+        falsas.alForzar = {}
+        defaults.removeObject(forKey: DiscoDeXbox.clave)
 
         // 4 (sexta revisión). Si la Xbox se enciende con la pregunta abierta, la pregunta se corta (no tapa el juego) y no se
         // dice «no se pudo traer el disco de la TV».

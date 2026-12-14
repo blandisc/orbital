@@ -70,10 +70,10 @@ index f392d0b..9d6047e 100644
    if (auto* config = Pad::GetConfig())
 diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
 new file mode 100644
-index 0000000..c6d9d33
+index 0000000..c4c8181
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-@@ -0,0 +1,412 @@
+@@ -0,0 +1,419 @@
 +// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube o Wii.
 +import Foundation
 +import ImageIO
@@ -151,6 +151,11 @@ index 0000000..c6d9d33
 +      try? await Task.sleep(for: sondeo)
 +    }
 +    return false
++  }
++
++  /// Lo que corre es el disco que pidió Orbital (el id del juego, sin importar mayúsculas; vacío = nada corre).
++  static func esElDelPedido(corre: String, _ disco: String) -> Bool {
++    !corre.isEmpty && corre.uppercased() == disco.uppercased()
 +  }
 +
 +  static func noArranco() {
@@ -232,7 +237,9 @@ index 0000000..c6d9d33
 +        // (la foto de dónde te quedaste) sigue ahí.
 +        noArranco()
 +        avisar("No se pudo abrir", "\(pedido.nombre) no arrancó. Ábrelo otra vez desde Orbital.")
-+        await arrancaTarde(juego: pedido.juego, corre: { TVEmulationBridge.isRunning() },
++        // Séptima revisión: solo si lo que corre es el disco del pedido (no otro juego abierto desde la biblioteca).
++        await arrancaTarde(juego: pedido.juego,
++                           corre: { TVEmulationBridge.isRunning() && esElDelPedido(corre: TVEmulationBridge.currentGameID(), disco) },
 +                           sigue: { juegoDeOrbital == pedido.nombre })
 +      }
 +    }
@@ -1136,10 +1143,10 @@ index 3fffeed..da5de54 100644
    /// Where EmulationScreen draws the game: aspect-fit, top-aligned under the safe area in
 diff --git a/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift b/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift
 new file mode 100644
-index 0000000..3e8ee56
+index 0000000..c820e57
 --- /dev/null
 +++ b/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift
-@@ -0,0 +1,315 @@
+@@ -0,0 +1,326 @@
 +// Orbital (14 dic 2026): los gatillos de GameCube con su clic (Fer, 13 dic 2026: «Luigi's Mansion no detecta cuando dejo
 +// presionado el gatillo derecho»). El archivo de abajo es el `Config/GCPadNew.ini` real del iPhone de Fer: un DUALSHOCK 4 con
 +// solo el recorrido de los gatillos y tres pantallas táctiles.
@@ -1357,6 +1364,17 @@ index 0000000..3e8ee56
 +    let otro = await OrbitalJugar.arrancaTarde(juego: "gc-zelda", corre: { true }, sigue: { false },
 +                                               sondeo: .milliseconds(5))
 +    XCTAssertFalse(otro, "el pedido ya terminó: no se fija")
++    XCTAssertNil(Buzon.enCurso)
++    // Séptima revisión: corre otro disco (abierto desde la biblioteca de iCube): no es el del pedido y no se fija.
++    XCTAssertTrue(OrbitalJugar.esElDelPedido(corre: "gzle01", "GZLE01"))
++    XCTAssertFalse(OrbitalJugar.esElDelPedido(corre: "GALE01", "GZLE01"))
++    XCTAssertFalse(OrbitalJugar.esElDelPedido(corre: "", "GZLE01"))
++    var vueltasOtro = 0
++    let otroDisco = await OrbitalJugar.arrancaTarde(juego: "gc-zelda",
++                                                    corre: { OrbitalJugar.esElDelPedido(corre: "GALE01", "GZLE01") },
++                                                    sigue: { vueltasOtro += 1; return vueltasOtro < 5 },
++                                                    sondeo: .milliseconds(5))
++    XCTAssertFalse(otroDisco, "otro disco corriendo: no es el juego del pedido")
 +    XCTAssertNil(Buzon.enCurso)
 +    let nunca = await OrbitalJugar.arrancaTarde(juego: "gc-zelda", corre: { false }, sigue: { true },
 +                                                tope: .milliseconds(30), sondeo: .milliseconds(5))

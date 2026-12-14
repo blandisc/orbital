@@ -178,6 +178,7 @@ def test_el_parche_de_dukex_usa_sus_reglas() -> None:
     assert dukex.count("OrbitalJugar.preguntarPorElDisco()") == 2, "al aparecer al frente y al volver a .active"
     assert "OrbitalPartidas.shared?.forzar(Self.partida" in dukex
     assert "disco.sinPreguntar = preparadoPorOrbital" in dukex, "modo rápido: no se pregunta"
+    assert "await partidas.forzar(respuesta), !encendida else" in dukex, "encendida a media subida: sigue sucio"
     assert dukex.count("OrbitalJugar.disco.hayQueReabrir") == 2, "en «Lanzar» y en el pedido de Orbital"
     assert "bool xemu_ios_universal_jit_ready(void)" in dukex, "el núcleo dice si su zona sirve sin depurador"
     parche = (PARCHES / "dukex.patch").read_text(encoding="utf-8")
@@ -209,6 +210,7 @@ def test_cada_app_dice_que_juego_corre_solo_cuando_arranca() -> None:
     assert "canvas: CGSize? = nil" in icube and "tallLandscape" in icube
     assert "arranco(juego: pedido.juego)" in icube
     # Sexta revisión: si arranca después del tope también se fija; en MeloNX, si `ryujinx.start` falla, se borra.
+    assert "esElDelPedido(corre: TVEmulationBridge.currentGameID(), disco)" in icube, "solo el disco del pedido"
     assert "await arrancaTarde(juego: pedido.juego" in icube and "testAGameThatStartsLateIsStillTheOneBeingPlayed" in icube
     assert "Buzon.jugando(nil)   // Orbital: no arrancó" in agregado("melonx")
 

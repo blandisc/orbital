@@ -414,12 +414,14 @@ public final class OrbitalPartidas {
             case .tv:
                 let remota = try await tv.info(partida.id)
                 let files = try await tv.bajar(partida.id)
-                guard !files.isEmpty, !detenida else { return false }
+                guard !files.isEmpty, !detenida, !Task.isCancelled else { return false }
                 try traer(partida, files, respaldo: aqui, fecha: remota.updated)
                 tvAhora = remota
                 ultimo[partida.id] = "elegiste la de la TV"
             case .aqui:
                 let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true)
+                // Detenida o cancelada mientras subía (la Xbox se encendió): no se acuerda (séptima revisión de consolas).
+                guard !detenida, !Task.isCancelled else { return false }
                 acordar(partida.id, nueva)
                 tvAhora = TVPartida(hash: nueva, updated: Date().timeIntervalSince1970)
                 ultimo[partida.id] = "elegiste la de aquí"
