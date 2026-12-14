@@ -35,6 +35,9 @@ CAPABILITIES: dict[str, tuple[tuple[str, str], ...]] = {
     "now_playing": (("GET", "/api/companion/now"),),
     "island_push": (("POST", "/api/companion/activity"),),  # LA-B: la TV le avisa a la isla del iPhone
     "game_alerts": (("POST", "/api/companion/alerts"),),  # NT-A: «Ya está en tu iPhone» de un juego que tu Mac preparó
+    # Switch sin emulador (14 dic 2026): la Mac puede decir «no-convertible» (final, con `detail`: por qué); la TV también
+    # pide y cancela (cada pedido trae `asked_by`: «iphone» o «tv»).
+    "switch_no_convertible": (("POST", "/api/companion/games/prepare/state"),),
     "remote_input": (("POST", "/api/companion/input"),),
     # CC (13 dic 2026: «el control falla»). Teclas en lote y en orden con `seq` por aparato (una repetida no se aplica dos
     # veces); `ok`/`target` dicen la verdad (otra ventana al frente, la interfaz sin conexión).

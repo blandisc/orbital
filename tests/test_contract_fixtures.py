@@ -433,3 +433,48 @@ def test_game_files_shapes(tmp_path, monkeypatch):
         record = {"request": {"method": "GET", "path": "/api/companion/games/files", "query": {"id": "emu:gba:<id>", "packs": "1"}},
                   "status": response.status_code, "response": normalize(body, str(tmp_path))}
         check("companion_game_files", record, str(tmp_path))
+
+
+def test_switch_prep_shapes(tmp_path, monkeypatch):
+    """Switch sin emulador (14 dic 2026): lo que leen el iPhone y la Mac cuando el pedido lo hizo la TV (`asked_by: "tv"`)
+    y cuando la Mac dice que un juego no se puede convertir (`no-convertible`, con su porqué en `detail`)."""
+    from orbital import phone_games
+    from orbital.catalog import Catalog
+    from orbital.config import parse_config
+    from tests.conftest import FakeLauncher
+    monkeypatch.setenv("ORBITAL_CONFIG", str(tmp_path / "config.yaml"))
+    monkeypatch.setattr(phone_games, "_ryujinx_roots", lambda item: [])  # no leer el Ryujinx de esta máquina
+    roms = tmp_path / "switch"
+    roms.mkdir()
+    (roms / "Luigi's Mansion 3.nsp").write_bytes(b"nsp")
+    cfg = parse_config({"server": {"token": "secreto"}, "esde": {"enabled": False}, "detect": {"enabled": False},
+                        "steam": {"path": str(tmp_path / "nada")},
+                        "emulators": [{"id": "switch", "name": "Nintendo Switch", "executable": "ryujinx", "system": "switch",
+                                       "args": ["{rom}"], "rom_dirs": [str(roms)], "extensions": ["nsp"]}]})
+    library = Catalog(cfg, FakeLauncher())
+    library.refresh()
+    monkeypatch.setattr(companion.alexa_setup, "tailscale_url", lambda: "https://legion.ts.net")
+    main = create_app(cfg, library)
+    local = TestClient(main, base_url="http://127.0.0.1:8710", client=("127.0.0.1", 1))
+    public = TestClient(create_public_app(cfg, main), base_url="https://legion.ts.net", client=("127.0.0.1", 2))
+
+    def shape(value, game_id):
+        text = json.dumps(value).replace(game_id, "emu:switch:<id>")
+        body = json.loads(text)
+        for entry in body.get("games", [body]):
+            entry.update(asked=1_700_000_000, changed=1_700_000_000)
+        return normalize(body, str(tmp_path))
+
+    with local:
+        phone = {"Authorization": f"Bearer {pair(local, public, main)['key']}"}
+        mac = {"Authorization": f"Bearer {pair(local, public, main, 'Mac de Fernando', 'mac')['key']}"}
+        game_id = next(i.id for i in library.items() if i.category == "emulators")
+        assert local.post("/api/phone-games/prepare", json={"id": game_id}).status_code == 200  # «Bajar al iPhone» en la TV
+        listed = public.get("/api/companion/games/prepare", headers=phone)
+        check("companion_switch_prep", {"request": {"method": "GET", "path": "/api/companion/games/prepare"},
+                                        "status": listed.status_code, "response": shape(listed.json(), game_id)}, str(tmp_path))
+        body = {"id": game_id, "state": "no-convertible", "detail": "Este juego usa algo que tu Mac aún no sabe convertir"}
+        said = public.post("/api/companion/games/prepare/state", json=body, headers=mac)
+        check("companion_switch_prep_no_convertible",
+              {"request": {"method": "POST", "path": "/api/companion/games/prepare/state", "body": {**body, "id": "emu:switch:<id>"}},
+               "status": said.status_code, "response": shape(said.json(), game_id)}, str(tmp_path))

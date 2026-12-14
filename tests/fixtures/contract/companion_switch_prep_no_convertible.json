@@ -1,0 +1,25 @@
+{
+  "request": {
+    "body": {
+      "detail": "Este juego usa algo que tu Mac aún no sabe convertir",
+      "id": "emu:switch:<id>",
+      "state": "no-convertible"
+    },
+    "method": "POST",
+    "path": "/api/companion/games/prepare/state"
+  },
+  "response": {
+    "app": "lm3",
+    "asked": 1700000000,
+    "asked_by": "tv",
+    "changed": 1700000000,
+    "detail": "Este juego usa algo que tu Mac aún no sabe convertir",
+    "id": "emu:switch:<id>",
+    "partida": null,
+    "phone": "lm3",
+    "progress": null,
+    "state": "no-convertible",
+    "title": "Luigi's Mansion 3"
+  },
+  "status": 200
+}

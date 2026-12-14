@@ -1,6 +1,29 @@
 /** Comandos de la consola: energía, ventanas, ajustes, mandos, emuladores, actualizar, capturas y Alexa.
  * Cada comando es una entrada de la tabla: `runCommand` (main.js) busca aquí antes de su propio switch. */
-export function systemCommands({ alexaMenu, loadCuration, tvSetupMenu, api, applySettings, capturesMenu, closeAppConfirmMenu, controlsMenu, diagnosticsMenu, edenBuildMenu, emulatorMenu, emulatorsMenu, exitMenu, phoneGamesMenu, phoneGameUncarryMenu, foldersMenu, loadLibrary, memoryMenu, nested, openMenu, openQuick, playerMenu, playersMenu, playersRestartMenu, pollStatus, powerConfirmMenu, powerMenu, quickMenu, renderHints, resumeRunning, runnerMenu, setupMenu, sound, state, stillThere, stopMenu, tourMenu, ui, updateMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, voicePlaceMenu, windowsMenu }) {
+export function systemCommands({ alexaMenu, loadCuration, tvSetupMenu, api, applySettings, capturesMenu, closeAppConfirmMenu, controlsMenu, diagnosticsMenu, edenBuildMenu, emulatorMenu, emulatorsMenu, exitMenu, phoneGamesMenu, phoneGameUncarryMenu, switchPrepMenu, foldersMenu, loadLibrary, memoryMenu, nested, openMenu, openQuick, playerMenu, playersMenu, playersRestartMenu, pollStatus, powerConfirmMenu, powerMenu, quickMenu, renderHints, resumeRunning, runnerMenu, setupMenu, sound, state, stillThere, stopMenu, tourMenu, ui, updateMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, voicePlaceMenu, windowsMenu }) {
+  /** Lo que tu Mac convierte, al día: lo guarda para el menú del juego y su página (`state.switchPrep`). */
+  async function loadSwitchPrep(change = null) {
+    const data = await (change ? change() : api.switchPrep());
+    state.switchPrep = data;
+    ui.gamePage?.refresh?.();
+    return data;
+  }
+
+  /** Pedir o cancelar; desde su hoja, la hoja (y Juegos en tu iPhone, detrás) se queda con lo nuevo. Desde Opciones, se cierra. */
+  async function switchPrepChange(command, context, ask) {
+    const data = await loadSwitchPrep(() => (ask ? api.switchPrepAsk(command.id) : api.switchPrepCancel(command.id)));
+    sound.play("select");
+    ui.toast.show(ask ? "Tu Mac lo va a convertir" : "Pedido cancelado", ask
+      ? { tone: "success", detail: data.mac ? "Se instala solo en tu iPhone; si tu Mac está apagada, sigue al prenderla"
+        : "Falta conectar tu Mac: Ajustes › Aparatos y voz › Conectar" }
+      : { detail: "Tu Mac deja de prepararlo" });
+    if (context?.menu?.crumb !== "Bajar al iPhone" || !stillThere(context)) return renderHints();
+    const entry = data.games.find((g) => g.id === command.id) || null;
+    const games = context.stack?.some((s) => s.menu?.crumb === "Juegos en tu iPhone") ? await api.phoneGames().catch(() => null) : null;
+    const stack = (context.stack ?? []).map((s) => (games && s.menu?.crumb === "Juegos en tu iPhone" ? { ...s, menu: phoneGamesMenu(games) } : s));
+    return openMenu(switchPrepMenu({ id: command.id, title: command.title, entry, mac: data.mac }), { index: 0, stack });
+  }
+
   return {
     "stop": async (command, context) => {
       await api.stop();
@@ -184,6 +207,16 @@ export function systemCommands({ alexaMenu, loadCuration, tvSetupMenu, api, appl
     "phone-game-uncarry-ask": async (command, context) => {
       return openMenu(phoneGameUncarryMenu(command), nested(context));
     },
+    // Switch sin emulador (14 dic 2026): «Bajar al iPhone» le pide a tu Mac que lo convierta en su propia app y la instale;
+    // «Cancelar el pedido» lo saca de la lista (la Mac deja de armarlo). La misma lista que el iPhone y la Mac.
+    "switch-prep-menu": async (command, context) => {
+      const data = await loadSwitchPrep();
+      const entry = data.games.find((g) => g.id === command.id) || null;
+      return openMenu(switchPrepMenu({ id: command.id, title: command.title, entry, mac: data.mac }),
+        command.again ? { index: context?.index ?? 0, stack: context?.stack ?? [] } : nested(context));
+    },
+    "switch-prep-ask": async (command, context) => switchPrepChange(command, context, true),
+    "switch-prep-cancel": async (command, context) => switchPrepChange(command, context, false),
     "phone-games-weekly": async (command, context) => {
       const games = await api.phoneGamesWeekly(command.on);
       sound.play("select");

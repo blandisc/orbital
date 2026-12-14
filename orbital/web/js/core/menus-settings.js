@@ -305,7 +305,7 @@ export function settingsCategory(id, settings, { voice = null, now = Date.now(),
       row("game_idle_minutes"), row("close_previous"), row("game_mode"), row("game_resolution"),
       { heading: true, label: "Tus juegos" },
       { icon: "gamepad", label: "Emuladores", hint: "Versiones nuevas y cómo se actualizan", command: { type: "emulators" } },
-      { icon: "phone", label: "Juegos en tu iPhone", hint: "Cuáles puede bajar y cuáles falta preparar", command: { type: "phone-games" } },
+      { icon: "phone", label: "Juegos en tu iPhone", hint: "Cuáles puede bajar, cuáles convierte tu Mac y cuáles falta preparar", command: { type: "phone-games" } },
       { icon: "folder", label: "Carpetas de juegos", hint: "Dónde busco tus juegos", command: { type: "folders" } },
       { icon: "refresh", label: "Buscar juegos nuevos", hint: "Lo que copiaste desde la última vez", command: { type: "refresh" } },
     ] };
@@ -472,19 +472,98 @@ export function emulatorsMenu({ mode = "avisar", items = [], installing = false,
 }
 
 /**
+ * Switch sin emulador (ES-A · AV-A del iPhone, 3 dic 2026; la TV, 14 dic 2026): un juego de Switch no se baja tal cual, tu
+ * Mac lo convierte en su propia app y la instala en tu iPhone. La misma lista que el iPhone y la Mac
+ * (`/api/companion/games/prepare`); las palabras, las de la ficha del iPhone (`SwitchPrepViews.prepLine`) con «tu iPhone» en
+ * vez de «este iPhone». «No se puede convertir» (`no-convertible`) es propuesta de la TV: debe coincidir con el iPhone.
+ */
+const SWITCH_PREP_WHAT = "Tu Mac lo convierte en su propia app y la instala en tu iPhone";
+const SWITCH_PREP_ABOUT = `${SWITCH_PREP_WHAT}; si está apagada, sigue solo al prenderla`;
+const SWITCH_PREP_ACTIVE = ["pedido", "bajando", "convirtiendo", "compilando", "instalando"];
+const NO_MAC = "Falta conectar tu Mac: Ajustes › Aparatos y voz › Conectar";
+
+/** Si el pedido sigue en camino (ni listo, ni con error, ni imposible). */
+export function switchPrepActive(entry) {
+  return SWITCH_PREP_ACTIVE.includes(entry?.state);
+}
+
+/** En qué va un juego de Switch, en palabras: `value` (lo corto, la columna de la fila) y `hint` (qué pasa o qué hacer). */
+export function switchPrepWords(entry, { mac = true } = {}) {
+  if (!entry) return { value: undefined, hint: mac ? SWITCH_PREP_WHAT : NO_MAC };
+  const p = Math.min(1, Math.max(0, Number(entry.progress) || 0));
+  // El tramo de la Mac junta sus tres pasos en partes iguales (bajar, convertir y compilar), como `SwitchPrep.segments`.
+  const step = { bajando: 0, convirtiendo: 1, compilando: 2 }[entry.state];
+  const pct = (f) => `${Math.floor(100 * f)} %`;
+  switch (entry.state) {
+    case "pedido": return { value: "Esperando a tu Mac", hint: mac ? "Se prepara al prenderla" : NO_MAC, tone: "warn" };
+    case "bajando": case "convirtiendo": case "compilando":
+      return { value: `Preparando en tu Mac · ${pct((step + p) / 3)}`, hint: "Tu Mac lo convierte en su propia app" };
+    case "instalando": return { value: `Instalando en tu iPhone · ${pct(p)}`, hint: "Tu Mac la instala en tu iPhone" };
+    case "lista": return { value: "En tu iPhone", hint: "Ya se juega en tu iPhone, sin emulador" };
+    case "no-convertible": return { value: "No se puede convertir", hint: entry.detail || "Tu Mac no puede hacer una app de este juego", tone: "danger" };
+    default: return { value: "No se pudo preparar", hint: entry.detail || "Pídelo otra vez; tu Mac vuelve a empezar", tone: "danger" };
+  }
+}
+
+/**
+ * Las opciones de un juego de Switch (Opciones del juego y su hoja propia): «Bajar al iPhone» si no está en camino (o
+ * «Pedirlo otra vez» si falló), y mientras va, en qué va y «Cancelar el pedido». `prep`: { entry, mac }.
+ */
+export function switchPrepOptions({ id, title }, { entry = null, mac = true } = {}) {
+  const words = switchPrepWords(entry, { mac });
+  const ask = { type: "switch-prep-ask", id, title };
+  if (switchPrepActive(entry)) {
+    return [
+      { icon: "phoneDownload", label: "Bajar al iPhone", value: words.value, hint: words.hint,
+        command: { type: "switch-prep-menu", id, title } },
+      { icon: "close", label: "Cancelar el pedido", danger: true, hint: "Tu Mac deja de prepararlo",
+        command: { type: "switch-prep-cancel", id, title } },
+    ];
+  }
+  const label = entry?.state === "error" || entry?.state === "no-convertible" ? "Pedirlo otra vez"
+    : entry?.state === "lista" ? "Bajar al iPhone otra vez" : "Bajar al iPhone";
+  return [{ icon: entry?.state === "error" || entry?.state === "no-convertible" ? "warning" : "phoneDownload", label,
+    value: words.value, hint: words.hint, command: ask }];
+}
+
+/** La hoja de un juego de Switch (desde Ajustes › Juegos en tu iPhone): en qué va y qué se puede hacer. */
+export function switchPrepMenu({ id, title, entry = null, mac = true }) {
+  const words = switchPrepWords(entry, { mac });
+  return {
+    title, crumb: "Bajar al iPhone",
+    // En camino, basta en qué va; sin Mac, falló o no se puede, también el porqué o qué hacer.
+    subtitle: !entry ? (mac ? `${SWITCH_PREP_ABOUT}.` : `${SWITCH_PREP_WHAT}. ${NO_MAC}.`)
+      : switchPrepActive(entry) && mac ? words.value : `${words.value}. ${words.hint}.`,
+    // Lo que quita va al final: A sin mirar no cancela (como «Dejarla» de la copia en OneDrive).
+    options: [
+      ...(switchPrepActive(entry) ? [{ icon: "refresh", label: "Revisar ahora", hint: "Cómo va en tu Mac",
+        command: { type: "switch-prep-menu", id, title, again: true } }] : []),
+      // Lo que dice el renglón de pedir ya está arriba: aquí solo la acción.
+      ...switchPrepOptions({ id, title }, { entry, mac }).filter((o) => o.command.type !== "switch-prep-menu")
+        .map((o) => (o.command.type === "switch-prep-ask" ? { ...o, value: undefined, hint: undefined } : o)),
+    ],
+  };
+}
+
+/**
  * NB4: los juegos que el iPhone puede bajar de esta TV. Listos (con su peso) arriba; abajo, los que falta preparar y cómo.
  * El iPhone los baja desde Juegos; aquí solo se ve y se revisa.
  */
-export function phoneGamesMenu({ games = [], cloud } = {}) {
+export function phoneGamesMenu({ games = [], cloud, mac: macPaired } = {}) {
   // Plan de juegos integrados, fase 3: cada problema con su nombre, qué hacer y cómo volver a revisar.
   // Fase 8: con el permiso, todo juego listo sube solo a tu OneDrive (JM1-A) para bajarlo fuera de casa; la fila dice
   // cómo va y «No guardar en OneDrive» lo saca (OD-B, 4 dic 2026: las palabras del iPhone; «guardar» y «bajar», sin «subir»).
   const VALUE = { huella: "Preparando", demasiados: "Demasiados archivos", mac: "Desde la Mac", preparar: "Falta preparar" };
   const HINT = { huella: "La TV revisa el juego una vez; en un momento queda listo" };
-  const ready = games.filter((g) => g.state === "listo");
-  const working = games.filter((g) => g.state === "huella");
-  const mac = games.filter((g) => g.state === "mac");
-  const todo = games.filter((g) => !["listo", "huella", "mac"].includes(g.state));
+  // Switch sin emulador: no se baja tal cual; tu Mac lo convierte. Van aparte, con en qué va su pedido (menos los que la TV
+  // no puede leer: esos dicen su problema como los demás).
+  const converts = (g) => g.switch && ["listo", "huella"].includes(g.state);
+  const switchGames = games.filter(converts);
+  const rest = games.filter((g) => !converts(g));
+  const ready = rest.filter((g) => g.state === "listo");
+  const working = rest.filter((g) => g.state === "huella");
+  const mac = rest.filter((g) => g.state === "mac");
+  const todo = rest.filter((g) => !["listo", "huella", "mac"].includes(g.state));
   const refresh = { type: "phone-games", force: true };
   const allow = cloudPermission(cloud);
   const carried = ready.filter((g) => g.cloud?.carry);
@@ -503,6 +582,12 @@ export function phoneGamesMenu({ games = [], cloud } = {}) {
   // Las mismas palabras que la ficha del iPhone (design/vocabulario.json).
   const extras = (g) => [g.update && "Con su actualización", g.dlc && `${g.dlc} ${g.dlc === 1 ? "extra" : "extras"}`]
     .filter(Boolean).map((t) => ` · ${t}`).join("");
+  const switchRow = (g) => {
+    const words = switchPrepWords(g.prep, { mac: macPaired !== false });
+    return { icon: words.tone === "danger" ? "warning" : "phoneDownload", label: g.title, value: words.value,
+      hint: `${words.hint}${extras(g)}`,
+      command: { type: "switch-prep-menu", id: g.id, title: g.title } };
+  };
   const row = (g) => g.state === "listo" ? readyRow(g)
     : { icon: g.state === "demasiados" ? "warning" : "info", label: g.title, value: VALUE[g.state] || VALUE.preparar,
         hint: HINT[g.state] || g.how || "Aún no se puede bajar", command: g.state === "huella" ? refresh : { type: "stay" } };
@@ -519,6 +604,7 @@ export function phoneGamesMenu({ games = [], cloud } = {}) {
       ...(ready.length ? [{ heading: true, label: "Listos para bajar" }, ...ready.map(row)] : []),
       ...(working.length ? [{ heading: true, label: "Preparando" }, ...working.map(row)] : []),
       ...(todo.length ? [{ heading: true, label: "Falta preparar" }, ...todo.map(row)] : []),
+      ...(switchGames.length ? [{ heading: true, label: "Los convierte tu Mac" }, ...switchGames.map(switchRow)] : []),
       ...(mac.length ? [{ heading: true, label: "Se instalan desde la Mac" }, ...mac.map(row)] : []),
       ...(away.length ? [{ heading: true, label: "Fuera de casa" }, ...away] : []),
       { icon: "refresh", label: "Revisar ahora", hint: games.length ? undefined : "Aquí salen tus juegos que tienen app en el iPhone",

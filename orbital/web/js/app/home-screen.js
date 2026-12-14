@@ -104,7 +104,7 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
       return goToSection("games", 1);
     }
     const item = target.item;
-    if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked(), list: target.list ?? null }));
+    if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, switchPrep: state.switchPrep, trakt: traktLinked(), list: target.list ?? null }));
     if (action === "alt") {
       if (isWatchable(item)) return openTitle(item);
       const alt = alternativeRunner(item);

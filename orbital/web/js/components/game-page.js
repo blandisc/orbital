@@ -2,6 +2,7 @@ import { clampWords, h, hideAfterExit, mount } from "../core/dom.js";
 import { bytes, duration, genres, lastPlayed } from "../core/format.js";
 import { gameReason } from "../core/games.js";
 import { alternativeRunner, primaryLabel, systemRatio } from "../core/library.js";
+import { switchPrepWords } from "../core/menus-settings.js";
 import { Button } from "./button.js";
 import { Card, coverSrc } from "./card.js";
 import { Eyebrow, fitLine } from "./ui.js";
@@ -9,7 +10,7 @@ import { Eyebrow, fitLine } from "./ui.js";
 /**
  * La página de un juego (Juegos «C», como la página de producto del Apple TV; Opciones › «Ver ficha»): su arte a pantalla
  * (lo pone el fondo), a la izquierda su porqué, su logo, una línea de datos, la sinopsis y sus botones; a la derecha, en
- * vidrio, lo tuyo con él (última vez, horas, jugadores, mando, en disco); abajo, los demás juegos de su consola. Recorrer
+ * vidrio, lo tuyo con él (última vez, horas, jugadores, mando, en disco, y en un juego de Switch pedido, en qué va en tu iPhone); abajo, los demás juegos de su consola. Recorrer
  * la fila cambia la página al juego enfocado (y el fondo con él). A juega · X con el otro emulador · Y Opciones · B atrás.
  *
  * Callbacks: onAction(action, item) («select» | «alt» | «options») · onShow(item) (el fondo) · onMove · onClose.
@@ -40,10 +41,40 @@ export function createGamePage({ onAction, onShow, onMove, onClose }) {
 
   let games = [];
   let at = 0;
-  let options = { glyphs: {}, runningId: null };
+  let options = { glyphs: {}, runningId: null, prepOf: null };
+  let panelPrep = null; // lo que dice «iPhone» en el panel ahora
   let cancelExit = () => {};
 
   const item = () => games[at] ?? null;
+
+  /** Lo tuyo con el juego, en vidrio. Solo esto se vuelve a pintar si cambia en qué va su pedido (`refresh`). */
+  function paintPanel(it) {
+    const extra = it.extra || {};
+    const players = extra.players ? (Number(extra.players) > 1 ? `1 a ${extra.players} jugadores` : "1 jugador") : null;
+    const stats = [
+      ["Última vez", it.last_played ? lastPlayed(it.last_played).replace(/^Jugado /, "") : "Sin jugar"],
+      ["Jugado", it.playtime >= 60 ? duration(it.playtime) : null],
+      ["Jugadores", players],
+      // Steam: si se juega con mando y cuánto ocupa (lo de consola siempre es con mando y no se mide).
+      ["Mando", { full: "Completo", partial: "Parcial" }[extra.controller] ?? null],
+      ["En disco", it.category === "steam" ? bytes(extra.size) : null],
+      // Switch sin emulador: en qué va lo que tu Mac convierte para tu iPhone (lo pides en Opciones › Bajar al iPhone).
+      ["iPhone", prepValue(it)],
+    ].filter(([, v]) => v);
+    const verdict = { Jugado: playtimeVerdict(it, games) };
+    // QJ-B (Fernando, 3 dic 2026: «todas tienen un espacio blanco», «donde dice dónde se juega se corta»): cada pieza, el dato
+    // y su nombre, en un renglón cada uno, sin aire de más; si no cabe, se achica antes de cortarse (regla 16).
+    mount(panel, stats.map(([k, v]) => h("div", { class: "game-page__stat" }, fitLine(h("span", { class: "game-page__stat-label" }, k)),
+      fitLine(h("strong", { class: "game-page__stat-value" }, v)),
+      verdict[k] && fitLine(h("span", { class: "game-page__stat-verdict" }, verdict[k])))));
+    panel.hidden = !stats.length;
+    panelPrep = prepValue(it);
+  }
+
+  function prepValue(it) {
+    const prep = options.prepOf?.(it) ?? null;
+    return prep?.entry ? switchPrepWords(prep.entry, prep).value : null;
+  }
 
   function paintPage() {
     const it = item();
@@ -51,7 +82,6 @@ export function createGamePage({ onAction, onShow, onMove, onClose }) {
     const extra = it.extra || {};
     const g = options.glyphs;
     const alt = alternativeRunner(it);
-    const players = extra.players ? (Number(extra.players) > 1 ? `1 a ${extra.players} jugadores` : "1 jugador") : null;
     const title = h("h2", { class: "game-page__title" }, it.title);
     const logo = extra.logo ? h("img", { class: "game-page__logo", src: extra.logo, alt: it.title, decoding: "async" }) : null;
     logo?.addEventListener("error", () => logo.replaceWith(title), { once: true });
@@ -74,21 +104,7 @@ export function createGamePage({ onAction, onShow, onMove, onClose }) {
         alt && it.id !== options.runningId && Button({ label: alt.name, ariaLabel: `Abrir con ${alt.name}`, glyph: g.alt, yields: true, onPress: () => onAction?.("alt", it) }),
         Button({ label: "Opciones", glyph: g.options, icon: "more", onPress: () => onAction?.("options", it) })));
     if (synopsis) clampWords(synopsis, extra.description);
-    const stats = [
-      ["Última vez", it.last_played ? lastPlayed(it.last_played).replace(/^Jugado /, "") : "Sin jugar"],
-      ["Jugado", it.playtime >= 60 ? duration(it.playtime) : null],
-      ["Jugadores", players],
-      // Steam: si se juega con mando y cuánto ocupa (lo de consola siempre es con mando y no se mide).
-      ["Mando", { full: "Completo", partial: "Parcial" }[extra.controller] ?? null],
-      ["En disco", it.category === "steam" ? bytes(extra.size) : null],
-    ].filter(([, v]) => v);
-    const verdict = { Jugado: playtimeVerdict(it, games) };
-    // QJ-B (Fernando, 3 dic 2026: «todas tienen un espacio blanco», «donde dice dónde se juega se corta»): cada pieza, el dato
-    // y su nombre, en un renglón cada uno, sin aire de más; si no cabe, se achica antes de cortarse (regla 16).
-    mount(panel, stats.map(([k, v]) => h("div", { class: "game-page__stat" }, fitLine(h("span", { class: "game-page__stat-label" }, k)),
-      fitLine(h("strong", { class: "game-page__stat-value" }, v)),
-      verdict[k] && fitLine(h("span", { class: "game-page__stat-verdict" }, verdict[k])))));
-    panel.hidden = !stats.length;
+    paintPanel(it);
     body.classList.remove("browse__main--switch");
     void body.offsetWidth;
     body.classList.add("browse__main--switch");
@@ -106,11 +122,11 @@ export function createGamePage({ onAction, onShow, onMove, onClose }) {
   }
 
   /** `list`: los juegos de su consola (en el orden de Juegos); `item`: el que se abre. */
-  function open(it, list, { glyphs = {}, runningId = null, consoleName = "" } = {}) {
+  function open(it, list, { glyphs = {}, runningId = null, consoleName = "", prepOf = null } = {}) {
     cancelExit();
     games = list?.length ? list : [it];
     at = Math.max(0, games.findIndex((g) => g.id === it.id));
-    options = { glyphs, runningId };
+    options = { glyphs, runningId, prepOf };
     rowTitle.textContent = consoleName ? `Más de ${consoleName}` : "Más juegos";
     fitLine(rowTitle);
     track.style.setProperty("--grid-ratio", String(systemRatio(it.system || it.category)));
@@ -155,8 +171,14 @@ export function createGamePage({ onAction, onShow, onMove, onClose }) {
     { glyph: g.back, label: "Atrás", end: true },
   ].filter(Boolean);
 
+  /** Lo que cambió por fuera (en qué va lo que tu Mac convierte): solo el panel, y solo si cambió (sin animar la página). */
+  function refresh() {
+    const it = item();
+    if (!el.hidden && it && prepValue(it) !== panelPrep) paintPanel(it);
+  }
+
   return {
-    el, open, close, handle, hints,
+    el, open, close, handle, hints, refresh,
     get item() { return item(); },
     get isOpen() { return !el.hidden && !el.classList.contains("screen--leaving"); },
   };
