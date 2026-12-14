@@ -136,17 +136,28 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         if let r = rect(items[n]["frame"]), !dentro.contains(r) { items[n]["frame"] = dict(r.intersection(dentro)) }
     }
     // L y R metidos entre las dos pantallas del DS (el Duo cerrado: 35 de alto entre una y otra) no crecen hacia arriba ni
-    // hacia abajo sin tapar el juego: se quedan en la orilla de su lado, fuera de las pantallas, donde sí crecen a 44
-    // (revisión del 14 dic 2026). Solo si la orilla les deja al menos el dedo de ancho.
+    // hacia abajo sin tapar el juego. Se van a la orilla de su lado, fuera de las pantallas, si ahí caben con el dedo de
+    // ancho sin meterse en lo que no es seguro (el Duo cerrado: 84 a la derecha, cuarta revisión del 14 dic 2026); si no,
+    // se quedan entre las pantallas, fuera de lo no seguro, y su toque crece hacia arriba sobre la pantalla que solo se ve
+    // (la de arriba del DS, que no se toca): el dibujo nunca la tapa.
     let dedo = minimoDeToque(tipo: tipo, tam: tam, acostado: acostado)
+    let lados = ladosNoSeguros(tipo: tipo, tam: tam, acostado: acostado)
+    let tactiles = items.compactMap { i -> CGRect? in (i["inputs"] as? [String: String])?["x"] != nil ? rect(i["frame"]) : nil }
     for n in items.indices {
         guard !acostado, let i = items[n]["inputs"] as? [String], i == ["l"] || i == ["r"], let r = rect(items[n]["frame"]), r.height < dedo else { continue }
         let encima = juego.filter { $0.minX < r.maxX && $0.maxX > r.minX && !$0.intersects(r) }
-        guard encima.contains(where: { abs($0.maxY - r.minY) <= 1 }) || encima.contains(where: { abs($0.minY - r.maxY) <= 1 }) else { continue }
-        let orilla = r.midX < tam.width / 2
-            ? CGRect(x: r.minX, y: r.minY, width: (encima.map(\.minX).min() ?? r.maxX) - r.minX, height: r.height)
-            : CGRect(x: encima.map(\.maxX).max() ?? r.minX, y: r.minY, width: r.maxX - (encima.map(\.maxX).max() ?? r.minX), height: r.height)
-        if orilla.width >= dedo { items[n]["frame"] = dict(orilla) }
+        let arriba = encima.first { abs($0.maxY - r.minY) <= 1 }
+        guard arriba != nil || encima.contains(where: { abs($0.minY - r.maxY) <= 1 }) else { continue }
+        let izquierda = r.midX < tam.width / 2
+        let desde = max(r.minX, lados.izq), hasta = min(r.maxX, tam.width - lados.der)
+        let orilla = izquierda
+            ? CGRect(x: desde, y: r.minY, width: (encima.map(\.minX).min() ?? r.maxX) - desde, height: r.height)
+            : CGRect(x: encima.map(\.maxX).max() ?? r.minX, y: r.minY, width: hasta - (encima.map(\.maxX).max() ?? r.minX), height: r.height)
+        if orilla.width >= dedo { items[n]["frame"] = dict(orilla); continue }
+        var entre = r
+        entre.origin.x = izquierda ? desde : hasta - r.width
+        items[n]["frame"] = dict(entre)
+        if let arriba, !tactiles.contains(where: { $0.intersects(arriba) }) { items[n]["creceSobre"] = dict(arriba) }
     }
     let marcos = items.compactMap { i -> CGRect? in
         let inputs = i["inputs"] as? [String]

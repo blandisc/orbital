@@ -53,8 +53,6 @@ nds-duo-cerrado-parado: A se encima con X
 nds-duo-cerrado-parado: A se mete en el área segura
 nds-duo-cerrado-parado: B se encima con Y
 nds-duo-cerrado-parado: B se mete en el área segura
-nds-duo-cerrado-parado: R se mete en el área segura
-nds-duo-cerrado-parado: Start se encima con Select
 nds-duo-cerrado-parado: X se encima con Y
 nds-duo-cerrado-parado: X se mete en el área segura
 nds-duo-cerrado-parado: el juego se mete en el área segura

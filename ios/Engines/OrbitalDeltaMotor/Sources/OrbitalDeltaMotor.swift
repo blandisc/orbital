@@ -357,7 +357,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
 
     /// Lo que hay en el `.sav` (lo último que se escribió o se leyó): así se sabe si el juego guardó algo nuevo y nunca se
     /// escribe una partida más chica encima de una más grande.
-    private var vigia = VigiaDePartida(conocida: nil)
+    private var vigia = VigiaDePartida(conocida: nil, avisaElNucleo: false)
     private var avisarPartida: (@MainActor (Data) -> Void)?
 
     func alGuardarPartida(datos avisar: @escaping @MainActor (Data) -> Void) { avisarPartida = avisar }
@@ -368,20 +368,28 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     private func vigilarPartida() {
         let url = juego.gameSaveURL
         let gba = juego.type == .gba
-        let vigia = VigiaDePartida(conocida: try? Data(contentsOf: url))
+        // Solo VBA-M (GBA) avisa cuando el juego guarda; Gambatte y melonDS, nunca (cuarta revisión del 14 dic 2026).
+        let vigia = VigiaDePartida(conocida: try? Data(contentsOf: url), avisaElNucleo: gba)
         self.vigia = vigia
+        // Completar la EEPROM y decidir si avisar no depende de `self`: DeltaCore puede escribir con el juego ya cerrado.
         vista.emulatorCore?.saveHandler = { [weak self] _ in
-            guard let self else { return }
-            guard let nueva = PartidaDelMotor.cuidarTamano(url, antes: vigia.conocida, gba: gba) else { return }
-            if vigia.escribio(nueva) { DispatchQueue.main.async { MainActor.assumeIsolated { self.avisarPartida?(nueva) } } }
+            guard let nueva = vigia.alEscribir(url, gba: gba, juegoPendiente: gba && Self.gbaTieneGuardadoPendiente()) else { return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.avisarPartida?(nueva) } }
         }
     }
 
     /// Lo escribe el juego (DeltaCore avisa con `saveUpdateHandler`) o lo escribe Orbital al pausar, salir o con DeltaCore
     /// al irse la app: en un juego nuevo solo cuenta lo primero como «Partida guardada» (revisión del 14 dic 2026).
-    /// DeltaCore pone su aviso al arrancar el núcleo (en su cola): se envuelve cuando ya corre.
+    /// DeltaCore pone su aviso al arrancar el núcleo (en su cola): se envuelve cuando ya corre. Solo en GBA: los otros
+    /// núcleos nunca lo llaman.
+    /// VBA-M cuenta 300 cuadros (unos 5 s) desde que el juego escribe hasta avisar (`systemSaveUpdateCounter`, en
+    /// `system10Frames`); si Orbital pausa o sale antes, lo que escribe Orbital trae ese guardado y cuenta.
+    nonisolated private static func gbaTieneGuardadoPendiente() -> Bool {
+        guard let simbolo = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "systemSaveUpdateCounter") else { return false }
+        return simbolo.assumingMemoryBound(to: Int32.self).pointee > 0
+    }
     private func distinguirLoQueGuardaElJuego(intento: Int = 0) {
-        guard let core = vista.emulatorCore else { return }
+        guard juego.type == .gba, let core = vista.emulatorCore else { return }
         guard core.state != .stopped else {
             if intento < 50 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
@@ -401,7 +409,8 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     /// terminar y sube a la TV la próxima vez.
     func terminar() {
         guard let core = vista.emulatorCore else { return }
-        if !momentos.cerrar({ core.save(); core.stop() }) {
+        // El juego y su vista siguen vivos hasta que el cierre encolado termina, aunque la pantalla ya se haya ido.
+        if !momentos.cerrar(manteniendo: [self, vista], { core.save(); core.stop() }) {
             Self.log.error("Salir: un momento seguía escribiéndose; se cierra en cuanto termine")
         }
     }

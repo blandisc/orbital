@@ -115,25 +115,86 @@ final class PartidaDelMotorTests: XCTestCase {
         XCTAssertTrue(PartidaDelMotor.huboCambio(antes: nil, nueva: jugada, deOrbital: false), "la guardó el juego")
     }
 
-    /// Como lo hace el motor: el juego guarda (`delJuego`) y desde adentro el núcleo escribe el archivo (`escribio`). La primera
-    /// versión tomaba el mismo candado dos veces y congelaba el juego en la primera pausa, sin tarjeta.
-    func testElVigiaDistingueQuienEscribeSinTrabarse() {
+    private var primeraPartida: Data {
         var escrita = bytes(32 * 1024, 0xFF)
         escrita[3] = 0x01
-        let jugada = escrita
-        let vigia = VigiaDePartida(conocida: nil)
-        XCTAssertFalse(vigia.escribio(jugada), "un juego nuevo: lo escribió Orbital al pausar")
-        let otraVez = VigiaDePartida(conocida: nil)
+        return escrita
+    }
+
+    /// GB/GBC (Gambatte): el núcleo nunca llama `saveUpdateHandler`, así que la primera escritura con algo cuenta aunque la
+    /// haga Orbital al pausar (cuarta revisión del 14 dic 2026: el primer guardado de un juego nuevo nunca avisaba).
+    func testEnGBCLaPrimeraEscrituraConAlgoAvisa() {
+        let vigia = VigiaDePartida(conocida: nil, avisaElNucleo: false)
+        XCTAssertFalse(vigia.escribio(bytes(32 * 1024, 0xFF)), "el núcleo creando el archivo vacío")
+        XCTAssertTrue(vigia.escribio(primeraPartida), "el juego guardó; Orbital lo escribe al pausar")
+        XCTAssertFalse(vigia.escribio(primeraPartida), "lo mismo otra vez no es guardar")
+    }
+
+    /// DS (melonDS): igual que GB/GBC, nunca avisa. Al salir del juego, lo que escribe Orbital trae el guardado y cuenta.
+    func testEnDSLaPrimeraEscrituraConAlgoAvisa() {
+        let vigia = VigiaDePartida(conocida: nil, avisaElNucleo: false)
+        var ds = bytes(512 * 1024, 0x00)
+        ds[100] = 0x42
+        XCTAssertTrue(vigia.escribio(ds))
+        XCTAssertEqual(vigia.conocida, ds)
+    }
+
+    /// GBA (VBA-M) sí avisa, 5 s después: lo que escribe Orbital solo cuenta si el juego escribió en esos 5 s (el aviso aún
+    /// no llegaba); lo que llega por `delJuego` siempre cuenta. Como en el motor, el aviso del juego llega desde la cola del
+    /// núcleo y desde adentro se escribe el archivo, sin trabarse con el candado.
+    func testEnGBACuentaElAvisoDelJuegoYLoPendiente() {
+        let nueva = VigiaDePartida(conocida: nil, avisaElNucleo: true)
+        XCTAssertFalse(nueva.escribio(primeraPartida), "Orbital pausó sin que el juego hubiera escrito")
+        let pendiente = VigiaDePartida(conocida: nil, avisaElNucleo: true)
+        XCTAssertTrue(pendiente.escribio(primeraPartida, juegoPendiente: true), "pausaste antes de los 5 s del aviso")
+        let delJuego = VigiaDePartida(conocida: nil, avisaElNucleo: true)
+        let jugada = primeraPartida
         let termino = expectation(description: "no se traba")
         DispatchQueue.global().async {
             var avisa = false
-            otraVez.delJuego { avisa = otraVez.escribio(jugada) }
+            delJuego.delJuego { avisa = delJuego.escribio(jugada) }
             XCTAssertTrue(avisa, "lo guardó el juego")
             termino.fulfill()
         }
         wait(for: [termino], timeout: 5)
-        XCTAssertEqual(otraVez.conocida, jugada)
-        XCTAssertFalse(otraVez.escribio(jugada), "lo mismo otra vez no es guardar")
+        XCTAssertEqual(delJuego.conocida, jugada)
+    }
+
+    /// Lo que hace el motor al escribir el núcleo no depende de la pantalla: completa la EEPROM de Kirby y avisa.
+    func testAlEscribirCompletaLaEepromYAvisa() throws {
+        let carpeta = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: carpeta) }
+        let url = carpeta.appendingPathComponent("kirby.sav")
+        var tele = bytes(8 * 1024, 0x11)
+        tele[0] = 0x22
+        var chica = bytes(512, 0x33)
+        chica[0] = 0x44
+        try chica.write(to: url)
+        let vigia = VigiaDePartida(conocida: tele, avisaElNucleo: true)
+        let avisada = vigia.alEscribir(url, gba: true, juegoPendiente: true)
+        XCTAssertEqual(try Data(contentsOf: url).count, 8 * 1024, "la partida de la TV no se encoge")
+        XCTAssertEqual(avisada?.count, 8 * 1024)
+        XCTAssertEqual(avisada?.prefix(512), chica)
+    }
+
+    /// Salir con un momento a medias: lo que el cierre necesita (el juego, su vista) sigue vivo hasta que termina, aunque la
+    /// pantalla ya lo soltó.
+    func testElCierreEncoladoMantieneVivoAlJuego() {
+        final class Juego {}
+        let fila = FilaDeMomentos()
+        let suelta = DispatchSemaphore(value: 0)
+        fila.porDetras({ suelta.wait(); return true }, alTerminar: { _ in })
+        weak var debil: Juego?
+        do {
+            let juego = Juego()
+            debil = juego
+            XCTAssertFalse(fila.cerrar(tope: .milliseconds(50), manteniendo: [juego], {}))
+        }
+        XCTAssertNotNil(debil, "sigue vivo mientras el cierre espera")
+        suelta.signal()
+        fila.esperar()
+        XCTAssertNil(debil, "se suelta al terminar")
     }
 
     /// La pausa de Orbital se quita por todos los caminos y nunca deja el juego congelado sin tarjeta.

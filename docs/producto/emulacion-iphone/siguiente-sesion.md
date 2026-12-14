@@ -709,6 +709,13 @@ Comprobar en el 17 Pro de pie y acostado con GBA y DS (dos pantallas).
   Regla de las pieles de los juegos de dentro: **cada botón se toca con 44 puntos en la pantalla más chica que lo usa (el
   SE, el Duo cerrado)**; el revisor (`revisar-control.swift --tope=0`) no deja pasar ni uno, y `PielToquesDeDeltaTests` arma
   las posturas que fallaban (Select y «Orbital» de GBA/GBC en el SE; L, R y Start del DS en el Duo cerrado).
+- **Cuarta revisión del 14 dic 2026**: «Partida guardada» se decide según el núcleo: solo VBA-M (GBA) avisa cuando el juego
+  guarda, y lo hace unos 5 s después (`systemSaveUpdateCounter`); Gambatte (GB/GBC) y melonDS (DS) nunca avisan, así que ahí
+  cuenta la primera escritura que trae algo (`VigiaDePartida(avisaElNucleo:)`, una prueba por consola). Al crecer, un toque
+  solo compara el punto que agrega contra sus vecinos: ya no se mete en uno que ya rozaba (Start y Select del DS). L y R del
+  DS van a la orilla solo si caben fuera de lo no seguro (el Duo cerrado deja 84 a la derecha); si no, se quedan entre las
+  pantallas y su toque sube sobre la de arriba, que no se toca. Quedan en `fallas-conocidas.txt` las de Delta que no se
+  arreglan sin cambiar cómo se ve el juego (área segura de los lados y ABXY que Delta encima a propósito): esperan a Fer.
 - **DS en el iPhone de Fer**: el motor (melonDS) sí está. La TV no manda ningún juego de DS (0 de 45 en su catálogo): falta
   melonDS en la TV (Orbital de la TV › emuladores lo instala) y juegos `.nds` (los `.zip` de DS no viajan al iPhone).
 - **Orientación**: el juego abre en la orientación en que tienes el iPhone (con el giro bloqueado de lado, se queda así).

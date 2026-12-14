@@ -1,31 +1,73 @@
 import Foundation
 import XCTest
 
-/// Revisión del 14 dic 2026 (el revisor con el área segura real): seis botones de los juegos de dentro medían menos de 44
-/// puntos: Select del GBA y del GBC y «Orbital» del GBC de pie en el SE (la piel de 320×240 se tomaba por acostada), y L, R y
-/// Start del DS en el Duo cerrado (L y R metidos entre las dos pantallas; Start entre «Orbital» y Select). Arma cada postura
-/// como la trae Delta con el mismo código que `motor-delta.sh` y mide cada toque en su pantalla.
+/// Las pieles de los juegos de dentro, armadas con el mismo código que `motor-delta.sh` a partir de las posturas de pie de
+/// Delta (`Standard.deltaskin`, copiadas abajo), y medidas en su pantalla: el SE (standard), el Duo cerrado (outer) y el
+/// 17 Pro (edgeToEdge).
+/// - Revisión del 14 dic 2026: Select del GBA y del GBC y «Orbital» del GBC medían 42 en el SE; L, R y Start del DS, 35 en el
+///   Duo cerrado.
+/// - Cuarta revisión: Start y Select del DS se encimaban 88×8 en el Duo cerrado, y R quedó en los 84 puntos de la derecha que
+///   no son seguros ahí.
 final class PielToquesDeDeltaTests: XCTestCase {
-    func testLosBotonesChicosDeDeltaSeTocanCon44Puntos() throws {
-        for caso in ["gba", "gbc", "nds"] {
-            let lineas = try correr(caso)
-            XCTAssertFalse(lineas.isEmpty, "\(caso): la piel no se armó")
-            for linea in lineas {
-                let partes = linea.split(separator: " ")
-                let ancho = try XCTUnwrap(Double(partes[2])), alto = try XCTUnwrap(Double(partes[3]))
-                XCTAssertGreaterThanOrEqual(min(ancho, alto), 44, "\(caso) \(partes[1]): se toca en \(Int(ancho))×\(Int(alto)) pt")
+    struct Caso { let clave: String; let tipo: String; let pantalla: Double; let nombre: String }
+    static let casos = [
+        Caso(clave: "gba-standard", tipo: "standard", pantalla: 375, nombre: "GBA en el SE"),
+        Caso(clave: "gbc-standard", tipo: "standard", pantalla: 375, nombre: "GBC en el SE"),
+        Caso(clave: "nds-outer", tipo: "outer", pantalla: 466, nombre: "DS en el Duo cerrado"),
+        Caso(clave: "gba-edgeToEdge", tipo: "edgeToEdge", pantalla: 402, nombre: "GBA en el 17 Pro"),
+        Caso(clave: "gbc-edgeToEdge", tipo: "edgeToEdge", pantalla: 402, nombre: "GBC en el 17 Pro"),
+        Caso(clave: "nds-edgeToEdge", tipo: "edgeToEdge", pantalla: 402, nombre: "DS en el 17 Pro"),
+    ]
+
+    struct Toque { let boton: String; let marco: CGRect; let toque: CGRect }
+
+    func testCadaBotonSeTocaCon44Puntos() throws {
+        for caso in Self.casos {
+            let toques = try armar(caso)
+            XCTAssertFalse(toques.isEmpty, "\(caso.nombre): la piel no se armó")
+            for t in toques {
+                XCTAssertGreaterThanOrEqual(min(t.toque.width, t.toque.height), 44 - 0.5,
+                                            "\(caso.nombre) \(t.boton): se toca en \(Int(t.toque.width))×\(Int(t.toque.height)) pt")
             }
         }
     }
 
-    private func correr(_ caso: String) throws -> [Substring] {
+    /// Delta aprieta todo lo que tiene el dedo encima: dos áreas encimadas más de un punto aprietan dos botones. Las de A, B,
+    /// X e Y entre sí vienen así de Delta (tocar entre dos aprieta los dos) y se quedan mientras Fer decide.
+    func testNingunaAreaSeEncimaConOtra() throws {
+        let caras: Set<String> = ["a", "b", "x", "y"]
+        for caso in Self.casos {
+            let toques = try armar(caso)
+            for (i, a) in toques.enumerated() {
+                for b in toques[(i + 1)...] where !(caras.contains(a.boton) && caras.contains(b.boton)) {
+                    let c = a.toque.intersection(b.toque)
+                    XCTAssertFalse(!c.isNull && c.width > 1 && c.height > 1,
+                                   "\(caso.nombre): \(a.boton) y \(b.boton) se enciman \(Int(c.width))×\(Int(c.height)) pt")
+                }
+            }
+        }
+    }
+
+    /// Lo que la piel de Orbital acomoda (L, R, Start, Select y «Orbital») no se mete en los 84 puntos de la derecha del Duo
+    /// cerrado, que no son seguros (la cámara).
+    func testLoQueAcomodaOrbitalNoSeMeteEnLoNoSeguro() throws {
+        let caso = try XCTUnwrap(Self.casos.first { $0.clave == "nds-outer" })
+        for t in try armar(caso) where ["l", "r", "start", "select", "menu"].contains(t.boton) {
+            XCTAssertLessThanOrEqual(t.marco.maxX, 466 - 84 + 0.5, "\(t.boton) se mete en lo no seguro")
+        }
+    }
+
+    private func armar(_ caso: Caso) throws -> [Toque] {
         let piel = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Engines/OrbitalDeltaMotor/Piel")
         let codigo = try String(contentsOf: piel.appendingPathComponent("vidrio.swift"), encoding: .utf8)
             + String(contentsOf: piel.appendingPathComponent("piel-dibujo.swift"), encoding: .utf8) + Self.prueba
+        let posturas = FileManager.default.temporaryDirectory.appendingPathComponent("posturas-\(UUID().uuidString).json")
+        try Data(Self.posturas.utf8).write(to: posturas)
+        defer { try? FileManager.default.removeItem(at: posturas) }
         let swift = Process()
         swift.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-        swift.arguments = ["swift", "-", caso]
+        swift.arguments = ["swift", "-", posturas.path, caso.clave, caso.tipo, String(caso.pantalla)]
         let entrada = Pipe(), salida = Pipe()
         swift.standardInput = entrada
         swift.standardOutput = salida
@@ -35,64 +77,47 @@ final class PielToquesDeDeltaTests: XCTestCase {
         try entrada.fileHandleForWriting.close()
         let texto = String(decoding: salida.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         swift.waitUntilExit()
-        return texto.split(separator: "\n").filter { $0.hasPrefix("TOQUE") }
+        return texto.split(separator: "\n").filter { $0.hasPrefix("TOQUE ") }.compactMap { linea in
+            let p = linea.split(separator: " ")
+            let n = p.dropFirst(2).compactMap { Double($0) }
+            guard n.count == 8 else { return nil }
+            return Toque(boton: String(p[1]), marco: CGRect(x: n[0], y: n[1], width: n[2], height: n[3]),
+                         toque: CGRect(x: n[4], y: n[5], width: n[6], height: n[7]))
+        }
     }
 
     private static let prueba = #"""
 
-// Prueba: la postura de pie como la trae Delta (`Standard.deltaskin`), armada por el mismo código del script.
-consola = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "gba"
-func marco(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> [String: Double] { ["x": x, "y": y, "width": w, "height": h] }
-let repPrueba: [String: Any], tipoPrueba: String, pantallaPrueba: CGFloat, medir: [String]
-switch consola {
-case "nds":   // el Duo cerrado de pie: la piel a su tamaño
-    tipoPrueba = "outer"; pantallaPrueba = 466; medir = ["l", "r", "start", "select", "menu"]
-    repPrueba = [
-        "mappingSize": ["width": 466.0, "height": 678.0], "extendedEdges": ["top": 20.0, "bottom": 20.0, "left": 20.0, "right": 20.0],
-        "screens": [["outputFrame": marco(79, 17, 308, 231)], ["outputFrame": marco(79, 283, 308, 231)]],
-        "items": [
-            ["inputs": ["up": "up", "down": "down", "left": "left", "right": "right"], "frame": marco(24, 528, 132, 132), "extendedEdges": ["top": 8.0, "left": 24.0]],
-            ["inputs": ["a"], "frame": marco(395, 570, 48, 48), "extendedEdges": ["top": 4.0, "bottom": 4.0, "left": 0.0, "right": 24.0]],
-            ["inputs": ["b"], "frame": marco(351, 614, 48, 48), "extendedEdges": ["top": 0.0, "bottom": 24.0, "left": 4.0, "right": 4.0]],
-            ["inputs": ["x"], "frame": marco(351, 526, 48, 48), "extendedEdges": ["top": 8.0, "bottom": 0.0, "left": 4.0, "right": 4.0]],
-            ["inputs": ["y"], "frame": marco(307, 570, 48, 48), "extendedEdges": ["top": 4.0, "bottom": 4.0, "left": 20.0, "right": 0.0]],
-            ["inputs": ["l"], "frame": marco(0, 248, 100, 35), "extendedEdges": ["bottom": 0.0]],
-            ["inputs": ["r"], "frame": marco(367, 248, 100, 35), "extendedEdges": ["bottom": 0.0]],
-            ["inputs": ["start"], "frame": marco(205, 585, 18, 18), "extendedEdges": ["top": 10.0, "bottom": 10.0, "right": 50.0]],
-            ["inputs": ["select"], "frame": marco(205, 622, 18, 18), "extendedEdges": ["top": 10.0, "bottom": 40.0, "right": 50.0]],
-            ["inputs": ["menu"], "frame": marco(205, 548, 18, 18), "extendedEdges": ["top": 25.0, "bottom": 10.0, "right": 50.0]],
-            ["inputs": ["x": "touchScreenX", "y": "touchScreenY"], "frame": marco(79, 283, 308, 231)],
-        ],
-    ]
-default:   // GBA y GB/GBC de pie en el SE: solo los controles, 320×240, a lo ancho de la pantalla
-    tipoPrueba = "standard"; pantallaPrueba = 375; medir = ["start", "select", "menu"]
-    let y: Double = consola == "gba" ? 205 : 211
-    repPrueba = [
-        "mappingSize": ["width": 320.0, "height": 240.0], "extendedEdges": ["top": 7.0, "bottom": 7.0, "left": 7.0, "right": 7.0],
-        "items": [
-            ["inputs": ["up": "up", "down": "down", "left": "left", "right": "right"], "frame": marco(6, 56, 132, 132), "extendedEdges": ["top": 15.0, "bottom": 15.0, "left": 15.0, "right": 15.0]],
-            ["inputs": ["a"], "frame": marco(241, 62, 64, 64), "extendedEdges": ["right": 15.0]],
-            ["inputs": ["b"], "frame": marco(176, 121, 64, 64)],
-            ["inputs": ["start"], "frame": marco(173, y, 33, 16), "extendedEdges": ["bottom": 13.0]],
-            ["inputs": ["select"], "frame": marco(113, y, 33, 16), "extendedEdges": ["bottom": 13.0]],
-            ["inputs": ["menu"], "frame": marco(7, y, 33, 16), "extendedEdges": ["left": 7.0, "bottom": 13.0]],
-        ],
-    ]
-}
+// Prueba: arma una postura con el código del script y escribe cada botón en puntos de la pantalla: marco y área de toque.
+let argumentos = CommandLine.arguments
+let todas = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: argumentos[1]))) as! [String: Any]
+var repPrueba = todas[argumentos[2]] as! [String: Any]
+let tipoPrueba = argumentos[3], pantallaPrueba = CGFloat(Double(argumentos[4])!)
+consola = String(argumentos[2].prefix(while: { $0 != "-" }))
 let tamD = repPrueba["mappingSize"] as! [String: Double]
 let salidaPrueba = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("piel-\(UUID().uuidString).pdf")
 guard let itemsPrueba = dibujar(repPrueba, en: salidaPrueba, apretado: salidaPrueba.appendingPathExtension("p.pdf"), acostado: false, tipo: tipoPrueba) else {
     print("FALLO \(falloDePiel ?? "")"); exit(1)
 }
 let escala = pantallaPrueba / CGFloat(tamD["width"]!)
-let base = repPrueba["extendedEdges"] as! [String: Double]
-let piel = CGRect(x: 0, y: 0, width: tamD["width"]!, height: tamD["height"]!)
+let base = repPrueba["extendedEdges"] as? [String: Double] ?? [:]
+let pielPrueba = CGRect(x: 0, y: 0, width: tamD["width"]!, height: tamD["height"]!)
 for item in itemsPrueba {
-    guard let i = item["inputs"] as? [String], medir.contains(i[0]), let f = rect(item["frame"]) else { continue }
+    guard let f = rect(item["frame"]) else { continue }
+    let nombre: String
+    if let i = item["inputs"] as? [String] { nombre = i.joined(separator: "+") }
+    else if let d = item["inputs"] as? [String: String], d["up"] != nil, d["x"] == nil { nombre = "cruz" }
+    else { continue }   // la pantalla táctil
     let e = item["extendedEdges"] as? [String: Double] ?? base
     let t = CGRect(x: f.minX - (e["left"] ?? 0), y: f.minY - (e["top"] ?? 0), width: f.width + (e["left"] ?? 0) + (e["right"] ?? 0),
-                   height: f.height + (e["top"] ?? 0) + (e["bottom"] ?? 0)).intersection(piel)   // lo de fuera no se toca
-    print("TOQUE \(i[0]) \(t.width * escala) \(t.height * escala)")
+                   height: f.height + (e["top"] ?? 0) + (e["bottom"] ?? 0)).intersection(pielPrueba)   // lo de fuera no se toca
+    let n = [f.minX, f.minY, f.width, f.height, t.minX, t.minY, t.width, t.height].map { "\($0 * escala)" }
+    print("TOQUE \(nombre) " + n.joined(separator: " "))
 }
+"""#
+
+    /// Las posturas de pie de Delta, tal como vienen (sin dibujos): `items`, `mappingSize`, `extendedEdges` y `screens`.
+    private static let posturas = #"""
+{"gba-standard":{"items":[{"asset":{"name":"iphone_dpad.pdf"},"inputs":{"up":"up","down":"down","left":"left","right":"right"},"frame":{"x":15,"y":61,"width":128,"height":128},"extendedEdges":{"top":15,"bottom":15,"left":15,"right":15}},{"asset":{"name":"iphone_a.pdf"},"inputs":["a"],"frame":{"x":249,"y":74,"width":56,"height":56},"extendedEdges":{"right":15}},{"asset":{"name":"iphone_b.pdf"},"inputs":["b"],"frame":{"x":180,"y":120,"width":56,"height":56}},{"asset":{"name":"iphone_l.pdf"},"inputs":["l"],"frame":{"x":0,"y":2,"width":108,"height":30}},{"asset":{"name":"iphone_r.pdf"},"inputs":["r"],"frame":{"x":212,"y":2,"width":108,"height":30}},{"asset":{"name":"iphone_start_select.pdf"},"inputs":["start"],"frame":{"x":181,"y":204,"width":17,"height":17},"extendedEdges":{"bottom":13}},{"asset":{"name":"iphone_start_select.pdf"},"inputs":["select"],"frame":{"x":125,"y":204,"width":17,"height":17},"extendedEdges":{"bottom":13}},{"asset":{"name":"iphone_menu.pdf"},"inputs":["menu"],"frame":{"x":17,"y":204,"width":17,"height":17},"extendedEdges":{"left":8,"bottom":13}}],"mappingSize":{"width":320,"height":240},"extendedEdges":{"top":7,"bottom":7,"left":7,"right":7}},"gba-edgeToEdge":{"items":[{"asset":{"name":"iphone_dpad.pdf"},"inputs":{"up":"up","down":"down","left":"left","right":"right"},"frame":{"x":15,"y":61,"width":128,"height":128},"extendedEdges":{"top":15,"bottom":15,"left":15,"right":15}},{"asset":{"name":"iphone_a.pdf"},"inputs":["a"],"frame":{"x":249,"y":74,"width":56,"height":56},"extendedEdges":{"right":15}},{"asset":{"name":"iphone_b.pdf"},"inputs":["b"],"frame":{"x":180,"y":120,"width":56,"height":56}},{"asset":{"name":"iphone_l.pdf"},"inputs":["l"],"frame":{"x":0,"y":2,"width":108,"height":30}},{"asset":{"name":"iphone_r.pdf"},"inputs":["r"],"frame":{"x":212,"y":2,"width":108,"height":30}},{"asset":{"name":"iphone_start_select.pdf"},"inputs":["start"],"frame":{"x":181,"y":215,"width":17,"height":17},"extendedEdges":{"bottom":13}},{"asset":{"name":"iphone_start_select.pdf"},"inputs":["select"],"frame":{"x":125,"y":215,"width":17,"height":17},"extendedEdges":{"bottom":13}},{"asset":{"name":"iphone_menu.pdf"},"inputs":["menu"],"frame":{"x":17,"y":215,"width":17,"height":17},"extendedEdges":{"left":8,"bottom":13}}],"mappingSize":{"width":320,"height":274},"extendedEdges":{"top":7,"bottom":7,"left":7,"right":7}},"gbc-standard":{"items":[{"inputs":{"up":"up","down":"down","left":"left","right":"right"},"frame":{"x":6,"y":56,"width":132,"height":132},"extendedEdges":{"top":15,"bottom":15,"left":15,"right":15}},{"inputs":["a"],"frame":{"x":241,"y":62,"width":64,"height":64},"extendedEdges":{"right":15}},{"inputs":["b"],"frame":{"x":176,"y":121,"width":64,"height":64}},{"inputs":["start"],"frame":{"x":173,"y":211,"width":33,"height":16},"extendedEdges":{"bottom":13}},{"inputs":["select"],"frame":{"x":113,"y":211,"width":33,"height":16},"extendedEdges":{"bottom":13}},{"inputs":["menu"],"frame":{"x":7,"y":211,"width":33,"height":16},"extendedEdges":{"left":7,"bottom":13}}],"mappingSize":{"width":320,"height":240},"extendedEdges":{"top":7,"bottom":7,"left":7,"right":7}},"gbc-edgeToEdge":{"items":[{"inputs":{"up":"up","down":"down","left":"left","right":"right"},"frame":{"x":6,"y":56,"width":132,"height":132},"extendedEdges":{"top":15,"bottom":15,"left":15,"right":15}},{"inputs":["a"],"frame":{"x":241,"y":62,"width":64,"height":64},"extendedEdges":{"right":15}},{"inputs":["b"],"frame":{"x":176,"y":121,"width":64,"height":64}},{"inputs":["start"],"frame":{"x":173,"y":211,"width":33,"height":16},"extendedEdges":{"bottom":13}},{"inputs":["select"],"frame":{"x":113,"y":211,"width":33,"height":16},"extendedEdges":{"bottom":13}},{"inputs":["menu"],"frame":{"x":7,"y":211,"width":33,"height":16},"extendedEdges":{"left":7,"bottom":13}}],"mappingSize":{"width":320,"height":274},"extendedEdges":{"top":7,"bottom":7,"left":7,"right":7}},"nds-outer":{"items":[{"inputs":{"up":"up","down":"down","left":"left","right":"right"},"frame":{"x":24,"y":528,"width":132,"height":132},"extendedEdges":{"top":8,"left":24}},{"inputs":["a"],"frame":{"x":395,"y":570,"width":48,"height":48},"extendedEdges":{"top":4,"bottom":4,"left":0,"right":24}},{"inputs":["b"],"frame":{"x":351,"y":614,"width":48,"height":48},"extendedEdges":{"top":0,"bottom":24,"left":4,"right":4}},{"inputs":["x"],"frame":{"x":351,"y":526,"width":48,"height":48},"extendedEdges":{"top":8,"bottom":0,"left":4,"right":4}},{"inputs":["y"],"frame":{"x":307,"y":570,"width":48,"height":48},"extendedEdges":{"top":4,"bottom":4,"left":20,"right":0}},{"inputs":["l"],"frame":{"x":0,"y":248,"width":100,"height":35},"extendedEdges":{"bottom":0}},{"inputs":["r"],"frame":{"x":367,"y":248,"width":100,"height":35},"extendedEdges":{"bottom":0}},{"inputs":["start"],"frame":{"x":205,"y":585,"width":18,"height":18},"extendedEdges":{"top":10,"bottom":10,"right":50}},{"inputs":["select"],"frame":{"x":205,"y":622,"width":18,"height":18},"extendedEdges":{"top":10,"bottom":40,"right":50}},{"inputs":["menu"],"frame":{"x":205,"y":548,"width":18,"height":18},"extendedEdges":{"top":25,"bottom":10,"right":50}},{"inputs":{"x":"touchScreenX","y":"touchScreenY"},"frame":{"x":79,"y":283,"width":308,"height":231},"extendedEdges":{"top":0,"bottom":0,"left":0,"right":0}}],"mappingSize":{"width":466,"height":678},"extendedEdges":{"top":20,"bottom":20,"left":20,"right":20},"screens":[{"outputFrame":{"x":79,"y":17,"width":308,"height":231}},{"outputFrame":{"x":79,"y":283,"width":308,"height":231}}]},"nds-edgeToEdge":{"items":[{"inputs":{"up":"up","down":"down","left":"left","right":"right"},"frame":{"x":18,"y":650,"width":165,"height":165},"extendedEdges":{"top":15,"bottom":15,"left":18,"right":10}},{"inputs":["a"],"frame":{"x":336,"y":703,"width":60,"height":60},"extendedEdges":{"top":0,"bottom":0,"left":0,"right":18}},{"inputs":["b"],"frame":{"x":280,"y":759,"width":60,"height":60},"extendedEdges":{"top":0,"left":0,"right":0}},{"inputs":["l"],"frame":{"x":29,"y":590,"width":136,"height":35},"extendedEdges":{"top":0,"left":29}},{"inputs":["r"],"frame":{"x":249,"y":590,"width":136,"height":35},"extendedEdges":{"top":0,"right":29}},{"inputs":["start"],"frame":{"x":174,"y":844,"width":20,"height":20},"extendedEdges":{"bottom":32,"left":15,"right":75}},{"inputs":["select"],"frame":{"x":369,"y":844,"width":20,"height":20},"extendedEdges":{"bottom":32,"left":75,"right":25}},{"inputs":["menu"],"frame":{"x":25,"y":844,"width":20,"height":20},"extendedEdges":{"bottom":32,"left":25,"right":75}},{"inputs":["y"],"frame":{"x":224,"y":703,"width":60,"height":60},"extendedEdges":{"top":0,"bottom":0,"right":0}},{"inputs":["x"],"frame":{"x":280,"y":647,"width":60,"height":60},"extendedEdges":{"bottom":0,"left":0,"right":0}},{"inputs":{"x":"touchScreenX","y":"touchScreenY"},"frame":{"x":30,"y":324,"width":354,"height":265},"extendedEdges":{"top":0,"bottom":0,"left":0,"right":0}}],"mappingSize":{"width":414,"height":896},"extendedEdges":{"top":7,"bottom":7,"left":7,"right":7},"screens":[{"outputFrame":{"x":30,"y":43,"width":354,"height":265}},{"outputFrame":{"x":30,"y":324,"width":354,"height":265}}]}}
 """#
 }

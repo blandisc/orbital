@@ -64,15 +64,26 @@ public enum PartidaDelMotor {
 /// juego. Todo bajo un solo candado que nunca se toma dos veces (revisión del 14 dic 2026: la primera versión lo pedía otra
 /// vez desde adentro y el juego se congelaba en la primera pausa, sin tarjeta). El núcleo escribe desde su cola y Orbital
 /// desde la pantalla, por eso el candado.
+///
+/// Quién avisa que el juego guardó depende del núcleo (cuarta revisión del 14 dic 2026): VBA-M (GBA) llama a
+/// `saveUpdateHandler` unos 5 s después de que el juego escribe (`systemSaveUpdateCounter`, 300 cuadros); Gambatte (GB/GBC)
+/// y melonDS (DS) nunca lo llaman. Por eso «lo escribió Orbital al pausar» solo se descarta en GBA, y ahí cuenta si el juego
+/// escribió en esos 5 s y el aviso todavía no llegaba (`juegoPendiente`). En GB/GBC y DS, la primera escritura que trae algo
+/// cuenta: no hay otra manera de enterarse.
 public final class VigiaDePartida: Sendable {
     private struct Estado { var conocida: Data?; var escribeElJuego = false }
     private let estado: OSAllocatedUnfairLock<Estado>
+    /// Si el núcleo avisa cuando el juego guarda (solo GBA).
+    public let avisaElNucleo: Bool
 
-    public init(conocida: Data?) { estado = OSAllocatedUnfairLock(initialState: Estado(conocida: conocida)) }
+    public init(conocida: Data?, avisaElNucleo: Bool) {
+        estado = OSAllocatedUnfairLock(initialState: Estado(conocida: conocida))
+        self.avisaElNucleo = avisaElNucleo
+    }
 
     public var conocida: Data? { estado.withLock { $0.conocida } }
 
-    /// Lo que escribe `escribir` lo escribe el juego (su propio «guardar»), no Orbital.
+    /// Lo que escribe `escribir` lo escribe el juego (su propio «guardar»), no Orbital. Solo lo llama el núcleo que avisa.
     public func delJuego(_ escribir: () -> Void) {
         estado.withLock { $0.escribeElJuego = true }
         escribir()
@@ -80,11 +91,22 @@ public final class VigiaDePartida: Sendable {
     }
 
     /// Lo nuevo que quedó en el archivo: lo recuerda y dice si hay que avisar «Partida guardada».
-    public func escribio(_ nueva: Data) -> Bool {
-        estado.withLock { e in
+    public func escribio(_ nueva: Data, juegoPendiente: Bool = false) -> Bool {
+        let avisa = avisaElNucleo
+        return estado.withLock { e in
             defer { e.conocida = nueva }
-            return PartidaDelMotor.huboCambio(antes: e.conocida, nueva: nueva, deOrbital: !e.escribeElJuego)
+            let deOrbital = avisa && !e.escribeElJuego && !juegoPendiente
+            return PartidaDelMotor.huboCambio(antes: e.conocida, nueva: nueva, deOrbital: deOrbital)
         }
+    }
+
+    /// Lo que hace el motor cada vez que el núcleo escribe la partida, sin depender de quién lo pidió (el `saveHandler` de
+    /// DeltaCore puede llegar con el juego ya cerrado): completa la EEPROM de 512 B a 8 KB si hace falta (Kirby) y devuelve
+    /// la partida si hay que avisar «Partida guardada».
+    public func alEscribir(_ url: URL, gba: Bool, juegoPendiente: Bool = false,
+                           escribir: (Data, URL) throws -> Void = { try $0.write(to: $1, options: .atomic) }) -> Data? {
+        guard let nueva = PartidaDelMotor.cuidarTamano(url, antes: conocida, gba: gba, escribir: escribir) else { return nil }
+        return escribio(nueva, juegoPendiente: juegoPendiente) ? nueva : nil
     }
 }
 
@@ -167,10 +189,20 @@ public final class FilaDeMomentos: @unchecked Sendable {
     /// Cerrar (guardar y parar el núcleo): aquí mismo si lo pendiente termina dentro del tope; si no, se encola detrás de
     /// ello y quien llama sigue sin esperar. Nunca a la mitad de un momento (revisión del 14 dic 2026: parar el núcleo con
     /// un estado a medio escribir). Devuelve si ya quedó cerrado.
+    /// `vivos`: lo que el cierre necesita hasta terminar (el juego y su vista): se guarda aquí hasta entonces, aunque la
+    /// pantalla ya se haya ido (cuarta revisión del 14 dic 2026).
     @discardableResult
-    public func cerrar(tope: DispatchTimeInterval = FilaDeMomentos.tope, _ cierre: @escaping @Sendable () -> Void) -> Bool {
+    public func cerrar(tope: DispatchTimeInterval = FilaDeMomentos.tope, manteniendo vivos: [AnyObject] = [],
+                       _ cierre: @escaping @Sendable () -> Void) -> Bool {
         if despues(tope: tope, { cierre() }) != nil { return true }
-        porDetras({ cierre(); return true }, alTerminar: { _ in })
+        // Retenidos a mano y pasados como direcciones (los objetos no son Sendable); se sueltan al terminar el cierre.
+        let guardados = vivos.map { UInt(bitPattern: Unmanaged.passRetained($0).toOpaque()) }
+        porDetras({
+            cierre()
+            for d in guardados { UnsafeRawPointer(bitPattern: d).map { Unmanaged<AnyObject>.fromOpaque($0).release() } }
+            return true
+        }, alTerminar: { _ in })
         return false
     }
 }
+
