@@ -1940,6 +1940,11 @@ cancelación y lo de abajo corre igual, tarde, sobre lo nuevo. Pasó en la prime
 congelaba antes de aparecer) y estaba igual en «¿Seguro?», el póster que se rinde, el salto pendiente del reproductor y el
 mosaico. Se escribe `guard (try? await Task.sleep(…)) != nil else { return }` (o `break` en un ciclo).
 `DesignRulesTests.testTaskIDWaitsStopWhenCancelled` lo vigila.
+Un tope de tiempo («espera a lo más N segundos») corta de verdad: un grupo de tareas no termina hasta que todas sus
+tareas terminan, así que si lo esperado no hace caso a la cancelación (la red sin contestar, una bajada de carteles) la
+pantalla se queda esperando aunque el tope ya pasó (14 dic 2026: «Decide por mí», abrir una descarga sin red, la ruleta de
+Los Simpson). Se escribe `Deadline.within(segundos, or: respaldo) { … }`. `DesignRulesTests.testUnTopeDeTiempoNoEsUnGrupoQueEspera`
+lo vigila.
 
 ### Los días son de tu calendario (28 nov 2026)
 

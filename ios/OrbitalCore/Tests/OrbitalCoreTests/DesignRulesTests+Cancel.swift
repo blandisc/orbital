@@ -49,3 +49,26 @@ extension DesignRulesTests {
         check(problems, "Escala o giro después de sceneAt: la pieza se sale de su lugar; pon .scaleEffect/.rotationEffect antes de sceneAt")
     }
 }
+
+/// Un tope de tiempo corta de verdad (14 dic 2026, revisión de Buscar: «Decide por mí», las descargas sin red, la ruleta de
+/// Los Simpson y la prueba de velocidad esperaban «a lo más N segundos» con un grupo de tareas). Un grupo no termina hasta
+/// que terminan todas sus tareas: si lo esperado no hace caso a la cancelación (la red, una bajada de carteles), la pantalla
+/// se queda esperando aunque el tope ya pasó. Se escribe `Deadline.within(segundos, or: respaldo) { … }`, que regresa al
+/// cumplirse el tope y deja lo demás terminar por su lado. Regla en `docs/ios-interfaz.md` § «Esperas que se cancelan».
+extension DesignRulesTests {
+    func testUnTopeDeTiempoNoEsUnGrupoQueEspera() throws {
+        let pattern = #"addTask\s*\{\s*_ = await Task\.nap\([^}]*\)\)?\s*(;\s*return (nil|\.some\(nil\)))?\s*\}"#
+        var problems: [String] = []
+        for folder in ["ios/App/Sources", "ios/OrbitalCore/Sources"] {
+            let base = repo.appendingPathComponent(folder)
+            let files = try XCTUnwrap(FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil)).allObjects
+            for case let url as URL in files where url.pathExtension == "swift" {
+                let lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
+                for (i, line) in lines.enumerated() where line.range(of: pattern, options: .regularExpression) != nil {
+                    problems.append("\(url.lastPathComponent):\(i + 1): \(line.trimmingCharacters(in: .whitespaces).prefix(120))")
+                }
+            }
+        }
+        check(problems, "Un tope con un grupo de tareas espera a lo que no se cancela: usa Deadline.within(segundos, or: respaldo) { … }")
+    }
+}
