@@ -936,7 +936,6 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     public func seguir(_ juego: String, link: TVLink? = TVLink.load()) async {
         guard var pedido = pedido(juego), link != nil || (pedido.cabeEnLaNube && enlaceNube != nil) else { return }
         pedido.pausado = false
-        lock.withLock { renovados[juego] = nil }   // «Seguir» después de «falló»: las renovaciones cuentan desde cero
         await revisarCasa(&pedido, link: link, session: .shared)
         guardar(pedido)
         await arrancar(juego, link: link)
@@ -1532,7 +1531,9 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             }
             // Se rinde: queda en pausa con «falló» (se sigue con «Seguir»), como un trozo que la nube manda entero. Así un
             // trozo viejo que llega tarde no vuelve a arrancar después de «falló» ni pide otro enlace (revisión 13).
-            lock.withLock { pedidos[juego]?.pausado = true; pedidos[juego]?.reanudar = nil }
+            // La cuenta vuelve a cero aquí: «Reintentar» (que llama a `bajar`) y «Seguir» empiezan con tres enlaces nuevos
+            // (revisión 14).
+            lock.withLock { pedidos[juego]?.pausado = true; pedidos[juego]?.reanudar = nil; renovados[juego] = nil }
             persistir()
             avisar(juego, nota: "falló \(status)", forzar: true)
             return

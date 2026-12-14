@@ -117,6 +117,25 @@ final class JuegoBajadaNubeTrozosTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("g/g.bin")), grande)
     }
 
+    /// «Reintentar» después de «falló 403» llama a `bajar`, no a `seguir`: la cuenta vuelve a empezar (14 dic 2026, revisión
+    /// 14: seguía en 4 y con un solo enlace nuevo volvía a fallar).
+    func testRetryAfterGivingUpCountsTheLinksFromZero() async throws {
+        nube(siempre403: true)
+        bajada.guardarLista(lista())
+        try await bajada.bajar(juego: "g", tv: "emu:x:1", link: nil)
+        try await esperar("falló 403")
+        XCTAssertEqual(enlaces.valor, 4)
+        try await bajada.bajar(juego: "g", tv: "emu:x:1", link: nil)   // «Reintentar», con el 403 todavía
+        try await Task.sleep(for: .milliseconds(300))
+        try await esperar("falló 403")
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(enlaces.valor, 8, "otra vez el primero y tres nuevos")
+        nube()   // volvió a servir
+        try await bajada.bajar(juego: "g", tv: "emu:x:1", link: nil)
+        try await esperar("listo")
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("g/g.bin")), grande)
+    }
+
     /// Dos trozos piden el enlace a la vez (los dos tropezaron con el caducado): un solo pedido a OneDrive, el mismo enlace
     /// para los dos (14 dic 2026: se pedían dos y la prueba de arriba fallaba a veces con 3 enlaces).
     func testTwoSlicesAskingAtOnceShareOneNewLink() async throws {
