@@ -217,19 +217,13 @@ public final class OrbitalPartidas {
         #endif
     }
 
-    /// iOS quitó el tiempo de segundo plano: lo que falta de `alSalir` ya no empieza (la app se va a suspender).
-    private(set) var sinTiempo = false
-
     /// El tiempo de segundo plano de una salida: se pide al instante y se suelta una sola vez, sea al terminar o al
     /// vencerse (quinta revisión del 14 dic 2026: antes no había nada para cuando iOS lo quitaba, y la app moría).
     func tomarTiempo() -> TiempoDeFondo {
         let tiempo = TiempoDeFondo()
-        tiempo.poner(pedirTiempo { [weak self, tiempo] in
-            // Primero se corta lo que falta (`juntar` ya no escribe nada) y luego se suelta: iOS avisa en el hilo principal.
-            let cortar: @MainActor () -> Void = { self?.sinTiempo = true; self?.plazo = .now }
-            if Thread.isMainThread { MainActor.assumeIsolated(cortar) } else { Task { @MainActor in cortar() } }
-            tiempo.soltar()
-        })
+        // Primero se corta lo que falta de esta salida (`juntar` ya no escribe nada) y luego se suelta. El corte es de esta
+        // salida, no de la sesión: la siguiente, con tiempo, sí manda (sexta revisión del 14 dic 2026).
+        tiempo.poner(pedirTiempo { [tiempo] in tiempo.vencer() })
         return tiempo
     }
 
@@ -359,7 +353,8 @@ public final class OrbitalPartidas {
     /// termine, como mucho `espera`; antes se salía sin mandar y la partida no llegaba a la TV.
     public func alSalir(tv: @autoclosure () -> PartidasTV? = TVLink.load().map { PartidasTV(link: $0) },
                         espera: Duration = esperaAlSalir) async {
-        await salir(tv: tv(), espera: espera, tiempo: tomarTiempo())
+        let tiempo = tomarTiempo()   // antes que leer la llave de la TV
+        await salir(tv: tv(), espera: espera, tiempo: tiempo)
     }
 
     /// Lo que corre al ir a segundo plano: el tiempo ya, y luego `alSalir` (la llave de la TV se lee ya con el tiempo).
@@ -388,22 +383,23 @@ public final class OrbitalPartidas {
                 if Self.saliendo[id] == 0 { Self.saliendo[id] = nil }
             }
         }
-        while trabajando, !sinTiempo, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
+        while trabajando, !tiempo.vencido, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
         // Si mientras esperaba la reemplazó la sesión nueva (`start`), igual manda: la nueva espera a que termine.
-        guard !trabajando, !sinTiempo else { return }
+        guard !trabajando, !tiempo.vencido else { return }
         trabajando = true
         defer { trabajando = false }
         for partida in partidas {
-            guard !sinTiempo else { break }   // iOS quitó el tiempo: lo demás, la próxima vez
-            await juntar(partida, tv, alAbrir: false)
+            guard !tiempo.vencido else { break }   // iOS quitó el tiempo: lo demás, la próxima vez
+            await juntar(partida, tv, alAbrir: false, vencido: { tiempo.vencido })
         }
     }
 
-    func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool, hasta: ContinuousClock.Instant? = nil) async {
+    func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool, hasta: ContinuousClock.Instant? = nil,
+                vencido: @escaping () -> Bool = { false }) async {
         // Una detenida (la reemplazó otro `start`) nunca escribe la partida de aquí: la nueva junta, y con el juego corriendo
         // la vieja ponía los `.gci` de la TV encima (Pikmin abierto directo en iCube y luego desde Orbital).
         let aTiempo = { [hasta, self.plazo].compactMap { $0 }.min().map { ContinuousClock.now < $0 } ?? true }
-        let puedeEscribir = { !self.detenida && aTiempo() }
+        let puedeEscribir = { !self.detenida && !vencido() && aTiempo() }
         var remota: TVPartida?
         /// Lo que tiene la TV al terminar: tras mandar, la de aquí (no la de antes, que haría creer que hay que elegir).
         var tvAhora: TVPartida?
@@ -683,6 +679,16 @@ final class TiempoDeFondo: @unchecked Sendable {
     private var soltarlo: (@Sendable () -> Void)?
     private var pedido = false
     private var suelto = false
+    private var _vencido = false
+
+    /// iOS quitó este tiempo: lo que falta de esta salida ya no empieza ni escribe (la app se va a suspender).
+    var vencido: Bool { cerrojo.lock(); defer { cerrojo.unlock() }; return _vencido }
+
+    /// El aviso de iOS de que se acabó: se marca y se suelta.
+    func vencer() {
+        cerrojo.lock(); _vencido = true; cerrojo.unlock()
+        soltar()
+    }
 
     /// Con qué se suelta. Si ya se pidió soltarlo (iOS lo quitó al instante), se suelta ya.
     func poner(_ soltar: @escaping @Sendable () -> Void) {

@@ -1,6 +1,8 @@
 import OrbitalCore
 import OrbitalPartidas
 import SwiftUI
+import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// UP-A (Fernando, 7 dic 2026: «que se sienta como una experiencia única»): un juego se abre y se cierra igual venga de
 /// donde venga (la ficha, la portada de Juegos o «Seguir jugando» en Inicio). Antes, solo la ficha daba la guía de la
@@ -98,6 +100,9 @@ import SwiftUI
             away.holdPause(id)
             catalog.onGames = { [weak self] in self?.catalogLoaded(env: env) }
             giveUpLater(env: env)
+            // Si mientras tanto ya haces otra cosa en Orbital (cualquier toque: otra pestaña, una ficha, el reproductor),
+            // la pausa ya no sale encima: volviste (sexta revisión del 14 dic 2026).
+            AnyTouch.watch { [weak self] in self?.userActed(env: env) }
         }
         return true
     }
@@ -117,21 +122,32 @@ import SwiftUI
 
     /// La pausa ya no espera al catálogo: ni su espera, ni el aviso del catálogo, ni el tope.
     private func stopWaitingForCatalog() {
+        AnyTouch.stop()
         away.dropPendingPause()
         GamesCatalog.shared.onGames = nil
         pendingGiveUp?.cancel(); pendingGiveUp = nil
     }
 
     /// La TV terminó de contestar (con o sin el juego): la pausa sale si ya está, y si no, espera `pendingFor` más.
-    func catalogTried(env: AppEnvironment) {
-        guard away.pendingPause != nil else { return }
-        away.catalogTried()
+    func catalogTried(_ id: String, env: AppEnvironment) {
+        // Solo si sigue esperando la misma pausa que pidió la carga (no una que llegó después; sexta revisión).
+        guard away.pendingPause == id else { return }
+        away.catalogTried(for: id)
         catalogLoaded(env: env)
         if away.pendingPause != nil { giveUpLater(env: env) }
     }
 
     /// La pausa espera a que cargue el catálogo.
     var waitingForCatalog: Bool { away.pendingPause != nil }
+    /// De qué juego es la pausa que espera al catálogo.
+    var waitingFor: String? { away.pendingPause }
+
+    /// Tocaste Orbital mientras la pausa esperaba al catálogo: ya no sale y la vuelta se da por hecha.
+    func userActed(env: AppEnvironment) {
+        guard away.pendingPause != nil else { AnyTouch.stop(); return }
+        stopWaitingForCatalog()
+        welcomeBack(env: env)
+    }
 
     /// El catálogo cambió (o pasó el tope): la pausa que esperaba sale si ya está su juego y no hay otro abierto en Orbital;
     /// si no va, volviste de jugar (cuarta revisión del 14 dic 2026).
@@ -222,8 +238,8 @@ private struct GameSessionHost: ViewModifier {
                 }
             }
             .onOpenURL { url in
-                guard session.pauseAway(url, env: env), session.waitingForCatalog, !Demo.has("-demo-games") else { return }
-                Task { await GamesCatalog.shared.load(from: env.services.orbital); session.catalogTried(env: env) }
+                guard session.pauseAway(url, env: env), let asked = session.waitingFor, !Demo.has("-demo-games") else { return }
+                Task { await GamesCatalog.shared.load(from: env.services.orbital); session.catalogTried(asked, env: env) }
             }
             .appSheet(item: $session.firstTime) { _ in GameFirstTimeGuide { session.firstTimeDone() } }
             .appSheet(item: $session.crashed) { game in
@@ -253,4 +269,41 @@ enum PlayedHere {
     static func date(_ id: String) -> Date? {
         (UserDefaults.standard.dictionary(forKey: key) as? [String: Double])?[id].map { Date(timeIntervalSince1970: $0) }
     }
+}
+
+/// Cualquier toque en la ventana de Orbital, sin quitárselo a nadie (nunca se reconoce: avisa y falla). Lo usa la pausa que
+/// espera al catálogo para saber que ya estás haciendo otra cosa.
+final class AnyTouch: UIGestureRecognizer, UIGestureRecognizerDelegate {
+    private static var current: AnyTouch?
+    private var onTouch: (() -> Void)?
+
+    static func watch(_ onTouch: @escaping () -> Void) {
+        stop()
+        // En frío, la dirección llega antes de que la ventana sea la principal: sirve la primera de la escena.
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        guard let window = windows.first(where: \.isKeyWindow) ?? windows.first else { return }
+        let watcher = AnyTouch(target: nil, action: nil)
+        watcher.onTouch = onTouch
+        watcher.cancelsTouchesInView = false
+        watcher.delaysTouchesBegan = false
+        watcher.delaysTouchesEnded = false
+        watcher.delegate = watcher
+        window.addGestureRecognizer(watcher)
+        current = watcher
+    }
+
+    static func stop() {
+        guard let watcher = current else { return }
+        current = nil
+        watcher.view?.removeGestureRecognizer(watcher)
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        let touched = onTouch
+        onTouch = nil
+        state = .failed
+        DispatchQueue.main.async { touched?() }   // después de que el toque siga su camino
+    }
+
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }

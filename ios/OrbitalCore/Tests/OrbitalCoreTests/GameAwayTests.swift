@@ -99,7 +99,7 @@ final class GameAwayTests: XCTestCase {
         var away = GameAway()
         away.left("halo2", since: since, now: since)
         away.holdPause("halo2", now: now)
-        away.catalogTried(now: now)
+        away.catalogTried(for: "halo2", now: now)
         XCTAssertNil(away.welcome(now: now.addingTimeInterval(1)), "dentro del tope: espera")
         XCTAssertEqual(away.welcome(now: now.addingTimeInterval(GameAway.pendingFor + 0.5))?.id, "halo2",
                        "pasado el tope: volviste, y se dice cómo va tu avance")
@@ -108,7 +108,7 @@ final class GameAwayTests: XCTestCase {
         var otra = GameAway()
         otra.left("halo2", since: since, now: since)
         otra.holdPause("halo2", now: now)
-        otra.catalogTried(now: now)
+        otra.catalogTried(for: "halo2", now: now)
         XCTAssertEqual(otra.resolvePendingPause(has: { _ in false }, busy: false, now: now.addingTimeInterval(GameAway.pendingFor)), .drop)
         var abierto = GameAway()
         abierto.left("halo2", since: since, now: since)
@@ -127,7 +127,7 @@ final class GameAwayTests: XCTestCase {
         XCTAssertEqual(away.resolvePendingPause(has: { _ in false }, busy: false, now: now.addingTimeInterval(5)), .wait,
                        "a los 5 s la TV todavía no contesta: sigue esperando")
         XCTAssertEqual(away.pendingLeft(now: now.addingTimeInterval(5)), GameAway.pendingCeiling - 5)
-        away.catalogTried(now: now.addingTimeInterval(6))
+        away.catalogTried(for: "halo2", now: now.addingTimeInterval(6))
         XCTAssertEqual(away.resolvePendingPause(has: { _ in false }, busy: false, now: now.addingTimeInterval(9)), .wait,
                        "3 s después de la respuesta: todavía")
         XCTAssertEqual(away.pendingLeft(now: now.addingTimeInterval(9))!, 0.5, accuracy: 0.001)
@@ -136,7 +136,7 @@ final class GameAwayTests: XCTestCase {
         var lenta = GameAway()
         lenta.left("halo2", since: now.addingTimeInterval(-600), now: now.addingTimeInterval(-600))
         lenta.holdPause("halo2", now: now)
-        lenta.catalogTried(now: now.addingTimeInterval(8))
+        lenta.catalogTried(for: "halo2", now: now.addingTimeInterval(8))
         XCTAssertEqual(lenta.resolvePendingPause(has: { _ in false }, busy: false, now: now.addingTimeInterval(10)), .drop,
                        "a los 10 s se rinde aunque la TV haya contestado tarde")
 
@@ -163,5 +163,19 @@ final class GameAwayTests: XCTestCase {
         away.left("halo2", since: now.addingTimeInterval(4), now: now.addingTimeInterval(4))   // «Seguir»
         XCTAssertNil(away.pendingPause, "te fuiste a jugar otra vez: ya no espera")
         XCTAssertEqual(away.playing?.id, "halo2", "y sigues jugando allá")
+    }
+
+    /// Sexta revisión, punto 4: la respuesta de la TV cuenta solo para la pausa que pidió esa carga. Si mientras tanto
+    /// llegó otra pausa, la suya sigue esperando su propia carga (antes, la carga vieja le acortaba la espera).
+    func testTheTVAnswerCountsOnlyForThePauseThatAskedForIt() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var away = GameAway()
+        away.left("halo2", since: now.addingTimeInterval(-60), now: now.addingTimeInterval(-60))
+        away.holdPause("mk8", now: now)
+        away.catalogTried(for: "halo2", now: now.addingTimeInterval(1))
+        XCTAssertNil(away.pendingTried, "la carga de otra pausa no cuenta")
+        XCTAssertEqual(away.resolvePendingPause(has: { _ in false }, busy: false, now: now.addingTimeInterval(6)), .wait)
+        away.catalogTried(for: "mk8", now: now.addingTimeInterval(6))
+        XCTAssertEqual(away.resolvePendingPause(has: { _ in false }, busy: false, now: now.addingTimeInterval(9.6)), .drop)
     }
 }

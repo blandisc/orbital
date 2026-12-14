@@ -92,9 +92,10 @@ public struct GameAway: Codable, Equatable, Sendable {
     /// La pausa espera al catálogo (no tenía el juego todavía).
     public mutating func holdPause(_ id: String, now: Date = Date()) { pendingPause = id; pendingSince = now; pendingTried = nil }
 
-    /// La TV ya contestó (o no contestó): desde ahora la pausa espera `pendingFor` como mucho.
-    public mutating func catalogTried(now: Date = Date()) {
-        guard pendingPause != nil else { return }
+    /// La TV ya contestó (o no contestó) a la carga que pidió la pausa de `id`: desde ahora espera `pendingFor` como mucho.
+    /// Si ya espera otra pausa (llegó después), no cuenta: la suya es otra carga (sexta revisión del 14 dic 2026).
+    public mutating func catalogTried(for id: String, now: Date = Date()) {
+        guard pendingPause == id else { return }
         pendingTried = now
     }
 

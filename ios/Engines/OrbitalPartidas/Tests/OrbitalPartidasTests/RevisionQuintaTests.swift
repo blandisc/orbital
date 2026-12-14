@@ -96,4 +96,25 @@ import XCTest
         XCTAssertEqual(bitacora.todo, ["pide", "tv", "suelta"])
         XCTAssertEqual(TVDePartidas.otras["zelda"]?["zelda.gci"], Data("avancé aquí".utf8))
     }
+
+    /// Sexta revisión, punto 1: el corte es de esa salida. Después de que iOS quitó el tiempo, la siguiente salida, con
+    /// tiempo, sí manda (antes la sesión quedaba sin mandar nunca más, hasta reabrir el juego).
+    func testAfterTheTimeRanOutTheNextExitStillSends() async throws {
+        let sync = try zeldaPorMandar()
+        sync.pedirTiempo = { alVencer in alVencer(); return {} }
+        await sync.alSalir(tv: TVDePartidas.tv(), espera: .seconds(1))
+        XCTAssertEqual(TVDePartidas.otras["zelda"]?["zelda.gci"], Data("la vieja".utf8), "la primera, sin tiempo, no manda")
+        sync.pedirTiempo = { _ in {} }
+        await sync.alSalir(tv: TVDePartidas.tv(), espera: .seconds(1))
+        XCTAssertEqual(TVDePartidas.otras["zelda"]?["zelda.gci"], Data("avancé aquí".utf8), "la segunda, con tiempo, sí")
+    }
+
+    /// Sexta revisión, punto 2: en `alSalir` también se pide el tiempo antes de leer la llave de la TV.
+    func testLeavingAsksForTimeBeforeReadingTheTVKey() async throws {
+        let sync = try zeldaPorMandar()
+        let bitacora = Bitacora()
+        sync.pedirTiempo = { _ in bitacora.anota("pide"); return { bitacora.anota("suelta") } }
+        await sync.alSalir(tv: { bitacora.anota("tv"); return TVDePartidas.tv() }(), espera: .seconds(1))
+        XCTAssertEqual(bitacora.todo, ["pide", "tv", "suelta"])
+    }
 }
