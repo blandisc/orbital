@@ -53,9 +53,9 @@ extension PlayerModel {
     /// Elegiste la versión en un idioma (el renglón «Inglés», «Solo este episodio»): suena ese aunque «Continuar» recuerde otro;
     /// los subtítulos con que lo dejaste se quedan.
     func applyPickedAudio(_ s: EngineSnapshot) async {
-        guard let only = request?.audioLanguage, let base = PlaybackRules.languageCode(only), !base.isEmpty,
+        guard let only = request?.audioLanguage, let base = SubtitleLanguage.code(only),
               let track = TrackChooser.audio(s.audioTracks, language: base, latin: only == "es-419", castilian: only == "es-ES"),
-              PlaybackRules.languageCode(track.language) == base else { return }
+              SubtitleLanguage.code(track.language) == base else { return }
         await engine.selectAudio(track.id)
     }
 
@@ -68,7 +68,7 @@ extension PlayerModel {
         // «Continuar» de este mismo episodio (aquí o desde la TV): exactamente las pistas con que lo dejaste, antes que lo
         // elegido en este aparato o «apagados en este título» (Fernando, 25 nov 2026: «mismo idioma, mismos subtítulos»).
         if let exact = titlePrefs.resumeChoice(metaID: request.metaID, videoID: request.videoID), exact.subtitle != nil,
-           await applyResumeTracks(exact, s) {
+           await applyResumeTracks(exact, s, sameEpisode: true) {
             guard mine == generation else { return }
             await applyPickedAudio(s)
             Self.note("subtítulos: como lo dejaste en este episodio (\(exact.subtitle?.off == true ? "apagados" : exact.subtitle?.language ?? "sin idioma"))")
@@ -89,7 +89,8 @@ extension PlayerModel {
             if only == "es-419" || only == "es-ES" { langs.prefs.spanish = only }
         }
         let audio = TrackChooser.audio(s.audioTracks, language: langs.prefs.audio, latin: langs.prefs.spanish == "es-419", castilian: langs.prefs.spanish == "es-ES")
-        let willSound = PlaybackRules.languageCode(audio?.language) ?? langs.prefs.audio
+        // El idioma de la pista que va a sonar (japonés, francés…, no solo español e inglés); tu idioma solo si la pista no lo dice.
+        let willSound = SubtitleLanguage.code(audio?.language) ?? langs.prefs.audio
         // La versión que elegiste en este título: el subtítulo más parecido (gana a «Continuar» y a la regla).
         let picked = subtitlesOff ? false : await applyRememberedPick(s, heard: willSound)
         guard mine == generation else { return }
@@ -105,7 +106,7 @@ extension PlayerModel {
         // Sin «No está en tu idioma» (Fernando, 6 nov: confundía; salía aunque tú hubieras escogido ese idioma). Si otra
         // versión trae tu idioma, lo dice `offerVersionInYourLanguage`.
         offerVersionInYourLanguage(s, prefs: langs.prefs)
-        let audioLanguage = PlaybackRules.languageCode(audio?.language) ?? langs.prefs.audio
+        let audioLanguage = willSound
         if picked { Self.note("subtítulos: los que elegiste en este título"); return }
         var mode: SubtitleMode = settings.value.onlyForcedSubtitles ? .forced : SubtitleMode(settings: langs.subtitles, onlyForced: false)
         // Lo que suena ya está en tu idioma (o en el de los subtítulos): solo los carteles, como en la TV (26 nov 2026: una
@@ -135,11 +136,13 @@ extension PlayerModel {
 
     /// Las pistas guardadas, si están en este video. true si los subtítulos quedaron como los dejaste (el audio, si se
     /// encuentra, también); false para elegir con la regla de siempre.
-    private func applyResumeTracks(_ choice: ResumeChoice, _ s: EngineSnapshot) async -> Bool {
+    /// `sameEpisode`: «Continuar» de este mismo episodio (de este aparato o de la TV, que aún no dice si los pusiste tú): ahí los
+    /// subtítulos completos sin marca se respetan. En otro episodio solo vuelven los que pusiste tú (14 dic 2026).
+    private func applyResumeTracks(_ choice: ResumeChoice, _ s: EngineSnapshot, sameEpisode: Bool = false) async -> Bool {
         // La misma pista (idioma y nombre); si en este archivo se llama distinto (otro episodio, otra fuente), la del mismo idioma.
         func find(_ tracks: [MediaTrack], _ saved: ResumeChoice.Track) -> MediaTrack? {
             tracks.first { $0.language == saved.language && $0.title == saved.title }
-                ?? tracks.first { PlaybackRules.languageCode($0.language) != nil && PlaybackRules.languageCode($0.language) == PlaybackRules.languageCode(saved.language) && !$0.isForced }
+                ?? tracks.first { SubtitleLanguage.code($0.language) != nil && SubtitleLanguage.code($0.language) == SubtitleLanguage.code(saved.language) && !$0.isForced }
         }
         // El audio, por idioma y variante (latino ≠ castellano): la TV y el iPhone nombran distinto las pistas, y «la primera en
         // español» solía ser la de España. Si lo guardado no dice cuál español y hay varios, manda tu regla de siempre.
@@ -154,9 +157,9 @@ extension PlayerModel {
         // Lo que va a sonar: la pista elegida o, si no dice su idioma, el que pediste (el de la versión o tu regla).
         var nowAudio: String?
         // «Solo este episodio» en un idioma (el renglón «Español»): ese suena, no el guardado; con él se decide.
-        if let only = request?.audioLanguage, let base = PlaybackRules.languageCode(only), !base.isEmpty,
+        if let only = request?.audioLanguage, let base = SubtitleLanguage.code(only),
            let track = TrackChooser.audio(s.audioTracks, language: base, latin: only == "es-419", castilian: only == "es-ES"),
-           PlaybackRules.languageCode(track.language) == base {
+           SubtitleLanguage.code(track.language) == base {
             if track.id != s.selectedAudio { await engine.selectAudio(track.id) }
             nowAudio = track.language
         } else if let audio = choice.audio, let track = findAudio(s.audioTracks, audio) {
@@ -169,8 +172,10 @@ extension PlayerModel {
             nowAudio = SubtitleLanguage.code(track?.language) == nil ? (request.audioLanguage ?? prefs.audio) : track?.language
         }
         guard let sub = choice.subtitle else { return false }
-        // «Apagados» que decidió la regla (no tú): no viajan; con otro audio decide la regla otra vez (14 dic 2026).
-        if sub.off && sub.chosen != true { return false }
+        // Lo que decidió la regla (no tú) no viaja: «apagados» nunca, y en otro episodio nada (los carteles de un episodio en
+        // latino no pasan al siguiente en inglés). Con otro audio decide la regla otra vez (14 dic 2026).
+        let yours = sub.chosen == true
+        if !yours && (sub.off || !sameEpisode) { return false }
         // Guardados con otro audio, o los puso el motor, y ahora suena su mismo idioma (o el tuyo): decide la regla.
         if !sub.off, !TrackChooser.keepsResumeSubtitle(subtitle: sub.language, savedAudio: choice.audio?.language, nowAudio: nowAudio,
                                                        chosen: sub.chosen == true, home: settings.value.uiLanguage) {
@@ -178,17 +183,20 @@ extension PlayerModel {
             return false
         }
         knownSubtitleIDs = Set(s.subtitleTracks.map(\.id))
-        subtitleChosenByYou = sub.chosen == true
-        if sub.off { await engine.selectSubtitle(nil); return true }
-        if let track = find(s.subtitleTracks, sub) { await engine.selectSubtitle(track.id); return true }
+        if sub.off { await engine.selectSubtitle(nil); subtitleChosenByYou = yours; return true }
+        if let track = find(s.subtitleTracks, sub) {
+            if !yours && track.isForced { return false }   // carteles sin marca: los decide la regla
+            await engine.selectSubtitle(track.id); subtitleChosenByYou = yours; return true
+        }
         // Este archivo no los trae (otra fuente, o venían de la TV): los mismos de su complemento, o los de ese idioma.
         if let text = sub.url, let url = URL(string: text), url.scheme == "https" || url.scheme == "http" {
             addedExternalSubtitle = true; addedSubtitleTicket = subtitleTicket
             await engine.addSubtitle(url: url, language: sub.language)
             if subtitleDelay == 0 { startAutoSync(url: url, ticket: subtitleTicket) }   // SU-A
+            subtitleChosenByYou = yours
             return true
         }
-        if let language = PlaybackRules.languageCode(sub.language) { await addExternalSubtitle(language: language); return true }
+        if let language = SubtitleLanguage.code(sub.language) { await addExternalSubtitle(language: language); subtitleChosenByYou = yours; return true }
         return false
     }
 
@@ -233,9 +241,13 @@ extension PlayerModel {
 
     /// Junto a «dónde ibas»: la fuente y las pistas que tienes puestas (para «Continuar»).
     /// `anyTime`: al cambiar de versión o de episodio, aunque no haya pasado el primer minuto (si ya se pusieron las pistas).
-    func rememberChoice(anyTime: Bool = false) {
-        guard let request, anyTime ? tracksApplied && !snapshot.subtitleTracks.isEmpty : snapshot.position >= PlaybackRules.rememberChoiceAfter,
-              let choice = currentChoice() else { return }
+    /// `going`: la versión a la que te cambias (se guarda esa, con tus pistas; no la que dejas). Un canal o la ruleta
+    /// (`offTheRecord`) no son el «Continuar» del título: no se guardan.
+    func rememberChoice(anyTime: Bool = false, going: Source? = nil) {
+        guard let request, !request.offTheRecord,
+              anyTime ? tracksApplied && !snapshot.subtitleTracks.isEmpty : snapshot.position >= PlaybackRules.rememberChoiceAfter,
+              var choice = currentChoice() else { return }
+        if let going { choice.source = going.key; choice.binge = going.binge }
         titlePrefs.remember(metaID: request.metaID, choice: choice)
     }
 

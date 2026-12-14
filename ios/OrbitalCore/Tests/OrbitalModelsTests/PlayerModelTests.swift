@@ -694,7 +694,8 @@ final class PlayerModelTests: XCTestCase {
         rig.model.subtitlePicks = SubtitlePicks(rig.kv)
         rig.model.subtitlePicks?.remember(metaID: "tt0386676", SubtitlePick(language: "fr", group: "NTb", audio: "eng"))
         let search = "https://a.example/subtitles/series/tt0386676%3A1%3A1.json"
-        rig.http.json[search] = ["subtitles": []]
+        // La versión elegida sí existe en internet: aun así, ganan los que tocaste mientras se buscaba.
+        rig.http.json[search] = ["subtitles": [["url": "https://s.example/fr.srt", "lang": "fre", "release": "Show.WEB-DL-NTb", "downloads": 5]]]
         rig.http.delays[search] = 400
         await rig.model.begin(rig.request(fromStart: true))
         let deciding = Task { await rig.model.handle(rig.playing(0, audio: [eng], subs: [subEn, subEs], selectedAudio: 1)) }
@@ -702,6 +703,85 @@ final class PlayerModelTests: XCTestCase {
         await rig.model.selectSubtitle(10)
         await deciding.value
         XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 10", "se quedan los que tocaste")
+        XCTAssertFalse(rig.engine.calls.contains { $0.hasPrefix("addsub") }, "la versión de internet no se pone encima")
+    }
+
+    /// Tercera revisión (14 dic 2026): con audio en otro idioma (japonés) salían sin subtítulos: la regla creía que sonaba español.
+    func testForeignAudioGetsSubtitlesInYourLanguage() async throws {
+        let jpn = MediaTrack(id: 3, kind: .audio, language: "jpn")
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        await rig.model.begin(rig.request(fromStart: true))
+        await rig.model.handle(rig.playing(0, audio: [jpn], subs: [subEn, subEs], selectedAudio: 3))
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "anime en japonés: subtítulos en español")
+
+        let picked = try twoSources()
+        picked.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        picked.model.subtitlePicks = SubtitlePicks(picked.kv)
+        picked.model.subtitlePicks?.remember(metaID: "tt0386676", SubtitlePick(language: "es", audio: "jpn"))
+        await picked.model.begin(picked.request(fromStart: true))
+        await picked.model.handle(picked.playing(0, audio: [jpn], subs: [subEn, subEs], selectedAudio: 3))
+        XCTAssertEqual(picked.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "la versión que elegiste con japonés, con japonés")
+    }
+
+    /// Los carteles que puso la regla en un episodio en latino no pasan al siguiente en inglés.
+    func testRuleSignsDoNotTravelToTheNextEpisode() async throws {
+        let signs = MediaTrack(id: 13, kind: .subtitle, language: "spa", title: "Forzados", isForced: true)
+        let rig = try nextEpisodeRig()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(10, audio: [spa], subs: [subEn, subEs, signs], selectedAudio: 2))
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 13", "latino: solo los carteles")
+        await rig.model.handle(rig.playing(11, audio: [spa], subs: [subEn, subEs, signs], selectedAudio: 2, selectedSubtitle: 13))
+        await rig.model.playEpisode("tt0386676:1:2"); await rig.model.waitForTransition()
+        let mark = rig.engine.calls.count
+        await rig.model.handle(rig.playing(0, audio: [eng], subs: [subEn, subEs, signs], selectedAudio: 1))
+        XCTAssertEqual(rig.engine.calls.dropFirst(mark).last { $0.hasPrefix("sub ") }, "sub 11", "en inglés: subtítulos completos")
+    }
+
+    /// Un canal o la ruleta no guardan el «Continuar» del título, y al cambiar de versión se guarda la nueva, no la que dejas.
+    func testRememberingSkipsChannelsAndKeepsTheVersionYouGoTo() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        var channel = rig.request(); channel.offTheRecord = true
+        await rig.model.begin(channel)
+        await rig.model.handle(rig.playing(10, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
+        await rig.model.selectSubtitle(11)
+        await rig.model.handle(rig.playing(12, audio: [spa], subs: [subEn, subEs], selectedAudio: 2, selectedSubtitle: 11))
+        await rig.model.reloadCurrentSource(at: 12, resume: true)
+        XCTAssertNil(rig.titlePrefs.lastChoice(metaID: "tt0386676"), "un canal no es tu «Continuar»")
+
+        let titled = try twoSources()
+        await titled.model.begin(titled.request())
+        await titled.model.handle(titled.playing(10, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
+        let second = try XCTUnwrap(titled.model.sourceChoices.first { $0.playbackURL?.absoluteString.contains("second") == true })
+        await titled.model.switchSource(to: second.index)
+        XCTAssertEqual(titled.titlePrefs.lastChoice(metaID: "tt0386676")?.source, second.key, "se guarda la versión a la que te cambias")
+    }
+
+    /// Unos subtítulos tuyos que este archivo no trae (ni dicen su idioma): no se dan por «puestos por ti» y decide la regla.
+    func testYourSavedSubtitlesThatAreNotHereLetTheRuleDecide() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "en"; $0.subtitles = "es" }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:1", audio: .init(language: "eng", title: nil),
+                                                                          subtitle: .init(title: "Rara", chosen: true)), share: false)
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(0, audio: [eng], subs: [subEn, subEs], selectedAudio: 1))
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "la regla: inglés con subtítulos en español")
+    }
+
+    /// Apagas los subtítulos a mano y cambias el audio: se quedan apagados.
+    func testSubtitlesYouTurnedOffStayOffWhenTheAudioChanges() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "en"; $0.subtitles = "es" }
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(10, audio: [eng, spa], subs: [subEn, subEs], selectedAudio: 1, selectedSubtitle: 11))
+        await rig.model.selectSubtitle(nil)
+        await rig.model.handle(rig.playing(11, audio: [eng, spa], subs: [subEn, subEs], selectedAudio: 1))
+        let mark = rig.engine.calls.count
+        await rig.model.selectAudio(2)
+        await rig.model.selectAudio(1)
+        XCTAssertFalse(rig.engine.calls.dropFirst(mark).contains { $0.hasPrefix("sub ") && $0 != "sub none" }, "los apagaste tú")
     }
 
     /// 11 dic 2026: Los Simpson en latino arrancaban con subtítulos en español. «Continuar» traía los que dejaste con el audio

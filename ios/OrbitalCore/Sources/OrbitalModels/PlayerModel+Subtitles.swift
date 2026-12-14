@@ -174,11 +174,12 @@ extension PlayerModel {
             return false
         }
         knownSubtitleIDs = Set(s.subtitleTracks.map(\.id))
+        let ticket = subtitleTicket   // si tocas otros mientras se busca, ganan los tuyos (14 dic 2026)
         let embedded = subtitleVersions(language: pick.language)
         // Una pista del video igual a la elegida, o el video no trae ese idioma: se busca también en internet.
         let exact = embedded.first { (pick.name != nil && $0.name == pick.name) || (pick.group != nil && $0.traits.group == pick.group) }
         if exact == nil && (pick.group != nil || pick.name != nil || embedded.isEmpty) { await ensureSubtitleSearch() }
-        guard request.videoID == self.request?.videoID, let best = pick.best(in: subtitleVersions(language: pick.language)) else { return false }
+        guard ticket == subtitleTicket, request.videoID == self.request?.videoID, let best = pick.best(in: subtitleVersions(language: pick.language)) else { return false }
         await apply(best)
         subtitleChosenByYou = true
         return true

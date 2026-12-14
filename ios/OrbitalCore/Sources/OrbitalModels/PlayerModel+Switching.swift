@@ -43,7 +43,7 @@ extension PlayerModel {
         self.request?.sourceIndex = index
         self.request?.audioLanguage = nil   // lo de «solo esta vez» era de la versión que dejas; manda lo que elijas aquí
         let subtitlesWereOn = snapshot.selectedSubtitle != nil
-        rememberChoice(anyTime: true)   // lo que pusiste en el primer minuto también pasa a la otra versión (13 dic 2026)
+        rememberChoice(anyTime: true, going: choice)   // tus pistas del primer minuto pasan a la otra versión (13 dic 2026)
         source = choice
         // Suelta lo que el motor estuviera abriendo: si la versión de antes se quedó cargando, la nueva quedaba formada detrás de
         // ella y la pantalla solo enseñaba la carga (el iPhone el 29 oct).
@@ -70,7 +70,7 @@ extension PlayerModel {
     func goBackAfterSwitch() -> Bool {
         guard let back = switchBack, let url = back.source.playbackURL, !closing else { return false }
         switchBack = nil
-        rememberChoice(anyTime: true)
+        rememberChoice(anyTime: true, going: back.source)
         if let source, source.index != back.source.index { markFailed(source, "la elegiste y no llegó a sonar: se vuelve a la de antes") }
         generation += 1
         let mine = generation
@@ -108,8 +108,14 @@ extension PlayerModel {
     /// SA-1 (Fer, 11 dic 2026, igual que la TV): los subtítulos siguen al audio. A tu idioma, solo los carteles (los forzados,
     /// si el video los trae); a otro, los de tu idioma de subtítulos (los del video o, si no trae, los de internet).
     func subtitlesFollow(audio track: MediaTrack) async {
-        let heard = PlaybackRules.languageCode(track.language) ?? ""
+        let heard = SubtitleLanguage.code(track.language) ?? ""
         let home = settings.value.uiLanguage
+        // Los apagaste tú en este título: cambiar el audio no los vuelve a encender (14 dic 2026).
+        if let request, titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).subtitles.isEmpty,
+           snapshot.selectedSubtitle == nil {
+            Self.note("subtítulos siguen al audio \(heard): los apagaste tú, se quedan apagados")
+            return
+        }
         let wanted = settings.value.subtitles
         var mode: SubtitleMode = settings.value.onlyForcedSubtitles ? .forced : SubtitleMode(settings: wanted, onlyForced: false)
         mode = TrackChooser.modeFor(mode, audioLanguage: heard, home: home)
