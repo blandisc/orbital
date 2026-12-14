@@ -45,6 +45,16 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(prefs.languages(for: "tt2", settings: AppSettings()).prefs.audio, "es")
     }
 
+    /// Se guarda como lo conocen las versiones (cantonés y mandarín → chino, filipino → tagalo); uno que las versiones no
+    /// conocen (hawaiano) no se guarda (revisión 8, 14 dic 2026).
+    func testRememberedAudioIsALanguageTheVersionsKnow() {
+        let prefs = TitlePreferences(InMemoryKeyValueStore())
+        for (track, saved) in [("yue", "zh"), ("cmn", "zh"), ("fil", "tl"), ("jpn", "ja"), ("ara", "ar"), ("haw", "es"), ("xyz", "es")] {
+            prefs.remember(metaID: "tt-\(track)", audioTrack: track)
+            XCTAssertEqual(prefs.languages(for: "tt-\(track)", settings: AppSettings()).prefs.audio, saved, track)
+        }
+    }
+
     /// Dos modos: el botón cambia al otro; pellizcar va entre los dos; los modos viejos caen en el más parecido; se recuerda.
     func testVideoZoomTwoModesPinchesAndPersists() {
         XCTAssertEqual(VideoZoom.allCases, [.fit, .fill])

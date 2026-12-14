@@ -902,6 +902,41 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "en inglés: subtítulos en español")
     }
 
+    /// Revisión 8: lo dejaste en japonés y este archivo no lo trae (inglés marcado de fábrica y latino): suena tu latino de
+    /// Ajustes, con un solo cambio de audio (antes la regla lo cambiaba dos veces y acababa en inglés).
+    func testLastAudioThatIsNotInThisFileLetsYourLanguageDecideWithOneSwitch() async throws {
+        let english = MediaTrack(id: 1, kind: .audio, language: "eng", isDefault: true)
+        let latino = MediaTrack(id: 8, kind: .audio, language: "spa", title: "Latino")
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "jpn", title: nil),
+                                                                          subtitle: .init(language: "spa", title: nil, chosen: false)), share: false)
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(0, audio: [english, latino], subs: [subEn, subEs], selectedAudio: 1))
+        XCTAssertEqual(rig.engine.calls.filter { $0.hasPrefix("audio ") }, ["audio 8"], "el latino, una sola vez")
+        XCTAssertNotEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "latino: sin completos en español")
+    }
+
+    /// Una sola función de idiomas para el reproductor y la órbita del panel: el de la última vez si el archivo lo trae (también
+    /// desde el segundo 0), el de Ajustes si no, y la versión que pediste en un idioma gana.
+    func testHeardLanguagesAreTheSameForThePlayerAndThePanel() async throws {
+        let jpn = MediaTrack(id: 6, kind: .audio, language: "jpn")
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "jpn", title: nil)), share: false)
+        await rig.model.begin(rig.request(fromStart: true))
+        XCTAssertEqual(rig.model.heardLanguages([spa, jpn])?.prefs.audio, "ja", "desde el segundo 0 también")
+        XCTAssertEqual(rig.model.heardLanguages([])?.prefs.audio, "ja", "sin pistas todavía: la de la última vez")
+        let without = rig.model.heardLanguages([spa])?.prefs
+        XCTAssertEqual(without?.audio, "es", "el archivo no trae japonés: tu idioma")
+        XCTAssertEqual(without?.spanish, "es-419")
+        let asked = try twoSources()
+        asked.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "jpn", title: nil)), share: false)
+        var request = asked.request(fromStart: true); request.audioLanguage = "en"
+        await asked.model.begin(request)
+        XCTAssertEqual(asked.model.heardLanguages([spa, jpn, eng])?.prefs.audio, "en", "la versión que pediste en inglés gana")
+    }
+
     /// Una pista sin idioma al abrir suena como tus Ajustes (o la versión que pediste), no como el audio que tocaste en el
     /// título: es el mismo respaldo al abrir, en «Continuar» y al cambiarla a mano.
     func testAudioWithoutLanguageAtLoadSoundsLikeYourSettingsNotTheTitle() async throws {

@@ -87,6 +87,6 @@ final class TracksSubtitleModeTests: XCTestCase {
         prefs.remember(metaID: "tt1", audioTrack: "jpn")
         XCTAssertEqual(prefs.languages(for: "tt1", settings: AppSettings()).prefs.audio, "ja")
         prefs.remember(metaID: "tt2", audioTrack: "yue")
-        XCTAssertEqual(prefs.languages(for: "tt2", settings: AppSettings()).prefs.audio, "yue")
+        XCTAssertEqual(prefs.languages(for: "tt2", settings: AppSettings()).prefs.audio, "zh", "el cantonés, como lo conocen las versiones")
     }
 }

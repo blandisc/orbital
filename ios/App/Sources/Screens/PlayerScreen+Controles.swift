@@ -48,15 +48,8 @@ extension PlayerScreen {
     /// Los idiomas con que el reproductor elige la pista (`PlayerModel.loadVideo`): los de este título y, al continuar, el
     /// audio con que lo dejaste. Antes la órbita usaba los de Ajustes y podía decir un idioma y sonar otro.
     func heardPrefs(_ model: PlayerModel) -> Preferences {
-        let settings = env.services.appSettings
-        guard let request = model.request else { return settings.preferences() }
-        var prefs = env.services.titlePrefs.languages(for: request.metaID, settings: settings).prefs
-        if !request.fromStart, let last = env.services.titlePrefs.lastChoice(metaID: request.metaID)?.audio?.language,
-           let base = SubtitleLanguage.code(last), base != prefs.audio {   // cualquier idioma, como el reproductor
-            prefs.audio = base
-            prefs.spanish = ""
-        }
-        return prefs
+        // La misma función que usa el reproductor para elegir la pista: la órbita no puede decir un idioma y sonar otro.
+        model.heardLanguages(model.snapshot.audioTracks)?.prefs ?? env.services.appSettings.preferences()
     }
 
     /// La única animación de carga del reproductor (`DSLoader`), dentro del botón grande y al centro del video. Cuándo sale lo

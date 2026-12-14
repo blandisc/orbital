@@ -431,12 +431,24 @@ public final class TitlePreferences: @unchecked Sendable {
         }
     }
 
+    /// El idioma de una pista como lo conocen las versiones (banderas, palabras y nombres de idioma): «yue» y «cmn» → «zh»,
+    /// «fil» → «tl»; nil si las versiones no lo conocen (revisión 8, 14 dic 2026).
+    static func versionLanguage(_ raw: String?) -> String? {
+        guard let code = SubtitleLanguage.code(raw) else { return nil }
+        let normalized = ["yue": "zh", "cmn": "zh", "nan": "zh", "hak": "zh", "wuu": "zh", "fil": "tl", "nob": "nb", "nno": "no"][code] ?? code
+        return knownVersionLanguages.contains(normalized) ? normalized : nil
+    }
+    static let knownVersionLanguages: Set<String> = Set(
+        (Streams.flagLanguages.map(\.1) + Streams.wordLanguages.map(\.1) + Array(LanguageFlags.country.keys))
+            .map { String($0.split(separator: "-").first ?? "") }.filter { !$0.isEmpty })
+
     /// Cambiaste el audio o los subtítulos en el reproductor: ese título lo recuerda. `code` es el de la pista.
     public func remember(metaID: String, audioTrack: String? = nil, subtitleTrack: String? = nil) {
         lock.withLock {
             var saved = all[metaID] ?? Saved()
-            // Cualquier idioma (japonés, cantonés…), como lo sabe el reproductor; antes solo español e inglés.
-            if let audioTrack, let lang = SubtitleLanguage.code(audioTrack) {
+            // Cualquier idioma que las versiones conozcan (japonés, y el cantonés como chino), como lo sabe el reproductor; antes
+            // solo español e inglés. Uno que las versiones no conocen no se guarda: no habría con qué ordenarlas.
+            if let audioTrack, let lang = Self.versionLanguage(audioTrack) {
                 saved.audio = lang
                 if audioTrack == "es-419" || audioTrack == "es-ES" { saved.spanish = audioTrack } else if lang != "es" { saved.spanish = nil }
             }
