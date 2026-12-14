@@ -25,6 +25,7 @@ struct GameAwayPause: View {
             }
         }
         .statusBarHidden()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("game-away-pause")
         .task {
             // La foto que dejó la app al irse (es de este juego si la partida la comparten varios, como el disco de Xbox).
