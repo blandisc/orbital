@@ -14516,6 +14516,17 @@
         }
       }
     },
+    "En tu Mac, renueva el certificado de Apple en Xcode y vuelve a pedirle cada juego.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On your Mac, renew the Apple certificate in Xcode and ask it for each game again."
+          }
+        }
+      }
+    },
     "En tu OneDrive": {
       "extractionState": "manual",
       "localizations": {
@@ -45276,6 +45287,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your games"
+          }
+        }
+      }
+    },
+    "Tus juegos de Switch dejarán de abrir el %@: vuelve a firmarlos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Switch games will stop opening on %@: sign them again"
+          }
+        }
+      }
+    },
+    "Tus juegos de Switch ya no abren: vuelve a firmarlos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Switch games no longer open: sign them again"
           }
         }
       }
