@@ -297,6 +297,16 @@ Ninguno (3 nov, tarde): «Aparatos conectados» y «Darle su propia conexión» 
     las mismas entradas que el iPhone y la tabla espejo al día.
   - «Crear una lista»: solo en el iPhone (Fernando, 1 nov). Superado el 10 nov (G4-A): la TV también tiene «Nueva lista».
 
+- **Ronda 3 de la tele (14 dic 2026, rama de la ronda 3):** lo del iPhone que se movió y lo pendiente:
+  - «Las 100 de Navidad» lleva el ícono de Navidad (`listas/explorar.json`, la misma tabla): el iPhone lo toma igual.
+  - «Para terminar» ya no sale sin Trakt (el servidor no manda saga): el iPhone, que la pide al mismo servidor, tampoco.
+  - Los controles de la barra dicen «Jugador 2: batería baja, sin usar» (antes el mismo jugador dos veces). **Pendiente en el
+    iPhone:** su hoja Jugadores, revisar que diga lo mismo de cada jugador junto.
+  - Ajustes de la TV: «Tus idiomas» con globo, «Buscar subtítulos» con lupa. **Pendiente en el iPhone:** igualar el símbolo de
+    «Tus idiomas» si allá no es un globo.
+  - El control del iPhone: un reintento mientras la tecla se aplica recibe `{"ok": false, "pending": true}` (C5): la app ya lo
+    trata como no llegado.
+
 ## Distinto a propósito
 
 Gestos del reproductor, modo claro y el cielo que se mueve son del teléfono (las descargas y la ventana pequeña ya están en los dos: la TV baja a su carpeta y tiene «En pequeño»). Juegos, TV en vivo, la voz y el

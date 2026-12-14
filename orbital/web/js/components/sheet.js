@@ -237,6 +237,19 @@ export function createSheet({ onCommand, onMove, onClose }) {
       // Solo cambia la clase: así el foco se desliza con transición en vez de redibujarse.
       [...list.children].forEach((item, i) => item.classList.toggle("is-focused", i === index));
       reveal();
+    } else if ((action === "pageleft" || action === "pageright") && !menu.options[index]?.adjust?.[action]) {
+      // M·B9 (ronda 3): LT/RT saltan de 5 en 5, como en el resto de Orbital («Ir a…» con muchos grupos), sin dar la vuelta.
+      // Un ajuste con su propio paso de 10 en 10 (los años) lo sigue haciendo él.
+      const delta = action === "pageleft" ? -1 : 1;
+      let to = index;
+      for (let k = 0, i = index + delta; i >= 0 && i < menu.options.length && k < 5; i += delta) {
+        if (!skips(menu.options[i])) { to = i; k++; }
+      }
+      if (to === index) return true;
+      index = to;
+      onMove?.();
+      [...list.children].forEach((item, i) => item.classList.toggle("is-focused", i === index));
+      reveal();
     } else if (action === "left" || action === "right") {
       // En un ajuste (‹ Grande ›), ◀/▶ cambian el valor; en lo demás, mueven como ↑/↓.
       const option = menu.options[index];

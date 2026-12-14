@@ -104,8 +104,9 @@
    lo que sigue («Mi lista · Tus consolas ⌄») baja al renglón del pie, a la derecha junto al menú (a la izquierda van las pistas),
    con su misma caja (hints.css) para que queden a la misma altura. Igual en Películas y series (shelf.css). El alto que ocupaba la señal se lo quedan las tarjetas (más grandes,
    tokens.css). */
-[data-layout="tv"] .home { --home-cue-room: 0rem; }
-[data-layout="tv"] .home__cue { position: fixed; bottom: 0; }
+/* B15 (ronda 3): en la mano también, en el renglón del pie; el alto que ocupaba lo usan las filas. */
+.home { --home-cue-room: 0rem; }
+.home__cue { position: fixed; bottom: 0; }
 /* G8 (ronda 1, con las tarjetas de 14,4 rem): en la tele, con la señal en el pie, lo de abajo de «A continuación» no asoma (home--cue):
    la orilla de abajo no se desvanece (la enfocada, ya crecida, quedaba al 22 %), y la de la derecha solo pasado el margen de la
    página (la que asoma), no sobre la tercera enfocada (quedaba al 44 %). */

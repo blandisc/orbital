@@ -16,7 +16,7 @@
 .shelf__cue { bottom: 0; }
 /* En la tele, la señal baja al renglón del pie (scroll-cue.css) y su franja ya no se aparta (tokens.css · --row-peek en la tele:
    ronda 2, en la raíz para que lo lea todo lo que mide la franja, no solo .shelf): el alto queda para lo de arriba. */
-[data-layout="tv"] .shelf__cue { position: fixed; }
+.shelf__cue { position: fixed; } /* B15 (ronda 3): también en la mano */
 /* …y sin franja, la fila al frente llega justo a la orilla (la siguiente empieza fuera): un fundido ahí solo apagaba los últimos
    píxeles de lo enfocado (G8, ronda 2: «T1 E6…» de «Lo nuevo de lo tuyo» quedaba en el fundido). */
 [data-layout="tv"] .shelf__clip { -webkit-mask-image: none; mask-image: none; }

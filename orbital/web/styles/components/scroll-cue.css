@@ -27,7 +27,8 @@
    (hints.css), a la derecha junto al menú; quien la usa la fija abajo (home.css, shelf.css). */
 /* V8 (ronda 3): «Atrás» también va a la derecha, junto al menú: la señal se pone a la izquierda de ese grupo (hints.js mide
    cuánto ocupa, --hints-end) y nunca se encima con él. */
-[data-layout="tv"] .scroll-cue {
+/* B15 (ronda 3, «una sola Orbital»): en la mano igual que en la tele (antes al centro, encima de las filas). */
+.scroll-cue {
   left: auto; right: calc(var(--hints-end, calc(var(--page-gutter) + var(--space-8))) + var(--space-6)); translate: none;
   min-height: var(--menu-row-height); padding-block: 0 calc(var(--space-2) + var(--safe-y)); border-radius: 0;
 }
