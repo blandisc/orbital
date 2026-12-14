@@ -113,3 +113,8 @@
 .shelf__row--centered .card--collection { transform-origin: 50% 100%; }
 .shelf__row--centered .is-focused.card--collection.card { transform: scale(var(--card-focus-scale)); margin-inline: calc(var(--card-height) * var(--ratio) * (var(--card-focus-scale) - 1) / 2); }
 .shelf__row--current.shelf__row--centered .card--collection:not(.is-focused.card) { transform: scale(.9); opacity: var(--opacity-away); }
+/* V17 (ronda 2): en la tele, a 3 m, los logos de plataformas y estudios de las no enfocadas casi no se leían (40 px y apagados):
+   más grandes y apenas atenuadas. */
+[data-layout="tv"] .shelf__row--current.shelf__row--centered .card--collection:not(.is-focused.card) { opacity: var(--opacity-text); }
+[data-layout="tv"] .collection__logo { max-height: 2.8rem; }
+[data-layout="tv"] .collection__logo--mono { max-height: 3rem; }
