@@ -202,6 +202,9 @@ export function padsLabel(players) {
   const who = (level) => players.filter((p) => p.battery === level).map((p) => p.player);
   const one = players.length === 1;
   const say = (list, phrase) => (!list.length ? null : one ? phrase : `Jugador ${list.join(" y ")} ${phrase === "batería baja" ? "con batería baja" : phrase}`);
+  // CF-2 (13 dic 2026): un control que nunca mandó nada (`heard: false`: un receptor USB con su control apagado) va atenuado
+  // y lo dice; «wired» no siempre es cable, y uno de Windows (heard: null) no se sabe: ese no se marca.
+  const quiet = players.filter((p) => p.heard === false).map((p) => p.player);
   // «empty» se pinta rojo: se dice distinto de «low» (ámbar).
-  return [count, say(who("empty"), "casi sin batería"), say(who("low"), "batería baja")].filter(Boolean).join(" · ");
+  return [count, say(who("empty"), "casi sin batería"), say(who("low"), "batería baja"), say(quiet, "apagado o sin usar")].filter(Boolean).join(" · ");
 }

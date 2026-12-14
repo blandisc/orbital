@@ -37,3 +37,5 @@
 
 .glyph--drawn { padding: 0; width: var(--glyph-size); }
 .glyph--drawn svg { width: 68%; height: 68%; }
+/* La cruceta (14 dic 2026): la cruz llena casi toda la tecla, para que sus flechas se lean desde el sillón. */
+.glyph--dpad svg { width: 82%; height: 82%; }

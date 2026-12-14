@@ -277,6 +277,10 @@ export function createShelf({ onPick, onMore, onRemind, onSwipe }) {
     if (!before) rowEls.forEach((_, index) => paintRow(index, r, c));
     else if (before.r === r) paintRow(r, r, c, [...new Set([before.c, c])]);
     else { paintRow(before.r, r, c); paintRow(r, r, c); }
+    // Las filas que ya subieron (de la anterior a esta, o todas la primera vez): en la tele se apagan al terminar de subir, y
+    // nada de su final asoma bajo el destacado (14 dic 2026: los nombres de Destacados quedaban partidos en la orilla).
+    const [lo, hi] = before ? [Math.min(before.r, r), Math.max(before.r, r)] : [0, rowEls.length - 1];
+    for (let i = lo; i <= hi; i++) rowEls[i]?.rowEl.classList.toggle("shelf__row--past", i < r);
     applied = { r, c };
     const next = shown?.[r + 1];
     if (next !== cueFor) { // solo cuando cambia la fila de abajo (moverte dentro de una fila no la toca)

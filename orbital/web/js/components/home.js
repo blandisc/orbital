@@ -1,5 +1,6 @@
 import { h, mount } from "../core/dom.js";
 import { dragArea, dragScroll } from "../core/swipe.js";
+import { BAR, barPieces, markBar } from "../core/bar.js";
 import { buildHome } from "../core/home.js";
 import { settler } from "../core/motion.js";
 import { measureFocusables, nextFocus } from "../core/spatial.js";
@@ -43,8 +44,7 @@ const ROWS = [
   { key: "console", track: "home__track--consoles", row: "home__consoles", icon: "gamepad" },
 ];
 
-/** Lo que vive en la barra de arriba pero se alcanza desde el Inicio con ↑ (Buscar, Alexa, los controles). */
-const BAR = ["search", "alexa", "pads"];
+/* Lo que vive en la barra de arriba pero se alcanza desde el Inicio con ↑ (Buscar, Alexa, los controles): core/bar.js. */
 
 export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
   const hero = h("div", { class: "home__hero" });
@@ -366,10 +366,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
   function handle(action) {
     const dirs = { up: "up", down: "down", left: "left", right: "right" };
     if (dirs[action]) {
-      const bar = outside().filter((node) => !node.hidden).map((node) => {
-        const r = node.getBoundingClientRect();
-        return { id: node.dataset.focusId, x: r.left, y: r.top, w: r.width, h: r.height };
-      });
+      const bar = barPieces(outside());
       // La barra de arriba es su propia fila: ← → van de Buscar a Alexa (no a la tarjeta más cercana).
       const onBar = bar.some((p) => p.id === focusId);
       if (!onBar && (action === "up" || action === "down")) {
@@ -419,7 +416,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     },
     hide: () => { // Buscar y Alexa viven en la barra de arriba: fuera del Inicio no quedan marcados
       el.hidden = true;
-      for (const node of outside()) { node.classList.remove("is-focused"); node.removeAttribute("aria-current"); }
+      markBar(outside(), null);
     },
     get current() { return targets.get(focusId) ?? null; },
     get focusId() { return focusId; },

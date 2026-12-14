@@ -342,6 +342,29 @@ def fit(value: str, size: int, width: float, weight: str = "regular") -> str:
     return value.rstrip(" ,.;:·") + "…"
 
 
+# La cruceta (14 dic 2026, Fernando: «▲» parecía el triángulo de PlayStation): la cruz entera, tenue, y la flecha llena en cada
+# brazo que cuenta. La misma figura que la interfaz (web/js/components/glyph.js · dpadSvg), en una cuadrícula de 16.
+DPAD_LABELS = {"◀ ▶": ("left", "right"), "↑ ↓": ("up", "down"), "▲ ▼": ("up", "down"), "▲": ("up",), "▼": ("down",),
+               "◀": ("left",), "▶": ("right",)}
+DPAD_CROSS = [(5.7, 1.6), (10.3, 1.6), (10.3, 5.7), (14.4, 5.7), (14.4, 10.3), (10.3, 10.3), (10.3, 14.4), (5.7, 14.4),
+              (5.7, 10.3), (1.6, 10.3), (1.6, 5.7), (5.7, 5.7)]
+DPAD_ARROWS = {"up": [(8, 1.9), (10.6, 5.2), (5.4, 5.2)], "down": [(8, 14.1), (5.4, 10.8), (10.6, 10.8)],
+               "left": [(1.9, 8), (5.2, 5.4), (5.2, 10.6)], "right": [(14.1, 8), (10.8, 10.6), (10.8, 5.4)]}
+DPAD_DIM = .24  # la cruz, tenue: lo que cuenta son las flechas
+
+
+def dpad(cx: float, cy: float, size: float, directions: tuple[str, ...], color: str = TEXT) -> str:
+    """La cruceta dibujada: la cruz tenue de `size` de lado y la flecha de cada dirección, llena."""
+    k = size / 16
+
+    def path(points: list[tuple[float, float]]) -> str:
+        pts = [f"{cx + (px - 8) * k:.1f} {cy + (py - 8) * k:.1f}" for px, py in points]
+        return "m " + pts[0] + " l " + " ".join(pts[1:])
+
+    arrows = " ".join(path(DPAD_ARROWS[d]) for d in directions)
+    return "\n".join([_shape(path(DPAD_CROSS), color, _alpha(DPAD_DIM)), _shape(arrows, color)])
+
+
 def glyph(x: float, cy: float, label: str, size: int = 34, *, solid: bool = False) -> tuple[str, float]:
     """Botón del mando dibujado (círculo, o píldora si son dos) en su color. Devuelve (ass, ancho). Con teclado,
     la tecla que hace lo mismo («Espacio», «Esc»), en el mismo color. De cristal (--glyph-bg); sobre lo blanco (`solid`: el
@@ -355,6 +378,9 @@ def glyph(x: float, cy: float, label: str, size: int = 34, *, solid: bool = Fals
         parts = [rrect(x, cy - size / 2, w, size, size * .24, *disc, outline=color, width=2),
                  text(x + w / 2, cy, esc(label), font, color, weight="bold", align=5)]
         return "\n".join(parts), w
+    if label in DPAD_LABELS:  # la cruceta: su cruz con las flechas que cuentan, en un disco como los demás botones
+        return "\n".join([rrect(x, cy - size / 2, size, size, size / 2, *disc, outline=color, width=2),
+                          dpad(x + size / 2, cy, size * .72, DPAD_LABELS[label], color)]), size
     w = size if len(label) == 1 else max(size, text_width(label, int(size * .44), "bold") + size * .6)
     parts = [rrect(x, cy - size / 2, w, size, size / 2, *disc, outline=color, width=2),
              text(x + w / 2, cy, esc(label), int(size * .44), color, weight="bold", align=5)]

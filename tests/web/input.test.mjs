@@ -102,6 +102,21 @@ test("los glifos de la leyenda dicen qué acción hacen (tocarlos en el pie = la
   }
 });
 
+test("la cruceta se dibuja como cruz con sus flechas, nunca como triángulo suelto (14 dic 2026)", async () => {
+  const { dpadDirections } = await import("../../orbital/web/js/components/glyph.js");
+  const { GLYPHS } = await import("../../orbital/web/js/core/input.js");
+  // Fernando: «▲ Mostrar y Guardado» parecía el triángulo de PlayStation. Cada glifo de la cruceta del mando es una cruz.
+  for (const key of ["up", "down", "left", "right", "sides", "rows"]) assert.ok(dpadDirections(GLYPHS.gamepad[key]), key);
+  assert.deepEqual(dpadDirections("▲"), ["up"]);
+  assert.deepEqual(dpadDirections("◀ ▶"), ["left", "right"]); // un par: una sola cruz con sus dos flechas (KeyHint)
+  assert.deepEqual(dpadDirections("↕"), ["up", "down"]);
+  assert.deepEqual(dpadDirections("▲▼"), ["up", "down"]);
+  for (const other of ["A", "LB RB", "↑", "← →", "", "▲ 2"]) assert.equal(dpadDirections(other), null, other);
+  const fs = await import("node:fs");
+  const ui = fs.readFileSync(new URL("../../orbital/web/js/components/ui.js", import.meta.url), "utf8");
+  assert.match(ui, /dpadDirections\(glyph\) \? \[String\(glyph\)\]/); // KeyHint no parte «◀ ▶» en dos
+});
+
 test("borrar en Buscar: una pulsación borra una letra; mantener, palabra por palabra", async () => {
   const typing = { on: true };
   const r = new Repeater({ delay: 300, rate: 100, canRepeat: (a) => a === "alt" && typing.on });

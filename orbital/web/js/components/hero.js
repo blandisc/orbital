@@ -113,23 +113,41 @@ export function createHero({ onAction, onKind = null, onTool = null, onLayout = 
     onLayout?.();
   }
 
+  /** El nombre entero otra vez (un recorte de antes en palabra entera, fitLines, no se queda al volver a medir). */
+  function wholeTitle() {
+    if (!("fitLines" in title.dataset)) return;
+    title.textContent = title.dataset.full;
+    delete title.dataset.fitLines;
+    delete title.dataset.fitSlack;
+    title.classList.remove("fit-line");
+    title.style.removeProperty("--fit-scale");
+  }
+
   function fitText() {
     description.classList.remove("hero__description--short");
+    wholeTitle();
     title.classList.remove("hero__title--short");
     title.classList.toggle("hero__title--long", title.dataset.long === "1");
     description.style.display = "";
-    // También si el nombre (sin logo) cedió alto y ya no le caben sus renglones: entonces va en uno.
-    const overflows = () => content.scrollHeight > content.clientHeight + 1 || (!title.hidden && title.scrollHeight > title.clientHeight + 1);
+    // También si el nombre (sin logo) cedió alto y ya no le caben sus renglones: entonces va en uno. El nombre deja asomar la
+    // cola de su último renglón (--clip-tail, overflow-clip-margin): eso no es no caber (14 dic 2026: medía 3 px de más con
+    // cualquier nombre, y en la tele todos pasaban a un renglón).
+    const tail = () => Math.ceil(parseFloat(getComputedStyle(title).overflowClipMargin) || 0) + 1;
+    const overflows = () => content.scrollHeight > content.clientHeight + 1 || (!title.hidden && title.scrollHeight > title.clientHeight + tail());
     if (!overflows()) return;
     description.classList.add("hero__description--short");
     if (!overflows()) return;
     description.style.display = "none";
     if (!overflows()) return;
     // Antes de cortarlo en un renglón con «…», la letra del nombre largo: «Hasta el viento tiene miedo» (27 letras) en la
-    // caja fija de Películas y series salía «Hasta el viento tien…» (4 nov). Y si aun así no cabe, en un renglón ya entero.
+    // caja fija de Películas y series salía «Hasta el viento tien…» (4 nov).
     title.classList.add("hero__title--long");
     if (!overflows()) return;
+    // Y si aun así no cabe, en un renglón, y regla 16 (14 dic 2026: «WWE Survivor Series: 2026 - Survivor Series: WarGames» salía
+    // con la «…» del navegador a media palabra): se achica y, si no, se corta en palabra entera (fitLines).
     title.classList.add("hero__title--short");
+    title.dataset.fitSlack = String(tail());
+    fitLines(title);
   }
   /** BC-A (Fernando, 11 dic 2026): la barra va plegada en sus íconos y el nombre de la enfocada (o la señalada) se abre. El
    *  nombre se abre a su ancho de verdad (`--name-w`, medido aquí): así la animación llega justo a donde termina la palabra. */
@@ -174,6 +192,11 @@ export function createHero({ onAction, onKind = null, onTool = null, onLayout = 
     const where = whereOf(item);
     // Películas y series (hero--steady): sin porqué arriba; lo dice el nombre de la fila (titleFacts).
     mount(eyebrow, !steady && Eyebrow(reasonOf(item)));
+    delete title.dataset.fitLines; // el recorte de otro nombre (fitText · fitLines) no se queda
+    delete title.dataset.fitSlack;
+    title.classList.remove("fit-line");
+    title.style.removeProperty("--fit-scale");
+    title.removeAttribute("title");
     title.textContent = item.title;
     title.dataset.long = item.title.length > 28 ? "1" : "";
     title.classList.toggle("hero__title--long", item.title.length > 28);

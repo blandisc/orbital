@@ -253,6 +253,8 @@ const ui = {
     onPick: (target, id) => (ui.tv.focusId === id || target?.kind === "filter" ? (ui.tv.focus(id), tvActivate(target)) : ui.tv.focus(id)),
     onRefresh: () => tvRefresh(), // el botón «Buscar canales» del vacío (C4), lo mismo que X
     onOptions: () => handleTv("options"), // MT-B: el botón «Opciones» de la tele, lo mismo que Y
+    // En la tele, ↑ desde las pestañas sube a Buscar, Alexa y los controles (como desde el destacado del Inicio).
+    outside: () => [ui.status.searchButton, ui.status.alexaButton, ui.status.padsButton],
   }),
   traktLink: createTraktLink({
     glyphs, onChange: () => renderHints(),
@@ -2021,6 +2023,7 @@ async function pollSystem() {
     ui.status.setSystem(system);
     // Se fue el último control con su indicador enfocado (MN-A: sin controles no se ve): el foco pasa a Buscar.
     if (ui.home.focusId === "pads" && ui.status.padsButton.hidden) ui.home.focus("search");
+    if (ui.tv.focusId === "pads" && ui.status.padsButton.hidden) ui.tv.focus("search");
     setOnline(system.online !== false);
   } catch { /* idem */ }
 }
@@ -2603,7 +2606,7 @@ function handleRows(action, { repeat = false } = {}) {
 /** Botones en el Inicio: moverse por posición (spatial), A/X/Y sobre lo enfocado, lo demás igual. */
 // TV en vivo, los botones (app/tv-screen.js).
 const { tvFocused, tvActivate, handleTv, tvRefresh } = createTvScreen({ state, ui, glyphs, inTv, renderHints, goToSection, stepSection, openSearch,
-  openMenu, traktLinked, resumeRunning, playChannel });
+  openMenu, traktLinked, resumeRunning, playChannel, runCommand: (...args) => runCommand(...args) });
 
 // ---------------------------------------------------------------- eventos del servidor (app/server-events.js)
 const { handleEvent, openView } = createServerEvents({ state, ui, openSearch, openTitle, goToSection, applyStatus, openMenu, findItem,

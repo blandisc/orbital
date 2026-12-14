@@ -91,6 +91,12 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
   const clip = h("div", { class: "title__more-clip" }, track); // nada pasa debajo del pie; lo que sube se desvanece arriba
   const more = h("div", { class: "title__more", hidden: true }, clip);
   const inPanel = () => PANEL.includes(zone);
+  // En la tele (la maqueta «Ficha», 14 dic 2026: «Episodios · Reparto · Más como esto · Detalles»): abajo, las partes como
+  // pestañas de texto y, debajo, solo la elegida (la fila de episodios o una parte de abajo) en el mismo lugar; nada sube sobre
+  // la ficha. ↓ desde los botones llega a ellas, ◀ ▶ cambian de parte, ↓ (o A) entra a su contenido; ↑ o B regresan. En la mano,
+  // la ficha de siempre: los episodios y, al bajar, lo de abajo sube sobre ella (`title__deck` no existe para el acomodo).
+  const sections = h("div", { class: "title__sections", role: "tablist", "aria-label": "Partes de la ficha" });
+  const deck = h("div", { class: "title__deck" }, sections, browser, more);
   // Como los créditos del cine (el iPhone, creditLine): «Dirección Denis Villeneuve · Guion Jon Spaihts» y «Con …».
   const credits = h("div", { class: "title__credits", hidden: true });
   // Lo esencial, de arriba abajo: logo; qué es (Serie · clasificación · año · géneros · duración), sus calificaciones y la
@@ -102,7 +108,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     backdrop,
     veil,
     h("div", { class: "title__info" }, logo, name, meta, episodeHead, description, readMore, credits, avail, progress, actions, cloud, status),
-    browser, more);
+    deck);
 
   let item = null;
   let details = null;
@@ -112,7 +118,8 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
   let ask = null; // por qué no hay versión que arranque ya y si se puede pedir a Real-Debrid (api.stremioAvailability)
   let askTimer = 0;
   let buttons = [];
-  let zone = "actions"; // "about" (la sinopsis) | "actions" | "episodes" | una parte de abajo (PANEL)
+  let zone = "actions"; // "about" (la sinopsis) | "actions" | "tabs" (en la tele) | "episodes" | una parte de abajo (PANEL)
+  let tab = null; // en la tele: la pestaña elegida ("episodes" o una parte de abajo); null, la primera que haya
   let aboutOpen = false; // la sinopsis completa, sin cortar
   let action = 0;
   let onVersion = false; // el foco en la cápsula de la versión, junto al principal
@@ -216,6 +223,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     fillPanel("details", rows.length ? [rows] : [], "Detalles", null,
       (list) => h("dl", { class: "title__details" }, list.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])));
     more.hidden = !PANEL.some((id) => panel[id].items.length);
+    renderSections(); // en la tele, las pestañas de lo que llegó
     const again = restore && panel[restore.zone];
     const at = restore?.index ?? restore?.castIndex ?? 0;
     if (again?.items[at]) { zone = restore.zone; again.index = at; render(); }
@@ -251,6 +259,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
           : r.text && h("p", { class: "title__review-text" }, r.text));
     });
     more.hidden = !PANEL.some((id) => panel[id].items.length);
+    renderSections();
   }
 
   function fillPanel(id, items, title, end, draw) {
@@ -307,7 +316,8 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     if (writer) rows.push(["Guion", writer]);
     const cast = (extras?.cast || []).slice(0, 4);
     if (cast.length) rows.push(["Con", cast.join(", ")]);
-    if (about) rows.unshift(["Sinopsis", about]);
+    // En la tele la sinopsis ya va arriba, junto a «Detalles» (en su pestaña): no se repite.
+    if (about && !tvLayout()) rows.unshift(["Sinopsis", about]);
     return rows;
   }
 
@@ -329,6 +339,63 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
       if (kindOf() === "series" && seasons().length) renderList();
       onChange();
     } catch { /* sin OneDrive: la ficha de siempre */ }
+  }
+
+  /** En la tele, las partes van en pestañas (`tabbed`). Sus nombres, cortos (la pestaña ya dice que es una parte de la ficha). */
+  const TAB_NAMES = { episodes: "Episodios", cast: "Reparto", saga: "La saga", more: "Más como esto", reviews: "Reseñas", details: "Detalles" };
+  const tabIds = () => (tvLayout() ? [...(kindOf() === "series" && seasons().length ? ["episodes"] : []), ...PANEL.filter((id) => panel[id].items.length)] : []);
+  const tabbed = () => tabIds().length > 0;
+  const shownTab = () => { const ids = tabIds(); return ids.includes(tab) ? tab : ids[0] ?? null; };
+  /** La pestaña de una zona de contenido (la fila de episodios o una parte de abajo). */
+  const tabOfZone = () => (zone === "episodes" ? "episodes" : inPanel() ? zone : null);
+
+  function renderSections() {
+    if (tabOfZone() && tabbed()) tab = tabOfZone(); // el contenido enfocado manda: su pestaña es la elegida
+    const ids = tabIds();
+    const on = shownTab();
+    el.classList.toggle("title--tabs", ids.length > 0);
+    el.dataset.tab = on || "";
+    mount(sections, ids.map((id) => Pill(TAB_NAMES[id], { on: id === on, tone: "tab", role: "tab", tabindex: "-1",
+      className: zone === "tabs" && id === on ? "is-focused" : null, onClick: () => pickTab(id) })));
+    for (const id of PANEL) panel[id].box.classList.toggle("title__more-section--shown", ids.length > 0 && id === on);
+  }
+
+  /** Un clic o un toque en una pestaña: la elige (y el foco va a las pestañas); otra vez, entra a su contenido. */
+  function pickTab(id) {
+    if (zone === "tabs" && shownTab() === id) return enterTab();
+    tab = id;
+    zone = "tabs";
+    render();
+    onMove?.();
+  }
+
+  /** ↓ o A en una pestaña: a su contenido (la fila de episodios o la parte de abajo, donde la dejaste). */
+  function enterTab() {
+    const on = shownTab();
+    if (!on) return false;
+    zone = on;
+    render();
+    if (on === "episodes") focusVisible(false);
+    onMove?.();
+    return true;
+  }
+
+  /** En las pestañas: ◀ ▶ otra parte (sin dar la vuelta), ↓ o A a su contenido, ↑ a los botones; LB/RB, la temporada. */
+  function tabsKey(act) {
+    const ids = tabIds();
+    const at = ids.indexOf(shownTab());
+    if (act === "left" || act === "right") {
+      const to = ids[at + (act === "right" ? 1 : -1)];
+      if (!to) return false;
+      tab = to;
+      render();
+      onMove?.();
+      return true;
+    }
+    if (act === "down" || act === "select") return enterTab();
+    if (act === "up") { zone = "actions"; render(); onMove?.(); return true; }
+    if ((act === "prevsection" || act === "nextsection") && shownTab() === "episodes") return setSeason(season + (act === "prevsection" ? -1 : 1));
+    return false;
   }
 
   /** ↓ desde los botones (o los episodios): la primera parte de abajo que tenga algo. */
@@ -354,7 +421,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
       if (node && zone === id && id !== "details") p.row.scrollTo({ left: Math.max(0, left), behavior: motion("smooth") });
       markMoreEdge(p.row); // también si no se movió (al aparecer la parte)
     }
-    const box = inPanel() ? panel[zone].box : null;
+    const box = inPanel() && !tabbed() ? panel[zone].box : null; // en la tele, la parte elegida ya está en su lugar
     // P4: la última parte también sube hasta su lugar, como las demás (antes se detenía al llegar al fondo y la de arriba
     // quedaba a medias: su título cortado y desvanecido, sus portadas nítidas). Lo de arriba se va entero; abajo queda aire.
     const shift = box ? Math.max(0, box.offsetTop - track.offsetTop) : 0;
@@ -595,12 +662,17 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
 
   // M1 (ronda 1): al cambiar de modo de pantalla con la ficha abierta (main.js · applyLayout), los botones se vuelven a
   // acomodar: en la tele caben menos a la vista (secondaryShown) y la cápsula de la versión dice otra cosa.
-  addEventListener("layoutchange", () => { if (!el.hidden && details) renderActions(); });
+  addEventListener("layoutchange", () => {
+    if (el.hidden || !details) return;
+    if (zone === "tabs" && !tabbed()) zone = "actions";
+    render();
+  });
 
   function render() {
     paintCredits();
     renderActions();
     renderProgress();
+    renderSections();
     paintMore();
     el.classList.toggle("title--series", kindOf() === "series" && seasons().length > 0);
     el.dataset.zone = zone;
@@ -1012,6 +1084,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     restore = restoreFocus; // al volver de una persona: el reparto, con la misma cara enfocada (applyExtras)
     cancelExit();
     zone = "actions";
+    tab = null;
     aboutOpen = false;
     action = 0;
     onVersion = false; // una ficha nueva empieza en «Ver», aunque en la anterior dejaras la cápsula de la versión enfocada
@@ -1055,6 +1128,14 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
   /** B: con el mando, primero sube de los episodios a los botones; con el dedo, «Atrás» cierra (ese paso no se veía). En una
    *  serie la lista es el punto de partida: de Más como esto o el reparto se vuelve a ella y, desde ella, B cierra. */
   function back() {
+    // En la tele: del contenido (episodios o una parte de abajo) a sus pestañas; de las pestañas, se cierra la ficha.
+    if (tabbed() && !touching() && (tabOfZone() || zone === "tabs")) {
+      if (zone === "tabs") return close();
+      zone = "tabs";
+      onMove?.();
+      render();
+      return;
+    }
     const to = inPanel() && !touching() ? (led() ? "episodes" : "actions")
       : zone === "about" ? "actions"
         : zone === "episodes" && !led() && !touching() ? "actions" : null;
@@ -1076,6 +1157,8 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     let moved = false;
     if (act === "left" && p.index > 0) { p.index--; moved = true; }
     else if (act === "right" && p.index < p.items.length - 1) { p.index++; moved = true; }
+    else if (act === "up" && tabbed()) { zone = "tabs"; render(); onMove?.(); return; }
+    else if (act === "down" && tabbed()) return;
     else if (act === "up") {
       const above = panelStep(-1);
       zone = above ?? (led() ? "episodes" : "actions");
@@ -1100,7 +1183,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
       const next = actionStep(buttons.length, action, act);
       // Los botones están arriba de la fila de episodios: ↓ baja a ella (o, sin episodios, a «Más como esto»).
       if (next === "down") {
-        const below = series ? "episodes" : panelZone();
+        const below = tabbed() ? "tabs" : series ? "episodes" : panelZone();
         if (below) { zone = below; onMove?.(); render(); }
         return null;
       }
@@ -1133,9 +1216,9 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     if (act === "left") return setIndex(index - 1);
     if (act === "right") return setIndex(index + 1);
     if (seasonStep) return setSeason(season + seasonStep);
-    if (act === "up") { zone = "actions"; render(); return true; }
+    if (act === "up") { zone = tabbed() ? "tabs" : "actions"; render(); return true; }
     if (act === "down") {
-      if (!panelZone()) return false;
+      if (tabbed() || !panelZone()) return false;
       zone = panelZone();
       render();
       return true;
@@ -1155,6 +1238,12 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     if (act === "back") { back(); return true; }
     if (!details) return true;
     if (zone === "about") { aboutKey(act); return true; }
+    if (zone === "tabs") {
+      if (!tabbed()) { zone = "actions"; render(); return true; } // ya no hay pestañas (cambió el modo de pantalla)
+      tabsKey(act);
+      el.dataset.zone = zone;
+      return true;
+    }
     if (inPanel()) { panelKey(act); return true; }
     const series = kindOf() === "series" && seasons().length > 0;
     const moved = zone === "actions" ? actionsKey(act, series) : episodesKey(act);
@@ -1173,13 +1262,17 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     return hintsFor(g);
   };
   const hintsFor = (g) => (details?.error ? [{ glyph: g.select, label: "Reintentar" }, { glyph: g.back, label: "Atrás", end: true }]
+    : zone === "tabs"
+    ? [{ glyph: g.select, label: TAB_NAMES[shownTab()] || "Entrar" }, tabIds().length > 1 && { glyph: g.sides, label: "Otra parte" },
+      shownTab() === "episodes" && seasons().length > 1 && { glyph: g.section, label: "Temporada", secondary: true },
+      { glyph: g.back, label: "Atrás", end: true }, g.menu && { glyph: g.menu, label: "Menú", end: true, collapsible: true }].filter(Boolean)
     : zone === "about"
     ? [{ glyph: g.select, label: aboutOpen ? "Ver menos" : "Ver más" }, { glyph: g.back, label: "Atrás", end: true }]
     : inPanel()
     ? [zone === "cast" ? { glyph: g.select, label: "Ver a la persona" }
       : zone === "reviews" ? panel.reviews.items[panel.reviews.index]?.spoiler && !revealed.has(panel.reviews.index) && { glyph: g.select, label: "Leer" }
         : zone !== "details" && { glyph: g.select, label: "Ver la ficha" },
-      panelStep(1) && { glyph: g.rows, label: PANEL_NAMES[panelStep(1)] }, { glyph: g.back, label: "Atrás", end: true }].filter(Boolean)
+      !tabbed() && panelStep(1) && { glyph: g.rows, label: PANEL_NAMES[panelStep(1)] }, { glyph: g.back, label: "Atrás", end: true }].filter(Boolean)
     : zone === "episodes"
     ? [episode() && { glyph: g.select, label: own && !own.have.has(episode().id) ? "Ver de internet"
       : episode().id === details?.resume?.video_id && details.resume.position > 0 ? "Continuar episodio" : "Ver" },
@@ -1195,7 +1288,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     : [{ glyph: g.select, label: onVersion ? "Versión" : buttons[action]?.verb || buttons[action]?.short || buttons[action]?.label?.split(" · ")[0] || "Ver" },
     !onVersion && buttons[action]?.id === "status" && buttons[action]?.verb !== "¿Cómo vas?" && { glyph: g.alt, label: "¿Cómo vas?" },
     hasTarget() && !led() && !onVersion && !buttons[0]?.hint && { glyph: g.options, label: "Versión" },
-      led() ? { glyph: g.rows, label: "Episodios" } : panelZone() && { glyph: g.rows, label: PANEL_NAMES[panelZone()] },
+      tabbed() ? { glyph: g.down, label: TAB_NAMES[shownTab()] } : led() ? { glyph: g.rows, label: "Episodios" } : panelZone() && { glyph: g.rows, label: PANEL_NAMES[panelZone()] },
       kindOf() === "series" && seasons().length > 1 && { glyph: g.section, label: "Temporada", secondary: true },
       { glyph: g.back, label: "Atrás", end: true },
       // I5 (ronda 2): M abre el menú también aquí (main.js · «menu» con la ficha abierta); el pie lo dice, como en las demás.

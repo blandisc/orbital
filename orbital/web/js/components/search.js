@@ -6,7 +6,8 @@ import { ERASE_WORD, typingGlyphs } from "../core/input.js";
 import { nextFocus } from "../core/spatial.js";
 import { dictationBase, dictationProblem } from "../core/keyboard.js";
 import { storage } from "../core/storage.js";
-import { Card } from "./card.js";
+import { sized } from "../core/images.js";
+import { Card, isStandInArt } from "./card.js";
 import { createKeyboard } from "./keyboard.js";
 import { EmptyState, ErrorState, Pill, SectionHead } from "./ui.js";
 
@@ -81,10 +82,17 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
   mount(field, svg(ICONS.search), query, caret, placeholder);
   const hint = h("div", { class: "search__hint", role: "status" });
   const results = h("div", { class: "search__results", role: "group" });
+  // Con el dedo o la rueda, una fila de la tele también corre de lado: su orilla se funde o no (markRows).
+  results.addEventListener("scroll", () => markRows(), { capture: true, passive: true });
   const keyboard = createKeyboard({ label: "Teclado de búsqueda", onPress: (key) => press(key) });
   const keys = keyboard.el;
+  // En la tele (14 dic 2026, la B «Protagonista»): detrás de los resultados, el arte de lo enfocado (o del primero que lo
+  // tenga), apagado y fundido hacia el teclado; una sola imagen que cambia cuando cambia lo que se ve. En la mano no se pide.
+  const art = h("img", { class: "search__art", alt: "", "aria-hidden": "true", decoding: "async" });
+  art.addEventListener("load", () => art.classList.add("search__art--on"));
+  art.addEventListener("error", () => art.classList.remove("search__art--on"));
   const el = h("section", { class: ["screen", "search"], hidden: true, "aria-label": "Buscar" },
-    h("div", { class: "search__top" }, label, field, hint), keys, results);
+    art, h("div", { class: "search__top" }, label, field, hint), keys, results);
 
   let text = "";
   let shownText = "";
@@ -113,6 +121,7 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
 
   function render() {
     if (text !== shownText) { shownText = text; editedAt = Date.now(); }
+    if (tvLayout()) requestAnimationFrame(markRows); // el foco cambió de grupo: el que se adivina abajo puede ser otro
     query.textContent = text;
     query.scrollLeft = query.scrollWidth; // larga: se ve lo último que escribiste
     placeholder.hidden = !!text;
@@ -130,6 +139,47 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
       if (on && node.classList.contains("card")) markGridEdge(node); // en la primera o la última columna crece hacia adentro
     });
     field.classList.toggle("search__field--listening", !!listening);
+    paintArt();
+  }
+
+  const tvLayout = () => document.documentElement.dataset.layout === "tv";
+  /** La escena de un resultado (su arte ancho), no un póster ni el cielo de respaldo de Orbital. */
+  const sceneOf = (item) => [item?.hero, item?.extra?.hero].find((url) => typeof url === "string" && url && !isStandInArt(url)) || null;
+  /** El arte de atrás (en la tele): el de lo enfocado en los resultados; en el teclado, el del primero que tenga escena. */
+  function paintArt() {
+    if (!tvLayout()) return;
+    const focused = zone === "results" ? items[resultIndex] : null;
+    const url = sceneOf(focused) || (focused ? null : sceneOf(items.find(sceneOf)));
+    const src = url ? sized(url, 1280) : "";
+    if (src === (art.dataset.src || "")) return;
+    art.dataset.src = src;
+    art.classList.remove("search__art--on"); // la nueva entra fundida cuando llega
+    if (src) art.src = src;
+    else art.removeAttribute("src");
+  }
+
+  /** En la tele, el grupo de lo enfocado sube entero a la vista (su nombre, sus pósters y sus nombres), no solo el póster. */
+  function revealSet() {
+    if (!tvLayout()) return;
+    focusables[resultIndex]?.closest(".search__set")?.scrollIntoView({ block: "nearest", behavior: motion() });
+  }
+
+  /** En la tele cada grupo es una fila que corre de lado: su orilla derecha se funde si quedan más fuera de la vista. */
+  function markRows() {
+    if (!tvLayout()) return;
+    results.classList.toggle("search__results--scrolled", results.scrollTop > 2);
+    // La fila de abajo solo se adivina (su título): un grupo que no cabe entero arriba del fundido no enseña sus pósters a
+    // medias (14 dic 2026: «Series» salía como un póster vacío, sin arte ni nombre, cortado por el fundido). Al bajar a él, sube
+    // entero (revealSet) y se ve. Se lee todo y luego se escribe.
+    const box = results.getBoundingClientRect();
+    const limit = box.bottom - (parseFloat(getComputedStyle(results).paddingBottom) || 0) + 1;
+    const focused = zone === "results" ? focusables[resultIndex] : null;
+    const sets = [...results.querySelectorAll(".search__set:not(.search__set--pills)")];
+    const peek = sets.map((set) => { const r = set.lastElementChild.getBoundingClientRect(); return r.bottom > limit && r.top < box.bottom && !set.contains(focused); });
+    sets.forEach((set, i) => set.classList.toggle("search__set--peek", peek[i]));
+    for (const row of results.querySelectorAll(".search__set-cards.card-grid")) {
+      row.classList.toggle("search__set-cards--more", row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+    }
   }
 
   function setHint(message) {
@@ -166,6 +216,7 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
     if (zone === "results") resultIndex = Math.min(resultIndex, Math.max(0, items.length - 1));
     if (!items.length && zone === "results") zone = "keys";
     render();
+    requestAnimationFrame(markRows);
   }
 
   /** Caja vacía (P4): tus búsquedas recientes (para repetir una con dos botones), lo que estás viendo, tus juegos y los
@@ -207,6 +258,7 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
     results.classList.toggle("search__results--recent", focusables.length === door.length + chips.length);
     if (!items.length && zone === "results") zone = "keys";
     render();
+    requestAnimationFrame(markRows);
   }
 
   // Con el dedo no hay «→»: se toca el resultado.
@@ -473,6 +525,8 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
       } else return true; // LB/RB: nada que hacer aquí (ni sonido)
       render();
       focusables[resultIndex]?.scrollIntoView({ inline: "nearest", behavior: motion(), block: "nearest" });
+      revealSet();
+      requestAnimationFrame(markRows);
     } else if (action === "up") moveKeys(-1, 0);
     else if (action === "down") moveKeys(1, 0);
     else if (action === "left") moveKeys(0, -1);

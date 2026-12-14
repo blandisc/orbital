@@ -104,6 +104,41 @@ test("los focos de los controles dicen cuántos hay y quién tiene la batería b
     "3 controles · Jugador 1 y 3 con batería baja");
   assert.equal(padsLabel([{ player: 1, battery: "empty" }, { player: 2, battery: "low" }]),
     "2 controles · Jugador 1 casi sin batería · Jugador 2 con batería baja");
+  // CF-2 (13 dic 2026): el que nunca mandó nada (heard: false) lo dice; el de Windows (heard: null) no se sabe y no se marca.
+  assert.equal(padsLabel([{ player: 1, battery: "wired", heard: false }]), "1 control · apagado o sin usar");
+  assert.equal(padsLabel([{ player: 1, battery: "full", heard: true }, { player: 2, battery: "wired", heard: false }, { player: 3, battery: null, heard: null }]),
+    "3 controles · Jugador 2 apagado o sin usar");
+});
+
+test("TV en vivo en la tele: ↑ desde las pestañas llega a la barra de arriba, como el Inicio (14 dic 2026)", async () => {
+  const { tvHints } = await import("../../orbital/web/js/core/hints.js");
+  const { BAR, barHint, onBar } = await import("../../orbital/web/js/core/bar.js");
+  assert.deepEqual(BAR, ["search", "alexa", "pads"]);
+  assert.ok(onBar("pads") && !onBar("cat:0") && !onBar("channel:3"));
+  const g = GLYPHS.gamepad;
+  // En la barra: A abre lo enfocado (lo mismo que en el Inicio) y B regresa a las categorías.
+  for (const kind of BAR) {
+    const list = tvHints(g, { kind }, { tv: true });
+    assert.deepEqual(list[0], barHint(g, kind), kind);
+    assert.ok(list.some((i) => i.glyph === g.back && i.label === "Atrás"), kind);
+    assert.ok(!list.some((i) => i.label === "Actualizar"), kind); // X no hace nada en la barra
+  }
+  assert.equal(barHint(g, "search").label, "Buscar");
+  assert.equal(barHint(g, "channel"), null);
+  const fs = await import("node:fs");
+  const tv = fs.readFileSync(new URL("../../orbital/web/js/components/tv.js", import.meta.url), "utf8");
+  assert.match(tv, /if \(action === toCats\) \{[\s\S]*?barPieces\(outside\(\)\)/); // ↑ desde las pestañas: a la barra
+  assert.match(tv, /if \(action === "down" \|\| action === "back"\) return toTabs\(\);/); // ↓ o B: de vuelta
+  const home = fs.readFileSync(new URL("../../orbital/web/js/components/home.js", import.meta.url), "utf8");
+  assert.match(home, /barPieces\(outside\(\)\)/); // el Inicio usa las mismas piezas
+});
+
+test("la barra atenúa el foco del control que nunca mandó nada (CF-2, como el iPhone)", async () => {
+  const fs = await import("node:fs");
+  const bar = fs.readFileSync(new URL("../../orbital/web/js/components/status-bar.js", import.meta.url), "utf8");
+  assert.match(bar, /pad-lights__light--quiet", players\[i\]\?\.heard === false/);
+  const css = fs.readFileSync(new URL("../../orbital/web/styles/components/status-bar.css", import.meta.url), "utf8");
+  assert.match(css, /\.pad-lights__light--quiet \{/);
 });
 
 test("aviso de voz: «No era eso» con B (cierra y busca lo que oyó) y «Lo que puedes decir» con ☰", async () => {

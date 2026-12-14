@@ -7,7 +7,7 @@
 .feature-hero { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); max-width: min(46rem, 52%); }
 .feature-hero__logo { max-width: min(100%, var(--feature-logo-width)); max-height: var(--feature-logo-height); min-height: 4.5rem; object-fit: contain; object-position: left bottom; filter: var(--shadow-logo); }
 .feature-hero__title {
-  max-width: 100%; font-family: var(--font-sans); font-size: var(--type-display); font-weight: var(--type-display-weight); line-height: var(--leading-tight);
+  max-width: 100%; font-family: var(--font-display); font-size: var(--type-display); font-weight: var(--type-display-weight); line-height: var(--leading-tight);
   letter-spacing: var(--tracking-display); text-shadow: var(--shadow-text); text-wrap: balance;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: clip; overflow-clip-margin: var(--clip-tail);
 }

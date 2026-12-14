@@ -1,3 +1,5 @@
+import { barHint } from "./bar.js";
+
 /**
  * Qué controles mostrar en el pie (lógica pura, con pruebas en tests/web).
  *
@@ -117,12 +119,8 @@ export function homeHints(glyphs, target, { running = null, primary = "Abrir", a
       list.push({ glyph: glyphs.select, label: "Entrar" });
       if (target.console.last) list.push({ glyph: glyphs.alt, label: `Seguir ${shortTitle(target.console.last.title)}` });
     }
-  } else if (target?.kind === "search") {
-    list.push({ glyph: glyphs.select, label: "Buscar" });
-  } else if (target?.kind === "alexa") {
-    list.push({ glyph: glyphs.select, label: "Qué pedirle a Alexa" });
-  } else if (target?.kind === "pads") {
-    list.push({ glyph: glyphs.select, label: "Jugadores" }); // IN2-A: los controles de la barra abren Jugadores
+  } else if (barHint(glyphs, target?.kind)) { // Buscar, Alexa o los controles, en la barra de arriba (core/bar.js)
+    list.push(barHint(glyphs, target.kind));
   } else if (target?.kind === "decide") {
     if (!onScreen) list.push({ glyph: glyphs.select, label: "Decide por mí" }); // NQ-1: lo de arriba ya enseña su botón
   } else if (target?.kind === "item") {
@@ -170,6 +168,11 @@ export function gamesHints(glyphs, target, { showAll = false } = {}) {
  */
 export function tvHints(glyphs, target, { empty = false, failed = false, categories = 1, atStart = true, onAir = false, running = null, mine = false, tv = false } = {}) {
   const list = [];
+  // En la tele, ↑ desde las pestañas sube a la barra (Buscar, Alexa, los controles): A lo abre y B regresa a las categorías.
+  if (barHint(glyphs, target?.kind)) {
+    return capHints([barHint(glyphs, target.kind), { glyph: glyphs.back, label: "Atrás", end: true },
+      { glyph: glyphs.menu, label: "Menú", end: true, collapsible: true }], glyphs);
+  }
   // El canal que ya está al aire: A vuelve a él (no lo sintoniza otra vez). En la tele (I7, ronda 1) el pie dice lo mismo que
   // el botón grande de arriba («Ver el canal»), y en las pestañas ◀ ▶ también cambian de categoría.
   if (!empty && target?.kind === "channel") list.push({ glyph: glyphs.select, label: onAir ? "Volver al canal" : tv ? "Ver el canal" : "Ver" });

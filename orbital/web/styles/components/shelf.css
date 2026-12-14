@@ -22,6 +22,9 @@
 [data-layout="tv"] .shelf__clip { -webkit-mask-image: none; mask-image: none; }
 .shelf__rows { transition: transform var(--duration-slow) var(--ease-out); will-change: transform; }
 .shelf__row { height: var(--row-height); padding: 0 var(--page-gutter); }
+/* En la tele, la fila que ya subió se apaga al terminar de subir (shelf.js · setFocus): su final no queda partido en la orilla de
+   arriba, bajo el destacado (14 dic 2026, humo · test_long_titles_are_never_cut). Al volver a ella se ve al instante. */
+[data-layout="tv"] .shelf__row--past { visibility: hidden; transition: visibility var(--duration-none) var(--ease-out) var(--duration-slow); }
 /* Las filas con fechas, con su alto (tokens.css · --row-height-timeline, --row-height-coming): lo de más va arriba del póster (el
    día) y, en «Lo nuevo de lo tuyo», abajo (el episodio). Con una de ellas al frente la franja de filas crece: el destacado de
    arriba cede (su logo), nunca lo de la fila. */

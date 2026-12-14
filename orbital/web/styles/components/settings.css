@@ -14,7 +14,7 @@
 .settings[data-zone="rail"] .settings__page { transform: translateX(calc(var(--rail-open) - var(--rail-width)));
   -webkit-mask-image: linear-gradient(90deg, var(--mask-solid) 60%, transparent 85%); mask-image: linear-gradient(90deg, var(--mask-solid) 60%, transparent 85%); } /* lo que sale de la pantalla se desvanece, no se corta */
 .settings__page { display: flex; flex-direction: column; min-height: 0; width: 66rem; max-width: 100%; } /* ancho fijo (T10) */
-.settings__page-title { padding: 0 var(--space-2); font-family: var(--font-sans); font-size: var(--type-display); font-weight: var(--type-display-weight); letter-spacing: var(--tracking-display); line-height: var(--leading-tight); }
+.settings__page-title { padding: 0 var(--space-2); font-family: var(--font-display); font-size: var(--type-display); font-weight: var(--type-display-weight); letter-spacing: var(--tracking-display); line-height: var(--leading-tight); }
 .settings__lead { padding: var(--space-1) var(--space-2) var(--space-4); color: var(--color-text-muted); font-size: var(--type-body); font-weight: var(--type-body-weight); }
 /* La lista se desplaza sola con el foco (y con la rueda o el dedo); sin barra a la vista. */
 .settings__list { display: flex; flex-direction: column; gap: var(--space-1); min-height: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: var(--space-4);
