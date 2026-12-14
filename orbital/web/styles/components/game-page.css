@@ -59,3 +59,5 @@ body[data-game-page] :is(.status-bar, .home, .games, .hero, .shelf, .foryou, .tv
   display: flex; align-items: flex-end; gap: var(--space-6); transition: transform var(--duration-slow) var(--ease-out);
 }
 .game-page__track .is-focused.card { margin-right: 0; transform: scale(var(--card-focus-scale)); transform-origin: center bottom; }
+/* G8 (ronda 1): en la tele las portadas son más grandes (--card-game 12 rem): arriba, el aire de lo que crece la enfocada y su aro. */
+[data-layout="tv"] .game-page__viewport { padding-top: var(--space-8); }

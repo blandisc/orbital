@@ -69,3 +69,7 @@
 [data-layout="tv"] .button--round .button__glyph { right: calc(-1 * var(--space-4)); bottom: calc(-1 * var(--space-2)); }
 [data-layout="tv"] .button--round .button__glyph .glyph { --glyph-bg: var(--glyph-bg-solid); backdrop-filter: none;
   box-shadow: var(--edge-glyph), var(--ring-mid) var(--glyph-ring), var(--ring-chosen-gap) var(--color-bg); }
+/* G8 (ronda 1): en la tele, con el dedo, el nombre de un redondo sale debajo de su círculo sin agrandar la fila: antes la fila
+   crecía un renglón y empujaba lo de abajo (en Juegos, la portada tocada quedaba cortada 34 px arriba). */
+[data-layout="tv"] [data-input="touch"] .button--round { position: relative; }
+[data-layout="tv"] [data-input="touch"] .button--round .button__name { position: absolute; top: calc(100% + var(--space-1)); left: 50%; transform: translateX(-50%); }
