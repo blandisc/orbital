@@ -31,14 +31,31 @@ botón se sale de la pantalla, la bolita de la palanca cabe en su aro, cada bot�
 espacio (sin meterse en el área de otro: Delta aprieta todos los que tienen el dedo) y «Orbital» guarda aire de lo que se
 aprieta sin mirar (8 dic 2026: cuadros negros, X y Y cortadas, palanca al doble, sticks que no respondían; «que funcione,
 no que llene»). Los botones llevan el color de la consola de verdad (`colores` en cada piel). Antes de entregar:
-`xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> --tope=0 gba=… gbc=… nds=… gamecube=… xbox=…`
-(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX: ninguna falla
-desde el 14 dic 2026; con una sola, sale con 1). Las seis que quedaban eran de los juegos de dentro y ya miden 44: de pie, la
-piel de 320×240 del GBA y el GBC se mide como de pie (`minimoDeToque(…, acostado:)`), un toque que ya salía de la piel crece
-hacia dentro, uno al que le falta toma lo que le sobra a su vecino sin pasar de su dibujo (Start del DS), y L y R del DS en
-el Duo cerrado se quedan en la orilla de su lado, fuera de las pantallas (prueba `PielToquesDeDeltaTests`). Cada pantalla se mide con su área segura de arriba (17 Pro 62, SE 20,
-Duo abierto 82 y cerrado 0, estos dos medidos en el simulador con `OrbitalAreaSeguraTests` de iCube), no con 24 fijos, y
-el SE también se revisa: ahí ABXY de Xbox va a 49 de renglón para que cada toque llegue a 44. El revisor toca todos los botones (también Guardar y Cargar) de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
+`xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> --conocidas=ios/Engines/OrbitalDeltaMotor/Piel/fallas-conocidas.txt gba=… gbc=… nds=… gamecube=… xbox=…`
+(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX). Sale con 1
+si aparece una falla que no está en la lista o si una de la lista ya no pasa (tercera revisión del 14 dic 2026: antes
+contaba fallas, y una nueva podía tapar a una arreglada). El área segura de los cuatro lados se revisa en las cinco
+consolas y, en los juegos de dentro (Delta aprieta todo lo que queda bajo el dedo), dos botones se enciman si se enciman
+sus áreas de toque; en GameCube y Xbox, que escogen uno, lo que se ve. Xbox y GameCube: 0 fallas. Las de Delta que eso
+destapó (14 dic 2026) están en la lista con su nombre y las quita el agente de los juegos de dentro al arreglarlas. Las seis que quedaban eran de
+los juegos de dentro y ya miden 44: de pie, la piel de 320×240 del GBA y el GBC se mide como de pie
+(`minimoDeToque(…, acostado:)`), un toque que ya salía de la piel crece hacia dentro, uno al que le falta toma lo que le
+sobra a su vecino sin pasar de su dibujo (Start del DS), y L y R del DS en el Duo cerrado se quedan en la orilla de su
+lado, fuera de las pantallas (prueba `PielToquesDeDeltaTests`).
+
+**Regla: ni el juego ni los botones van debajo de la barra de sensores, la isla o las esquinas.** Cada pantalla tiene sus
+cuatro áreas seguras, parada y acostada (`OrbitalAreaSeguraTests.tabla` en iCube = `pantallas` del revisor =
+`OrbitalSkinTouchTests`): Duo abierto de pie 82 arriba y acostado 84 del lado de la barra; Duo cerrado 84 del lado de la
+barra, de pie y acostado; 17 Pro 62 arriba de pie y 62 a cada lado acostado; abajo, la raya de inicio (34, o 21 acostado
+en el 17 Pro). En el Duo abierto, los 82 de arriba y los 84 del lado son la barra de estado: DukeX la esconde en el juego
+y ahí son 0 (`sinBarra`); iCube no. En el Duo cerrado, los 84 son la cámara y se quedan. Medido en el simulador con
+`OrbitalAreaSeguraTests` de iCube en las cuatro posturas, con y sin barra; la prueba falla si cambia.
+iCube (`SkinLayout.make(…, safe:)`) y DukeX (`ManicSkin`, `lados`) acomodan la piel y el juego entre las áreas de los
+lados, y «a todo lo ancho» es ese ancho; arriba del juego, 24 o el área de arriba. La raya de inicio no se esquiva con los
+botones (van a 16 puntos del borde, XA-B); con el juego, sí. Acostada, la piel de Xbox y la de GameCube toman el toque de
+44 en la pantalla que les deja menos ancho (`acostadoEntreLados`, el Duo cerrado), y en Xbox LS va junto a su palanca, RS
+junto a la suya y Start junto a Back, para que la palanca derecha también llegue a 44. En el SE, ABXY de Xbox va a 49 de
+renglón para que cada toque llegue a 44. El revisor toca todos los botones (también Guardar y Cargar) de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
 caso; en iCube, además, `OrbitalSkinTouchTests` lo hace con el código de la app. Los juegos de dentro de Orbital (GBA,
 GB/GBC y DS con Delta) llevan los botones donde los pone Delta, en cada postura: en el Duo abierto, si la consola no trae
 acomodo, el de iPad de Delta (lo mismo que hace Delta); acostados, «Orbital» va arriba al centro y el juego baja lo justo
@@ -63,7 +80,7 @@ sea como el regresar a Orbital y que salga una notificación». Prueba: `tests/t
 `MaftyManicEMU/DukeX` en `56898d11be3eca4d50961fba4f5e12b27eddb634`, más `dukex.patch` (`git apply`). Luego:
 
 1. `ios/Engines/OrbitalPartidas/copiar-a-motor.sh <dukex>/ios/DukeX/DukeX/OrbitalPartidas` y agregar sus tres archivos al
-   destino DukeX, y también `App/OrbitalJugar.swift` (el parche no lleva el `project.pbxproj`; con la gema `xcodeproj`: `new_file` en un grupo
+   destino DukeX, y también `App/OrbitalJugar.swift` y `App/OrbitalReglas.swift` (el parche no lleva el `project.pbxproj`; con la gema `xcodeproj`: `new_file` en un grupo
    `OrbitalPartidas` y `source_build_phase.add_file_reference`).
 2. El control de Orbital (CT-A): `cat ios/Engines/OrbitalDeltaMotor/Piel/{vidrio,piel-transparente}.swift | xcrun swift -
    "ios/DukeX/DukeX/Skins/DukeX Default.manicskin" ios/DukeX/DukeX/Skins/Orbital.manicskin xbox` (la carpeta `Skins` va
@@ -117,8 +134,23 @@ Qué cambia el parche:
   cuántos milisegundos tardó. `XEMU_IOS_DIRECT_RWX_COPY` se quita antes, como en `invoke`; los manejadores de señales del
   núcleo se ponen después, como antes (solo escriben el rastro de un cierre).
 - **Volver a «Jugar» con el juego abierto** no pone el telón encima (antes tapaba el juego 45 s) y lo quita antes de
-  esperar nada; iCube igual. Si pides **otro** juego (otro Title ID), el abierto no se cierra ni se le cambia el nombre ni
-  la foto: avisa «Cierra X para abrir Y». Si el juego no se encuentra, el botón de inicio se suelta.
+  esperar nada; iCube igual. Si pides **otro** juego, el abierto no se cierra ni se le cambia el nombre ni la foto: avisa
+  «Cierra X para abrir Y». Se compara el Title ID (iCube, el disco); si falta, el juego que pidió Orbital antes o su carpeta
+  (`Juegos/dukex/<juego>/`); si no se puede saber, o está el tablero de la Xbox, también avisa (tercera revisión, 14 dic).
+  Si el juego no se encuentra o no arranca (`launch` dice si arrancó; iCube espera hasta 20 s a que corra), se quitan el
+  telón y el botón de inicio y avisa. El candado de 30 s de «Lanzar» ya no vale si ese arranque terminó o falló.
+- **Sin JIT no se arranca** (tercera revisión del 14 dic 2026; quizá era el «tronó con el de lanzar»): `CS_DEBUGGED` se
+  queda marcado aunque el depurador ya se haya despegado, y con el JIT universal el primer pedido (un `brk`) cerraba la app.
+  Ahora cuenta `P_TRACED` (`sysctl`, `OrbitalReglas.depuradorPegado`): en `OrbitalJIT.activo`, antes de lanzar por el modo
+  rápido, antes de armar la zona y antes de encender la Xbox. Sin él: «Falta el JIT», se quitan el telón y el botón de
+  inicio. Si mientras se esperaba la app se fue a segundo plano, el arranque queda pendiente hasta que vuelvas.
+- **El disco nunca a medio escribir** (revisiones del 14 dic 2026, `DiscoDeXbox` en `OrbitalReglas.swift`): al arrancar la
+  Xbox el disco queda marcado como sucio (también guardado: si iOS cierra la app con el juego abierto, al volver sigue
+  sucio) y sucio no se trae ni se manda, ni al ir a segundo plano. Solo un final con estado 0 quita la marca y lo manda una
+  vez (si vuelves a Orbital, al irte). Pausar y vaciar los discos al ir a segundo plano no se hizo: `bdrv_flush_all` del
+  núcleo solo se puede llamar con el candado de QEMU, y no hay una entrada para eso sin recompilar el núcleo.
+- **Pruebas sin la app**: DukeX no tiene objetivo de pruebas; `parches/pruebas/dukex-reglas.swift` se compila con
+  `App/OrbitalReglas.swift` y lo corre `tests/test_parches_consolas.py` (en una Mac con DukeX en `/var/tmp`).
 - **Pantalla de adentro del Duo**: el Duo tiene dos pantallas propias; la de adentro ya no se toma por tele externa (antes el
   juego se iba a la de afuera y adentro se veía negro).
 - **Modo rápido de Orbital (JT-3, 2 dic 2026)**: si la abrió el motor OrbitalJIT de Orbital Ultra (`ORBITAL_JUGAR=1`, ya

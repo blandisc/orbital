@@ -1,10 +1,24 @@
 """Las apps de consola (iCube y DukeX): que abran, que el mando apriete los gatillos completos, que el juego vaya primero a
 lo ancho, que junten cualquier juego y que arranquen sin logo (reglas en parches/README.md, 14 dic 2026)."""
 
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
+
+import pytest
 
 RAIZ = Path(__file__).resolve().parents[1]
 PARCHES = RAIZ / "docs" / "producto" / "emulacion-iphone" / "parches"
+PIEL = RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel"
+# Las apps viven fuera de git (parches/README.md); las pruebas que las compilan o las corren se saltan si no están.
+DUKEX = Path("/var/tmp/orbital-motores/dukex/ios/DukeX/DukeX")
+ICUBE_PIEL = Path("/var/tmp/orbital-motores/icube/Source/iOS/App/Common/Resources/BundledSkins/orbital-gamecube.manicskin")
+
+
+def con_swift() -> None:
+    if shutil.which("xcrun") is None:
+        pytest.skip("sin xcrun (no es una Mac)")
 
 
 def agregado(motor: str) -> str:
@@ -42,11 +56,12 @@ def test_el_mando_aprieta_el_gatillo_completo() -> None:
 def test_el_juego_va_primero_a_lo_ancho() -> None:
     """Fer, 13 dic 2026, Xbox en el Duo: «no ocupa los extremos de la derecha y la izquierda». Parado en una pantalla más
     ancha que la piel, el juego va a todo lo ancho con su forma y los botones toman lo que queda (nunca más chicos que a su
-    tamaño). Igual en iCube, DukeX y el revisor del control."""
-    assert "max(fitScale, (free - canvas.width / shape) / band)" in agregado("icube")
-    assert "max(scale, (free - bounds.width / shape) / band)" in agregado("dukex")
+    tamaño). Igual en iCube, DukeX y el revisor del control. Tercera revisión del 14 dic 2026: «todo lo ancho» es el ancho
+    entre las áreas seguras de los lados (la barra de sensores del Duo); lo prueban SkinLayoutTests y el revisor."""
+    assert "max(fitScale, (free - side / shape) / band)" in agregado("icube")
+    assert "max(scale, (free - lados.width / shape) / band)" in agregado("dukex")
     revisor = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "revisar-control.swift").read_text(encoding="utf-8")
-    assert "max(s, (libre - tam.width / forma) / franja)" in revisor
+    assert "max(s, (libre - ancho / forma) / franja)" in revisor
     assert "XCTAssertEqual(game.width, 669, accuracy: 0.5" in agregado("icube"), "la prueba de iCube pide el juego a lo ancho"
 
 
@@ -62,7 +77,7 @@ def test_a_lo_ancho_solo_si_cada_boton_se_sigue_tocando() -> None:
     assert 'forResource: "orbital-gamecube", withExtension: "manicskin"' in (PARCHES / "icube.patch").read_text(encoding="utf-8")
     revisor = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "revisar-control.swift").read_text(encoding="utf-8")
     assert "toqueMasChico * juegoPrimero >= dedo - 0.5" in revisor
-    assert "if let tope, fallas > tope {" in revisor and "exit(1)" in revisor
+    assert "--conocidas=" in revisor and "exit(1)" in revisor
     assert '"quickSave": "Guardar"' in revisor, "también los botones de la app"
 
 
@@ -109,21 +124,30 @@ def test_volver_a_jugar_no_tapa_el_juego_abierto() -> None:
         assert "await" not in parche[hay:quita], f"{motor}: el telón se quita antes de esperar"
 
 
-def test_jugar_con_otro_juego_abierto_avisa() -> None:
-    """Revisión del 14 dic 2026: con un juego abierto, «Jugar» con otro le cambiaba el nombre, la piel y la foto al abierto.
-    Ahora se compara el disco (iCube) o el Title ID (DukeX): el mismo sigue como antes, otro avisa «Cierra X para abrir Y».
-    La función es la misma en las dos apps; la de iCube la prueba OrbitalPedidoTests."""
-    def funcion(parche: str) -> str:
-        inicio = parche.index("static func esOtroJuego(")
-        cuerpo = parche[inicio:parche.index("static func cierraParaAbrir(", inicio)]
-        return "".join(l.lstrip("+").strip() for l in cuerpo.splitlines())
-    icube, dukex = agregado("icube"), agregado("dukex")
-    assert funcion(icube) == funcion(dukex)
-    assert "final class OrbitalPedidoTests" in icube and "testAnotherDiscIsAnotherGame" in icube
-    for parche in (icube, dukex):
-        avisa = parche.index("esOtroJuego(abierto:")
-        assert "avisar(\"Ya hay un juego abierto\"" in parche[avisa:avisa + 400]
-    assert dukex.index("esOtroJuego(abierto:") < dukex.index("OrbitalJugar.juego = pedido.juego"), "sin pisar el abierto"
+def test_las_reglas_de_dukex_se_portan_bien() -> None:
+    """Tercera revisión del 14 dic 2026, con pruebas de comportamiento (no de texto): compila `App/OrbitalReglas.swift` de
+    DukeX con `parches/pruebas/dukex-reglas.swift` y lo corre. Cubre: sin depurador pegado no hay JIT aunque CS_DEBUGGED siga
+    marcado; el candado de 30 s no vale si ese arranque terminó; sin Title ID se compara el juego de Orbital o su carpeta (y
+    si no se sabe, se avisa); el disco queda sucio mientras corre, también tras un cierre de iOS, y solo un final con estado 0
+    lo manda (con un OrbitalPartidas falso)."""
+    con_swift()
+    reglas = DUKEX / "App" / "OrbitalReglas.swift"
+    if not reglas.exists():
+        pytest.skip("DukeX no está en /var/tmp/orbital-motores")
+    with tempfile.TemporaryDirectory() as tmp:
+        exe = Path(tmp) / "reglas"
+        subprocess.run(["xcrun", "swiftc", "-parse-as-library", str(reglas), str(PARCHES / "pruebas" / "dukex-reglas.swift"),
+                        "-o", str(exe)], check=True, capture_output=True)
+        corrida = subprocess.run([str(exe)], capture_output=True, text=True)
+    assert corrida.returncode == 0, corrida.stdout
+
+
+def test_el_parche_de_dukex_trae_sus_reglas() -> None:
+    """Lo que corre la prueba de arriba es lo que va en el parche (y lo que usa la app)."""
+    dukex = agregado("dukex")
+    assert "enum OrbitalReglas {" in dukex and "struct DiscoDeXbox {" in dukex
+    assert "OrbitalReglas.queHay(" in dukex and "OrbitalReglas.bloqueaLanzar(" in dukex
+    assert dukex.count("OrbitalReglas.depuradorPegado()") >= 3, "antes de armar, antes de encender y en OrbitalJIT.activo"
 
 
 def test_lo_de_orbital_se_va_cuando_el_juego_termina_o_no_arranca() -> None:
@@ -159,13 +183,13 @@ def test_la_franja_parada_deja_el_juego_a_lo_ancho_en_el_duo() -> None:
     assert "if franja > franjaMaxima[consola]! + 0.5 {" in piel
     assert '["xbox", "gamecube"].contains(consola), let juego = pantallas.first {\n        items = parado(' in piel
     assert 'el juego no va a todo lo ancho' in agregado("icube")
-    assert "--tope=0 " in (PARCHES / "README.md").read_text(encoding="utf-8")
+    assert "--conocidas=" in (PARCHES / "README.md").read_text(encoding="utf-8")
     revisor = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "revisar-control.swift").read_text(encoding="utf-8")
     # Cada pantalla con su área segura real, el SE incluido (revisión del 14 dic 2026: antes, 24 puntos en todas).
     for pantalla in ('"iphone-17-pro"', '"duo-cerrado"', '"duo-abierto"', '"iphone-se"'):
         assert pantalla in revisor
     assert "tam.height - 24" not in revisor and "y: 24 +" not in revisor
-    assert "max(24, pantalla.arriba)" in revisor
+    assert "max(24, margen.arriba)" in revisor
 
 
 def test_acostado_cada_boton_tiene_su_casilla_de_44() -> None:
@@ -173,20 +197,35 @@ def test_acostado_cada_boton_tiene_su_casilla_de_44() -> None:
     Y de GameCube…). Cada botón tiene su casilla en la franja de su lado: es su toque, mide 44 puntos en la pantalla más
     chica, no se encima con otra ni se mete al juego; si no cabe, la piel no se arma."""
     piel = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "piel-transparente.swift").read_text(encoding="utf-8")
-    assert "acomodarAcostado(items, juego: juego, tam: tam, minimo: minimoDeToque(tipo: tipo, tam: tam))" in piel
+    assert "acomodarAcostado(items, juego: juego, tam: tam, minimo: minimoAcostadoEntreLados(tam: tam))" in piel
     assert "if min(c.width, c.height) < minimo - 0.5 {" in piel and "if c.intersects(juego) {" in piel
     assert "where c.intersects(d) {" in piel and "Toques acostados de" in piel
     assert "bordesDeCasilla(&items)" in piel, "el toque es la casilla, aunque lo que se ve sea chico"
 
 
-def test_el_disco_de_xbox_no_sube_a_medio_escribir() -> None:
-    """Revisión del 14 dic 2026: cada pausa con el botón de inicio mandaba `xbox_hdd.qcow2` con la Xbox corriendo (a medio
-    escribir, y pesa mucho). Al arrancar deja de escuchar la salida; al terminar bien se manda una vez."""
-    dukex = agregado("dukex")
-    assert "juntarDisco(juntarAlAbrir: false, escucharSalida: false)" in dukex
-    arranca = dukex.index("OrbitalJugar.juegoArranco()")
-    assert dukex.index("case .running where", arranca - 400) < arranca, "al pasar a corriendo"
-    termina = dukex.index("static func juegoTermino(bien: Bool) {")
-    cuerpo = dukex[termina:dukex.index("static func tomarFoto()", termina)]
-    assert "juntarDisco(juntarAlAbrir: false, escucharSalida: true)" in cuerpo
-    assert "if bien && !vuelve { Task { @MainActor in await OrbitalPartidas.shared?.alSalir() } }" in cuerpo
+def test_el_revisor_compara_contra_las_fallas_conocidas_por_nombre() -> None:
+    """Tercera revisión del 14 dic 2026: el revisor del control compara contra una lista con nombre, no contra un número.
+    Con la lista sale bien; si una falla de la lista ya no pasa, o falta una, sale con 1. Mide el juego y los botones dentro
+    de las cuatro áreas seguras de cada pantalla."""
+    con_swift()
+    xbox = DUKEX / "Skins" / "Orbital.manicskin"
+    if not xbox.exists() or not ICUBE_PIEL.exists():
+        pytest.skip("las pieles de iCube y DukeX no están en /var/tmp/orbital-motores")
+    delta = RAIZ / "ios" / "Vendor" / "motores" / "delta" / "iphoneos" / "OrbitalDeltaMotor.framework"
+    pieles = [f"gba={delta / 'Orbital-gba.deltaskin'}", f"gbc={delta / 'Orbital-gbc.deltaskin'}",
+              f"nds={delta / 'Orbital-nds.deltaskin'}", f"gamecube={ICUBE_PIEL}", f"xbox={xbox}"]
+    lista = PIEL / "fallas-conocidas.txt"
+
+    def correr(conocidas: Path) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as salida:
+            return subprocess.run(["xcrun", "swift", str(PIEL / "revisar-control.swift"), salida, f"--conocidas={conocidas}",
+                                   *pieles], capture_output=True, text=True)
+
+    assert correr(lista).returncode == 0
+    renglones = [r for r in lista.read_text(encoding="utf-8").splitlines() if r.strip() and not r.startswith("#")]
+    assert not any(r.startswith(("xbox-", "gamecube-")) for r in renglones), "Xbox y GameCube, sin fallas"
+    with tempfile.TemporaryDirectory() as tmp:
+        de_mas = Path(tmp) / "de-mas.txt"
+        de_mas.write_text("xbox-duo-cerrado-parado: A se sale de la pantalla\n", encoding="utf-8")
+        corrida = correr(de_mas)
+        assert corrida.returncode == 1 and "Ya no falla" in corrida.stdout, "una falla arreglada se quita de la lista"

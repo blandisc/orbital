@@ -12,30 +12,53 @@
 // Deja una imagen de cada caso (verde = el toque llegó, rojo = no) y `informe.md` con lo que falló.
 // Es un modelo del acomodo, no la app: los toques dentro del juego se comprueban aparte en el simulador.
 //
-// Uso: xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <carpeta de salida> [--tope=N] <consola>=<piel> …
+// Uso: xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <carpeta de salida> [--conocidas=<archivo>] <consola>=<piel> …
 // (consola: gba, gbc, nds, gamecube o xbox; la piel, un .deltaskin o .manicskin).
 import AppKit
 import CoreGraphics
 import Foundation
 
 let args = CommandLine.arguments
-guard args.count >= 3 else { print("Uso: revisar-control <salida> [--tope=N] <consola>=<piel> …"); exit(1) }
-/// `--tope=N`: cuántas fallas ya se conocían; si hay más, sale con 1 (algo empeoró: 14 dic 2026, el juego a lo ancho dejó
-/// botones de menos de 44 puntos y nadie se enteró).
-let tope = args.dropFirst(2).first { $0.hasPrefix("--tope=") }.flatMap { Int($0.dropFirst("--tope=".count)) }
+guard args.count >= 3 else { print("Uso: revisar-control <salida> [--conocidas=<archivo>] <consola>=<piel> …"); exit(1) }
+/// `--conocidas=<archivo>`: las fallas que ya se conocen, una por renglón, «caso: falla» tal como salen en el informe (lo
+/// que va después de `#` es nota). Sale con 1 si aparece una que no está o si una de la lista ya no pasa (14 dic 2026: con un
+/// número, una falla nueva podía tapar a una arreglada y nadie se enteraba; tercera revisión).
+let conocidas: Set<String>? = args.dropFirst(2).first { $0.hasPrefix("--conocidas=") }.map { a in
+    let texto = (try? String(contentsOfFile: String(a.dropFirst("--conocidas=".count)), encoding: .utf8)) ?? ""
+    return Set(texto.split(separator: "\n").compactMap { renglon -> String? in
+        let r = renglon.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
+        let limpio = r.trimmingCharacters(in: .whitespaces)
+        return limpio.isEmpty ? nil : limpio
+    })
+}
+var vistas: Set<String> = []
 let salida = URL(fileURLWithPath: args[1])
 try FileManager.default.createDirectory(at: salida, withIntermediateDirectories: true)
 
-/// `arriba`: el área segura de arriba, parado (revisión del 14 dic 2026: antes se medía con 24 puntos en todas). El Duo,
-/// medido en el simulador «Orbital QA Duo» (OrbitalAreaSeguraTests de iCube, 14 dic 2026: abierto de pie 82 arriba; cerrado
-/// de pie 0 arriba y 84 a la derecha); el 17 Pro y el SE, los de Apple (62 y 20), sin medir.
-struct Pantalla { let nombre: String; let tam: CGSize; let tipos: [String]; let arriba: CGFloat }
+/// El área segura de una pantalla en una postura (arriba, izquierda, abajo, derecha), en puntos.
+struct Margen { let arriba: CGFloat, izq: CGFloat, abajo: CGFloat, der: CGFloat }
+/// Las cuatro áreas seguras, parado y acostado (tercera revisión del 14 dic 2026: antes solo la de arriba, parado). El Duo,
+/// medido en el simulador «Orbital QA Duo» con `OrbitalAreaSeguraTests` de iCube (DUO-SEGURA); el 17 Pro y el SE, los de
+/// Apple. Acostado, la postura que se midió (en el Duo, la barra de sensores a la derecha abierto y a la izquierda cerrado).
+/// `sinBarra`: con la barra de estado escondida (DukeX la esconde en el juego; iCube no), si cambia: en el Duo abierto la
+/// barra es los 82 de arriba de pie y los 84 del lado acostado; en el cerrado los 84 son la cámara y se quedan (medido igual).
+struct Pantalla {
+    let nombre: String; let tam: CGSize; let tipos: [String]; let parado: Margen; let acostado: Margen
+    var sinBarra: (parado: Margen, acostado: Margen)? = nil
+}
+/// Las apps que esconden la barra de estado mientras juegas.
+let sinBarra: Set<String> = ["xbox"]
 /// Las pantallas de parado; acostadas son las mismas giradas. Cada una prueba primero el acomodo que la app escoge ahí.
 let pantallas = [
-    Pantalla(nombre: "iphone-17-pro", tam: CGSize(width: 402, height: 874), tipos: ["edgeToEdge", "standard"], arriba: 62),
-    Pantalla(nombre: "duo-cerrado", tam: CGSize(width: 466, height: 678), tipos: ["outer", "edgeToEdge", "standard"], arriba: 0),
-    Pantalla(nombre: "duo-abierto", tam: CGSize(width: 669, height: 951), tipos: ["inner", "edgeToEdge", "standard"], arriba: 82),
-    Pantalla(nombre: "iphone-se", tam: CGSize(width: 375, height: 667), tipos: ["standard", "edgeToEdge"], arriba: 20),
+    Pantalla(nombre: "iphone-17-pro", tam: CGSize(width: 402, height: 874), tipos: ["edgeToEdge", "standard"],
+             parado: Margen(arriba: 62, izq: 0, abajo: 34, der: 0), acostado: Margen(arriba: 0, izq: 62, abajo: 21, der: 62)),
+    Pantalla(nombre: "duo-cerrado", tam: CGSize(width: 466, height: 678), tipos: ["outer", "edgeToEdge", "standard"],
+             parado: Margen(arriba: 0, izq: 0, abajo: 34, der: 84), acostado: Margen(arriba: 0, izq: 84, abajo: 34, der: 0)),
+    Pantalla(nombre: "duo-abierto", tam: CGSize(width: 669, height: 951), tipos: ["inner", "edgeToEdge", "standard"],
+             parado: Margen(arriba: 82, izq: 0, abajo: 34, der: 0), acostado: Margen(arriba: 0, izq: 0, abajo: 34, der: 84),
+             sinBarra: (Margen(arriba: 0, izq: 0, abajo: 34, der: 0), Margen(arriba: 0, izq: 0, abajo: 34, der: 0))),
+    Pantalla(nombre: "iphone-se", tam: CGSize(width: 375, height: 667), tipos: ["standard", "edgeToEdge"],
+             parado: Margen(arriba: 20, izq: 0, abajo: 0, der: 0), acostado: Margen(arriba: 0, izq: 0, abajo: 0, der: 0)),
 ]
 /// La forma del juego cuando la piel no dice dónde va.
 let forma: [String: CGFloat] = ["gba": 240.0 / 160, "gbc": 160.0 / 144, "gamecube": 4.0 / 3, "xbox": 4.0 / 3, "nds": 256.0 / 192]
@@ -92,9 +115,16 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
                 ((iphone[t] as? [String: Any])?[postura] as? [String: Any]).map { (t, $0) } }).first else { continue }
             let mapa = rep["mappingSize"] as! [String: Double]
             let m = CGSize(width: mapa["width"]!, height: mapa["height"]!)
+            let normal: (parado: Margen, acostado: Margen) = (pantalla.parado, pantalla.acostado)
+            let margenes = sinBarra.contains(consola) ? pantalla.sinBarra ?? normal : normal
+            let margen = acostado ? margenes.acostado : margenes.parado
+            // iCube y DukeX acomodan entre las áreas seguras de los lados (tercera revisión del 14 dic 2026); Delta, en toda
+            // la pantalla.
+            let ancho = manic ? tam.width - margen.izq - margen.der : tam.width
+            let centro = manic ? margen.izq + ancho / 2 : tam.width / 2
             // Como la acomoda la app: a su forma, lo más grande que quepa; parado, abajo; acostado, al centro.
-            var s = min(tam.width / m.width, tam.height / m.height)
-            var piel = CGRect(x: (tam.width - m.width * s) / 2, y: acostado ? (tam.height - m.height * s) / 2 : tam.height - m.height * s,
+            var s = min(ancho / m.width, tam.height / m.height)
+            var piel = CGRect(x: centro - m.width * s / 2, y: acostado ? (tam.height - m.height * s) / 2 : tam.height - m.height * s,
                               width: m.width * s, height: m.height * s)
             // iCube y DukeX, parados en una pantalla más ancha que la piel (el Duo; 8 y 14 dic 2026, opción XA-B mientras
             // Fer decide), como SkinLayout.wideStandingGame de iCube y ManicSkin de DukeX. Cuenta solo la franja de los
@@ -108,14 +138,14 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
                 let e = item["extendedEdges"].map(bordes) ?? bordes(rep["extendedEdges"])
                 return min(f.width + e.left + e.right, f.height + e.top + e.bottom)
             }.min() ?? .greatestFiniteMagnitude
-            if manic, !acostado, tam.width / tam.height > m.width / m.height + 0.01,
+            if manic, !acostado, ancho / tam.height > m.width / m.height + 0.01,
                let hueco = ((rep["screens"] as? [[String: Any]]) ?? []).compactMap({ rect($0["outputFrame"]) }).first,
                let arriba = marcos.map(\.minY).min(), let abajo = marcos.map(\.maxY).max() {
                 // Arriba del juego, 24 puntos o el área segura si es mayor, como las apps.
-                let margenArriba = max(24, pantalla.arriba)
+                let margenArriba = max(24, margen.arriba)
                 let franja = abajo - arriba + 8, libre = tam.height - margenArriba - 16, forma = hueco.width / hueco.height
-                let juegoPrimero = min(tam.width / m.width, max(s, (libre - tam.width / forma) / franja))
-                let antes = min(tam.width / m.width, (libre - hueco.height * s) / franja)
+                let juegoPrimero = min(ancho / m.width, max(s, (libre - ancho / forma) / franja))
+                let antes = min(ancho / m.width, (libre - hueco.height * s) / franja)
                 var crece: CGFloat?
                 if toqueMasChico * juegoPrimero >= dedo - 0.5, libre - franja * juegoPrimero >= hueco.height * s - 0.5 {
                     crece = juegoPrimero
@@ -124,11 +154,11 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
                 }
                 if let crece {
                     let sobra = libre - franja * crece
-                    let w = min(tam.width, sobra * forma), h = w / forma
+                    let w = min(ancho, sobra * forma), h = w / forma
                     if w >= hueco.width * s - 0.5 {
                         s = crece
-                        piel = CGRect(x: (tam.width - m.width * s) / 2, y: tam.height - 16 - abajo * s, width: m.width * s, height: m.height * s)
-                        juegoAncho = CGRect(x: (tam.width - w) / 2, y: margenArriba + (sobra - h) / 2, width: w, height: h)
+                        piel = CGRect(x: centro - m.width * s / 2, y: tam.height - 16 - abajo * s, width: m.width * s, height: m.height * s)
+                        juegoAncho = CGRect(x: centro - w / 2, y: margenArriba + (sobra - h) / 2, width: w, height: h)
                     }
                 }
             }
@@ -191,7 +221,10 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
                 let l = min(b.marco.width, b.marco.height) * 0.92
                 return CGRect(x: b.marco.midX - l / 2, y: b.marco.midY - l / 2, width: l, height: l)
             }
+            /// En Delta (GBA, GBC, DS) se comparan las áreas de toque: aprieta todo lo que queda bajo el dedo, y dos toques
+            /// encimados aprietan dos botones. En GameCube y Xbox, que escogen uno solo, lo que se ve.
             func encimados(_ a: Boton, _ b: Boton) -> Bool {
+                if !manic { return a.toque.insetBy(dx: 1, dy: 1).intersects(b.toque.insetBy(dx: 1, dy: 1)) }
                 let fa = figura(a), fb = figura(b)
                 if fa != a.marco && fb != b.marco {   // dos discos: se tocan si sus centros están más cerca que sus radios
                     return hypot(fa.midX - fb.midX, fa.midY - fb.midY) < (fa.width + fb.width) / 2 - 1
@@ -201,8 +234,16 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
             var problemas: [String] = []
             var toques: [(CGPoint, String, Bool)] = []
             let dentro = CGRect(origin: .zero, size: tam).insetBy(dx: -0.5, dy: -0.5)
+            // Lo que se ve sin que lo tape la barra de sensores, la isla o las esquinas: arriba y a los lados. Abajo, la raya de
+            // inicio no se esquiva (los botones van a 16 puntos del borde, XA-B); el juego, sí. En las cinco consolas.
+            let seguro = CGRect(x: margen.izq, y: margen.arriba, width: tam.width - margen.izq - margen.der,
+                                height: tam.height - margen.arriba).insetBy(dx: -0.5, dy: -0.5)
+            let seguroJuego = CGRect(x: margen.izq, y: margen.arriba, width: tam.width - margen.izq - margen.der,
+                                     height: tam.height - margen.arriba - margen.abajo).insetBy(dx: -0.5, dy: -0.5)
+            for g in juegos where !seguroJuego.contains(g) { problemas.append("el juego se mete en el área segura") }
             for (i, b) in botones.enumerated() {
                 if !dentro.contains(b.marco) { problemas.append("\(b.nombre) se sale de la pantalla") }
+                else if !seguro.contains(b.marco) { problemas.append("\(b.nombre) se mete en el área segura") }
                 if !acostado, juegos.contains(where: { $0.insetBy(dx: 1, dy: 1).intersects(b.marco) }) { problemas.append("\(b.nombre) tapa el juego") }
                 if min(b.toque.width, b.toque.height) < dedo - 0.5 {
                     problemas.append("\(b.nombre): se toca en \(Int(b.toque.width))×\(Int(b.toque.height)) pt (menos de \(Int(dedo)))")
@@ -226,7 +267,10 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
             }
             fallas += problemas.count
             let caso = "\(consola)-\(pantalla.nombre)-\(acostado ? "acostado" : "parado")"
-            informe += "- **\(caso)** (\(tipo), \(Int(tam.width))×\(Int(tam.height))): " +
+            for problema in problemas { vistas.insert("\(caso): \(problema)") }
+            let medidas = (juegos.first.map { "juego \(Int($0.width.rounded()))×\(Int($0.height.rounded())), " } ?? "") +
+                (botones.map { min($0.toque.width, $0.toque.height) }.min().map { "toque más chico \(String(format: "%.1f", $0))" } ?? "")
+            informe += "- **\(caso)** (\(tipo), \(Int(tam.width))×\(Int(tam.height)); \(medidas)): " +
                 (problemas.isEmpty ? "bien, \(toques.count) toques llegan" : problemas.joined(separator: "; ")) + "\n"
 
             // La imagen: el juego (gris), la piel encima, las bolitas y cada toque.
@@ -273,7 +317,9 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
 informe += fallas == 0 ? "Todo bien.\n" : "\(fallas) cosas por arreglar.\n"
 try informe.write(to: salida.appendingPathComponent("informe.md"), atomically: true, encoding: .utf8)
 print(informe)
-if let tope, fallas > tope {
-    print("Empeoró: \(fallas) fallas, antes \(tope).")
-    exit(1)
+if let conocidas {
+    let nuevas = vistas.subtracting(conocidas).sorted(), arregladas = conocidas.subtracting(vistas).sorted()
+    for n in nuevas { print("Nueva: \(n)") }
+    for a in arregladas { print("Ya no falla (quítala de la lista): \(a)") }
+    if !nuevas.isEmpty || !arregladas.isEmpty { exit(1) }
 }

@@ -1,0 +1,72 @@
+# Fallas conocidas del revisor del control (revisar-control.swift --conocidas=este archivo), un renglón «caso: falla».
+# Si sale una que no está aquí, o una de aquí ya no pasa, el revisor sale con 1 (antes era --tope=0).
+# 14 dic 2026 (tercera revisión de consolas): el área segura de los cuatro lados se revisa en las cinco consolas y, en los
+# juegos de dentro (Delta: GBA, GBC, DS), dos botones se enciman si se enciman sus áreas de toque (Delta aprieta todo lo que
+# queda bajo el dedo). Estas son las fallas de Delta que eso destapó; las arregla el agente de los juegos de dentro en la
+# piel y las quita de aquí al subir. Xbox y GameCube: ninguna.
+gba-duo-abierto-acostado: A se mete en el área segura
+gba-duo-abierto-acostado: A+B se mete en el área segura
+gba-duo-abierto-acostado: R se mete en el área segura
+gba-duo-abierto-acostado: el juego se mete en el área segura
+gba-duo-cerrado-acostado: L se mete en el área segura
+gba-duo-cerrado-acostado: cruz se mete en el área segura
+gba-duo-cerrado-parado: A se mete en el área segura
+gba-duo-cerrado-parado: R se mete en el área segura
+gba-duo-cerrado-parado: el juego se mete en el área segura
+gba-iphone-17-pro-acostado: A se mete en el área segura
+gba-iphone-17-pro-acostado: A+B se mete en el área segura
+gba-iphone-17-pro-acostado: L se mete en el área segura
+gba-iphone-17-pro-acostado: R se mete en el área segura
+gba-iphone-17-pro-acostado: cruz se mete en el área segura
+gba-iphone-17-pro-acostado: el juego se mete en el área segura
+gbc-duo-abierto-acostado: A se encima con B
+gbc-duo-abierto-acostado: A se mete en el área segura
+gbc-duo-abierto-parado: A se encima con B
+gbc-duo-abierto-parado: el juego se mete en el área segura
+gbc-duo-cerrado-acostado: Orbital se mete en el área segura
+gbc-duo-cerrado-acostado: cruz se mete en el área segura
+gbc-duo-cerrado-parado: A se encima con B
+gbc-duo-cerrado-parado: A se mete en el área segura
+gbc-duo-cerrado-parado: el juego se mete en el área segura
+gbc-iphone-17-pro-parado: A se encima con B
+gbc-iphone-se-parado: A se encima con B
+nds-duo-abierto-acostado: A se encima con B
+nds-duo-abierto-acostado: A se encima con X
+nds-duo-abierto-acostado: A se mete en el área segura
+nds-duo-abierto-acostado: B se encima con Y
+nds-duo-abierto-acostado: R se mete en el área segura
+nds-duo-abierto-acostado: X se encima con Y
+nds-duo-abierto-parado: A se encima con B
+nds-duo-abierto-parado: A se encima con X
+nds-duo-abierto-parado: B se encima con Y
+nds-duo-abierto-parado: X se encima con Y
+nds-duo-abierto-parado: el juego se mete en el área segura
+nds-duo-cerrado-acostado: A se encima con B
+nds-duo-cerrado-acostado: A se encima con X
+nds-duo-cerrado-acostado: B se encima con Y
+nds-duo-cerrado-acostado: L se mete en el área segura
+nds-duo-cerrado-acostado: X se encima con Y
+nds-duo-cerrado-acostado: cruz se mete en el área segura
+nds-duo-cerrado-acostado: el juego se mete en el área segura
+nds-duo-cerrado-parado: A se encima con B
+nds-duo-cerrado-parado: A se encima con X
+nds-duo-cerrado-parado: A se mete en el área segura
+nds-duo-cerrado-parado: B se encima con Y
+nds-duo-cerrado-parado: B se mete en el área segura
+nds-duo-cerrado-parado: R se mete en el área segura
+nds-duo-cerrado-parado: Start se encima con Select
+nds-duo-cerrado-parado: X se encima con Y
+nds-duo-cerrado-parado: X se mete en el área segura
+nds-duo-cerrado-parado: el juego se mete en el área segura
+nds-iphone-17-pro-acostado: A se encima con B
+nds-iphone-17-pro-acostado: A se encima con X
+nds-iphone-17-pro-acostado: A se mete en el área segura
+nds-iphone-17-pro-acostado: B se encima con Y
+nds-iphone-17-pro-acostado: X se encima con Y
+nds-iphone-17-pro-acostado: cruz se mete en el área segura
+nds-iphone-17-pro-parado: A se encima con B
+nds-iphone-17-pro-parado: A se encima con X
+nds-iphone-17-pro-parado: B se encima con Y
+nds-iphone-17-pro-parado: Y se encima con X
+nds-iphone-se-acostado: A se encima con X
+nds-iphone-se-parado: el juego se mete en el área segura

@@ -155,20 +155,30 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
         let c = min(der.width, 90, der.maxY - y)
         palancaDer = cuadro(CGRect(x: der.minX, y: y, width: der.width, height: der.maxY - y), c)
     } else {
-        // Izquierda: LT·LB, palanca, cruz, Back·LS y «Orbital».
+        // Izquierda: LT·LB, palanca con LS a su lado, cruz, Back·Start y «Orbital». Derecha: RB·RT, Y, X·B, A y la palanca
+        // con RS a su lado. Tercera revisión del 14 dic 2026: entre las áreas seguras de los lados la piel queda más chica
+        // (el Duo cerrado), y con RS·Start en su propio renglón la palanca derecha ya no llegaba a 44.
+        func palancaConBoton(_ franja: CGRect, _ y: inout CGFloat, alto: CGFloat) -> (palanca: CGRect, boton: CGRect) {
+            let lado = min(franja.width - m - aire, 116, alto)
+            let p = CGRect(x: franja.minX, y: y, width: lado, height: lado)
+            let b = CGRect(x: franja.maxX - m, y: y + (lado - m) / 2, width: m, height: m)
+            y += lado + aire
+            return (p, b)
+        }
         let resto = izq.height - 3 * m - 4 * aire
-        let palanca = min(izq.width, 116, resto * 0.53), cruzLado = min(izq.width, 104, resto - palanca)
+        let palanca = min(izq.width - m - aire, 116, resto * 0.53), cruzLado = min(izq.width, 104, resto - palanca)
         let hueco = (resto - palanca - cruzLado) / 2
         var y = izq.minY
         let hombros = renglon(izq, &y, m, 2); y += hueco
-        palancaIzq = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: palanca), palanca); y += palanca + aire
+        let (pIzq, ls) = palancaConBoton(izq, &y, alto: palanca)
+        palancaIzq = pIzq
         cruzMarco = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: cruzLado), cruzLado); y += cruzLado + aire + hueco
-        let bl = renglon(izq, &y, m, 2), menu = renglon(izq, &y, m)[0]
+        let bs = renglon(izq, &y, m, 2), menu = renglon(izq, &y, m)[0]
         casilla["l2"] = hombros[0]; casilla["l1"] = hombros[1]
-        casilla["select"] = bl[0]; dibujo["select"] = centrado(bl[0], 50, 26)
-        casilla["l3"] = bl[1]; dibujo["l3"] = cuadro(bl[1], 36)
+        casilla["select"] = bs[0]; dibujo["select"] = centrado(bs[0], 50, 26)
+        casilla["start"] = bs[1]; dibujo["start"] = centrado(bs[1], 50, 26)
+        casilla["l3"] = ls; dibujo["l3"] = cuadro(ls, 36)
         casilla["menu"] = menu
-        // Derecha: RB·RT, Y, X·B, A, palanca y RS·Start.
         y = der.minY
         let rr = renglon(der, &y, m, 2)
         casilla["r1"] = rr[0]; casilla["r2"] = rr[1]
@@ -178,11 +188,9 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
         casilla["x"] = xb[0]; dibujo["x"] = cuadro(xb[0], disco)
         casilla["b"] = xb[1]; dibujo["b"] = cuadro(xb[1], disco)
         casilla["a"] = ab; dibujo["a"] = cuadro(ab, disco)
-        let palancaD = min(der.width, 100, der.maxY - y - m - aire)
-        palancaDer = cuadro(CGRect(x: der.minX, y: y, width: der.width, height: palancaD), palancaD); y += palancaD + aire
-        let rs = renglon(der, &y, m, 2)
-        casilla["r3"] = rs[0]; dibujo["r3"] = cuadro(rs[0], 36)
-        casilla["start"] = rs[1]; dibujo["start"] = centrado(rs[1], 50, 26)
+        let (pDer, rs) = palancaConBoton(der, &y, alto: min(100, der.maxY - y))
+        palancaDer = pDer
+        casilla["r3"] = rs; dibujo["r3"] = cuadro(rs, 36)
         for n in ["l1", "l2", "r1", "r2"] { if let c = casilla[n] { dibujo[n] = centrado(c, 64, 34) } }
     }
     // «Orbital» con su ancho de siempre, al centro de su casilla (menuGrande lo corre 4 a la izquierda al crecerlo).
@@ -319,6 +327,17 @@ func revisarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize) {
 /// queda camino para moverse sin salirse.
 let bolitaEnElAro: CGFloat = 0.72
 
+/// Acostado, iCube y DukeX acomodan la piel entre las áreas seguras de los lados (tercera revisión del 14 dic 2026): lo que
+/// queda de cada pantalla. El iPhone de 375×812 (44 a cada lado), el Duo cerrado (84 de la barra de sensores), el 17 Pro (62
+/// a cada lado), el Duo abierto (84) y el SE (sin nada). Las mismas medidas que `pantallas` en revisar-control.swift.
+let acostadoEntreLados: [CGSize] = [CGSize(width: 724, height: 375), CGSize(width: 594, height: 466), CGSize(width: 750, height: 402),
+                                    CGSize(width: 867, height: 669), CGSize(width: 667, height: 375)]
+
+/// El toque más chico, en puntos de la piel, para que en cada una de esas pantallas mida 44.
+func minimoAcostadoEntreLados(tam: CGSize) -> CGFloat {
+    44 / (acostadoEntreLados.map { min($0.width / tam.width, $0.height / tam.height) }.min() ?? 1)
+}
+
 func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acostado: Bool, destino: URL, tipo: String) -> ([[String: Any]], [[String: Any]]) {
     let tamD = rep["mappingSize"] as! [String: Double]
     let tam = CGSize(width: tamD["width"]!, height: tamD["height"]!)
@@ -327,7 +346,7 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     for i in screens.indices where i < pantallas.count { screens[i]["outputFrame"] = dict(pantallas[i]) }
     var items = rep["items"] as? [[String: Any]] ?? []
     if acostado, ["xbox", "gamecube"].contains(consola), let juego = pantallas.first {
-        items = acomodarAcostado(items, juego: juego, tam: tam, minimo: minimoDeToque(tipo: tipo, tam: tam))
+        items = acomodarAcostado(items, juego: juego, tam: tam, minimo: minimoAcostadoEntreLados(tam: tam))
         revisarAcostado(items, juego: juego, tam: tam)
     } else if ["xbox", "gamecube"].contains(consola), let juego = pantallas.first {
         items = parado(items, tam: tam)
@@ -417,7 +436,8 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     bordesDeCasilla(&items)
     // Parado, la piel crece hasta el ancho de la pantalla (el Duo) o se encoge a ella: el iPhone más angosto (375) es donde
     // queda más chica, y ahí cada toque mide 44 puntos.
-    let minimo = !acostado && ["xbox", "gamecube"].contains(consola) ? 44 * tam.width / 375 : minimoDeToque(tipo: tipo, tam: tam)
+    let minimo = !["xbox", "gamecube"].contains(consola) ? minimoDeToque(tipo: tipo, tam: tam)
+        : acostado ? minimoAcostadoEntreLados(tam: tam) : 44 * tam.width / 375
     agrandarToques(&items, tam: tam, minimo: minimo, base: rep["extendedEdges"] as? [String: Double], evitar: pantallas)
     return (items, screens)
 }
