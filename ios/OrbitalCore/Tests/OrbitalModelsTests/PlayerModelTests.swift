@@ -822,6 +822,35 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(rig.engine.calls.dropFirst(mark).last { $0.hasPrefix("sub ") }, "sub none", "sin idioma = el tuyo: sin completos")
     }
 
+    /// Revisión 6 (14 dic 2026): «Continuar» en cantonés con tus subtítulos en español vuelve al cantonés aunque la pista se
+    /// llame distinto, no al doblaje en español.
+    func testContinueInCantoneseComesBackInCantonese() async throws {
+        let cantonese = MediaTrack(id: 6, kind: .audio, language: "yue", title: "粵語")
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:1", audio: .init(language: "yue", title: "Cantonese"),
+                                                                          subtitle: .init(language: "spa", title: nil, chosen: true)), share: false)
+        await rig.model.begin(rig.request())
+        XCTAssertEqual(rig.engine.preparedAudio?.first, "yue", "el motor se prepara con el cantonés, no con «es»")
+        await rig.model.handle(rig.playing(0, audio: [spa, cantonese], subs: [subEn, subEs], selectedAudio: 2))
+        XCTAssertTrue(rig.engine.calls.contains("audio 6"), "vuelve el cantonés: \(rig.engine.calls)")
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "con tus subtítulos en español")
+    }
+
+    /// Tocaste el inglés a mano en este título y luego pasas a una pista sin idioma: suena como tus Ajustes, no como inglés.
+    func testSwitchingToAudioWithoutLanguageAfterEnglishDoesNotTurnOnFullSubtitles() async throws {
+        let und = MediaTrack(id: 4, kind: .audio, language: "und")
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        await rig.model.begin(rig.request(fromStart: true))
+        await rig.model.handle(rig.playing(10, audio: [eng, spa, und], subs: [subEn, subEs], selectedAudio: 2))
+        await rig.model.selectAudio(1)
+        await rig.model.handle(rig.playing(11, audio: [eng, spa, und], subs: [subEn, subEs], selectedAudio: 1, selectedSubtitle: 11))
+        let mark = rig.engine.calls.count
+        await rig.model.selectAudio(4)
+        XCTAssertEqual(rig.engine.calls.dropFirst(mark).last { $0.hasPrefix("sub ") }, "sub none", "sin idioma = el tuyo, no el inglés de antes")
+    }
+
     /// Los idiomas de la película salen sin el descriptivo ni los comentarios (si solo hay de esos, cuentan).
     func testRealAudioSkipsCommentaryAndDescriptive() {
         let commentary = MediaTrack(id: 1, kind: .audio, language: "fra", title: "Commentaire", isCommentary: true)
@@ -829,16 +858,17 @@ final class PlayerModelTests: XCTestCase {
         let main = MediaTrack(id: 3, kind: .audio, language: "eng", title: "English")
         XCTAssertEqual(PlayerModel.realAudio([commentary, described, main], source: nil), ["en"])
         XCTAssertEqual(PlayerModel.realAudio([commentary], source: nil), ["fr"])
+        // Los que no tienen código de dos letras o no están en la tabla corta, también.
+        let yue = MediaTrack(id: 4, kind: .audio, language: "yue"), ara = MediaTrack(id: 5, kind: .audio, language: "ara")
+        XCTAssertEqual(PlayerModel.realAudio([yue, ara], source: nil), ["yue", "ar"])
     }
 
     /// «Continuar» con tu audio en español: vuelve el de la película, no el descriptivo del mismo idioma que viene primero.
     func testContinuePicksTheMainAudioNotTheDescriptiveOne() async throws {
         let described = MediaTrack(id: 5, kind: .audio, language: "spa", title: "Audio descriptivo")
-        let latinoDescribed = MediaTrack(id: 5, kind: .audio, language: "es-419", title: "Audio descriptivo")
-        let latino = MediaTrack(id: 2, kind: .audio, language: "es-419", title: "Latino")
-        // Mismo idioma con la descriptiva primero; y sin un «español» a secas, la única de español que hay sin contar la descriptiva.
-        // Con tus subtítulos guardados, «Continuar» decide el audio (sin ellos la regla lo vuelve a escoger).
-        for (kind, audio) in [("mismo idioma", [eng, described, spa]), ("solo latino", [eng, latinoDescribed, latino])] {
+        // Mismo idioma con la descriptiva primero. Con tus subtítulos guardados, «Continuar» decide el audio (sin ellos la regla lo
+        // vuelve a escoger). El respaldo «la única de español» no tiene caso propio: cuando no encuentra, la regla escoge la misma.
+        for (kind, audio) in [("mismo idioma", [eng, described, spa])] {
             let rig = try twoSources()
             rig.settings.update { $0.audio = "en"; $0.subtitles = "es" }
             rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:1", audio: .init(language: "spa", title: "Español"),

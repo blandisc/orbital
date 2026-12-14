@@ -74,7 +74,8 @@ public enum TrackChooser {
         let three: [String: String] = ["eng": "en", "spa": "es", "jpn": "ja", "fre": "fr", "fra": "fr", "ger": "de", "deu": "de", "ita": "it",
                                        "por": "pt", "rus": "ru", "kor": "ko", "chi": "zh", "zho": "zh", "hin": "hi", "pol": "pl", "tur": "tr",
                                        "ukr": "uk", "dut": "nl", "nld": "nl", "cze": "cs", "ces": "cs", "hun": "hu", "gre": "el", "ell": "el"]
-        return three[base] ?? (base.count == 2 ? base : nil)
+        // Los que no están en la tabla («yue», «ara», «swe»…), como los reconoce SubtitleLanguage: un idioma real no se pierde.
+        return three[base] ?? (base.count == 2 ? base : SubtitleLanguage.code(base))
     }
 
     static func isLatinSpanish(_ t: MediaTrack) -> Bool {

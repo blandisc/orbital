@@ -26,6 +26,9 @@ final class FakeHTTP: HTTPClient, @unchecked Sendable {
     private var _delays: [String: Int] = [:]
     /// Milisegundos de demora por URL (para que dos peticiones se crucen).
     var delays: [String: Int] { get { lock.withLock { _delays } } set { lock.withLock { _delays = newValue } } }
+    /// Como `delays`, por el principio de la dirección.
+    private var _prefixDelays: [String: Int] = [:]
+    var prefixDelays: [String: Int] { get { lock.withLock { _prefixDelays } } set { lock.withLock { _prefixDelays = newValue } } }
     var calls: [String] { lock.withLock { _calls } }
     private var _requests: [HTTPRequest] = []
     /// Las peticiones tal cual (encabezados, si sigue redirecciones).
@@ -41,7 +44,7 @@ final class FakeHTTP: HTTPClient, @unchecked Sendable {
         let key = request.url.absoluteString
         if offline { throw URLError(.notConnectedToInternet) }
         lock.withLock { _calls.append(key); _requests.append(request); if let b = request.body { _bodies[key, default: []].append(b) } }
-        if let ms = lock.withLock({ _delays[key] }) {
+        if let ms = lock.withLock({ _delays[key] ?? _prefixDelays.first { key.hasPrefix($0.key) }?.value }) {
             if honorsTimeout, Double(ms) / 1000 > request.timeout {
                 try? await Task.sleep(nanoseconds: UInt64(request.timeout * 1e9))
                 throw URLError(.timedOut)
@@ -122,8 +125,11 @@ final class FakeEngine: PlayerEngine, @unchecked Sendable {
     /// Los idiomas de subtítulos que se le pidieron antes de abrir (el motor real los enciende solo).
     var preparedSubtitles: [String]? { lock.withLock { _preparedSubtitles } }
     private var _preparedSubtitles: [String]?
+    /// Los idiomas de audio que se le pidieron antes de abrir, en orden.
+    var preparedAudio: [String]? { lock.withLock { _preparedAudio } }
+    private var _preparedAudio: [String]?
     func prepare(audioLanguages: [String], subtitleLanguages: [String], externalSubtitles: [URL]) async {
-        lock.withLock { _preparedSubtitles = subtitleLanguages }
+        lock.withLock { _preparedSubtitles = subtitleLanguages; _preparedAudio = audioLanguages }
     }
     func addSubtitle(url: URL, language: String?) async { lock.withLock { _subs.append(url) }; note("addsub \(language ?? "")") }
     func setRate(_ rate: Float) async { note("rate \(rate)") }
