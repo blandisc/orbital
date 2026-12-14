@@ -58,7 +58,7 @@ public enum InsideStates {
     /// La huella de la partida con que se marcó el instante (`continuar.huella`, junto a `continuar.state`; séptima revisión
     /// del 14 dic 2026): la base en silencio reescribe los mismos bytes con otra fecha, y con la fecha sola se borraba la
     /// pausa rápida.
-    public static let resumeFingerprint = "huella"
+    public static let resumeFingerprint = PartidaDelMotor.extensionDeHuella
 
     /// ¿Se sigue desde el instante? Con huella, si la partida es la misma por dentro (sin partida, sí). Sin huella (los
     /// instantes de antes), por la fecha, como siempre.
@@ -66,5 +66,51 @@ public enum InsideStates {
         guard let fingerprint else { return resumes(saveDate: saveDate, resumeDate: resumeDate) }
         guard let save else { return true }
         return PartidaDelMotor.huella(save) == fingerprint
+    }
+
+    /// Marca el instante con la partida que hay ahora: su fecha y su huella. La huella de antes se borra primero, también si
+    /// no hay partida o algo falla (una huella vieja junto a un instante nuevo lo descartaría). true si quedó marcado.
+    @discardableResult
+    public static func stampResume(_ instant: URL, fingerprint: URL, save: URL) -> Bool {
+        let fm = FileManager.default
+        guard removeIfPresent(fingerprint), let date = modified(save) else { return false }
+        do {
+            try fm.setAttributes([.modificationDate: date], ofItemAtPath: instant.path)
+            let datos = try Data(contentsOf: save)
+            try Data(PartidaDelMotor.huella(datos).utf8).write(to: fingerprint, options: .atomic)
+            return true
+        } catch { return false }
+    }
+
+    /// ¿Se sigue desde el instante? Si no (la TV trajo otra partida), se borran el instante y su huella. Una partida que
+    /// existe pero no se puede leer se decide por la fecha, como los instantes de antes (octava revisión del 14 dic 2026).
+    public static func keepsResume(_ instant: URL, fingerprint: URL, save: URL) -> Bool {
+        guard let date = modified(instant) else { return false }
+        var datos: Data?
+        var huella = contents(fingerprint).map { String(decoding: $0, as: UTF8.self) }
+        if FileManager.default.fileExists(atPath: save.path) {
+            datos = contents(save)
+            if datos == nil { huella = nil }
+        }
+        if resumes(saveDate: modified(save), resumeDate: date, save: datos, fingerprint: huella) { return true }
+        _ = removeIfPresent(instant)
+        _ = removeIfPresent(fingerprint)
+        return false
+    }
+
+    private static func contents(_ url: URL) -> Data? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        do { return try Data(contentsOf: url) } catch { return nil }
+    }
+
+    private static func modified(_ url: URL) -> Date? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        do { return try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date } catch { return nil }
+    }
+
+    /// Borra si existe; false si existía y no se pudo.
+    private static func removeIfPresent(_ url: URL) -> Bool {
+        guard FileManager.default.fileExists(atPath: url.path) else { return true }
+        do { try FileManager.default.removeItem(at: url); return true } catch { return false }
     }
 }

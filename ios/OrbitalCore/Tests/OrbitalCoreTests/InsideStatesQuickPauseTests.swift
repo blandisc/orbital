@@ -30,6 +30,48 @@ struct InsideStatesQuickPauseTests {
         #expect(!InsideStates.resumes(saveDate: t.addingTimeInterval(60), resumeDate: t, save: save, fingerprint: nil))
     }
 
+    /// Marcar y decidir con archivos de verdad (octava revisión del 14 dic 2026).
+    @Test func stampAndKeepWithRealFiles() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("pausa-rapida-\(UUID().uuidString)")
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        let instant = dir.appendingPathComponent("continuar.state")
+        let huella = dir.appendingPathComponent("continuar").appendingPathExtension(InsideStates.resumeFingerprint)
+        let save = dir.appendingPathComponent("juego.dsv")
+        var partida = Data(repeating: 0xFF, count: 8 * 1024)
+        partida[3] = 0x01
+        try partida.write(to: save)
+        try Data("instante".utf8).write(to: instant)
+
+        #expect(InsideStates.stampResume(instant, fingerprint: huella, save: save))
+        #expect(fm.fileExists(atPath: huella.path))
+        // La base reescribe los mismos bytes más tarde: sigue.
+        try fm.setAttributes([.modificationDate: Date().addingTimeInterval(30)], ofItemAtPath: save.path)
+        #expect(InsideStates.keepsResume(instant, fingerprint: huella, save: save))
+        // La TV trajo otra: no sigue y se borran el instante y su huella.
+        var deLaTV = partida
+        deLaTV[100] = 0x42
+        try deLaTV.write(to: save)
+        #expect(!InsideStates.keepsResume(instant, fingerprint: huella, save: save))
+        #expect(!fm.fileExists(atPath: instant.path) && !fm.fileExists(atPath: huella.path))
+
+        // Marcar sin partida borra la huella vieja aunque no marque nada.
+        try Data("instante".utf8).write(to: instant)
+        try Data("vieja".utf8).write(to: huella)
+        try fm.removeItem(at: save)
+        #expect(!InsideStates.stampResume(instant, fingerprint: huella, save: save))
+        #expect(!fm.fileExists(atPath: huella.path), "una huella vieja no se queda junto a un instante nuevo")
+        #expect(InsideStates.keepsResume(instant, fingerprint: huella, save: save), "sin partida, sigue")
+
+        // Una partida que existe pero no se lee decide por la fecha (aquí, la misma fecha: sigue).
+        try fm.createDirectory(at: save, withIntermediateDirectories: false)   // existe y no se puede leer como datos
+        try Data("otra".utf8).write(to: huella)
+        let fecha = try #require(try fm.attributesOfItem(atPath: save.path)[.modificationDate] as? Date)
+        try fm.setAttributes([.modificationDate: fecha], ofItemAtPath: instant.path)
+        #expect(InsideStates.keepsResume(instant, fingerprint: huella, save: save), "por la fecha, no por una huella que no se compara")
+    }
+
     @Test func resumeIsNotAMoment() {
         let d = URL(fileURLWithPath: "/r/estados")
         let files = [d.appendingPathComponent("\(InsideStates.resume).state"), d.appendingPathComponent("1700000000000.state")]

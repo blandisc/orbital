@@ -165,25 +165,40 @@ final class PartidaDelMotorTests: XCTestCase {
     func testBaseVaciaUnGuardadoRealDespuesDeLaPausaSiAvisa() {
         var real = bytes(512 * 1024, 0x00)
         real[100] = 0x42
-        let inicio = Date(timeIntervalSince1970: 1_000_000)
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
 
-        let conPausa = VigiaDePartida(conocida: nil, avisaElNucleo: false, inicio: inicio)
-        conPausa.siguienteSinAviso {}   // la base no escribió nada
+        let conPausa = VigiaDePartida(conocida: nil, avisaElNucleo: false)
+        conPausa.siguienteSinAviso(en: t0.addingTimeInterval(12)) {}   // la base no escribió nada
         conPausa.tarjetaDePausa()
-        XCTAssertTrue(conPausa.escribio(real, en: inicio.addingTimeInterval(20)), "guardaste y luego pausaste: avisa")
+        XCTAssertTrue(conPausa.escribio(real, en: t0.addingTimeInterval(20)), "guardaste y luego pausaste: avisa")
 
-        let tarde = VigiaDePartida(conocida: nil, avisaElNucleo: false, inicio: inicio)
-        tarde.siguienteSinAviso {}
-        XCTAssertTrue(tarde.escribio(real, en: inicio.addingTimeInterval(VigiaDePartida.ventanaDeBase + 1)),
-                      "pasado el primer minuto, lo que escribas es tuyo")
+        let tarde = VigiaDePartida(conocida: nil, avisaElNucleo: false)
+        tarde.siguienteSinAviso(en: t0.addingTimeInterval(12)) {}
+        XCTAssertTrue(tarde.escribio(real, en: t0.addingTimeInterval(12 + VigiaDePartida.ventanaDeBase + 1)),
+                      "pasado el minuto desde la base, lo que escribas es tuyo")
 
-        let pronto = VigiaDePartida(conocida: nil, avisaElNucleo: false, inicio: inicio)
-        pronto.siguienteSinAviso {}
-        XCTAssertFalse(pronto.escribio(real, en: inicio.addingTimeInterval(20)), "en el primer minuto y sin tarjeta, es la base")
+        let pronto = VigiaDePartida(conocida: nil, avisaElNucleo: false)
+        pronto.siguienteSinAviso(en: t0.addingTimeInterval(12)) {}
+        XCTAssertFalse(pronto.escribio(real, en: t0.addingTimeInterval(20)), "en el minuto y sin tarjeta, es la base")
 
-        let antesDeLaBase = VigiaDePartida(conocida: nil, avisaElNucleo: false, inicio: inicio)
+        let antesDeLaBase = VigiaDePartida(conocida: nil, avisaElNucleo: false)
         antesDeLaBase.tarjetaDePausa()
-        XCTAssertFalse(antesDeLaBase.escribio(real, en: inicio.addingTimeInterval(5)), "antes de la base, la firma no avisa")
+        XCTAssertFalse(antesDeLaBase.escribio(real, en: t0.addingTimeInterval(5)), "antes de la base, la firma no avisa")
+    }
+
+    /// El minuto se mide desde el intento de base, no desde que se abrió: con la app atrás a los 5 s, la base espera a que
+    /// vuelvas (2 min después) y la siguiente escritura todavía es la base (octava revisión del 14 dic 2026).
+    func testLaVentanaSeMideDesdeElIntentoDeBase() {
+        var firma = bytes(512 * 1024, 0x00)
+        firma[0] = 0x4D
+        let t0 = Date()   // se abre ahora: medido desde aquí, la ventana ya habría pasado
+        let vigia = VigiaDePartida(conocida: nil, avisaElNucleo: false)
+        let alVolver = t0.addingTimeInterval(5 + 120 + 3)   // atrás a los 5 s, vuelve 2 min después, la base 3 s más tarde
+        vigia.siguienteSinAviso(en: alVolver) {}
+        XCTAssertFalse(vigia.escribio(firma, en: alVolver.addingTimeInterval(5)), "la siguiente escritura no avisa")
+        var guardada = firma
+        guardada[50] = 0x01
+        XCTAssertTrue(vigia.escribio(guardada, en: alVolver.addingTimeInterval(10)), "lo de después sí")
     }
 
     /// Un temporizador por apertura; la base solo con la app activa, el núcleo corriendo y sin un momento a medio escribir
@@ -287,6 +302,27 @@ final class PartidaDelMotorTests: XCTestCase {
         fila.esperar()
         wait(for: [seFue], timeout: 5)
         XCTAssertNil(debil, "se suelta al terminar")
+    }
+
+    /// `alCerrar` corre en el hilo principal cuando la partida ya quedó escrita, también si el cierre tuvo que esperar
+    /// (octava revisión del 14 dic 2026: la pausa rápida se marcaba con la partida de antes).
+    func testAlCerrarCorreCuandoElCierreTermina() {
+        let fila = FilaDeMomentos()
+        let suelta = DispatchSemaphore(value: 0)
+        fila.porDetras({ suelta.wait(); return true }, alTerminar: { _ in })
+        nonisolated(unsafe) var escrito = false, enOrden = false, enElPrincipal = false
+        let cerro = expectation(description: "alCerrar")
+        XCTAssertFalse(fila.cerrar(tope: .milliseconds(50), { escrito = true }, alCerrar: {
+            enOrden = escrito; enElPrincipal = Thread.isMainThread; cerro.fulfill()
+        }))
+        XCTAssertFalse(escrito)
+        suelta.signal()
+        wait(for: [cerro], timeout: 5)
+        XCTAssertTrue(enOrden, "después de escribir la partida")
+        XCTAssertTrue(enElPrincipal)
+        nonisolated(unsafe) var enSeguida = false
+        XCTAssertTrue(FilaDeMomentos().cerrar({}, alCerrar: { enSeguida = true }))
+        XCTAssertTrue(enSeguida, "sin esperar, aquí mismo")
         XCTAssertTrue(enElPrincipal, "se suelta en el hilo principal, no en la cola de momentos")
     }
 

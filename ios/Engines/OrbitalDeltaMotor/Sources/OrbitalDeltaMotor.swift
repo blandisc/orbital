@@ -434,11 +434,15 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     /// Salir: guarda la partida y para el núcleo. Si un momento sigue escribiéndose pasado el tope, el cierre se encola detrás
     /// de él (parar el núcleo a media escritura lo rompía) y la vista sale sin esperar; la partida queda en el iPhone al
     /// terminar y sube a la TV la próxima vez.
-    func terminar() {
+    func terminar() { terminar(despues: {}) }
+
+    /// `despues`: cuando la partida ya quedó escrita (Orbital marca ahí su pausa rápida; octava revisión del 14 dic 2026).
+    func terminar(despues: @escaping @MainActor () -> Void) {
         temporizadorBase?.cancel()
-        guard let core = vista.emulatorCore else { return }
+        guard let core = vista.emulatorCore else { despues(); return }
         // El juego y su vista siguen vivos hasta que el cierre encolado termina, aunque la pantalla ya se haya ido.
-        if !momentos.cerrar(manteniendo: [self, vista], { core.save(); core.stop() }) {
+        if !momentos.cerrar(manteniendo: [self, vista], { core.save(); core.stop() },
+                            alCerrar: { MainActor.assumeIsolated { despues() } }) {
             Self.log.error("Salir: un momento seguía escribiéndose; se cierra en cuanto termine")
         }
     }
@@ -485,7 +489,10 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         guard let core = vista.emulatorCore, FileManager.default.fileExists(atPath: url.path),
               momentos.esperar(tope: .now() + FilaDeMomentos.tope) else { return false }
         do { try core.load(SaveState(fileURL: url, gameType: juego.type)); return true } catch {
-            if borrarSiFalla { try? FileManager.default.removeItem(at: url) }
+            if borrarSiFalla {   // el estado y su huella (octava revisión del 14 dic 2026)
+                try? FileManager.default.removeItem(at: url)
+                try? FileManager.default.removeItem(at: url.deletingPathExtension().appendingPathExtension(PartidaDelMotor.extensionDeHuella))
+            }
             return false
         }
     }

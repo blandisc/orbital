@@ -86,45 +86,19 @@ struct InsideSession {
         s.states.appendingPathComponent(InsideStates.resume).appendingPathExtension(InsideStates.resumeFingerprint)
     }
 
-    /// Marca el instante con la huella de la partida (y su fecha, como antes): así se sabe si la TV trajo otra
-    /// (`InsideStates.resumes`). La huella, no la fecha, decide: la base en silencio de un juego nuevo reescribe los mismos
-    /// bytes con otra fecha (séptima revisión del 14 dic 2026).
+    /// Marca el instante con la huella de la partida (y su fecha, como antes): así se sabe si la TV trajo otra. La huella,
+    /// no la fecha, decide: la base en silencio de un juego nuevo reescribe los mismos bytes con otra fecha (séptima y octava
+    /// revisión del 14 dic 2026; `InsideStates.stampResume`).
     static func stampInstant(_ s: InsideSession) {
-        guard let date = modified(s.save) else { return }
-        do {
-            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: instant(s).path)
-            let save = try Data(contentsOf: s.save)
-            try Data(PartidaDelMotor.huella(save).utf8).write(to: instantFingerprint(s), options: .atomic)
-        } catch {
-            Self.log.error("Pausa rápida: no se marcó el instante (\(error.localizedDescription, privacy: .public))")
+        if !InsideStates.stampResume(instant(s), fingerprint: instantFingerprint(s), save: s.save),
+           FileManager.default.fileExists(atPath: s.save.path) {
+            Self.log.error("Pausa rápida: no se marcó el instante")
         }
     }
 
     private static func continueFromInstant(_ s: InsideSession, open: OrbitalJuegoAbierto) {
-        let url = instant(s)
-        guard let date = modified(url) else { return }
-        let huella = instantFingerprint(s)
-        if InsideStates.resumes(saveDate: modified(s.save), resumeDate: date, save: contents(s.save),
-                                fingerprint: contents(huella).map { String(decoding: $0, as: UTF8.self) }) {
-            open.continuarDesde?(url)
-        } else {   // la TV trajo una partida más nueva: manda ella
-            do {
-                try FileManager.default.removeItem(at: url)
-                if FileManager.default.fileExists(atPath: huella.path) { try FileManager.default.removeItem(at: huella) }
-            } catch {
-                Self.log.error("Pausa rápida: no se borró un instante viejo (\(error.localizedDescription, privacy: .public))")
-            }
-        }
-    }
-
-    private static func contents(_ url: URL) -> Data? {
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        do { return try Data(contentsOf: url) } catch { return nil }
-    }
-
-    private static func modified(_ url: URL) -> Date? {
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        do { return try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date } catch { return nil }
+        // Si no sigue (la TV trajo una partida más nueva: manda ella), el instante y su huella ya se borraron.
+        if InsideStates.keepsResume(instant(s), fingerprint: instantFingerprint(s), save: s.save) { open.continuarDesde?(instant(s)) }
     }
 
     private static let log = Logger(subsystem: "mx.iracheta.orbital", category: "juegos")

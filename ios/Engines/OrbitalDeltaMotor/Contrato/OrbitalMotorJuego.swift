@@ -34,6 +34,9 @@ import UIKit
     func guardar()
     /// Guarda la partida y detiene el juego (y su audio).
     func terminar()
+    /// Como `terminar`, y `despues` corre en el hilo principal cuando la partida ya quedó escrita (aunque el cierre haya
+    /// esperado a un momento que se escribía). Opcional para los motores de antes.
+    @objc optional func terminar(despues: @escaping @MainActor () -> Void)
     /// Guardado rápido: una foto de todo el estado, solo en este aparato.
     func guardarEstado(en url: URL) -> Bool
     func cargarEstado(de url: URL) -> Bool

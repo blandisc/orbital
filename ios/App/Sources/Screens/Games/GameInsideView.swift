@@ -452,8 +452,14 @@ struct GameInsideView: View {
             _ = FotoDePartida.guardar(foto, partida: s.partida.id, motor: s.engine, juego: s.game)
         }
         let instant = InsideLaunch.keepInstant(playing, saving: false)   // pausa rápida: el instante, antes de parar
-        playing.open.terminar()   // escribe el .sav junto al ROM y para el emulador
-        if instant { InsideLaunch.stampInstant(s) }
+        // Escribe el .sav junto al ROM y para el emulador; el instante se marca cuando el .sav ya quedó escrito, aunque el
+        // cierre haya tenido que esperar a un momento (octava revisión del 14 dic 2026).
+        if playing.open.responds(to: #selector(OrbitalJuegoAbierto.terminar(despues:))) {
+            playing.open.terminar?(despues: { if instant { InsideLaunch.stampInstant(s) } })
+        } else {
+            playing.open.terminar()
+            if instant { InsideLaunch.stampInstant(s) }
+        }
         // DeltaCore deja la sesión de audio en «grabar y reproducir»; el reproductor de video espera la de siempre.
         do { try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback) } catch {
             Self.log.error("Juego dentro: no volvió el audio del reproductor (\(error.localizedDescription, privacy: .public))")

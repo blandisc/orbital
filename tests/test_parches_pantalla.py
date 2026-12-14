@@ -132,6 +132,13 @@ def test_la_luz_del_boton_se_apaga_suave() -> None:
         and "BaseEnSilencio.paso(" in motor, \
         "la partida nunca se encoge y «Partida guardada» avisa según el núcleo (VigiaDePartida, probado en OrbitalCore)"
     assert "momentos.despues" in motor and "momentos.porDetras" in motor, "seguir y salir esperan al momento que se escribe"
+    # La tarjeta deja de esperar la base antes de que la pausa escriba la partida (octava revisión del 14 dic 2026).
+    pausar = motor[motor.index("    func pausar() {"):]
+    pausar = pausar[:pausar.index("\n    }\n")]
+    assert "vigia.tarjetaDePausa()" in pausar and "vista.pauseEmulation()" in pausar \
+        and pausar.index("vigia.tarjetaDePausa()") < pausar.index("vista.pauseEmulation()"), \
+        "en pausar(), vigia.tarjetaDePausa() va antes de vista.pauseEmulation()"
+    assert "alCerrar: { MainActor.assumeIsolated { despues() } }" in motor, "salir marca la pausa rápida con el .sav ya escrito"
     assert "gameViewControllerShouldResumeEmulation" in motor and "ReanudarDelta.puede(" in motor, \
         "DeltaCore no reanuda debajo de la pausa"
     # El orden importa: `vista.game = juego` crea el núcleo (y su `saveHandler`), y la partida se vigila justo después, antes de

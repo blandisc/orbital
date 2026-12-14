@@ -739,7 +739,11 @@ Comprobar en el 17 Pro de pie y acostado con GBA y DS (dos pantallas).
   «La siguiente es la base» solo vale antes de la primera tarjeta de pausa y en el primer minuto; después, lo que guardes
   avisa. La pausa rápida se marca con la huella de la partida (`continuar.huella`), no con su fecha: la base reescribe los
   mismos bytes y ya no la borra; las de antes, sin huella, siguen por la fecha. `prepararPostura` (en `piel-dibujo.swift`)
-  es la misma para `hacer-piel.swift` y la prueba de toques. Quedan en `fallas-conocidas.txt` las de Delta que no se
+  es la misma para `hacer-piel.swift` y la prueba de toques.
+- **Octava revisión del 14 dic 2026**: el minuto de «la siguiente es la base» se mide desde el intento de base (que espera a
+  la app activa), no desde que se abre. Marcar y decidir la pausa rápida viven en OrbitalCore (`InsideStates.stampResume` y
+  `keepsResume`): marcar borra primero la huella vieja; una partida que no se lee decide por la fecha. Al salir, el instante
+  se marca cuando el `.sav` ya quedó escrito (`terminar(despues:)`), y un instante que no carga se borra con su huella. Quedan en `fallas-conocidas.txt` las de Delta que no se
   arreglan sin cambiar cómo se ve el juego (área segura de los lados y ABXY que Delta encima a propósito): esperan a Fer.
 - **DS en el iPhone de Fer**: el motor (melonDS) sí está. La TV no manda ningún juego de DS (0 de 45 en su catálogo): falta
   melonDS en la TV (Orbital de la TV › emuladores lo instala) y juegos `.nds` (los `.zip` de DS no viajan al iPhone).

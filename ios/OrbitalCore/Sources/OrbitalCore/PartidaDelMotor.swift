@@ -35,6 +35,9 @@ public enum PartidaDelMotor {
         return completa
     }
 
+    /// La extensión de la huella que acompaña a la pausa rápida (`continuar.huella`, junto a `continuar.state`).
+    public static let extensionDeHuella = "huella"
+
     /// La huella del contenido de una partida, para anotar cuál era (`UltimoGuardado`).
     public static func huella(_ datos: Data) -> String {
         SHA256.hash(data: datos).map { String(format: "%02x", $0) }.joined()
@@ -74,7 +77,8 @@ public enum PartidaDelMotor {
 /// (`siguienteSinAviso`, que el motor toma a los ~12 s de juego) solo se recuerda; avisa lo que cambie después. Si la base no
 /// escribió nada (melonDS no crea el archivo hasta que el juego escribe), se sigue esperando: la base es la siguiente escritura
 /// de verdad, al pausar o al salir (sexta revisión del 14 dic 2026). Eso solo vale antes de la primera tarjeta de pausa y en
-/// los primeros ~60 s de juego (`ventanaDeBase`): después, lo que escribas es tuyo y avisa (séptima revisión).
+/// el primer minuto desde que se intentó la base (`ventanaDeBase`; la base espera a que la app esté activa, así que se mide
+/// desde ese intento y no desde que se abrió): después, lo que escribas es tuyo y avisa (séptima y octava revisión).
 public final class VigiaDePartida: Sendable {
     private struct Estado {
         var conocida: Data?
@@ -85,20 +89,19 @@ public final class VigiaDePartida: Sendable {
         var tomando = false, escribioTomando = false
         /// La base se intentó sin escribir nada: la siguiente escritura es la base.
         var laSiguienteEsBase = false
+        /// Cuándo se intentó la base sin escribir nada.
+        var intentoDeBase: Date?
     }
     private let estado: OSAllocatedUnfairLock<Estado>
     /// Si el núcleo avisa cuando el juego guarda (solo GBA).
     public let avisaElNucleo: Bool
-    /// Cuándo se abrió el juego.
-    public let inicio: Date
-    /// Hasta cuándo, desde que se abre, «la siguiente escritura es la base» todavía vale.
+    /// Hasta cuándo, desde que se intentó la base, «la siguiente escritura es la base» todavía vale.
     public static let ventanaDeBase: TimeInterval = 60
 
-    public init(conocida: Data?, avisaElNucleo: Bool, inicio: Date = Date()) {
+    public init(conocida: Data?, avisaElNucleo: Bool) {
         let nuevo = conocida.map(PartidaDelMotor.vacia) ?? true
         estado = OSAllocatedUnfairLock(initialState: Estado(conocida: conocida, sinBase: !avisaElNucleo && nuevo))
         self.avisaElNucleo = avisaElNucleo
-        self.inicio = inicio
     }
 
     /// Abriste la tarjeta de pausa: si la base se intentó sin escribir nada, ya no se espera; lo que escriba la pausa se
@@ -118,7 +121,7 @@ public final class VigiaDePartida: Sendable {
     /// Lo que escribe `escribir` se recuerda sin avisar: es la base de un juego nuevo, con la firma que pone al arrancar. Lo
     /// que cambie después sí avisa.
     /// Solo deja de esperar la base si de verdad quedó algo escrito; si no, la base es la siguiente escritura.
-    public func siguienteSinAviso(_ escribir: () -> Void) {
+    public func siguienteSinAviso(en momento: Date = Date(), _ escribir: () -> Void) {
         let esperaba = estado.withLock { e in
             defer { e.sinBase = true; e.tomando = true; e.escribioTomando = false }
             return e.sinBase
@@ -127,7 +130,7 @@ public final class VigiaDePartida: Sendable {
         estado.withLock { e in
             e.tomando = false
             if e.escribioTomando { e.sinBase = false; e.laSiguienteEsBase = false }
-            else if esperaba { e.laSiguienteEsBase = true }
+            else if esperaba { e.laSiguienteEsBase = true; e.intentoDeBase = momento }
             else { e.sinBase = false }
         }
     }
@@ -142,10 +145,9 @@ public final class VigiaDePartida: Sendable {
     /// Lo nuevo que quedó en el archivo: lo recuerda y dice si hay que avisar «Partida guardada».
     public func escribio(_ nueva: Data, juegoPendiente: Bool = false, en momento: Date = Date()) -> Bool {
         let avisa = avisaElNucleo
-        let fueraDeVentana = momento.timeIntervalSince(inicio) > Self.ventanaDeBase
         return estado.withLock { e in
             defer { e.conocida = nueva }
-            if e.laSiguienteEsBase, fueraDeVentana { e.sinBase = false; e.laSiguienteEsBase = false }
+            if e.laSiguienteEsBase, let intento = e.intentoDeBase, momento.timeIntervalSince(intento) > Self.ventanaDeBase { e.sinBase = false; e.laSiguienteEsBase = false }
             if e.sinBase {
                 if e.tomando { e.escribioTomando = true }
                 else if e.laSiguienteEsBase { e.sinBase = false; e.laSiguienteEsBase = false }
@@ -272,16 +274,18 @@ public final class FilaDeMomentos: @unchecked Sendable {
     /// ello y quien llama sigue sin esperar. Nunca a la mitad de un momento (revisión del 14 dic 2026: parar el núcleo con
     /// un estado a medio escribir). Devuelve si ya quedó cerrado.
     /// `vivos`: lo que el cierre necesita hasta terminar (el juego y su vista): se guarda aquí hasta entonces, aunque la
-    /// pantalla ya se haya ido (cuarta revisión del 14 dic 2026).
+    /// pantalla ya se haya ido (cuarta revisión del 14 dic 2026). `alCerrar` corre en el hilo principal cuando el cierre
+    /// terminó (aquí mismo si no tuvo que esperar).
     @discardableResult
     public func cerrar(tope: DispatchTimeInterval = FilaDeMomentos.tope, manteniendo vivos: [AnyObject] = [],
-                       _ cierre: @escaping @Sendable () -> Void) -> Bool {
-        if despues(tope: tope, { cierre() }) != nil { return true }
+                       _ cierre: @escaping @Sendable () -> Void, alCerrar: @escaping @Sendable () -> Void = {}) -> Bool {
+        if despues(tope: tope, { cierre() }) != nil { alCerrar(); return true }
         // Retenidos a mano y pasados como direcciones (los objetos no son Sendable); se sueltan al terminar el cierre.
         let guardados = vivos.map { UInt(bitPattern: Unmanaged.passRetained($0).toOpaque()) }
         // Se sueltan en el hilo principal: el juego y su vista son de la pantalla (quinta revisión del 14 dic 2026).
         porDetras({ cierre(); return true }, alTerminar: { _ in
             DispatchQueue.main.async {
+                alCerrar()   // ya escrita la partida: quien sale marca su pausa rápida (octava revisión del 14 dic 2026)
                 for d in guardados { UnsafeRawPointer(bitPattern: d).map { Unmanaged<AnyObject>.fromOpaque($0).release() } }
             }
         })
