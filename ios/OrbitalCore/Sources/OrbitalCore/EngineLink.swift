@@ -15,7 +15,12 @@ public enum EngineLink {
         return try? JSONSerialization.data(withJSONObject: ["base": base.absoluteString, "key": key], options: [.sortedKeys])
     }
 
+    /// La demostración no publica (apaga esto al arrancar): su TV es de mentira y sobrescribía la TV de partidas de mentira
+    /// de `-demo-partidas-tv` (y el llavero), así que los juegos nunca le hablaban (14 dic 2026, toques de Kirby).
+    nonisolated(unsafe) public static var publica = true
+
     public static func publish(base: URL?, key: String) {
+        guard publica else { return }
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
                                     kSecAttrAccount as String: account, kSecAttrAccessGroup as String: accessGroup]
         guard let data = payload(base: base, key: key) else { SecItemDelete(query as CFDictionary); return }

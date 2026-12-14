@@ -88,6 +88,14 @@ final class ImportarTests: XCTestCase {
         XCTAssertEqual(subidas.map(\.datos), [deDelta])
     }
 
+    /// Traer otra vez la que la TV ya tiene no sube nada (en el Duo, 14 dic 2026: quedaba repetida entre las anteriores).
+    func testTheSaveTheTVAlreadyHasIsNotSentAgain() async throws {
+        try deDelta.write(to: root.appendingPathComponent("juego/\(nombre)"))
+        let resultado = try await importar(tv: tv(actual: deDelta))
+        XCTAssertEqual(resultado, .enLaTV)
+        XCTAssertTrue(subidas.isEmpty, "ni la de antes ni la nueva: ya están en la TV")
+    }
+
     /// Sin TV queda aquí y sube sola la próxima vez.
     func testWithoutTVItStaysHere() async throws {
         let resultado = try await importar(tv: nil)

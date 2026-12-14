@@ -27,6 +27,8 @@ import SwiftUI
 
     var incoming: Incoming?
     private(set) var working = false
+    /// Cuántas partidas se han puesto: Partidas vuelve a preguntarle a la TV al cambiar (antes seguía diciendo la de antes).
+    private(set) var puestas = 0
     /// Lo más que pesa una partida que se acepta (la más grande de DS mide 8 MB).
     static let maxBytes = 32 * 1024 * 1024
 
@@ -73,6 +75,15 @@ import SwiftUI
         Binding(get: { self.incoming?.fromSaves == fromSaves ? self.incoming : nil }, set: { self.incoming = $0 })
     }
 
+    /// La demo con una TV de partidas de mentira (`-demo-partidas-tv http://127.0.0.1:<puerto>`): el juntar de los juegos
+    /// de adentro, «Traer de Archivos» y Partidas le hablan a esa dirección. Sin la bandera, la demo no tiene TV.
+    static func demoTV() {
+        guard Demo.isOn else { return }
+        EngineLink.publica = false   // la Orbital de mentira de la demo no pisa esta (ni el llavero)
+        if let base = Demo.value(after: "-demo-partidas-tv") { TVLink.save(TVLink(base: base, key: "demo")) }
+        else if TVLink.load()?.key == "demo" { TVLink.save(nil) }   // solo la de mentira: la de tu TV nunca se toca
+    }
+
     /// Respondiste «¿De qué juego es?».
     func pick(_ game: GameItem) {
         guard var arriving = incoming else { return }
@@ -100,10 +111,12 @@ import SwiftUI
         let save = InsideGame.save(for: target.rom, console: target.console)
         let partida = Partida.junto(id: InsideGame.partidaID(target.phone), guardado: save, enTV: InsideGame.tvSave(for: target.rom))
         do {
-            let result: PartidaImportada = Demo.isOn ? .soloAqui
+            let local = Demo.isOn && TVLink.load() == nil   // la muestra sin TV de mentira (`-demo-partidas-tv`)
+            let result: PartidaImportada = local ? .soloAqui
                 : try await OrbitalPartidas.importar(arriving.data, en: partida, fecha: arriving.date)
-            if Demo.isOn { try arriving.data.write(to: save, options: .atomic) }   // la muestra no tiene TV
+            if local { try arriving.data.write(to: save, options: .atomic) }
             incoming = nil
+            puestas += 1
             await GameStates.shared.refresh()
             env.notify(format: "Partida puesta en %@", game.title,
                        detail: result == .enLaTV ? Strings.tr("También quedó en la TV", language: env.services.appSettings.uiLanguage)
@@ -122,6 +135,12 @@ private struct SaveImportHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content.appSheet(item: model.binding(fromSaves: false)) { _ in SaveImportSheet(model: model).environment(env) }
+            .task {
+                // `-demo-save-import <ruta>`: como si la hubieras abierto con Compartir › Orbital (para probarlo sin Archivos).
+                guard Demo.isOn, let path = Demo.value(after: "-demo-save-import") else { return }
+                for _ in 0..<20 where SaveImport.targets.isEmpty { try? await Task.sleep(for: .milliseconds(500)) }   // los juegos bajados
+                model.receive(URL(fileURLWithPath: path), env: env)
+            }
     }
 }
 

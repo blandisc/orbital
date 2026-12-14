@@ -45,6 +45,7 @@ enum AppComposition {
             DemoViento.seed(services)     // `-demo-viento ready`: el pedido de «El viento tiene miedo» ya listo
             Demo.seedAddons(services)     // `-demo-addons`, `-demo-torrentio`: Complementos y Torrentio de mentira
             Demo.seedTVAddons(services)   // `-demo-tv-addons`: tu lista y la de tu TV de mentira (S6)
+            SaveImport.demoTV()           // `-demo-partidas-tv <dirección>`: las partidas con una TV de mentira (Kirby, 14 dic)
             services.isOnline = { !Demo.offline }
             return services
         }
