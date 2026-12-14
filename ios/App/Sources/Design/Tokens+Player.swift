@@ -46,16 +46,15 @@ extension DS {
         /// Su orilla oscura: lo que la despega de una escena blanca con el brillo hasta arriba (la columna llena de blanco
         /// se perdía en el fondo; 11 dic 2026).
         static let indicatorRim: Double = 0.45
-        /// La marca del mínimo y su iPhone son finos: su orilla oscura va más marcada para leerse sobre blanco.
+        /// La marca del mínimo es fina: su orilla oscura va más marcada para leerse sobre blanco.
         static let floorMarkHalo: Double = 0.85
         /// El control de volumen del sistema, escondido (solo para que iOS no enseñe su propio aviso): este tamaño.
         static let hiddenVolumeSize: CGFloat = 4
         /// Dónde queda el mínimo del brillo del iPhone en la columna (lo de abajo es el oscuro extra de Orbital) y qué tan
         /// tenue se pinta esa zona.
         static let extraDimFloorShare: Double = extraDimMax / (1 + extraDimMax), extraDimZone: Double = 0.16
-        /// La marca del mínimo del iPhone: su grosor, cuánto sale de la columna, qué tan tenue en reposo y cuánto crece el
-        /// iPhone al pasarla.
-        static let floorMarkThickness: CGFloat = 2, floorMarkOverhang: CGFloat = 4, floorMarkRest: Double = 0.55, floorMarkPop: CGFloat = 1.15
+        /// La marca del mínimo del iPhone: su grosor, cuánto sale de la columna y qué tan tenue en reposo.
+        static let floorMarkThickness: CGFloat = 2, floorMarkOverhang: CGFloat = 4, floorMarkRest: Double = 0.55
         /// Lo que mide el indicador además de la barra (el ícono y su espacio), y lo más corta que puede quedar.
         static let indicatorChrome: CGFloat = 32
         static let indicatorBarMin: CGFloat = 48

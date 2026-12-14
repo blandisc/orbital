@@ -13,7 +13,7 @@ import OrbitalModels
 /// color donde lo cubre el relleno.
 /// - Volumen: la bocina con sus ondas según el nivel; en cero, tachada.
 /// - Brillo: el sol. La parte de abajo de la columna es lo que Orbital oscurece **por debajo del
-///   mínimo del iPhone** (`floor`): una marca con el iPhone señala hasta dónde llega el sistema y, al pasarla, el relleno se
+///   mínimo del iPhone** (`floor`): una raya señala hasta dónde llega el sistema y, al pasarla, el relleno se
 ///   vuelve turquesa, el sol se vuelve luna y la marca brilla. Así se ve que ese oscuro extra es de Orbital.
 struct DSGestureIndicator: View {
     let kind: VerticalGesture
@@ -65,21 +65,15 @@ struct DSGestureIndicator: View {
                 .strokeBorder(DS.backdropDeep.opacity(DS.Gesture.indicatorRim), lineWidth: DS.Stroke.regular)
         }
         .overlay(alignment: .bottom) {
-            // La marca del mínimo del iPhone, con su dibujito afuera, hacia el centro de la pantalla.
+            // La marca del mínimo del iPhone: una raya sola, sin dibujito al lado (Fer, 13 dic 2026: «no me encanta que el
+            // brillo tenga el icono del iPhone a un lado»). Lo que dice que ese oscuro es de Orbital ya está en la columna: el
+            // turquesa y la luna.
             if kind == .brightness {
-                ZStack {
-                    Capsule().fill(extraDark ? DS.live : DS.text.opacity(DS.Gesture.floorMarkRest))
-                        .frame(width: width + DS.Gesture.floorMarkOverhang * 2, height: DS.Gesture.floorMarkThickness)
-                    Image(systemName: "iphone")
-                        .font(DS.TextRecipe.caption.font)
-                        .foregroundStyle(extraDark ? DS.live : DS.text.opacity(DS.Gesture.floorMarkRest))
-                        .offset(x: width / 2 + DS.Gesture.floorMarkOverhang + DS.Space.s4)
-                        .scaleEffect(extraDark && !reduceMotion ? DS.Gesture.floorMarkPop : 1)
-                }
-                .frame(height: DS.Gesture.floorMarkThickness)   // la marca mide su grosor: el iPhone sobresale sin moverla
-                // La misma orilla oscura: sobre una escena blanca, la marca y el iPhone se borraban.
-                .shadow(color: DS.backdropDeep.opacity(DS.Gesture.floorMarkHalo), radius: DS.Stroke.selected)
-                .offset(y: -barHeight * floor + DS.Gesture.floorMarkThickness / 2)
+                Capsule().fill(extraDark ? DS.live : DS.text.opacity(DS.Gesture.floorMarkRest))
+                    .frame(width: width + DS.Gesture.floorMarkOverhang * 2, height: DS.Gesture.floorMarkThickness)
+                    // La misma orilla oscura: sobre una escena blanca, la marca se borraba.
+                    .shadow(color: DS.backdropDeep.opacity(DS.Gesture.floorMarkHalo), radius: DS.Stroke.selected)
+                    .offset(y: -barHeight * floor + DS.Gesture.floorMarkThickness / 2)
             }
         }
         .environment(\.colorScheme, .dark)

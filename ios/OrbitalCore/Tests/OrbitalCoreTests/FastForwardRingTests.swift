@@ -126,15 +126,17 @@ final class FastForwardRingTests: XCTestCase {
         let start = try XCTUnwrap(indicators.range(of: "struct DSGestureIndicator"))
         let end = try XCTUnwrap(indicators.range(of: "struct DSLoader", range: start.upperBound..<indicators.endIndex))
         let gauge = String(indicators[start.lowerBound..<end.lowerBound])
-        for needed in ["kind == .brightness && level < floor", "extraDark ? DS.live : DS.text", "\"moon.fill\"", "Image(systemName: \"iphone\")",
+        for needed in ["kind == .brightness && level < floor", "extraDark ? DS.live : DS.text", "\"moon.fill\"", "Capsule().fill(extraDark ? DS.live",
                        "DS.Gesture.extraDimFloorShare", "variableValue: kind == .volume ? level : nil", "\"speaker.slash.fill\""] {
             XCTAssertTrue(gauge.contains(needed), "el indicador de brillo enseña el mínimo del iPhone: falta \(needed)")
         }
+        // Una raya sola, sin el dibujito del iPhone al lado (Fer, 13 dic 2026: «no me encanta»).
+        XCTAssertFalse(gauge.contains("\"iphone\""), "la marca del mínimo va sin ícono del iPhone")
         let gestos = try String(contentsOf: root.appendingPathComponent("Screens/PlayerScreen+Gestos.swift"), encoding: .utf8)
         XCTAssertTrue(gestos.contains("let floor = kind == .brightness ? -DS.Gesture.extraDimMax : 0"), "el brillo sigue bajando después del mínimo del sistema")
     }
 
-    /// Con el brillo hasta arriba sobre una escena blanca, la columna llena de blanco, su marca y el iPhone se perdían en el
+    /// Con el brillo hasta arriba sobre una escena blanca, la columna llena de blanco y su marca se perdían en el
     /// fondo (Fer, 11 dic 2026): llevan una orilla oscura.
     func testGestureIndicatorReadsOnAWhiteScene() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
