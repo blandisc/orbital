@@ -332,16 +332,30 @@ public final class TVNowModel: ObservableModel {
             let next = pendingKeys.removeFirst()
             // Una tecla que esperó demasiado (la red se atoró) ya no se manda: llegaría tarde y haría otra cosa.
             guard Date().timeIntervalSince(next.at) < Self.keyFreshness else { sent = false; continue }
-            do { try await services.orbital.input(next.action); remoteOutdated = false }
-            catch OrbitalRemote.Failure.outdated { remoteOutdated = true; pendingKeys.removeAll(); sent = false }
-            catch let failure as OrbitalRemote.Failure where failure.lostPairing { tokenProblem = true; pendingKeys.removeAll(); sent = false }
-            catch { pendingKeys.removeAll(); missed(error); sent = false }   // sin red: las que esperaban se tiran (no llegan 50 s después)
+            // Un tropiezo suelto (la tele ocupada, «más despacio») se reintenta una vez antes de tirar la fila: antes la primera
+            // falla tiraba todas las que esperaban y el control «se trababa» (Fer, 13 dic 2026: «a veces se traba»).
+            var tries = 0
+            while true {
+                do { try await services.orbital.input(next.action); remoteOutdated = false; break }
+                catch OrbitalRemote.Failure.outdated { remoteOutdated = true; pendingKeys.removeAll(); sent = false; break }
+                catch let failure as OrbitalRemote.Failure where failure.lostPairing { tokenProblem = true; pendingKeys.removeAll(); sent = false; break }
+                catch {
+                    tries += 1
+                    if tries <= Self.keyRetries, !(error is CancellationError), Date().timeIntervalSince(next.at) < Self.keyFreshness,
+                       await Task.nap(nanoseconds: Self.keyRetryNanoseconds) { continue }
+                    pendingKeys.removeAll(); missed(error); sent = false; break   // sin red: las que esperaban se tiran (no llegan 50 s después)
+                }
+            }
         }
         refreshSoon()
         return sent
     }
     private var pendingKeys: [(action: OrbitalRemote.InputAction, at: Date)] = []
-    static let keyFreshness: TimeInterval = 1.5
+    /// Cuánto puede esperar una tecla en fila. Era 1,5 s, y con la tele ocupada las teclas llegaban a ~1,2–1,5 s y se
+    /// tiraban; la TV ya las atiende en su propio carril (13 dic 2026), y 3 s deja margen sin que lleguen «otra cosa».
+    static let keyFreshness: TimeInterval = 3
+    static let keyRetries = 1
+    static let keyRetryNanoseconds: UInt64 = 250_000_000
     private var sendingKeys = false
 
     /// Tras una tecla, la pantalla de la TV cambió: lo que hace cada botón (la leyenda) se pide enseguida, no al siguiente
@@ -349,9 +363,16 @@ public final class TVNowModel: ObservableModel {
     private func refreshSoon() {
         settleTask?.cancel()
         settleTask = Task { [weak self] in
+            guard let self else { return }
+            let before = (self.screen, self.legend)
             _ = await Task.nap(nanoseconds: Self.settleNanoseconds)
             guard !Task.isCancelled else { return }
-            await self?.tick()
+            await self.tick()
+            // La tele junta ~300 ms antes de avisar qué pantalla tiene: si la respuesta aún es la de antes, se pregunta otra
+            // vez enseguida en lugar de esperar el siguiente sondeo (1,5 s), que se veía como «no refleja la pantalla».
+            guard self.screen == before.0, self.legend == before.1 else { return }
+            guard await Task.nap(nanoseconds: Self.settleNanoseconds), !Task.isCancelled else { return }
+            await self.tick()
         }
     }
 
