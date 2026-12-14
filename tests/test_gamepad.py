@@ -169,31 +169,42 @@ def test_watcher_without_other_controllers_never_wakes_the_ui():
     assert woke == [] and w.watch_others is True
 
 
-def test_winmm_is_read_by_one_thread_at_a_time(monkeypatch):
-    """Las caídas del 11 dic 2026 (memoria dañada, 0xC0000374): el hilo del mando y una petición de la interfaz repasaban
-    winmm a la vez y joyConfigChanged rehacía su lista mientras el otro la leía. Ahora uno espera al otro."""
-    import threading
-    import time
+def test_other_pads_come_from_raw_input_not_winmm(monkeypatch):
+    """Las caídas del 11 al 13 dic 2026 (0xC0000374, dos dentro de winmm.joyGetPosEx aun con un candado): los controles que
+    XInput no ve se cuentan con la lista de Raw Input (solo lee). Solo los HID de escritorio que son joystick o gamepad."""
+    import ctypes
 
     from orbital import gamepad
 
-    inside, overlaps = [0], []
+    devices = [(1, gamepad.RIM_TYPEHID, (0x054C, 0x0CE6, 1, 5)),  # DualSense: gamepad
+               (2, gamepad.RIM_TYPEHID, (0x3537, 0x2106, 0xFF7A, 1)),  # la parte del fabricante del GameSir: no
+               (3, 0, (0, 0, 0, 0)),  # un mouse
+               (4, gamepad.RIM_TYPEHID, (0x057E, 0x2009, 1, 4))]  # Switch Pro como joystick
+    by_handle = {h: hid for h, _kind, hid in devices}
 
-    class FakeWinmm:
-        def joyConfigChanged(self, _flags):
-            inside[0] += 1
-            overlaps.append(inside[0])
-            time.sleep(.02)
-            inside[0] -= 1
+    class FakeUser32:
+        def __init__(self):
+            self.GetRawInputDeviceList = self._list
+            self.GetRawInputDeviceInfoW = self._info
 
-        def joyGetPosEx(self, _i, _info):
-            return 1  # ningún mando: no hace falta joyGetDevCapsW
+        @staticmethod
+        def _list(array, count, _size):
+            if array is None:
+                count._obj.value = len(devices)
+                return 0
+            out = ctypes.cast(array, ctypes.POINTER(gamepad._RawInputDeviceList))
+            for i, (handle, kind, _hid) in enumerate(devices):
+                out[i].hDevice, out[i].dwType = handle, kind
+            return len(devices)
 
-    monkeypatch.setattr(gamepad.ctypes, "WinDLL", lambda _name: FakeWinmm(), raising=False)
-    joysticks = gamepad._load_joysticks()
-    threads = [threading.Thread(target=joysticks) for _ in range(4)]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
-    assert overlaps == [1, 1, 1, 1]
+        @staticmethod
+        def _info(handle, _command, info, _size):
+            vendor, product, page, usage = by_handle[handle]
+            target = ctypes.cast(info, ctypes.POINTER(gamepad._RawDeviceInfo)).contents
+            target.u.hid.dwVendorId, target.u.hid.dwProductId = vendor, product
+            target.u.hid.usUsagePage, target.u.hid.usUsage = page, usage
+            return ctypes.sizeof(gamepad._RawDeviceInfo)
+
+    monkeypatch.setattr(gamepad.ctypes, "WinDLL", lambda name: FakeUser32() if name == "user32" else None, raising=False)
+    assert gamepad._load_joysticks()() == [(0x054C, 0x0CE6), (0x057E, 0x2009)]
+    assert "winmm" not in gamepad._load_joysticks.__code__.co_consts

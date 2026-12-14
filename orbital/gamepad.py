@@ -317,52 +317,73 @@ def _load_vendor():
     return vendor
 
 
-class _JoyInfoEx(ctypes.Structure):
-    _fields_ = [(n, ctypes.c_ulong) for n in ("dwSize", "dwFlags", "dwXpos", "dwYpos", "dwZpos", "dwRpos", "dwUpos",
-                                              "dwVpos", "dwButtons", "dwButtonNumber", "dwPOV", "dwReserved1", "dwReserved2")]
+class _RawInputDeviceList(ctypes.Structure):
+    _fields_ = [("hDevice", ctypes.c_void_p), ("dwType", ctypes.c_uint32)]
 
 
-class _JoyCaps(ctypes.Structure):
-    _fields_ = [("wMid", ctypes.c_ushort), ("wPid", ctypes.c_ushort), ("szPname", ctypes.c_wchar * 32)] + \
-        [(n, ctypes.c_uint) for n in ("wXmin", "wXmax", "wYmin", "wYmax", "wZmin", "wZmax", "wNumButtons", "wPeriodMin",
-                                      "wPeriodMax", "wRmin", "wRmax", "wUmin", "wUmax", "wVmin", "wVmax", "wCaps",
-                                      "wMaxAxes", "wNumAxes", "wMaxButtons")] + \
-        [("szRegKey", ctypes.c_wchar * 32), ("szOEMVxD", ctypes.c_wchar * 260)]
+class _RawHidInfo(ctypes.Structure):
+    _fields_ = [("dwVendorId", ctypes.c_uint32), ("dwProductId", ctypes.c_uint32), ("dwVersionNumber", ctypes.c_uint32),
+                ("usUsagePage", ctypes.c_ushort), ("usUsage", ctypes.c_ushort)]
+
+
+class _RawDeviceUnion(ctypes.Union):
+    _fields_ = [("hid", _RawHidInfo), ("_size", ctypes.c_byte * 24)]  # el más grande de mouse, teclado y HID
+
+
+class _RawDeviceInfo(ctypes.Structure):
+    _fields_ = [("cbSize", ctypes.c_uint32), ("dwType", ctypes.c_uint32), ("u", _RawDeviceUnion)]
+
+
+RIM_TYPEHID = 2
+RIDI_DEVICEINFO = 0x2000000B
+GAME_USAGES = {4, 5}  # HID, página 1 (escritorio): joystick y gamepad
 
 
 def _load_joysticks():
-    """winmm: la marca y el modelo de cada mando que Windows ve como joystick (también los que XInput no ve: PlayStation,
-    Switch Pro, DInput). Repasar los 16 lugares cuesta ~65 ms, por eso solo se hace de vez en cuando. None sin winmm."""
+    """La marca y el modelo de cada control que Windows ve como joystick o gamepad HID (también los que XInput no ve:
+    PlayStation, Switch Pro, DInput), por la lista de Raw Input: solo lee, sin estado, cuesta ~0,1 ms. Antes era winmm
+    (joyConfigChanged + joyGetPosEx): dañaba la memoria de Orbital aun de un hilo a la vez (caídas 0xC0000374 y
+    0xC0000005 del 11 al 13 dic 2026, dos de ellas dentro de joyGetPosEx). None sin user32."""
     try:
-        winmm = ctypes.WinDLL("winmm")
-    except OSError:
+        user32 = ctypes.WinDLL("user32")
+        list_devices = user32.GetRawInputDeviceList
+        device_info = user32.GetRawInputDeviceInfoW
+    except (OSError, AttributeError):
         return None
+    list_devices.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint), ctypes.c_uint]
+    list_devices.restype = ctypes.c_uint
+    device_info.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint)]
+    device_info.restype = ctypes.c_uint
+    failed = 0xFFFFFFFF
 
     def joysticks() -> list[tuple[int, int]]:
-        # Uno a la vez: el hilo del mando (cada 3 s con un video abierto) y una petición de la interfaz (al reconectar un
-        # mando) podían repasar a la vez, y joyConfigChanged rehace la lista de winmm mientras el otro la lee. Las dos
-        # caídas del 11 dic 2026 (17:01 y 19:46, memoria dañada 0xC0000374) fueron con video y poco después de que el
-        # GameSir se reconectara.
-        with _WINMM_LOCK:
-            winmm.joyConfigChanged(0)  # sin esto winmm no ve los mandos que se conectaron después de la primera lectura
-            found = []
-            for i in range(16):
-                info = _JoyInfoEx(dwSize=ctypes.sizeof(_JoyInfoEx), dwFlags=0xFF)
-                if winmm.joyGetPosEx(i, ctypes.byref(info)) != 0:
-                    continue
-                caps = _JoyCaps()
-                if winmm.joyGetDevCapsW(i, ctypes.byref(caps), ctypes.sizeof(caps)) == 0:
-                    found.append((caps.wMid, caps.wPid))
-            return found
+        count = ctypes.c_uint(0)
+        if list_devices(None, ctypes.byref(count), ctypes.sizeof(_RawInputDeviceList)) == failed:
+            return []
+        devices = (_RawInputDeviceList * (count.value + 8))()  # con aire: uno que llegue entre las dos llamadas
+        count = ctypes.c_uint(len(devices))
+        got = list_devices(devices, ctypes.byref(count), ctypes.sizeof(_RawInputDeviceList))
+        if got == failed:
+            return []
+        found = []
+        for device in devices[:got]:
+            if device.dwType != RIM_TYPEHID:
+                continue
+            info = _RawDeviceInfo(cbSize=ctypes.sizeof(_RawDeviceInfo))
+            size = ctypes.c_uint(ctypes.sizeof(info))
+            if device_info(device.hDevice, RIDI_DEVICEINFO, ctypes.byref(info), ctypes.byref(size)) in (0, failed):
+                continue
+            hid = info.u.hid
+            if hid.usUsagePage == 1 and hid.usUsage in GAME_USAGES:
+                found.append((hid.dwVendorId, hid.dwProductId))
+        return found
     return joysticks
 
 
-_WINMM_LOCK = threading.Lock()
-
-
-# La central USB de la Legion Go (17EF:61ED: teclado, mouse, touchpad y dos entradas de control) siempre se ve por winmm, con o
-# sin los controles puestos y prendidos, en reposo y sin moverse (medido el 27 nov 2026: «según yo no están conectados» y la
-# barra decía 2). Por winmm no se sabe si un control de la Legion está prendido: no cuenta. Prendidos en XInput (Legion L + RB)
+# La central USB de la Legion Go (17EF:61ED: teclado, mouse, touchpad y dos entradas de control) siempre se ve como gamepad
+# HID (antes por winmm; también por Raw Input, medido el 13 dic 2026), con o sin los controles puestos y prendidos, en reposo
+# y sin moverse (27 nov 2026: «según yo no están conectados» y la barra decía 2). Por ahí no se sabe si un control de la Legion
+# está prendido: no cuenta. Prendidos en XInput (Legion L + RB)
 # sí cuentan, con su batería.
 GHOST_HUBS = {(LENOVO_VENDOR, 0x61ED)}
 
@@ -373,7 +394,7 @@ def counted_others(devices: list[tuple[int, int]]) -> list[tuple[int, int]]:
 
 
 def others(joysticks: list[tuple[int, int]], xinput: list[tuple[int, int]]) -> list[tuple[int, int]]:
-    """Los mandos que ve winmm y XInput no (cada XInput también sale en winmm, con la misma marca y modelo)."""
+    """Los mandos que ve Windows (Raw Input) y XInput no (un XInput que también sale ahí, con la misma marca y modelo, no cuenta dos veces)."""
     left = list(xinput)
     out = []
     for device in joysticks:

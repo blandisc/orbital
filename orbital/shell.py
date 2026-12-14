@@ -454,7 +454,7 @@ class ConsoleShell:
         leer. Sin esto ese mando no hacía nada hasta tocar otra cosa (sus botones no pasan por XInput)."""
         events = getattr(self.catalog, "events", None)
         if events is not None:
-            input_log.record([{"from": "winmm→interfaz", "action": "pad-wake"}])
+            input_log.record([{"from": "windows→interfaz", "action": "pad-wake"}])
             events.publish({"type": "pad-wake"})
 
     def forward_to_ui(self, slot: int, buttons: int) -> None:
