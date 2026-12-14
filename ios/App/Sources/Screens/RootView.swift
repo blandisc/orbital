@@ -131,8 +131,8 @@ struct RootView: View {
         }
         // Calificar lo que terminaste: la pastilla sobre la barra de pestañas (Fernando, 11 nov 2026: como estaba antes).
         .overlay(alignment: .bottom) { FloatingRatingReminder(lift: Self.reminderLift(barsTop: ui.barsTop)) }
-        .animation(DS.Motion.enter(reduceMotion), value: ui.handoff)
-        .animation(DS.Motion.enter(reduceMotion), value: env.notices.current)
+        .animation(ui.handoff == nil ? DS.Motion.leave(reduceMotion) : DS.Motion.noticeIn(reduceMotion), value: ui.handoff)
+        .animation(env.notices.current == nil ? DS.Motion.leave(reduceMotion) : DS.Motion.noticeIn(reduceMotion), value: env.notices.current)
         .task {
             #if DEBUG
             if Demo.isOn, let at = Demo.handoff { env.handoff = .init(request: Demo.handoffRequest, position: at) }

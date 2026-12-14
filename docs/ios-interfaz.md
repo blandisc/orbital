@@ -820,10 +820,12 @@ tiempo de la hora solo ordenaba.
 Fer, de «¿Qué tal…?» al terminar una película: «desaparece muy rápido y abruptamente».
 
 - **Un aviso que se va solo no se va mientras lo usas**: su tiempo no corre con el dedo encima (o el puntero, en el iPad y la
-  Mac), mientras otro aviso lo tapa, ni con VoiceOver (con VoiceOver se queda hasta que lo cierres, como `Toast`). La pastilla
-  de calificar dura 12 s (`DS.Rating.reminderHold`), más que los 8 s de su aviso en la TV.
-- **Se va con un fundido suave** (`DS.Motion.leave`), nunca de golpe: al irse sola, al calificar o cuando otro aviso toma su
-  lugar (antes se quitaba sin animar y perdía su tiempo). Lo cuida `testAutoHidingNoticesLetYouReachThem`.
+  Mac; `noticeInUse`), mientras otro aviso lo tapa, ni con VoiceOver (ahí se queda hasta que lo cierres; si VoiceOver se
+  apaga, vuelve a correr). Vale para `Toast` (la raíz, «Sigue en tu Orbital», el reproductor) y para la pastilla de calificar,
+  que dura 12 s (`DS.Rating.reminderHold`), más que los 8 s de su aviso en la TV.
+- **Llega y se va con un fundido** (`DS.Motion.notice`, nunca `.move`; al irse, `DS.Motion.leave`), nunca de golpe, tampoco con
+  «Reducir movimiento» (ahí `enter` y `base` no animan). Si otro aviso toma el lugar de la pastilla, ella se quita al instante
+  para no encimarse y vuelve con su fundido. Lo cuida `testAutoHidingNoticesLetYouReachThem`, que revisa cada `Toast(`.
 
 ### Lo que quitas se puede deshacer (13 nov 2026)
 

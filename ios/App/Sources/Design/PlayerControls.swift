@@ -325,6 +325,7 @@ struct Toast: View {
     let dismiss: () -> Void
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var inUse = false   // el dedo o el puntero encima: su tiempo no corre (`noticeInUse`)
     /// AV1 (Fernando, 8 nov; como la TV): primero el ícono, luego la cápsula crece desde él con un rebote y al final el texto.
     @State private var iconIn = false
     @State private var grown = false
@@ -426,11 +427,13 @@ struct Toast: View {
         // Deslizarlo hacia arriba o hacia abajo lo quita (el que te necesita no se va solo).
         .gesture(DragGesture(minimumDistance: DS.Toast.swipe).onEnded { if abs($0.translation.height) >= DS.Toast.swipe { dismiss() } })
         .noticeWidth()   // angosto en el iPad y la Mac; en el Duo abierto, en la mitad derecha
-        // Con VoiceOver se anuncia y no se va solo (si no, la salida desaparecía antes de poder llegar a ella).
-        .task {
+        // Con VoiceOver se anuncia y no se va solo (si no, la salida desaparecía antes de poder llegar a ella); si se apaga, vuelve
+        // a correr su tiempo. Con el dedo o el puntero encima, tampoco corre.
+        .noticeInUse { inUse = $0 }
+        .task(id: "\(voiceOver)|\(inUse)") {
             if voiceOver { UIAccessibility.post(notification: .layoutChanged, argument: nil); return }
-            guard let seconds else { return }
-            _ = await Task.nap(nanoseconds: seconds); dismiss()
+            guard !inUse, let seconds else { return }
+            _ = await Task.nap(nanoseconds: seconds); if !Task.isCancelled { dismiss() }
         }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: Text("Cerrar"), dismiss)
