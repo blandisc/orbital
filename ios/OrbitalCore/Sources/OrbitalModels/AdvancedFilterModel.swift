@@ -85,7 +85,7 @@ public final class AdvancedFilterModel: ObservableModel {
     }
     /// La primera página que trajo la cuenta del cajón, con su cursor: «Ver resultados» la enseña sin volver a pedirla y la
     /// página 2 sigue de donde se quedó.
-    private var previewCursor: (filter: AdvancedFilter, cursor: FilterCursor, rows: [FilterRow])?
+    private(set) var previewCursor: (filter: AdvancedFilter, cursor: FilterCursor, rows: [FilterRow])?
     /// Las páginas de la búsqueda de ahora (lo que sobra de cada búsqueda de TMDB se guarda ahí).
     private var cursor: FilterCursor?
     /// La página que Letterboxd no contestó: «Reintentar» la vuelve a usar.
@@ -194,7 +194,7 @@ public final class AdvancedFilterModel: ObservableModel {
         loading?.cancel()
         searched = filter; page = 0; exhausted = false; results = []; failed = false; moreFailed = false; letterboxdDown = false
         cursor?.cancel(); cursor = nil; retryRows = nil; countExact = false; pendingRows = nil
-        count = previews[Self.countKey(filter)]   // el de esta búsqueda (si ya se contó), nunca el de otra
+        if let known = previews[Self.countKey(filter)] { count = known }   // el de esta búsqueda, si ya se contó
         // Lo visto se pide a la vez que la primera página (antes se esperaba a Trakt y luego se pedía TMDB): se usa al llegar.
         if filter.hideWatched, let early = earlyWatched, Date().timeIntervalSince(early.at) < Self.watchedFresh { watchedTask = early.task }
         else { watchedTask = filter.hideWatched ? watchedSource.map { source in Task { await source() } } : nil }
@@ -282,6 +282,7 @@ public final class AdvancedFilterModel: ObservableModel {
             else if page == 0, let kept = previewCursor, kept.filter == asked.withoutClock {   // la del cajón, y su cursor
                 if cursor !== kept.cursor { cursor?.cancel() }
                 cursor = kept.cursor; rows = kept.rows; previewCursor = nil
+                previewTask = nil   // adoptado: la próxima vista previa ya no lo cancela (ni mata su número)
                 listen(kept.cursor, run)
             } else {
                 if page == 0 || cursor?.filter.withoutClock != asked.withoutClock {

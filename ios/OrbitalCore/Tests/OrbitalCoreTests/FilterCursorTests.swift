@@ -326,10 +326,16 @@ final class FilterCursorTests: XCTestCase {
         let cursor = FilterCursor(f, tmdb: Tmdb(http: http, key: "K"))
         let told = Told()
         cursor.onCount = { told.set($0) }
-        _ = try await cursor.next()
-        cursor.cancel()
-        await latch.open()
-        _ = await cursor.settledCount()
+        let back = expectation(description: "las filas y la cuenta cancelada terminan")
+        let going = Task {
+            _ = try await cursor.next()
+            cursor.cancel()
+            await latch.open()
+            _ = await cursor.settledCount()
+            back.fulfill()
+        }
+        await fulfillment(of: [back], timeout: 10)
+        _ = try await going.value
         XCTAssertNil(told.value, "no avisó")
     }
 

@@ -560,6 +560,32 @@ final class AdvancedFilterModelTests: XCTestCase {
         XCTAssertEqual(model.count?.movies, 40)
     }
 
+    /// Al buscar con el cursor del cajón, una vista previa nueva ya no lo cancela: su número llega (revisión 7 del 14 dic 2026).
+    func testElCursorDelCajonConservaSuNumero() async throws {
+        let delay = AdvancedFilterModel.previewDelay
+        AdvancedFilterModel.previewDelay = .milliseconds(1)
+        defer { AdvancedFilterModel.previewDelay = delay }
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        var f = movies(); f.sort = .rating
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1, "vote_average": .double(8.1)], ["id": 2], ["id": 3]], "total_results": 40, "total_pages": 50]
+        let latch = Latch()
+        rig.http.holdFor = { if $0.contains("/discover/"), !$0.contains("vote_count.gte=300") { await latch.wait() } }
+        let model = AdvancedFilterModel(rig.services)
+        model.filter = f
+        model.warming = true   // el cajón abierto: la vista previa trae la primera página y su cursor
+        try await until { model.previewCursor != nil }
+        let back = expectation(description: "buscó con el cursor del cajón")
+        let going = Task { await model.search(); back.fulfill() }
+        await fulfillment(of: [back], timeout: 10)
+        await going.value
+        XCTAssertNil(model.previewCursor, "lo adoptó")
+        model.schedulePreview()   // otra vista previa: antes cancelaba la anterior y, con ella, el número del cursor adoptado
+        await latch.open()
+        try await until { model.count != nil }
+        XCTAssertEqual(model.count?.movies, 40)
+    }
+
     /// El número de A que llega tarde no se pone si ya cambiaste a B sin buscar (antes salía el de A con el filtro B).
     func testElNumeroDeOtroFiltroNoSePone() async throws {
         let delay = AdvancedFilterModel.previewDelay
@@ -573,7 +599,10 @@ final class AdvancedFilterModelTests: XCTestCase {
         rig.http.holdFor = { if $0.contains("/discover/"), !$0.contains("vote_count.gte=300") { await latch.wait() } }
         let model = AdvancedFilterModel(rig.services)
         model.filter = a
-        await model.search()
+        let back = expectation(description: "los resultados salieron sin el número")
+        let going = Task { await model.search(); back.fulfill() }
+        await fulfillment(of: [back], timeout: 10)
+        await going.value
         XCTAssertNil(model.count)
         var b = a; b.years = 1990...1999
         model.filter = b   // sin buscar
