@@ -25,6 +25,9 @@ final class FilterCursorTests: XCTestCase {
         /// Cuántas peticiones hubo a la vez, como mucho.
         private var inFlight = 0, _peak = 0
         var peak: Int { lock.withLock { _peak } }
+        /// Por dirección: cuánto tarda de más (ms) y, si falla, con qué.
+        nonisolated(unsafe) var delayFor: (@Sendable (String) -> UInt64)?
+        nonisolated(unsafe) var statusFor: (@Sendable (String) -> Int?)?
         init(_ catalog: [String: [Title]]) { self.catalog = catalog }
         func send(_ request: HTTPRequest) async throws -> HTTPResponse {
             let url = request.url.absoluteString
@@ -37,7 +40,9 @@ final class FilterCursorTests: XCTestCase {
             }
             try? await Task.sleep(nanoseconds: isSlow ? 300_000_000 : 3_000_000)
             if isSlow { lock.withLock { slowRunning = false } }
+            if let ms = delayFor?(url), ms > 0 { try? await Task.sleep(nanoseconds: ms * 1_000_000) }
             lock.withLock { inFlight -= 1 }
+            if let status = statusFor?(url) { return HTTPResponse(status: status, data: Data()) }
             let c = URLComponents(url: request.url, resolvingAgainstBaseURL: false)!
             let q = Dictionary((c.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { $1 })
             let kind = c.path.hasSuffix("/tv") ? "series" : "movie"
@@ -224,7 +229,8 @@ final class FilterCursorTests: XCTestCase {
     func testMejorCalificadasEntregaMenosQueElNumero() async throws {
         let cursor = FilterCursor(filter(.rating), tmdb: Tmdb(http: catalog(), key: "K"))
         while !cursor.exhausted { if try await cursor.next().isEmpty { break } }
-        XCTAssertLessThan(cursor.delivered.total, cursor.count?.total ?? 0, "por eso dice «hasta»")
+        let counted = await cursor.settledCount()
+        XCTAssertLessThan(cursor.delivered.total, counted?.total ?? 0, "por eso dice «hasta»")
     }
 
     // MARK: - Revisión 3 (14 dic 2026)
@@ -236,12 +242,14 @@ final class FilterCursorTests: XCTestCase {
             http.broken = ["movie": 500]
             let cursor = FilterCursor(filter(sort), tmdb: Tmdb(http: http, key: "K"))
             _ = try await cursor.next()
-            XCTAssertNil(cursor.count, "a medias no hay número (\(sort))")
+            let half = await cursor.settledCount()
+            XCTAssertNil(half, "a medias no hay número (\(sort))")
             http.broken = [:]
             _ = try await cursor.next()
             let full = FilterCursor(filter(.popular), tmdb: Tmdb(http: catalog(), key: "K"))
             _ = try await full.next()
-            XCTAssertEqual(cursor.count, full.count, "al contestar todas, el número completo (\(sort))")
+            let mine = await cursor.settledCount(), whole = await full.settledCount()
+            XCTAssertEqual(mine, whole, "al contestar todas, el número completo (\(sort))")
         }
     }
 
@@ -271,7 +279,58 @@ final class FilterCursorTests: XCTestCase {
         let first = http.calls.prefix(FilterCursor.maxConcurrent)
         XCTAssertEqual(first.filter(isRow).count, FilterCursor.maxConcurrent, "primero las filas: \(first)")
         XCTAssertFalse(http.calls.allSatisfy(isRow), "el número también se pidió")
-        XCTAssertNotNil(cursor.count, "y el número también llegó")
+        let counted = await cursor.settledCount()
+        XCTAssertNotNil(counted, "y el número también llegó")
+    }
+
+    /// Las del número: exactamente la búsqueda de siempre de una de las preguntas (página 1, sin el piso de las filas).
+    static func countURLs(_ f: AdvancedFilter) -> @Sendable (String) -> Bool {
+        func items(_ p: [(String, String)]) -> Set<String> { Set(p.map { "\($0.0)=\($0.1)" }) }
+        let counts = f.asks.map { items(f.params($0) + [("page", "1")]) }
+        return { url in
+            let got = Set((URLComponents(string: url)?.queryItems ?? []).filter { $0.name != "api_key" && $0.name != "language" }.map { "\($0.name)=\($0.value ?? "")" })
+            return counts.contains { got == $0 }
+        }
+    }
+
+    /// `next()` no espera al número: con el número muy lento, las filas vuelven ya y el número llega después y avisa
+    /// (revisión 5 del 14 dic 2026).
+    func testLasFilasNoEsperanAlNumero() async throws {
+        let http = catalog()
+        let f = filter(.rating)
+        let isCount = Self.countURLs(f)
+        http.delayFor = { isCount($0) ? 2_000 : 0 }
+        let cursor = FilterCursor(f, tmdb: Tmdb(http: http, key: "K"))
+        let told = Told()
+        cursor.onCount = { told.set($0) }
+        let start = Date()
+        let rows = try await cursor.next()
+        XCTAssertFalse(rows.isEmpty)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 1, "las filas no esperaron al número")
+        XCTAssertNil(cursor.count, "aún no llega")
+        let counted = await cursor.settledCount()
+        XCTAssertNotNil(counted, "llegó después")
+        XCTAssertEqual(told.value, counted, "y avisó")
+    }
+
+    /// Si una búsqueda del número falla, al reintentar solo se pide esa (las que contestaron ya se saben); y si las filas
+    /// fallan pero el número llegó completo, el número se queda.
+    func testElNumeroSoloPideLoQueFalta() async throws {
+        let http = catalog()
+        let f = filter(.rating)
+        let isCount = Self.countURLs(f)
+        http.statusFor = { !isCount($0) || $0.contains("/discover/tv") ? 500 : nil }   // fallan las filas y las series del número
+        let cursor = FilterCursor(f, tmdb: Tmdb(http: http, key: "K"))
+        do { _ = try await cursor.next(); XCTFail("las filas fallaron") } catch {}
+        let half = await cursor.settledCount()
+        XCTAssertNil(half)
+        let moviesAsked = http.calls.filter { isCount($0) && $0.contains("/discover/movie") }.count
+        XCTAssertGreaterThan(moviesAsked, 0)
+        http.statusFor = { isCount($0) ? nil : 500 }   // las filas siguen fallando; el número ya contesta
+        do { _ = try await cursor.next(); XCTFail("las filas fallaron") } catch {}
+        let counted = await cursor.settledCount()
+        XCTAssertNotNil(counted, "el número completo se queda aunque las filas fallen")
+        XCTAssertEqual(http.calls.filter { isCount($0) && $0.contains("/discover/movie") }.count, moviesAsked, "las películas ya se sabían")
     }
 
     /// Si una página sale con error, lo que falló se vuelve a pedir en la siguiente (antes se quedaba marcado y no volvía).
@@ -330,4 +389,12 @@ final class FilterCursorTests: XCTestCase {
         XCTAssertEqual(rest.count, 30 - first.count)
         XCTAssertTrue(Set(first.map(\.key)).isDisjoint(with: rest.map(\.key)))
     }
+}
+
+/// Lo que avisó `onCount` (desde otra tarea).
+final class Told: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _value: FilterCount?
+    var value: FilterCount? { lock.withLock { _value } }
+    func set(_ v: FilterCount) { lock.withLock { _value = v } }
 }

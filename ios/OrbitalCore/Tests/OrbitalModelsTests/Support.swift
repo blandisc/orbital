@@ -32,6 +32,8 @@ final class FakeHTTP: HTTPClient, @unchecked Sendable {
     /// Como `delays`, por el principio de la dirección.
     private var _prefixDelays: [String: Int] = [:]
     var prefixDelays: [String: Int] { get { lock.withLock { _prefixDelays } } set { lock.withLock { _prefixDelays = newValue } } }
+    /// Demora (ms) decidida por la dirección entera (las del número de un filtro, por ejemplo).
+    nonisolated(unsafe) var delayFor: (@Sendable (String) -> Int?)?
     var calls: [String] { lock.withLock { _calls } }
     private var _requests: [HTTPRequest] = []
     /// Las peticiones tal cual (encabezados, si sigue redirecciones).
@@ -47,7 +49,7 @@ final class FakeHTTP: HTTPClient, @unchecked Sendable {
         let key = request.url.absoluteString
         if offline { throw URLError(.notConnectedToInternet) }
         lock.withLock { _calls.append(key); _requests.append(request); if let b = request.body { _bodies[key, default: []].append(b) } }
-        if let ms = lock.withLock({ _delays[key] ?? _prefixDelays.first { key.hasPrefix($0.key) }?.value }) {
+        if let ms = lock.withLock({ _delays[key] ?? _prefixDelays.first { key.hasPrefix($0.key) }?.value }) ?? delayFor?(key) {
             if honorsTimeout, Double(ms) / 1000 > request.timeout {
                 try? await Task.sleep(nanoseconds: UInt64(request.timeout * 1e9))
                 throw URLError(.timedOut)

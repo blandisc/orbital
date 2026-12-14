@@ -43,6 +43,30 @@ final class RepisaWeeklyTests: XCTestCase {
         XCTAssertGreaterThan(rig.http.calls.filter { $0.contains("/discover/") }.count, asked, "a medias: se vuelve a pedir")
     }
 
+    /// Un estante de «Hoy» no pide el número (solo los pósters), y si la segunda vuelta contesta sin nada más, lo que hay
+    /// es todo: queda fresco (revisión 5 del 14 dic 2026).
+    func testHoySinNumeroYCompletoSiNoHayMas() async throws {
+        let rig = try ServicesRig(tmdbKey: "K")
+        var f = AdvancedFilter(); f.years = 2000...2010; f.format = .movie; f.sort = .rating
+        let mood = ExploreTable(rotate: 4, lists: [], recipes: [ExploreRecipe(id: "\(ExploreTable.moodPrefix)risa", title: "Risa", about: "x", filter: f)])
+        rig.http.json[ExploreTable.url.absoluteString] = try XCTUnwrap(JSON.parse(JSONEncoder().encode(mood)))
+        let tmdb = "https://api.themoviedb.org/3"
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1], ["id": 2], ["id": 3]], "total_results": 6, "total_pages": 2]
+        for id in 1...3 {
+            rig.http.prefix["\(tmdb)/movie/\(id)?"] = ["id": .int(id), "title": .string("Película \(id)"), "imdb_id": .string("tt000000\(id)"), "release_date": "2005-05-01"]
+        }
+        let clock = rig.clock
+        let model = RepisaModel(rig.services, watched: { [] }, clock: { clock.now })
+        await model.loadWeekly()
+        let discover = rig.http.calls.filter { $0.contains("/discover/") }
+        XCTAssertFalse(discover.isEmpty)
+        XCTAssertTrue(discover.allSatisfy { $0.contains("vote_count.gte=300") }, "solo las filas, sin el número: \(discover)")
+        clock.now = clock.now.addingTimeInterval(3600)
+        let again = RepisaModel(rig.services, watched: { [] }, clock: { clock.now })
+        await again.loadWeekly()
+        XCTAssertEqual(rig.http.calls.filter { $0.contains("/discover/") }.count, discover.count, "contestó todo: fresco, no se vuelve a pedir")
+    }
+
     func testLaTablaLlegaYCadaListaSaleCuandoTieneTitulos() async throws {
         let rig = try ServicesRig()
         try stock(rig)

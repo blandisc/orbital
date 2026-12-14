@@ -43,6 +43,11 @@ extension DesignRulesTests {
         XCTAssertTrue(art.lines.contains { $0.contains("waiting: art == nil && url != nil") }, "`BleedArt` pasa `waiting:` a `PosterView`")
         let posters = try XCTUnwrap(try sources(["Design"]).first { $0.name == "Posters.swift" })
         XCTAssertTrue(posters.lines.contains { $0.contains("else if !waiting { PosterStandIn(") }, "`PosterView` no pinta el nombre mientras espera")
+        // El «Mejor resultado» de Buscar: mientras se decide su fondo, el marco quieto (antes, «sin imagen» un momento).
+        let editorial = try XCTUnwrap(try sources(["Design"]).first { $0.name == "Editorial.swift" })
+        XCTAssertTrue(editorial.lines.contains { $0.contains("PosterView(") && $0.contains("waiting: waiting") }, "`CoverCard` pasa `waiting:`")
+        let browse = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "BrowseView.swift" })
+        XCTAssertTrue(browse.lines.contains { $0.contains("waiting: model.art[top.metaID] == nil") }, "Buscar espera el fondo con el marco quieto")
     }
 
     /// Un episodio sin imagen (23 nov 2026, Fernando: «no aparece centrado, no se ve bien»): en una caja ancha el respaldo es

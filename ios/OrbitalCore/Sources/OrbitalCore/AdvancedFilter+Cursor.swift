@@ -21,9 +21,21 @@ public final class FilterCursor: @unchecked Sendable {
     private let groups: Int
     private var turn = 0
     private var seen = Set<String>()
-    /// Cuántos hay (lo de TMDB en la primera página de las búsquedas de siempre); nil hasta la primera página. Si ya se sabía
-    /// (el cajón lo contó), se da al crear el cursor y no se vuelve a pedir.
-    public private(set) var count: FilterCount?
+    /// Cuántos hay (lo de TMDB en la primera página de las búsquedas de siempre); nil hasta que llega. Si ya se sabía (el
+    /// cajón lo contó), se da al crear el cursor y no se vuelve a pedir. Con «Mejor calificadas» llega aparte, después de las
+    /// filas: avisa con `onCount` (los pósters no lo esperan; revisión 5 del 14 dic 2026).
+    public private(set) var count: FilterCount? {
+        get { lock.withLock { _count } }
+        set { lock.withLock { _count = newValue } }
+    }
+    private var _count: FilterCount?
+    private let lock = NSLock()
+    /// El número que se está contando aparte (uno a la vez).
+    private var countTask: Task<FilterCount?, Never>?
+    /// El total de cada búsqueda que ya contestó: si otra falla, al reintentar solo se pide la que falta.
+    private var countParts: [Int: Int] = [:]
+    /// Avisa cuando llega el número que se contaba aparte (desde otra tarea).
+    public var onCount: (@Sendable (FilterCount) -> Void)?
     /// Las filas que ya se entregaron, por tipo (al acabarse todas, ese es el número de verdad).
     public private(set) var delivered = FilterCount()
     public var exhausted: Bool { lanes.allSatisfy { $0.done && $0.rows.isEmpty } }
@@ -37,7 +49,7 @@ public final class FilterCursor: @unchecked Sendable {
     static let retries = 2
 
     public init(_ filter: AdvancedFilter, tmdb: Tmdb, count: FilterCount? = nil) {
-        self.filter = filter; self.tmdb = tmdb; self.count = count
+        self.filter = filter; self.tmdb = tmdb; self._count = count
         let asks = filter.asks
         // «Repartido»: una cuota por década (lo reciente y los países, dentro, por su orden). «Taquilleras»: TMDB no dice
         // cuánto ganó cada una, así que cada búsqueda lleva su cuota y se turnan (unirlas por popularidad mezclaba lo popular
@@ -56,15 +68,15 @@ public final class FilterCursor: @unchecked Sendable {
     /// lo pedido (no se pide de más); con `fill`, sigue pidiendo hasta juntar `size`. Si una vuelta falla después de juntar
     /// algo, se entrega lo juntado (lo que falta, en la próxima).
     public func next(_ size: Int = FilterCursor.pageSize, fill: Bool = false) async throws -> [FilterRow] {
-        // «Mejor calificadas»: el número va aparte (sin el piso de las filas) y a la vez que la primera página.
+        // «Mejor calificadas»: el número va aparte (sin el piso de las filas), en su propia tarea: las filas no lo esperan.
         // La que falló se vuelve a pedir en la próxima (también si esta sale con error).
         defer { for i in lanes.indices { lanes[i].failed = false } }
         let needsCount = count == nil && filter.ratedRows
         // Las filas van primero (los pósters no esperan al número): el tope sabe cuántas vienen y el número entra después.
         if needsCount {
             await gate.expect(lanes.indices.filter { lanes[$0].rows.isEmpty && !lanes[$0].done }.count)
+            startCount()
         }
-        async let counted: FilterCount? = needsCount ? firstCount() : nil
         var out: [FilterRow] = [], rounds = 0
         do {
             while out.count < size {
@@ -83,11 +95,9 @@ public final class FilterCursor: @unchecked Sendable {
             }
         } catch {
             await gate.settle()
-            _ = await counted
             throw error
         }
         await gate.settle()
-        if let c = await counted, count == nil { count = c }
         return out
     }
 
@@ -95,20 +105,48 @@ public final class FilterCursor: @unchecked Sendable {
     /// uno a medias).
     public func countOnly() async throws -> FilterCount {
         if let count { return count }
-        guard let c = await firstCount() else { throw TmdbError.network("sin número") }
-        count = c
+        guard let c = await startCount().value else { throw TmdbError.network("sin número") }
         return c
+    }
+
+    /// El número, cuando termine de contarse (si se está contando); si no, el que hay.
+    public func settledCount() async -> FilterCount? {
+        let running = lock.withLock { countTask }
+        if let running { _ = await running.value }
+        return count
+    }
+
+    /// Empieza a contar aparte (o da la cuenta que ya va en camino). Al llegar, pone `count` y avisa.
+    @discardableResult
+    private func startCount() -> Task<FilterCount?, Never> {
+        lock.withLock {
+            if let countTask { return countTask }
+            let task = Task { [self] () -> FilterCount? in
+                let c = await firstCount()
+                let fresh: Bool = lock.withLock {
+                    countTask = nil
+                    guard let c, _count == nil else { return false }
+                    _count = c; return true
+                }
+                if fresh, let c { onCount?(c) }
+                return c
+            }
+            countTask = task
+            return task
+        }
     }
 
     /// El número: de las búsquedas de siempre, sin el piso de «Mejor calificadas» (ordenar no lo cambia). nil si alguna no
     /// contestó: un número a medias quedaba guardado (revisión 3 del 14 dic 2026).
     private func firstCount() async -> FilterCount? {
-        let filter = filter
-        let found = await requests(filter.asks.map { ask in (ask, filter.params(ask) + [("page", "1")]) }, rows: false)
+        let filter = filter, asks = filter.asks
+        let missing = asks.indices.filter { countParts[$0] == nil }
+        let found = await requests(missing.map { i in (asks[i], filter.params(asks[i]) + [("page", "1")]) }, rows: false)
+        for (j, i) in missing.enumerated() { if case .success(let v)? = found[j] { countParts[i] = v.total } }
         var c = FilterCount()
-        for (i, ask) in filter.asks.enumerated() {
-            guard case .success(let v)? = found[i] else { return nil }
-            if ask.kind == "movie" { c.movies += v.total } else { c.series += v.total }
+        for (i, ask) in asks.enumerated() {
+            guard let total = countParts[i] else { return nil }
+            if ask.kind == "movie" { c.movies += total } else { c.series += total }
         }
         return c
     }
@@ -221,7 +259,7 @@ extension Tmdb {
     public func discoverPage(_ filter: AdvancedFilter) async throws -> FilterResultsPage {
         let cursor = FilterCursor(filter, tmdb: self)
         let rows = try await cursor.next()
-        return FilterResultsPage(rows: rows, count: cursor.count ?? FilterCount())
+        return FilterResultsPage(rows: rows, count: await cursor.settledCount() ?? FilterCount())
     }
 
     /// Lo mismo, con el total (las pruebas).

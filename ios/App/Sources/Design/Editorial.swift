@@ -13,11 +13,13 @@ struct CoverCard: View {
     var detail: Text?
     /// Su alto (¿Qué vemos? la achica al elegir; Buscar, para el mejor resultado).
     var height: CGFloat = DS.Editorial.coverHeight
+    /// Aún se decide qué fondo lleva: el marco quieto, sin «sin imagen» (el «Mejor resultado» de Buscar).
+    var waiting = false
 
     var body: some View { bodyContent.pointerHover(.lift) }
     @ViewBuilder private var bodyContent: some View {
         ZStack(alignment: .bottomLeading) {
-            PosterView(url: art, title: title, aspect: nil, bleed: true, maxPoints: DS.Image.wide)
+            PosterView(url: art, title: title, aspect: nil, bleed: true, maxPoints: DS.Image.wide, waiting: waiting)
                 .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
             ArtVeil(at: DS.Editorial.veilStart)
             VStack(alignment: .leading, spacing: DS.Space.s2) {

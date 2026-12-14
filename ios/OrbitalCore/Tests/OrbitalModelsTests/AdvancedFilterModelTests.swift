@@ -535,6 +535,28 @@ final class AdvancedFilterModelTests: XCTestCase {
         XCTAssertEqual(model.count, FilterCount(movies: 3, series: 4), "llegó con la página siguiente")
     }
 
+    /// Con «Mejor calificadas» los resultados salen sin esperar al número, y el número se pone cuando llega (revisión 5 del 14
+    /// dic 2026).
+    func testLosResultadosNoEsperanAlNumero() async throws {
+        let delay = AdvancedFilterModel.previewDelay
+        AdvancedFilterModel.previewDelay = .seconds(60)
+        defer { AdvancedFilterModel.previewDelay = delay }
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        var f = movies(); f.sort = .rating
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1, "vote_average": .double(8.1)], ["id": 2], ["id": 3]], "total_results": 40, "total_pages": 50]
+        rig.http.delayFor = { $0.contains("/discover/") && !$0.contains("vote_count.gte=300") ? 1500 : nil }   // el número, lento
+        let model = AdvancedFilterModel(rig.services)
+        model.filter = f
+        let start = Date()
+        await model.search()
+        XCTAssertLessThan(Date().timeIntervalSince(start), 1, "no esperó al número")
+        XCTAssertEqual(model.results.count, 3)
+        XCTAssertNil(model.count)
+        try await until { model.count != nil }
+        XCTAssertEqual(model.count?.movies, 40)
+    }
+
     /// Con premios el número es el de los ganadores de verdad: nunca «hasta», aunque se ordene por calificación.
     func testConPremiosNuncaHasta() {
         var f = movies(); f.sort = .rating; f.awards = ["oscar"]

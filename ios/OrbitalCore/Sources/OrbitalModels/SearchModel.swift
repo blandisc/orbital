@@ -30,8 +30,8 @@ public final class SearchModel: ObservableModel {
     public var prefetchArt: (@MainActor ([String]) -> Void)?
     /// El fondo de TMDB de los primeros resultados (id de IMDb → URL; vacío: TMDB no lo tiene). El «Mejor resultado» lo usa
     /// en vez del de metahub, que tardaba más de un segundo.
-    /// Se elige una vez por título (nil: aún no se sabe y la pantalla no pide ninguno; vacío: el de metahub). Antes salía el de
-    /// metahub y luego cambiaba al de TMDB: parpadeaba.
+    /// Se elige una vez por título (nil: aún se decide, y la portada deja el marco quieto, sin «sin imagen»; vacío: el de
+    /// metahub). Antes salía el de metahub y luego cambiaba al de TMDB: parpadeaba.
     public private(set) var art: [String: String] = [:] { didSet { changed() } }
     private var artAsked = Set<String>()
     /// La última búsqueda de antes de «Borrar búsquedas recientes»: lo que aún llegue de ella o de antes no se guarda.

@@ -270,7 +270,8 @@ struct BrowseView: View {
             let route = TitleRoute(kind: top.kind, metaID: top.metaID, title: top.title, poster: top.poster)
             TitleNavigationLink(route: route) {
                 CoverCard(art: model.art[top.metaID].map { $0.isEmpty ? String(format: ForYou.metahubBackground, top.metaID) : $0 }, logo: titleName.logo(Artwork.logoURL(metaID: top.metaID), for: top.title, id: top.metaID, kind: top.kind), title: titleName(top.title, id: top.metaID, kind: top.kind),
-                          why: Text("Mejor resultado"), detail: yearAndKind(year: top.year, kind: top.kind), height: ThisDevice.isMac ? DS.Mac.searchTopHeight : DS.Size.searchTopHeight)
+                          why: Text("Mejor resultado"), detail: yearAndKind(year: top.year, kind: top.kind), height: ThisDevice.isMac ? DS.Mac.searchTopHeight : DS.Size.searchTopHeight,
+                          waiting: model.art[top.metaID] == nil)
             }
             .perfTag("search.top")
             .buttonStyle(.plain).padding(.horizontal, DS.Space.gutter)

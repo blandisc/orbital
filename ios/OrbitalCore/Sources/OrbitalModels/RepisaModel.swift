@@ -197,11 +197,11 @@ public final class RepisaModel: ObservableModel {
         let tmdb = services.tmdb
         // Primero lo de la primera vuelta de cada una (se enseña ya); lo que falta para llegar a `want` se pide después, sin
         // detener lo que ya se puede ver (revisión 3 del 14 dic 2026).
-        var pending: [(id: String, cursor: FilterCursor, rows: [FilterRow])] = []
+        var pending: [(id: String, cursor: FilterCursor, rows: [FilterRow], items: [CanonCollection.Item])] = []
         await withTaskGroup(of: (String, [CanonCollection.Item]?, FilterCursor?, [FilterRow]).self) { group in
             for recipe in recipes where cached(recipe.list.id, fresh: true, ttl: 86400) == nil {
                 group.addTask {
-                    let cursor = FilterCursor(recipe.filter, tmdb: tmdb)
+                    let cursor = FilterCursor(recipe.filter, tmdb: tmdb, count: FilterCount())   // un estante no necesita el número
                     guard let rows = try? await cursor.next(want) else { return (recipe.list.id, nil, nil, []) }
                     return (recipe.list.id, await Self.items(rows, tmdb: tmdb), cursor, rows)
                 }
@@ -210,7 +210,7 @@ public final class RepisaModel: ObservableModel {
                 // A medias no queda como fresco: si la segunda vuelta no llega, la próxima vez se vuelve a pedir.
                 let partial = cursor.map { rows.count < want && !$0.exhausted } ?? false
                 if let items, !items.isEmpty { save(id, items, fresh: !partial) }
-                if let cursor, partial { pending.append((id, cursor, rows)) }
+                if let cursor, partial { pending.append((id, cursor, rows, items ?? [])) }
             }
         }
         showToday(recipes, hide)
@@ -218,7 +218,9 @@ public final class RepisaModel: ObservableModel {
         await withTaskGroup(of: (String, [CanonCollection.Item]?).self) { group in
             for p in pending {
                 group.addTask {
-                    guard let more = try? await p.cursor.next(want - p.rows.count, fill: true), !more.isEmpty else { return (p.id, nil) }
+                    // Falló: queda lo de la primera vuelta, vencido. Contestó sin nada más: lo que hay es todo (fresco).
+                    guard let more = try? await p.cursor.next(want - p.rows.count, fill: true) else { return (p.id, nil) }
+                    if more.isEmpty { return (p.id, p.items) }
                     return (p.id, await Self.items(p.rows + more, tmdb: tmdb))
                 }
             }

@@ -136,11 +136,11 @@ public final class AdvancedFilterModel: ObservableModel {
             // Con el cajón cerrado, solo el número; abierto, también la primera página (para «Ver resultados»).
             let rows: [FilterRow]?
             if open { rows = try? await cursor.next() } else { _ = try? await cursor.countOnly(); rows = nil }
+            if let rows, let self, !Task.isCancelled, asked == self.filter { self.previewCursor = (asked.withoutClock, cursor, rows); self.warm(rows) }
+            let found = await cursor.settledCount()   // el número llega después de las filas (los pósters no lo esperan)
             guard let self, !Task.isCancelled, asked == self.filter else { return }
-            let found = cursor.count
             if let found { self.previews[Self.countKey(asked)] = found; if self.previews.count > 40 { self.previews.removeAll() } }
             if known == nil { self.preview = found.map { Preview(count: $0, upTo: upTo) } }
-            if let rows { self.previewCursor = (asked.withoutClock, cursor, rows); self.warm(rows) }
         }
     }
 
@@ -241,6 +241,18 @@ public final class AdvancedFilterModel: ObservableModel {
         await task.value
     }
 
+    /// El número que se cuenta aparte (con «Mejor calificadas»): las filas ya se pintaron; el número se pone al llegar, si
+    /// sigue siendo esta búsqueda (revisión 5 del 14 dic 2026).
+    private func listen(_ cursor: FilterCursor, _ run: Int) {
+        cursor.onCount = { [weak self, weak cursor] c in
+            Task { @MainActor in
+                guard let self, let cursor, run == self.generation, self.cursor === cursor, !self.countExact else { return }
+                self.count = c; self.countExact = false; self.previews[Self.countKey(cursor.filter)] = c
+            }
+        }
+        if let c = cursor.count, count == nil, run == generation { count = c; previews[Self.countKey(cursor.filter)] = c }
+    }
+
     private func nextPage(_ run: Int) async {
         // Los premios vienen con la app: no necesitan la clave de TMDB (sin ella, «Óscar» daba cero resultados).
         guard run == generation, !Task.isCancelled, !exhausted, available || !filter.awards.isEmpty else { return }   // una carga vieja ya no pide nada
@@ -261,8 +273,13 @@ public final class AdvancedFilterModel: ObservableModel {
             else if let kept = pendingRows, kept.filter == asked.withoutClock, page > 0 { rows = kept.rows; pendingRows = nil }
             else if page == 0, let kept = previewCursor, kept.filter == asked.withoutClock {   // la del cajón, y su cursor
                 cursor = kept.cursor; rows = kept.rows; previewCursor = nil
+                listen(kept.cursor, run)
             } else {
-                if page == 0 || cursor?.filter.withoutClock != asked.withoutClock { cursor = FilterCursor(asked, tmdb: services.tmdb, count: previews[Self.countKey(asked)]) }
+                if page == 0 || cursor?.filter.withoutClock != asked.withoutClock {
+                    let made = FilterCursor(asked, tmdb: services.tmdb, count: previews[Self.countKey(asked)])
+                    listen(made, run)
+                    cursor = made
+                }
                 rows = try await cursor!.next()
             }
             // Cambiaste el filtro mientras llegaba: se guarda para cuando vuelvas a este (no se brinca la página).
