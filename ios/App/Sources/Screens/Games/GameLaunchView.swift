@@ -287,6 +287,8 @@ struct GameLaunchView: View {
         let choseTV = saves?.chosen == .tv
         await session?.partidas.antesDeJugar(espera: InsideGame.saveWait(curtainLeft: DS.Games.curtain - (ContinuousClock.now - started),
                                                                          choseTV: choseTV))
+        // Cerraste el telón a media espera: la sincronización de esta partida no se queda corriendo sola.
+        if Task.isCancelled { session?.partidas.detener(); return }
         await engine
         // Sin juego abierto, la sincronización de esta partida no se queda corriendo sola (revisión del 11 dic 2026).
         do { try await Self.curtainRest(since: started) } catch { session?.partidas.detener(); return }   // cerraste el telón

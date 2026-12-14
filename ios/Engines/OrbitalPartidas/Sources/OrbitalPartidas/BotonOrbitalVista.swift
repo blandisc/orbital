@@ -71,8 +71,8 @@ public struct BotonOrbitalVista: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(BotonOrbitalEstilo())
-        .accessibilityLabel(Text(verbatim: "Pausa de Orbital"))
-        .accessibilityHint(Text(verbatim: "Abre la pausa: seguir, guardar o volver a Orbital"))
+        .accessibilityLabel(Text(verbatim: Textos.botonOrbital))
+        .accessibilityHint(Text(verbatim: Textos.botonOrbitalPista))
     }
 }
 

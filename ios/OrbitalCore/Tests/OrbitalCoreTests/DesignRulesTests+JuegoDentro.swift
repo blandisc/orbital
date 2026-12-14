@@ -52,6 +52,24 @@ extension DesignRulesTests {
                       "las apps de consola ponen la misma pieza con la misma regla")
     }
 
+    /// PP-1 y PP-2B (Fer, 14 dic 2026): el título de la pausa es solo el nombre del juego, en las cinco consolas; y «Guardar»
+    /// vive en el encabezado de «Tus momentos» (visible aunque no haya ninguno), no entre las teclas de arriba.
+    func testThePauseSaysJustTheGameAndSavesWithTheMoments() throws {
+        let all = try sources([""])
+        let piece = try XCTUnwrap(all.first { $0.name == "GamePause.swift" }).lines.joined(separator: "\n")
+        XCTAssertFalse(piece.contains("· en pausa"), "PP-1: el título es solo el nombre del juego")
+        let strip = try XCTUnwrap(piece.components(separatedBy: "struct GameMomentStrip").dropFirst().first)
+        let header = try XCTUnwrap(strip.components(separatedBy: "if moments.isEmpty").first)
+        XCTAssertTrue(header.contains("Button(action: save)") && header.contains("pause-moments-save"),
+                      "PP-2B: «Guardar» va en el encabezado de «Tus momentos», también sin momentos")
+        let inside = try XCTUnwrap(all.first { $0.name == "GameInsideView.swift" }).lines.joined(separator: "\n")
+        XCTAssertFalse(inside.contains("GamePauseKey(GamePauseKey.save"), "PP-2B: arriba quedan solo Sonido y Acelerar")
+        XCTAssertFalse(strip.contains("ForEach(moments.count ..<"), "con 4 o más momentos el rango queda al revés y la app se cierra")
+        let consolas = try String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
+            + String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/TelonDeJuego.swift"), encoding: .utf8)
+        XCTAssertFalse(consolas.contains("en pausa\"") || consolas.contains("enPausa("), "PP-1 también en DukeX e iCube")
+    }
+
     /// Un juego se queda en la orientación en que lo tienes (Fer, 14 dic 2026: «cuando está en modo acostado y le pico que no
     /// se pueda mover de orientación, se quede en modo acostado»): solo permite esa y solo gira cuando el teléfono avisa que
     /// lo giraste. Con «cualquiera menos de cabeza», el candado de giro de iOS lo mandaba a vertical.

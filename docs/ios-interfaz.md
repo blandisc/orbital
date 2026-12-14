@@ -645,6 +645,9 @@ siempre de vidrio oscuro, porque la clara no se leía sobre un juego claro. Lo m
 con `dark: true`): el claro tomaba el color del juego («×3» verde sobre verde, crítica del 3 dic). Las dos pausas entran
 igual (`gamePauseTransition`). `DesignRulesTests.testGamePausesAreTheSamePause` falla si una pantalla arma su propia pausa,
 si falta el ✕ o la salida, si el vidrio o un aviso dejan de ser oscuros, o si una pausa entra distinto.
+La pausa dice solo el nombre del juego, sin «en pausa», en las cinco consolas (PP-1), y «Guardar» un momento vive en el
+encabezado de «Tus momentos», a la vista aunque todavía no haya ninguno; arriba quedan solo Sonido y Acelerar (PP-2B, Fer,
+14 dic 2026). `DesignRulesTests.testThePauseSaysJustTheGameAndSavesWithTheMoments` lo cuida.
 
 Lo que se juega dentro de Orbital es de Orbital: ni la piel, ni la ficha, ni la cortina, ni la lista dicen «con Delta»
 (Fer, 2 dic 2026: «que diga Orbital en vez de Delta»). La piel estándar se llama «Orbital». La misma prueba falla si alguien

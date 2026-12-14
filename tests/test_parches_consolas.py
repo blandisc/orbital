@@ -244,9 +244,10 @@ def test_la_franja_parada_deja_el_juego_a_lo_ancho_en_el_duo() -> None:
     hay que escoger. Si alguien la crece, la piel no se arma; la prueba de iCube pide el juego a lo ancho en el Duo de pie,
     abierto y cerrado, con la piel real, y el revisor baja su tope."""
     piel = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "piel-transparente.swift").read_text(encoding="utf-8")
-    assert 'let franjaMaxima: [String: CGFloat] = ["xbox": 248, "gamecube": 220]' in piel
-    assert "if franja > franjaMaxima[consola]! + 0.5 {" in piel
-    assert '["xbox", "gamecube"].contains(consola), let juego = pantallas.first {\n        items = parado(' in piel
+    # 14 dic 2026 (Fer: «que el control de Xbox, cuando está en modo parado, ocupe toda la pantalla»): ya no una franja baja
+    # sino varias pieles paradas enteras; la baja de antes sigue para el Duo abierto.
+    assert '("portraitAncho", 248)' in piel and '("portraitAncho", 220)' in piel
+    assert "if abs(franja - alto) > 0.5 {" in piel
     assert 'el juego no va a todo lo ancho' in agregado("icube")
     assert "--conocidas=" in (PARCHES / "README.md").read_text(encoding="utf-8")
     revisor = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "revisar-control.swift").read_text(encoding="utf-8")
@@ -255,6 +256,88 @@ def test_la_franja_parada_deja_el_juego_a_lo_ancho_en_el_duo() -> None:
         assert pantalla in revisor
     assert "tam.height - 24" not in revisor and "y: 24 +" not in revisor
     assert "max(24, margen.arriba)" in revisor
+
+
+def test_de_pie_el_control_llena_lo_de_abajo() -> None:
+    """Fer, 14 dic 2026: «que el control de Xbox, cuando está en modo parado, ocupe toda la pantalla». La piel de Orbital trae
+    varias pieles paradas (alta, media, ancha y, en GameCube, baja), cada una entera y con su dibujo; DukeX, iCube y el revisor
+    usan la más alta que quepa con el juego a todo lo ancho arriba, en cualquier pantalla de pie (antes solo en una más ancha
+    que la piel, el Duo). El revisor falla si quedan más de 40 puntos sin botones entre el juego y el control o si los botones
+    no llegan a los lados; lo mismo `OrbitalSkinTouchTests` de iCube y el arnés de DukeX en el simulador."""
+    piel = (PIEL / "piel-transparente.swift").read_text(encoding="utf-8")
+    for postura in ('"portrait", 500', '"portraitMedio", 370', '"portraitMedio", 336', '"portraitBajo", 186'):
+        assert postura in piel, postura
+    assert "func paradoAlto(alto: CGFloat, tam: CGSize)" in piel and "posturas[nombre] = rep" in piel
+    dukex, icube = agregado("dukex"), agregado("icube")
+    assert 'static let standingKeys = ["portrait", "portraitMedio", "portraitAncho", "portraitBajo"]' in dukex
+    assert "self.standingFits($0, bounds: bounds, safeAreaInsets: safeAreaInsets)" in dukex
+    assert "lados.width / bounds.height > designSize.width / designSize.height + 0.01" not in dukex, "en toda pantalla de pie"
+    assert 'static let shorterStandingKeys = ["portraitMedio", "portraitAncho", "portraitBajo"]' in icube
+    assert "SkinLayout.standingFits($0, canvas: canvas, safe: safe)" in icube
+    assert "side / canvas.height > map.width / map.height + 0.01" not in icube
+    assert "un hueco sin botones entre el juego y el control" in icube
+    revisor = (PIEL / "revisar-control.swift").read_text(encoding="utf-8")
+    assert "let huecoParado: CGFloat = 40" in revisor and "sin botones entre el juego y el control" in revisor
+    assert "parado, los botones no llegan a los lados" in revisor
+
+
+def test_al_girar_manda_la_forma_de_la_pantalla() -> None:
+    """Fer, 13 dic 2026: «cuando lo rotas y regresas se queda roto». DukeX escogía la piel parada o acostada por la postura de
+    la escena, que a media vuelta todavía es la de antes: la piel de una postura quedaba en la pantalla de la otra y, como el
+    tamaño ya no cambiaba, nadie la rearmaba. Ahora manda la forma de la vista (la postura solo en una cuadrada). El arnés
+    (`parches/pruebas/dukex-piel-arnes.swift`) lo prueba con el código de la app: girar da lo mismo que abrir así."""
+    dukex = agregado("dukex")
+    assert 'if abs(bounds.width - bounds.height) > 1 { return bounds.width > bounds.height ? "landscape" : "portrait" }' in dukex
+    assert "if !previewMode, abs(bounds.width - bounds.height) > 1 {" in dukex
+    arnes = (PARCHES / "pruebas" / "dukex-piel-arnes.swift").read_text(encoding="utf-8")
+    assert "al girar:" in arnes and "vista al regresar" in arnes
+    # En el Duo abierto la piel es más grande que su PDF: `getDrawingTransform` no agranda, y el dibujo se quedaba chico, al
+    # centro y encima del juego, con los toques en otro lugar. El arnés mide que lo dibujado llegue a las orillas.
+    assert "page.getDrawingTransform(" not in dukex and "cgContext.concatenate(Self.fit(page.getBoxRect(.mediaBox), in: bounds))" in dukex
+    assert "el dibujo ocupa de" in arnes and "func orillasDibujadas(" in arnes
+    # Si ninguna piel parada cabe entera, la más baja (como iCube y el revisor), no la alta.
+    assert "?? paradas.last" in dukex
+
+
+def test_el_arnes_de_la_piel_de_dukex_compila_con_el_parche() -> None:
+    """El arnés junta los archivos de la piel tal como quedan con el parche (el índice de git de DukeX, que es lo que sale
+    en `dukex.patch`: se comprueba que sean iguales) y compila para el simulador. Con `ORBITAL_SIM_UDID` (el simulador encendido y con su candado), además lo corre con `-revisar`: de pie el
+    juego arriba a lo ancho y los botones llenan lo de abajo en el 17 Pro, el SE y el Duo cerrado y abierto; acostado,
+    entre los lados; girar y regresar deja todo igual."""
+    con_swift()
+    if not (DUKEX / "Skins" / "Orbital.manicskin").exists():
+        pytest.skip("DukeX no está en /var/tmp/orbital-motores")
+    import os
+    repo = DUKEX.parents[2]
+    indice = subprocess.run(["git", "-C", str(repo), "diff", "--cached"], capture_output=True, text=True).stdout
+    assert indice == (PARCHES / "dukex.patch").read_text(encoding="utf-8"), "dukex.patch no es lo preparado en DukeX"
+
+    def archivo_parchado(ruta: str) -> str:
+        return subprocess.run(["git", "-C", str(repo), "show", f":{ruta}"], capture_output=True, text=True, check=True).stdout
+
+    with tempfile.TemporaryDirectory() as tmp:
+        base = Path(tmp) / "dukex"
+        carpeta = base / "ios" / "DukeX" / "DukeX"
+        (carpeta / "Presenter" / "ManicSkin").mkdir(parents=True)
+        (carpeta / "Skins").mkdir()
+        for nombre in ("ManicSkinModels.swift", "ManicSkinTouchControlsView.swift", "ManicSkinVirtualController.swift"):
+            ruta = f"ios/DukeX/DukeX/Presenter/ManicSkin/{nombre}"
+            destino = carpeta / "Presenter" / "ManicSkin" / nombre
+            if nombre == "ManicSkinVirtualController.swift":
+                destino.write_bytes((DUKEX / "Presenter" / "ManicSkin" / nombre).read_bytes())   # el parche no lo toca
+            else:
+                destino.write_text(archivo_parchado(ruta), encoding="utf-8")
+        (carpeta / "Skins" / "Orbital.manicskin").write_bytes((DUKEX / "Skins" / "Orbital.manicskin").read_bytes())
+        exe = Path(tmp) / "arnes"
+        compilado = subprocess.run(["xcrun", "--sdk", "iphonesimulator", "swiftc", "-target", "arm64-apple-ios17.0-simulator",
+                                    "-parse-as-library", *sorted(str(f) for f in (carpeta / "Presenter" / "ManicSkin").glob("*.swift")),
+                                    str(PARCHES / "pruebas" / "dukex-piel-arnes.swift"), "-o", str(exe)], capture_output=True, text=True)
+        assert compilado.returncode == 0, compilado.stderr[-2000:]
+        udid = os.environ.get("ORBITAL_SIM_UDID")
+        if udid:
+            corrida = subprocess.run(["zsh", str(PARCHES / "pruebas" / "dukex-piel.sh"), udid, "-revisar", str(base)],
+                                     capture_output=True, text=True, timeout=600)
+            assert corrida.returncode == 0, corrida.stdout + corrida.stderr
 
 
 def test_acostado_cada_boton_tiene_su_casilla_de_44() -> None:
@@ -305,6 +388,14 @@ def test_el_revisor_compara_contra_las_fallas_conocidas_por_nombre() -> None:
     for caso in ("xbox-duo-cerrado-acostado", "gamecube-duo-cerrado-acostado"):
         linea = next(l for l in bien.stdout.splitlines() if f"**{caso}**" in l)
         assert "bien" in linea, linea
+    # 14 dic 2026 («ocupe toda la pantalla»): de pie, Xbox y GameCube bien en las cuatro pantallas (el control llena lo de
+    # abajo y la cruz ya se toca en 44); ninguna falla parada en la lista.
+    for consola in ("xbox", "gamecube"):
+        for pantalla in ("iphone-17-pro", "iphone-se", "duo-cerrado", "duo-abierto"):
+            caso = f"{consola}-{pantalla}-parado"
+            linea = next(l for l in bien.stdout.splitlines() if f"**{caso}**" in l)
+            assert "bien" in linea, linea
+    assert not any("-parado:" in r for r in consolas)
     with tempfile.TemporaryDirectory() as tmp:
         de_mas = Path(tmp) / "de-mas.txt"
         de_mas.write_text("xbox-duo-cerrado-parado: A se sale de la pantalla\n", encoding="utf-8")

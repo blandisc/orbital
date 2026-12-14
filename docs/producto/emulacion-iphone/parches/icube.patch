@@ -819,44 +819,53 @@ index cd7cc4a..3f629ae 100644
 +
  #endif
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinInfo.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinInfo.swift
-index 22a42fe..44c1a0f 100644
+index 22a42fe..1602f77 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinInfo.swift
 +++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinInfo.swift
-@@ -130,6 +130,9 @@ struct SkinInfo {
+@@ -130,6 +130,14 @@ struct SkinInfo {
    let identifier: String
    let gameType: SkinGameType
    let representations: [SkinDevice: [SkinDisplayType: [TouchOverlayOrientation: SkinRepresentation]]]
 +  /// Orbital (cuarta revisión del 14 dic 2026, opción B): la piel acostada para pantallas altas (`landscapeAlto`, la del Duo),
 +  /// si la trae. La escoge `SkinOverlayInput.representation`.
 +  var tallLandscape: [SkinDevice: SkinRepresentation] = [:]
++  /// Orbital (14 dic 2026, Fer: «que el control … cuando está en modo parado, ocupe toda la pantalla»): las otras pieles
++  /// paradas de Orbital, de la más alta a la más baja (`portraitMedio`, `portraitAncho`, `portraitBajo`); la de siempre
++  /// (`portrait`) es la más alta. La escoge `SkinOverlayInput.representation` con `SkinLayout.standingFits`.
++  var shorterStanding: [SkinDevice: [SkinRepresentation]] = [:]
++  static let shorterStandingKeys = ["portraitMedio", "portraitAncho", "portraitBajo"]
  
    /// The representation for a device and orientation; `edgeToEdge` and `standard` stand in for each other.
    func representation(device: SkinDevice, orientation: TouchOverlayOrientation,
-@@ -154,8 +157,12 @@ struct SkinInfo {
+@@ -154,8 +162,16 @@ struct SkinInfo {
      }
  
      var parsed: [SkinDevice: [SkinDisplayType: [TouchOverlayOrientation: SkinRepresentation]]] = [:]
 +    var tall: [SkinDevice: SkinRepresentation] = [:]
++    var standing: [SkinDevice: [SkinRepresentation]] = [:]
      for device in SkinDevice.allCases {
        guard let kitDevice = info.representations[device.kitDevice] else { continue }
 +      if let kit = kitDevice.edgeToEdge?["landscapeAlto"] ?? kitDevice.standard?["landscapeAlto"] {
 +        tall[device] = SkinRepresentation(kit)
 +      }
++      standing[device] = shorterStandingKeys.compactMap { key in
++        (kitDevice.edgeToEdge?[key] ?? kitDevice.standard?[key]).map(SkinRepresentation.init)
++      }
        for display in SkinDisplayType.allCases {
          let orientations = display == .standard ? kitDevice.standard : kitDevice.edgeToEdge
          for orientation in TouchOverlayOrientation.allCases {
-@@ -167,7 +174,8 @@ struct SkinInfo {
+@@ -167,7 +183,8 @@ struct SkinInfo {
      // SkinKitCore keeps buckets this app has no use for (iPad models, split view, tvOS, ...); a skin that only has those
      // has nothing to show here.
      guard !parsed.isEmpty else { throw SkinInfoError.noUsableRepresentation }
 -    return SkinInfo(name: info.name, identifier: info.identifier, gameType: gameType, representations: parsed)
 +    return SkinInfo(name: info.name, identifier: info.identifier, gameType: gameType, representations: parsed,
-+                    tallLandscape: tall)
++                    tallLandscape: tall, shorterStanding: standing)
    }
  
    /// Reads `<directory>/info.json`.
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
-index 70a9880..8763b4e 100644
+index 70a9880..27dc8d4 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
 +++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
 @@ -9,25 +9,48 @@ struct SkinLayout {
@@ -926,7 +935,7 @@ index 70a9880..8763b4e 100644
        let scaledOutputFrame = firstScreen.outputFrame.applying(CGAffineTransform(scaleX: scale, y: scale))
        gameRect = CGRect(
          x: skinOrigin.x + scaledOutputFrame.origin.x,
-@@ -81,5 +106,65 @@ struct SkinLayout {
+@@ -81,5 +106,76 @@ struct SkinLayout {
  
      return SkinLayout(skinRect: skinRect, gameRect: gameRect, items: mappedItems)
    }
@@ -955,7 +964,18 @@ index 70a9880..8763b4e 100644
 +    }.min() ?? .greatestFiniteMagnitude
 +  }
 +
-+  /// Standing on a screen wider than the skin (Orbital, 8 and 14 dic 2026; option XA-B while Fer decides):
++  /// Whether a standing skin fits with the game at the full width between the side safe areas on top (below `wideTop` or the
++  /// top safe area) and its controls under it (`wideBottom` from the edge, `bandGap` of the skin between them), as laid out
++  /// by `wideStandingGame`. Orbital (14 dic 2026): the tallest one that fits is used, so the controls fill what is left.
++  static func standingFits(_ rep: SkinRepresentation, canvas: CGSize, safe: UIEdgeInsets = .zero) -> Bool {
++    let side = max(0, canvas.width - safe.left - safe.right)
++    guard rep.mappingSize.width > 0, let hole = rep.screens.first?.outputFrame, hole.width > 0, hole.height > 0,
++          let top = rep.items.map(\.frame.minY).min(), let bottom = rep.items.map(\.frame.maxY).max() else { return false }
++    let free = canvas.height - max(wideTop, safe.top) - wideBottom
++    return (bottom - top + bandGap) * side / rep.mappingSize.width + side * hole.height / hole.width <= free + 0.5
++  }
++
++  /// Standing (Orbital, 8 and 14 dic 2026; since 14 dic on every screen, not only on one wider than the skin):
 +  /// - The game first, as wide as the screen with its shape, and the skin grows uniformly with the height left under it
 +  ///   (never below its fitted size) — only if every control is still touched in at least 44 points.
 +  /// - Otherwise, as before: the skin grows to the width while the game keeps its fitted height, and the game fills what is
@@ -966,7 +986,7 @@ index 70a9880..8763b4e 100644
 +    let map = rep.mappingSize
 +    let side = max(0, canvas.width - safe.left - safe.right), centreX = safe.left + side / 2
 +    let safeTop = safe.top
-+    guard canvas.height > canvas.width, side / canvas.height > map.width / map.height + 0.01,
++    guard canvas.height > canvas.width,
 +          let hole = rep.screens.first?.outputFrame, hole.width > 0, hole.height > 0,
 +          let top = rep.items.map(\.frame.minY).min(), let bottom = rep.items.map(\.frame.maxY).max(), bottom > top else { return nil }
 +    let band = bottom - top + bandGap
@@ -1044,7 +1064,7 @@ index 8d2d1f8..af9f39e 100644
      return rect
    }
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayInput.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayInput.swift
-index 60cdae9..69d41d6 100644
+index 60cdae9..d11be17 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayInput.swift
 +++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayInput.swift
 @@ -3,6 +3,7 @@
@@ -1055,7 +1075,7 @@ index 60cdae9..69d41d6 100644
  import Foundation
  
  /// The pure half of the skin overlay: given a laid-out skin, turns touch points into the items they
-@@ -152,8 +153,17 @@ struct SkinOverlayInput {
+@@ -152,8 +153,27 @@ struct SkinOverlayInput {
  
    /// An iPad uses the skin's iPad layout when it has one and its iPhone layout otherwise; an iPhone
    /// only ever uses the iPhone layout.
@@ -1070,6 +1090,16 @@ index 60cdae9..69d41d6 100644
 +    if orientation == .landscape, let canvas, canvas.height > 0,
 +       (canvas.width - safe.left - safe.right) / canvas.height < tallShape {
 +      for device in devices { if let tall = info.tallLandscape[device] { return tall } }
++    }
++    // Parada, con la pantalla a la vista: la piel de Orbital más alta que quepa con el juego a todo lo ancho arriba (14 dic
++    // 2026). Igual en DukeX (`ManicSkin.standingKeys`) y en el revisor.
++    if orientation == .portrait, let canvas, canvas.height > 0 {
++      for device in devices {
++        guard let first = info.representation(device: device, orientation: .portrait),
++              let shorter = info.shorterStanding[device], !shorter.isEmpty else { continue }
++        let all = [first] + shorter
++        return all.first { SkinLayout.standingFits($0, canvas: canvas, safe: safe) } ?? all.last
++      }
 +    }
      for device in devices {
        if let representation = info.representation(device: device, orientation: orientation) { return representation }
@@ -1474,7 +1504,7 @@ index 0000000..c820e57
 +}
 +#endif
 diff --git a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-index 8c7098c..7298a93 100644
+index 8c7098c..5864344 100644
 --- a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 +++ b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 @@ -24,6 +24,70 @@ final class SkinLayoutTests: XCTestCase {
@@ -1548,7 +1578,7 @@ index 8c7098c..7298a93 100644
    func testCentresInLandscapeAndHasNoGameRectWithoutScreens() {
      let layout = SkinLayout.make(rep(mapping: CGSize(width: 844, height: 390), items: [], screen: nil),
                                   canvas: CGSize(width: 1000, height: 390))
-@@ -31,4 +95,219 @@ final class SkinLayoutTests: XCTestCase {
+@@ -31,4 +95,228 @@ final class SkinLayoutTests: XCTestCase {
      XCTAssertNil(layout.gameRect)
    }
  }
@@ -1622,9 +1652,18 @@ index 8c7098c..7298a93 100644
 +      let input = SkinOverlayInput(layout: layout, padKind: .gameCube)
 +      // Con la piel real (14 dic 2026, «no ocupa los extremos»): en el Duo de pie, abierto y cerrado, el juego va a todo lo
 +      // ancho, porque la franja de botones de la piel de Orbital es baja.
-+      if screen.name.hasPrefix("duo"), screen.canvas.height > screen.canvas.width {
-+        XCTAssertEqual(try XCTUnwrap(layout.gameRect, screen.name).width, safeWidth, accuracy: 0.5,
++      // 14 dic 2026 (Fer: «que el control … cuando está en modo parado, ocupe toda la pantalla»): de pie en cada pantalla
++      // (también el 17 Pro y el SE), el juego arriba a todo lo ancho y los botones llenan lo de abajo: a lo ancho y sin más de
++      // 40 puntos sin botones entre el juego y ellos. Sale de escoger la piel parada más alta que quepa.
++      if screen.canvas.height > screen.canvas.width {
++        let juego = try XCTUnwrap(layout.gameRect, screen.name)
++        XCTAssertEqual(juego.width, safeWidth, accuracy: 0.5,
 +                       "\(screen.name): el juego no va a todo lo ancho (entre las áreas seguras de los lados)")
++        let primero = try XCTUnwrap(layout.items.map(\.drawFrame.minY).min())
++        XCTAssertLessThanOrEqual(primero - juego.maxY, 40, "\(screen.name): un hueco sin botones entre el juego y el control")
++        XCTAssertLessThanOrEqual(try XCTUnwrap(layout.items.map(\.drawFrame.minX).min()) - screen.safe.left, 12, "\(screen.name): no llega a la izquierda")
++        XCTAssertGreaterThanOrEqual(try XCTUnwrap(layout.items.map(\.drawFrame.maxX).max()), screen.canvas.width - screen.safe.right - 12,
++                                    "\(screen.name): no llega a la derecha")
 +      }
 +      // Con la piel real (14 dic 2026): si el juego va a todo lo ancho, cada botón se toca en 44 puntos.
 +      if let game = layout.gameRect, screen.canvas.height > screen.canvas.width, game.width >= safeWidth - 0.5 {

@@ -34514,6 +34514,17 @@
         }
       }
     },
+    "Se guarda al salir · va a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved when you leave · goes to the TV"
+          }
+        }
+      }
+    },
     "Se guarda en tu historial de Trakt": {
       "extractionState": "manual",
       "localizations": {

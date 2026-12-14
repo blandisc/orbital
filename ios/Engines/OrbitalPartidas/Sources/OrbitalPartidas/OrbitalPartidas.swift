@@ -358,7 +358,11 @@ public final class OrbitalPartidas {
             await self.alAbrir(tv: tv, hasta: hasta)
             listo.poner()
         }
-        while !listo.puesta, ContinuousClock.now < hasta { try? await Task.sleep(for: .milliseconds(50)) }
+        // Si cancelan la espera («No abrir» o ✕ en el telón), se sale ya: con `try?` el ciclo giraba sin pausa en el hilo
+        // principal hasta `hasta` (revisión de 998859c69: con la de la TV elegida son hasta 8 s).
+        while !listo.puesta, ContinuousClock.now < hasta {
+            do { try await Task.sleep(for: .milliseconds(50)) } catch { break }
+        }
     }
 
     /// El juego ya arrancó: desde ahora ninguna traída de la TV escribe la partida de aquí (la que va en curso se corta al

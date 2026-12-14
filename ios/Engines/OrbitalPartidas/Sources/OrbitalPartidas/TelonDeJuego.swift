@@ -296,10 +296,14 @@ struct BarridoDelTelon: View {
 enum Textos {
     static var ingles: Bool { (Locale.preferredLanguages.first ?? "es").hasPrefix("en") }
     static var preparando: String { ingles ? "Getting ready…" : "Preparando…" }
-    static func enPausa(_ juego: String) -> String { ingles ? "\(juego) · paused" : "\(juego) · en pausa" }
     static var seguir: String { ingles ? "Resume" : "Seguir" }
     static var cerrar: String { ingles ? "Close and keep playing" : "Cerrar y seguir jugando" }
     static var volver: String { ingles ? "Back to Orbital" : "Volver a Orbital" }
+    /// El botoncito de Orbital (`BotonOrbitalVista`), para VoiceOver.
+    static var botonOrbital: String { ingles ? "Orbital pause" : "Pausa de Orbital" }
+    static var botonOrbitalPista: String {
+        ingles ? "Opens the pause: resume, save or go back to Orbital" : "Abre la pausa: seguir, guardar o volver a Orbital"
+    }
     /// Contestaste «la de la TV» cuando el juego ya había empezado con la de aquí.
     static var tvLaProxima: String { ingles ? "The TV save didn't make it in time" : "La partida de la TV ya no alcanzó" }
     static var tvLaProximaDetalle: String {
