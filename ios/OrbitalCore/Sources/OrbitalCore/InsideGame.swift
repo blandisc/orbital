@@ -56,8 +56,20 @@ public enum InsideGame {
           "Switch NES Controller", "Switch SNES Controller"].contains(productCategory)
     }
 
-    /// El botoncito casi invisible de la pausa (con mando): no en el DS, donde esa esquina es de la pantalla táctil.
-    public static func showsQuietPause(console: String) -> Bool { console.lowercased() != "nds" }
+    /// Si «Partida guardada» se avisa en el momento en que el juego guarda (GS-A, Fer, 14 dic 2026: «Vamos con tus
+    /// sugerencias»). En Game Boy y GBC no: Gambatte reescribe la partida sin que guardes (el reloj, la base) y Pokémon
+    /// avisaba de más; ahí solo se dice al salir («Partida en el iPhone»). GBA y DS, sí.
+    public static func announcesSaveAtOnce(console: String) -> Bool { !["gb", "gbc"].contains(console) }
+
+    /// Cuánto se espera la partida de la TV antes de abrir el juego de dentro (Fer, 14 dic 2026: «no funciona muy bien
+    /// cuando escoges de qué partida traer… a eso me refiero con lo de no está funcionando con Kirby»). Sin elegir, lo que
+    /// queda del telón (JR: abrir no espera 5 s), nunca menos de 0.3 s. Si elegiste la de la TV, lo que haga falta para
+    /// traerla, hasta `chosenTVWait`: antes se le daba lo mismo (con la pregunta y la elección el telón ya se había ido y
+    /// quedaban 0.3 s), la bajada no llegaba, el juego abría con la del iPhone y la elección quedaba para la próxima vez.
+    public static func saveWait(curtainLeft: Duration, choseTV: Bool) -> Duration {
+        choseTV ? max(chosenTVWait, curtainLeft) : max(.milliseconds(300), curtainLeft)
+    }
+    public static let chosenTVWait: Duration = .seconds(8)
 
     /// Los topes de acelerar, como Delta: GB y GBC ×4, GBA y DS ×3.
     public static func maxSpeed(console: String) -> Double {

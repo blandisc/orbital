@@ -37,6 +37,8 @@ struct GameInsideView: View {
     /// PM1: el sonido del juego (Fer, 2 dic 2026). Vale para todos los juegos dentro; el del iPhone no se toca.
     /// PM1 y UJ-3: el sonido es el de Orbital › Ajustes › Juegos › Ajustes para jugar; la tecla de la pausa lo cambia ahí mismo.
     @State private var sound = AjustesDeJuego.leer().sonido
+    /// «Botones» de Ajustes para jugar: apagados, la piel no se ve y el botón de Orbital sale aunque no haya mando.
+    @State private var buttonsOnScreen = AjustesDeJuego.leer().botones
     /// PM5: el aviso de «mantén Orbital para ir más rápido», solo la primera vez.
     @AppStorage("games.inside.holdHint") private var holdHintShown = false
     @State private var showsHoldHint = false
@@ -85,15 +87,12 @@ struct GameInsideView: View {
                     .accessibilityIdentifier("hold-speed")
             }
         }
-        // Fer, 13 dic 2026: «dejar un botoncito siempre como que oculto a la derecha o abajo, transparente. Que le piques y
-        // te saque el menú de pausa». Con mando no hay piel ni botón «Orbital»; este queda abajo a la derecha, apenas visible.
-        // Las apps de consola tienen el mismo (`BotonOrbital` de OrbitalPartidas), que vuelve aquí con la pausa abierta.
+        // El botón de Orbital (Fer, 14 dic 2026: «que siempre aparezca … un botón muy pequeño, elegante, minimalista,
+        // transparente … para quitarle acceso directo en el control»): siempre que la piel no enseña su «Orbital» (con mando
+        // o con «Botones» apagado), abajo a la derecha, en las cinco consolas; las apps de consola tienen el mismo
+        // (`BotonOrbital`), que vuelve aquí con la pausa abierta. El botón de inicio del mando queda de respaldo.
         .overlay(alignment: .bottomTrailing) {
-            if pads.connected, !paused, !leaving, InsideGame.showsQuietPause(console: playing.session.console) {
-                DSIconButton(symbol: "smallcircle.filled.circle", label: "Pausa", size: .small) { askPause() }
-                    .opacity(DS.Opacity.faint).padding(DS.Space.s2)
-                    .accessibilityIdentifier("game-quiet-pause")
-            }
+            if showsOrbitalButton, !paused, !leaving { GameOrbitalButton { askPause() } }
         }
         .animation(DS.Motion.base(reduceMotion), value: holdRate)
         .animation(DS.Motion.base(reduceMotion), value: notice)
@@ -102,13 +101,20 @@ struct GameInsideView: View {
         .persistentSystemOverlays(.hidden)
         // «◉ Orbital» va arriba al centro acostado: el primer jalón desde arriba no abre el Centro de notificaciones.
         .defersSystemGestures(on: .top)
-        // Regla (Fer, 13 dic 2026: «la pantalla bloqueada en modo horizontal cerrado se quede así»): el juego abre en la
-        // orientación en que tienes el iPhone; con el giro bloqueado de lado, se queda de lado.
+        // Regla (Fer, 13 y 14 dic 2026: «la pantalla bloqueada en modo horizontal cerrado se quede así»; «cuando está en modo
+        // acostado y le pico que no se pueda mover de orientación, se quede en modo acostado»): el juego abre en la orientación
+        // en que tienes el iPhone y solo permite esa. Con el candado de giro de iOS, en el iPhone se iba a vertical (al
+        // ponerlo, o al volver de otra app) porque se permitía cualquiera; ahora solo gira cuando el teléfono avisa que lo
+        // giraste, y ese aviso no llega con el candado puesto.
         .onAppear {
             Orientation.beginDeviceNotifications()
-            Orientation.rotate(allowed: .allButUpsideDown, to: Self.holding)
+            let side = Self.holding
+            Orientation.rotate(allowed: side, to: side)
         }
-        .onReceive(NotificationCenter.default.publisher(for: Orientation.deviceDidRotate)) { _ in Self.noteSide() }
+        .onReceive(NotificationCenter.default.publisher(for: Orientation.deviceDidRotate)) { _ in
+            Self.noteSide()
+            if let side = Self.device.map(Self.mask) { Orientation.rotate(allowed: side, to: side) }
+        }
         .onDisappear {
             Orientation.endDeviceNotifications()
             Orientation.rotate(allowed: .portrait, to: .portrait)
@@ -171,9 +177,12 @@ struct GameInsideView: View {
             loadMoments()
             let partida = playing.session.partida.id
             // Cuando el juego guarda algo nuevo desde su menú (o solo, como Kirby), se dice al momento: «Partida guardada».
+            // GS-A: en Game Boy y GBC no se avisa al momento (avisaba sin guardar); solo al salir.
+            let announces = InsideGame.announcesSaveAtOnce(console: playing.session.console)
             playing.open.alGuardarPartida?(datos: { datos in
-                gameSavedAt = .now
                 UltimoGuardado.anotar(partida, datos: datos)
+                guard announces else { return }
+                gameSavedAt = .now
                 if notice == nil || notice == .gameSaved { notice = .gameSaved }
             })
             if InsideCheatsModel.supported(playing.open) { cheats = InsideCheatsModel(session: playing.session, open: playing.open) }
@@ -234,7 +243,7 @@ struct GameInsideView: View {
     /// en cuando y salir guardando.
     private var pause: some View {
         GamePauseStage(frozen: frozen, accent: accent, resume: closePause) {
-            GamePause(title: game.title, keys: keys, saved: gameSavedLine, leaving: leaving, writing: writingMoment,
+            GamePause(title: game.title, keys: keys, saved: gameSavedLine, savedOK: gameSavedAt != nil, leaving: leaving, writing: writingMoment,
                       resume: closePause, back: goBack) {
                 GameMomentStrip(moments: gameMoments, total: moments.count, open: loadMoment, delete: deleteMoment,
                                 save: saveMoment, all: { showsMoments = true })
@@ -266,10 +275,14 @@ struct GameInsideView: View {
         case .portrait: .portrait
         default: nil
         }
-        switch InsidePosture.holding(screen: screen, device: device) {
-        case .landscapeLeft: return .landscapeLeft
-        case .landscapeRight: return .landscapeRight
-        case .portrait: return .portrait
+        return mask(InsidePosture.holding(screen: screen, device: device))
+    }
+
+    private static func mask(_ posture: InsidePosture) -> UIInterfaceOrientationMask {
+        switch posture {
+        case .landscapeLeft: .landscapeLeft
+        case .landscapeRight: .landscapeRight
+        case .portrait: .portrait
         }
     }
 
@@ -335,6 +348,11 @@ struct GameInsideView: View {
     /// Pausa en silencio (la app inactiva o en segundo plano, una llamada): sin la tarjeta, sigue sola al volver.
     private func freeze() {
         if playing.open.responds(to: #selector(OrbitalJuegoAbierto.congelar)) { playing.open.congelar?() } else { playing.open.pausar() }
+    }
+
+    /// Si se ve el botón de Orbital: cuando la piel no enseña el suyo (`ReglaDelBotonOrbital`).
+    private var showsOrbitalButton: Bool {
+        ReglaDelBotonOrbital.seVe(mando: pads.hidesSkin, botonesEnPantalla: buttonsOnScreen)
     }
 
     /// La pausa que pides tú (el botoncito o el botón de inicio del mando): nunca sola.

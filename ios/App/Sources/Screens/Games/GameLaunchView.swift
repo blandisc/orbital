@@ -283,7 +283,10 @@ struct GameLaunchView: View {
         async let engine: Void = InsideEngines.preload()   // el motor se lee del disco mientras llega la partida
         // JR (11 dic 2026): la partida de la TV tiene lo que dura el telón, no 5 s; si llega tarde, se juega con la de
         // aquí y lo que cambie se junta al salir (preguntando si cambiaron las dos).
-        await session?.partidas.antesDeJugar(espera: max(.milliseconds(300), DS.Games.curtain - (ContinuousClock.now - started)))
+        // Elegiste la de la TV: se espera a traerla (14 dic 2026, Kirby: abría con la del iPhone).
+        let choseTV = saves?.chosen == .tv
+        await session?.partidas.antesDeJugar(espera: InsideGame.saveWait(curtainLeft: DS.Games.curtain - (ContinuousClock.now - started),
+                                                                         choseTV: choseTV))
         await engine
         // Sin juego abierto, la sincronización de esta partida no se queda corriendo sola (revisión del 11 dic 2026).
         do { try await Self.curtainRest(since: started) } catch { session?.partidas.detener(); return }   // cerraste el telón

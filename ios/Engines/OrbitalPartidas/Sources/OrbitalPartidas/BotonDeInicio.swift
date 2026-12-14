@@ -150,15 +150,17 @@ import UIKit
     }
 }
 
-/// El botoncito casi invisible para volver a Orbital (Fer, 13 dic 2026: «dejar un botoncito siempre como que oculto a la
-/// derecha o abajo, transparente. Que le piques y te lleva a Orbital y te saque el menú de pausa»). Con mando no hay
-/// botones en la pantalla, y no todos los mandos traen botón de inicio: este siempre está, abajo a la derecha, donde con
-/// mando no hay nada. Sin mando no sale: la piel ya trae su botón «Orbital». Lo pone `BotonDeInicio.empezar()`, que cada
-/// app de consola llama cuando Orbital abrió el juego; dentro de Orbital es `GameInsideView` (abre su pausa).
+/// El botón de Orbital en las apps de consola (Xbox, GameCube): la misma pieza que dentro de Orbital (`BotonOrbitalVista`).
+/// Fer, 13 dic 2026: «dejar un botoncito siempre como que oculto a la derecha o abajo, transparente. Que le piques y te lleva
+/// a Orbital y te saque el menú de pausa»; 14 dic: «que siempre aparezca … para quitarle acceso directo en el control».
+/// Sale siempre que la piel no enseña su «Orbital»: con mando y también con los botones de la pantalla apagados en Ajustes
+/// para jugar (antes solo con mando, y con los botones apagados no quedaba ningún camino a la vista). Con la piel, su
+/// «Orbital» es el botón: una acción, un botón. El botón de inicio del mando queda de respaldo (`VigiaDeInicio`). Lo pone
+/// `BotonDeInicio.empezar()`, que cada app de consola llama cuando Orbital abrió el juego; dentro de Orbital es
+/// `GameOrbitalButton` (abre su pausa).
 @MainActor public enum BotonOrbital {
-    /// Lo que se ve: apenas una marca. Lo que se toca: 44 pt, como cualquier botón.
-    public static let lado: CGFloat = 44
-    public static let visible: CGFloat = 0.28
+    /// Lo que se toca: 44 pt, como cualquier botón (lo que se ve es más chico: `BotonOrbitalMedida`).
+    public static let lado: CGFloat = BotonOrbitalMedida.toque
     private static var ventana: BotonOrbitalVentana?
     private static var vigilantes: [NSObjectProtocol] = []
     private static var alTocar: @MainActor () -> Void = { PausaOrbital.abrirOrbital(pausa: true) }
@@ -184,8 +186,12 @@ import UIKit
 
     static var hayMando: Bool { GCController.controllers().contains { $0.extendedGamepad != nil && !$0.isSnapshot } }
 
-    private static func acomodar() {
-        guard hayMando else { ventana?.isHidden = true; return }
+    /// Cuándo sale: siempre que la piel no enseña su «Orbital» (`ReglaDelBotonOrbital`).
+    static var seVe: Bool { ReglaDelBotonOrbital.seVe(mando: hayMando, botonesEnPantalla: AjustesDeJuego.leer().botones) }
+
+    /// Lo vuelve a decidir (al conectar o quitar un mando, o cuando la app cambia «Botones» desde su pausa).
+    public static func acomodar() {
+        guard seVe else { ventana?.isHidden = true; return }
         if let ventana { ventana.isHidden = false; return }
         guard let escena = Escena.actual else { return }
         let v = BotonOrbitalVentana(windowScene: escena)
@@ -199,35 +205,37 @@ import UIKit
 /// Solo el botón recibe toques; el resto de la pantalla es del juego.
 private final class BotonOrbitalVentana: UIWindow {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        let vista = super.hitTest(point, with: event)
-        return vista is UIButton ? vista : nil
+        guard let boton = (rootViewController as? BotonOrbitalPantalla)?.boton, !boton.isHidden,
+              boton.frame.contains(rootViewController?.view.convert(point, from: self) ?? point) else { return nil }
+        return super.hitTest(point, with: event)
     }
 }
 
 private final class BotonOrbitalPantalla: UIViewController {
     private let accion: () -> Void
+    private(set) var boton: UIView?
     init(_ accion: @escaping () -> Void) { self.accion = accion; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { nil }
 
     override func loadView() {
         view = UIView()
         view.backgroundColor = .clear
-        var forma = UIButton.Configuration.plain()
-        forma.image = UIImage(systemName: "smallcircle.filled.circle",
-                              withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold))
-        forma.baseForegroundColor = .white
-        let boton = UIButton(configuration: forma, primaryAction: UIAction { [weak self] _ in self?.accion() })
-        boton.alpha = BotonOrbital.visible
-        boton.accessibilityLabel = Textos.volver
-        boton.accessibilityIdentifier = "boton-orbital"
-        boton.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(boton)
+        let accion = accion
+        let host = UIHostingController(rootView: BotonOrbitalVista { accion() })
+        host.view.backgroundColor = .clear
+        host.view.accessibilityIdentifier = "boton-orbital"
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        addChild(host)
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+        let aire = BotonOrbitalMedida.aire
         NSLayoutConstraint.activate([
-            boton.widthAnchor.constraint(equalToConstant: BotonOrbital.lado),
-            boton.heightAnchor.constraint(equalToConstant: BotonOrbital.lado),
-            boton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -4),
-            boton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -4),
+            host.view.widthAnchor.constraint(equalToConstant: BotonOrbitalMedida.toque),
+            host.view.heightAnchor.constraint(equalToConstant: BotonOrbitalMedida.toque),
+            host.view.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -aire),
+            host.view.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -aire),
         ])
+        boton = host.view
     }
 
     override var prefersStatusBarHidden: Bool { true }
@@ -272,6 +280,13 @@ struct AvisoDeMando: View {
     }
 }
 #endif
+
+/// Cuándo sale el botón de Orbital en un juego (dentro de Orbital y en las apps de consola): siempre que la piel no enseña su
+/// «Orbital» (Fer, 14 dic 2026: «que siempre aparezca»). Con mando la piel se esconde; con «Botones» apagado en Ajustes para
+/// jugar, también. Con la piel a la vista su «Orbital» es el botón (una acción, un botón).
+public enum ReglaDelBotonOrbital {
+    public static func seVe(mando: Bool, botonesEnPantalla: Bool) -> Bool { mando || !botonesEnPantalla }
+}
 
 /// Cuándo se aprieta el botón de inicio, venga del sondeo o del manejador: una sola vez por apretón (mantenerlo no repite y
 /// los dos caminos no cuentan doble).

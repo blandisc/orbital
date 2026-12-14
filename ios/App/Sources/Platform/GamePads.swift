@@ -32,6 +32,15 @@ final class GamePads {
 
     isolated deinit { watchers.forEach(NotificationCenter.default.removeObserver) }
 
+    /// Si la piel del juego de dentro está escondida por un mando, con el mismo criterio del motor (`acomodarMandos` de
+    /// OrbitalDeltaMotor: un mando de verdad la esconde salvo con `-demo-skin`). En el modo demo `connected` lo dice la
+    /// bandera, pero el simulador trae su propio mando («Gamepad») y el motor esconde la piel: sin esto no quedaba ningún
+    /// botón de Orbital a la vista (14 dic 2026).
+    var hidesSkin: Bool {
+        if connected { return !Demo.has("-demo-skin") }
+        return Demo.isOn && !Demo.has("-demo-skin") && !Self.pads.isEmpty
+    }
+
     /// Los mandos de verdad, en orden de jugador.
     static var pads: [GCController] { GCController.controllers().filter { $0.extendedGamepad != nil && !$0.isSnapshot } }
 

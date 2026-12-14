@@ -384,7 +384,38 @@ func orbitalArribaAlCentro(_ rep: [String: Any], tipo: String) -> [String: Any] 
 func prepararPostura(_ rep: [String: Any], tipo: String, acostado: Bool, dsDelDuo: Bool) -> [String: Any] {
     var rep = dsDelDuo && !acostado ? dsParadoMasGrande(rep) : rep
     rep = sinIsla(rep, tipo: tipo, acostado: acostado)
-    if acostado { rep = orbitalArribaAlCentro(rep, tipo: tipo) }
+    if acostado { rep = orbitalArribaAlCentro(rep, tipo: tipo) } else { rep = hombrosSobreSusBotones(rep) }
+    return rep
+}
+
+/// GBA de pie: L justo arriba de la cruceta y R justo arriba de la A (Fer, 14 dic 2026: «El L y R debería estar más abajo
+/// para que esté como Delta. Debería estar arriba de la cruceta y arriba de la A»). La estándar de Delta los trae pegados a
+/// la orilla de arriba de la piel, lejos de los dedos. Cada uno se centra sobre su botón, sin salirse de la piel, y su toque
+/// queda `aireHombro` arriba del de abajo (Delta aprieta todo lo que está bajo el dedo: no se encima).
+let aireHombro = 8.0
+func hombrosSobreSusBotones(_ rep: [String: Any]) -> [String: Any] {
+    guard consola == "gba", var items = rep["items"] as? [[String: Any]],
+          let tamD = rep["mappingSize"] as? [String: Double], let ancho = tamD["width"] else { return rep }
+    func marco(_ quien: (Any?) -> Bool) -> CGRect? { items.first { quien($0["inputs"]) }.flatMap { rect($0["frame"]) } }
+    guard let cruceta = marco({ ($0 as? [String: String])?["up"] != nil }), let a = marco({ ($0 as? [String]) == ["a"] }) else { return rep }
+    let deLaPiel = rep["extendedEdges"] as? [String: Double] ?? [:]
+    /// Dónde empieza el toque de un botón (su marco más lo que crece hacia arriba).
+    func toqueArriba(_ r: CGRect) -> Double {
+        let item = items.first { rect($0["frame"]) == r } ?? [:]
+        return Double(r.minY) - ((item["extendedEdges"] as? [String: Double])?["top"] ?? deLaPiel["top"] ?? 0)
+    }
+    for n in items.indices {
+        guard let i = items[n]["inputs"] as? [String], i == ["l"] || i == ["r"], let r = rect(items[n]["frame"]) else { continue }
+        let abajo = i == ["l"] ? cruceta : a
+        let x = min(max(0, Double(abajo.midX - r.width / 2)), ancho - Double(r.width))
+        let y = max(Double(r.minY), toqueArriba(abajo) - aireHombro - Double(r.height))
+        items[n]["frame"] = dict(CGRect(x: x, y: y, width: Double(r.width), height: Double(r.height)))
+        var bordes = items[n]["extendedEdges"] as? [String: Double] ?? [:]
+        bordes["bottom"] = 0   // su toque no baja hasta la cruceta ni la A
+        items[n]["extendedEdges"] = bordes
+    }
+    var rep = rep
+    rep["items"] = items
     return rep
 }
 
