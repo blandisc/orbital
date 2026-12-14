@@ -110,13 +110,7 @@ extension DecideModel {
             isLoading = true
             // Lo que ya viste, con tiempo máximo: si Trakt tarda, se decide sin eso (y se pide otra vez la próxima).
             let pending = watchedTask ?? Task { try? await trakt.watchedIDs() }
-            let found = await withTaskGroup(of: Set<String>?.self) { group -> Set<String>? in
-                group.addTask { await pending.value }
-                group.addTask { _ = await Task.nap(nanoseconds: UInt64(Self.watchedWait * 1_000_000_000)); return nil }
-                let first = await group.next() ?? nil
-                group.cancelAll()
-                return first
-            }
+            let found: Set<String>? = await Deadline.within(Self.watchedWait, or: nil) { await pending.value }
             watched = found
         }
     }
@@ -194,12 +188,7 @@ extension DecideModel {
         let posters = found.compactMap(\.poster)
         if !waitForPosters { await warm(posters); return found }
         if !briefly { Task { await warm(posters) }; return found }
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { await warm(posters) }
-            group.addTask { _ = await Task.nap(nanoseconds: UInt64(Self.posterWait * 1_000_000_000)) }
-            await group.next()
-            group.cancelAll()
-        }
+        await Deadline.within(Self.posterWait, or: ()) { await warm(posters) }
         return found
     }
 

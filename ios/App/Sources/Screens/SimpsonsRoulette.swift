@@ -237,12 +237,7 @@ struct SimpsonsRoulette: View {
             // sintoniza con estática hasta que llegan (o hasta `imageWait`). Antes crecía en negro y la imagen salía al final.
             staticOn = true
             let stills = found.reel.map { SimpsonsModel.still(season: $0.season, episode: $0.episode.episode) }
-            await withTaskGroup(of: Void.self) { group in
-                group.addTask { await ImagePipeline.shared.warmPosters(stills) }
-                group.addTask { _ = await Task.nap(nanoseconds: UInt64(DS.Simpsons.imageWait * 1_000_000_000)) }
-                await group.next()
-                group.cancelAll()
-            }
+            await Deadline.within(DS.Simpsons.imageWait, or: ()) { await ImagePipeline.shared.warmPosters(stills) }
             await wait(DS.Simpsons.appear * 0.7)
             // Clic, clic, clic: estática, el número del canal y su imagen.
             for i in 0..<found.reel.count where !Task.isCancelled {

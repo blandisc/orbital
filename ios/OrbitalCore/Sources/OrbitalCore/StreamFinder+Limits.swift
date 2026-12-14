@@ -23,8 +23,8 @@ public struct SearchLimits: Sendable {
 
 /// Espera algo con tope: pasado el tiempo (o si quien espera se cancela) regresa `fallback` y cancela el trabajo. A
 /// diferencia de un grupo de tareas, no se queda esperando a un trabajo que ignora la cancelación.
-enum Deadline {
-    static func within<T: Sendable>(_ seconds: TimeInterval, or fallback: T, _ work: @escaping @Sendable () async -> T) async -> T {
+public enum Deadline {
+    public static func within<T: Sendable>(_ seconds: TimeInterval, or fallback: T, _ work: @escaping @Sendable () async -> T) async -> T {
         let once = Once<T>()
         let worker = Task { once.resume(await work()) }
         let timer = Task { _ = await Task.nap(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000)); once.resume(fallback) }

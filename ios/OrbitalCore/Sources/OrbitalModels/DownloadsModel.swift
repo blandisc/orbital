@@ -223,13 +223,8 @@ public final class DownloadsModel: ObservableModel {
         // La ficha (para el siguiente episodio y los datos) es opcional: sin red o con una que no contesta (Wi‑Fi del avión),
         // no se espera más de unos segundos para ver lo que ya está en el teléfono.
         let cinemeta = services.cinemeta, kind = item.kind, id = item.metaID
-        let meta = await withTaskGroup(of: JSON?.self) { group -> JSON? in
-            group.addTask { try? await cinemeta.meta(kind: kind, id: id, persist: true) }   // la guardada al descargar: sin red, al instante
-            group.addTask { _ = await Task.nap(nanoseconds: UInt64(Self.offlineMetaWait * 1_000_000_000)); return nil }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
-        }
+        // La guardada al descargar sale sin red, al instante; la espera se corta en el tope aunque la red no conteste.
+        let meta: JSON? = await Deadline.within(Self.offlineMetaWait, or: nil) { try? await cinemeta.meta(kind: kind, id: id, persist: true) }
         return PlayRequest(kind: item.kind, metaID: item.metaID, videoID: item.videoID, originalTitle: item.originalTitle, displayTitle: item.title,
                            episodeLabel: item.subtitle, poster: item.poster, meta: meta, localFile: file, localSubtitles: subs,
                            savedSubtitles: item.allSavedSubtitles)

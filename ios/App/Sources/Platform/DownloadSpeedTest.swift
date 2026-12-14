@@ -41,13 +41,7 @@ final class DownloadSpeedTest {
 
     /// `work`, o nil si tarda más de `seconds`.
     static func within<T: Sendable>(_ seconds: Double, _ work: @escaping @Sendable () async -> T) async -> T? {
-        await withTaskGroup(of: T?.self) { group in
-            group.addTask { await work() }
-            group.addTask { _ = await Task.nap(nanoseconds: UInt64(seconds * 1e9)); return nil }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
-        }
+        await Deadline.within(seconds, or: nil) { Optional(await work()) }
     }
     static let internetURL = URL(string: "https://proof.ovh.net/files/1Gb.dat")!
     nonisolated static let backgroundIdentifier = "mx.iracheta.orbital.speedtest"
