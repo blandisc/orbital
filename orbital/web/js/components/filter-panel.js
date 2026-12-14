@@ -111,7 +111,10 @@ export function rescueTries(f, limit = TRY_REMOVING) {
   const chosen = f.genres || [];
   const tries = chosen.length > 1 && f.genres_mode !== "any"
     ? [{ patch: { genres_mode: any.id }, say: (n) => `Con «${any.label}» ves ${n}.`, button: `Cambiar a «${any.label}»` }] : [];
-  for (const slug of chosen) tries.push(quit(genres.options.find(([v]) => v === slug)?.[1] ?? slug, { genres: chosen.filter((g) => g !== slug) }));
+  // Con «Cualquiera» y varios, quitar un género nunca da más (es «o»): no gasta intentos y deja probar los demás filtros (como
+  // el iPhone, 14 dic 2026).
+  const anyOf = chosen.length > 1 && f.genres_mode === "any";
+  if (!anyOf) for (const slug of chosen) tries.push(quit(genres.options.find(([v]) => v === slug)?.[1] ?? slug, { genres: chosen.filter((g) => g !== slug) }));
   for (const row of FILTERS.filter((r) => r.id !== "kind" && !r.multi && f[r.id])) {
     tries.push(quit(row.options.find(([v]) => v === f[row.id])?.[1] ?? f[row.id], { [row.id]: "" }));
   }
@@ -246,7 +249,10 @@ export function createFilterPanel({ preview, onResults, onMove, onClose, onChang
     const tries = await Promise.all(rescueTries(filter).map((t) => preview({ ...filter, ...t.patch })
       .then((res) => ({ ...t, total: res.total ?? (res.items || []).length, items: (res.items || []).slice(0, PREVIEW) }), () => null)));
     if (mine !== token) return;
-    rescue = tries.filter((t) => t && t.total > 0).sort((a, b) => b.total - a.total)[0] || null;
+    // Con un filtro que se aplica después de la cuenta («Ocultar lo que ya vi», el «Tiempo» de una serie) la cifra es un tope:
+    // una salida que no trae ni un título no se ofrece (prometía «ves 40» y luego no había nada).
+    const real = (t) => t && t.total > 0 && (!countIsUpTo({ ...filter, ...t.patch }) || t.items.length > 0);
+    rescue = tries.filter(real).sort((a, b) => b.total - a.total)[0] || null;
     if (rescue) paintSide();
   }
 

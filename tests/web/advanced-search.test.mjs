@@ -56,6 +56,8 @@ test("BA-G · C7 con cero y varios géneros: primero «Cualquiera», luego quita
   assert.equal(tries[0].say("1,240"), "Con «Cualquiera» ves 1,240.");
   assert.equal(tries[1].say("12"), "Quita «Terror» y ves 12.");
   // Con «Cualquiera» o un solo género no se ofrece cambiar el modo.
-  assert.equal(rescueTries({ genres: ["terror", "comedia"], genres_mode: "any" })[0].button, "Quitar «Terror»");
+  // Con «Cualquiera» y varios, quitar un género nunca da más: no se ofrece y quedan lugares para los demás filtros (14 dic 2026).
+  assert.deepEqual(rescueTries({ genres: ["terror", "comedia"], genres_mode: "any", decade: "1990", rating: "8" }).map((t) => t.button),
+    ["Quitar «Los 90»", "Quitar «8 o más»"]);
   assert.deepEqual(rescueTries({ genres: ["terror"], genres_mode: "all" }).map((t) => t.button), ["Quitar «Terror»"]);
 });
