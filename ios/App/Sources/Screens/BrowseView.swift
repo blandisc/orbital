@@ -181,12 +181,12 @@ struct BrowseView: View {
             // Los pósters de la primera pantalla de resultados se piden desde el cajón, mientras eliges (Fer, 13 dic 2026).
             env.advancedFilter.prefetchPosters = { ImagePipeline.shared.prefetchPosters($0) }
             // Y los de la búsqueda, en cuanto contesta Cinemeta (antes de la fama y los nombres): los pósters de la cuadrícula y
-            // el arte de los primeros, por si alguno queda como «Mejor resultado».
+            // el fondo de TMDB de los primeros, por si alguno queda como «Mejor resultado».
             search.model.prefetch = { found in
                 ImagePipeline.shared.prefetchPosters(found.prefix(DS.Size.searchPrefetch).compactMap { Artwork.thumbnail($0.poster) })
-                let tops = found.prefix(Self.topPrefetch).filter { $0.metaID.hasPrefix("tt") }
-                ImagePipeline.shared.prefetchPosters(tops.map { String(format: ForYou.metahubBackground, $0.metaID) }, maxPoints: DS.Image.wide)
+                ImagePipeline.shared.prefetchPosters(found.prefix(SearchModel.artLookups).compactMap { Artwork.logoURL(metaID: $0.metaID) }, maxPoints: DS.Image.logo)
             }
+            search.model.prefetchArt = { ImagePipeline.shared.prefetchPosters($0, maxPoints: DS.Image.wide) }
             #if DEBUG
             if Demo.isOn, let text = Demo.search { query = text }
             // `-demo-filter series|awards`: un filtro ya puesto, para capturar los mosaicos encendidos.
@@ -214,9 +214,6 @@ struct BrowseView: View {
         // se topa en el tamaño más grande que sí pinta.
         .dynamicTypeSize(...DS.Typeface.searchFieldMax)
     }
-
-    /// De cuántos de los primeros se pide el arte grande de antemano (el «Mejor resultado» sale de ahí casi siempre).
-    private static let topPrefetch = 3
 
     // MARK: resultados
     @ViewBuilder private var results: some View {
@@ -249,11 +246,12 @@ struct BrowseView: View {
                 .onTapGesture {}   // el renglón del filtro se traga los toques que no caen en un ícono (no pasan al primer resultado)
                 .padding(.horizontal, DS.Space.gutter)
         }
-        // El que mejor coincide, en grande (con su arte), como el primer resultado de Apple TV.
+        // El que mejor coincide, en grande (con su arte), como el primer resultado de Apple TV. El fondo es el de TMDB, pedido
+        // desde que contestó Cinemeta (el de metahub tardaba más de un segundo); sin él, el de metahub.
         if let top = shown.first, top.metaID.hasPrefix("tt") {
             let route = TitleRoute(kind: top.kind, metaID: top.metaID, title: top.title, poster: top.poster)
             TitleNavigationLink(route: route) {
-                CoverCard(art: String(format: ForYou.metahubBackground, top.metaID), logo: titleName.logo(Artwork.logoURL(metaID: top.metaID), for: top.title, id: top.metaID, kind: top.kind), title: titleName(top.title, id: top.metaID, kind: top.kind),
+                CoverCard(art: model.art[top.metaID].flatMap { $0.isEmpty ? nil : $0 } ?? String(format: ForYou.metahubBackground, top.metaID), logo: titleName.logo(Artwork.logoURL(metaID: top.metaID), for: top.title, id: top.metaID, kind: top.kind), title: titleName(top.title, id: top.metaID, kind: top.kind),
                           why: Text("Mejor resultado"), detail: yearAndKind(year: top.year, kind: top.kind), height: ThisDevice.isMac ? DS.Mac.searchTopHeight : DS.Size.searchTopHeight)
             }
             .perfTag("search.top")

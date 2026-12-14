@@ -26,6 +26,14 @@ public final class SearchModel: ObservableModel {
     /// Cinemeta, antes de esperar la fama y los nombres en tu idioma, así al enseñarse ya están (Fer, 13 dic 2026: «mejorar
     /// el tiempo de carga de los pósters en búsqueda muchísimo»).
     public var prefetch: (@MainActor ([SearchResult]) -> Void)?
+    /// Llegó el fondo de TMDB de uno de los primeros: la app lo pide de antemano.
+    public var prefetchArt: (@MainActor ([String]) -> Void)?
+    /// El fondo de TMDB de los primeros resultados (id de IMDb → URL; vacío: TMDB no lo tiene). El «Mejor resultado» lo usa
+    /// en vez del de metahub, que tardaba más de un segundo.
+    public private(set) var art: [String: String] = [:]
+    private var artAsked = Set<String>()
+    /// De cuántos de los primeros se busca el fondo (el «Mejor resultado» sale de ahí casi siempre).
+    public static let artLookups = 3
 
     /// Qué enseña la pantalla para lo que está escrito. Vive aquí (no en la vista) para que una búsqueda siempre termine:
     /// con resultados, sin resultados o con un error que se puede reintentar.
@@ -172,8 +180,10 @@ public final class SearchModel: ObservableModel {
                 case .hedge: waited = true
                 case .kind(let kind, let found?):
                     parts[kind] = found
-                    prefetch?(CinemetaParsing.searchResults(query: query, movies: parts["movie"] ?? [], series: parts["series"] ?? [],
-                                                            limit: Self.resultLimit, fame: [:]))
+                    let early = CinemetaParsing.searchResults(query: query, movies: parts["movie"] ?? [], series: parts["series"] ?? [],
+                                                              limit: Self.resultLimit, fame: [:])
+                    prefetch?(early)
+                    lookUpArt(early.prefix(Self.artLookups))
                 case .kind(let kind, nil): failed.insert(kind)
                 }
                 let cinemetaSettled = parts.count + failed.count == 2
@@ -201,6 +211,22 @@ public final class SearchModel: ObservableModel {
         // nada, culpaba a lo que escribiste (revisión del 30 nov 2026).
         if shown.isEmpty && (parts.isEmpty || !failed.isEmpty || (trakt != nil && fromTrakt == nil)) { throw SearchFailure() }
         return (shown, failed.isEmpty && (trakt == nil || fromTrakt != nil))
+    }
+
+    /// El fondo de TMDB de cada uno, a la vez y una sola vez por título (sin clave de TMDB, se queda el de metahub).
+    private func lookUpArt(_ items: ArraySlice<SearchResult>) {
+        let tmdb = services.tmdb
+        guard tmdb.configured else { return }
+        for r in items where r.metaID.hasPrefix("tt") && artAsked.insert(r.metaID).inserted {
+            Task { [weak self] in
+                do {
+                    guard let path = try await tmdb.backdropPath(imdb: r.metaID, kind: r.kind) else { self?.art[r.metaID] = ""; return }
+                    let url = "\(Tmdb.images)/w1280\(path)"
+                    self?.art[r.metaID] = url
+                    self?.prefetchArt?([url])
+                } catch { self?.artAsked.remove(r.metaID) }   // sin red: se vuelve a preguntar la próxima vez
+            }
+        }
     }
 
     /// Qué tan conocida es cada una (id → fama), pidiendo sus fichas a la vez; lo que no llega en `fameLimit`, sin dato.
