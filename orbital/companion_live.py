@@ -38,12 +38,14 @@ SEQ_DEVICES = 64  # aparatos recordados con su última tecla
 
 
 class Seen(NamedTuple):
-    """La última tecla aplicada de un aparato y lo que se contestó (para contestar igual a un reintento)."""
+    """La última tecla de un aparato y lo que se contestó (para contestar igual a un reintento). Mientras se aplica
+    (`pending`), un reintento no dice «ok»: la tecla aún puede fallar (C5)."""
 
     seq: int
     target: str = ""  # "" mientras se aplica
-    ok: bool = True
+    ok: bool = False
     detail: str = ""
+    pending: bool = True
 
 
 def _settle(fut: asyncio.Future) -> None:
@@ -141,7 +143,8 @@ class Live:
     # --- las teclas de cada aparato ----------------------------------------------------------------------------------
     def claim(self, device: str, seq: int) -> Seen | None:
         """¿Es nueva esta tecla? None si sí (queda como la última de ese aparato); si no, la última aplicada y lo que se
-        contestó: una repetida o atrasada no se vuelve a aplicar."""
+        contestó: una repetida o atrasada no se vuelve a aplicar. La nueva queda «aplicándose» (`pending`, sin «ok») hasta
+        que `applied` diga cómo le fue; quien la reclamó debe llamar `applied` siempre, también si falla."""
         with self._lock:
             last = self._seqs.get(device)
             if last is not None:
@@ -154,7 +157,8 @@ class Live:
             return None
 
     def applied(self, device: str, seq: int, target: str, ok: bool = True, detail: str = "") -> None:
+        """Cómo le fue a la tecla `seq` (ya no está «aplicándose»): lo que se contestará a un reintento."""
         with self._lock:
             last = self._seqs.get(device)
             if last is not None and last.seq == seq:
-                self._seqs[device] = Seen(seq, target, ok, detail)
+                self._seqs[device] = Seen(seq, target, ok, detail, pending=False)
