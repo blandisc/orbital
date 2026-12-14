@@ -31,11 +31,11 @@ struct RemoteSheet: View {
     @State var panelHeight: CGFloat = 0
     /// El lugar que iOS guarda abajo del panel (la barrita de inicio): el panel lo usa, y abajo queda el mismo margen que a los lados.
     @State var panelBottomInset: CGFloat = 0
-    @State private var text = ""
+    @State var text = ""
     /// Lo que ya tiene la TV de lo que escribiste (para mandar solo la diferencia).
     @State private var sentText = ""
     /// El teclado del campo está arriba: el control se queda en «escribiendo» aunque la TV ya esté en los resultados.
-    @State private var editing = false
+    @State var editing = false
     /// Cuándo se mandó «Buscar»: uno repetido en menos de un segundo no sale (la TV abrió un juego con dos seguidos).
     @State private var submittedAt = Date.distantPast
     @State private var speech = SpeechInput()
@@ -54,16 +54,21 @@ struct RemoteSheet: View {
     /// Qué tramo de la conexión falló cuando la orden no llegó.
     @State private var issue: ConnectionIssue?
     @State private var collapsing: Task<Void, Never>?
-    @State private var pickingEpisode = false
+    @State var pickingEpisode = false
     /// IV-A: la hoja «Cómo lo ves» (idioma, subtítulos y versión).
-    @State private var showsWatch = false
+    @State var showsWatch = false
     /// Cuál de las tres frases del momento sale de pista: otra cada vez que abres el control.
     @State private var hintIndex = Int.random(in: 0..<3)
-    @State private var showsScares = false
+    @State var showsScares = false
     /// En el reproductor o la TV en vivo, el pad va plegado (lo de arriba es lo que se usa); se abre a mano.
     @State var showsPad = false   // sin private: lo usa RemoteSheet+Panel
+    /// El eco de CT-A en el pad (`RemoteSheet+Modes`): lo que quedó enfocado en la TV tras tu última tecla.
+    @State var echo: String?
+    @State var echoArmedAt = Date.distantPast
+    /// Qué tramo falló cuando la TV no contesta (la línea de arriba, CT-C).
+    @State var linkIssue: ConnectionIssue?
     /// El póster, el nombre y la voz son los mismos en las dos alturas: viajan de un lugar al otro (`remoteMorph`).
-    @Namespace private var morph
+    @Namespace var morph
     @Environment(AppEnvironment.self) var env
 
     /// Una sola altura: sin nada en la TV, o si la corta topa igual que la completa (letra muy grande en pantalla baja).
@@ -76,7 +81,10 @@ struct RemoteSheet: View {
             if let close { panel(model, close: close) } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: DS.Remote.blockGap) {   // ds-exception: la hoja del control no lleva título; sus bloques van a su ritmo
-                        header(model)
+                        VStack(alignment: .leading, spacing: DS.Space.s2) {
+                            linkLine(model)   // CT-C: qué cree el iPhone que hay en la TV y qué tan al día está
+                            header(model)
+                        }
                             // El alto de la hoja corta: el de la tarjeta completa (estirada se vuelve compacta y no cuenta).
                             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                                 if !large { measuredCompact = min(height + DS.Remote.sheetTop + DS.Remote.compactFoot, DS.Remote.maxHeightFitted); settle() }
@@ -123,7 +131,15 @@ struct RemoteSheet: View {
         .onAppear { model.setRemoteOpen(true) }   // con el control abierto, la TV se consulta más seguido
         .task(id: "\(model.context)·\(model.now?.metaID ?? "")·\(model.now?.live == true)") { await model.loadHints() }   // las frases del momento
         .task(id: model.now?.metaID) { await model.loadScares() }   // el mapa de sustos de la película que suena
-        .task(id: model.context) { await model.loadPlayers() }   // los controles conectados (IN2-A), al abrir y al cambiar de pantalla
+        // Los controles conectados (IN2-A), al abrir y cada tanto: un control que se apagó deja de salir.
+        .task(id: model.mode) {
+            while !Task.isCancelled {
+                await model.loadPlayers()
+                guard await Task.nap(for: .seconds(TVNowModel.playersSeconds)) else { return }
+            }
+        }
+        // Se cayó: qué tramo falló, para decirlo arriba (CT-C). Al volver, se borra solo.
+        .task(id: model.unreachable) { linkIssue = model.unreachable ? await model.diagnoseConnection() : nil }
         .background { if let scares = model.scares, let now = model.now { ScareWatcher(now: now, fetchedAt: model.fetchedAt, scares: scares) } }
         // Los botones de volumen del iPhone suben y bajan la TV mientras el control está abierto (como el del Apple TV).
         .background { if model.isConfigured { HardwareVolumeButtons { up in Task { await model.changeVolume(by: up ? 5 : -5) } } } }
@@ -235,7 +251,7 @@ struct RemoteSheet: View {
         }
     }
 
-    private func collapse() {
+    func collapse() {
         collapsing?.cancel()
         guard replyOpen else { return }
         let answered = reply?.ok == true && reply?.choices.isEmpty == true ? reply?.speech : nil
@@ -259,12 +275,12 @@ struct RemoteSheet: View {
     /// Una tecla del mando: su nombre es el de la leyenda de la TV para esa tecla si la consola la manda (lo que dice el pie de
     /// la pantalla); si no, el de siempre. Que no salga en el pie no quiere decir que no haga nada (en Inicio A, X y Y están en
     /// los botones del destacado), así que nunca se atenúa.
-    private func key(_ model: TVNowModel, _ symbol: String, _ legendKey: String?, _ fallback: Text,
+    func key(_ model: TVNowModel, _ symbol: String, _ legendKey: String?, _ fallback: Text,
                      _ action: OrbitalRemote.InputAction, hold: OrbitalRemote.InputAction? = nil, crowded: Bool = false) -> some View {
         let named = legendKey.flatMap { model.legend[$0] }
         return RemoteKey(symbol: symbol, title: named.map { Text(tv: $0) } ?? fallback,
                          longPress: hold.map { held in { Task { await model.press(held) } } }, crowded: crowded) {
-            collapse()
+            collapse(); echoArmedAt = Date()
             Task { await model.press(action) }
         }
         .accessibilityIdentifier("remote-\(action.rawValue)")   // fijo aunque el nombre cambie con la leyenda
@@ -280,8 +296,6 @@ struct RemoteSheet: View {
                         .remoteMorph("title", in: morph)
                     HStack(spacing: DS.Space.s2) {
                         Text(now.live ? "En la TV · En vivo" : "En la TV").recipe(.footnote, color: now.live ? DS.live : DS.textMuted).lineLimit(1)
-                        // IN2-A: los controles de la TV y su batería, como junto a su hora; sin controles, nada (MN-A).
-                        if let players = model.players, !players.isEmpty { RemoteControllers(players: players) }
                     }
                 }
                 Spacer(minLength: DS.Space.s2)
@@ -320,85 +334,16 @@ struct RemoteSheet: View {
             }
             .transition(.opacity)
         } else {
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
-                RemoteStatusCard(tvNow: tvNow)
-                // Un juego abriéndose o abierto: se puede cancelar desde aquí (Fernando, 26 nov 2026: se abrió uno sin querer
-                // y el control no tenía cómo cerrarlo).
-                if let game = model.game {
-                    HStack(spacing: DS.Space.s2) {
-                        Text(game.title).recipe(.cardTitle).lineLimit(1)
-                        Spacer(minLength: DS.Space.s2)
-                        ConfirmIconButton(symbol: "xmark", prompt: "¿Cerrar el juego?", label: "Cerrar el juego") {
-                            Task { await model.game("close") }
-                        }
-                        .accessibilityIdentifier("remote-close-game")
-                    }
-                    .transition(.opacity)
-                }
-            }
+            // Sin nada sonando, la línea de arriba ya dice cómo está la TV; aquí solo el aviso de volver a conectarlos. El juego
+            // abierto (con «Cerrar») va en su propio control (`gameDeck`).
+            RemoteStatusCard(tvNow: tvNow)
         }
-    }
-
-    /// El control completo, según lo que hay al frente en la TV:
-    /// - **Reproduciendo**: la línea de tiempo (con sus sustos), ±10, pausa, siguiente, subtítulos y audio; el pad plegado.
-    /// - **En vivo**: canal anterior y siguiente; el pad plegado.
-    /// - **Escribiendo** (la búsqueda o la cuenta de la TV): el campo primero, con el teclado; luego el pad.
-    /// - **Navegando**: el pad, las secciones y las teclas con lo que hace cada una en esa pantalla.
-    /// Arriba siempre la voz; el volumen en todas.
-    @ViewBuilder private func full(_ model: TVNowModel) -> some View {
-        VStack(spacing: DS.Remote.groupGap) {
-            if model.remoteOutdated { DSNotice(text: "Actualiza tu Orbital para usar el control completo.", tone: .warn) }
-            // Sin nada en la TV no hay renglón de «En la TV»: los controles van aquí arriba (IN2-A; sin controles, nada).
-            if model.now == nil, let players = model.players, !players.isEmpty { RemoteControllers(players: players).frame(maxWidth: .infinity, alignment: .leading) }
-            voice(model).remoteMorph("voice", in: morph)
-            switch editing && model.context == .browse ? .typing : model.context {
-            // Reproduciendo o en vivo, el pad no se suma abajo (no cabía y repetía pausa, ±10, volumen, pistas y salir):
-            // reemplaza lo de arriba cuando hace falta moverse por un panel de la TV (episodios, fuentes, la guía).
-            case .player:
-                deckOrPad(model) {
-                    if let now = model.now { playerDeck(model, now) }
-                    volume(model)
-                }
-            case .live:
-                deckOrPad(model) {
-                    liveDeck(model)
-                    volume(model)
-                }
-            case .typing:
-                VStack(spacing: DS.Remote.groupGap) {
-                    typing(model, autoFocus: true)
-                    navigation(model)
-                    volume(model)
-                }
-                .transition(Self.reveal)
-            case .browse:
-                VStack(spacing: DS.Remote.groupGap) {
-                    volume(model)
-                    navigation(model)
-                    // En el Duo cerrado no cabe entero: el campo sale cuando la TV tiene dónde escribir (o con «Buscar»).
-                    if !DS.Remote.tight || model.textField == true { typing(model, autoFocus: model.textField == true).transition(Self.reveal) }
-                }
-                .transition(Self.reveal)
-            }
-        }
-        // Con el teclado arriba el control se queda en «escribir» mientras te mueves por los resultados; si la TV se va a otra
-        // pantalla o sección, se suelta y el teclado baja (Fer, 11 dic 2026: «a pesar de que habíamos cambiado de pantalla, se
-        // atoraba el modo control en la pantalla anterior»).
-        .onChange(of: "\(model.screen ?? "")·\(model.section ?? "")") { _, _ in
-            if editing, model.context != .typing { editing = false }
-        }
-        // Lo de adentro cambia en la misma hoja: lo nuevo surge con un fundido y crece un poco desde arriba (`reveal`).
-        .animation(DS.Motion.smooth(reduceMotion), value: model.context)
-        .animation(DS.Motion.smooth(reduceMotion), value: showsPad)
-        .animation(DS.Motion.smooth(reduceMotion), value: model.now == nil)
-        .animation(DS.Motion.smooth(reduceMotion), value: model.focus?.title)
-        .onChange(of: model.context) { _, _ in showsPad = false }   // otra pantalla en la TV: vuelve a lo suyo
     }
 
     /// Reproduciendo o en vivo: los botones y el pad ocupan el mismo lugar, del mismo alto, así la hoja no cambia de tamaño
     /// y solo se reacomoda lo de adentro: los botones se apagan y se encogen hacia arriba mientras el pad crece desde ahí
     /// (y al revés). Antes uno se iba, el otro llegaba y la hoja brincaba de alto un instante después.
-    private func deckOrPad<Deck: View>(_ model: TVNowModel, @ViewBuilder deck: () -> Deck) -> some View {
+    func deckOrPad<Deck: View>(_ model: TVNowModel, @ViewBuilder deck: () -> Deck) -> some View {
         VStack(spacing: DS.Remote.groupGap) { deck() }
             .frame(minHeight: DS.Remote.padModeHeight, alignment: .top)
             .opacity(showsPad ? 0 : 1)
@@ -448,126 +393,6 @@ struct RemoteSheet: View {
                             },
                             retry: { if let lastSaid { say(model, lastSaid) } },
                             checkConnection: { Task { issue = nil; issue = await model.diagnoseConnection() } }))
-    }
-
-    /// Reproduciendo: la línea de tiempo (o el mapa de sustos), los botones del reproductor y sus pistas.
-    @ViewBuilder func playerDeck(_ model: TVNowModel, _ now: OrbitalRemote.NowPlaying) -> some View {
-        let series = now.kind == "series"
-        // El mapa abierto va fuera del reloj de la barra (que vuelve a pintar cada segundo): ahí adentro su entrada y su
-        // salida se cortaban a medias.
-        if let scares = model.scares, showsScares {
-            VStack(spacing: DS.Space.s2) {
-                ScarePanel(now: now, fetchedAt: model.fetchedAt, scares: scares)
-                Button { withAnimation(DS.Motion.smooth(reduceMotion)) { showsScares = false } } label: {
-                    Label("Ocultar los sustos", systemImage: "chevron.up").recipe(.footnote, color: DS.textMuted).frame(minHeight: DS.Size.touchTarget)
-                }
-                .buttonStyle(.plain)
-            }
-            .transition(Self.reveal)
-        } else {
-            TimelineView(.periodic(from: model.fetchedAt, by: DS.NowPlaying.progressTick)) { context in
-                let position = now.position(at: context.date, since: model.fetchedAt)
-                let seek = { (to: Double) in Task { await model.control("seek", delta: to) } }
-                if let scares = model.scares {
-                    // La barra se arrastra para adelantar o atrasar; el renglón de abajo (cuánto falta para el siguiente
-                    // susto) abre el detalle.
-                    VStack(alignment: .leading, spacing: DS.Space.s1) {
-                        RemoteScrubber(position: position, duration: now.duration, scares: scares) { _ = seek($0) }
-                        Button { withAnimation(DS.Motion.smooth(reduceMotion)) { showsScares = true } } label: {
-                            nextScare(scares, position: position).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("remote-scares")
-                    }
-                } else {
-                    RemoteScrubber(position: position, duration: now.duration) { _ = seek($0) }
-                }
-            }
-            .transition(.opacity)
-        }
-        HStack(spacing: DS.Space.s2) {
-            if series { RemoteKey(symbol: "backward.end.fill", title: Text("Anterior"), crowded: true) { Task { await model.press(.pageleft) } } }
-            RemoteKey(symbol: DS.Symbol.skipBack, title: Text("−10 s"), crowded: true) { Task { await model.control("skip", delta: -10) } }
-            RemoteKey(symbol: now.paused ? "play.fill" : "pause.fill", title: now.paused ? Text("Continuar") : Text("Pausa"), crowded: true) { Task { await model.control("toggle") } }
-            RemoteKey(symbol: DS.Symbol.skipForward, title: Text("+10 s"), crowded: true) { Task { await model.control("skip", delta: 10) } }
-            if series { RemoteKey(symbol: "forward.end.fill", title: Text("Siguiente"), crowded: true) { Task { await model.control("next") } } }
-        }
-        .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
-        // IV-A e IV-B (26 nov 2026): Idioma y Subtítulos cambian con un toque; mantenerlas o Versión abre «Cómo lo ves» en el
-        // iPhone, sin el pad. Una serie suma Episodios (abre ese panel en la TV y el control cambia al pad para moverte).
-        HStack(spacing: DS.Space.s2) {
-            RemoteWatchKeys(model: model, now: now) { showsWatch = true }
-            if series {
-                RemoteKey(symbol: "list.bullet", title: Text("Episodios")) {
-                    Task { await model.press(.options) }
-                    withAnimation(DS.Motion.smooth(reduceMotion)) { showsPad = true }
-                }
-                .accessibilityIdentifier("remote-options")
-            }
-            // Atrás hasta la última pantalla y ahí Salir (Fernando, 6 nov): lo decide la TV (cierra el panel abierto o sale).
-            let exits = (model.legend["back"] ?? "Salir") == "Salir"
-            RemoteKey(symbol: exits ? DS.Symbol.leave : "chevron.backward", title: model.legend["back"].map { Text(tv: $0) } ?? Text("Salir")) {
-                Task { await model.press(.back) }
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
-    }
-
-    /// El pad en lugar de lo de arriba (reproduciendo o en vivo): para moverte por la TV o por el panel que abriste
-    /// (episodios, fuentes, la guía). Cabe en una pantalla: el pad y Atrás · Inicio · Menú · Buscar.
-    @ViewBuilder private func padMode(_ model: TVNowModel) -> some View {
-        // Se vuelve con el botón de arriba a la derecha (el mismo que abre el pad).
-        TouchPad(selectLabel: model.legend["select"]) { action in collapse(); Task { await model.press(action) } }
-            .animation(DS.Motion.base(reduceMotion), value: model.legend["select"])
-            .frame(minHeight: DS.Remote.padHeightFitted, maxHeight: .infinity)   // llena el lugar de los botones (`deckOrPad`)
-        HStack(spacing: DS.Space.s2) {
-            key(model, "chevron.backward", "back", Text("Atrás"), .back, hold: .home, crowded: true)
-            key(model, "house", nil, Text("Inicio"), .home, crowded: true)
-            key(model, "line.3.horizontal", "menu", Text("Menú"), .menu, crowded: true)
-            key(model, "magnifyingglass", "search", Text("Buscar"), .search, crowded: true)
-        }
-        .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
-    }
-
-    /// Navegar la interfaz de la TV: las secciones, el pad (tocar elige) y las teclas con lo que hace cada una.
-    /// `contextKeys: false` (el panel del iPad con el reproductor arriba): sin Atrás/Opciones, que ahí repetían «Salir»,
-    /// «Audio y subtítulos» y «Versión» de la tarjeta de arriba (Fernando, 11 nov: «vamos a pulir sus detalles»).
-    @ViewBuilder func navigation(_ model: TVNowModel, growing: Bool = false, contextKeys: Bool = true) -> some View {
-        HStack(spacing: DS.Space.s2) {
-            key(model, "chevron.left.2", nil, Text("Anterior"), .prevsection)
-            if let section = model.section {
-                // Un renglón siempre, completo o nada (I3, 10 nov): si no cabe entero entre las teclas («Películas y se…» con
-                // letra grande), se esconde; es lo secundario, las teclas ya dicen qué hacen y la TV enseña la sección.
-                ViewThatFits(in: .horizontal) {
-                    Text(tv: section).recipe(.caption, color: DS.textMuted).lineLimit(1).fixedSize()
-                    EmptyView()
-                }
-            }
-            key(model, "chevron.right.2", nil, Text("Siguiente"), .nextsection)
-        }
-        .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
-        TouchPad(selectLabel: model.legend["select"]) { action in collapse(); Task { await model.press(action) } }
-            .animation(DS.Motion.base(reduceMotion), value: model.legend["select"])
-            // Por el alto de la pantalla (en un SE, más bajito); en el panel del iPad crece con lo que le sobra (`growing`).
-            .frame(minHeight: DS.Remote.padHeightFitted, maxHeight: growing ? .infinity : DS.Remote.padHeightFitted)
-        if contextKeys {
-            HStack(spacing: DS.Space.s2) {
-                key(model, "chevron.backward", "back", Text("Atrás"), .back, hold: .home)   // mantener: al inicio
-                // Sin «Atajo» (Fer, 11 dic 2026: «no sirve de nada»): lo que hacía en cada pantalla ya está en el menú de la TV.
-                key(model, "ellipsis", "options", Text("Opciones"), .options)
-            }
-            .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
-        }
-        HStack(spacing: DS.Space.s2) {
-            // Saltan 5 en la fila de la TV (la leyenda «De 5 en 5» de la TV era igual en las dos, A16). Antes «5 atrás» sin
-            // unidad y con los íconos de pista anterior/siguiente, justo bajo «Anterior / Siguiente» (revisión del 11 nov).
-            key(model, DS.Symbol.rowBack, nil, Text("−5 en la fila"), .pageleft, crowded: true)
-            key(model, "house", nil, Text("Inicio"), .home, crowded: true)
-            key(model, "line.3.horizontal", "menu", Text("Menú"), .menu, crowded: true)
-            key(model, "magnifyingglass", "search", Text("Buscar"), .search, crowded: true)
-            key(model, DS.Symbol.rowForward, nil, Text("+5 en la fila"), .pageright, crowded: true)
-        }
-        .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
     }
 
     /// Escribir en la TV: si no tiene un campo abierto, abre su búsqueda con ese texto.

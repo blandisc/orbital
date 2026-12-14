@@ -71,7 +71,10 @@ extension OrbitalRemote {
     public struct ConnectedPlayer: Equatable, Sendable {
         public let player: Int
         public let battery: String?
-        public init(player: Int, battery: String?) { self.player = player; self.battery = battery }
+        /// `players_live` (14 dic 2026): la TV oyó al control hace poco. false: un receptor con su control apagado (sigue
+        /// «conectado» para XInput) o uno que Windows ve sin poder leerlo; se enseña atenuado, no como vivo.
+        public var live = true
+        public init(player: Int, battery: String?, live: Bool = true) { self.player = player; self.battery = battery; self.live = live }
     }
 
     /// Los controles conectados a la TV (`/api/system › players`); nil: la TV no los sabe (sin mandos que sondear o versión vieja).
@@ -84,7 +87,8 @@ extension OrbitalRemote {
         guard let list = json?.array else { return nil }
         return list.compactMap { item in
             guard let slot = item["player"]?.intValue else { return nil }
-            return ConnectedPlayer(player: slot, battery: item["battery"]?.string)
+            let live = item["heard"]?.bool != false && item["source"]?.string != "windows"
+            return ConnectedPlayer(player: slot, battery: item["battery"]?.string, live: live)
         }
         .sorted { $0.player < $1.player }
     }

@@ -426,6 +426,8 @@ public struct OrbitalRemote: Sendable {
         public var section: String?
         /// La pantalla al frente: «search», «login», «menu», «title», «sources», «player», «live» o la sección («home»…).
         public var screen: String?, focus: Focus?
+        /// `players_live`: los controles vienen en el mismo /now (`players` presente; null: la TV no los lee). nil: no los trae.
+        public var players: [ConnectedPlayer]??
 
         public init(playing: NowPlaying?, inbox: [InboxItem], textField: Bool? = nil, legend: [String: String] = [:], section: String? = nil) {
             self.playing = playing; self.inbox = inbox; self.textField = textField; self.legend = legend; self.section = section
@@ -444,6 +446,7 @@ public struct OrbitalRemote: Sendable {
         snapshot.screen = json?["ui"]?["screen"]?.nonEmptyString; snapshot.focus = Focus.parse(json?["ui"]?["focus"], base: base)
         snapshot.volume = Volume.parse(json?["ui"]?["volume"] ?? json?["volume"])
         snapshot.game = Game.parse(json?["game"]).map(absolute)
+        if let raw = json?["players"] { snapshot.players = .some(raw.isNull ? nil : Self.players(raw)) }
         return snapshot
     }
 

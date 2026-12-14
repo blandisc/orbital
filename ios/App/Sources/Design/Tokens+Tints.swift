@@ -158,6 +158,12 @@ extension DS {
         static let typeDebounce = UInt64(0.35 * 1e9)
         /// El panel del iPad con la tele en reposo: cuántos de «Seguir viendo» enseña arriba del control (CT2).
         static let panelContinueCount = 4
+        /// CT-C, la tele en reposo en la hoja del iPhone: cuántos de «Seguir viendo» van arriba del pad (en el Duo cerrado, uno).
+        static var sheetContinueCount: Int { tight ? 1 : 2 }
+        /// La línea de arriba del control (CT-C): el punto de «al día», «sin noticias» o «se cayó».
+        static let linkDot: CGFloat = 8
+        /// El eco de CT-A en el pad: cuánto después de una tecla cuenta lo que quedó enfocado en la TV, y cuánto se queda a la vista.
+        static let echoWindow: TimeInterval = 2.5, echoStays: Double = 1.6
     }
 
     /// El mosaico de «Para ti» (equivalente a `foryou-mosaic` en la TV): columnas, cuánto crece la enfocada

@@ -926,6 +926,17 @@
         }
       }
     },
+    "%@ · al día": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · up to date"
+          }
+        }
+      }
+    },
     "%@ · coincide con tu copia": {
       "localizations": {
         "en": {
@@ -9159,6 +9170,17 @@
         }
       }
     },
+    "Control %@, sin señal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller %@, no signal"
+          }
+        }
+      }
+    },
     "Control de Orbital": {
       "extractionState": "manual",
       "localizations": {
@@ -12386,6 +12408,17 @@
         }
       }
     },
+    "El iPhone no tiene internet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone has no internet"
+          }
+        }
+      }
+    },
     "El iPhone se emparejó, pero Orbital no pudo guardar el archivo. Intenta otra vez.": {
       "extractionState": "manual",
       "localizations": {
@@ -14329,6 +14362,17 @@
         }
       }
     },
+    "En pausa en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused on the TV"
+          }
+        }
+      }
+    },
     "En pausa en la consola": {
       "extractionState": "manual",
       "localizations": {
@@ -14880,6 +14924,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Live"
+          }
+        }
+      }
+    },
+    "En vivo en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live on the TV"
           }
         }
       }
@@ -15928,6 +15983,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Waiting for the TV · your Mac gets it as soon as it's back"
+          }
+        }
+      }
+    },
+    "Esperando a que la TV confirme…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for the TV to confirm…"
           }
         }
       }
@@ -19223,6 +19289,17 @@
         }
       }
     },
+    "Intentar ya": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try now"
+          }
+        }
+      }
+    },
     "Internet": {
       "extractionState": "manual",
       "localizations": {
@@ -19573,6 +19650,17 @@
         }
       }
     },
+    "Jugando en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playing a game on the TV"
+          }
+        }
+      }
+    },
     "Jugando en la consola": {
       "extractionState": "manual",
       "localizations": {
@@ -19782,6 +19870,17 @@
         }
       }
     },
+    "La TV no contesta: puede estar apagada": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The TV isn't answering: it may be off"
+          }
+        }
+      }
+    },
     "La TV no contestó. Revisa que esté prendida.": {
       "extractionState": "manual",
       "localizations": {
@@ -19826,6 +19925,28 @@
         }
       }
     },
+    "La TV no ve controles conectados": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The TV sees no controllers connected"
+          }
+        }
+      }
+    },
+    "La TV pide escribir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The TV wants you to type"
+          }
+        }
+      }
+    },
     "La TV te mandó «%@»": {
       "extractionState": "manual",
       "localizations": {
@@ -19844,6 +19965,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your TV doesn't keep this save yet: it needs adding on the TV"
+          }
+        }
+      }
+    },
+    "La TV ya no reconoce este iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The TV no longer recognizes this iPhone"
           }
         }
       }
@@ -25794,6 +25926,17 @@
         }
       }
     },
+    "Nada sonando en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing playing on the TV"
+          }
+        }
+      }
+    },
     "Nadie lo tiene todavía en internet": {
       "extractionState": "manual",
       "localizations": {
@@ -26697,6 +26840,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Can't reach your OneDrive"
+          }
+        }
+      }
+    },
+    "No llego a tu casa: el túnel no contesta": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't reach your home: the tunnel isn't answering"
           }
         }
       }
@@ -31490,6 +31644,17 @@
         }
       }
     },
+    "Quedó elegido en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now selected on the TV"
+          }
+        }
+      }
+    },
     "Quien lo tenga puede ver la lista.": {
       "localizations": {
         "en": {
@@ -33009,6 +33174,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Now Playing"
+          }
+        }
+      }
+    },
+    "Reproduciendo en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playing on the TV"
           }
         }
       }
@@ -34912,6 +35088,17 @@
         }
       }
     },
+    "Seguir viendo en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep watching on the TV"
+          }
+        }
+      }
+    },
     "Según The New York Times, votadas por más de 500 creadores": {
       "extractionState": "manual",
       "localizations": {
@@ -36690,6 +36877,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "No minimum"
+          }
+        }
+      }
+    },
+    "Sin noticias de la TV hace %lld s": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No news from the TV for %lld s"
           }
         }
       }
@@ -45296,6 +45494,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "A different episode every half hour. Tap to play it."
+          }
+        }
+      }
+    },
+    "Un menú de la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A TV menu"
           }
         }
       }

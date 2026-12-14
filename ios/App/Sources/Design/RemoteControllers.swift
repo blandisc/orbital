@@ -10,14 +10,15 @@ struct RemoteControllers: View {
         HStack(spacing: DS.Space.s2) {
             ForEach(players, id: \.player) { player in
                 HStack(spacing: DS.Space.s1) {
-                    Image(systemName: "gamecontroller.fill")
+                    // Uno que la TV no oye (`live` false: el receptor con su control apagado) va atenuado y hueco, no como vivo.
+                    Image(systemName: player.live ? "gamecontroller.fill" : "gamecontroller")
                     Text(verbatim: "\(player.player)").monospacedDigit()
-                    if let symbol = Self.batterySymbol(player.battery) {
+                    if player.live, let symbol = Self.batterySymbol(player.battery) {
                         Image(systemName: symbol).foregroundStyle(player.battery == "low" || player.battery == "empty" ? DS.warning : DS.textMuted)
                     }
                 }
                 .font(DS.TextRecipe.footnote.font)
-                .foregroundStyle(DS.textMuted)
+                .foregroundStyle(player.live ? DS.textMuted : DS.textFaint)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Self.spoken(player))
             }
@@ -31,7 +32,8 @@ struct RemoteControllers: View {
     /// La pila según lo que dice la TV; con cable, el enchufe; sin dato, nada.
     static func batterySymbol(_ battery: String?) -> String? {
         switch battery {
-        case "wired": "powerplug.fill"
+        // «wired» puede ser el receptor USB y no un cable (los GameSir de Fer, 14 dic 2026): no se pinta como enchufe seguro.
+        case "wired": nil
         case "full": "battery.100"
         case "medium": "battery.50"
         case "low": "battery.25"
@@ -42,13 +44,13 @@ struct RemoteControllers: View {
 
     static func spoken(_ player: OrbitalRemote.ConnectedPlayer) -> Text {
         let battery: Text? = switch player.battery {
-        case "wired": Text("con cable")
         case "full": Text("batería llena")
         case "medium": Text("batería a la mitad")
         case "low": Text("batería baja")
         case "empty": Text("sin batería")
         default: nil
         }
+        if !player.live { return Text("Control \(player.player), sin señal") }
         return battery.map { Text("Control \(player.player), \($0)") } ?? Text("Control \(player.player)")
     }
 }

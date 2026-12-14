@@ -270,6 +270,19 @@ iPhone conserva su hoja de dos alturas y en la TV no aplica.
 - No es desprendible ni flotante (Fernando lo descartó).
 - Lo cuida `DesignRulesTests+Panel.swift`.
 
+### El control dice qué tan al día está (CT-C, 14 dic 2026)
+
+Fer eligió CT-C «Según la tele» («Vamos a hacer de acuerdo a tu recomendación»), tras «a veces no refleja la pantalla y a
+veces se traba» y «los controles aparecen los dos como conectados cuando no lo están».
+
+- **Lo que el iPhone enseña de la TV nunca se ve más vivo de lo que es.** Arriba del control (hoja y panel) va siempre la
+  línea `RemoteLinkLine`: qué cree que hay en la TV y si está al día (punto turquesa), esperando el «recibido» de una orden,
+  sin noticias («Sin noticias de la TV hace 9 s», con el pad básico) o caída (qué tramo falló e «Intentar ya»). Un control
+  de juego que la TV no oye va atenuado, y «wired» no se pinta como cable (puede ser el receptor USB).
+- El control cambia solo según `TVNowModel.mode` (video, en vivo, menú, escribir, juego, reposo); lo que no llegó no se
+  amontona (`maxQueuedKeys`).
+- Lo cuidan `DesignRulesTests.testTheRemoteSaysHowFreshItIs`, `TVNowLinkTests` y `RemoteSegunLaTeleUITests`.
+
 ### La versión vive en el botón (11 nov 2026)
 
 Fernando, al ver tres opciones construidas en real: «Vamos L3». Antes el renglón «🇲🇽 Español · 1080p ›» iba suelto a la
