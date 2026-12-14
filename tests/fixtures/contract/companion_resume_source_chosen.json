@@ -1,0 +1,60 @@
+{
+  "request": {
+    "body": {
+      "changes": {
+        "tt0386676": {
+          "at": 1700000000,
+          "audio": {
+            "lang": "es",
+            "off": false,
+            "title": "Latino",
+            "url": ""
+          },
+          "source": "Torrentio|abc|3",
+          "source_chosen": true,
+          "subtitle": {
+            "off": true
+          },
+          "video_id": "tt0386676:2:5"
+        },
+        "tt0903747": {
+          "at": 1700000000,
+          "source": "Torrentio|def|0",
+          "video_id": "tt0903747:1:1"
+        }
+      },
+      "want": [
+        "tt0386676",
+        "tt0903747"
+      ]
+    },
+    "method": "POST",
+    "path": "/api/companion/resume"
+  },
+  "response": {
+    "resume": {
+      "tt0386676": {
+        "at": 1700000000.0,
+        "audio": {
+          "lang": "es",
+          "title": "Latino"
+        },
+        "source": "Torrentio|abc|3",
+        "source_chosen": true,
+        "subtitle": {
+          "off": true
+        },
+        "video_id": "tt0386676:2:5"
+      },
+      "tt0903747": {
+        "at": 1700000000.0,
+        "audio": null,
+        "source": "Torrentio|def|0",
+        "source_chosen": false,
+        "subtitle": null,
+        "video_id": "tt0903747:1:1"
+      }
+    }
+  },
+  "status": 200
+}

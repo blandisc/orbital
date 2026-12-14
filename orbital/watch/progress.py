@@ -75,7 +75,9 @@ class _Progress(_Sources):
         if not meta.get("meta_id") or not meta.get("video_id") or meta.get("live"):
             return
         choice = {"video_id": meta["video_id"], "source": meta.get("source_key"), "sub": self.player.current_subtitle(),
-                  "audio": self.player.current_audio()}
+                  "audio": self.player.current_audio(),
+                  # La versión la elegiste tú (no la app): «Continuar» aquí y en el iPhone, iPad o Mac la respeta.
+                  "source_chosen": bool(meta.get("source_chosen") and meta.get("source_key"))}
         saved = self.state.prefs(f"stremio:{meta['meta_id']}").get("resume") or {}
         now = time.time()
         # Con su hora: en «Continuar» gana lo último que viste, aquí o en el iPhone, iPad o Mac (`apply_resume`). La hora se

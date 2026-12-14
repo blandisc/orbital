@@ -298,6 +298,17 @@ def test_sync_shapes(apps):
          body={"since": 0, "changes": {"tt0386676": {"audio": "es", "base_rev": 0}}})
     call(public, "companion_resume", "POST", "/api/companion/resume", tmp,
          body={"changes": {}, "want": ["tt0386676"]})
+    # La versión elegida a mano en el iPhone (`source_chosen`) se guarda y vuelve igual; un iPhone de antes no lo manda
+    # y su versión vuelve como puesta por la app (false).
+    track = {"off": False, "lang": "es", "title": "Latino", "url": ""}
+    got = call(public, "companion_resume_source_chosen", "POST", "/api/companion/resume", tmp,
+               body={"changes": {"tt0386676": {"video_id": "tt0386676:2:5", "source": "Torrentio|abc|3", "audio": track,
+                                               "subtitle": {"off": True}, "at": 1_700_000_000, "source_chosen": True},
+                                 "tt0903747": {"video_id": "tt0903747:1:1", "source": "Torrentio|def|0",
+                                               "at": 1_700_000_000}},
+                     "want": ["tt0386676", "tt0903747"]})
+    assert got["resume"]["tt0386676"]["source_chosen"] is True
+    assert got["resume"]["tt0903747"]["source_chosen"] is False
 
 
 def test_foryou_shapes(apps):

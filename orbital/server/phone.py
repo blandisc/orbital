@@ -96,6 +96,9 @@ class ResumeIn(BaseModel):
     audio: ResumeTrack | None = None
     subtitle: ResumeTrack | None = None
     at: float = Field(..., ge=0)
+    # La versión la elegiste tú (en la ficha o en «Elegir versión»), no la puso la app: «Continuar» en otro aparato la
+    # respeta y SL-1 no la cambia sola. Sin el campo (un iPhone de antes), como si la hubiera puesto la app.
+    source_chosen: bool = False
 
 
 class ResumeSync(BaseModel):
@@ -110,14 +113,16 @@ def resume_from_device(change: ResumeIn) -> dict:
         url = change.subtitle.url if change.subtitle.url.startswith(("http://", "https://")) else ""
         sub = {"off": True} if change.subtitle.off else {"off": False, "lang": change.subtitle.lang, "title": change.subtitle.title, "url": url}
     audio = {"lang": change.audio.lang, "title": change.audio.title} if change.audio and not change.audio.off else None
-    return {"video_id": change.video_id, "source": change.source or None, "sub": sub, "audio": audio, "at": min(change.at, time.time())}
+    return {"video_id": change.video_id, "source": change.source or None, "sub": sub, "audio": audio,
+            "source_chosen": bool(change.source and change.source_chosen), "at": min(change.at, time.time())}
 
 
 def resume_for_device(saved: dict) -> dict:
     sub = saved.get("sub") if isinstance(saved.get("sub"), dict) else None
     audio = saved.get("audio") if isinstance(saved.get("audio"), dict) else None
     return {"video_id": saved.get("video_id"), "source": saved.get("source"), "audio": audio,
-            "subtitle": sub, "at": float(saved.get("at") or 0)}
+            "subtitle": sub, "source_chosen": bool(saved.get("source") and saved.get("source_chosen") is True),
+            "at": float(saved.get("at") or 0)}
 
 
 class ChoicesSync(BaseModel):

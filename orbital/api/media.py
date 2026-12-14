@@ -43,6 +43,9 @@ class PlayRequest(BaseModel):
     source_key: str | None = Field(None, max_length=500)  # la huella de la fuente (streams.Source.key)
     audio: Track | None = None
     subtitle: Track | None = None
+    # La versión la elegiste tú: con `source`, en «Versión» de la ficha (no la recomendada de «Ver ya»); con `source_key`,
+    # la que habías elegido en el iPhone. SL-1 no la cambia sola. Sin el campo, como si la hubiera puesto la app.
+    source_chosen: bool = False
 
     def handoff(self) -> dict | None:
         if self.position is None and not self.source_key and self.audio is None and self.subtitle is None:
@@ -50,7 +53,7 @@ class PlayRequest(BaseModel):
         sub = self.subtitle.model_dump() if self.subtitle else None
         if sub and not sub["url"].startswith(("http://", "https://")):
             sub["url"] = ""  # solo direcciones web: nada de rutas de archivo
-        return {"position": self.position, "source": self.source_key,
+        return {"position": self.position, "source": self.source_key, "source_chosen": self.source_chosen,
                 "audio": {"lang": self.audio.lang, "title": self.audio.title} if self.audio else None, "subtitle": sub}
 
 
@@ -377,7 +380,7 @@ def router(d: Deps) -> APIRouter:
         try:
             if body.source is not None and video_id:
                 catalog.watch.play_source(kind, meta_id, video_id, body.source, title, keep=body.keep,
-                                    from_start=body.from_start)
+                                    from_start=body.from_start, chosen=body.source_chosen)
                 if late is not None:
                     late.started()
                 if body.remember:
