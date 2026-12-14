@@ -141,4 +141,18 @@ extension DesignRulesTests {
             XCTAssertFalse(catalog.contains("\"\(key)\": {"), "«\(key)» era del editor de botones: fuera de Localizable.xcstrings")
         }
     }
+
+    /// Los avisos dentro del juego («Volviste a ese momento · Deshacer», «Momento guardado»…) no se van mientras tienes el
+    /// dedo o el puntero encima, y se van fundiéndose, también con «Reducir movimiento» (Fer, 14 dic 2026: «desaparece muy
+    /// rápido y abruptamente»).
+    func testGameNoticesWaitWhileHeldAndFadeOut() throws {
+        let file = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "GameInsideView.swift" })
+        let code = file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        XCTAssertTrue(code.contains("        }\n        .noticeInUse { inUse = $0 }"), "el dedo o el puntero sobre cualquier aviso detienen su tiempo")
+        XCTAssertTrue(code.contains(".task(id: \"\\(String(describing: notice))|\\(inUse)\")"), "su tiempo vuelve a correr al soltarlo")
+        XCTAssertTrue(code.contains("guard let notice, !inUse else { return }"), "con el dedo encima no corre su tiempo")
+        XCTAssertFalse(code.contains("withAnimation(DS.Motion.base(reduceMotion)) { showsHoldHint"), "la pista de «Mantén» también se funde")
+        XCTAssertTrue(code.contains("notice == nil ? DS.Motion.leave(reduceMotion)"), "al irse se funde con `DS.Motion.leave`")
+        XCTAssertFalse(code.contains(".animation(DS.Motion.base(reduceMotion), value: notice)"), "con «Reducir movimiento» `base` es nil: sale de golpe")
+    }
 }

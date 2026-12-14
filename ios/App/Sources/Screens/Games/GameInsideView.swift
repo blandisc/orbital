@@ -49,6 +49,8 @@ struct GameInsideView: View {
     /// MO-B: la colección completa, el momento a borrar (pide confirmarlo) y el aviso de lo que acaba de pasar.
     @State private var showsMoments = false
     @State private var notice: MomentNotice?
+    /// El dedo o el puntero sobre el aviso: su tiempo no corre (`noticeInUse`; «Deshacer» no se va mientras lo buscas).
+    @State private var inUse = false
     /// Con mando la piel se esconde y no queda botón «Orbital» en la pantalla.
     @State private var pads = GamePads()
 
@@ -73,7 +75,8 @@ struct GameInsideView: View {
         // Con la pausa abierta, arriba a la izquierda: sobre el juego, nunca sobre el panel (de lado va a la derecha).
         .overlay(alignment: paused ? .topLeading : .top) {
             if let notice {
-                noticePill(notice).padding(.top, DS.Space.s8).padding(.leading, paused ? DS.Space.s4 : 0).transition(.opacity)
+                noticePill(notice)
+                    .padding(.top, DS.Space.s8).padding(.leading, paused ? DS.Space.s4 : 0).transition(.opacity)
             } else if showsHoldHint && !paused {
                 DSToastPill(text: "Mantén «Orbital» para ir más rápido", dark: true).padding(.top, DS.Space.s8).transition(.opacity)
             }
@@ -95,7 +98,8 @@ struct GameInsideView: View {
             if showsOrbitalButton, !paused, !leaving { GameOrbitalButton { askPause() } }
         }
         .animation(DS.Motion.base(reduceMotion), value: holdRate)
-        .animation(DS.Motion.base(reduceMotion), value: notice)
+        // Llega como lo demás y se va fundiéndose, también con «Reducir movimiento» (nunca de golpe).
+        .animation(notice == nil ? DS.Motion.leave(reduceMotion) : DS.Motion.noticeIn(reduceMotion), value: notice)
         .animation(DS.Motion.base(reduceMotion), value: paused)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
@@ -201,13 +205,13 @@ struct GameInsideView: View {
             if gameSavedAt == nil { gameSavedAt = leida }
             if playing.open.responds(to: #selector(getter: OrbitalJuegoAbierto.acelerarAlSostener)), !holdHintShown {
                 holdHintShown = true
-                withAnimation(DS.Motion.base(reduceMotion)) { showsHoldHint = true }
+                withAnimation(DS.Motion.noticeIn(reduceMotion)) { showsHoldHint = true }
                 do { try await Task.sleep(for: DS.Games.holdHintFor) } catch { return }
-                withAnimation(DS.Motion.base(reduceMotion)) { showsHoldHint = false }
+                withAnimation(DS.Motion.leave(reduceMotion)) { showsHoldHint = false }
             }
         }
-        .task(id: notice) {
-            guard let notice else { return }
+        .task(id: "\(String(describing: notice))|\(inUse)") {
+            guard let notice, !inUse else { return }   // con el dedo o el puntero encima no corre su tiempo
             // Con VoiceOver, «Deshacer» no se va solo: hay que llegar a él (se anuncia al volver).
             if notice == .returned && voiceOver { return }
             do { try await Task.sleep(for: notice == .returned ? DS.Games.undoFor : DS.Games.momentNoticeFor) } catch { return }
@@ -221,22 +225,27 @@ struct GameInsideView: View {
         }
     }
 
-    @ViewBuilder private func noticePill(_ notice: MomentNotice) -> some View {
-        switch notice {
-        case .returned:
-            DSToastPill(text: "Volviste a ese momento", symbol: "arrow.uturn.backward",
-                        action: .init(title: "Deshacer") { undoReturn() }, dark: true)
-        case .saved:
-            DSToastPill(text: "Momento guardado", detail: Text("Solo en este iPhone"), symbol: DS.Symbol.saveState, dark: true)
-        case .full:
-            DSToastPill(text: "Momento guardado", detail: Text("Se borró el más viejo (caben \(InsideStates.keep))"),
-                        symbol: DS.Symbol.saveState, dark: true)
-        case .gameSaved:
-            DSToastPill(text: "Partida guardada", detail: Text("Va a la TV al volver a Orbital"), symbol: "checkmark.circle.fill", dark: true)
-        case .pad(let name, let player, let home):
-            let detail = home.map { Text("Jugador \(player) · Para la pausa, pica \(Image(systemName: $0))") } ?? Text("Jugador \(player)")
-            DSToastPill(text: "\(name) conectado", detail: detail, symbol: "gamecontroller.fill", dark: true)
+    /// Todos los avisos del juego se detienen con el dedo o el puntero encima (`noticeInUse`); «Deshacer» va al final para que
+    /// la pieza quede junto a él.
+    private func noticePill(_ notice: MomentNotice) -> some View {
+        Group {
+            switch notice {
+            case .saved:
+                DSToastPill(text: "Momento guardado", detail: Text("Solo en este iPhone"), symbol: DS.Symbol.saveState, dark: true)
+            case .full:
+                DSToastPill(text: "Momento guardado", detail: Text("Se borró el más viejo (caben \(InsideStates.keep))"),
+                            symbol: DS.Symbol.saveState, dark: true)
+            case .gameSaved:
+                DSToastPill(text: "Partida guardada", detail: Text("Va a la TV al volver a Orbital"), symbol: "checkmark.circle.fill", dark: true)
+            case .pad(let name, let player, let home):
+                let detail = home.map { Text("Jugador \(player) · Para la pausa, pica \(Image(systemName: $0))") } ?? Text("Jugador \(player)")
+                DSToastPill(text: "\(name) conectado", detail: detail, symbol: "gamecontroller.fill", dark: true)
+            case .returned:
+                DSToastPill(text: "Volviste a ese momento", symbol: "arrow.uturn.backward",
+                            action: .init(title: "Deshacer") { undoReturn() }, dark: true)
+            }
         }
+        .noticeInUse { inUse = $0 }
     }
 
     /// La pausa de Orbital (la misma que la del juego de muestra, `GamePause`): seguir, tres teclas, tus momentos, lo de vez
