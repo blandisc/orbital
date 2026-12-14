@@ -17,7 +17,7 @@
 /* V3 (ronda 2): en la tele lo que sube también se funde arriba (los pósters se cortaban en seco bajo «Conecta Trakt…»), y la
    enfocada se trae fuera de ese fundido. */
 [data-layout="tv"] .showcase__grid {
-  padding-block: var(--space-12); margin-block: calc(-1 * var(--space-12)); scroll-padding-block: var(--space-12);
+  padding-block: var(--space-12); scroll-padding-block: var(--space-12);
   -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-12)), transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-12)), transparent 100%);
 }
