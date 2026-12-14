@@ -507,7 +507,8 @@ export function switchPrepWords(entry, { mac = true } = {}) {
 
 /**
  * Las opciones de un juego de Switch (Opciones del juego y su hoja propia): «Bajar al iPhone» si no está en camino (o
- * «Pedirlo otra vez» si falló), y mientras va, en qué va y «Cancelar el pedido». `prep`: { entry, mac }.
+ * «Pedirlo otra vez» si falló), y mientras va, en qué va y «Cancelar el pedido». Si no se puede convertir, solo lo dice
+ * (sin acción). `prep`: { entry, mac }.
  */
 export function switchPrepOptions({ id, title }, { entry = null, mac = true } = {}) {
   const words = switchPrepWords(entry, { mac });
@@ -520,10 +521,11 @@ export function switchPrepOptions({ id, title }, { entry = null, mac = true } = 
         command: { type: "switch-prep-cancel", id, title } },
     ];
   }
-  const label = entry?.state === "error" || entry?.state === "no-convertible" ? "Pedirlo otra vez"
-    : entry?.state === "lista" ? "Bajar al iPhone otra vez" : "Bajar al iPhone";
-  return [{ icon: entry?.state === "error" || entry?.state === "no-convertible" ? "warning" : "phoneDownload", label,
-    value: words.value, hint: words.hint, command: ask }];
+  // No se puede convertir: sin «Pedirlo otra vez» (volvería a fallar 8 a 21 minutos después; como el iPhone, 14 dic 2026);
+  // solo el renglón que lo dice, sin acción.
+  if (entry?.state === "no-convertible") return [{ icon: "warning", label: words.value, hint: words.hint, info: true }];
+  const label = entry?.state === "error" ? "Pedirlo otra vez" : entry?.state === "lista" ? "Bajar al iPhone otra vez" : "Bajar al iPhone";
+  return [{ icon: entry?.state === "error" ? "warning" : "phoneDownload", label, value: words.value, hint: words.hint, command: ask }];
 }
 
 /** La hoja de un juego de Switch (desde Ajustes › Juegos en tu iPhone): en qué va y qué se puede hacer. */
@@ -539,7 +541,7 @@ export function switchPrepMenu({ id, title, entry = null, mac = true }) {
       ...(switchPrepActive(entry) ? [{ icon: "refresh", label: "Revisar ahora", hint: "Cómo va en tu Mac",
         command: { type: "switch-prep-menu", id, title, again: true } }] : []),
       // Lo que dice el renglón de pedir ya está arriba: aquí solo la acción.
-      ...switchPrepOptions({ id, title }, { entry, mac }).filter((o) => o.command.type !== "switch-prep-menu")
+      ...switchPrepOptions({ id, title }, { entry, mac }).filter((o) => o.command && o.command.type !== "switch-prep-menu")
         .map((o) => (o.command.type === "switch-prep-ask" ? { ...o, value: undefined, hint: undefined } : o)),
     ],
   };

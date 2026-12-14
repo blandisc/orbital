@@ -10,11 +10,12 @@ convierte nada (solo una Mac arma apps de iPhone). Plan: docs/producto/emulacion
 from __future__ import annotations
 
 import json
-import os
 import re
 import threading
 import time
 from pathlib import Path
+
+from .atomic import atomic_write_text
 
 FILE = "preparar-switch.json"
 # Lo que la Mac puede decir, en orden. «lista», «error» y «no-convertible» son finales: pedir otra vez vuelve a «pedido».
@@ -64,9 +65,9 @@ class Queue:
         return data if isinstance(data, dict) else {}
 
     def _write(self, data: dict[str, dict]) -> None:
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-        os.replace(tmp, self.path)  # nunca a medias
+        # Escritura atómica de Orbital (temporal único, reemplazo con reintentos y flush a disco): un `.tmp` fijo con
+        # os.replace fallaba en Windows si otro proceso tenía el archivo abierto y podía quedar vacío tras un apagón.
+        atomic_write_text(self.path, json.dumps(data, ensure_ascii=False, indent=1))
 
     def all(self) -> list[dict]:
         with self.lock:

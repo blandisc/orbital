@@ -73,3 +73,14 @@ test("Juegos en tu iPhone: los de Switch van aparte y ya no dicen «Se baja tal 
   assert.deepEqual(row(lm3.title).command, { type: "switch-prep-menu", id: lm3.id, title: lm3.title });
   assert.equal(row("Mario Kart 8 Deluxe").value, "Instalando en tu iPhone · 70 %");
 });
+
+test("un juego que no se puede convertir solo lo dice: sin «Pedirlo otra vez» ni acción (como el iPhone)", () => {
+  const labels = (menu) => menu.options.map((o) => o.label);
+  const entry = { id: lm3.id, state: "no-convertible", detail: "Este juego usa algo que tu Mac aún no sabe convertir" };
+  const menu = gameMenu(lm3, { switchPrep: prep([entry]) });
+  assert.ok(!labels(menu).includes("Pedirlo otra vez"));
+  const row = menu.options.find((o) => o.label === "No se puede convertir");
+  assert.ok(row && row.info && !row.command, "un renglón que se lee, no se elige");
+  const sheet = switchPrepMenu({ id: lm3.id, title: lm3.title, entry });
+  assert.ok(!sheet.options.some((o) => o.command?.type === "switch-prep-ask"));
+});
