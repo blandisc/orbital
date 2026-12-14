@@ -4,7 +4,7 @@ import { sized } from "../core/images.js";
 import { storage } from "../core/storage.js";
 import { Button } from "./button.js";
 import { DecideBackdrop, DecideHead } from "./decide.js";
-import { Pill } from "./ui.js";
+import { Pill, Segmented } from "./ui.js";
 
 /**
  * La búsqueda avanzada (FA-1, Fernando, 16 nov 2026: «dale una pulida mucho mayor»), en la misma línea que «Decide por mí»:
@@ -14,12 +14,16 @@ import { Pill } from "./ui.js";
  * preguntas en acordeón —solo la enfocada se abre con sus píldoras; las demás dicen su valor en un renglón, con su color— y a
  * la derecha, en vivo, cuántos hay y los primeros pósters: ves lo que estás armando antes de abrirlo.
  *   ↑↓ pregunta · ◀▶ elige (al instante) · A la siguiente pregunta · Y (o «Ver N resultados») los resultados · X borra · B cierra
+ * BA-G (Fernando, 14 dic 2026: «que pueda escoger que sea terror y comedia o terror o comedia… y que sea como el iPhone»):
+ * Género elige varios. En sus píldoras ◀▶ mueven y A marca o quita; con dos o más, debajo, «Todos · Cualquiera» (un
+ * `Segmented`: ◀▶ eligen al instante, como las demás preguntas) dice si van todos a la vez o cualquiera de ellos.
  *
  * preview(filter) → { total, items } · onResults(filter, label) · onMove · onClose
  */
 export const FILTERS = [
   { id: "kind", label: "Qué tipo", icon: "movie", hue: "orbital", options: [["movie", "Películas"], ["series", "Series"]] },
-  { id: "genre", label: "Género", icon: "tag", hue: "coral", options: [["", "Todos"], ["accion", "Acción"], ["aventura", "Aventura"],
+  // Varios a la vez (BA-G): `multi`, sin «Cualquiera» entre sus píldoras (sin ninguna marcada, es cualquiera).
+  { id: "genres", multi: true, label: "Género", icon: "tag", hue: "coral", options: [["accion", "Acción"], ["aventura", "Aventura"],
     ["animacion", "Animación"], ["comedia", "Comedia"], ["crimen", "Crimen"], ["documental", "Documental"], ["drama", "Drama"],
     ["familia", "Familia"], ["fantasia", "Fantasía"], ["terror", "Terror"], ["misterio", "Misterio"], ["romance", "Romance"],
     ["ciencia-ficcion", "Ciencia ficción"], ["suspenso", "Suspenso"]] },
@@ -35,13 +39,22 @@ export const FILTERS = [
   // Con Trakt: lo que ya viste no sale (como «Ocultar lo que ya vi» del iPhone).
   { id: "unseen", label: "Ocultar lo que ya vi", icon: "hide", hue: "verde", options: [["", "No"], ["hide", "Sí"]] },
 ];
+/** Cómo se juntan los géneros (BA-G): sus palabras, en un solo lugar. «all» = todos a la vez (TMDB «,»; el de siempre, como
+ * el iPhone) · «any» = cualquiera de ellos («|»). `join`: cómo se leen juntos («Terror y Comedia», «Terror o Comedia»). */
+export const GENRE_MODES = [
+  { id: "all", label: "Todos", join: "y", hint: "Que tenga todos a la vez" },
+  { id: "any", label: "Cualquiera", join: "o", hint: "Que tenga al menos uno" },
+];
 const KEY = "orbital.filter";
-const EMPTY = { kind: "movie", genre: "", length: "", decade: "", rating: "", fame: "", platform: "", country: "", unseen: "" };
+const EMPTY = { kind: "movie", genres: [], genres_mode: "all", length: "", decade: "", rating: "", fame: "", platform: "", country: "", unseen: "" };
 const PREVIEW = 8; // los pósters de la derecha: dos renglones de cuatro (más grandes que diez)
-const TRY_REMOVING = 4; // con cero: cuántos filtros puestos se prueban quitar (uno por uno) para sugerir cuál quitar
+const TRY_REMOVING = 5; // con cero: cuántas salidas se prueban (quitar un filtro o un género, o «Cualquiera») para sugerir una
 
-/** Cuántos, al estilo de México: «8,506», «Más de 10,000». */
-export const countText = (total) => (total > 9999 ? "Más de 10,000" : total.toLocaleString("es-MX"));
+/** TMDB no cuenta más allá de 20 001 por tipo (como `FilterCount.cap` del iPhone): de ahí, «Más de 20,000». */
+export const COUNT_CAP = 20000;
+
+/** Cuántos, al estilo de México (y del iPhone, `Strings.count`): «8,506», «Más de 20,000». */
+export const countText = (total) => (total > COUNT_CAP ? `Más de ${COUNT_CAP.toLocaleString("es-MX")}` : total.toLocaleString("es-MX"));
 
 /** «Ver hasta…»: el total de TMDB es un máximo cuando después se quitan títulos (series cuyo capítulo no cabe en «Tiempo», o lo
  * que ya viste), como el iPhone con Letterboxd o la duración de series. */
@@ -51,18 +64,58 @@ export const countIsUpTo = (f) => (f.kind === "series" && !!f.length) || f.unsee
  * resultados», «Ver 1 resultado» y, con cero, «Nada con estos filtros». */
 export function resultsLabel(total, upTo = false) {
   if (total === 0) return "Nada con estos filtros";
-  const n = total > 9999 ? "más de 10,000" : countText(total);
+  const n = total > COUNT_CAP ? `más de ${COUNT_CAP.toLocaleString("es-MX")}` : countText(total);
   return `Ver ${upTo ? "hasta " : ""}${n} ${total === 1 ? "resultado" : "resultados"}`;
 }
 
-/** Lo elegido en palabras, para el título de los resultados: «Series · Comedia · Los 90». */
+/** Los géneros en palabras (BA-G): «Terror y Comedia», «Terror, Comedia o Drama»; sin ninguno, null. */
+export function genresText(f) {
+  const row = FILTERS.find((r) => r.id === "genres");
+  const names = (f.genres || []).map((slug) => row.options.find(([v]) => v === slug)?.[1]).filter(Boolean);
+  if (!names.length) return null;
+  const join = (GENRE_MODES.find((m) => m.id === f.genres_mode) || GENRE_MODES[0]).join;
+  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} ${join} ${names.at(-1)}`;
+}
+
+/** Lo guardado de antes (un solo `genre`) pasa a la lista de ahora; un modo que no existe, a «Todos». */
+export function normalizeFilter(saved = {}) {
+  const { genre, ...rest } = saved || {};
+  const f = { ...EMPTY, ...rest };
+  if (!Array.isArray(f.genres)) f.genres = [];
+  if (!f.genres.length && genre) f.genres = [genre];
+  const known = new Set(FILTERS.find((r) => r.id === "genres").options.map(([v]) => v));
+  f.genres = [...new Set(f.genres.filter((g) => known.has(g)))];
+  if (!GENRE_MODES.some((m) => m.id === f.genres_mode)) f.genres_mode = "all";
+  return f;
+}
+
+/** Lo elegido en palabras, para el título de los resultados: «Series · Terror y Comedia · Los 90». */
 export function filterLabel(f) {
   return FILTERS.map((row) => {
+    if (row.multi) return genresText(f);
     const value = f[row.id] ?? "";
     if (row.id !== "kind" && !value) return null;
     if (row.id === "unseen") return "Sin lo que ya viste";
     return row.options.find(([v]) => v === value)?.[1] ?? null;
   }).filter(Boolean).join(" · ");
+}
+
+/**
+ * C7 con cero: las salidas que se prueban, en orden (BA-G): con varios géneros en «Todos», pasar a «Cualquiera»; quitar cada
+ * género por separado; y quitar cada uno de los demás filtros puestos. Cada una: { patch, say(n), button }.
+ */
+export function rescueTries(f, limit = TRY_REMOVING) {
+  const quit = (label, patch) => ({ patch, say: (n) => `Quita «${label}» y ves ${n}.`, button: `Quitar «${label}»` });
+  const any = GENRE_MODES.find((m) => m.id === "any");
+  const genres = FILTERS.find((r) => r.multi);
+  const chosen = f.genres || [];
+  const tries = chosen.length > 1 && f.genres_mode !== "any"
+    ? [{ patch: { genres_mode: any.id }, say: (n) => `Con «${any.label}» ves ${n}.`, button: `Cambiar a «${any.label}»` }] : [];
+  for (const slug of chosen) tries.push(quit(genres.options.find(([v]) => v === slug)?.[1] ?? slug, { genres: chosen.filter((g) => g !== slug) }));
+  for (const row of FILTERS.filter((r) => r.id !== "kind" && !r.multi && f[r.id])) {
+    tries.push(quit(row.options.find(([v]) => v === f[row.id])?.[1] ?? f[row.id], { [row.id]: "" }));
+  }
+  return tries.slice(0, limit);
 }
 
 export function createFilterPanel({ preview, onResults, onMove, onClose }) {
@@ -74,10 +127,14 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
   const el = h("section", { class: "filter screen", hidden: true, "aria-label": "Búsqueda avanzada" },
     backdrop.el, head.el, h("div", { class: "filter__body" }, h("div", { class: "filter__main" }, rows, actions), side));
 
-  let filter = { ...EMPTY, ...storage.get(KEY, {}) };
+  let filter = normalizeFilter(storage.get(KEY, {}));
   let at = 0; // la pregunta enfocada; FILTERS.length = «Ver N resultados»
+  // En Género (BA-G): `sub` dice si el foco va en sus píldoras («chips», `pick` la enfocada) o en «Todos · Cualquiera» («mode»).
+  const GENRES = FILTERS.findIndex((row) => row.multi);
+  let sub = "chips";
+  let pick = 0;
   let found = null; // { total, items } | Error | null (contando)
-  let rescue = null; // con cero: { row, label, total } el filtro que, quitado, devuelve más (C7) · null si no hay o aún no se sabe
+  let rescue = null; // con cero: { patch, say, button, total } la salida que devuelve más (C7) · null si no hay o aún no se sabe
   let counting = false; // contando de nuevo: lo de antes se queda atenuado (no brinca a «…»)
   let token = 0;
   let timer = 0;
@@ -86,7 +143,16 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
 
   const valueOf = (row) => filter[row.id] ?? "";
   const indexOf = (row) => Math.max(0, row.options.findIndex(([v]) => v === valueOf(row)));
-  const active = () => FILTERS.filter((row) => row.id !== "kind" && valueOf(row)).length;
+  const isSet = (row) => (row.multi ? filter.genres.length > 0 : !!valueOf(row));
+  const active = () => FILTERS.filter((row) => row.id !== "kind" && isSet(row)).length;
+  const several = () => filter.genres.length > 1; // «Todos · Cualquiera» solo con dos o más
+  const modeOf = () => GENRE_MODES.find((m) => m.id === filter.genres_mode) || GENRE_MODES[0];
+
+  /** Llegar a una pregunta: a Género desde arriba, a sus píldoras; desde abajo, a «Todos · Cualquiera» si está. */
+  function goTo(next) {
+    if (next === GENRES && at !== GENRES) sub = next < at && several() ? "mode" : "chips";
+    at = next;
+  }
 
   function open(options = {}) {
     cancelExit();
@@ -107,11 +173,39 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
   }
 
   function choose(row, value) {
-    filter = { ...filter, [row.id]: value };
+    update({ [row.id]: value });
+  }
+
+  function update(patch) {
+    filter = { ...filter, ...patch };
+    if (!several() && sub === "mode") sub = "chips";
     storage.set(KEY, filter);
     paint();
     refresh();
     onMove?.();
+  }
+
+  /** A (o un toque) en una píldora de Género: la marca o la quita; las demás se quedan. */
+  function toggleGenre(slug) {
+    const on = filter.genres.includes(slug);
+    update({ genres: on ? filter.genres.filter((g) => g !== slug) : [...filter.genres, slug] });
+  }
+
+  /** ◀▶ en Género: en sus píldoras, mueve el foco (sin elegir); en «Todos · Cualquiera», elige al instante. */
+  function stepGenres(delta) {
+    const row = FILTERS[GENRES];
+    if (sub === "mode") {
+      const next = GENRE_MODES.indexOf(modeOf()) + delta;
+      if (next < 0 || next >= GENRE_MODES.length) return "edge";
+      update({ genres_mode: GENRE_MODES[next].id });
+      return true;
+    }
+    const next = pick + delta;
+    if (next < 0 || next >= row.options.length) return "edge";
+    pick = next;
+    paint();
+    onMove?.();
+    return true;
   }
 
   /** Cuántos hay y los primeros, cuando dejas de moverte (no se le pregunta a TMDB en cada paso). */
@@ -144,19 +238,17 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
    * devuelve más: «Quita «Terror» y ves 12». Lo prueba en segundo plano; mientras, la frase de siempre.
    */
   async function findRescue(mine) {
-    const rows = FILTERS.filter((row) => row.id !== "kind" && valueOf(row)).slice(0, TRY_REMOVING);
-    const tries = await Promise.all(rows.map((row) => preview({ ...filter, [row.id]: "" })
-      .then((res) => ({ row, total: res.total ?? (res.items || []).length }), () => null)));
+    const tries = await Promise.all(rescueTries(filter).map((t) => preview({ ...filter, ...t.patch })
+      .then((res) => ({ ...t, total: res.total ?? (res.items || []).length }), () => null)));
     if (mine !== token) return;
-    const best = tries.filter((t) => t && t.total > 0).sort((a, b) => b.total - a.total)[0];
-    rescue = best ? { row: best.row, label: best.row.options[indexOf(best.row)][1], total: best.total } : null;
+    rescue = tries.filter((t) => t && t.total > 0).sort((a, b) => b.total - a.total)[0] || null;
     if (rescue) paintSide();
   }
 
-  /** «Quitar «Terror»»: ese filtro vuelve a su «Cualquiera» (los demás se quedan). */
+  /** «Quitar «Terror»» o «Cambiar a «Cualquiera»»: solo eso cambia (lo demás se queda). */
   function removeRescue() {
     if (!rescue) return false;
-    choose(rescue.row, "");
+    update(rescue.patch);
     return true;
   }
 
@@ -164,22 +256,44 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
     head.tick();
     mount(rows, FILTERS.map((row, i) => {
       const open = i === at;
-      const value = row.options[indexOf(row)][1];
-      const changed = row.id === "kind" || !!valueOf(row); // el tipo siempre es una elección: en color
+      const value = row.multi ? genresText(filter) || "Cualquiera" : row.options[indexOf(row)][1];
+      const changed = row.id === "kind" || isSet(row); // el tipo siempre es una elección: en color
       return h("div", { class: ["filter__row", open && "filter__row--open", changed && "filter__row--on"], role: "listitem",
-        "data-hue": row.hue, onClick: () => { if (at !== i) { at = i; paint(); onMove?.(); } } },
+        "data-hue": row.hue, onClick: () => { if (at !== i) { goTo(i); paint(); onMove?.(); } } },
       h("span", { class: "filter__icon", "aria-hidden": "true" }, svg(ICONS[row.icon] || ICONS.list)),
       h("span", { class: "filter__label" }, row.label),
       !open && h("span", { class: "filter__value" }, value),
-      // La enfocada se abre: sus respuestas en píldoras, la elegida con ✓ y con el foco (◀▶ eligen al instante).
-      open && h("div", { class: "filter__options", role: "tablist", "aria-label": row.label }, row.options.map(([v, label]) => {
-        const on = valueOf(row) === v;
-        return Pill(on ? `✓ ${label}` : label, { on, tone: "outline", className: on && "is-focused", tabindex: "-1", role: "tab",
-          onClick: (e) => { e.stopPropagation(); choose(row, v); } });
-      })));
+      ...(open ? (row.multi ? genreOptions(row) : [singleOptions(row)]) : []));
     }));
     rows.querySelector(".filter__row--open")?.scrollIntoView({ block: "nearest" });
     paintSide();
+  }
+
+  /** La enfocada se abre: sus respuestas en píldoras, la elegida con ✓ y con el foco (◀▶ eligen al instante). */
+  function singleOptions(row) {
+    return h("div", { class: "filter__options", role: "tablist", "aria-label": row.label }, row.options.map(([v, label]) => {
+      const on = valueOf(row) === v;
+      return Pill(on ? `✓ ${label}` : label, { on, tone: "outline", className: on && "is-focused", tabindex: "-1", role: "tab",
+        onClick: (e) => { e.stopPropagation(); choose(row, v); } });
+    }));
+  }
+
+  /** Género (BA-G): las marcadas con ✓ (varias), el foco aparte (◀▶ lo mueven, A marca o quita); con dos o más, debajo,
+   * «Todos · Cualquiera» y qué quiere decir lo elegido. */
+  function genreOptions(row) {
+    const chips = h("div", { class: "filter__options", role: "group", "aria-label": row.label }, row.options.map(([v, label], k) => {
+      const on = filter.genres.includes(v);
+      return Pill(on ? `✓ ${label}` : label, { on, tone: "outline", className: sub === "chips" && k === pick && "is-focused", tabindex: "-1",
+        "aria-pressed": on ? "true" : "false", onClick: (e) => { e.stopPropagation(); sub = "chips"; pick = k; toggleGenre(v); } });
+    }));
+    if (!several()) return [chips];
+    const mode = modeOf();
+    const seg = Segmented(GENRE_MODES.map((m) => ({ id: m.id, label: m.label, on: m === mode })),
+      { onPick: (c) => { sub = "mode"; if (c.id === filter.genres_mode) { paint(); onMove?.(); } else update({ genres_mode: c.id }); } });
+    if (sub === "mode") seg.querySelector(".pill--on")?.classList.add("is-focused");
+    seg.setAttribute("aria-label", "Cómo se juntan los géneros");
+    return [chips, h("div", { class: ["filter__mode", sub === "mode" && "filter__mode--focused"] }, seg,
+      h("span", { class: "filter__mode-hint" }, mode.hint))];
   }
 
   function paintSide() {
@@ -200,7 +314,7 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
         // C9: qué prepara · C5: qué pasó, en palabras de Orbital (Y abre los títulos igual) · C7: con cero, qué quitar.
         h("span", { class: "filter__total-label" }, found === null ? "Contando títulos…" : failed
           ? "No pude contarlos ahora; tus filtros siguen puestos." : none
-          ? (rescue ? `Quita «${rescue.label}» y ves ${countText(rescue.total)}.` : "Nada con estos filtros. Prueba quitar uno (X borra todos).")
+          ? (rescue ? rescue.say(countText(rescue.total)) : "Nada con estos filtros. Prueba quitar uno (X borra todos).")
           : `${total === 1 ? "título" : "títulos"}${active() ? " con lo que elegiste" : ""}`)),
       // Con cero, sin muro (las cajas vacías parecían «cargando»).
       !none && h("div", { class: ["filter__wall", (counting || found === null) && "filter__wall--loading"], "aria-hidden": "true" },
@@ -210,7 +324,7 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
             : h("span", { class: "filter__poster filter__poster--empty" });
         })));
     mount(actions, none
-      ? [rescue && Button({ label: `Quitar «${rescue.label}»`, glyph: g.options, variant: "primary", onPress: () => removeRescue() }),
+      ? [rescue && Button({ label: rescue.button, glyph: g.options, variant: "primary", onPress: () => removeRescue() }),
         Button({ label: "Borrar filtros", glyph: g.alt, variant: rescue ? "ghost" : "primary", icon: rescue ? "close" : null, onPress: () => clear() })]
       : [go, active() > 0 && Button({ label: "Borrar filtros", glyph: g.alt, icon: "close", onPress: () => clear() })]);
   }
@@ -223,6 +337,7 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
 
   function clear() {
     filter = { ...EMPTY, kind: filter.kind };
+    sub = "chips";
     storage.set(KEY, filter);
     paint();
     refresh();
@@ -248,24 +363,41 @@ export function createFilterPanel({ preview, onResults, onMove, onClose }) {
     }
     if (action === "alt") { clear(); return true; }
     if (action === "up" || action === "down") {
+      // En Género, ↓ de sus píldoras baja a «Todos · Cualquiera» (si está) y ↑ regresa, antes de cambiar de pregunta.
+      if (at === GENRES && several() && sub === (action === "down" ? "chips" : "mode")) {
+        sub = action === "down" ? "mode" : "chips";
+        paint();
+        onMove?.();
+        return true;
+      }
       const next = Math.max(0, Math.min(FILTERS.length, at + (action === "up" ? -1 : 1)));
       if (next === at) return "edge";
-      at = next;
+      goTo(next);
       paint();
       onMove?.();
       return true;
     }
-    if (action === "left" || action === "right") return at === FILTERS.length ? "edge" : step(action === "left" ? -1 : 1);
+    if (action === "left" || action === "right") {
+      if (at === FILTERS.length) return "edge";
+      return at === GENRES ? stepGenres(action === "left" ? -1 : 1) : step(action === "left" ? -1 : 1);
+    }
     if (action === "select") {
       if (at === FILTERS.length) results();
-      else { at++; paint(); onMove?.(); } // A: lista esta pregunta, a la siguiente
+      else if (at === GENRES && sub === "chips") toggleGenre(FILTERS[GENRES].options[pick][0]); // A marca o quita
+      else { goTo(at + 1); paint(); onMove?.(); } // A: lista esta pregunta, a la siguiente
       return true;
     }
     return true;
   }
 
-  const hints = (g) => [at === FILTERS.length ? { glyph: g.select, label: "Ver los resultados" } : { glyph: g.sides, label: "Elegir" },
-    at < FILTERS.length && { glyph: g.select, label: "Siguiente pregunta" }, { glyph: g.back, label: "Atrás", end: true }].filter(Boolean);
+  const hints = (g) => {
+    if (at === GENRES && sub === "chips") { // BA-G: en sus píldoras, ◀▶ mueven y A marca o quita
+      const on = filter.genres.includes(FILTERS[GENRES].options[pick][0]);
+      return [{ glyph: g.sides, label: "Mover" }, { glyph: g.select, label: on ? "Quitar" : "Marcar" }, { glyph: g.back, label: "Atrás", end: true }];
+    }
+    return [at === FILTERS.length ? { glyph: g.select, label: "Ver los resultados" } : { glyph: g.sides, label: "Elegir" },
+      at < FILTERS.length && { glyph: g.select, label: "Siguiente pregunta" }, { glyph: g.back, label: "Atrás", end: true }].filter(Boolean);
+  };
 
   return { el, open, close, handle, hints, get isOpen() { return !el.hidden && !el.classList.contains("screen--leaving"); } };
 }

@@ -267,10 +267,14 @@ def router(d: Deps) -> APIRouter:
 
     @r.get("/filter")
     @slow
-    def filter_titles(kind: str = "movie", genre: str = "", decade: str = "", rating: str = "", fame: str = "",
-                      platform: str = "", country: str = "", length: str = "", unseen: str = "", count: bool = False) -> dict:
-        """La búsqueda avanzada (como la del iPhone): cuántos hay y, si no es solo contar, los primeros 20."""
-        f = {"genre": genre[:30], "decade": decade[:6], "rating": rating[:2], "fame": fame[:10], "platform": platform[:20],
+    def filter_titles(kind: str = "movie", genre: str = "", genres: str = "", genres_mode: str = "all", decade: str = "",
+                      rating: str = "", fame: str = "", platform: str = "", country: str = "", length: str = "", unseen: str = "",
+                      count: bool = False) -> dict:
+        """La búsqueda avanzada (como la del iPhone): cuántos hay y, si no es solo contar, los primeros 20. Géneros (BA-G):
+        `genres=terror,comedia` con `genres_mode=all` (todos a la vez, el de siempre) o `any` (cualquiera); el `genre` de un
+        solo género de antes sigue sirviendo."""
+        f = {"genre": genre[:30], "genres": [g for g in genres[:300].split(",") if g][:20],
+             "genres_mode": "any" if genres_mode == "any" else "all", "decade": decade[:6], "rating": rating[:2], "fame": fame[:10], "platform": platform[:20],
              "country": country[:2], "length": length[:10], "unseen": unseen[:6]}
         try:
             return foryou.filtered(kind, f, count_only=count)

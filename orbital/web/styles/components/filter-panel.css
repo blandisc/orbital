@@ -58,3 +58,12 @@
 .filter__poster--empty { display: block; box-shadow: var(--edge-glass-hairline); }
 .filter__actions { flex: none; padding: var(--space-2) var(--space-4) var(--space-2); }
 .filter__actions .button--round:has(.button__glyph) .button__name { display: inline-flex; }
+
+/* Género (BA-G): con dos o más marcados, debajo de sus píldoras «Todos · Cualquiera» (`Segmented`) y qué quiere decir. Sin el
+   foco, lo elegido en vidrio (como la píldora elegida de una pregunta); con el foco, en papel y un poco más grande. */
+.filter__mode { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.filter__mode .segmented { margin-left: 0; }
+.filter__mode:not(.filter__mode--focused) .segmented__item.pill--on { color: var(--color-text); background: var(--color-glass-selected); box-shadow: var(--edge-glass-selected); }
+.filter__mode .segmented__item.is-focused { transform: scale(var(--inverse-scale)); }
+.filter__mode-hint { color: var(--color-text-muted); font-size: var(--type-body); font-weight: var(--type-body-weight); }
+.filter__mode--focused .filter__mode-hint { color: var(--color-text); }

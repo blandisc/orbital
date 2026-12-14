@@ -526,16 +526,34 @@ class _Home(_Shelves):
     # Los minutos de cada «Tiempo», como el iPhone (`AdvancedFilter.runtime`): (película, capítulo de serie), cada uno (mín, máx).
     FILTER_LENGTHS = {"short": ((60, 95), (None, 30)), "regular": ((96, 130), (30, 50)), "long": ((131, None), (50, None))}
 
+    @staticmethod
+    def filter_genres(f: dict) -> list:
+        """Los géneros elegidos (BA-G): la lista nueva `genres` o, de antes, un solo `genre`. Los que no existen, fuera."""
+        slugs = f.get("genres") or ([f["genre"]] if f.get("genre") else [])
+        out = []
+        for slug in slugs:
+            genre = tmdb_api.GENRE_BY_SLUG.get(slug)
+            if genre and genre not in out:
+                out.append(genre)
+        return out
+
     def filter_params(self, kind: str, f: dict) -> dict | None:
-        """Lo que pide TMDB para un filtro: {género, década, calificación, fama, plataforma, país}. None si no puede haber
-        nada (un género que no existe en series, una plataforma que no está en tu país)."""
+        """Lo que pide TMDB para un filtro: {géneros (todos o cualquiera), década, calificación, fama, plataforma, país}. None
+        si no puede haber nada (con «Todos», un género que no existe en series; una plataforma que no está en tu país)."""
         params: dict = {"sort_by": "popularity.desc"}
-        genre = tmdb_api.GENRE_BY_SLUG.get(f.get("genre") or "")
-        if genre:
-            gid = genre.tv if kind == "series" else genre.movie
-            if not gid:
+        chosen = self.filter_genres(f)
+        if chosen:
+            # BA-G (Fernando, 14 dic 2026: «que sea terror y comedia o terror o comedia»): «Todos» pide cada género a la vez
+            # («,», como el iPhone) y «Cualquiera» uno u otro («|»). En series hay géneros que no existen (Terror, Romance…):
+            # con «Todos» ninguna serie los tiene todos; con «Cualquiera» se piden solo los que sí hay.
+            ids = [g.tv if kind == "series" else g.movie for g in chosen]
+            if f.get("genres_mode") == "any":
+                ids = [i for i in ids if i]
+            elif not all(ids):
                 return None
-            params["with_genres"] = gid
+            if not ids:
+                return None
+            params["with_genres"] = ("|" if f.get("genres_mode") == "any" else ",").join(str(i) for i in sorted(set(ids)))
         date_field = "first_air_date" if kind == "series" else "primary_release_date"
         decade = f.get("decade")
         if decade == "old":
@@ -576,7 +594,8 @@ class _Home(_Shelves):
         if params[f"{date_field}.lte"] > date.today().isoformat():
             params[f"{date_field}.lte"] = date.today().isoformat()
         if kind == "series":
-            filler = [10763, 10764, 10766, 10767] + ([] if f.get("genre") in ("familia", "animacion") else [10762])
+            kids = any(g.slug in ("familia", "animacion") for g in chosen)
+            filler = [10763, 10764, 10766, 10767] + ([] if kids else [10762])
             params["without_genres"] = ",".join(str(g) for g in sorted(filler))
         floor = (50 if kind == "series" else 100) // (5 if country and country not in ("US", "GB") else 1)
         params["vote_count.gte"] = max(params.get("vote_count.gte", 0), floor) if fame != "hidden" else params["vote_count.gte"]
