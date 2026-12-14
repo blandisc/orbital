@@ -4,36 +4,31 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { rowScroll, rowStep } from "../../orbital/web/js/components/search.js";
+import { tabsStep } from "../../orbital/web/js/components/title.js";
 import { oneKind, withoutKind } from "../../orbital/web/js/core/format.js";
 
 const read = (path) => readFileSync(new URL(`../../orbital/web/${path}`, import.meta.url), "utf8");
 
-test("la ficha en la tele: las partes en pestañas (Episodios · Reparto · Más como esto · Detalles) y el mando no se pierde", () => {
-  const js = read("js/components/title.js");
-  // Los nombres cortos de las pestañas, en el orden de la ficha del iPhone.
-  assert.match(js, /TAB_NAMES = \{ episodes: "Episodios", cast: "Reparto", saga: "La saga", more: "Más como esto", reviews: "Reseñas", details: "Detalles" \}/);
-  // Solo en la tele: en la mano no hay pestañas (la ficha de siempre).
-  assert.match(js, /const tabIds = \(\) => \(tvLayout\(\) \?/);
-  // ↓ desde los botones llega a las pestañas.
-  assert.match(js, /const below = tabbed\(\) \? "tabs" : series \? "episodes" : panelZone\(\);/);
-  // En las pestañas: ◀ ▶ cambian de parte (sin dar la vuelta), ↓ o A entran a su contenido, ↑ a los botones.
-  const tabs = js.slice(js.indexOf("function tabsKey"), js.indexOf("/** ↓ desde los botones (o los episodios)"));
-  assert.match(tabs, /act === "left" \|\| act === "right"/);
-  assert.match(tabs, /if \(!to\) return false;/);
-  assert.match(tabs, /act === "down" \|\| act === "select"\) return enterTab\(\)/);
-  assert.match(tabs, /act === "up"\) \{ zone = "actions"/);
-  // Del contenido, ↑ o B regresan a las pestañas; de las pestañas, B cierra.
-  assert.match(js, /if \(act === "up"\) \{ zone = tabbed\(\) \? "tabs" : "actions";/);
-  assert.match(js, /act === "up" && tabbed\(\)\) \{ zone = "tabs";/);
-  assert.match(js, /if \(zone === "tabs"\) return close\(\);\s+zone = "tabs";/);
-  // Con el dedo o el mouse, una pestaña se toca (la elige; otra vez, entra).
-  assert.match(js, /onClick: \(\) => pickTab\(id\)/);
-  const css = read("styles/components/title.css");
-  assert.match(css, /\.title__deck \{ display: contents; \}/); // en la mano, el bloque no cuenta para el acomodo
-  assert.match(css, /\.title__sections \{ display: none; \}/);
-  assert.match(css, /\[data-layout="tv"\] \.title--tabs \.title__sections \{ display: flex;/);
-  // Lo de arriba no brinca al cambiar de pestaña: el bloque mide lo mismo.
-  assert.match(css, /min-height: var\(--title-deck-height\)/);
+test("la ficha en la tele: las pestañas se recorren sin perder el foco (tabsStep, C7 de la ronda 3)", () => {
+  const ids = ["episodes", "cast", "more", "details"];
+  // ◀ ▶ otra parte, sin dar la vuelta.
+  assert.deepEqual(tabsStep({ ids, tab: "episodes", act: "right" }), { zone: "tabs", tab: "cast" });
+  assert.deepEqual(tabsStep({ ids, tab: "details", act: "right" }), { edge: true });
+  assert.deepEqual(tabsStep({ ids, tab: "episodes", act: "left" }), { edge: true });
+  // ↓ o A entran a su contenido; «Detalles» no es una parada (no hay nada que enfocar adentro, M(B2)).
+  assert.deepEqual(tabsStep({ ids, tab: "cast", act: "down" }), { zone: "cast" });
+  assert.deepEqual(tabsStep({ ids, tab: "episodes", act: "select" }), { zone: "episodes" });
+  assert.deepEqual(tabsStep({ ids, tab: "details", act: "down" }), { edge: true });
+  assert.deepEqual(tabsStep({ ids, tab: "details", act: "select" }), { edge: true });
+  // ↑ a los botones; B cierra la ficha (el pie dice «Cerrar»); LB/RB cambian de temporada solo en «Episodios».
+  assert.deepEqual(tabsStep({ ids, tab: "more", act: "up" }), { zone: "actions" });
+  assert.deepEqual(tabsStep({ ids, tab: "more", act: "back" }), { close: true });
+  assert.deepEqual(tabsStep({ ids, tab: "episodes", act: "nextsection" }), { season: 1 });
+  assert.deepEqual(tabsStep({ ids, tab: "episodes", act: "prevsection" }), { season: -1 });
+  assert.equal(tabsStep({ ids, tab: "cast", act: "nextsection" }), null);
+  // Una pestaña que ya no existe (cambió lo que hay): cuenta la primera.
+  assert.deepEqual(tabsStep({ ids, tab: "saga", act: "right" }), { zone: "tabs", tab: "cast" });
+  assert.deepEqual(tabsStep({ ids: [], tab: null, act: "down" }), { edge: true });
 });
 
 test("LT-B en la tele: los títulos grandes (hero, display) en Sora, una sola letra por receta", () => {

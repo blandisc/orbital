@@ -19,7 +19,9 @@
    navegador engrosaba la SemiBold). Solo en la tele (`--font-display`); en la mano, Inter como siempre. */
 @font-face {
   font-family: "Orbital Display"; src: url("../fonts/sora-semibold.woff2") format("woff2");
-  font-weight: 600 800; font-style: normal; font-display: block;
+  /* C2 (ronda 3): swap, no block: si tarda, el título se ve en Inter un instante en vez de esconderse (index.html la pide
+     desde el principio y lo que se ajusta a su caja se vuelve a medir al llegar: ui.js · refitLines, hero.js · fitSoon). */
+  font-weight: 600 800; font-style: normal; font-display: swap;
 }
 @font-face {
   font-family: "Inter"; src: url("../fonts/inter-variable.woff2") format("woff2-variations"), url("../fonts/inter-variable.woff2") format("woff2");
@@ -535,6 +537,7 @@
     /* La ficha (title.css): el logo grande, botones de 76 px a 1080 y episodios más anchos (ronda 1, D3: antes eran tokens
        paralelos --title-logo-tv, --title-action-tv…; ahora la tele cambia los de siempre). */
     --font-display: "Orbital Display", var(--font-sans); /* LT-B: los títulos grandes en Sora, como la maqueta y el iPhone */
+    --font-brand: "Orbital Display", "Orbital Wordmark", var(--font-sans); /* C(B3), ronda 3: el logotipo con el mismo archivo (una sola descarga) */
     --title-logo-width: 42rem;
     --title-logo-height: 13rem;
     --title-logo-series-height: 8.5rem;

@@ -412,3 +412,6 @@ function refit(el) {
 }
 
 if (typeof window !== "undefined") window.addEventListener("resize", () => refitLines());
+// C2 (ronda 3): una letra que termina de cargar (Sora en la tele) mide distinto que la de respaldo: lo que se ajustó a su caja
+// se vuelve a medir (antes se medía con Inter y, al cambiar, quedaba cortado).
+globalThis.document?.fonts?.addEventListener?.("loadingdone", () => refitLines());
