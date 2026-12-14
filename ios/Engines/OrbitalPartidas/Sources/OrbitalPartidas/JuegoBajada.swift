@@ -789,6 +789,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             } else { throw Falla.sinTV }
             if !desdeNube.deLaNube { desdeNube.reanudar = nil }   // lo a medias de la TV no se reanuda en Microsoft
             desdeNube.nube = true; desdeNube.pausado = false
+            lock.withLock { renovados[juego] = nil }   // quitar la pausa empieza la cuenta de enlaces desde cero
             if motor != nil { desdeNube.motor = motor }
             desdeNube.soloWifi = soloWifi ?? desdeNube.soloWifi ?? true
             try revisarEspacio(desdeNube, juego: juego, copias: copias)
@@ -809,6 +810,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         pedido.motor = motor ?? self.pedido(juego)?.motor
         if let antes = self.pedido(juego), antes.version == version, antes.tv == tv {
             pedido = antes; pedido.pausado = false
+            lock.withLock { renovados[juego] = nil }   // quitar la pausa empieza la cuenta de enlaces desde cero
             // Los ids de OneDrive pueden haber llegado después: se copian por nombre, sin cambiar el orden (`reusar` pone
             // primero lo que ya estaba; reordenar movería `siguiente` a otro archivo).
             let ids = Dictionary(archivos.map { ($0.path, $0.onedrive) }, uniquingKeysWith: { a, _ in a })
@@ -936,6 +938,9 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     public func seguir(_ juego: String, link: TVLink? = TVLink.load()) async {
         guard var pedido = pedido(juego), link != nil || (pedido.cabeEnLaNube && enlaceNube != nil) else { return }
         pedido.pausado = false
+        // «Seguir» empieza la cuenta de enlaces desde cero, también después de «Pausar» o «sin red» a media cuenta
+        // (revisión 15 del 14 dic 2026: arrastraba la cuenta y se rendía con un solo enlace nuevo).
+        lock.withLock { renovados[juego] = nil }
         await revisarCasa(&pedido, link: link, session: .shared)
         guardar(pedido)
         await arrancar(juego, link: link)

@@ -59,7 +59,7 @@ final class JuegoBajadaNubeTrozosTests: XCTestCase {
             let partes = rango.dropFirst(6).split(separator: "-")
             let desde = Int(partes[0])!, hasta = Int(partes[1])!
             if let caducaEn, desde >= caducaEn, url.query == "vez=1" { return .completa(403, [:], Data()) }
-            if siempre403 { return .completa(403, [:], Data()) }
+            if siempre403 { return tarda.map { .tarde(.completa(403, [:], Data()), $0) } ?? .completa(403, [:], Data()) }
             let h = ["Content-Range": "bytes \(desde)-\(hasta)/\(grande.count)"]
             let r = TVPaquetes.Respuesta.completa(206, h, grande.subdata(in: desde..<(hasta + 1)))
             return tarda.map { .tarde(r, $0) } ?? r
@@ -134,6 +134,24 @@ final class JuegoBajadaNubeTrozosTests: XCTestCase {
         try await bajada.bajar(juego: "g", tv: "emu:x:1", link: nil)
         try await esperar("listo")
         XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("g/g.bin")), grande)
+    }
+
+    /// «Pausar» a media cuenta (2 o 3 enlaces) y luego «Seguir»: la cuenta empieza de cero, tres enlaces nuevos antes de
+    /// «falló» (revisión 15 del 14 dic 2026: arrastraba la cuenta y se rendía con uno solo).
+    func testPausingMidCountAndResumingCountsFromZero() async throws {
+        nube(tarda: 0.3, siempre403: true)
+        bajada.guardarLista(lista())
+        try await bajada.bajar(juego: "g", tv: "emu:x:1", link: nil)
+        let hasta = Date().addingTimeInterval(10)
+        while enlaces.valor < 2, Date() < hasta { try await Task.sleep(for: .milliseconds(10)) }
+        await bajada.pausar("g")
+        try await Task.sleep(for: .milliseconds(500))   // lo que iba en camino termina
+        let alPausar = enlaces.valor
+        XCTAssert((2...3).contains(alPausar), "se pausó con \(alPausar) enlaces")
+        await bajada.seguir("g", link: nil)
+        try await esperar("falló 403")
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(enlaces.valor, alPausar + 3, "tres enlaces nuevos después de «Seguir»")
     }
 
     /// Dos trozos piden el enlace a la vez (los dos tropezaron con el caducado): un solo pedido a OneDrive, el mismo enlace
