@@ -158,14 +158,19 @@ extension PlayerScreen {
             framing.zoomToastTask?.cancel()
             withAnimation(DS.Motion.leave(reduceMotion)) { notices.subtitleToast = nil; framing.zoomToast = nil }
             reveal(new)
-            // Hasta que se cierre de verdad (con el dedo o el puntero encima, o con VoiceOver, su tiempo no corre), con tope y
-            // sin hacer esperar a lo urgente (`HeldNoticeWait`).
-            let limit = HeldNoticeWait.limit(duration: Double(Toast.duration(new.tone, hasAction: new.hasAction) ?? DS.Timing.toastAction) / 1e9)
+            // Hasta que se cierre de verdad (con el dedo o el puntero encima, o con VoiceOver, su tiempo no corre), con tope (el
+            // que te necesita, sin tope) y sin hacer esperar a lo urgente, salvo a otro urgente (`HeldNoticeWait`).
+            let limit = HeldNoticeWait.limit(duration: Toast.duration(new.tone, hasAction: new.hasAction).map { Double($0) / 1e9 })
+            let urgent = new.tone == .warn || new.tone == .error
             var waited = 0.0
             while !Task.isCancelled, HeldNoticeWait.keepsWaiting(showing: notices.notice?.id == new.id, waited: waited, limit: limit,
-                                                                urgentBehind: notices.heldNotices.hasUrgent) {
+                                                                showingUrgent: urgent, urgentBehind: notices.heldNotices.hasUrgent) {
                 _ = await Task.nap(nanoseconds: DS.Timing.noticeGonePoll)
                 waited += Double(DS.Timing.noticeGonePoll) / 1e9
+            }
+            if !Task.isCancelled, HeldNoticeWait.comesBack(stillShowing: notices.notice?.id == new.id, showingUrgent: urgent,
+                                                           urgentBehind: notices.heldNotices.hasUrgent, hasAction: new.hasAction) {
+                notices.heldNotices.holdBack(.player(new))   // «Deshacer» cortado por lo urgente: vuelve después
             }
         case .subtitle(let text):
             framing.zoomToastTask?.cancel()

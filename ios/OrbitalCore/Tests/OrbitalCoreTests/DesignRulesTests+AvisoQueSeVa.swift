@@ -106,15 +106,21 @@ extension DesignRulesTests {
         }
     }
 
-    /// Ningún reloj de los avisos del reproductor sigue vivo al cerrar: cada tarea de `notices` (`PlayerNoticeState`) y de
-    /// `framing` (`PlayerZoomState`) se cancela en el `onDisappear` de `PlayerScreen` (la cola que espera a un aviso retenía la
-    /// pantalla entera).
+    /// Ningún reloj del reproductor sigue vivo al cerrar: cada tarea de sus estados (`@State var x = Player…State()`: avisos, zoom,
+    /// candado, arrastres) se cancela en el `onDisappear` de `PlayerScreen` (la cola que espera a un aviso retenía la pantalla
+    /// entera, y el candado que se esconde volvía a soltar la cola ya cerrado).
     func testPlayerNoticeTimersStopOnClose() throws {
         let files = try sources(["Screens"])
         let screen = try XCTUnwrap(files.first { $0.name == "PlayerScreen.swift" }).lines.joined(separator: "\n")
-        let close = try XCTUnwrap(screen.range(of: "Ningún reloj de la pantalla sigue vivo al cerrar").map { String(screen[$0.lowerBound...].prefix(600)) })
+        let close = try XCTUnwrap(screen.range(of: "Ningún reloj de la pantalla sigue vivo al cerrar").map { String(screen[$0.lowerBound...].prefix(700)) })
+        let owners: [(String, String)] = screen.split(separator: "\n").compactMap { line in
+            guard let m = line.range(of: #"@State var [a-zA-Z]+ = Player[a-zA-Z]+State\(\)"#, options: .regularExpression) else { return nil }
+            let parts = line[m].dropFirst("@State var ".count).split(separator: " ")
+            return ("\(parts[2].dropLast(2)).swift", String(parts[0]))
+        }
+        XCTAssertGreaterThanOrEqual(owners.count, 5, "no encontré los estados del reproductor")
         var tasks = 0
-        for (file, owner) in [("PlayerNoticeState.swift", "notices"), ("PlayerZoomState.swift", "framing")] {
+        for (file, owner) in owners {
             for line in try XCTUnwrap(files.first { $0.name == file }).lines {
                 guard let match = line.range(of: #"var [a-zA-Z]+: Task<"#, options: .regularExpression) else { continue }
                 let name = line[match].dropFirst(4).prefix { $0 != ":" }
@@ -122,6 +128,6 @@ extension DesignRulesTests {
                 XCTAssertTrue(close.contains("\(owner).\(name)"), "\(owner).\(name) se cancela al cerrar el reproductor (`onDisappear`)")
             }
         }
-        XCTAssertGreaterThanOrEqual(tasks, 4, "no encontré las tareas de los avisos")
+        XCTAssertGreaterThanOrEqual(tasks, 8, "no encontré las tareas del reproductor")
     }
 }

@@ -23,4 +23,20 @@ extension ContractFixturesTests {
         XCTAssertEqual(OrbitalRemote.InboxItem.choice(json)?.sourceChosen, true)
         XCTAssertNil(OrbitalRemote.InboxItem.choice(["video_id": "tt0386676:2:5", "source": "Torrentio|abc|3"])?.sourceChosen)
     }
+
+    /// «Ver en la TV» también dice si la versión la elegiste tú (`PlayRequest.source_chosen` de la TV): solo con la fuente.
+    func testWatchOnTheTVCarriesTheVersionYouChose() async throws {
+        let tv = try FixtureTV("stremio_play")
+        let chosen = ResumeChoice(videoID: "tt0386676:2:5", source: "Torrentio|abc|3", sourceChosen: true)
+        try await remote(tv).play(kind: "series", metaID: "tt0386676", videoID: "tt0386676:2:5", title: "The Office", position: 90, choice: chosen)
+        let sent = try XCTUnwrap(JSON.parse(try XCTUnwrap(tv.sent.last?.body)))
+        XCTAssertEqual(sent["source_key"]?.string, "Torrentio|abc|3")
+        XCTAssertEqual(sent["source_chosen"]?.bool, true)
+        let picked = ResumeChoice(videoID: "tt0386676:2:5", source: "Torrentio|abc|3")
+        try await remote(tv).play(kind: "series", metaID: "tt0386676", videoID: "tt0386676:2:5", title: "The Office", choice: picked)
+        XCTAssertNil(try XCTUnwrap(JSON.parse(try XCTUnwrap(tv.sent.last?.body)))["source_chosen"], "sin elegirla, no se manda")
+        let noSource = ResumeChoice(videoID: "tt0386676:2:5", source: nil, sourceChosen: true)
+        try await remote(tv).play(kind: "series", metaID: "tt0386676", videoID: "tt0386676:2:5", title: "The Office", choice: noSource)
+        XCTAssertNil(try XCTUnwrap(JSON.parse(try XCTUnwrap(tv.sent.last?.body)))["source_chosen"], "sin fuente no hay qué elegir")
+    }
 }

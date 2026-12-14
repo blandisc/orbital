@@ -135,13 +135,14 @@ public struct OrbitalRemote: Sendable {
 
     /// Pone en la TV un título de Stremio (película o el episodio `videoID`), desde donde ibas.
     /// Desde el reproductor del iPhone («Ver en la TV»): `position` es el segundo exacto y `choice`, la fuente, el audio y los
-    /// subtítulos que tenías; la TV sigue igual (lo que no encuentre, con su regla de siempre).
+    /// subtítulos que tenías (y si esa versión la elegiste tú); la TV sigue igual (lo que no encuentre, con su regla de siempre).
     public func play(kind: String, metaID: String, videoID: String?, title: String, position: Double? = nil,
                      choice: ResumeChoice? = nil) async throws {
         var body: [String: JSON] = ["kind": .string(kind), "id": .string(metaID), "title": .string(title)]
         if let videoID { body["video_id"] = .string(videoID) }
         if let position, position > 0 { body["position"] = .double(position) }
         if let source = choice?.source { body["source_key"] = .string(source) }
+        if choice?.source != nil, choice?.sourceChosen == true { body["source_chosen"] = .bool(true) }   // la elegiste tú: SL-1 no la cambia
         if let audio = choice?.audio, !audio.off { body["audio"] = audio.json }
         if let subtitle = choice?.subtitle { body["subtitle"] = subtitle.json }
         _ = try await send("api/stremio/play", method: "POST", body: JSON.object(body).serialized(), timeout: Self.playTimeout)

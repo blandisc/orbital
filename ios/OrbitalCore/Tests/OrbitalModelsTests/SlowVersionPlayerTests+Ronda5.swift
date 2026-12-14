@@ -35,11 +35,13 @@ extension SlowVersionPlayerTests {
         XCTAssertEqual(rig.model.source?.key, bluray.key, "precondición: la de Real-Debrid que elegiste")
         XCTAssertEqual(rig.model.request?.sourceKey, bluray.key, "tuya por su huella")
         XCTAssertTrue(rig.model.playingYourPick)
+        let before = await asked.all.count
+        XCTAssertGreaterThanOrEqual(before, 1, "al abrir se le pidió a tu OneDrive")
         await rig.model.handle(rig.playing(0, state: .failed("403")))
         await rig.model.waitForTransition()
         XCTAssertEqual(rig.model.request?.ownIndex, 7, "tu copia sigue siendo la 7 de tu OneDrive")
         let preferred = await asked.all
-        XCTAssertGreaterThanOrEqual(preferred.count, 1)
+        XCTAssertGreaterThan(preferred.count, before, "al fallar, a tu OneDrive se le vuelve a pedir: \(preferred)")
         XCTAssertTrue(preferred.allSatisfy { $0 == 7 }, "a tu OneDrive solo se le pide la tuya: \(preferred)")
     }
 

@@ -39,8 +39,10 @@ extension AppEnvironment {
         }
         defer { slow.cancel() }
         do {
-            // Con el idioma del renglón donde la elegiste: la TV pone esa pista (`_same_track` compara por idioma).
-            let choice = source.map { ResumeChoice(videoID: videoID ?? metaID, source: $0.key, audio: $0.pickedLanguage.map { .init(language: $0) }) }
+            // Con el idioma del renglón donde la elegiste: la TV pone esa pista (`_same_track` compara por idioma). La elegiste tú
+            // en «Versión»: allá SL-1 tampoco la cambia sola (`source_chosen`).
+            let choice = source.map { ResumeChoice(videoID: videoID ?? metaID, source: $0.key, audio: $0.pickedLanguage.map { .init(language: $0) },
+                                                   sourceChosen: true) }
             try await services.orbital.play(kind: kind, metaID: metaID, videoID: videoID, title: title, choice: choice)
             slow.cancel()
             notify("En la TV", detail: title, tone: .success, actionTitle: "Control", actionSymbol: "appletvremote.gen4.fill") { [weak self] in
