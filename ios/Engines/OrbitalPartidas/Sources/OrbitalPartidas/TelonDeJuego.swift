@@ -319,6 +319,12 @@ enum Textos {
         ingles ? "Close without playing and it comes in next time; if you play, you'll be asked again"
                : "Cierra sin jugar y llega al abrir; si juegas, se te pregunta otra vez"
     }
+    /// La TV tenía una más nueva pero no bajó dentro de la espera: el juego ya abrió con la de aquí (Kirby, 14 dic 2026).
+    static var tvTarde: String { ingles ? "Your TV save arrived late" : "Tu partida de la TV llegó tarde" }
+    static var tvTardeDetalle: String {
+        ingles ? "You're playing this phone's. Close without playing and open it again to bring the TV's; if you play, you'll be asked which to keep"
+               : "Estás jugando la del iPhone. Cierra sin jugar y ábrelo otra vez para traerla; si juegas, se te pregunta cuál seguir"
+    }
     static var volverDetalle: String { ingles ? "Your progress goes to the TV" : "Tu avance va a la TV" }
     static var guardarMomento: String { ingles ? "Save this moment" : "Guardar este momento" }
     static var botones: String { ingles ? "Buttons" : "Botones" }

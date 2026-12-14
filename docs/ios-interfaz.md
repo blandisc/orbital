@@ -618,6 +618,9 @@ y un solo toque basta.**
   dice su renglón (`partida`, en todo GB, GBC, GBA y DS, y manda sobre la tabla de conocidos) y al salir la manda: Kirby se
   abrió sin la suya (2 dic 2026). `GameEnginesTests.testConsoleGamesUseTheTVSave` y
   `DesignRulesTests.testInsideGamesBringTheirSaveFirst` fallan si un juego de GBA dentro se junta con otra o abre sin traerla.
+- Una partida nunca se abre en silencio más vieja que la de la TV ni viaja en blanco encima de una con datos (14 dic 2026,
+  Kirby otra vez); la que traes de otra app gana y la de antes queda como anterior. `TraerATiempoTests`, `EnBlancoTests`,
+  `ImportarTests` y `PartidaDeOtraAppTests` lo cuidan; el porqué, en `docs/producto/emulacion-iphone/partidas-mecanismo.md`.
 
 ### Un juego nunca deja la pantalla negra esperando (3 dic 2026)
 

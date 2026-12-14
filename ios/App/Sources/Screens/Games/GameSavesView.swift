@@ -1,6 +1,7 @@
 import OrbitalCore
 import OrbitalPartidas
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Las partidas de un juego (P27), de verdad desde la fase 6 (1 dic 2026, PJ1-A cumplido): dónde te quedaste (la foto que
 /// tomó su app al salir), si está junta con la TV o hay que elegir, y las anteriores que guarda la TV (las últimas 10, E4-A),
@@ -15,6 +16,7 @@ struct GameSavesView: View {
     @State private var saves: GameSaves?
     @State private var restoring: TVPartida.Anterior?
     @State private var choosing = false
+    @State private var importing = false
 
     var body: some View {
         if let game = catalog.game(id), let partida = game.phoneGame?.partida, let engine = game.phoneGame?.engine {
@@ -40,6 +42,7 @@ struct GameSavesView: View {
                             onTV(saves)
                         }
                         Text("La TV guarda las últimas 10. Regresar a una no borra las demás.").recipe(.footnote, color: DS.textMuted)
+                        if SaveImport.target(game) != nil { fromOtherApp }
                     }
                     .dsSheetContent()
                 } else {
@@ -54,6 +57,10 @@ struct GameSavesView: View {
             .appSheet(isPresented: $choosing) {
                 if let saves { GameConflictChoice(game: game, saves: saves) { cual in if let cual { saves.choose(cual) }; choosing = false } }
             }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(importedAs: "mx.iracheta.orbital.partida"), .data]) { result in
+                if case .success(let url) = result { SaveImport.shared.receive(url, for: game, env: env) }
+            }
+            .appSheet(item: SaveImport.shared.binding(fromSaves: true)) { _ in SaveImportSheet(model: SaveImport.shared).environment(env) }
             .task(id: partida) {
                 let model = saves ?? GameSaves(partida: partida, motor: engine.id, juego: game.phoneGame?.id)
                 saves = model
@@ -61,6 +68,28 @@ struct GameSavesView: View {
                 if Demo.has("-demo-game-conflict"), model.mustChoose { choosing = true }
                 if Demo.has("-demo-game-restore") { restoring = model.tv?.history?.first }
             }
+        }
+    }
+
+    /// Traer una partida de otra app (Delta de la App Store la exporta a Archivos): cómo, en una línea, y el botón. Solo en los
+    /// juegos de adentro (SaveImport, 14 dic 2026).
+    private var fromOtherApp: some View {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+            DSSectionHead(title: Text("De otra app"))
+            GameStatusLine(symbol: "hand.tap", text: Text("En Delta: mantén presionado el juego › Exportar archivo de guardado › Archivos"))
+            DSRow(title: Text("Traer de Archivos"), symbol: "folder", accessory: .chevron) { importing = true }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// La de ahora en la TV y de dónde vino (PH-A, TV con `saves_honest`; una TV de antes solo dice «La de ahora»).
+    static func nowDetail(_ tv: TVPartida) -> LocalizedStringResource {
+        if tv.blank == true { return "La de ahora · en blanco" }
+        switch tv.origin {
+        case "tv": return "La de ahora · jugada en la TV"
+        case "iphone": return "La de ahora · llegó de tu iPhone"
+        case "restore": return "La de ahora · la regresaste"
+        default: return "La de ahora"
         }
     }
 
@@ -94,13 +123,18 @@ struct GameSavesView: View {
                 VStack(spacing: DS.Space.s1) {
                     if let updated = tv.updated {
                         DSRowLabel(title: Text(verbatim: stamp(Date(timeIntervalSince1970: updated), env)),
-                                   detail: Text("La de ahora"), symbol: "tv")
+                                   detail: Text(Self.nowDetail(tv)), symbol: "tv")
                             .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget, alignment: .leading)
                     }
                     ForEach(tv.history ?? []) { anterior in
-                        DSRow(title: Text(verbatim: stamp(Date(timeIntervalSince1970: anterior.saved), env)),
+                        // PH-A: la fecha de su contenido (`updated`), no la de cuando la TV la guardó; una TV de antes, `saved`.
+                        DSRow(title: Text(verbatim: stamp(Date(timeIntervalSince1970: anterior.updated ?? anterior.saved), env)),
                               detail: Text("Anterior"), symbol: "clock.arrow.circlepath", accessory: .chevron) { restoring = anterior }
                     }
+                }
+                if tv.orphans?.isEmpty == false {
+                    // PH-A: otra partida del mismo juego junto a la suya con otro nombre (Kirby: una de octubre sin región).
+                    GameStatusLine(symbol: "doc.on.doc", text: Text("Hay otra partida de este juego en la TV con otro nombre"))
                 }
                 if tv.history == nil {
                     Text("Para ver las anteriores, pon la versión nueva de Orbital en la TV.").recipe(.footnote, color: DS.textMuted)

@@ -75,8 +75,15 @@ public enum InsideGame {
     /// queda del telón (JR: abrir no espera 5 s), nunca menos de 0.3 s. Si elegiste la de la TV, lo que haga falta para
     /// traerla, hasta `chosenTVWait`: antes se le daba lo mismo (con la pregunta y la elección el telón ya se había ido y
     /// quedaban 0.3 s), la bajada no llegaba, el juego abría con la del iPhone y la elección quedaba para la próxima vez.
-    public static func saveWait(curtainLeft: Duration, choseTV: Bool) -> Duration {
-        choseTV ? max(chosenTVWait, curtainLeft) : max(.milliseconds(300), curtainLeft)
+    ///
+    /// Regla (14 dic 2026, Kirby otra vez, ya sin elegir): nunca se abre en silencio con una partida más vieja que la de la TV.
+    /// Si la TV contesta (`tvAnswers`: la ficha le acaba de preguntar), se espera lo mismo que al elegirla, hasta
+    /// `chosenTVWait`; con la partida ya junta la espera acaba en cuanto compara las huellas. Con la TV callada, la espera corta
+    /// de JR, y aun así se alarga hasta `chosenTVWait` si la TV contesta a tiempo que trae una (`antesDeJugar(traer:)`). Si de
+    /// plano no llega, el juego lo dice («Tu partida de la TV llegó tarde»). Antes: la ficha gastaba hasta 3 s preguntando, al
+    /// telón le quedaban 0.3 s, la de la TV no alcanzaba y el núcleo creaba una en blanco que al salir subía (2–12 dic 2026).
+    public static func saveWait(curtainLeft: Duration, choseTV: Bool, tvAnswers: Bool = false) -> Duration {
+        choseTV || tvAnswers ? max(chosenTVWait, curtainLeft) : max(.milliseconds(300), curtainLeft)
     }
     public static let chosenTVWait: Duration = .seconds(8)
 

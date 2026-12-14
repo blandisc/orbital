@@ -129,3 +129,16 @@ funcione de manera automática, que no esté hecho a la medida»):
 Lo anotado (`pikmin`, `mario-kart-8`, `luigis-mansion-3`, `mario-party-superstars`) sigue ganando para no cambiarle el
 lugar a lo que ya viaja. Falta del lado del iPhone que iCube (al reconstruirlo, JT-B) y las apps de Switch preparadas
 (`preparar.py`, desde la fila de la TV) tomen el lugar de la fila en vez de uno fijo. Revisión y decisiones: `partidas-revision-2026-12-02/canvas.html`.
+
+## Reglas que no se rompen (14 dic 2026, Kirby)
+
+- Nunca se abre en silencio una partida más vieja que la de la TV: si la TV contesta, el juego espera su partida (hasta 8 s, con «No abrir») y, si llega tarde, lo dice. `TraerATiempoTests`.
+- Una partida en blanco (toda en 0x00 o 0xFF) nunca viaja encima de una con datos, ni hacia la TV ni hacia el iPhone. `EnBlancoTests`.
+- Traer una partida de otra app nunca pierde la que tenías: queda como anterior aquí y en la TV. `ImportarTests`.
+
+Qué pasó con Kirby (2–12 dic): la ficha gastaba hasta 3 s preguntándole a la TV, al telón le quedaban 0.3 s, la bajada se
+quedaba «pendiente» y el núcleo de Delta creaba una partida en blanco; al salir, como la de la TV no había cambiado, el
+iPhone subía la en blanco y la daba por acordada (`db8e429e…` en el iPhone de Fer el 14 dic). Su Kirby más reciente quedó en
+Delta de la App Store, que no comparte carpeta: se trae con «Mantén presionado el juego › Exportar archivo de guardado ›
+Archivos» y luego Partidas › «Traer de Archivos» (o Compartir › Orbital).
+

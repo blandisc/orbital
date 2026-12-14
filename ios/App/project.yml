@@ -142,7 +142,19 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [public.movie, public.mpeg-4, com.apple.quicktime-movie, public.avi, org.matroska.mkv]
+          # Una partida de otra app (Delta de la App Store la exporta a Archivos como `<juego>.sav`; DS `.dsv`): Compartir ›
+          # Orbital la pone en el juego de adentro (SaveImport, 14 dic 2026). Solo Ultra en el iPhone: el paso «Partidas de
+          # otras apps» la quita en Plus, la App Store y la Mac. Va al final: los videos siguen siendo el tipo 0.
+          - CFBundleTypeName: Partida de juego
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [mx.iracheta.orbital.partida]
         UTImportedTypeDeclarations:
+          - UTTypeIdentifier: mx.iracheta.orbital.partida
+            UTTypeDescription: Partida de juego
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [sav, srm, dsv]
           - UTTypeIdentifier: org.matroska.mkv
             UTTypeDescription: Video Matroska
             UTTypeConformsTo: [public.movie]
@@ -193,6 +205,19 @@ targets:
           [ "${IS_MACCATALYST}" = "YES" ] && keep=no
           case "${PLATFORM_NAME}" in iphoneos|iphonesimulator) ;; *) keep=no ;; esac
           [ "$keep" = "yes" ] || rm -rf "$APPEX"
+      - name: "Partidas de otras apps (solo Ultra, nunca la Mac)"
+        basedOnDependencyAnalysis: false
+        script: |
+          # SaveImport: recibir un .sav solo sirve con los juegos de adentro (Ultra, en el iPhone). En Plus, la App Store y la
+          # Mac se quita el tipo «Partida de juego» (el último de CFBundleDocumentTypes) antes de firmar.
+          keep=yes
+          [ "${ORBITAL_EDITION}" = "ultra" ] || keep=no
+          [ "${IS_MACCATALYST}" = "YES" ] && keep=no
+          case "${PLATFORM_NAME}" in iphoneos|iphonesimulator) ;; *) keep=no ;; esac
+          PLIST="${TARGET_BUILD_DIR}/${INFOPLIST_PATH}"
+          if [ "$keep" = "no" ] && [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:1:CFBundleTypeName' "$PLIST" 2>/dev/null)" = "Partida de juego" ]; then
+            /usr/libexec/PlistBuddy -c "Delete :CFBundleDocumentTypes:1" "$PLIST"
+          fi
       - name: "Orbital (App Store): solo https"
         basedOnDependencyAnalysis: false
         script: |

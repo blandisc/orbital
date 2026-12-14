@@ -5318,6 +5318,28 @@
         }
       }
     },
+    "Baja el juego a tu iPhone para ponerle esta partida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download the game to your iPhone to use this save"
+          }
+        }
+      }
+    },
+    "Baja el juego a tu iPhone y vuelve a abrir el archivo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download the game to your iPhone and open the file again"
+          }
+        }
+      }
+    },
     "Baja el volumen": {
       "extractionState": "manual",
       "localizations": {
@@ -7649,6 +7671,17 @@
         }
       }
     },
+    "Cierra el juego para ponerle otra partida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close the game to use another save"
+          }
+        }
+      }
+    },
     "Cierra el video": {
       "extractionState": "manual",
       "localizations": {
@@ -9104,6 +9137,17 @@
         }
       }
     },
+    "Conservar la que tienes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the one you have"
+          }
+        }
+      }
+    },
     "Conservarlo": {
       "extractionState": "manual",
       "localizations": {
@@ -10252,6 +10296,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scary"
+          }
+        }
+      }
+    },
+    "De otra app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From another app"
           }
         }
       }
@@ -13707,6 +13762,17 @@
         }
       }
     },
+    "En Delta: mantén presionado el juego › Exportar archivo de guardado › Archivos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Delta: press and hold the game › Export Save File › Files"
+          }
+        }
+      }
+    },
     "En Inicio, el calendario.": {
       "extractionState": "manual",
       "localizations": {
@@ -15846,6 +15912,17 @@
         }
       }
     },
+    "Ese archivo está en blanco: no trae avance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file is blank: it has no progress"
+          }
+        }
+      }
+    },
     "Ese archivo no es de emparejamiento. Búscalo en StikDebug, en la sección Emparejamiento.": {
       "extractionState": "manual",
       "localizations": {
@@ -15863,6 +15940,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "That file isn't a Letterboxd export"
+          }
+        }
+      }
+    },
+    "Ese archivo no es una partida de este juego": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file isn't a save for this game"
           }
         }
       }
@@ -18767,6 +18855,17 @@
         }
       }
     },
+    "Hay otra partida de este juego en la TV con otro nombre": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's another save for this game on the TV under a different name"
+          }
+        }
+      }
+    },
     "Hay pistas del idioma, pero no seguras. Mantén presionado para ver por qué.": {
       "extractionState": "manual",
       "localizations": {
@@ -20310,6 +20409,50 @@
         }
       }
     },
+    "La de ahora · en blanco": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current one · blank"
+          }
+        }
+      }
+    },
+    "La de ahora · jugada en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current one · played on the TV"
+          }
+        }
+      }
+    },
+    "La de ahora · la regresaste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current one · you brought it back"
+          }
+        }
+      }
+    },
+    "La de ahora · llegó de tu iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current one · came from your iPhone"
+          }
+        }
+      }
+    },
     "La dejaste": {
       "extractionState": "manual",
       "localizations": {
@@ -21021,6 +21164,17 @@
         }
       }
     },
+    "La que tienes se guarda como anterior: la regresas en Partidas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The one you have is kept as an earlier save: bring it back in Saves"
+          }
+        }
+      }
+    },
     "La que usas": {
       "extractionState": "manual",
       "localizations": {
@@ -21445,6 +21599,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The most popular of %@"
+          }
+        }
+      }
+    },
+    "Las partidas de otras apps van en los juegos que juegas dentro de Orbital": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves from other apps go into the games you play inside Orbital"
           }
         }
       }
@@ -27628,6 +27793,17 @@
         }
       }
     },
+    "No pude poner esa partida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I couldn't use that save"
+          }
+        }
+      }
+    },
     "No pude preparar la descarga": {
       "extractionState": "manual",
       "localizations": {
@@ -29669,6 +29845,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Game saved"
+          }
+        }
+      }
+    },
+    "Partida puesta en %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save added to %@"
           }
         }
       }
@@ -38129,6 +38316,28 @@
         }
       }
     },
+    "Sube a la TV la próxima vez que abras el juego": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It goes up to the TV next time you open the game"
+          }
+        }
+      }
+    },
+    "Sube a la TV para que allá también sea la más reciente": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It goes up to the TV so it's the newest there too"
+          }
+        }
+      }
+    },
     "Sube el volumen": {
       "extractionState": "manual",
       "localizations": {
@@ -38872,6 +39081,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Also what you request on the TV"
+          }
+        }
+      }
+    },
+    "También quedó en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's on the TV too"
           }
         }
       }
@@ -42550,6 +42770,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toy Story"
+          }
+        }
+      }
+    },
+    "Traer de Archivos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring from Files"
           }
         }
       }
@@ -46392,6 +46623,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use this folder"
+          }
+        }
+      }
+    },
+    "Usar esta partida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this save"
           }
         }
       }
@@ -50258,6 +50500,17 @@
         }
       }
     },
+    "¿De qué juego es?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which game is it for?"
+          }
+        }
+      }
+    },
     "¿Dejar de usar tu Orbital?": {
       "extractionState": "manual",
       "localizations": {
@@ -50930,6 +51183,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "¿Usar esta partida?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this save?"
           }
         }
       }

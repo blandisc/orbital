@@ -60,8 +60,10 @@ final class ContractFixturesTests: XCTestCase {
             "devices_upgrade_denied", "devices_upgrade_gone", "devices_upgrade_ok", "devices_upgrade_waiting", "foryou",
             "foryou_details", "foryou_dismiss", "foryou_list", "foryou_list_continue", "foryou_platforms", "foryou_platforms_put", "ping", "realdebrid", "realdebrid_requests",
             "stremio_play", "voice", "voice_hints",
+            // PH-A (14 dic 2026): las partidas las lee OrbitalPartidas (`PartidasHonestasTests`); aquí, la forma.
+            "saves_info", "saves_info_history", "saves_restore", "saves_upload", "saves_upload_blank", "saves_upload_conflict",
         ]
-        XCTAssertEqual(names.count, 59)
+        XCTAssertEqual(names.count, 65)
         XCTAssertEqual(names, covered, "ejemplo nuevo o quitado en tests/fixtures/contract: súmale (o quítale) su prueba")
     }
 

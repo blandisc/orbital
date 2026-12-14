@@ -284,9 +284,12 @@ struct GameLaunchView: View {
         // JR (11 dic 2026): la partida de la TV tiene lo que dura el telón, no 5 s; si llega tarde, se juega con la de
         // aquí y lo que cambie se junta al salir (preguntando si cambiaron las dos).
         // Elegiste la de la TV: se espera a traerla (14 dic 2026, Kirby: abría con la del iPhone).
+        // Y siempre que la TV contesta (la ficha se lo acaba de preguntar): hasta 8 s, con «No abrir»; si ya están juntas acaba
+        // en cuanto compara. Con la TV callada, lo del telón, alargado si dentro de él la TV dice que trae una (Kirby, 14 dic).
         let choseTV = saves?.chosen == .tv
         await session?.partidas.antesDeJugar(espera: InsideGame.saveWait(curtainLeft: DS.Games.curtain - (ContinuousClock.now - started),
-                                                                         choseTV: choseTV))
+                                                                         choseTV: choseTV, tvAnswers: saves?.tv != nil),
+                                             traer: InsideGame.chosenTVWait)
         // Cerraste el telón a media espera: la sincronización de esta partida no se queda corriendo sola.
         if Task.isCancelled { session?.partidas.detener(); return }
         await engine

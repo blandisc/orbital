@@ -91,11 +91,27 @@ public struct TVPartida: Decodable, Sendable {
     public let updated: Double?
     /// Fase 6: las anteriores que guarda la TV (las últimas 10, la más nueva primero). nil en una TV de antes.
     public let history: [Anterior]?
+    /// PH-A, «Partidas honestas» (TV `saves_honest`, 14 dic 2026): de dónde vino la de ahora («tv», «iphone», «restore»),
+    /// si está en blanco y las huérfanas (otra del mismo juego junto a la suya con otro nombre). nil en una TV de antes.
+    public let origin: String?
+    public let blank: Bool?
+    public let orphans: [Huerfana]?
+
+    /// Otra partida del mismo juego en la TV con otro nombre (Kirby: «Kirby & the Amazing Mirror.sav», de octubre).
+    public struct Huerfana: Decodable, Sendable, Equatable {
+        public let name: String
+        public let size: Int?
+        public let updated: Double?
+        public init(name: String, size: Int? = nil, updated: Double? = nil) { self.name = name; self.size = size; self.updated = updated }
+    }
 
     public struct Anterior: Decodable, Sendable, Equatable, Identifiable {
         public let name: String
         public let hash: String
         public let saved: Double
+        /// PH-A: la fecha de su contenido y de dónde vino (nil en una TV de antes).
+        public var updated: Double? = nil
+        public var origin: String? = nil
         public var id: String { name }
         public init(name: String, hash: String, saved: Double) { self.name = name; self.hash = hash; self.saved = saved }
     }
@@ -105,12 +121,15 @@ public struct TVPartida: Decodable, Sendable {
         TVPartida(hash: nueva, updated: Date().timeIntervalSince1970, history: history)
     }
 
-    public init(hash: String, updated: Double?, history: [Anterior]? = nil) {
+    public init(hash: String, updated: Double?, history: [Anterior]? = nil, origin: String? = nil, blank: Bool? = nil,
+                orphans: [Huerfana]? = nil) {
         self.hash = hash; self.updated = updated; self.history = history
+        self.origin = origin; self.blank = blank; self.orphans = orphans
     }
 }
 
-public enum TVFalla: Error, Equatable { case sinTV, jugandoEnTV, conflicto(String), red(Int) }
+/// `enBlanco`: no se manda una partida en blanco (`PartidaHash.enBlanco`), ni se pone una en blanco encima de una con datos.
+public enum TVFalla: Error, Equatable { case sinTV, jugandoEnTV, conflicto(String), red(Int), enBlanco }
 
 /// Hablar con la TV de partidas (orbital/api/saves.py).
 public struct PartidasTV: Sendable {
@@ -138,9 +157,11 @@ public struct PartidasTV: Sendable {
         case 200..<300: return (data, http)
         case 423: throw TVFalla.jugandoEnTV
         case 409:
-            let hash = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
-                .flatMap { ($0["detail"] as? [String: Any])?["hash"] as? String } ?? ""
-            throw TVFalla.conflicto(hash)
+            let detalle = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]).flatMap { $0["detail"] as? [String: Any] }
+            // PH-A: la TV no deja que una en blanco pise una con avance, ni con `force` (`reason` «blank»). Es otra
+            // pregunta, no un conflicto: solo «Empezar de cero» a propósito repite con `permitirEnBlanco`.
+            if detalle?["reason"] as? String == "blank" { throw TVFalla.enBlanco }
+            throw TVFalla.conflicto(detalle?["hash"] as? String ?? "")
         default: throw TVFalla.red(http.statusCode)
         }
     }
@@ -163,9 +184,16 @@ public struct PartidasTV: Sendable {
         return try StoredZip.read(data)
     }
 
-    public func subir(_ id: String, _ files: [String: Data], base: String?, force: Bool = false) async throws -> String {
+    /// `jugada`: cuándo se jugó (la fecha de sus archivos), no cuándo sube: la TV la guarda como la fecha de la partida
+    /// (`played_at`, PH-A; una TV de antes no lo lee). `permitirEnBlanco`: solo si elegiste a propósito empezar de cero.
+    public func subir(_ id: String, _ files: [String: Data], base: String?, force: Bool = false, jugada: Date? = nil,
+                      permitirEnBlanco: Bool = false) async throws -> String {
+        // Ni con `force`: una en blanco no es tu avance (la TV con PH-A también la rechaza: es la segunda red).
+        guard permitirEnBlanco || !PartidaHash.enBlanco(files) else { throw TVFalla.enBlanco }
         var query = [URLQueryItem(name: "base", value: base ?? "")]
         if force { query.append(URLQueryItem(name: "force", value: "true")) }
+        if let jugada { query.append(URLQueryItem(name: "played_at", value: String(Int(jugada.timeIntervalSince1970)))) }
+        if permitirEnBlanco { query.append(URLQueryItem(name: "allow_blank", value: "true")) }
         var req = try request("/api/saves/\(id)/bundle", "PUT", query: query)
         req.setValue("application/zip", forHTTPHeaderField: "Content-Type")
         let (data, _) = try await send(req, body: StoredZip.make(files))
@@ -349,20 +377,40 @@ public final class OrbitalPartidas {
     /// Fase 2: antes de arrancar un juego que pidió Orbital, se trae la partida de la TV, esperando como mucho `espera`.
     /// Si ya se estaba juntando (al abrir la app), se espera a que termine. Si la TV tarda más, se juega con la de aquí (lo
     /// que cambie se junta al salir, y si cambiaron las dos se pregunta): nunca se queda la pantalla esperando.
-    public func antesDeJugar(espera: Duration = .seconds(5), tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async {
-        let hasta = ContinuousClock.now + espera
+    ///
+    /// `traer`: si dentro de `espera` la TV contesta que tiene una más nueva (o elegiste la suya), se espera a bajarla hasta
+    /// `traer` desde ahora (14 dic 2026, Kirby: con el telón de 1.4 s la TV contestaba a tiempo pero la partida no alcanzaba
+    /// a bajar, y el juego abría callado con la vieja del iPhone). Sin TV o con la TV callada se sigue abriendo al instante.
+    public func antesDeJugar(espera: Duration = .seconds(5), traer: Duration? = nil,
+                             tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }) async {
+        let inicio = ContinuousClock.now
+        let hasta = inicio + espera
         plazo = hasta
+        prorroga = traer.map { inicio + $0 }
+        defer { prorroga = nil }   // pasada la espera, una respuesta tardía ya no alarga nada
         let listo = Bandera()
+        // El plazo puede alargarse (`alargarPlazo`): se lee cada vez, y `detener`/`cerrarPlazo` lo cortan igual que antes.
+        let vigente = { [weak self] in ContinuousClock.now < (self?.plazo ?? hasta) }
         Task { @MainActor in
-            while self.trabajando || self.otraLaManda, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
-            await self.alAbrir(tv: tv, hasta: hasta)
+            while self.trabajando || self.otraLaManda, vigente() { try? await Task.sleep(for: Self.sondeo) }
+            await self.alAbrir(tv: tv)
             listo.poner()
         }
         // Si cancelan la espera («No abrir» o ✕ en el telón), se sale ya: con `try?` el ciclo giraba sin pausa en el hilo
         // principal hasta `hasta` (revisión de 998859c69: con la de la TV elegida son hasta 8 s).
-        while !listo.puesta, ContinuousClock.now < hasta {
+        while !listo.puesta, vigente() {
             do { try await Task.sleep(for: .milliseconds(50)) } catch { break }
         }
+    }
+
+    /// Hasta cuándo puede alargarse el plazo de `antesDeJugar` para traer la de la TV (nil fuera de esa espera).
+    var prorroga: ContinuousClock.Instant?
+
+    /// La TV dijo a tiempo que tiene una partida para traer: el plazo se alarga hasta la prórroga, nunca después de que
+    /// venció (pasado el plazo el juego pudo arrancar con la de aquí).
+    private func alargarPlazo() {
+        guard let prorroga, let plazo, ContinuousClock.now < plazo, prorroga > plazo else { return }
+        self.plazo = prorroga
     }
 
     /// El juego ya arrancó: desde ahora ninguna traída de la TV escribe la partida de aquí (la que va en curso se corta al
@@ -447,6 +495,7 @@ public final class OrbitalPartidas {
                 // guardó (octava revisión: aunque la hayan detenido o cancelado) y, mientras va, `forzando` hace esperar a
                 // `juntar` (décima revisión).
                 let id = partida.id
+                let jugada = Self.fecha(partida)
                 // Undécima revisión: el tope va dentro de la subida (se corta sola también cuando quien la pidió ya se
                 // fue) y crece con el disco; su hora queda en `forzando` para que `juntar` espere hasta ella.
                 let hastaSubida = ContinuousClock.now + Self.topeDeSubida(bytes: aqui.values.reduce(0) { $0 + $1.count })
@@ -458,7 +507,7 @@ public final class OrbitalPartidas {
                         if let f = Self.forzando[id] { Self.forzando[id] = f.van > 1 ? (f.hasta, f.van - 1) : nil }
                         lista.poner()
                     }
-                    let carga = Task { @MainActor in try await tv.subir(id, aqui, base: nil, force: true) }
+                    let carga = Task { @MainActor in try await tv.subir(id, aqui, base: nil, force: true, jugada: jugada) }
                     let vigia = Task { @MainActor in
                         try? await Task.sleep(until: hastaSubida, clock: .continuous)
                         if !Task.isCancelled { carga.cancel() }
@@ -510,18 +559,26 @@ public final class OrbitalPartidas {
             remota = try await tv.info(partida.id)
             guard let remota else { return }
             var paso = PartidaPaso.decidir(aqui: hashAqui, tv: remota.hash, acordada: acordada(partida.id))
+            // La de aquí en blanco (el núcleo la creó al abrir sin partida, o la de la TV no llegó a tiempo) nunca sube encima
+            // de la de la TV: al abrir se trae la de la TV; al salir no se manda nada. Así pasó con Kirby: abrir no esperó,
+            // el juego creó una en blanco y al salir `.mandar` la subió (2–12 dic 2026).
+            if paso != .nada, PartidaHash.enBlanco(aqui), !remota.hash.isEmpty {
+                guard alAbrir else { ultimo[partida.id] = Self.enBlancoNota; return }
+                paso = .traer
+            }
             // Fase 6: ya elegiste en Orbital (con las dos fotos) para estas dos versiones: se hace sin volver a preguntar.
             // Traer la de la TV solo al abrir (al salir el juego podría seguir abierto y pisarla).
             if paso == .preguntar, let eleccion = Eleccion.para(partida: partida.id, aqui: hashAqui, tv: remota.hash, alAbrir: alAbrir,
                                                                 raiz: raizCompartida) {
                 switch eleccion.cual {
                 case .aqui:
-                    let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true)
+                    let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true, jugada: Self.fecha(partida))
                     acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
                     Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
                     ultimo[partida.id] = "elegiste la de aquí"
                     return
                 case .tv where alAbrir:
+                    alargarPlazo()
                     let files: [String: Data]
                     do { files = try await tv.bajar(partida.id) } catch {
                         Eleccion.soloExacta(eleccion, aqui: hashAqui, partida: partida.id, raiz: raizCompartida)
@@ -544,12 +601,19 @@ public final class OrbitalPartidas {
                 acordar(partida.id, hashAqui); ultimo[partida.id] = "al día"
                 Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)   // ya son la misma: no hay nada que elegir
             case .mandar:
-                let nueva = try await tv.subir(partida.id, aqui, base: acordada(partida.id))
+                let nueva = try await tv.subir(partida.id, aqui, base: acordada(partida.id), jugada: Self.fecha(partida))
                 acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
                 ultimo[partida.id] = "mandada a la TV"; quienMando[partida.id] = alAbrir
             case .traer where alAbrir:
+                alargarPlazo()
                 let files = try await tv.bajar(partida.id)
-                guard puedeEscribir() else { ultimo[partida.id] = "pendiente para la próxima vez que abras"; break }
+                guard puedeEscribir() else {
+                    ultimo[partida.id] = Self.tvTardeNota
+                    // Llegó tarde y el juego ya abrió con la de aquí: se dice (antes, nada; Kirby, 14 dic 2026). No si
+                    // cerraste el telón (detenida) ni si iOS quitó el tiempo.
+                    if !detenida, !vencido() { avisar(Textos.tvTarde, Textos.tvTardeDetalle) }
+                    break
+                }
                 try traer(partida, files, respaldo: aqui, fecha: remota.updated)
                 Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
                 ultimo[partida.id] = "traída de la TV"
@@ -577,13 +641,15 @@ public final class OrbitalPartidas {
                 case nil:
                     ultimo[partida.id] = "pendiente: se pregunta la próxima vez"
                 case false?:
-                    let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true)
+                    let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true, jugada: Self.fecha(partida))
                     acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
                     ultimo[partida.id] = "elegiste la de aquí"
                 }
             case .traer, .preguntar:
                 ultimo[partida.id] = "pendiente para la próxima vez que abras"
             }
+        } catch TVFalla.enBlanco {
+            ultimo[partida.id] = Self.enBlancoNota
         } catch TVFalla.conflicto {
             ultimo[partida.id] = "cambió en la TV mientras jugabas: se pregunta al abrir"
         } catch TVFalla.jugandoEnTV {
@@ -626,6 +692,8 @@ public final class OrbitalPartidas {
     /// `fecha`: cuándo se guardó en la TV (segundos). Los archivos quedan con esa fecha: traer la de la TV no es «jugaste
     /// ahora» (antes «Seguir jugando» y la pregunta decían la hora en que llegó; revisión del 14 dic 2026).
     private func traer(_ partida: Partida, _ files: [String: Data], respaldo aqui: [String: Data], fecha: Double?) throws {
+        // Una en blanco de la TV tampoco cae encima de una con datos de aquí (la TV pudo recibirla de una app de antes).
+        if PartidaHash.enBlanco(files), !aqui.isEmpty, !PartidaHash.enBlanco(aqui) { throw TVFalla.enBlanco }
         Self.respaldar(partida, aqui)
         try partida.write(files)
         if let fecha { partida.fechar(Date(timeIntervalSince1970: fecha)) }
@@ -638,6 +706,8 @@ public final class OrbitalPartidas {
         ultimo[partida.id] = Self.tvLaProximaNota
         avisar(Textos.tvLaProxima, Textos.tvLaProximaDetalle)
     }
+    static let enBlancoNota = "en blanco: no se junta encima de una con datos"
+    static let tvTardeNota = "pendiente para la próxima vez que abras"
     static let tvLaProximaNota = "elegiste la de la TV: llega al abrir si no juegas; si juegas, se pregunta otra vez"
 
     /// Cuántas copias y cuántos bytes en total se guardan por partida (L4): una partida de Switch o GameCube pesa decenas de

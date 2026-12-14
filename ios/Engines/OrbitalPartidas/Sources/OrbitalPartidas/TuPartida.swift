@@ -211,3 +211,40 @@ public enum PartidaJunta: Equatable, Sendable {
         }
     }
 }
+
+/// «Traer una partida de otra app» (14 dic 2026): pone aquí una partida que llegó de fuera (Delta de la App Store, Archivos)
+/// y la sube a la TV, sin que se pierda ninguna de las de antes.
+public enum PartidaImportada: Equatable, Sendable {
+    /// Quedó aquí y en la TV (la de la TV y la de aquí de antes quedan entre sus anteriores).
+    case enLaTV
+    /// Quedó aquí; la TV no contestó o no la tomó: sube sola la próxima vez que se junte.
+    case soloAqui
+}
+
+extension OrbitalPartidas {
+    /// Regla: una partida de fuera nunca borra otra. La de aquí de antes se respalda en el iPhone y, si era distinta de la de
+    /// la TV, sube primero a la TV (así queda en «Regresar a una anterior»); luego sube la nueva con `forzar`, que la acuerda
+    /// (lo que juegues después se junta solo). `respaldos`: dónde va la copia de aquí (las pruebas usan otra carpeta).
+    @MainActor
+    public static func importar(_ datos: Data, en partida: Partida, fecha: Date?,
+                                tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) },
+                                defaults: UserDefaults = .standard, respaldos: URL? = nil,
+                                informa: Bool = true) async throws -> PartidaImportada {
+        guard let nombre = partida.folders.first?.tv else { throw CocoaError(.fileNoSuchFile) }
+        let antes = (try? partida.read()) ?? [:]
+        let antesFecha = Self.fecha(partida)
+        respaldar(partida, antes, raiz: respaldos)
+        try partida.write([nombre: datos])
+        partida.fechar(fecha ?? Date())
+        guard let tv else { return .soloAqui }
+        let sync = OrbitalPartidas([partida], defaults: defaults)
+        sync.informa = informa
+        sync.raizCompartida = informa ? raizPorOmision : nil
+        defer { sync.detener() }
+        // La de aquí de antes, a la TV primero, si la TV no la tiene ya (la TV guarda la suya entre las anteriores al recibirla).
+        if !antes.isEmpty, let remota = try? await tv.info(partida.id), remota.hash != PartidaHash.of(antes) {
+            _ = try? await tv.subir(partida.id, antes, base: nil, force: true, jugada: antesFecha)
+        }
+        return await sync.forzar(partida, .aqui, tv: tv) ? .enLaTV : .soloAqui
+    }
+}

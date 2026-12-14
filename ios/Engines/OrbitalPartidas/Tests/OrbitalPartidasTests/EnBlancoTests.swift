@@ -1,0 +1,97 @@
+import Foundation
+import XCTest
+@testable import OrbitalPartidas
+
+/// Kirby (2–12 dic 2026, de los respaldos de la TV): una partida en blanco de 32 KB (todo 0x00/0xFF) pisó la de la TV. El
+/// juego de adentro abrió sin esperar la de la TV, el núcleo creó una en blanco y al salir `.mandar` la subió. Regla: una
+/// partida en blanco nunca viaja encima de una con datos, ni con `force`.
+@MainActor
+final class EnBlancoTests: XCTestCase {
+    private var root: URL!
+    private var partida: Partida!
+    private let nombre = "Kirby & The Amazing Mirror (USA).sav"
+    private let enBlanco = Data(repeating: 0xFF, count: 32 * 1024)
+    private var conDatos: Data { var d = Data(repeating: 0, count: 8 * 1024); d[3] = 0x4B; return d }
+    private var contador = Contador()
+    private var puts: Int { contador.valor }
+
+    override func setUp() async throws {
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("blanco-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        partida = Partida.junto(id: "gba-kirby", guardado: root.appendingPathComponent(nombre), enTV: nombre)
+        contador = Contador()
+    }
+
+    override func tearDown() async throws {
+        TVFalsa.responder = { _ in (404, [:], Data()) }
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    private func tv(_ tiene: Data) -> PartidasTV {
+        let files = [nombre: tiene]
+        let contador = contador
+        TVFalsa.responder = { req in
+            if req.httpMethod == "PUT" { contador.sumar(); return (200, [:], Data(#"{"hash":"x"}"#.utf8)) }
+            if req.url?.path.hasSuffix("/bundle") == true { return (200, [:], StoredZip.make(files)) }
+            return (200, [:], Data(#"{"hash":"\#(PartidaHash.of(files))","updated":1}"#.utf8))
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TVFalsa.self]
+        return PartidasTV(link: TVLink(base: "https://tv.falsa", key: "llave"), session: URLSession(configuration: config))
+    }
+
+    private func sync(acordada: Data) -> OrbitalPartidas {
+        let defaults = UserDefaults(suiteName: "blanco-\(UUID().uuidString)")!
+        defaults.set(PartidaHash.of([nombre: acordada]), forKey: "OrbitalPartidas.\(partida.id)")
+        let s = OrbitalPartidas([partida], defaults: defaults)
+        s.informa = false
+        s.avisar = { _, _ in }
+        return s
+    }
+
+    func testBlankIsBlank() {
+        XCTAssertTrue(PartidaHash.enBlanco([nombre: enBlanco]))
+        XCTAssertTrue(PartidaHash.enBlanco([nombre: Data(count: 512)]))
+        XCTAssertFalse(PartidaHash.enBlanco([nombre: conDatos]))
+        XCTAssertFalse(PartidaHash.enBlanco([:]), "sin archivos no es «en blanco»: no hay partida")
+    }
+
+    /// Al salir con la de aquí en blanco y la TV con datos (y sin cambios allá): antes `.mandar` la subía. Ya no sube nada.
+    func testABlankSaveIsNeverSentOverTheTVsOnExit() async throws {
+        try enBlanco.write(to: root.appendingPathComponent(nombre))
+        let s = sync(acordada: conDatos)
+        await s.alSalir(tv: tv(conDatos))
+        XCTAssertEqual(puts, 0)
+        XCTAssertEqual(s.ultimo[partida.id], OrbitalPartidas.enBlancoNota)
+        s.detener()
+    }
+
+    /// Al abrir con la de aquí en blanco se trae la de la TV (aunque lo acordado diga que la TV no cambió).
+    func testABlankSaveHereBringsTheTVsOnOpen() async throws {
+        try enBlanco.write(to: root.appendingPathComponent(nombre))
+        let s = sync(acordada: conDatos)
+        await s.antesDeJugar(espera: .seconds(3), tv: tv(conDatos))
+        XCTAssertEqual(try partida.read()[nombre], conDatos)
+        XCTAssertEqual(puts, 0)
+        s.detener()
+    }
+
+    /// Ni con `force` («Mandar este», elegir la de aquí): una en blanco no sale del iPhone.
+    func testForceDoesNotSendABlankSave() async throws {
+        do {
+            _ = try await tv(conDatos).subir(partida.id, [nombre: enBlanco], base: nil, force: true)
+            XCTFail("no debió mandarla")
+        } catch { XCTAssertEqual(error as? TVFalla, .enBlanco) }
+        XCTAssertEqual(puts, 0)
+    }
+
+    /// Y al revés: una en blanco de la TV no cae encima de la de aquí con datos.
+    func testABlankTVSaveDoesNotOverwriteDataHere() async throws {
+        try conDatos.write(to: root.appendingPathComponent(nombre))
+        let s = sync(acordada: conDatos)   // solo cambió la TV: tocaría traer
+        await s.antesDeJugar(espera: .seconds(3), tv: tv(enBlanco))
+        XCTAssertEqual(try partida.read()[nombre], conDatos)
+        XCTAssertEqual(s.ultimo[partida.id], OrbitalPartidas.enBlancoNota)
+        s.detener()
+    }
+}

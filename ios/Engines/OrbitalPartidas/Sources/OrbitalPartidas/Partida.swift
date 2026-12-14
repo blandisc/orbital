@@ -139,6 +139,15 @@ public enum PartidaHash {
         }
         return SHA256.hash(data: all).map { String(format: "%02x", $0) }.joined().prefix(32).description
     }
+
+    /// Una partida en blanco: archivos sin nada (todo 0x00 o todo 0xFF), como la crea un núcleo al abrir sin partida. Nunca
+    /// viaja encima de una con datos, en ningún sentido (Kirby, 2–12 dic 2026: una de 32 KB en blanco pisó la de la TV).
+    public static func enBlanco(_ files: [String: Data]) -> Bool {
+        !files.isEmpty && files.values.allSatisfy { datos in
+            guard let primero = datos.first else { return true }
+            return (primero == 0x00 || primero == 0xFF) && !datos.contains { $0 != primero }
+        }
+    }
 }
 
 /// Qué hacer con una partida, comparando la de aquí, la de la TV y la última en que estuvieron de acuerdo.

@@ -456,6 +456,8 @@ final class AppEnvironment {
 
     /// Un enlace que llega a la app: un archivo de video, el QR de la TV, el widget o la vuelta de Infuse.
     func handle(url: URL) async {
+        // Una partida de otra app (Delta de la App Store, Archivos): `.sav`, `.srm`, `.dsv` (14 dic 2026).
+        if url.isFileURL, PartidaDeOtraApp.acepta(url) { return SaveImport.shared.receive(url, env: self) }
         // Un video que te pasaron (AirDrop, Archivos, «Abrir con…»).
         if url.isFileURL { return await openFile(url) }
         // El QR de «Conectar iPhone» en la TV: queda conectada sin escribir nada.
