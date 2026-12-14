@@ -254,6 +254,37 @@ final class FilterCursorTests: XCTestCase {
         XCTAssertGreaterThan(http.calls.count, FilterCursor.maxConcurrent)
     }
 
+    /// Los pósters no esperan al número: con «Mejor calificadas» repartido, las primeras 8 peticiones son de filas (las del
+    /// número no traen el piso de votos) y el número entra después (revisión 4 del 14 dic 2026).
+    func testLasFilasVanAntesQueElNumero() async throws {
+        let http = catalog()
+        var f = filter(.rating); f.spread = true; f.countries = ["US", "MX"]
+        let cursor = FilterCursor(f, tmdb: Tmdb(http: http, key: "K"))
+        _ = try await cursor.next()
+        // Las del número son exactamente la búsqueda de siempre de una de las preguntas (página 1, sin el piso de las filas).
+        func items(_ p: [(String, String)]) -> Set<String> { Set(p.map { "\($0.0)=\($0.1)" }) }
+        let counts = f.asks.map { items(f.params($0) + [("page", "1")]) }
+        func isRow(_ url: String) -> Bool {
+            let got = Set((URLComponents(string: url)?.queryItems ?? []).filter { $0.name != "api_key" && $0.name != "language" }.map { "\($0.name)=\($0.value ?? "")" })
+            return !counts.contains { got.isSuperset(of: $0) && got.count == $0.count }
+        }
+        let first = http.calls.prefix(FilterCursor.maxConcurrent)
+        XCTAssertEqual(first.filter(isRow).count, FilterCursor.maxConcurrent, "primero las filas: \(first)")
+        XCTAssertFalse(http.calls.allSatisfy(isRow), "el número también se pidió")
+        XCTAssertNotNil(cursor.count, "y el número también llegó")
+    }
+
+    /// Si una página sale con error, lo que falló se vuelve a pedir en la siguiente (antes se quedaba marcado y no volvía).
+    func testLaQueFallaConErrorSeVuelveAPedir() async throws {
+        let http = catalog()
+        http.broken = ["movie": 500, "series": 500]
+        let cursor = FilterCursor(filter(.popular), tmdb: Tmdb(http: http, key: "K"))
+        do { _ = try await cursor.next(); XCTFail("sin respuesta, se avisa") } catch {}
+        http.broken = [:]
+        let rows = try await cursor.next()
+        XCTAssertFalse(rows.isEmpty, "se volvió a pedir")
+    }
+
     /// Ventana deslizante: una petición lenta no detiene a las que siguen (antes, en tandas de 8, la siguiente tanda esperaba).
     func testUnaLentaNoDetieneLaTanda() async throws {
         let http = catalog()

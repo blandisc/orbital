@@ -517,6 +517,24 @@ final class AdvancedFilterModelTests: XCTestCase {
         XCTAssertNotEqual(AdvancedFilterModel.countKey(nine), AdvancedFilterModel.countKey(eleven))
     }
 
+    /// Si una búsqueda no contestó la primera página, el número llega con la siguiente (antes se pedía y se tiraba).
+    func testElNumeroQueNoLlegoEnLaPrimeraLlegaEnLaSiguiente() async throws {
+        let delay = AdvancedFilterModel.previewDelay
+        AdvancedFilterModel.previewDelay = .seconds(60)   // solo cuenta la búsqueda, no la vista previa
+        defer { AdvancedFilterModel.previewDelay = delay }
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1, "vote_average": .double(8.1)], ["id": 2], ["id": 3]], "total_results": 3, "total_pages": 50]
+        let model = AdvancedFilterModel(rig.services)
+        model.filter = plain()   // películas y series: las series no contestan la primera vez
+        await model.search()
+        XCTAssertEqual(model.results.count, 3)
+        XCTAssertNil(model.count, "a medias no hay número")
+        rig.http.prefix["\(tmdb)/discover/tv"] = ["results": [], "total_results": 4, "total_pages": 1]
+        await model.more()
+        XCTAssertEqual(model.count, FilterCount(movies: 3, series: 4), "llegó con la página siguiente")
+    }
+
     /// Con premios el número es el de los ganadores de verdad: nunca «hasta», aunque se ordene por calificación.
     func testConPremiosNuncaHasta() {
         var f = movies(); f.sort = .rating; f.awards = ["oscar"]

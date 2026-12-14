@@ -23,6 +23,9 @@ final class FakeHTTP: HTTPClient, @unchecked Sendable {
     /// Respuestas que no son JSON (el diario de Letterboxd, una página HTML).
     var raw: [String: Data] { get { lock.withLock { _raw } } set { lock.withLock { _raw = newValue } } }
     var statuses: [String: Int] { get { lock.withLock { _statuses } } set { lock.withLock { _statuses = newValue } } }
+    private var _statusesContaining: [String: Int] = [:]
+    /// Como `statuses`, para toda dirección que contenga el texto (una página de una búsqueda: «page=2»).
+    var statusesContaining: [String: Int] { get { lock.withLock { _statusesContaining } } set { lock.withLock { _statusesContaining = newValue } } }
     private var _delays: [String: Int] = [:]
     /// Milisegundos de demora por URL (para que dos peticiones se crucen).
     var delays: [String: Int] { get { lock.withLock { _delays } } set { lock.withLock { _delays = newValue } } }
@@ -51,7 +54,7 @@ final class FakeHTTP: HTTPClient, @unchecked Sendable {
             }
             try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000)
         }
-        let forced = lock.withLock { _statuses[key] }
+        let forced = lock.withLock { _statuses[key] ?? _statusesContaining.first { key.contains($0.key) }?.value }
         if let data = lock.withLock({ _raw[key] }) { return HTTPResponse(status: forced ?? 200, data: data) }
         guard let body = lock.withLock({ _json[key] ?? _prefix.first { key.hasPrefix($0.key) }?.value }) else { return HTTPResponse(status: forced ?? 404, data: Data()) }
         return HTTPResponse(status: forced ?? 200, data: body.serialized())

@@ -207,8 +207,10 @@ public final class RepisaModel: ObservableModel {
                 }
             }
             for await (id, items, cursor, rows) in group {
-                if let items, !items.isEmpty { save(id, items) }
-                if let cursor, rows.count < want, !cursor.exhausted { pending.append((id, cursor, rows)) }
+                // A medias no queda como fresco: si la segunda vuelta no llega, la próxima vez se vuelve a pedir.
+                let partial = cursor.map { rows.count < want && !$0.exhausted } ?? false
+                if let items, !items.isEmpty { save(id, items, fresh: !partial) }
+                if let cursor, partial { pending.append((id, cursor, rows)) }
             }
         }
         showToday(recipes, hide)
@@ -220,7 +222,7 @@ public final class RepisaModel: ObservableModel {
                     return (p.id, await Self.items(p.rows + more, tmdb: tmdb))
                 }
             }
-            for await (id, items) in group { if let items, !items.isEmpty { save(id, items) } }
+            for await (id, items) in group { if let items, !items.isEmpty { save(id, items) } }   // ya completo: fresco un día
         }
         showToday(recipes, hide)
     }
@@ -395,9 +397,10 @@ public final class RepisaModel: ObservableModel {
         }
     }
 
-    private func save(_ id: String, _ items: [CanonCollection.Item]) {
+    /// `fresh: false` guarda para enseñarse ya, pero como vencido: la próxima carga lo vuelve a pedir.
+    private func save(_ id: String, _ items: [CanonCollection.Item], fresh: Bool = true) {
         let rows = items.map { [$0.imdb, $0.kind, $0.title, $0.year.map(String.init) ?? "", $0.rank.map(String.init) ?? ""] }
-        let cached = Cached(at: clock(), rows: rows)
+        let cached = Cached(at: fresh ? clock() : .distantPast, rows: rows)
         services.caches.set(Self.cacheKey(id)) { try? JSONEncoder().encode(cached) }
     }
 }

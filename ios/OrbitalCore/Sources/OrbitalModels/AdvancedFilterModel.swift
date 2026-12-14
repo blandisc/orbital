@@ -267,7 +267,8 @@ public final class AdvancedFilterModel: ObservableModel {
             }
             // Cambiaste el filtro mientras llegaba: se guarda para cuando vuelvas a este (no se brinca la página).
             guard run == generation, asked.withoutClock == filter.withoutClock else { if !rows.isEmpty, page > 0 { pendingRows = (asked.withoutClock, rows) }; return }
-            if page == 0, let c = cursor?.count { count = c; countExact = false; previews[Self.countKey(asked)] = c }
+            // El número llega con la primera página, o en la que siga si una búsqueda no contestó la primera.
+            if let c = cursor?.count, page == 0 || count == nil { count = c; countExact = false; previews[Self.countKey(asked)] = c }
             page += 1
             if let c = cursor, c.exhausted, retryRows == nil {
                 exhausted = true

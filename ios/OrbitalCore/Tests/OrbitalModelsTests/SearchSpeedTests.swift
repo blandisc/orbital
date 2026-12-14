@@ -163,7 +163,7 @@ final class SearchSpeedTests: XCTestCase {
     }
 
     /// Si otra búsqueda cancela el reloj del fondo, se queda el de metahub (antes se quedaba sin fondo).
-    func testElFondoCanceladoQuedaConElDeMetahub() async throws {
+    func testElFondoCanceladoSeVuelveAPedir() async throws {
         SearchModel.artWait = 5_000_000_000
         defer { SearchModel.artWait = 450_000_000 }
         let rig = try rig(tmdbKey: "K")
@@ -173,15 +173,62 @@ final class SearchSpeedTests: XCTestCase {
         let first = Task { await model.search("star") }
         while !rig.http.calls.contains(where: { $0.contains("/find/") }) { await Task.yield() }   // el fondo ya se pidió
         await model.search("x")   // otra búsqueda: se cancela el fondo de la anterior
-        for _ in 0..<1000 where model.art.isEmpty { await Task.yield() }
-        XCTAssertTrue(model.art.values.contains(""), "el de metahub, ya: \(model.art)")
         await first.value
+        XCTAssertFalse(model.art.values.contains(""), "cancelado no es «vencido»: no se pone el de metahub para quitarlo luego")
         // Al volver a buscarlo, el fondo cancelado se vuelve a pedir (antes se quedaba con el de metahub para siempre).
         rig.http.prefixDelays = [:]
         let asked = rig.http.calls.filter { $0.contains("/find/") }.count
         await model.search("star")
         for _ in 0..<1000 where rig.http.calls.filter({ $0.contains("/find/") }).count == asked { await Task.yield() }
         XCTAssertGreaterThan(rig.http.calls.filter { $0.contains("/find/") }.count, asked, "se volvió a pedir")
+    }
+
+    /// Escribir letra por letra con el mismo título arriba: su fondo nunca pasa de uno a ninguno (antes: metahub → nada →
+    /// TMDB, el parpadeo de «Mejor resultado»; revisión 4 del 14 dic 2026).
+    func testElFondoNoParpadeaAlEscribir() async throws {
+        SearchModel.artWait = 1_500_000_000
+        defer { SearchModel.artWait = 450_000_000 }
+        let rig = try rig(tmdbKey: "K")
+        for kind in ["movie", "series"] {
+            rig.http.json["https://v3-cinemeta.strem.io/catalog/\(kind)/top/search=sta.json"] = rig.http.json["https://v3-cinemeta.strem.io/catalog/\(kind)/top/search=star.json"]
+        }
+        rig.http.prefix["https://api.themoviedb.org/3/find/"] = ["movie_results": [["backdrop_path": "/b.jpg"]], "tv_results": []]
+        rig.http.prefixDelays["https://api.themoviedb.org/3/find/"] = 2500
+        let model = SearchModel(rig.services)
+        var history: [String: [String?]] = [:]
+        func note() {
+            for id in Set(history.keys).union(model.art.keys) where history[id]?.last ?? nil != model.art[id] || history[id] == nil {
+                history[id, default: []].append(model.art[id])
+            }
+        }
+        let watch = model.onChange { note() }
+        // Más rápido que `artWait`: cada letra cancela los fondos de la anterior (ahí salía el de metahub y luego se quitaba).
+        for q in ["sta", "star", "stars", "star"] {
+            await model.search(q)
+            for _ in 0..<20 { await Task.yield(); note() }
+        }
+        for _ in 0..<200 { try await Task.sleep(nanoseconds: 10_000_000); note() }
+        watch.cancel()
+        history = history.mapValues { Array($0.drop { $0 == nil }) }   // antes de su primer fondo no cuenta
+        XCTAssertFalse(history.isEmpty, "hubo fondos")
+        for (id, seen) in history {
+            let values = seen.compactMap { $0 }
+            XCTAssertEqual(values.count, seen.count, "\(id) pasó de un fondo a ninguno: \(seen)")
+            XCTAssertLessThanOrEqual(Set(values).count, 1, "\(id) cambió de fondo: \(seen)")
+        }
+    }
+
+    /// «Borrar búsquedas recientes» detiene el «buscando…» de la que iba en camino.
+    func testBorrarRecientesYaNoBusca() async throws {
+        let rig = try rig()
+        rig.http.prefixDelays["https://v3-cinemeta.strem.io/catalog/"] = 300
+        let model = SearchModel(rig.services)
+        let going = Task { await model.search("star") }
+        while !model.isSearching { await Task.yield() }
+        model.clearRecent()
+        XCTAssertFalse(model.isSearching, "ya no busca")
+        await going.value
+        XCTAssertFalse(model.isSearching)
     }
 
     /// Las fichas de fama de una búsqueda vieja se cancelan: lo que espera la fama termina en cuanto llega otra búsqueda.

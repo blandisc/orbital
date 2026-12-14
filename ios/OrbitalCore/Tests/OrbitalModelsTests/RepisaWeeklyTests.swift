@@ -17,6 +17,32 @@ final class RepisaWeeklyTests: XCTestCase {
         rig.http.json["https://mdblist.com/lists/u/famosa/json"] = [["title": "Uno", "imdb_id": "tt1", "mediatype": "movie", "release_year": 2001]]
     }
 
+    /// «Hoy» a medias no queda como fresco: si la segunda vuelta falla, se enseña la primera y la próxima carga la vuelve a
+    /// pedir (antes quedaba un día con 3 títulos; revisión 4 del 14 dic 2026).
+    func testHoyAMediasNoQuedaFresco() async throws {
+        let rig = try ServicesRig(tmdbKey: "K")
+        var f = AdvancedFilter(); f.years = 2000...2010; f.format = .movie
+        let mood = ExploreTable(rotate: 4, lists: [], recipes: [ExploreRecipe(id: "\(ExploreTable.moodPrefix)risa", title: "Risa", about: "x", filter: f)])
+        rig.http.json[ExploreTable.url.absoluteString] = try XCTUnwrap(JSON.parse(JSONEncoder().encode(mood)))
+        let tmdb = "https://api.themoviedb.org/3"
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1], ["id": 2], ["id": 3]], "total_results": 150, "total_pages": 50]
+        for id in 1...3 {
+            rig.http.prefix["\(tmdb)/movie/\(id)?"] = ["id": .int(id), "title": .string("Película \(id)"), "imdb_id": .string("tt000000\(id)"), "release_date": "2005-05-01"]
+        }
+        rig.http.statusesContaining = ["page=2": 500]   // la segunda vuelta no contesta
+        let clock = rig.clock
+        let model = RepisaModel(rig.services, watched: { [] }, clock: { clock.now })
+        await model.loadWeekly()
+        let id = "hoy-\(ExploreTable.moodPrefix)risa"
+        XCTAssertEqual(model.collection(id)?.items.count, 3, "la primera vuelta se enseña")
+        rig.http.statusesContaining = [:]
+        clock.now = clock.now.addingTimeInterval(3600)
+        let asked = rig.http.calls.filter { $0.contains("/discover/") }.count
+        let again = RepisaModel(rig.services, watched: { [] }, clock: { clock.now })
+        await again.loadWeekly()
+        XCTAssertGreaterThan(rig.http.calls.filter { $0.contains("/discover/") }.count, asked, "a medias: se vuelve a pedir")
+    }
+
     func testLaTablaLlegaYCadaListaSaleCuandoTieneTitulos() async throws {
         let rig = try ServicesRig()
         try stock(rig)

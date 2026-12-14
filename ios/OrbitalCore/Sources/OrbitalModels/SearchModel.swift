@@ -34,8 +34,6 @@ public final class SearchModel: ObservableModel {
     /// metahub y luego cambiaba al de TMDB: parpadeaba.
     public private(set) var art: [String: String] = [:] { didSet { changed() } }
     private var artAsked = Set<String>()
-    /// Fondos que quedaron con el de metahub solo porque otra búsqueda los canceló: la próxima vez se vuelven a pedir.
-    private var artByCancel = Set<String>()
     /// La última búsqueda de antes de «Borrar búsquedas recientes»: lo que aún llegue de ella o de antes no se guarda.
     private var clearedAt = 0
     private var artTasks: [Task<Void, Never>] = []
@@ -84,7 +82,7 @@ public final class SearchModel: ObservableModel {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         latest += 1
         let ticket = latest
-        artTasks.forEach { $0.cancel() }; artTasks = []   // los fondos de lo que ya no buscas no se piden
+        cancelArt()   // los fondos de lo que ya no buscas no se piden
         races.forEach { $0.cancel() }; races = []         // ni sus fichas de fama
         guard query.count >= 2 else { results = []; error = nil; isSearching = false; searchedQuery = nil; return }
         // Con el idioma de los títulos y si hay clave de TMDB: cambiarlos ya no deja los nombres de antes (revisión del 28 nov
@@ -240,6 +238,13 @@ public final class SearchModel: ObservableModel {
         return (shown, failed.isEmpty && (trakt == nil || fromTrakt != nil))
     }
 
+    /// Cancela los fondos en camino. Los que aún no se decidían se pueden volver a pedir (y siguen sin fondo, no con uno que
+    /// después se quite: antes salía metahub → nada → TMDB al escribir letra por letra; revisión 4 del 14 dic 2026).
+    private func cancelArt() {
+        artTasks.forEach { $0.cancel() }; artTasks = []
+        for id in artAsked where art[id] == nil { artAsked.remove(id) }
+    }
+
     /// El fondo de un título se decide una vez: lo que llega después de enseñarlo con otro no lo cambia.
     private func decideArt(_ id: String, _ url: String) { if art[id] == nil { art[id] = url } }
 
@@ -248,7 +253,6 @@ public final class SearchModel: ObservableModel {
         let tmdb = services.tmdb
         // Sin clave de TMDB: el de metahub, ya.
         guard tmdb.configured else { for r in items { decideArt(r.metaID, "") }; return }
-        for r in items where artByCancel.remove(r.metaID) != nil { art[r.metaID] = nil }   // se canceló: se vuelve a pedir
         for r in items where r.metaID.hasPrefix("tt") && art[r.metaID] == nil && artAsked.insert(r.metaID).inserted {
             let task = Task { [weak self] in
                 do {
@@ -264,9 +268,8 @@ public final class SearchModel: ObservableModel {
             artTasks.append(Task { [weak self] in
                 _ = await Task.nap(nanoseconds: Self.artWait)
                 // Vencido o cancelado (otra búsqueda): el de metahub, y se puede volver a preguntar.
-                guard let self else { return }
-                if Task.isCancelled, self.art[r.metaID] == nil { self.artAsked.remove(r.metaID); self.artByCancel.insert(r.metaID) }
-                self.decideArt(r.metaID, "")
+                guard !Task.isCancelled else { return }   // cancelado: `cancelArt` ya lo dejó para volver a pedirse
+                self?.decideArt(r.metaID, "")
             })
         }
     }
@@ -450,7 +453,8 @@ public final class SearchModel: ObservableModel {
         // Lo que aún va en camino de una búsqueda no vuelve a guardar lo que se acaba de borrar.
         latest += 1; clearedAt = latest
         races.forEach { $0.cancel() }; races = []
-        artTasks.forEach { $0.cancel() }; artTasks = []
+        cancelArt()
+        isSearching = false
         recent = []; services.kv.set("recent-searches", data: nil); memory.clear()
     }
 }

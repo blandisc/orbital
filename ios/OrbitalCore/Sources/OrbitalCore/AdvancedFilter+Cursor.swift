@@ -57,7 +57,13 @@ public final class FilterCursor: @unchecked Sendable {
     /// algo, se entrega lo juntado (lo que falta, en la próxima).
     public func next(_ size: Int = FilterCursor.pageSize, fill: Bool = false) async throws -> [FilterRow] {
         // «Mejor calificadas»: el número va aparte (sin el piso de las filas) y a la vez que la primera página.
+        // La que falló se vuelve a pedir en la próxima (también si esta sale con error).
+        defer { for i in lanes.indices { lanes[i].failed = false } }
         let needsCount = count == nil && filter.ratedRows
+        // Las filas van primero (los pósters no esperan al número): el tope sabe cuántas vienen y el número entra después.
+        if needsCount {
+            await gate.expect(lanes.indices.filter { lanes[$0].rows.isEmpty && !lanes[$0].done }.count)
+        }
         async let counted: FilterCount? = needsCount ? firstCount() : nil
         var out: [FilterRow] = [], rounds = 0
         do {
@@ -76,11 +82,12 @@ public final class FilterCursor: @unchecked Sendable {
                 }
             }
         } catch {
+            await gate.settle()
             _ = await counted
             throw error
         }
+        await gate.settle()
         if let c = await counted, count == nil { count = c }
-        for i in lanes.indices { lanes[i].failed = false }   // la que falló se vuelve a pedir en la próxima
         return out
     }
 
@@ -97,7 +104,7 @@ public final class FilterCursor: @unchecked Sendable {
     /// contestó: un número a medias quedaba guardado (revisión 3 del 14 dic 2026).
     private func firstCount() async -> FilterCount? {
         let filter = filter
-        let found = await requests(filter.asks.map { ask in (ask, filter.params(ask) + [("page", "1")]) })
+        let found = await requests(filter.asks.map { ask in (ask, filter.params(ask) + [("page", "1")]) }, rows: false)
         var c = FilterCount()
         for (i, ask) in filter.asks.enumerated() {
             guard case .success(let v)? = found[i] else { return nil }
@@ -113,12 +120,12 @@ public final class FilterCursor: @unchecked Sendable {
     private typealias Answer = Result<(rows: [FilterRow], total: Int, pages: Int), Error>
     /// Esas consultas, siempre con `maxConcurrent` en vuelo como mucho (en cuanto una contesta, sale la que sigue) y con
     /// reintento en 429. Cada una con su respuesta: una que falla no tira a las demás.
-    private func requests(_ wanted: [(ask: FilterAsk, params: [(String, String)])]) async -> [Int: Answer] {
+    private func requests(_ wanted: [(ask: FilterAsk, params: [(String, String)])], rows: Bool = true) async -> [Int: Answer] {
         let tmdb = tmdb, gate = gate
         return await withTaskGroup(of: (Int, Answer).self) { group in
             for (i, w) in wanted.enumerated() {
                 group.addTask {
-                    await gate.enter()
+                    await gate.enter(rows: rows)
                     let r = await Self.ask(tmdb, w.ask, w.params)
                     await gate.leave()
                     return (i, r)
@@ -232,17 +239,40 @@ extension Tmdb {
     }
 }
 
-/// Un tope de peticiones a la vez: entra una en cuanto sale otra (ventana deslizante, no tandas).
+/// Un tope de peticiones a la vez: entra una en cuanto sale otra (ventana deslizante, no tandas). Las filas tienen prioridad
+/// sobre el número: los pósters no esperan a que se cuente (revisión 4 del 14 dic 2026).
 actor RequestGate {
     private let limit: Int
     private var inside = 0
-    private var waiting: [CheckedContinuation<Void, Never>] = []
+    /// Filas que ya se sabe que vienen (aún no llegan al tope): el número espera a que entren.
+    private var expected = 0
+    private var rowsWaiting: [CheckedContinuation<Void, Never>] = []
+    private var countWaiting: [CheckedContinuation<Void, Never>] = []
     init(_ limit: Int) { self.limit = limit }
-    func enter() async {
-        if inside < limit { inside += 1; return }
-        await withCheckedContinuation { waiting.append($0) }
+
+    func expect(_ n: Int) { expected += n }
+    /// Ya no vienen más filas de las esperadas.
+    func settle() { expected = 0; wakeCount() }
+
+    func enter(rows: Bool) async {
+        if rows {
+            if expected > 0 { expected -= 1 }
+            if inside < limit { inside += 1; wakeCount(); return }
+            await withCheckedContinuation { rowsWaiting.append($0) }
+            return
+        }
+        if inside < limit, expected == 0, rowsWaiting.isEmpty { inside += 1; return }
+        await withCheckedContinuation { countWaiting.append($0) }
     }
+
     func leave() {
-        if waiting.isEmpty { inside -= 1 } else { waiting.removeFirst().resume() }
+        if !rowsWaiting.isEmpty { rowsWaiting.removeFirst().resume(); return }   // primero las filas
+        if expected == 0, !countWaiting.isEmpty { countWaiting.removeFirst().resume(); return }
+        inside -= 1
+    }
+
+    /// Lugares libres y ninguna fila por venir: entra el número.
+    private func wakeCount() {
+        while expected == 0, rowsWaiting.isEmpty, inside < limit, !countWaiting.isEmpty { inside += 1; countWaiting.removeFirst().resume() }
     }
 }
