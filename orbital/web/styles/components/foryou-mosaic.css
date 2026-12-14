@@ -104,3 +104,6 @@
 .foryou-mosaic__tile:not(.foryou-mosaic__tile--land) .foryou-mosaic__name { font-size: var(--type-eyebrow); font-weight: var(--type-eyebrow-weight); letter-spacing: var(--type-eyebrow-tracking); -webkit-line-clamp: 4; overflow-wrap: break-word; }
 .foryou-mosaic__tile:not(.foryou-mosaic__tile--land) .foryou-mosaic__info { left: var(--space-4); right: var(--space-4); }
 .foryou-mosaic__fact { max-width: 100%; font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); opacity: var(--opacity-text); text-shadow: var(--shadow-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* V4 (ronda 3): en una pieza sin imagen, su nombre no se encoge para hacerle lugar al porqué y al dato (salía «Kirby Amazing…»
+   con lugar de sobra abajo): mide sus renglones y lo de abajo se acomoda (`safe flex-end` arranca desde arriba si no cabe). */
+.foryou-mosaic__tile--bare .foryou-mosaic__name { flex: none; }

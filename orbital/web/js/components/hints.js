@@ -40,7 +40,18 @@ export function createHints({ onAction } = {}) {
   // `offscreen`: no se dibuja (la barra de arriba ya lo enseña); sigue en la lista para el control del iPhone.
   // V8 (ronda 3): B va siempre a la derecha, junto a Menú (antes caía donde tocara en cada pantalla: a media fila en TV en
   // vivo, a la izquierda en Juegos). Una regla para todos los pies, no una por pantalla.
-  const render = (items) => mount(el, toRight(items.filter((i) => !i.offscreen)).map(item));
+  // La señal de «hay más abajo» va en este renglón, a la izquierda de lo de la derecha (scroll-cue.css): se le dice cuánto
+  // mide ese grupo («Atrás» y Menú) para que nunca se encimen.
+  let measuring = 0;
+  const render = (items) => {
+    mount(el, toRight(items.filter((i) => !i.offscreen)).map(item));
+    cancelAnimationFrame(measuring);
+    measuring = requestAnimationFrame(() => {
+      const first = el.querySelector(".hints__item--end");
+      const width = first && el.isConnected ? Math.round(el.getBoundingClientRect().right - first.getBoundingClientRect().left) : 0;
+      if (width > 0) document.documentElement.style.setProperty("--hints-end", `${width}px`);
+    });
+  };
   return { el, render };
 }
 

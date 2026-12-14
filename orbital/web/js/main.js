@@ -1458,7 +1458,8 @@ function loadMediaDecide() {
 }
 function decideRow() {
   if (!mediaDecide || state.online === false) return [];
-  const door = { id: "decide:door", source: "collection", title: "Decide por mí", hero: mediaDecide[0].hero, image: mediaDecide[0].image,
+  // B7 (ronda 3): arriba, la promesa («Tres para hoy»); la tarjeta ya dice «Decide por mí» (antes lo decían las dos).
+  const door = { id: "decide:door", source: "collection", title: doorLine(), hero: mediaDecide[0].hero, image: mediaDecide[0].image,
     collection: { type: "decide", picks: mediaDecide, detail: doorLine() }, extra: {} }; // sus nombres ya se ven al lado (se cortaban)
   return [{ id: "curated:decide", title: "¿No sabes qué ver?", group: "decide", items: [door, ...mediaDecide.map((p) => ({ ...curatedItem(p), rank: undefined, trend: undefined }))] }]; // sin la cifra de su Top
 }
