@@ -169,6 +169,65 @@ final class ImagePipeline: @unchecked Sendable {
         return await wait(job) { [self] in if decodes[k] === job { decodes[k] = nil } }
     }
 
+    /// ¿Este póster espera a TMDB antes de bajarse? (de metahub y TMDB aún no contesta para él: `PosterSource.answered`)
+    func waitsForTMDB(_ url: URL) -> Bool {
+        guard let posters = lock.withLock({ posters }) else { return false }
+        return !posters.answered(url.absoluteString)
+    }
+
+    /// Buscar (Fer, 13 dic 2026: los pósters en «no más de 10 % del tiempo»): el póster de metahub tal cual, sin preguntarle
+    /// antes a TMDB cuál va (~60 ms más su propia descarga). Con su propia llave en memoria: la de la URL sigue siendo la del
+    /// póster bueno (`image`), que `RemoteImage` pone encima con un fundido si es otra imagen.
+    func direct(_ requested: URL, maxPixel: CGFloat) async -> UIImage? {
+        let url = Self.resolve(requested, maxPixel)
+        let k = key(url, maxPixel) + "#directo"
+        if let hit = memory.object(forKey: k as NSString) { return hit }
+        guard let data = await data(url, urgent: true), !data.isEmpty, !Task.isCancelled,
+              let image = Self.downsample(data, maxPixel: Self.bucket(maxPixel)) else { return nil }
+        memory.setObject(image, forKey: k as NSString, cost: Self.cost(of: image))
+        return image
+    }
+
+    /// Los pósters de una búsqueda en cuanto contesta Cinemeta: los de metahub tal cual (los que aún esperarían a TMDB) y,
+    /// detrás, los buenos (`prefetchPosters`).
+    func prefetchSearchPosters(_ urls: [String]) {
+        Task { @MainActor in
+            let pixels = DS.Image.card * Self.screenScale
+            let quick = urls.compactMap(URL.init(string:)).filter { waitsForTMDB($0) }
+            Task.detached(priority: .userInitiated) {
+                await withTaskGroup(of: Void.self) { group in
+                    for url in quick { group.addTask { _ = await self.direct(url, maxPixel: pixels) } }
+                }
+            }
+            prefetchPosters(urls)
+        }
+    }
+
+    /// ¿Se ven distintas? (el póster de TMDB contra el de metahub): 16 × 16 tonos de gris; distintas si más de 1 de cada 32
+    /// cuadritos cambia de verdad (un título en otro idioma, otro arte). La misma imagen con otra compresión o tamaño, no.
+    nonisolated static func looksDifferent(_ a: UIImage, _ b: UIImage) -> Bool {
+        guard let x = grayGrid(a), let y = grayGrid(b) else { return true }
+        let changed = zip(x, y).filter { abs(Int($0) - Int($1)) > swapTone }.count
+        return changed * 32 > x.count
+    }
+
+    /// Cuánto (de 255) tiene que cambiar el gris de un cuadrito para contar: lo de la compresión no pasa de ~10.
+    private nonisolated static let swapTone = 24
+
+    private nonisolated static func grayGrid(_ image: UIImage) -> [UInt8]? {
+        guard let cg = image.cgImage else { return nil }
+        let side = 16
+        var pixels = [UInt8](repeating: 0, count: side * side)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side,
+                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        return drawn ? pixels : nil
+    }
+
     /// Anota un fallo (y de paso olvida los que ya caducaron: la tabla no crece toda la sesión). Se llama con el candado puesto.
     private func markFailed(_ key: String) {
         let now = Date()

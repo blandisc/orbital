@@ -96,6 +96,10 @@ public actor Cinemeta {
     /// antes eso dejaba la pantalla en blanco hasta 20 s por intento. Lo demás (fichas, catálogos) espera lo de siempre.
     public static let searchTimeout: TimeInterval = 4
 
+    /// Cada cuánto se vuelve a saludar a Cinemeta mientras Buscar está a la vista: la conexión sigue abierta aunque escribas un
+    /// rato después (Fer, 13 dic 2026: los pósters de una búsqueda en «no más de 10 % del tiempo»). Un HEAD sin cuerpo.
+    public static let keepAlive: Duration = .seconds(25)
+
     /// Abre la conexión con Cinemeta antes de la primera búsqueda (DNS y TLS ya hechos al escribir la primera letra).
     public func warmUp() async {
         _ = try? await (cached ?? http).send(HTTPRequest(url: root.appendingPathComponent("manifest.json"), method: "HEAD", timeout: 5))

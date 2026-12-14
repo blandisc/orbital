@@ -88,11 +88,7 @@ public final class SearchModel: ObservableModel {
         // Con el idioma de los títulos y si hay clave de TMDB: cambiarlos ya no deja los nombres de antes (revisión del 28 nov
         // 2026).
         let key = memoryKey(query)
-        if let cached = memory.results(key) {
-            results = cached; error = nil; searchedQuery = query; isSearching = false; touched = false
-            if let top = cached.first { lookUpArt([(top.kind, top.metaID)]) }   // el fondo del «Mejor resultado» (antes salía sin él)
-            return
-        }
+        if showRemembered(query) { return }
         isSearching = true
         error = nil   // un error de la búsqueda anterior no tapa lo que está cargando
         defer { if ticket == latest { isSearching = false } }
@@ -139,6 +135,20 @@ public final class SearchModel: ObservableModel {
             guard !Task.isCancelled, ticket == latest else { return }
             results = []; self.error = "\(error)"; searchedQuery = query
         }
+    }
+
+    /// Lo ya buscado, ya: sin esperar a la red ni a TMDB (Fer, 13 dic 2026: los pósters de una búsqueda en «no más de 10 % del
+    /// tiempo»). La pantalla lo llama en el mismo cambio del texto, antes de pintar; `search` también. Con el fondo del «Mejor
+    /// resultado» que ya se sabía (antes se le volvía a preguntar a TMDB y la portada esperaba). false: no está guardado.
+    @discardableResult public func showRemembered(_ text: String) -> Bool {
+        let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard query.count >= 2, let cached = memory.results(memoryKey(query)) else { return false }
+        if searchedQuery == query, results == cached, error == nil, !isSearching { return true }   // ya está en pantalla
+        latest += 1
+        cancelArt(); races.forEach { $0.cancel() }; races = []
+        results = cached; error = nil; searchedQuery = query; isSearching = false; touched = false
+        if let top = cached.first { lookUpArt([(top.kind, top.metaID)]) }   // el fondo del «Mejor resultado» (antes salía sin él)
+        return true
     }
 
     /// Lo que la búsqueda en curso ya enseñó (si el reloj gana, se traduce igual).
@@ -254,12 +264,16 @@ public final class SearchModel: ObservableModel {
         // Sin clave de TMDB: el de metahub, ya.
         guard tmdb.configured else { for r in items { decideArt(r.metaID, "") }; return }
         for r in items where !r.metaID.hasPrefix("tt") { decideArt(r.metaID, "") }   // sin IMDb TMDB no lo busca: el de metahub, ya
+        for r in items { if let known = memory.art(r.metaID) { decideArt(r.metaID, known) } }   // ya se sabía: sin preguntar
         for r in items where r.metaID.hasPrefix("tt") && art[r.metaID] == nil && artAsked.insert(r.metaID).inserted {
             let task = Task { [weak self] in
                 do {
-                    guard let path = try await tmdb.backdropPath(imdb: r.metaID, kind: r.kind) else { self?.decideArt(r.metaID, ""); return }
-                    guard !Task.isCancelled else { self?.artAsked.remove(r.metaID); return }
+                    guard let path = try await tmdb.backdropPath(imdb: r.metaID, kind: r.kind) else {
+                        self?.memory.rememberArt(r.metaID, ""); self?.decideArt(r.metaID, ""); return
+                    }
                     let url = "\(Tmdb.images)/w1280\(path)"
+                    self?.memory.rememberArt(r.metaID, url)   // la próxima vez, sin preguntar (aunque esta vez ya no se vea)
+                    guard !Task.isCancelled else { self?.artAsked.remove(r.metaID); return }
                     self?.prefetchArt?([url])
                     self?.decideArt(r.metaID, url)
                 } catch { self?.artAsked.remove(r.metaID) }   // sin red o cancelado: se vuelve a preguntar la próxima vez
@@ -407,9 +421,18 @@ public final class SearchModel: ObservableModel {
         return "\(settings.metadataLanguage ?? settings.uiLanguage)|\(services.tmdb.configured)|\(services.trakt?.linked ?? false)|\(query.lowercased())"
     }
 
-    /// ¿Se espera a que termines de escribir? Lo ya buscado sale sin esperar solo al borrar; al escribir encima de búsquedas
-    /// guardadas, también se espera (si no, la pantalla cambiaba con cada letra; revisión del 14 dic 2026).
-    public nonisolated static func waits(deleting: Bool, remembered: Bool) -> Bool { !(deleting && remembered) }
+    /// ¿Se espera a que termines de escribir? Lo no buscado, siempre (no se lanza una búsqueda por cada letra). Lo ya buscado
+    /// sale sin esperar (Fer, 13 dic 2026: «no más de 10 % del tiempo»): al borrar, al tocar una búsqueda reciente o con la
+    /// letra que llega después de una pausa. Solo dentro de una ráfaga (la letra anterior hace menos de `typingBurst`) se
+    /// espera, como antes: si no, al teclear rápido «batman» sobre búsquedas guardadas la pantalla cambiaba con cada letra
+    /// (revisión del 14 dic 2026). `sinceLastKey`: segundos desde el cambio anterior del texto.
+    public nonisolated static func waits(deleting: Bool, remembered: Bool, sinceLastKey: TimeInterval) -> Bool {
+        guard remembered else { return true }
+        return !deleting && sinceLastKey < typingBurst
+    }
+
+    /// Cuánto se espera a que el texto quede quieto, y lo que separa dos letras de una misma ráfaga.
+    public nonisolated static let typingBurst: TimeInterval = DesignTokens.Timing.searchDebounce / 2
 
     /// ¿Esto ya se buscó y se tiene a la mano? (la pantalla no espera a que termines de escribir para enseñarlo)
     public func isRemembered(_ text: String) -> Bool {

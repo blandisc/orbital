@@ -155,11 +155,16 @@ final class SearchSpeedTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(start), 1.5, "salió sin esperar la ficha lenta")
     }
 
-    /// Al escribir encima de búsquedas guardadas se espera a que termines (no parpadea); al borrar, sale sin esperar.
-    func testAlEscribirSobreLoGuardadoSeEspera() {
-        XCTAssertTrue(SearchModel.waits(deleting: false, remembered: true), "escribiendo: se espera")
-        XCTAssertFalse(SearchModel.waits(deleting: true, remembered: true), "borrando: al instante")
-        XCTAssertTrue(SearchModel.waits(deleting: true, remembered: false), "borrando hacia algo no buscado: se espera")
+    /// Al teclear en ráfaga encima de búsquedas guardadas se espera (no parpadea); con la letra que llega después de una pausa,
+    /// al borrar o al tocar una reciente, lo guardado sale sin esperar. Lo no buscado siempre espera (no una búsqueda por letra).
+    func testAlEscribirSobreLoGuardadoSoloEsperaLaRafaga() {
+        let burst = SearchModel.typingBurst
+        XCTAssertTrue(SearchModel.waits(deleting: false, remembered: true, sinceLastKey: burst / 2), "en ráfaga: se espera")
+        XCTAssertFalse(SearchModel.waits(deleting: false, remembered: true, sinceLastKey: burst), "tras una pausa: al instante")
+        XCTAssertFalse(SearchModel.waits(deleting: false, remembered: true, sinceLastKey: .infinity), "de golpe (una reciente): al instante")
+        XCTAssertFalse(SearchModel.waits(deleting: true, remembered: true, sinceLastKey: 0), "borrando: al instante")
+        XCTAssertTrue(SearchModel.waits(deleting: true, remembered: false, sinceLastKey: 1), "borrando hacia algo no buscado: se espera")
+        XCTAssertTrue(SearchModel.waits(deleting: false, remembered: false, sinceLastKey: 1), "lo no buscado: se espera")
     }
 
     /// Si otra búsqueda cancela el reloj del fondo, se queda el de metahub (antes se quedaba sin fondo).

@@ -119,6 +119,14 @@ public final class PosterSource: @unchecked Sendable {
         return URL(string: "\(Tmdb.images)/\(Self.tmdbSize(size))\(entry.path)")
     }
 
+    /// ¿Ya se sabe qué póster va, sin preguntar? (no es de metahub, o TMDB ya contestó: lo tiene o no). false: pedirlo espera
+    /// a TMDB (Buscar pinta primero el de metahub, `ImagePipeline.direct`).
+    public func answered(_ url: String) -> Bool {
+        guard let (imdb, _) = Self.metahub(url) else { return true }
+        guard let entry = lock.withLock({ map[key(imdb)] }) else { return false }
+        return (0..<Self.ttl).contains(clock().timeIntervalSince(entry.at))
+    }
+
     /// La URL de TMDB para un póster de metahub; pregunta si hace falta. nil: quedarse con la de metahub.
     public func resolve(_ url: String) async -> URL? {
         guard let (imdb, size) = Self.metahub(url) else { return nil }

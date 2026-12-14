@@ -51,6 +51,8 @@ struct BrowseView: View {
     @State private var kind: String = ""
     /// Lo último que cambió en el campo fue borrar (lo ya buscado sale sin esperar).
     @State private var deleting = false
+    /// Cuándo cambió el texto la última vez y si lo de ahora ya salió de lo guardado (en una caja: no vuelve a pintar).
+    @State private var rhythm = TypingRhythm()
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Los colores del n.º 1 de hoy: el fondo de la pantalla toma su tono (como Inicio).
     @State private var tint: ArtTint
@@ -155,6 +157,13 @@ struct BrowseView: View {
         .onChange(of: query) { old, new in
             kind = ""   // otra búsqueda empieza con «Todo» (un filtro viejo dejaba la pantalla en blanco)
             deleting = new.count < old.count
+            // Lo ya buscado se pinta en este mismo cambio, sin esperar a que el texto quede quieto ni a la red (Fer, 13 dic
+            // 2026: los pósters en «no más de 10 % del tiempo»); en una ráfaga de letras, sí espera (`SearchModel.waits`).
+            let now = Date.now, gap = now.timeIntervalSince(rhythm.last)
+            rhythm.last = now
+            if new.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 { Perf.begin("search") }
+            rhythm.instant = !SearchModel.waits(deleting: deleting, remembered: search.model.isRemembered(new), sinceLastKey: gap)
+                && search.model.showRemembered(new)
             // Con la primera letra se abren ya las conexiones con Cinemeta y las imágenes: la búsqueda no paga ese saludo.
             if old.isEmpty, !new.isEmpty { ImagePipeline.shared.preconnect(); Task { await env.services.cinemeta.warmUp() } }
         }
@@ -182,12 +191,9 @@ struct BrowseView: View {
         .titleDestinations()
         .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }
         .task(id: query) {
-            if query.count >= 2 { Perf.begin("search") }
-            // Espera a que termines de escribir, la mitad que antes (Fer, 13 dic 2026: «mejorar el tiempo de carga… muchísimo»).
-            // Lo ya buscado sale sin esperar solo al borrar; al escribir, también espera a que el texto quede quieto 0.1 s
-            // (al teclear «batman» sobre búsquedas guardadas, la pantalla cambiaba con cada letra; revisión del 14 dic 2026).
-            if SearchModel.waits(deleting: deleting, remembered: search.model.isRemembered(query)) {
-                _ = await Task.nap(nanoseconds: DS.Timing.searchDebounce / 2)
+            // Espera a que termines de escribir (0.1 s) salvo que ya salió de lo guardado al cambiar el texto (arriba).
+            if !rhythm.instant {
+                _ = await Task.nap(nanoseconds: UInt64(SearchModel.typingBurst * 1e9))
                 guard !Task.isCancelled else { return }
             }
             await search.model.search(query)
@@ -201,7 +207,7 @@ struct BrowseView: View {
             // el fondo de TMDB de los primeros, por si alguno queda como «Mejor resultado».
             search.model.prefetch = { found in
                 let saving = Connectivity.shared.isExpensive || Connectivity.shared.isConstrained
-                ImagePipeline.shared.prefetchPosters(found.prefix(saving ? AdvancedFilterModel.warmCountSaving : DS.Size.searchPrefetch).compactMap { Artwork.thumbnail($0.poster) })
+                ImagePipeline.shared.prefetchSearchPosters(found.prefix(saving ? AdvancedFilterModel.warmCountSaving : DS.Size.searchPrefetch).compactMap { Artwork.thumbnail($0.poster) })
                 ImagePipeline.shared.prefetchPosters(found.prefix(SearchModel.artLookups).compactMap { Artwork.logoURL(metaID: $0.metaID) }, maxPoints: DS.Image.logo)
             }
             search.model.prefetchArt = { ImagePipeline.shared.prefetchPosters($0, maxPoints: DS.Image.wide) }
@@ -224,9 +230,17 @@ struct BrowseView: View {
                 Task { _ = await Task.nap(for: .seconds(3)); filterStart = FilterPage(door: open == "filter" ? nil : String(open.dropFirst(7))); showFilter = true }   // Demo: espera a que cargue Buscar
             }
             #endif
-            async let warm: Void = env.services.cinemeta.warmUp()   // la conexión con Cinemeta lista antes de la primera letra
+            // Las conexiones con Cinemeta y con las imágenes, abiertas mientras Buscar está a la vista (no solo al abrirla): la
+            // búsqueda no paga el saludo (DNS, TLS) aunque escribas un rato después.
+            let keepAlive = Task {
+                while !Task.isCancelled {
+                    ImagePipeline.shared.preconnect()
+                    await env.services.cinemeta.warmUp()
+                    _ = await Task.nap(for: Cinemeta.keepAlive)
+                }
+            }
             if catalog.model.popular.isEmpty { await catalog.model.load() }   // ya se pidió al abrir la app
-            await warm
+            await withTaskCancellationHandler { await keepAlive.value } onCancel: { keepAlive.cancel() }
         }
         .orbitalRefreshable { await catalog.model.load() }
         .onAppear { Perf.mark("stab.appear") }   // con `-perf`: de tocar Buscar a verla (marca `stab.tap` en RootView)
@@ -296,6 +310,7 @@ struct BrowseView: View {
                       detail: yearAndKind(year: r.year, kind: r.kind), detailLines: typeSize.isAccessibilitySize ? 2 : 1,
                       fallbackPoster: r.fallbackPoster)
                 .perfTag("search.grid")
+                .environment(\.quickPoster, true)   // el de metahub ya, sin esperar a TMDB (`RemoteImage.quick`)
                 .simultaneousGesture(TapGesture().onEnded { model.rememberAnswered(stillTyped: query) })
         }
         // Al irte de los resultados (abriste uno, también con VoiceOver o el teclado, que no pasan por el toque de arriba) lo
@@ -305,7 +320,7 @@ struct BrowseView: View {
         // Los pósters de los primeros resultados, todos a la vez en cuanto llegan (antes cada celda pedía el suyo hasta
         // aparecer, de a poco).
         .task(id: shown.prefix(DS.Size.searchPrefetch).map(\.metaID)) {
-            ImagePipeline.shared.prefetchPosters(shown.prefix(DS.Size.searchPrefetch).compactMap { Artwork.thumbnail($0.poster) })
+            ImagePipeline.shared.prefetchSearchPosters(shown.prefix(DS.Size.searchPrefetch).compactMap { Artwork.thumbnail($0.poster) })
         }
     }
 
@@ -432,3 +447,6 @@ private extension View {
         }
     }
 }
+
+/// El ritmo de lo que escribes en Buscar (`SearchModel.waits`): cuándo cambió el texto y si lo de ahora ya salió de lo guardado.
+private final class TypingRhythm { var last = Date.distantPast; var instant = false }

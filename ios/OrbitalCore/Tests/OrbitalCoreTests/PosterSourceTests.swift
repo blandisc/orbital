@@ -23,6 +23,19 @@ final class PosterSourceTests: XCTestCase {
         XCTAssertEqual(n, 1, "una sola consulta: la del arranque")
     }
 
+    /// Buscar pinta primero el de metahub solo mientras TMDB no ha contestado (lo tenga o no): después, ya se sabe cuál va.
+    func testAnsweredOnlyAfterTMDBSaysSomething() async {
+        let source = PosterSource(store: InMemoryKeyValueStore()) { imdb in imdb == "tt1" ? .some("/a.jpg") : imdb == "tt2" ? .some(nil) : nil }
+        let has = "https://images.metahub.space/poster/small/tt1/img", hasNot = "https://images.metahub.space/poster/small/tt2/img"
+        let offline = "https://images.metahub.space/poster/small/tt3/img"
+        XCTAssertFalse(source.answered(has))
+        XCTAssertTrue(source.answered("https://image.tmdb.org/t/p/w500/x.jpg"), "no es de metahub: nada que esperar")
+        for url in [has, hasNot, offline] { _ = await source.resolve(url) }
+        XCTAssertTrue(source.answered(has), "lo tiene")
+        XCTAssertTrue(source.answered(hasNot), "no lo tiene: también es respuesta")
+        XCTAssertFalse(source.answered(offline), "sin red no contestó: se vuelve a esperar")
+    }
+
     func testPrefersTMDBAndRemembers() async {
         let store = InMemoryKeyValueStore()
         let calls = PosterCalls()

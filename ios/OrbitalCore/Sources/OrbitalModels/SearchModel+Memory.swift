@@ -4,11 +4,16 @@ import OrbitalCore
 /// Lo que Buscar recuerda entre búsquedas y al volver a abrir la app (revisión del 14 dic 2026): los resultados de las
 /// últimas búsquedas (un día) y qué tan conocido es cada título (7 días; uno de este año, 1 día, porque su fama aún se mueve).
 /// Vive en un archivo de Caches (`Services.caches`), no en los ajustes del teléfono, con tope de tamaño; «Borrar búsquedas
-/// recientes» también lo borra.
+/// recientes» también lo borra. También el fondo de TMDB del «Mejor resultado» (7 días): lo guardado se pinta sin preguntarle
+/// nada a TMDB (Fer, 13 dic 2026: «no más de 10 % del tiempo»).
 @MainActor
 final class SearchMemory {
     struct Entry: Codable, Sendable { var results: [SearchModel.Result]; var date: Date }
-    private struct Saved: Codable, Sendable { var entries: [String: Entry]; var order: [String]; var fame: [String: Double]; var fameUntil: [String: Date] }
+    private struct Saved: Codable, Sendable {
+        var entries: [String: Entry]; var order: [String]; var fame: [String: Double]; var fameUntil: [String: Date]
+        /// Opcional: lo guardado antes del 14 dic 2026 no lo trae.
+        var art: [String: String]?, artUntil: [String: Date]?
+    }
 
     static let key = "search-memory"
     /// Lo de antes de esta versión (en los ajustes del teléfono): se borra al leer.
@@ -22,6 +27,7 @@ final class SearchMemory {
     private let clock: () -> Date
     private var entries: [String: Entry] = [:], order: [String] = []
     private var fame: [String: Double] = [:], fameUntil: [String: Date] = [:]
+    private var art: [String: String] = [:], artUntil: [String: Date] = [:]
     private var scheduled = false
 
     init(store: CacheStore, legacy: KeyValueStore, clock: @escaping () -> Date = { Date() }) {
@@ -32,6 +38,7 @@ final class SearchMemory {
         entries = saved.entries.filter { now.timeIntervalSince($0.value.date) < Self.ttl }
         order = saved.order.filter { entries[$0] != nil }
         for (id, until) in saved.fameUntil where until > now { fame[id] = saved.fame[id]; fameUntil[id] = until }
+        for (id, until) in saved.artUntil ?? [:] where until > now { art[id] = saved.art?[id]; artUntil[id] = until }
     }
 
     /// Lo guardado de esa búsqueda, si aún no vence (también en memoria: la app puede llevar abierta más de un día).
@@ -65,8 +72,25 @@ final class SearchMemory {
         persistSoon()
     }
 
+    /// El fondo de TMDB ya decidido de ese título («»: TMDB no lo tiene; nil: no se sabe o venció).
+    func art(_ id: String) -> String? {
+        guard let until = artUntil[id], until > clock() else { return nil }
+        return art[id]
+    }
+
+    /// Solo lo que contestó TMDB (no «tardó»: eso se vuelve a preguntar). Con el tope de la fama.
+    func rememberArt(_ id: String, _ url: String) {
+        guard art[id] != url || artUntil[id] == nil else { return }
+        let now = clock()
+        art[id] = url; artUntil[id] = now.addingTimeInterval(Self.fameTTL)
+        if art.count > Self.fameMax {
+            for old in artUntil.sorted(by: { $0.value < $1.value }).prefix(art.count - Self.fameMax).map(\.key) { art[old] = nil; artUntil[old] = nil }
+        }
+        persistSoon()
+    }
+
     func clear() {
-        entries = [:]; order = []; fame = [:]; fameUntil = [:]
+        entries = [:]; order = []; fame = [:]; fameUntil = [:]; art = [:]; artUntil = [:]
         store.set(Self.key, data: nil)
     }
 
@@ -77,7 +101,7 @@ final class SearchMemory {
             _ = await Task.nap(nanoseconds: Self.persistDelay)
             guard let self else { return }
             self.scheduled = false
-            let saved = Saved(entries: self.entries, order: self.order, fame: self.fame, fameUntil: self.fameUntil)
+            let saved = Saved(entries: self.entries, order: self.order, fame: self.fame, fameUntil: self.fameUntil, art: self.art, artUntil: self.artUntil)
             self.store.set(Self.key) { try? JSONEncoder().encode(saved) }   // se codifica fuera del hilo principal
         }
     }

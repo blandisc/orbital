@@ -21,7 +21,11 @@ struct RemoteImage<Content: View>: View {
     let content: (RemoteImagePhase, UIImage?) -> Content
     @State private var loaded: UIImage?
     @State private var didFail = false
+    /// Al cambiar al póster bueno: el de antes se queda abajo mientras el nuevo entra (sin hueco ni parpadeo).
+    @State private var under: UIImage?
+    @State private var swaps = 0
     @Environment(\.perfTag) private var perfTag
+    @Environment(\.quickPoster) private var quickPoster
 
     init(url: URL, maxPoints: CGFloat, @ViewBuilder content: @escaping (RemoteImagePhase) -> Content) {
         self.url = url; self.maxPoints = maxPoints; self.content = { phase, _ in content(phase) }
@@ -36,7 +40,8 @@ struct RemoteImage<Content: View>: View {
         // (`if case .success…` sin `else`), el contenido es vacío, SwiftUI no lo monta y su `.task` nunca corría. Así el muro
         // de Explorar se quedaba en las sombras de los pósters (19 nov 2026). `RemoteImageTests` lo vigila.
         ZStack {
-            content(phase, shown)
+            if let under { content(.success(Image(uiImage: under)), under) }
+            content(phase, shown).id(swaps).transition(.opacity)
             Color.clear.frame(width: 0, height: 0).accessibilityHidden(true).task(id: url) { await load() }   // ds-exception: el ancla invisible de la carga (sin tamaño)
         }
     }
@@ -77,6 +82,7 @@ struct RemoteImage<Content: View>: View {
         #if DEBUG
         ImageWait.begin(); defer { ImageWait.end(loaded != nil) }
         #endif
+        if quickPoster, ImagePipeline.shared.waitsForTMDB(url) { await quick(pixels); return }
         // Un fondo o un póster: primero su versión ligera (llega en una fracción) y encima la buena cuando esté.
         // (También si la buena ya está en el disco: decodificar 1920 px tarda; la ligera sale casi al instante.)
         if let preview = Artwork.preview(url.absoluteString), pixels > CGFloat(preview.pixels), let quickURL = URL(string: preview.url) {
@@ -95,6 +101,41 @@ struct RemoteImage<Content: View>: View {
         let image = await ImagePipeline.shared.image(url, maxPixel: pixels)
         if Task.isCancelled { return }
         if let image { arrive(image); if let perfTag { Self.seen(perfTag) } } else { didFail = true; Self.failed(url) }
+    }
+
+    /// Buscar: lo que llegue primero entre el póster de metahub tal cual y el bueno (el de TMDB si lo tiene, que espera a que
+    /// TMDB diga cuál va). Si llegó primero el de metahub y el bueno es otra imagen, el bueno entra encima con un fundido corto,
+    /// sin hueco; si es la misma, no se toca (Fer, 13 dic 2026: los pósters en «no más de 10 % del tiempo»).
+    private func quick(_ pixels: CGFloat) async {
+        let url = url
+        await withTaskGroup(of: PosterArrival.self) { group in
+            group.addTask { .good(await ImagePipeline.shared.image(url, maxPixel: pixels)) }
+            group.addTask { .direct(await ImagePipeline.shared.direct(url, maxPixel: pixels)) }
+            var first: UIImage?, directDone = false
+            for await arrival in group {
+                if Task.isCancelled { group.cancelAll(); return }
+                switch arrival {
+                case .good(let image?):
+                    group.cancelAll()
+                    if let first, loaded === first {
+                        if ImagePipeline.looksDifferent(first, image) { swap(to: image) }
+                    } else { arrive(image); if let perfTag { Self.seen(perfTag) } }
+                    return
+                case .good(nil):
+                    if directDone, loaded == nil { didFail = true; Self.failed(url) }
+                case .direct(let image):
+                    directDone = true
+                    if let image, loaded == nil { first = image; arrive(image); if let perfTag { Self.seen(perfTag) } }
+                }
+            }
+            if loaded == nil { didFail = true; Self.failed(url) }
+        }
+    }
+
+    /// El bueno encima del que ya se ve: el de abajo se queda hasta que el nuevo terminó de entrar.
+    private func swap(to image: UIImage) {
+        under = loaded
+        withAnimation(DS.Motion.fadeQuick) { swaps += 1; loaded = image } completion: { under = nil }
     }
 
     /// Con `-perf`: la primera imagen de la vista («tag.image») y la sexta («tag.image6»: la primera pantalla de una
@@ -122,3 +163,12 @@ struct RemoteImage<Content: View>: View {
 
 /// Cuántas imágenes llevan cargadas por etiqueta de `-perf` (en un tipo aparte: `RemoteImage` es genérico).
 @MainActor private enum ImageTally { static var count: [String: Int] = [:] }
+
+/// Lo que llega primero en `RemoteImage.quick`: el póster de metahub tal cual o el bueno.
+private enum PosterArrival: Sendable { case direct(UIImage?), good(UIImage?) }
+
+/// Buscar pinta primero el póster de metahub sin esperar a TMDB (`RemoteImage.quick`); el resto de la app, el bueno de una vez.
+private struct QuickPosterKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var quickPoster: Bool { get { self[QuickPosterKey.self] } set { self[QuickPosterKey.self] = newValue } }
+}
