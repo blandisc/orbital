@@ -106,9 +106,13 @@ Qué cambia el parche:
   `libslirp.0.dylib`) y MoltenVK pueden salir de la app anterior: `XEMU_IOS_CORE_DYLIB=… XEMU_IOS_SLIRP_DYLIB=…`.
 - **La zona de JIT, fuera del hilo principal** (14 dic 2026; Fer, 13 dic: «tronó con el de lanzar»): antes de
   `xemu_ios_main`, `EmulatorCoreRuntime` llama `xemu_ios_universal_jit_early_setup` en un hilo aparte (`Task.detached`),
-  con el tamaño de `tb-size`; el núcleo la reusa. Con el depurador deteniendo la app en el hilo principal, iOS la cerraba
-  (0x8BADF00D).
-- **Volver a «Jugar» con el juego abierto** no pone el telón encima (antes tapaba el juego 45 s); iCube igual.
+  con el tamaño de `tb-size`; el núcleo la reusa. **No arregla** el cierre del vigilante (0x8BADF00D): el depurador detiene
+  la app entera en cada pedido. Se mide: la bitácora (`DukeXLogs/rastro.log`) dice la hora en que se pidió la zona y
+  cuántos milisegundos tardó. `XEMU_IOS_DIRECT_RWX_COPY` se quita antes, como en `invoke`; los manejadores de señales del
+  núcleo se ponen después, como antes (solo escriben el rastro de un cierre).
+- **Volver a «Jugar» con el juego abierto** no pone el telón encima (antes tapaba el juego 45 s) y lo quita antes de
+  esperar nada; iCube igual. Si pides **otro** juego (otro Title ID), el abierto no se cierra ni se le cambia el nombre ni
+  la foto: avisa «Cierra X para abrir Y». Si el juego no se encuentra, el botón de inicio se suelta.
 - **Pantalla de adentro del Duo**: el Duo tiene dos pantallas propias; la de adentro ya no se toma por tele externa (antes el
   juego se iba a la de afuera y adentro se veía negro).
 - **Modo rápido de Orbital (JT-3, 2 dic 2026)**: si la abrió el motor OrbitalJIT de Orbital Ultra (`ORBITAL_JUGAR=1`, ya
@@ -166,6 +170,10 @@ Qué cambia el parche:
   su disco ya tenía lugar, como `pikmin`, se queda con ese; Wii no). Al arrancar, antes que nada, se cierra el plazo de la
   traída (`cerrarPlazo`): lo que llegue tarde de la TV ya no pisa la tarjeta a media partida. Nada fijo por juego: `TarjetaGameCubeTests` lee este parche y falla si
   aparece un lugar o un disco escrito a mano.
+- **Con otro juego abierto, un pedido avisa** «Cierra X para abrir Y» y no toca el abierto; el mismo disco sigue como
+  antes. Un pedido sin disco, o un disco que la biblioteca no tiene (la busca 3 s, como ella), avisa y suelta el botón de
+  inicio. Al terminar un juego se olvida el de Orbital (`juegoTermino`): el siguiente de la biblioteca no hereda su piel,
+  su pausa ni su foto. Prueba: `OrbitalPedidoTests` (14 dic 2026, revisión).
 - **Juegos que bajó Orbital**: la lista también lee `Juegos/icube` de la carpeta compartida (`LocalGameRoots` en
   `GameFileCacheManager.mm`), solo para leer.
 - **Modo rápido de Orbital (JT-3)**: con `ORBITAL_JUGAR=1` (lo abrió el motor OrbitalJIT) toma el pedido al arrancar.
@@ -185,7 +193,10 @@ Qué cambia el parche:
 - **Gatillos con su clic** (14 dic 2026; Fer: «Luigi's Mansion no detecta cuando dejo presionado el gatillo derecho»): el
   perfil `Data/Sys/Profiles/GCPad/Physical Controller.ini` pone `Triggers/L` y `Triggers/R` (el clic al fondo del gatillo)
   además de su recorrido, y `OrbitalJugar.completarGatillos` se los agrega una sola vez a un mando ya configurado en
-  `Config/GCPadNew.ini` (si después se le quita, se respeta). Prueba: `OrbitalGatillosTests`, con el archivo real.
+  `Config/GCPadNew.ini` (si después se le quita, se respeta). Dolphin ya tiene los mandos en memoria y el siguiente
+  `SaveConfig` borraría el clic: después de escribirlo se vuelve a leer (`TVControllerMappingBridge.reloadGCPadConfig`,
+  `Pad::LoadConfig()`), y la vez cuenta solo si había un mando físico y el archivo quedó con el clic. Prueba:
+  `OrbitalGatillosTests`, con el archivo real y archivos temporales con y sin mando.
 - **PVLookup fijo en 1.2.1** (`Project.swift`): la 1.2.2 viene armada con otro SQLite y la app no abría.
 - **Sin logo al abrir**: `LaunchScreen.storyboard` es negra, para que entre el telón de Orbital y el de iCube no salga nada.
 

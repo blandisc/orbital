@@ -85,21 +85,68 @@ def test_sin_logo_entre_los_telones() -> None:
 
 
 def test_xbox_arma_el_jit_fuera_del_hilo_principal() -> None:
-    """Fer, 13 dic 2026: «tronó con el de lanzar». La zona de JIT se armaba con el depurador desde el hilo principal; la app
-    no le contestaba a iOS y el vigilante (0x8BADF00D) la cerraba. Ahora se arma en un hilo aparte antes de xemu_ios_main."""
+    """Fer, 13 dic 2026: «tronó con el de lanzar». La zona de JIT se arma en un hilo aparte antes de xemu_ios_main. Eso no
+    quita el cierre del vigilante (0x8BADF00D): el depurador detiene la app entera en cada pedido. No se da por arreglado; la
+    bitácora dice cuándo empezó y cuánto tardó, para medirlo en el iPhone (revisión del 14 dic 2026)."""
     dukex = agregado("dukex")
     assert 'dlsym(handle, "xemu_ios_universal_jit_early_setup")' in dukex
     assert "await Task.detached(priority: .userInitiated) { armar(tamano) }.value" in dukex
+    assert "NO quita el cierre del vigilante (0x8BADF00D)" in dukex, "el comentario no lo da por arreglado"
     parche = (PARCHES / "dukex.patch").read_text(encoding="utf-8")
     assert parche.index("armar(tamano) }.value") < parche.index("let status = Self.invoke("), "antes de arrancar el núcleo"
+    assert parche.index('unsetenv("XEMU_IOS_DIRECT_RWX_COPY")') < parche.index("armar(tamano) }.value"), "como lo deja invoke"
+    assert "horaConMilisegundos(inicio)" in dukex and "ms)\")" in dukex, "la hora y lo que tardó, en la bitácora"
 
 
 def test_volver_a_jugar_no_tapa_el_juego_abierto() -> None:
-    """Con el juego ya abierto, volver a picar «Jugar» en Orbital no pone el telón encima (se quedaba 45 s)."""
-    dukex = agregado("dukex")
-    assert "if !runtime.state.isRunning { TelonOrbital.mostrar(" in dukex
+    """Con el juego ya abierto, volver a picar «Jugar» en Orbital no pone el telón encima (se quedaba 45 s): primero se
+    pregunta si hay juego y se quita el telón, y solo sin juego se muestra; en DukeX, antes de esperar nada."""
+    for motor, hay_juego in (("dukex", "if runtime.state.isRunning {"), ("icube", "if TVEmulationBridge.isRunning() {")):
+        parche = agregado(motor)
+        hay, quita = parche.index(hay_juego), parche.index("TelonOrbital.quitar()", parche.index(hay_juego))
+        muestra = parche.index("TelonOrbital.mostrar(nombre: pedido.nombre")
+        assert hay < quita < muestra, motor
+        assert "await" not in parche[hay:quita], f"{motor}: el telón se quita antes de esperar"
+
+
+def test_jugar_con_otro_juego_abierto_avisa() -> None:
+    """Revisión del 14 dic 2026: con un juego abierto, «Jugar» con otro le cambiaba el nombre, la piel y la foto al abierto.
+    Ahora se compara el disco (iCube) o el Title ID (DukeX): el mismo sigue como antes, otro avisa «Cierra X para abrir Y».
+    La función es la misma en las dos apps; la de iCube la prueba OrbitalPedidoTests."""
+    def funcion(parche: str) -> str:
+        inicio = parche.index("static func esOtroJuego(")
+        cuerpo = parche[inicio:parche.index("static func cierraParaAbrir(", inicio)]
+        return "".join(l.lstrip("+").strip() for l in cuerpo.splitlines())
+    icube, dukex = agregado("icube"), agregado("dukex")
+    assert funcion(icube) == funcion(dukex)
+    assert "final class OrbitalPedidoTests" in icube and "testAnotherDiscIsAnotherGame" in icube
+    for parche in (icube, dukex):
+        avisa = parche.index("esOtroJuego(abierto:")
+        assert "avisar(\"Ya hay un juego abierto\"" in parche[avisa:avisa + 400]
+    assert dukex.index("esOtroJuego(abierto:") < dukex.index("OrbitalJugar.juego = pedido.juego"), "sin pisar el abierto"
+
+
+def test_lo_de_orbital_se_va_cuando_el_juego_termina_o_no_arranca() -> None:
+    """Revisión del 14 dic 2026: al terminar, el siguiente juego de la biblioteca heredaba la piel, la pausa y la foto; si el
+    juego no se encontraba (o el pedido no traía disco), el botón de inicio se quedaba prendido."""
+    icube, dukex = agregado("icube"), agregado("dukex")
+    assert "static func juegoTermino() {" in icube and "juegoDeOrbital = nil" in icube and "lugarDeOrbital = nil" in icube
+    assert "Task { @MainActor in juegoTermino() }" in icube
+    assert "testWhenTheGameEndsOrbitalsGameIsForgotten" in icube
+    assert 'avisar("Juego no encontrado"' in icube and 'avisar("No se pudo abrir"' in icube
+    no_esta = dukex.index('title: "Juego no encontrado"')
+    assert "BotonDeInicio.terminar()" in dukex[no_esta - 300:no_esta]
+
+
+def test_el_clic_de_los_gatillos_se_queda() -> None:
+    """Revisión del 14 dic 2026: Dolphin ya tenía los mandos en memoria y el siguiente SaveConfig borraba el clic del archivo,
+    con la bandera ya puesta. Ahora se vuelve a leer a la memoria y la bandera se pone solo con un mando físico y el clic
+    comprobado en el archivo."""
     icube = agregado("icube")
-    assert "if TVEmulationBridge.isRunning() {" in icube and "TelonOrbital.quitar()" in icube
+    assert "+ (void)reloadGCPadConfig" in icube and "Pad::LoadConfig();" in icube
+    assert 'guard texto.contains("Device = MFi/") else { return false }' in icube
+    assert icube.index("recargar()") < icube.index("defaults.set(true, forKey: gatillosHechos)")
+    assert "testWithoutARealControllerItTriesAgainLater" in icube and "testItRunsOnlyOnceWithARealController" in icube
 
 
 def test_la_franja_parada_deja_el_juego_a_lo_ancho_en_el_duo() -> None:

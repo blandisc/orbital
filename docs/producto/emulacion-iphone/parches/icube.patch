@@ -38,12 +38,42 @@ index 0a08898..414b27a 100644
      }
      #endif
      // No game is running at launch, so a Live Activity still on screen belongs to a run that was
+diff --git a/Source/iOS/App/Common/Emulation/TVControllerMappingBridge.h b/Source/iOS/App/Common/Emulation/TVControllerMappingBridge.h
+index a2e44a5..ff8a208 100644
+--- a/Source/iOS/App/Common/Emulation/TVControllerMappingBridge.h
++++ b/Source/iOS/App/Common/Emulation/TVControllerMappingBridge.h
+@@ -139,6 +139,9 @@ NS_SWIFT_NAME(ProfileKeyInfo)
+ 
+ /// Writes the live GameCube pad / Wii Remote mappings to GCPadNew.ini / WiimoteNew.ini.
+ + (void)saveGCPadConfig;
++/// Orbital (14 dic 2026): vuelve a leer `GCPadNew.ini` a la memoria. Lo que se escribe en el archivo con la app abierta no
++/// llega a los mandos (Dolphin ya los cargó) y el siguiente `SaveConfig` lo borra; después de leerlo, sí se queda.
+++ (void)reloadGCPadConfig;
+ + (void)saveWiimoteConfig;
+ 
+ /// Enumerate all input devices' qualified names that are valid for mapping (iOS, MFi, DSU)
+diff --git a/Source/iOS/App/Common/Emulation/TVControllerMappingBridge.mm b/Source/iOS/App/Common/Emulation/TVControllerMappingBridge.mm
+index f392d0b..9d6047e 100644
+--- a/Source/iOS/App/Common/Emulation/TVControllerMappingBridge.mm
++++ b/Source/iOS/App/Common/Emulation/TVControllerMappingBridge.mm
+@@ -539,6 +539,11 @@ + (void)assignTouchscreenToGCPort:(NSInteger)portOneBased
+   Pad::GetConfig()->SaveConfig();
+ }
+ 
+++ (void)reloadGCPadConfig
++{
++  Pad::LoadConfig();
++}
++
+ + (void)saveGCPadConfig
+ {
+   if (auto* config = Pad::GetConfig())
 diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
 new file mode 100644
-index 0000000..bbea7da
+index 0000000..96467d4
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-@@ -0,0 +1,231 @@
+@@ -0,0 +1,305 @@
 +// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube o Wii.
 +import Foundation
 +import ImageIO
@@ -92,13 +122,21 @@ index 0000000..bbea7da
 +      finObservador = NotificationCenter.default.addObserver(
 +        forName: NSNotification.Name("DOLEmulationDidEndNotification"), object: nil, queue: .main
 +      ) { _ in
-+        Task { @MainActor in BotonDeInicio.terminar() }
++        Task { @MainActor in juegoTermino() }
 +      }
 +    }
 +    if preparadoPorOrbital {
 +      NSLog("[Orbital] abierta por Orbital con el modo rápido")
 +      tomarPedido()
 +    }
++  }
++
++  /// El juego terminó (o falló): el botón de inicio se suelta y lo de Orbital se olvida, para que el siguiente juego que se
++  /// abra desde la biblioteca de iCube no herede la piel, la pausa ni la foto del anterior (revisión del 14 dic 2026).
++  static func juegoTermino() {
++    BotonDeInicio.terminar()
++    juegoDeOrbital = nil
++    lugarDeOrbital = nil
 +  }
 +
 +  /// `orbital-icube://jugar`: la dirección no trae nada; lo que hay que abrir viene del buzón.
@@ -115,7 +153,21 @@ index 0000000..bbea7da
 +    // DukeX: el juego sigue ahí. Se quita el telón que pudo poner MotorInfo.anunciar al volver a la app.
 +    if TVEmulationBridge.isRunning() {
 +      TelonOrbital.quitar()
++      let abierto = TVEmulationBridge.currentGameID()
++      // Revisión del 14 dic 2026: si pides otro juego, el que está abierto no se cierra (perderías lo que no guardaste)
++      // ni se le cambia el nombre, la piel ni la foto: se avisa.
++      if esOtroJuego(abierto: abierto, pide: pedido.abrir) {
++        let nombre = juegoDeOrbital ?? titulo(de: abierto) ?? abierto
++        avisar("Ya hay un juego abierto", cierraParaAbrir(abierto: nombre, pide: pedido.nombre))
++        return
++      }
 +      BotonDeInicio.empezar()
++      return
++    }
++    // Un pedido sin disco no abre nada: no se pone el telón ni el botón de inicio (revisión del 14 dic 2026).
++    guard let disco = pedido.abrir, !disco.isEmpty else {
++      TelonOrbital.quitar()
++      avisar("No se pudo abrir", "Orbital pidió \(pedido.nombre) sin decir qué disco. Ábrelo desde la biblioteca de iCube.")
 +      return
 +    }
 +    // UJ-2: el mismo telón de Orbital, encima de la biblioteca de iCube, hasta que el juego enseña su primer cuadro.
@@ -127,10 +179,51 @@ index 0000000..bbea7da
 +    BotonDeInicio.empezar()
 +    Task { @MainActor in
 +      completarGatillos()   // Dolphin lee los controles del archivo al encender el juego
-+      if let lugar = pedido.partida, let disco = pedido.abrir { recordar(lugar, disco: disco) }
++      if let lugar = pedido.partida { recordar(lugar, disco: disco) }
 +      await OrbitalPartidas.shared?.antesDeJugar()
-+      if let disco = pedido.abrir, !disco.isEmpty { GameLaunchRequest.launch(gameID: disco) }
++      GameLaunchRequest.launch(gameID: disco)
++      // La biblioteca lo busca unas 10 veces en 3 s y, si no está, no dice nada: aquí se espera lo mismo y se avisa.
++      for _ in 0..<16 {
++        if titulo(de: disco) != nil || TVEmulationBridge.isRunning() { return }
++        try? await Task.sleep(for: .milliseconds(250))
++      }
++      guard titulo(de: disco) == nil, !TVEmulationBridge.isRunning() else { return }
++      NSLog("[Orbital] %@ (%@) no está en la biblioteca", pedido.nombre, disco)
++      TelonOrbital.quitar()
++      juegoTermino()
++      avisar("Juego no encontrado", "Orbital pidió \(pedido.nombre), pero no está en iCube. Bájalo desde Orbital.")
 +    }
++  }
++
++  /// El nombre del juego de la biblioteca con ese código de disco, o nil si no está.
++  static func titulo(de disco: String) -> String? {
++    ModdedLibrary.baseGame(withGameID: disco, in: TVLibraryBridge.currentGames())?.title
++  }
++
++  /// Si lo que pide Orbital es otro juego que el abierto. Sin código de alguno de los dos, se toma por el mismo (como antes).
++  nonisolated static func esOtroJuego(abierto: String?, pide: String?) -> Bool {
++    func limpio(_ s: String?) -> String? {
++      guard var t = s?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(), !t.isEmpty else { return nil }
++      if t.hasPrefix("0X") { t.removeFirst(2) }
++      return t
++    }
++    guard let abierto = limpio(abierto), let pide = limpio(pide) else { return false }
++    return abierto != pide
++  }
++
++  nonisolated static func cierraParaAbrir(abierto: String, pide: String) -> String {
++    "Cierra «\(abierto)» para abrir «\(pide)»."
++  }
++
++  /// Un aviso encima de lo que esté en pantalla (el juego incluido).
++  static func avisar(_ titulo: String, _ texto: String) {
++    let escenas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
++    guard var arriba = escenas.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
++      ?? escenas.first?.windows.first?.rootViewController else { return }
++    while let encima = arriba.presentedViewController, !encima.isBeingDismissed { arriba = encima }
++    let aviso = UIAlertController(title: titulo, message: texto, preferredStyle: .alert)
++    aviso.addAction(UIAlertAction(title: "Entendido", style: .default))
++    arriba.present(aviso, animated: true)
 +  }
 +
 +  /// Fase 6 (3 dic 2026): el lugar de la partida del juego que abrió Orbital, para su foto.
@@ -230,18 +323,29 @@ index 0000000..bbea7da
 +  /// («Physical Controller») solo ponía el recorrido, así que con un mando el clic nunca llegaba. Ahora el perfil trae los dos,
 +  /// y a un mando que ya estaba configurado (`Config/GCPadNew.ini`) se le agrega aquí: el clic es el mismo gatillo, y llega
 +  /// pasando el umbral del perfil (90 %).
-+  static func completarGatillos(defaults: UserDefaults = .standard) {
-+    // Una sola vez: si después Fer le quita el clic a mano, se respeta.
-+    guard !defaults.bool(forKey: gatillosHechos) else { return }
-+    let archivo = URL(fileURLWithPath: UserFolderUtil.getUserFolder(), isDirectory: true)
++  ///
++  /// 14 dic 2026 (revisión): Dolphin ya cargó los mandos en memoria al abrir la app y cualquier `SaveConfig` (al conectar un
++  /// mando, al cambiar el dispositivo) reescribía el archivo sin el clic. Por eso, después de escribirlo, se vuelve a leer a
++  /// la memoria (`recargar`). Se hace una vez, pero cuenta solo si había un mando físico y el archivo quedó con el clic; si
++  /// no, se vuelve a intentar la siguiente vez. Si después Fer le quita el clic a mano, se respeta.
++  @discardableResult
++  static func completarGatillos(defaults: UserDefaults = .standard, archivo: URL? = nil,
++                                recargar: () -> Void = { TVControllerMappingBridge.reloadGCPadConfig() }) -> Bool {
++    guard !defaults.bool(forKey: gatillosHechos) else { return false }
++    let archivo = archivo ?? URL(fileURLWithPath: UserFolderUtil.getUserFolder(), isDirectory: true)
 +      .appendingPathComponent("Config/GCPadNew.ini")
-+    guard let texto = try? String(contentsOf: archivo, encoding: .utf8) else { return }   // sin mando configurado todavía
++    guard let texto = try? String(contentsOf: archivo, encoding: .utf8) else { return false }   // sin mando configurado todavía
++    guard texto.contains("Device = MFi/") else { return false }   // solo la pantalla: todavía no hay a quién ponerle el clic
 +    let nuevo = gatillosCompletos(texto)
 +    if nuevo != texto {
-+      guard (try? nuevo.write(to: archivo, atomically: true, encoding: .utf8)) != nil else { return }
++      guard (try? nuevo.write(to: archivo, atomically: true, encoding: .utf8)) != nil else { return false }
 +      NSLog("[Orbital] gatillos del mando con su clic")
 +    }
++    // Comprobado: el archivo ya trae el clic. A la memoria, para que el siguiente SaveConfig no lo borre.
++    guard let leido = try? String(contentsOf: archivo, encoding: .utf8), gatillosCompletos(leido) == leido else { return false }
++    recargar()
 +    defaults.set(true, forKey: gatillosHechos)
++    return true
 +  }
 +
 +  static let gatillosHechos = "OrbitalJugar.gatillosConClic"
@@ -834,10 +938,10 @@ index 3fffeed..da5de54 100644
    /// Where EmulationScreen draws the game: aspect-fit, top-aligned under the safe area in
 diff --git a/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift b/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift
 new file mode 100644
-index 0000000..a1516dd
+index 0000000..c5afb51
 --- /dev/null
 +++ b/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,147 @@
 +// Orbital (14 dic 2026): los gatillos de GameCube con su clic (Fer, 13 dic 2026: «Luigi's Mansion no detecta cuando dejo
 +// presionado el gatillo derecho»). El archivo de abajo es el `Config/GCPadNew.ini` real del iPhone de Fer: un DUALSHOCK 4 con
 +// solo el recorrido de los gatillos y tres pantallas táctiles.
@@ -846,6 +950,7 @@ index 0000000..a1516dd
 +import XCTest
 +@testable import iCube
 +
++@MainActor
 +final class OrbitalGatillosTests: XCTestCase {
 +  private static let real = """
 +    [GCPad1]
@@ -893,13 +998,94 @@ index 0000000..a1516dd
 +  }
 +
 +  @MainActor
-+  func testItRunsOnlyOnce() throws {
-+    let defaults = try XCTUnwrap(UserDefaults(suiteName: "OrbitalGatillosTests"))
-+    defaults.removePersistentDomain(forName: "OrbitalGatillosTests")
-+    defaults.set(true, forKey: OrbitalJugar.gatillosHechos)
-+    OrbitalJugar.completarGatillos(defaults: defaults)   // ya se hizo: no lee ni escribe nada
-+    XCTAssertTrue(defaults.bool(forKey: OrbitalJugar.gatillosHechos))
-+    defaults.removePersistentDomain(forName: "OrbitalGatillosTests")
++  private func temporal(_ texto: String) throws -> URL {
++    let url = FileManager.default.temporaryDirectory.appendingPathComponent("GCPadNew-\(UUID().uuidString).ini")
++    try texto.write(to: url, atomically: true, encoding: .utf8)
++    addTeardownBlock { try? FileManager.default.removeItem(at: url) }
++    return url
++  }
++
++  private func defaults() throws -> UserDefaults {
++    let nombre = "OrbitalGatillosTests-\(UUID().uuidString)"
++    let d = try XCTUnwrap(UserDefaults(suiteName: nombre))
++    addTeardownBlock { d.removePersistentDomain(forName: nombre) }
++    return d
++  }
++
++  /// Con un mando: escribe el clic, lo vuelve a leer a la memoria y pone la bandera; la segunda vez ya no toca nada, aunque
++  /// Fer le haya quitado el clic a mano.
++  func testItRunsOnlyOnceWithARealController() throws {
++    let archivo = try temporal(Self.real), d = try defaults()
++    var recargas = 0
++    XCTAssertTrue(OrbitalJugar.completarGatillos(defaults: d, archivo: archivo) { recargas += 1 })
++    let escrito = try String(contentsOf: archivo, encoding: .utf8)
++    XCTAssertTrue(escrito.contains("Triggers/R = `R Trigger`"))
++    XCTAssertEqual(recargas, 1, "sin volver a leerlo, el siguiente SaveConfig lo borra")
++    XCTAssertTrue(d.bool(forKey: OrbitalJugar.gatillosHechos))
++    try Self.real.write(to: archivo, atomically: true, encoding: .utf8)   // Fer lo quitó a mano
++    XCTAssertFalse(OrbitalJugar.completarGatillos(defaults: d, archivo: archivo) { recargas += 1 })
++    XCTAssertEqual(try String(contentsOf: archivo, encoding: .utf8), Self.real, "se respeta")
++    XCTAssertEqual(recargas, 1)
++  }
++
++  /// Sin mando físico (solo la pantalla) no hay a quién ponerle el clic: no se da por hecho y se intenta la siguiente vez.
++  func testWithoutARealControllerItTriesAgainLater() throws {
++    let soloPantalla = "[GCPad1]\nDevice = iOS/0/Touchscreen\nTriggers/R-Analog = `R`\n"
++    let archivo = try temporal(soloPantalla), d = try defaults()
++    var recargas = 0
++    XCTAssertFalse(OrbitalJugar.completarGatillos(defaults: d, archivo: archivo) { recargas += 1 })
++    XCTAssertFalse(d.bool(forKey: OrbitalJugar.gatillosHechos))
++    XCTAssertEqual(recargas, 0)
++    XCTAssertEqual(try String(contentsOf: archivo, encoding: .utf8), soloPantalla)
++    try Self.real.write(to: archivo, atomically: true, encoding: .utf8)   // ya conectó el mando
++    XCTAssertTrue(OrbitalJugar.completarGatillos(defaults: d, archivo: archivo) { recargas += 1 })
++    XCTAssertEqual(recargas, 1)
++  }
++}
++
++/// Revisión del 14 dic 2026: «Jugar» desde Orbital con otro juego ya abierto, y lo que queda al terminar un juego. La misma
++/// `esOtroJuego` va en DukeX (tests/test_parches_consolas.py revisa que sea igual).
++@MainActor
++final class OrbitalPedidoTests: XCTestCase {
++  func testTheSameDiscKeepsPlaying() {
++    XCTAssertFalse(OrbitalJugar.esOtroJuego(abierto: "GLME01", pide: "glme01"))
++    XCTAssertFalse(OrbitalJugar.esOtroJuego(abierto: "4D530004", pide: "0x4d530004 "), "el Title ID de Xbox, con o sin 0x")
++  }
++
++  func testAnotherDiscIsAnotherGame() {
++    XCTAssertTrue(OrbitalJugar.esOtroJuego(abierto: "GLME01", pide: "GPIE01"))
++  }
++
++  func testWithoutACodeItIsTakenAsTheSameGame() {
++    XCTAssertFalse(OrbitalJugar.esOtroJuego(abierto: "", pide: "GPIE01"))
++    XCTAssertFalse(OrbitalJugar.esOtroJuego(abierto: "GLME01", pide: nil))
++  }
++
++  func testTheWarningNamesBothGames() {
++    XCTAssertEqual(OrbitalJugar.cierraParaAbrir(abierto: "Luigi's Mansion", pide: "Pikmin"),
++                   "Cierra «Luigi's Mansion» para abrir «Pikmin».")
++  }
++
++  /// Al terminar, el siguiente juego que se abra desde la biblioteca ya no hereda la piel, la pausa ni la foto.
++  func testWhenTheGameEndsOrbitalsGameIsForgotten() {
++    OrbitalJugar.juegoDeOrbital = "Pikmin"
++    OrbitalJugar.lugarDeOrbital = "pikmin"
++    OrbitalJugar.juegoTermino()
++    XCTAssertNil(OrbitalJugar.juegoDeOrbital)
++    XCTAssertNil(OrbitalJugar.lugarDeOrbital)
++    XCTAssertFalse(OrbitalJugar.abiertoPorOrbital)
++  }
++}
++
++/// El área segura de la pantalla donde corre la prueba, para el revisor del control (revisión del 14 dic 2026: medía con
++/// 24 puntos arriba en todas). No falla: deja la medida en la bitácora de la prueba.
++@MainActor
++final class OrbitalAreaSeguraTests: XCTestCase {
++  func testWriteDownTheSafeArea() throws {
++    let ventana = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
++      .flatMap(\.windows).first)
++    let a = ventana.safeAreaInsets, b = ventana.bounds
++    print("ORBITAL-AREA-SEGURA \(Int(b.width))x\(Int(b.height)) arriba=\(a.top) abajo=\(a.bottom) izq=\(a.left) der=\(a.right)")
 +  }
 +}
 +#endif

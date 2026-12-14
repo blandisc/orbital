@@ -39,7 +39,7 @@ index df7e57e7f2..34dc09d8c3 100644
 +
  #endif /* TCG_IOS_JIT_H */
 diff --git a/ios/DukeX/DukeX/App/ContentView.swift b/ios/DukeX/DukeX/App/ContentView.swift
-index ab0229d271..6774678934 100644
+index ab0229d271..bbcbe4aebf 100644
 --- a/ios/DukeX/DukeX/App/ContentView.swift
 +++ b/ios/DukeX/DukeX/App/ContentView.swift
 @@ -272,6 +272,19 @@ struct ContentView: View {
@@ -137,7 +137,7 @@ index ab0229d271..6774678934 100644
          if let callbackScheme = GameLibraryExportLink.callbackScheme(from: url) {
              handleGameLibraryExportRequest(callbackScheme: callbackScheme)
              return
-@@ -928,6 +984,54 @@ struct ContentView: View {
+@@ -928,6 +984,64 @@ struct ContentView: View {
                  return
              }
  
@@ -154,26 +154,35 @@ index ab0229d271..6774678934 100644
 +            return
 +        }
 +        OrbitalRastro.anota("Orbital pide \(pedido.juego) (\(pedido.abrir ?? "sin Title ID"))")
++        // Con el juego ya abierto (volviste a Orbital y picaste «Jugar» otra vez) no se tapa ni se toca su disco: el juego
++        // sigue ahí y la partida se junta al salir. Se quita ya el telón que pudo poner MotorInfo.anunciar al volver a la app.
++        if runtime.state.isRunning {
++            TelonOrbital.quitar()
++            let abierto = store.games.first { $0.id == store.selectedGameID }
++            // Revisión del 14 dic 2026: si pides otro juego, el abierto no se cierra (perderías lo que no guardaste) ni se
++            // le cambia el nombre, la foto ni los ajustes: se avisa.
++            if OrbitalJugar.esOtroJuego(abierto: abierto?.titleID, pide: pedido.abrir) {
++                let nombre = OrbitalJugar.nombre ?? abierto?.displayName ?? "el juego abierto"
++                OrbitalRastro.anota("con \(nombre) abierto, Orbital pide otro: se avisa")
++                OrbitalJugar.avisar("Ya hay un juego abierto", OrbitalJugar.cierraParaAbrir(abierto: nombre, pide: pedido.nombre))
++                return
++            }
++            OrbitalJugar.juego = pedido.juego   // el mismo juego: su foto dice de cuál es
++            OrbitalJugar.nombre = pedido.nombre
++            BotonDeInicio.empezar()
++            return
++        }
 +        OrbitalJugar.juego = pedido.juego   // fase 6: la foto dice de qué juego es
 +        OrbitalJugar.nombre = pedido.nombre
 +        OrbitalJugar.aplicarAjustes()
 +        // UJ-2: el mismo telón de Orbital hasta que el juego arranca (o no se encuentra).
-+        // Con el juego ya abierto (volviste a Orbital y picaste «Jugar» otra vez) no se tapa: el juego sigue ahí.
-+        if !runtime.state.isRunning { TelonOrbital.mostrar(nombre: pedido.nombre, motor: OrbitalJugar.motor) }
++        TelonOrbital.mostrar(nombre: pedido.nombre, motor: OrbitalJugar.motor)
 +        // Con mando, su botón de inicio regresa a Orbital, y un aviso lo dice (Fer, 11 dic 2026).
 +        BotonDeInicio.empezar()
 +        selectedTab = .games
 +        Task { @MainActor in
-+            // Con un juego abierto no se toca su disco: la partida se junta al salir.
-+            let jugando = runtime.state.isRunning
-+            if !jugando {
-+                await OrbitalPartidas.shared?.antesDeJugar()
-+            }
++            await OrbitalPartidas.shared?.antesDeJugar()
 +            await store.prepareAndRefresh()
-+            if jugando {
-+                TelonOrbital.quitar()   // el que pudo poner MotorInfo.anunciar al volver a la app
-+                return
-+            }
 +            let porTitulo = pedido.abrir.flatMap { $0.isEmpty ? nil : store.game(matchingTitleID: $0) }
 +            let carpeta = CarpetaCompartida.de(motor: OrbitalJugar.motor)?
 +                .appendingPathComponent(pedido.juego, isDirectory: true).standardizedFileURL.path
@@ -182,6 +191,7 @@ index ab0229d271..6774678934 100644
 +            }
 +            guard let game = porTitulo ?? enSuCarpeta else {
 +                TelonOrbital.quitar()
++                BotonDeInicio.terminar()   // nunca arrancó: el botón de inicio se suelta (revisión del 14 dic 2026)
 +                store.message = UserMessage(
 +                    title: "Juego no encontrado",
 +                    detail: "Orbital pidió \(pedido.nombre), pero no está en DukeX. Bájalo desde Orbital o ponlo en ROMs."
@@ -192,7 +202,7 @@ index ab0229d271..6774678934 100644
              launchGame(game)
          }
      }
-@@ -1018,6 +1122,8 @@ struct ContentView: View {
+@@ -1018,6 +1132,8 @@ struct ContentView: View {
      }
  
      private func launchWithoutAutoJIT(_ target: AutoJITLaunchTarget) {
@@ -201,7 +211,7 @@ index ab0229d271..6774678934 100644
          do {
              let plan = try makePlan(for: target)
              activeRuntimeWasGame = target == .game
-@@ -1101,6 +1207,7 @@ struct ContentView: View {
+@@ -1101,6 +1217,7 @@ struct ContentView: View {
      private func scheduleAutoJITFallbackIfNeeded() {
          Task { @MainActor in
              try? await Task.sleep(nanoseconds: 14_000_000_000)
@@ -209,7 +219,7 @@ index ab0229d271..6774678934 100644
              guard autoJIT.hasPendingLaunch,
                    UIApplication.shared.applicationState == .active,
                    runtime.state.canLaunch else {
-@@ -1192,3 +1299,7 @@ private struct ControllerLandscapeButtonGlyph: View {
+@@ -1192,3 +1309,7 @@ private struct ControllerLandscapeButtonGlyph: View {
                          in: Capsule(style: .continuous))
      }
  }
@@ -244,10 +254,10 @@ index ec49667db5..28ba3b4bb6 100644
  final class DukeXExternalDisplaySceneDelegate: NSObject, UIWindowSceneDelegate {
 diff --git a/ios/DukeX/DukeX/App/OrbitalJugar.swift b/ios/DukeX/DukeX/App/OrbitalJugar.swift
 new file mode 100644
-index 0000000000..4e4e47e8c3
+index 0000000000..5efd6f9465
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalJugar.swift
-@@ -0,0 +1,282 @@
+@@ -0,0 +1,309 @@
 +import Darwin
 +import Foundation
 +import Metal
@@ -308,6 +318,33 @@ index 0000000000..4e4e47e8c3
 +    }
 +
 +    /// Ya se pidió cerrar el juego: cuando termine, a Orbital (la partida se junta con la TV al pasar a segundo plano).
++    /// Si lo que pide Orbital es otro juego que el abierto (revisión del 14 dic 2026). Sin Title ID de alguno de los dos, se
++    /// toma por el mismo, como antes.
++    nonisolated static func esOtroJuego(abierto: String?, pide: String?) -> Bool {
++        func limpio(_ s: String?) -> String? {
++            guard var t = s?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(), !t.isEmpty else { return nil }
++            if t.hasPrefix("0X") { t.removeFirst(2) }
++            return t
++        }
++        guard let abierto = limpio(abierto), let pide = limpio(pide) else { return false }
++        return abierto != pide
++    }
++
++    nonisolated static func cierraParaAbrir(abierto: String, pide: String) -> String {
++        "Cierra «\(abierto)» para abrir «\(pide)»."
++    }
++
++    /// Un aviso encima de lo que esté en pantalla (el juego incluido).
++    static func avisar(_ titulo: String, _ texto: String) {
++        let escenas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
++        guard var arriba = escenas.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
++            ?? escenas.first?.windows.first?.rootViewController else { return }
++        while let encima = arriba.presentedViewController, !encima.isBeingDismissed { arriba = encima }
++        let aviso = UIAlertController(title: titulo, message: texto, preferredStyle: .alert)
++        aviso.addAction(UIAlertAction(title: "Entendido", style: .default))
++        arriba.present(aviso, animated: true)
++    }
++
 +    static func juegoTermino(bien: Bool) {
 +        BotonDeInicio.terminar()   // se van el botoncito y el botón de inicio del mando (.exited / .failed)
 +        juegoAbierto = false
@@ -1043,7 +1080,7 @@ index 50ea038b0d..ea12a3bd97 100644
          }
          if externalDisplayWindow?.screen === screen {
 diff --git a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
-index 90460545f3..569d48266a 100644
+index 90460545f3..ee5cf371e1 100644
 --- a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
 +++ b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
 @@ -80,6 +80,7 @@ final class EmulatorCoreRuntime: ObservableObject {
@@ -1054,32 +1091,48 @@ index 90460545f3..569d48266a 100644
      private typealias XemuSetExternalMetalLayer = @convention(c) (UnsafeMutableRawPointer?) -> Void
      private typealias XemuRequestShutdown = @convention(c) () -> Void
      private typealias QemuSystemResetRequest = @convention(c) (Int32) -> Void
-@@ -176,6 +177,19 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -176,6 +177,27 @@ final class EmulatorCoreRuntime: ObservableObject {
                          XboxCameraFrameSource.shared.stop()
                      }
                  }
 +                // Orbital (14 dic 2026; Fer, 13 dic: «tronó con el de lanzar»): la zona de JIT se arma con el depurador,
-+                // que detiene la app en cada pedido. Hecho en el hilo principal, la app dejaba de contestarle a iOS y el
-+                // vigilante (0x8BADF00D) la cerraba. Se arma aquí, en un hilo aparte; `xemu_ios_main` la encuentra hecha y
-+                // la reusa («ya hay zona… se reusa»). Nada de esto toca UIKit ni Metal: mmap, vm_remap y los brk.
++                // que en cada pedido detiene la app entera, no solo un hilo. Armarla aquí, en un hilo aparte, deja el hilo
++                // principal libre entre pedidos, pero NO quita el cierre del vigilante (0x8BADF00D) si los pedidos tardan:
++                // eso no está arreglado, se mide con la bitácora (hora de inicio y fin y cuántos milisegundos). `xemu_ios_main`
++                // la encuentra hecha y la reusa («ya hay zona… se reusa»). Nada de esto toca UIKit ni Metal: mmap, vm_remap
++                // y los brk. Orden (revisión del 14 dic 2026): `XEMU_IOS_DIRECT_RWX_COPY` se quita antes, como lo hace
++                // `invoke`; los manejadores de señales de `xemu_ios_main` solo escriben el rastro de un cierre y se ponen
++                // después, como antes (sin depurador el brk cerraría la app igual, sin ese rastro).
 +                if universalJITEnabled, let armar = Self.loadJITEarlySetup(handle: self.handle) {
 +                    let tamano = Self.tamanoDeZonaJIT(arguments)
 +                    if tamano > 0 {
++                        unsetenv("XEMU_IOS_DIRECT_RWX_COPY")
 +                        setenv("XEMU_IOS_UNIVERSAL_JIT", "1", 1)
 +                        setenv("XEMU_IOS_JIT_MODE", jitMode.environmentValue, 1)
-+                        NSLog("[Orbital] zona de JIT de %d bytes fuera del hilo principal", tamano)
++                        let inicio = Date()
++                        OrbitalRastro.anota("zona de JIT de \(tamano) bytes: se pide al depurador (\(Self.horaConMilisegundos(inicio)))")
 +                        await Task.detached(priority: .userInitiated) { armar(tamano) }.value
++                        let fin = Date()
++                        OrbitalRastro.anota("zona de JIT lista (\(Self.horaConMilisegundos(fin)), \(Int(fin.timeIntervalSince(inicio) * 1000)) ms)")
 +                    }
 +                }
                  let status = Self.invoke(
                      entryPoint,
                      arguments: arguments,
-@@ -209,6 +223,23 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -209,6 +231,31 @@ final class EmulatorCoreRuntime: ObservableObject {
          }
      }
  
 +    /// El tamaño de la zona de JIT, como lo lee el núcleo (`ios_jit_tb_size_from_argv` en ui/xemu.c): `tb-size=N` (MB) de
 +    /// `-accel`; 0 si no viene o se sale de 1…2048.
++    /// La hora con milisegundos, para medir en la bitácora cuánto tarda el depurador.
++    nonisolated static func horaConMilisegundos(_ fecha: Date) -> String {
++        let f = DateFormatter()
++        f.locale = Locale(identifier: "en_US_POSIX")
++        f.dateFormat = "HH:mm:ss.SSS"
++        return f.string(from: fecha)
++    }
++
 +    nonisolated static func tamanoDeZonaJIT(_ argumentos: [String]) -> Int {
 +        guard argumentos.count > 2 else { return 0 }
 +        for i in 1..<(argumentos.count - 1) where argumentos[i] == "-accel" {
@@ -1098,7 +1151,7 @@ index 90460545f3..569d48266a 100644
      func prepareBeforeAutoJIT(coroutineReserve: CUnsignedInt = 640) throws {
          guard !state.isRunning else {
              return
-@@ -246,6 +277,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -246,6 +293,7 @@ final class EmulatorCoreRuntime: ObservableObject {
  
          NSLog("Resolved xemu_ios_main")
          self.handle = handle
@@ -1106,7 +1159,7 @@ index 90460545f3..569d48266a 100644
          let entryPoint = unsafeBitCast(symbol, to: XemuMain.self)
          self.entryPoint = entryPoint
          return entryPoint
-@@ -556,7 +588,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -556,7 +604,7 @@ final class EmulatorCoreRuntime: ObservableObject {
      ) -> Int32 {
          MetalDiagnostics.configurePerformanceHUD()
          let bundleIdentifier = Bundle.main.bundleIdentifier?.lowercased() ?? ""
