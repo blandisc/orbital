@@ -678,8 +678,8 @@ public final class OrbitalPartidas {
     static func alerta(_ partida: Partida, _ tv: Date?, _ aqui: Date?) async -> Bool? {
         #if canImport(UIKit)
         let formato = DateFormatter()
-        formato.locale = Locale(identifier: "es_MX"); formato.dateStyle = .medium; formato.timeStyle = .short
-        let deTV = tv.map { formato.string(from: $0) } ?? "sin fecha", deAqui = aqui.map { formato.string(from: $0) } ?? "sin fecha"
+        formato.locale = Locale(identifier: Textos.ingles ? "en_US" : "es_MX"); formato.dateStyle = .medium; formato.timeStyle = .short
+        let deTV = tv.map { formato.string(from: $0) } ?? Textos.sinFecha, deAqui = aqui.map { formato.string(from: $0) } ?? Textos.sinFecha
         // Al abrir, la pantalla puede no existir todavía: se espera a que haya dónde preguntar (nunca se elige solo).
         for _ in 0..<600 where Escena.actual?.windows.first?.rootViewController == nil {
             if Task.isCancelled { return nil }
@@ -692,13 +692,13 @@ public final class OrbitalPartidas {
         return await Respuesta.conTope(topeDePregunta) { (caja: UnaVez<Bool?>) in
             guard !caja.terminada, let escena = Escena.actual else { caja.dar(nil); return }
             let alert = UIAlertController(
-                title: "Tu partida cambió en la TV y aquí",
-                message: "La de la TV es del \(deTV). La de aquí es del \(deAqui). La que no elijas se guarda.",
+                title: Textos.partidaCambio,
+                message: Textos.partidaCambioDetalle(tv: deTV, aqui: deAqui),
                 preferredStyle: .alert)
             var ventana: UIWindow? = UIWindow(windowScene: escena)
             let quitar = { ventana?.isHidden = true; ventana = nil }
-            alert.addAction(UIAlertAction(title: "Seguir con la de la TV", style: .default) { _ in quitar(); caja.dar(true) })
-            alert.addAction(UIAlertAction(title: "Quedarme con la de aquí", style: .default) { _ in quitar(); caja.dar(false) })
+            alert.addAction(UIAlertAction(title: Textos.seguirConLaDeTV, style: .default) { _ in quitar(); caja.dar(true) })
+            alert.addAction(UIAlertAction(title: Textos.quedarmeConLaDeAqui, style: .default) { _ in quitar(); caja.dar(false) })
             caja.alCortar = { [weak alert] in alert?.dismiss(animated: false); quitar() }
             ventana?.windowLevel = Self.nivelDePregunta
             ventana?.rootViewController = UIViewController()

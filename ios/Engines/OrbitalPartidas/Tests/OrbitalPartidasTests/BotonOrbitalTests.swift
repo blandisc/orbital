@@ -43,4 +43,22 @@ final class BotonOrbitalTests: XCTestCase {
             XCTAssertTrue(piel.contains(medida) && boton.contains(medida), medida)
         }
     }
+
+    /// Lo que el paquete dice al jugador viene de `Textos`, en los dos idiomas: ninguna alerta ni botón con español fijo
+    /// (revisión del 14 dic 2026: «Tu partida cambió en la TV y aquí» salía en español con el iPhone en inglés).
+    func testLasAlertasHablanLosDosIdiomas() throws {
+        var carpeta = URL(fileURLWithPath: #filePath)
+        while carpeta.lastPathComponent != "OrbitalPartidas" || !FileManager.default.fileExists(atPath: carpeta.appendingPathComponent("Sources").path) {
+            carpeta.deleteLastPathComponent()
+        }
+        let fuentes = carpeta.appendingPathComponent("Sources/OrbitalPartidas")
+        for nombre in try FileManager.default.contentsOfDirectory(atPath: fuentes.path) where nombre.hasSuffix(".swift") {
+            let codigo = try String(contentsOf: fuentes.appendingPathComponent(nombre), encoding: .utf8)
+            for fijo in ["UIAlertAction(title: \"", "UIAlertController(\n                title: \"", "title: \"Tu partida"] {
+                XCTAssertFalse(codigo.contains(fijo), "\(nombre): un texto de alerta va en `Textos` (\(fijo))")
+            }
+        }
+        XCTAssertNotEqual(Textos.partidaCambio, "")
+        XCTAssertTrue(Textos.partidaCambioDetalle(tv: "A", aqui: "B").contains("A"))
+    }
 }

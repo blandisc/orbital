@@ -98,6 +98,17 @@
         }
       }
     },
+    "%@ conectado": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ connected"
+          }
+        }
+      }
+    },
     "%@ contestó algo raro. Intenta otra vez.": {
       "localizations": {
         "en": {
@@ -34308,13 +34319,13 @@
         }
       }
     },
-    "Se borró el más viejo (caben %@)": {
+    "Se borró el más viejo (caben %lld)": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The oldest was deleted (%@ fit)"
+            "value": "The oldest was deleted (%lld fit)"
           }
         }
       }
@@ -42323,13 +42334,13 @@
         }
       }
     },
-    "Todos tus momentos, %@ de %@": {
+    "Todos tus momentos, %lld de %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All your moments, %@ of %@"
+            "value": "All your moments, %lld of %lld"
           }
         }
       }

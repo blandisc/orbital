@@ -33,4 +33,10 @@ struct InsideStatesTests {
         let url = dir.appendingPathComponent(InsideStates.name(at: now) + ".state")
         #expect(InsideStates.slots(in: [url]).first?.date == now)
     }
+
+    /// La fila de la pausa se completa con huecos hasta tres; con más momentos, ninguno (antes, rango al revés y cierre).
+    @Test(arguments: [(0, 3), (1, 2), (3, 0), (4, 0), (12, 0), (13, 0)])
+    func pauseGapsNeverGoNegative(count: Int, gaps: Int) {
+        #expect(InsideStates.pauseGaps(count) == gaps)
+    }
 }

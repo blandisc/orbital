@@ -53,9 +53,9 @@ struct GamePlayView: View {
         .onDisappear { Orientation.rotate(allowed: .portrait, to: .portrait) }
         .task {
             guard WindowMetrics.duoOuter else { return }
-            withAnimation(DS.Motion.base(reduceMotion)) { outerNotice = true }
+            withAnimation(DS.Motion.noticeIn(reduceMotion)) { outerNotice = true }
             try? await Task.sleep(for: DS.Games.outerNoticeFor)
-            withAnimation(DS.Motion.base(reduceMotion)) { outerNotice = false }
+            withAnimation(DS.Motion.leave(reduceMotion)) { outerNotice = false }
         }
     }
 

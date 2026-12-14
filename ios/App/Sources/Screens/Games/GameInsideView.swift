@@ -75,7 +75,8 @@ struct GameInsideView: View {
         // Con la pausa abierta, arriba a la izquierda: sobre el juego, nunca sobre el panel (de lado va a la derecha).
         .overlay(alignment: paused ? .topLeading : .top) {
             if let notice {
-                noticePill(notice)
+                // `.id(paused)`: al abrir o cerrar la pausa cambia de esquina sin deslizarse (con «Reducir movimiento» tampoco).
+                noticePill(notice).id(paused)
                     .padding(.top, DS.Space.s8).padding(.leading, paused ? DS.Space.s4 : 0).transition(.opacity)
             } else if showsHoldHint && !paused {
                 DSToastPill(text: "Mantén «Orbital» para ir más rápido", dark: true).padding(.top, DS.Space.s8).transition(.opacity)
@@ -210,7 +211,7 @@ struct GameInsideView: View {
                 withAnimation(DS.Motion.leave(reduceMotion)) { showsHoldHint = false }
             }
         }
-        .task(id: "\(String(describing: notice))|\(inUse)") {
+        .task(id: "\(String(describing: notice))|\(inUse)|\(voiceOver)") {   // si VoiceOver se apaga, vuelve a correr
             guard let notice, !inUse else { return }   // con el dedo o el puntero encima no corre su tiempo
             // Con VoiceOver, «Deshacer» no se va solo: hay que llegar a él (se anuncia al volver).
             if notice == .returned && voiceOver { return }

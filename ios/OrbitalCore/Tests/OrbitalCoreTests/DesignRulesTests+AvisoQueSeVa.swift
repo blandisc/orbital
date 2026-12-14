@@ -64,6 +64,11 @@ extension DesignRulesTests {
                            "\(file.name): un aviso que se va lo hace con `DS.Motion.leave` (con «Reducir movimiento» `enter` es nil)")
         }
         XCTAssertGreaterThanOrEqual(sites, 3, "no encontré los avisos (la raíz, «Sigue en tu Orbital» y el del reproductor)")
+        // «Se ve mejor con el Duo abierto» (al abrir un juego en el Duo cerrado) llega y se va igual: nunca `base`, que es nil.
+        let play = try code("GamePlayView.swift")
+        XCTAssertTrue(play.contains("withAnimation(DS.Motion.noticeIn(reduceMotion)) { outerNotice = true }")
+                      && play.contains("withAnimation(DS.Motion.leave(reduceMotion)) { outerNotice = false }"),
+                      "GamePlayView: «Se ve mejor con el Duo abierto» llega con `noticeIn` y se va con `leave`")
 
         // Las píldoras con un botón (`DSToastPill` con `action:` o `iconAction:`: «Orbital ajustó la imagen · ↺», «Volviste a ese
         // momento · Deshacer») también se detienen con el dedo o el puntero encima (`noticeInUse`).

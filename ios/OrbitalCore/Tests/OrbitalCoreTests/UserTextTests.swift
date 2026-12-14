@@ -105,8 +105,11 @@ final class HumanizedInEnglishTests: XCTestCase {
 final class LiveActivityWordsTests: XCTestCase {
     func testTheJoinedPhrasesHaveTheirEnglish() throws {
         let t = UserTextTests(), strings = try t.catalog
-        let keys = ["%@En pausa", "%@En vivo", "%@termina a las %@", "Orbital · %lld de %lld listas", "%lld de %lld listas"]
+        let keys = ["%@En pausa", "%@En vivo", "%@termina a las %@", "Orbital · %lld de %lld listas", "%lld de %lld listas",
+                    "Todos tus momentos, %lld de %lld", "Se borró el más viejo (caben %lld)", "%@ conectado"]
         XCTAssertEqual(keys.filter { t.english($0, in: strings) == nil }, [])
-        XCTAssertNil(strings["Orbital · %@ de %@ listas"], "con enteros la clave lleva %lld; la de %@ nunca coincide")
+        for wrong in ["Orbital · %@ de %@ listas", "Todos tus momentos, %@ de %@", "Se borró el más viejo (caben %@)"] {
+            XCTAssertNil(strings[wrong], "con enteros la clave lleva %lld; la de %@ nunca coincide («\(wrong)»)")
+        }
     }
 }

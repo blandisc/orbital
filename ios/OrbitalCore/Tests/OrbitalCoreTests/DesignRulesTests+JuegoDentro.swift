@@ -64,7 +64,8 @@ extension DesignRulesTests {
                       "PP-2B: «Guardar» va en el encabezado de «Tus momentos», también sin momentos")
         let inside = try XCTUnwrap(all.first { $0.name == "GameInsideView.swift" }).lines.joined(separator: "\n")
         XCTAssertFalse(inside.contains("GamePauseKey(GamePauseKey.save"), "PP-2B: arriba quedan solo Sonido y Acelerar")
-        XCTAssertFalse(strip.contains("ForEach(moments.count ..<"), "con 4 o más momentos el rango queda al revés y la app se cierra")
+        XCTAssertTrue(strip.contains("ForEach(0 ..< InsideStates.pauseGaps(moments.count)"),
+                      "los huecos de la fila salen de `InsideStates.pauseGaps` (con 4 o más momentos, ninguno; nunca un rango al revés)")
         let consolas = try String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
             + String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/TelonDeJuego.swift"), encoding: .utf8)
         XCTAssertFalse(consolas.contains("en pausa\"") || consolas.contains("enPausa("), "PP-1 también en DukeX e iCube")
@@ -149,9 +150,10 @@ extension DesignRulesTests {
         let file = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "GameInsideView.swift" })
         let code = file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         XCTAssertTrue(code.contains("        }\n        .noticeInUse { inUse = $0 }"), "el dedo o el puntero sobre cualquier aviso detienen su tiempo")
-        XCTAssertTrue(code.contains(".task(id: \"\\(String(describing: notice))|\\(inUse)\")"), "su tiempo vuelve a correr al soltarlo")
         XCTAssertTrue(code.contains("guard let notice, !inUse else { return }"), "con el dedo encima no corre su tiempo")
         XCTAssertFalse(code.contains("withAnimation(DS.Motion.base(reduceMotion)) { showsHoldHint"), "la pista de «Mantén» también se funde")
+        XCTAssertTrue(code.contains(".task(id: \"\\(String(describing: notice))|\\(inUse)|\\(voiceOver)\")"), "si VoiceOver se apaga, su tiempo vuelve a correr")
+        XCTAssertTrue(code.contains("noticePill(notice).id(paused)"), "al abrir la pausa cambia de esquina sin deslizarse")
         XCTAssertTrue(code.contains("notice == nil ? DS.Motion.leave(reduceMotion)"), "al irse se funde con `DS.Motion.leave`")
         XCTAssertFalse(code.contains(".animation(DS.Motion.base(reduceMotion), value: notice)"), "con «Reducir movimiento» `base` es nil: sale de golpe")
     }

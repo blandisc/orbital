@@ -304,6 +304,15 @@ enum Textos {
     static var botonOrbitalPista: String {
         ingles ? "Opens the pause: resume, save or go back to Orbital" : "Abre la pausa: seguir, guardar o volver a Orbital"
     }
+    /// La pregunta cuando la partida cambió en la TV y en este aparato (`antesDeJugar`).
+    static var partidaCambio: String { ingles ? "Your save changed on the TV and here" : "Tu partida cambió en la TV y aquí" }
+    static func partidaCambioDetalle(tv: String, aqui: String) -> String {
+        ingles ? "The TV's is from \(tv). This one is from \(aqui). The one you don't pick is kept."
+               : "La de la TV es del \(tv). La de aquí es del \(aqui). La que no elijas se guarda."
+    }
+    static var seguirConLaDeTV: String { ingles ? "Continue with the TV's" : "Seguir con la de la TV" }
+    static var quedarmeConLaDeAqui: String { ingles ? "Keep this one" : "Quedarme con la de aquí" }
+    static var sinFecha: String { ingles ? "no date" : "sin fecha" }
     /// Contestaste «la de la TV» cuando el juego ya había empezado con la de aquí.
     static var tvLaProxima: String { ingles ? "The TV save didn't make it in time" : "La partida de la TV ya no alcanzó" }
     static var tvLaProximaDetalle: String {

@@ -183,7 +183,7 @@ struct GameMomentStrip: View {
                         GameMomentButton(moment: moment, open: open, delete: delete)
                     }
                     // Con 4 o más, sin huecos (antes el rango quedaba al revés y la app se cerraba al guardar el cuarto).
-                    ForEach(min(moments.count, InsideStates.inPause) ..< InsideStates.inPause, id: \.self) { _ in Spacer(minLength: 0).frame(maxWidth: .infinity) }
+                    ForEach(0 ..< InsideStates.pauseGaps(moments.count), id: \.self) { _ in Spacer(minLength: 0).frame(maxWidth: .infinity) }
                     Button(action: all) {
                         VStack(alignment: .leading, spacing: DS.Space.s1) {
                             RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous).fill(DS.fill)

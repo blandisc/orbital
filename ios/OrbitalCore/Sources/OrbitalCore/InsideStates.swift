@@ -10,6 +10,9 @@ public enum InsideStates {
     public static let keep = 12
     /// Los que se ven en la fila de la pausa.
     public static let inPause = 3
+    /// Los huecos que completan la fila de la pausa: nunca negativo (con 4 momentos o más, ninguno; antes `inPause - count`
+    /// daba un rango al revés y la app se cerraba al guardar el 4.º, 14 dic 2026).
+    public static func pauseGaps(_ count: Int) -> Int { max(0, inPause - count) }
 
     /// Un guardado: el estado, su foto y cuándo se tomó (sale del nombre, que es el momento en milisegundos).
     public struct Slot: Equatable, Sendable, Identifiable {
