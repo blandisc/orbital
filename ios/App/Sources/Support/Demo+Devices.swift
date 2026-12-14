@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import OrbitalCore
 
 /// K1 · las llaves por aparato con la Orbital de mentira (`tv.demo.invalid`). Nada sale a una TV de verdad y la llave es de
@@ -29,8 +30,7 @@ extension Demo {
 
 /// La TV de mentira de K1: `pairing: 2`, la lista de aparatos, quitar, emparejar con el código v2 y la clave de Real-Debrid.
 enum DemoDevices {
-    private static let lock = NSLock()
-    nonisolated(unsafe) private static var removed: Set<String> = []
+    private static let removed = Mutex<Set<String>>([])
 
     static func respond(_ request: HTTPRequest) -> HTTPResponse? {
         let url = request.url, path = url.path
@@ -52,11 +52,11 @@ enum DemoDevices {
                 ["device_id": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1", "name": "iPad de la sala", "platform": "ipad", "paired_at": .double(now - 9 * 86_400), "seen": .double(now - 3 * 3600), "this": false],
                 ["device_id": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2", "name": "iPhone de Ana", "platform": "iphone", "paired_at": .double(now - 20 * 86_400), "seen": .double(now - 6 * 86_400), "this": false],
             ]
-            let gone = lock.withLock { removed }
+            let gone = removed.withLock { $0 }
             return json(.array(all.filter { !gone.contains($0["device_id"]?.string ?? "") }))
         }
         if path.hasPrefix("/api/devices/"), request.method == "DELETE" {
-            lock.withLock { _ = removed.insert(url.lastPathComponent) }
+            removed.withLock { _ = $0.insert(url.lastPathComponent) }
             return json(["ok": true])
         }
         if path == "/api/realdebrid" {

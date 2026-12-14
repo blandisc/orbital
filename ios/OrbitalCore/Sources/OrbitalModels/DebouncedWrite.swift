@@ -1,4 +1,5 @@
 import Foundation
+import OrbitalCore
 
 /// Guardar lo que escribes sin escribir el disco en cada tecla: se guarda cuando dejas de teclear un momento, y al
 /// cerrar (`flush`) lo que faltaba. Antes las notas del modo acompañante escribían UserDefaults en cada tecla
@@ -17,7 +18,7 @@ public final class DebouncedWrite<Value: Sendable> {
         task?.cancel()
         let delay = delay
         task = Task { [weak self] in
-            try? await Task.sleep(for: delay)
+            _ = await Task.nap(for: delay)
             guard !Task.isCancelled else { return }
             self?.flush()
         }

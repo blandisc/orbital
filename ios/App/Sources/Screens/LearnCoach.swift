@@ -1,5 +1,6 @@
 import SwiftUI
 import OrbitalModels
+import OrbitalCore
 
 /// Un aviso sobre la pantalla de «Aprende» (F3) en una pantalla: pregunta a `LearnModel` si toca (nunca el mismo día de la
 /// guía, uno cada vez que abres la app, nunca si ya usaste la función), lo enseña y lo cierra. «Ver la historia» abre la de
@@ -25,7 +26,7 @@ struct LearnCoach: ViewModifier {
                        skipAll: { LearnModel(env.services).skipAllCoach(); showing = false })
             .task(id: active && !hidden) {
                 guard active, !hidden else { return }
-                guard (try? await Task.sleep(for: DS.Coach.wait)) != nil else { return }
+                guard await Task.nap(for: DS.Coach.wait) else { return }
                 let learn = LearnModel(env.services)
                 guard learn.shouldCoach(id.rawValue, used: used) else { return }
                 learn.coached(id.rawValue)

@@ -1,6 +1,7 @@
 import AVFoundation
 import Speech
 import SwiftUI
+import OrbitalCore
 
 /// El micrófono del control de tu Orbital: escucha una orden en español (o inglés, según la app), la va escribiendo mientras
 /// hablas y se detiene sola cuando dejas de hablar. Luego dice en voz alta lo que contestó la consola.
@@ -125,7 +126,7 @@ final class SpeechInput {
     private func armSilence(_ seconds: Double) {
         silence?.cancel()
         silence = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
+            _ = await Task.nap(nanoseconds: UInt64(seconds * 1e9))
             guard !Task.isCancelled else { return }
             self?.finish()
         }

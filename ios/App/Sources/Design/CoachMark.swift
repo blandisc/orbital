@@ -1,5 +1,6 @@
 import SwiftUI
 import OrbitalModels
+import OrbitalCore
 
 /// Los avisos sobre la pantalla (F3, Fernando, 3 nov 2026), la primera vez que entras a algo propio de Orbital. Dos formas:
 /// con foco (el velo oscurece todo menos el botón señalado, un anillo se dibuja una vez y no late, y la burbuja sube junto
@@ -106,7 +107,7 @@ struct CoachOverlay: View {
         }
         .task {
             withAnimation(DS.Motion.enter(reduceMotion)) { shown = true }
-            try? await Task.sleep(for: DS.Motion.tabSettle)   // que la burbuja ya esté en su lugar
+            _ = await Task.nap(for: DS.Motion.tabSettle)   // que la burbuja ya esté en su lugar
             voiceOverOnTitle = true
         }
     }

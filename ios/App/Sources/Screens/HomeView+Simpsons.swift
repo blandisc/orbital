@@ -1,4 +1,5 @@
 import SwiftUI
+import OrbitalCore
 
 extension HomeView {
     /// La dona (o el botón del Centro de control): una tirada nueva. La ruleta la abre la raíz (`AppUI.rollingSimpsons`), sobre
@@ -21,7 +22,7 @@ extension HomeView {
             await SimpsonsWidgetPublisher.publishIfNeeded(env.simpsons, seasons: env.services.appSettings.simpsonsSeasons)
         }
         #endif
-        try? await Task.sleep(for: .seconds(DS.Simpsons.prefetchDelay))
+        _ = await Task.nap(for: .seconds(DS.Simpsons.prefetchDelay))
         await env.simpsons.prefetch()
         await SimpsonsWidgetPublisher.publishIfNeeded(env.simpsons, seasons: env.services.appSettings.simpsonsSeasons)   // el widget «Un Simpson del día»
     }

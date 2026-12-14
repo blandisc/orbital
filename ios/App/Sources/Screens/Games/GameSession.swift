@@ -238,7 +238,10 @@ private struct GameSessionHost: ViewModifier {
                 }
             }
             .onOpenURL { url in
-                guard session.pauseAway(url, env: env), let asked = session.waitingFor, !Demo.has("-demo-games") else { return }
+                guard session.pauseAway(url, env: env), let asked = session.waitingFor else { return }
+                #if DEBUG
+                if Demo.has("-demo-games") { return }   // la demostración ya tiene su catálogo
+                #endif
                 Task { await GamesCatalog.shared.load(from: env.services.orbital); session.catalogTried(asked, env: env) }
             }
             .appSheet(item: $session.firstTime) { _ in GameFirstTimeGuide { session.firstTimeDone() } }

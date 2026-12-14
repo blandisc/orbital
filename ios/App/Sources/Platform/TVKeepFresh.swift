@@ -1,5 +1,6 @@
 import UIKit
 import OrbitalModels
+import OrbitalCore
 
 /// Al salir de la app con algo sonando en la TV, el sondeo sigue lo que iOS deja en segundo plano (unos 30 s) y luego se
 /// para. Así la actividad en vivo sigue a la TV si cambias de capítulo justo después de salir (26 nov 2026). Para que siga
@@ -15,7 +16,7 @@ enum TVKeepFresh {
         let app = UIApplication.shared
         task = app.beginBackgroundTask(withName: "orbital.tvNow") { stop(); tv.setActive(false) }
         timer = Task {
-            try? await Task.sleep(for: .seconds(seconds))
+            _ = await Task.nap(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
             tv.setActive(false)
             stop()

@@ -1,5 +1,6 @@
 import SwiftUI
 import OrbitalModels
+import OrbitalCore
 
 /// Ajustes › Aprende: las cinco lecciones a fondo (AF4-B, 19 nov 2026; el punto de «nuevo» en las que no has visto), ver la
 /// guía otra vez, «Volver a ver los avisos» (los avisos sobre la pantalla, desde cero) y, con tu TV, lo que se puede hacer con
@@ -64,7 +65,7 @@ struct LearnView: View {
             if let pane { if destination == .languages { pane.open(.languages) }; return }
             dismiss()
             guard destination == .languages else { return }
-            Task { try? await Task.sleep(for: DS.Motion.tabSettle); env.ui.languagesHere = true }
+            Task { _ = await Task.nap(for: DS.Motion.tabSettle); env.ui.languagesHere = true }
         }
     }
 }

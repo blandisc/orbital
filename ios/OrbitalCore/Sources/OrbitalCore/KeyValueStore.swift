@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Almacén de pares clave–valor para ajustes y cachés pequeñas (en la app, `UserDefaults`).
 public protocol KeyValueStore: Sendable {
@@ -26,13 +27,12 @@ extension KeyValueStore {
     }
 }
 
-public final class InMemoryKeyValueStore: KeyValueStore, @unchecked Sendable {
-    private let lock = NSLock()
-    private var values: [String: Data] = [:]
+public final class InMemoryKeyValueStore: KeyValueStore, Sendable {
+    private let values = OSAllocatedUnfairLock<[String: Data]>(initialState: [:])
     public init() {}
-    public func data(_ key: String) -> Data? { lock.withLock { values[key] } }
-    public func set(_ key: String, data: Data?) { lock.withLock { values[key] = data } }
-    public func keys(prefix: String) -> [String]? { lock.withLock { values.keys.filter { $0.hasPrefix(prefix) } } }
+    public func data(_ key: String) -> Data? { values.withLock { $0[key] } }
+    public func set(_ key: String, data: Data?) { values.withLock { $0[key] = data } }
+    public func keys(prefix: String) -> [String]? { values.withLock { $0.keys.filter { $0.hasPrefix(prefix) } } }
 }
 
 public final class UserDefaultsKeyValueStore: KeyValueStore, @unchecked Sendable {

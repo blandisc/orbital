@@ -5,10 +5,10 @@ import XCTest
 /// solo deja que bajen. Al quitar algunos, baja el tope aquí. Las tareas de una pantalla van en `.task` (se cancelan solas).
 final class ConcurrencyRatchetTests: XCTestCase {
     static let ceilings: [String: Int] = [
-        "try?": 833,   // 9 dic 2026: las esperas van por `Task.nap` (dice con nombre que la cancelación no importa)
-        "@unchecked Sendable": 57,
-        "nonisolated(unsafe)": 34,
-        "Task.detached": 21,
+        "try?": 818,   // 9 dic 2026: las esperas van por `Task.nap` (dice con nombre que la cancelación no importa); 14 dic: las que quedaban
+        "@unchecked Sendable": 57,   // 14 dic 2026: lo que solo guarda un valor tras un candado usa `Mutex` u `OSAllocatedUnfairLock`
+        "nonisolated(unsafe)": 33,
+        "Task.detached": 20,   // 14 dic 2026: fuera de un actor, `Task {}` ya corre aparte
     ]
 
     func testUnsafeConcurrencyOnlyShrinks() throws {

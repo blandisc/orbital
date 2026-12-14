@@ -1,4 +1,5 @@
 import SwiftUI
+import OrbitalCore
 
 /// Tirar para actualizar con la marca de Orbital (en vez de la ruedita del sistema): mientras jalas, el anillo del planeta se
 /// dibuja de una punta a la otra; al soltar pasado el umbral, la luna orbita alrededor del planeta hasta que termina. Con
@@ -157,7 +158,7 @@ private struct OrbitalRefreshable: ViewModifier {
             let started = ContinuousClock.now
             await action()
             let left = DS.Refresh.minimumSpin - (ContinuousClock.now - started)
-            if left > .zero { try? await Task.sleep(for: left) }
+            if left > .zero { _ = await Task.nap(for: left) }
             withAnimation(DS.Motion.snap(reduceMotion) ?? DS.Motion.fade) { state.refreshing = false }
         }
     }

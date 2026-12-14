@@ -1,5 +1,6 @@
 import SwiftUI
 import OrbitalModels
+import OrbitalCore
 
 /// La pastilla de «¿Qué tal …?» sobre la barra de pestañas, conectada a tus calificaciones (`RatingsModel`): calificar
 /// desde ahí, descartar o abrir la fila completa en una hoja. Aparece al abrir la app y se va sola a los pocos segundos;
@@ -38,7 +39,7 @@ struct RatingReminderHost: View {
         // Cada título nuevo en la pastilla (o volver a la app) le da otra vez su tiempo; con la fila abierta no se va.
         .task(id: "\(model.current?.imdb ?? "")|\(tucked)|\(showQueue)|\(busy)") {
             guard model.current != nil, !tucked, !showQueue, !busy else { return }
-            try? await Task.sleep(for: DS.Rating.reminderHold)
+            _ = await Task.nap(for: DS.Rating.reminderHold)
             if !Task.isCancelled { tucked = true }
         }
         .onChange(of: scenePhase) { _, phase in if phase == .active { tucked = false } }

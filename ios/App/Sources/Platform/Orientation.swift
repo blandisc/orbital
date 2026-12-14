@@ -1,4 +1,5 @@
 import UIKit
+import OrbitalCore
 
 /// El giro de la interfaz. En el iPhone la app es vertical y el reproductor gira (lo pide él con `requestGeometryUpdate`). En
 /// el iPad y en la Mac la ventana puede tener cualquier forma (Split View, Stage Manager, una ventana de Mac): el sistema
@@ -157,11 +158,11 @@ enum AppWindows {
         let size = CGSize(width: min(DS.Mac.firstWindow.width, (screen.width * 0.9).rounded()),
                           height: min(DS.Mac.firstWindow.height, (screen.height * 0.9).rounded()))
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(300))
+            _ = await Task.nap(for: .milliseconds(300))
             guard let limits = scene?.sizeRestrictions else { return }
             limits.maximumSize = size
             limits.minimumSize = size
-            try? await Task.sleep(for: .milliseconds(500))
+            _ = await Task.nap(for: .milliseconds(500))
             limits.minimumSize = WindowMetrics.minimum
             limits.maximumSize = CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
         }

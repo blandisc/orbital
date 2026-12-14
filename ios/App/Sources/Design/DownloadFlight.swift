@@ -1,4 +1,5 @@
 import SwiftUI
+import OrbitalCore
 
 /// N1 (Fernando, 8 nov): al empezar una descarga, el póster se desprende, crece un instante («lo tomé»), viaja en curva a la
 /// pestaña Biblioteca y se encoge; al llegar, una vibración suave y la marca de la pestaña sube. Con «Reducir movimiento» no
@@ -44,9 +45,9 @@ struct DownloadFlightLayer: View {
             guard let new, !reduceMotion || new.toTV, new.poster != nil else { return }
             arrived = false; shown = new
             Task {
-                try? await Task.sleep(for: DS.Flight.grab)
+                _ = await Task.nap(for: DS.Flight.grab)
                 withAnimation(DS.Flight.curve) { arrived = true }
-                try? await Task.sleep(for: DS.Flight.travel)
+                _ = await Task.nap(for: DS.Flight.travel)
                 landed += 1
                 if shown?.id == new.id { shown = nil }
             }

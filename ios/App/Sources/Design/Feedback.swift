@@ -143,7 +143,7 @@ struct DSDegradedNotice: View {
         action()
         guard isRetry else { return }
         retrying = true
-        Task { try? await Task.sleep(for: DS.Notice.retryFeedback); retrying = false }
+        Task { _ = await Task.nap(for: DS.Notice.retryFeedback); retrying = false }
     }
 
     private var actionSymbol: String {

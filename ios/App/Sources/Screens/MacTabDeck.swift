@@ -1,4 +1,5 @@
 import SwiftUI
+import OrbitalCore
 
 /// Las pestañas de la Mac como una baraja (23 nov 2026, Fernando: «le pico explorar y se tarda como 2 segundos en cambiar.
 /// Debería ser instantáneo»). Con las pestañas del sistema (`TabView`), cambiar de pestaña sacaba la pantalla de la ventana y
@@ -39,10 +40,10 @@ struct MacTabDeck<Home: View, Explore: View, Library: View, Search: View>: View 
     /// Buscar, ~0.7 s). Armadas escondidas no actúan: el cursor de Buscar solo lo pide «Buscar» y los avisos de «Aprende»
     /// esperan a que la pestaña se vea (`@TabHidden`).
     private func prepareAhead() async {
-        guard (try? await Task.sleep(for: .seconds(DS.Mac.tabPrepareDelay))) != nil else { return }
+        guard await Task.nap(for: .seconds(DS.Mac.tabPrepareDelay)) else { return }
         for id in [3, 1, 2] where !mounted.contains(id) {
             mounted.insert(id)
-            guard (try? await Task.sleep(for: .seconds(DS.Mac.tabPrepareGap))) != nil else { return }
+            guard await Task.nap(for: .seconds(DS.Mac.tabPrepareGap)) else { return }
         }
     }
 

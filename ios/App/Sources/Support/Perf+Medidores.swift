@@ -1,36 +1,36 @@
 import SwiftUI
 import Darwin
 import os
+import Synchronization
 import OrbitalCore
 
 #if DEBUG
 /// Cuánto se traba el hilo de la pantalla, aunque la ventana esté tapada (ahí la Mac no dibuja y no hay cuadros que contar):
 /// desde otro hilo le pide algo cada 8 ms y mide cuánto tarda en atenderlo. `worst`: la traba más larga (ms); `total`: lo que
 /// sumaron las trabas de más de 50 ms; `lastBlock`: cuándo fue la última de más de 50 ms.
-final class MainPing: @unchecked Sendable {
-    private let lock = NSLock()
-    private var running = true
-    private var _worst = 0.0, _total = 0.0, _last: CFTimeInterval = 0
-    var worst: Double { lock.withLock { _worst } }
-    var total: Double { lock.withLock { _total } }
-    var lastBlock: CFTimeInterval { lock.withLock { _last } }
+final class MainPing: Sendable {
+    private struct State { var running = true, worst = 0.0, total = 0.0, last: CFTimeInterval = 0 }
+    private let state = Mutex(State())
+    var worst: Double { state.withLock { $0.worst } }
+    var total: Double { state.withLock { $0.total } }
+    var lastBlock: CFTimeInterval { state.withLock { $0.last } }
 
     func start() {
         Thread.detachNewThread { [self] in
-            while lock.withLock({ running }) {
+            while state.withLock({ $0.running }) {
                 let t = CACurrentMediaTime()
                 DispatchQueue.main.sync {}
                 let ms = (CACurrentMediaTime() - t) * 1000
-                lock.withLock {
-                    _worst = max(_worst, ms)
-                    if ms > 50 { _total += ms; _last = CACurrentMediaTime() }
+                state.withLock {
+                    $0.worst = max($0.worst, ms)
+                    if ms > 50 { $0.total += ms; $0.last = CACurrentMediaTime() }
                 }
                 Thread.sleep(forTimeInterval: 0.008)
             }
         }
     }
 
-    func stop() { lock.withLock { running = false } }
+    func stop() { state.withLock { $0.running = false } }
 }
 
 /// Cuántas imágenes de la red faltan y cuándo llegó la última (para `MacSelfCheck.load`).

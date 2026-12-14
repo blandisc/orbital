@@ -1,4 +1,5 @@
 import Foundation
+import os
 import OrbitalCore
 
 /// El cajón del filtro avanzado: lo que eliges (con cuántos saldrían en el botón, `preview`) y, al tocar «Ver resultados»,
@@ -383,9 +384,8 @@ public final class AdvancedFilterModel: ObservableModel {
 }
 
 /// Si la vista previa ya entregó su cursor al modelo (desde otra tarea).
-private final class Handed: @unchecked Sendable {
-    private let lock = NSLock()
-    private var _value = false
-    var value: Bool { lock.withLock { _value } }
-    func set() { lock.withLock { _value = true } }
+private final class Handed: Sendable {
+    private let handed = OSAllocatedUnfairLock(initialState: false)
+    var value: Bool { handed.withLock { $0 } }
+    func set() { handed.withLock { $0 = true } }
 }

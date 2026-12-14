@@ -1,6 +1,7 @@
 import SwiftUI
 import OrbitalModels
 import OrbitalAddons
+import OrbitalCore
 
 /// Las escenas de «Aprende Orbital» (versión final, 4 nov 2026: «que las animaciones representen los elementos reales… show,
 /// don't tell»): la pantalla de la app en miniatura, un dedo fantasma que hace el gesto y lo que pasa. Cada escena avanza por
@@ -69,7 +70,7 @@ struct SceneLoop<Content: View>: View {
                 guard !reduceMotion, !waiting else { return }
                 step = 0
                 while !Task.isCancelled {
-                    guard (try? await Task.sleep(for: beat)) != nil else { break }
+                    guard await Task.nap(for: beat) else { break }
                     withAnimation(DS.Motion.spring(reduceMotion)) { step = (step + 1) % steps }
                 }
             }

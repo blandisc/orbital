@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import OrbitalCore
 import OrbitalAddons
 
@@ -30,8 +31,7 @@ extension Demo {
 }
 
 enum DemoCX {
-    nonisolated(unsafe) private static var polls = 0
-    private static let lock = NSLock()
+    private static let polls = Mutex(0)
 
     /// Real-Debrid de mentira para la copia compartida: «ANA…» es la cuenta ana; lo demás, la de siempre (demo).
     static func realDebrid(_ request: HTTPRequest) -> HTTPResponse? {
@@ -54,7 +54,7 @@ enum DemoCX {
         }
         if path == "/api/companion" { return json(["pairing": 2, "region": "MX", "tv_id": "0123456789abcdef"]) }
         if path.hasPrefix("/api/devices/upgrade") {
-            let n = lock.withLock { () -> Int in polls += 1; return polls }
+            let n = polls.withLock { polls -> Int in polls += 1; return polls }
             switch state {   // el contrato: 202 {id}, 202 esperando, 200 con la llave una vez, 403 si dijo que no
             case "upgrade-ok" where n >= 3:
                 return json(["device_id": .string(Demo.deviceKeyID), "key": .string(Demo.deviceKey), "tv_name": "Orbital de la sala", "tv_id": "0123456789abcdef"])

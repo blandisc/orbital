@@ -394,13 +394,15 @@ extension GamesCatalog {
     /// Lo último que se supo, del iPhone, sin esperar a la TV y sin decir nada de ella: para la pausa que llega con Orbital
     /// recién abierto (tercera revisión del 14 dic 2026), y al abrir Juegos.
     func restoreRemembered() {
+        #if DEBUG
         if games.isEmpty, Demo.has("-demo-games-late") { games = GamesCatalog.demo().games; return }
         if games.isEmpty, Demo.has("-demo-games-later") || Demo.has("-demo-games-at5") {
             let after: Duration = Demo.has("-demo-games-at5") ? .seconds(5) : .seconds(1.5)
-            if !demoArriving { demoArriving = true; Task { try? await Task.sleep(for: after); games = GamesCatalog.demo().games } }
+            if !demoArriving { demoArriving = true; Task { _ = await Task.nap(for: after); games = GamesCatalog.demo().games } }
             return
         }
         if Demo.has("-demo-games-never") { return }
+        #endif
         if games.isEmpty {
             let remembered = Self.memory.saved() ?? []
             let known = Set(remembered.map(\.id))

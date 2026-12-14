@@ -104,7 +104,7 @@ public final class PosterSource: @unchecked Sendable {
     public static func warm(_ urls: [String]) {
         guard let source = activeLock.withLock({ active }), !urls.isEmpty else { return }
         for url in urls where metahub(url) != nil {
-            Task.detached(priority: .utility) { _ = await source.resolve(url) }
+            Task(priority: .utility) { _ = await source.resolve(url) }   // `warm` no tiene actor: la tarea no corre en el hilo principal
         }
     }
     /// La fuente que usa la app (la registra al crearla); en las pruebas, ninguna.
@@ -152,7 +152,7 @@ public final class PosterSource: @unchecked Sendable {
             return true
         }
         guard schedule else { return }
-        Task.detached(priority: .utility) { [self] in
+        Task(priority: .utility) { [self] in
             _ = await Task.nap(for: Self.writeDelay)
             flush()
         }

@@ -1,5 +1,6 @@
 import SwiftUI
 import OrbitalModels
+import OrbitalCore
 
 /// TK-V2 (Fernando, 18 nov 2026; prototipo en `docs/producto/guia-trabajos-2026-11-18/onboarding/screens/trakt.js`): tu
 /// serie viaja de un aparato al otro. La tarjeta aparece en el iPhone, se despega, sigue un arco inclinándose hacia donde
@@ -239,11 +240,11 @@ struct TraktRecognized: View {
         .task {
             if reduceMotion { avatar = true; badge = true; text = true; counted = true; return }
             withAnimation(DS.Guide.avatarIn) { avatar = true }
-            try? await Task.sleep(for: DS.Guide.textAfterAvatar)
+            _ = await Task.nap(for: DS.Guide.textAfterAvatar)
             withAnimation(DS.Motion.enter(reduceMotion)) { text = true }
-            try? await Task.sleep(for: DS.Guide.badgeAfterText)
+            _ = await Task.nap(for: DS.Guide.badgeAfterText)
             withAnimation(DS.Guide.badgePop) { badge = true }
-            try? await Task.sleep(for: DS.Guide.countAfterBadge)
+            _ = await Task.nap(for: DS.Guide.countAfterBadge)
             withAnimation(DS.Guide.countUp) { counted = true }
         }
     }

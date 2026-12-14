@@ -1,4 +1,5 @@
 import SwiftUI
+import OrbitalCore
 
 /// La marca de Orbital, la misma de la TV (icons.js · mark) y del ícono: un planeta de contorno y un solo anillo, una pincelada
 /// que lo cruza por delante de abajo a la izquierda a arriba a la derecha, gruesa al frente y en punta en las orillas. La luna no va aquí: es el punto de «orbital» (`OrbitalWordmark`) o, en el
@@ -118,7 +119,7 @@ struct OrbitalWordmark: View {
         .accessibilityAddTraits(.isHeader)
         .task {
             guard !still, !landed else { return }
-            try? await Task.sleep(nanoseconds: UInt64(DS.Brand.moonDelay * 1e9))
+            _ = await Task.nap(nanoseconds: UInt64(DS.Brand.moonDelay * 1e9))
             withAnimation(DS.Motion.fade) { landed = true }
         }
     }
@@ -198,23 +199,23 @@ struct LaunchSplash: View {
     private func run() async {
         if reduceMotion {
             drawn = true; lettersUp = true; moonIn = true; markIn = true
-            try? await Task.sleep(for: .seconds(DS.Splash.still))
+            _ = await Task.nap(for: .seconds(DS.Splash.still))
             withAnimation(.easeOut(duration: DS.Splash.fade)) { leaving = true; revealed = true }
-            try? await Task.sleep(for: .seconds(DS.Splash.fade))
+            _ = await Task.nap(for: .seconds(DS.Splash.fade))
             return finished()
         }
         // Todo en el mismo primer cuadro: el planeta crece mientras su anillo se traza y las letras suben detrás (se enciman a
         // propósito: una sola entrada, no tres pasos). La luna cae cuando la palabra ya está, y un respiro antes de volar.
-        try? await Task.sleep(for: .seconds(DS.Splash.start))
+        _ = await Task.nap(for: .seconds(DS.Splash.start))
         withAnimation(DS.Splash.markIn) { markIn = true }
         withAnimation(.easeOut(duration: DS.Splash.ring)) { drawn = true }
         lettersUp = true
-        try? await Task.sleep(for: .seconds(DS.Splash.moonAt))
+        _ = await Task.nap(for: .seconds(DS.Splash.moonAt))
         withAnimation(DS.Splash.moon) { moonIn = true }
-        try? await Task.sleep(for: .seconds(DS.Splash.leaveAt))
+        _ = await Task.nap(for: .seconds(DS.Splash.leaveAt))
         withAnimation(DS.Splash.leave) { leaving = true }
         withAnimation(DS.Splash.reveal) { revealed = true }
-        try? await Task.sleep(for: .seconds(DS.Splash.leaveSeconds))
+        _ = await Task.nap(for: .seconds(DS.Splash.leaveSeconds))
         finished()
     }
 }

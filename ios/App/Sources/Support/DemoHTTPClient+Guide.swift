@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import OrbitalCore
 
 
@@ -8,9 +9,8 @@ import OrbitalCore
 /// - Trakt da el código «7F3K-9QP2» y lo «apruebas» solo a los 6 s; luego trae unos vistos y una watchlist de ejemplo.
 /// - Real-Debrid con código (RC1) da «R3D7B2KQ» y también se aprueba solo a los 6 s.
 extension DemoHTTPClient {
-    nonisolated(unsafe) private static var codeAskedAt: Date?
-    nonisolated(unsafe) private static var debridAskedAt: Date?
-    private static let guideLock = NSLock()
+    /// Cuándo se pidió el código de Trakt y el de Real-Debrid.
+    private static let askedAt = Mutex<(code: Date?, debrid: Date?)>((nil, nil))
     /// Lo que tarda «aprobar» el código en la demo: da tiempo de ver (y capturar) la pantalla del código.
     static let guideApproveAfter: TimeInterval = 6
 
@@ -30,10 +30,10 @@ extension DemoHTTPClient {
         if url.host == "api.real-debrid.com", path.hasPrefix("/oauth/v2/") {
             switch path {
             case "/oauth/v2/device/code":
-                Self.guideLock.withLock { Self.debridAskedAt = Date() }
+                Self.askedAt.withLock { $0.debrid = Date() }
                 return json(["device_code": "demo", "user_code": "R3D7B2KQ", "verification_url": "https://real-debrid.com/device", "interval": 1, "expires_in": 600])
             case "/oauth/v2/device/credentials":
-                let asked = Self.guideLock.withLock { Self.debridAskedAt } ?? Date()
+                let asked = Self.askedAt.withLock { $0.debrid } ?? Date()
                 guard Date().timeIntervalSince(asked) >= Self.guideApproveAfter else { return json([:], status: 403) }
                 return json(["client_id": "demo", "client_secret": "demo"])
             case "/oauth/v2/token":
@@ -44,10 +44,10 @@ extension DemoHTTPClient {
         guard url.host == "api.trakt.tv" else { return nil }
         switch path {
         case "/oauth/device/code":
-            Self.guideLock.withLock { Self.codeAskedAt = Date() }
+            Self.askedAt.withLock { $0.code = Date() }
             return json(["device_code": "demo", "user_code": "7F3K-9QP2", "verification_url": "https://trakt.tv/activate", "interval": 1, "expires_in": 600])
         case "/oauth/device/token":
-            let asked = Self.guideLock.withLock { Self.codeAskedAt } ?? Date()
+            let asked = Self.askedAt.withLock { $0.code } ?? Date()
             guard Date().timeIntervalSince(asked) >= Self.guideApproveAfter else { return json([:], status: 400) }
             return json(["access_token": "DEMO", "refresh_token": "DEMO", "expires_in": 7_776_000, "created_at": .int(Int(Date().timeIntervalSince1970))])
         case "/users/settings": return json(["user": ["username": "fernando", "name": "fernando"]])

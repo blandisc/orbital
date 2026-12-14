@@ -1,4 +1,5 @@
 import Foundation
+import os
 import OrbitalCore
 
 /// «Ya salió»: el aviso de un estreno de lo que sigues en Trakt en cuanto sale, tenga o no ya de dónde verse (Fernando,
@@ -156,8 +157,7 @@ public final class ReleaseAlerts {
 }
 
 /// Quién llegó primero (la búsqueda o el tope): solo uno contesta.
-final class Once: @unchecked Sendable {
-    private let lock = NSLock()
-    private var taken = false
-    func claim() -> Bool { lock.withLock { defer { taken = true }; return !taken } }
+final class Once: Sendable {
+    private let taken = OSAllocatedUnfairLock(initialState: false)
+    func claim() -> Bool { taken.withLock { taken in defer { taken = true }; return !taken } }
 }

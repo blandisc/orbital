@@ -1,4 +1,5 @@
 import SwiftUI
+import OrbitalCore
 
 /// La bisagra del iPhone Duo (iOS 27.1): si está medio abierto, los juegos van arriba y los botones abajo (E1-A). En los
 /// demás aparatos nunca está medio abierto. En Debug, `-demo-duo-half` lo finge para las capturas sin el aparato.
@@ -109,7 +110,7 @@ private struct StartsAfterFold: ViewModifier {
             }
             .task(id: WindowMetrics.shared.size) {
                 settled = false
-                guard (try? await Task.sleep(for: DS.Motion.tabSettle)) != nil else { return }
+                guard await Task.nap(for: DS.Motion.tabSettle) else { return }
                 settled = true
             }
     }

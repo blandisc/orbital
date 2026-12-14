@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import OrbitalCore
 
 /// CT-C en el simulador (14 dic 2026): cómo contesta la TV de mentira y qué pantalla tiene, para ver cada modo del control.
@@ -9,10 +10,9 @@ import OrbitalCore
 /// - `-demo-tv-screen menu|typing|idle|opening`: nada sonando y la TV en Ajustes, en su búsqueda, en su Inicio o abriendo el
 ///   reproductor. Con `-demo-game -demo-game-paused`, el juego en pausa y Orbital al frente.
 /// - Con `-demo-tv-focus`, cada tecla mueve el foco al siguiente título (el eco de CT-A en el pad).
-final class DemoTVLink: @unchecked Sendable {
+final class DemoTVLink: Sendable {
     static let shared = DemoTVLink()
-    private let lock = NSLock()
-    private var answers = 0, keys = 0
+    private let count = Mutex<(answers: Int, keys: Int)>((0, 0))
     static var link: String? { Demo.value(after: "-demo-tv-link") }
     static var screen: String? { Demo.value(after: "-demo-tv-screen") }
     /// Cuántas veces contesta `stale` antes de callarse.
@@ -20,7 +20,7 @@ final class DemoTVLink: @unchecked Sendable {
     static let slowKey = Duration.milliseconds(1200)
     static let titles = ["Dune: Parte dos", "Shōgun", "Severance", "The Office"]
     /// Lo enfocado en la TV de mentira: cambia con cada tecla.
-    var focusTitle: String { lock.withLock { Self.titles[keys % Self.titles.count] } }
+    var focusTitle: String { count.withLock { Self.titles[$0.keys % Self.titles.count] } }
 
     func respond(_ request: HTTPRequest) async throws -> HTTPResponse? {
         let url = request.url, path = url.path
@@ -29,9 +29,9 @@ final class DemoTVLink: @unchecked Sendable {
             return HTTPResponse(status: 502, data: Data())
         }
         if Self.link == "stale", path == "/api/companion/now" || path == "/api/ping" || path == "/api/companion/input" {
-            let silent = lock.withLock { () -> Bool in
-                if path == "/api/companion/now" { answers += 1 }
-                return answers > Self.answersBeforeSilence
+            let silent = count.withLock { count -> Bool in
+                if path == "/api/companion/now" { count.answers += 1 }
+                return count.answers > Self.answersBeforeSilence
             }
             if silent {
                 try await Task.sleep(for: .seconds(request.timeout))   // Demo: la espera de la red sin respuesta
@@ -39,7 +39,7 @@ final class DemoTVLink: @unchecked Sendable {
             }
         }
         if path == "/api/companion/input" {
-            lock.withLock { keys += 1 }
+            count.withLock { $0.keys += 1 }
             if Self.link == "slow" { _ = await Task.nap(for: Self.slowKey) }
             return HTTPResponse(status: 200, data: JSON.object(["ok": true]).serialized())
         }

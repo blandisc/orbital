@@ -52,10 +52,10 @@ final class PlatformBoundaryTests: XCTestCase {
     /// Las ventanas se buscan solo en `AppWindows` (`Platform/Orientation.swift`), que pone primero la que está al frente.
     /// Cada lugar las buscaba a su modo y con dos ventanas en el iPad o la Mac tomaba la primera que se abrió (AR4, 1 dic 2026).
     func testWindowsGoThroughAppWindows() throws {
-        let root = repo.appendingPathComponent("ios/App")   // los motores (Engines/) son paquetes aparte, sin `AppWindows`
+        let root = repo.appendingPathComponent("ios/App")   // los motores (Engines/) son paquetes aparte, sin `AppWindows`; `Build/` es la copia local de paquetes de Xcode (ignorada por git)
         let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
         var problems: [String] = []
-        for case let file as URL in files where file.pathExtension == "swift" && !file.path.contains("/Tests/") && !file.path.contains("/UITests/") && !file.path.contains("/.build/") {
+        for case let file as URL in files where file.pathExtension == "swift" && !file.path.contains("/Tests/") && !file.path.contains("/UITests/") && !file.path.contains("/.build/") && !file.path.contains("/App/Build/") {
             if file.path.hasSuffix("App/Sources/Platform/Orientation.swift") { continue }
             let text = try String(contentsOf: file, encoding: .utf8)
             for line in text.components(separatedBy: "\n") where line.contains("connectedScenes") && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {

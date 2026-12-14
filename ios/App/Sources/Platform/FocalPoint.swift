@@ -2,6 +2,7 @@ import UIKit
 import Vision
 import CoreML
 import os
+import OrbitalCore
 
 /// Dónde está lo importante de una imagen (0…1, desde arriba a la izquierda): las caras, y si no hay, lo que llama la atención
 /// (Vision, en el teléfono, sin red). Así un recorte grande (un fondo 16:9 en un marco alto) se acomoda al sujeto en vez de al
@@ -44,7 +45,7 @@ enum FocalPoint {
         }
         guard schedule else { return }
         Task.detached(priority: .utility) {
-            try? await Task.sleep(for: writeDelay)
+            _ = await Task.nap(for: writeDelay)
             let data = memory.withLock { m in m.saveScheduled = false; return try? JSONEncoder().encode(m.points) }
             guard let data else { return }
             try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
