@@ -3,7 +3,7 @@ import XCTest
 
 /// Siempre hay camino de regreso a Orbital desde un juego (Fer, 13 dic 2026: «el atajo del control a Orbital no funciona»).
 /// El botón de inicio del mando se vigila con `VigiaDeInicio`: su `pressedChangedHandler` guarda uno solo y el emulador lo
-/// pisaba. Con mando, además, un botoncito casi invisible abre la pausa (dentro de Orbital y en las apps de consola).
+/// pisaba. El camino principal es el botón de Orbital en la pantalla (dentro de Orbital y en las apps de consola); el del mando es de respaldo.
 final class HomeButtonRuleTests: XCTestCase {
     private func ios() -> URL {
         var url = URL(fileURLWithPath: #filePath)
@@ -37,10 +37,7 @@ final class HomeButtonRuleTests: XCTestCase {
         XCTAssertTrue(boton.contains("public static func terminar()"), "y lo quitan al terminar el juego")
     }
 
-    func testWithAPadThereIsAQuietWayToThePause() {
-        let inside = swiftFiles("App/Sources").first { $0.0 == "GameInsideView.swift" }?.1 ?? ""
-        XCTAssertTrue(inside.contains("pads.connected") && inside.contains("game-quiet-pause"),
-                      "con mando (sin piel) queda el botoncito que abre la pausa")
+    func testThePauseURLOpensTheAwayPause() {
         let session = swiftFiles("App/Sources").first { $0.0 == "GameSession.swift" }?.1 ?? ""
         XCTAssertTrue(session.contains(".onOpenURL") && session.contains("pauseAway"),
                       "orbital-ios://pausa abre la pausa del juego que dejaste en su app de consola")
@@ -54,15 +51,13 @@ final class HomeButtonRuleTests: XCTestCase {
         XCTAssertFalse(InsideGame.deltaUsesHome(productCategory: "MFi"), "GameSir, Backbone: Orbital lo vigila")
     }
 
-    /// Al salir del juego el vigía se va aunque el mando ya no esté, y el DS no tiene el botoncito en su pantalla táctil.
-    func testLeavingStopsTheWatchAndTheDSKeepsItsCorner() {
+    /// Al salir del juego el vigía se va aunque el mando ya no esté (el botón de Orbital lo cuida
+    /// `DesignRulesTests.testOneOrbitalButtonInEveryGame`, también en el DS).
+    func testLeavingStopsTheWatch() {
         let inside = swiftFiles("App/Sources").first { $0.0 == "GameInsideView.swift" }?.1 ?? ""
         let salir = inside.range(of: ".onDisappear {").map { String(inside[$0.upperBound...].prefix(300)) } ?? ""
         XCTAssertTrue(salir.contains("GamePads.stopHome()"), "sin depender de los mandos conectados")
         XCTAssertFalse(salir.contains("for pad in GamePads.pads"))
-        XCTAssertTrue(inside.contains("InsideGame.showsQuietPause(console:"))
-        XCTAssertFalse(InsideGame.showsQuietPause(console: "nds"))
-        XCTAssertTrue(InsideGame.showsQuietPause(console: "gba"))
     }
 
     /// Volver con `orbital-ios://pausa` no es volver de jugar: sin «subiendo a la TV» ni reiniciar desde cuándo juegas.

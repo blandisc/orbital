@@ -1,4 +1,5 @@
 import GameController
+import OrbitalPartidas
 import SwiftUI
 import OrbitalCore
 
@@ -123,6 +124,10 @@ extension DS {
         /// acostado, va a la derecha con este ancho; el juego se hace chico a la izquierda.
         static let pauseWidth: CGFloat = 560
         static let pauseSide: CGFloat = 480
+        /// Entre los grupos de la pausa de un juego (seguir, tus momentos, lo de vez en cuando con la salida).
+        static let pauseGroupGap: CGFloat = DS.Space.s6
+        /// El botón de Orbital en un juego: de la orilla de la zona segura a lo que se toca (`BotonOrbitalMedida.aire`).
+        static let orbitalButtonInset: CGFloat = BotonOrbitalMedida.aire
         /// …de lado cuando la pantalla es así de más ancha que alta (el iPhone acostado y el Duo abierto: el juego a la izquierda).
         static let pauseSideRatio: CGFloat = 1.2
         /// …y nunca más de esta parte del ancho (el juego necesita su lado).

@@ -812,6 +812,16 @@ tiempo de la hora solo ordenaba.
 - «Mi lista», Favoritos, «Tus series» y tus listas van bajo «Tus listas» en «De qué listas», no bajo «Sugerencias».
 - La hoja lleva ✕; con letra de accesibilidad la cuenta baja bajo el título y la hoja se abre completa si no cabe.
 
+### Un aviso que se va solo te deja tocarlo (14 dic 2026)
+
+Fer, de «¿Qué tal…?» al terminar una película: «desaparece muy rápido y abruptamente».
+
+- **Un aviso que se va solo no se va mientras lo usas**: su tiempo no corre con el dedo encima (o el puntero, en el iPad y la
+  Mac), mientras otro aviso lo tapa, ni con VoiceOver (con VoiceOver se queda hasta que lo cierres, como `Toast`). La pastilla
+  de calificar dura 12 s (`DS.Rating.reminderHold`), más que los 8 s de su aviso en la TV.
+- **Se va con un fundido suave** (`DS.Motion.leave`), nunca de golpe: al irse sola, al calificar o cuando otro aviso toma su
+  lugar (antes se quitaba sin animar y perdía su tiempo). Lo cuida `testAutoHidingNoticesLetYouReachThem`.
+
 ### Lo que quitas se puede deshacer (13 nov 2026)
 
 Mismo pedido (F5): «No me interesa» era para siempre (quita la sugerencia de Para ti y de la TV) y no tenía vuelta; en el mazo
@@ -1362,10 +1372,14 @@ dice qué consolas son las «Otras», y no se arman barras de avance a mano (`DS
 otra parte (JF-B): el modo rápido se avisa junto a «Jugar», OneDrive lo dice su tarjeta solo si sube o falló, y el mando vive
 en Ajustes y en la pausa. Las cuida `DesignRulesTests+GamesPolish.swift`.
 
-Siempre hay camino a la pausa desde un juego, y uno solo por botón (13 dic 2026, Fer: «el atajo del control a Orbital no
-funciona»; revisión del mismo día): con piel, su botón «Orbital»; con mando, el botón de inicio y un botoncito casi invisible
-abajo a la derecha (fuera de la pantalla táctil del DS) abren la pausa; en las apps de consola, `BotonOrbital` vuelve a Orbital
-con la pausa abierta (`orbital-ios://pausa`) y `BotonDeInicio.terminar()` lo quita al salir. Si Delta ya usa el botón de inicio
+Siempre hay un botón de Orbital a la vista en un juego, y uno solo (13 dic 2026, Fer: «el atajo del control a Orbital no
+funciona»; 14 dic: «que siempre aparezca … un botón muy pequeño, elegante, minimalista, transparente … para quitarle acceso
+directo en el control»): con la piel, su «Orbital»; si la piel no se ve (con mando o con «Botones» apagado), el botón de
+Orbital, la marca en un círculo de vidrio de 30 pt que se toca en 44, abajo a la derecha, en las cinco consolas (el DS
+también). Es una sola pieza (`BotonOrbitalVista` de OrbitalPartidas; dentro de Orbital, `GameOrbitalButton`) con una sola
+regla (`ReglaDelBotonOrbital`); el botón de inicio del mando es de respaldo. En las apps de consola, `BotonOrbital` vuelve a
+Orbital con la pausa abierta (`orbital-ios://pausa`) y `BotonDeInicio.terminar()` lo quita al salir. Lo cuidan
+`DesignRulesTests.testOneOrbitalButtonInEveryGame` y `BotonOrbitalTests`. Si Delta ya usa el botón de inicio
 como su menú (Xbox, PlayStation, Switch Pro), Orbital no lo vigila, mando por mando (con uno de Xbox y uno MFi a la vez,
 solo el MFi); con los demás lo mira `VigiaDeInicio`, que encadena el manejador que hubiera, nunca lo reemplaza, se suelta al
 salir aunque el mando ya no esté y solo regresa el manejador de antes si nadie puso otro encima. Lo que se pone encima de un
@@ -1388,6 +1402,22 @@ OneDrive»). Solo habla, junto a «Jugar» y «Bajar», cuando fuera de casa no 
 «Reintentar») o lo apagaste. La portada de Juegos de pie es más alta que la de Inicio y se desplaza con la página, sin desvanecerse.
 
 ### Sin conexión nunca se ve como vacío (13 nov 2026)
+
+Los gatillos L y R de pie van donde los busca el dedo: justo arriba de la cruceta y de la A, como Delta, sin encimarse con
+ellos (Fer, 14 dic 2026: «Debería estar arriba de la cruceta y arriba de la A»). Lo hace `hombrosSobreSusBotones`
+(`Piel/piel-dibujo.swift`); `PielHombrosGBATests` arma la piel y lo mide.
+
+Si eliges con cuál partida sigues, el juego abre con esa: con la de la TV elegida, abrir espera a traerla
+(`InsideGame.saveWait`, hasta 8 s) en vez de abrir con la del iPhone y dejar la elección para la próxima (14 dic 2026, Kirby).
+`InsideGameTests.choosingTheTVSaveWaitsForIt` lo cuida.
+
+Un juego se queda del lado en que lo tienes: abre en esa orientación, solo permite esa y gira únicamente cuando el teléfono
+avisa que lo giraste, aviso que no llega con el candado de giro puesto (Fer, 14 dic 2026: «cuando está en modo acostado y le
+pico que no se pueda mover de orientación, se quede en modo acostado»). `DesignRulesTests.testTheGameKeepsItsSide` lo cuida.
+
+«Partida guardada» solo se dice cuando de verdad guardaste: en Game Boy y GBC no se avisa al momento (el núcleo reescribe la
+partida solo y Pokémon avisaba sin guardar), solo al salir con «Partida en el iPhone»; GBA y DS avisan como siempre (GS-A,
+Fer, 14 dic 2026: «Vamos con tus sugerencias»). `InsideGameTests.gameBoyOnlyTellsTheSaveOnExit` lo cuida.
 
 Sin internet (o con Trakt sin contestar) una pantalla no dice «no tienes nada»: dice «Sin conexión» con «Reintentar»
 (`DSErrorState`). Se revisa **antes** de decidir que algo está vacío: en el modelo, «no llegó» (`failed`, `unreachable`) es

@@ -70,4 +70,22 @@ struct InsideGameTests {
         #expect(InsideGame.save(for: ds, console: "nds").pathExtension == "dsv")
         #expect(InsideGame.tvSave(for: ds) == "Mario & Luigi - Bowser's Inside Story (USA).sav")
     }
+
+    /// Fer, 14 dic 2026 (Kirby): «no funciona muy bien cuando escoges de qué partida traer». Con la de la TV elegida, el
+    /// juego espera a traerla; antes, tras la pregunta el telón ya se había ido y quedaban 0.3 s: abría con la del iPhone.
+    @Test func choosingTheTVSaveWaitsForIt() {
+        #expect(InsideGame.saveWait(curtainLeft: .milliseconds(-2000), choseTV: true) == InsideGame.chosenTVWait)
+        #expect(InsideGame.chosenTVWait >= .seconds(5), "lo que tarda bajar una partida por Funnel")
+        #expect(InsideGame.saveWait(curtainLeft: .milliseconds(-2000), choseTV: false) == .milliseconds(300),
+                "sin elegir, abrir no espera (JR)")
+        #expect(InsideGame.saveWait(curtainLeft: .milliseconds(900), choseTV: false) == .milliseconds(900))
+    }
+
+    /// GS-A (Fer, 14 dic 2026: «Vamos con tus sugerencias»): en GB y GBC no se avisa «Partida guardada» al momento.
+    @Test func gameBoyOnlyTellsTheSaveOnExit() {
+        #expect(!InsideGame.announcesSaveAtOnce(console: "gb"))
+        #expect(!InsideGame.announcesSaveAtOnce(console: "gbc"))
+        #expect(InsideGame.announcesSaveAtOnce(console: "gba"))
+        #expect(InsideGame.announcesSaveAtOnce(console: "nds"))
+    }
 }

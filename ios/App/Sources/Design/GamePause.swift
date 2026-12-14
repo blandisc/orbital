@@ -1,4 +1,5 @@
 import OrbitalCore
+import OrbitalPartidas
 import SwiftUI
 
 // PX-B · MO-B (Fernando, 3 dic 2026: «vamos con tu sugerencia»). La pausa de los juegos, una sola para los que se juegan
@@ -31,6 +32,8 @@ struct GamePause<Moments: View, Extras: View>: View {
     let keys: [GamePauseKey]
     /// Qué pasó con la partida del juego (la de su menú, la que va a la TV), bajo el título. Nil en el juego de muestra.
     var saved: Text?
+    /// Si la partida ya se guardó (la marca de la línea de arriba).
+    var savedOK = false
     /// Guardando al volver a Orbital: todo queda quieto y se dice.
     var leaving = false
     /// Un momento escribiéndose por detrás: Seguir, Guardar y Volver esperan a que quede (revisión del 14 dic 2026).
@@ -41,23 +44,35 @@ struct GamePause<Moments: View, Extras: View>: View {
     let extras: Extras
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(title: String, keys: [GamePauseKey], saved: Text? = nil, leaving: Bool = false, writing: Bool = false,
+    init(title: String, keys: [GamePauseKey], saved: Text? = nil, savedOK: Bool = false, leaving: Bool = false, writing: Bool = false,
          resume: @escaping () -> Void, back: @escaping () -> Void, @ViewBuilder moments: () -> Moments,
          @ViewBuilder extras: () -> Extras) {
-        self.title = title; self.keys = keys; self.saved = saved; self.leaving = leaving; self.writing = writing
+        self.title = title; self.keys = keys; self.saved = saved; self.savedOK = savedOK; self.leaving = leaving; self.writing = writing
         self.resume = resume; self.back = back; self.moments = moments(); self.extras = extras()
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) { head; resumeButton; keyRow; moments; extras; backRow }
-            .disabled(leaving)
+        // Tres grupos con aire entre ellos (crítica del 14 dic 2026: todo iba a 8 pt y la salida se leía como un ajuste más):
+        // lo de seguir jugando, tus momentos y lo de vez en cuando con la salida.
+        VStack(alignment: .leading, spacing: DS.Games.pauseGroupGap) {
+            VStack(alignment: .leading, spacing: DS.Space.s2) { head; resumeButton; keyRow }
+            moments
+            VStack(alignment: .leading, spacing: DS.Space.s2) { extras; backRow }
+        }
+        .disabled(leaving)
     }
 
     private var head: some View {
         HStack(spacing: DS.Space.s2) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(title) · en pausa").recipe(.cardTitle).lineLimit(2)
-                if let saved { saved.recipe(.footnote, color: DS.textMuted).accessibilityIdentifier("pause-game-saved") }
+                // El guardado se lee de un vistazo (Fer, 13 dic 2026: «no es claro el guardado»): con su marca, ✓ si ya va a la
+                // TV y ⓘ si todavía hay que guardar desde el menú del juego.
+                if let saved {
+                    Label { saved } icon: { Image(systemName: savedOK ? "checkmark.circle.fill" : DS.Symbol.info) }
+                        .recipe(.footnote, color: DS.textMuted)
+                        .accessibilityIdentifier("pause-game-saved")
+                }
             }
             Spacer(minLength: 0)
         }
@@ -99,6 +114,20 @@ struct GamePause<Moments: View, Extras: View>: View {
             .disabled(writing)
         if leaving { DSInlineProgress(text: Text("Guardando tu partida…")) }
         else if writing { DSInlineProgress(text: Text("Guardando el momento…")) }
+    }
+}
+
+/// El botón de Orbital dentro de un juego (Fer, 14 dic 2026: «que siempre aparezca … un botón muy pequeño, elegante,
+/// minimalista, transparente»): la marca de Orbital en un círculo de vidrio, abajo a la derecha, que abre la pausa. Es la
+/// pieza de OrbitalPartidas (`BotonOrbitalVista`), la misma que ponen las apps de consola (Xbox, GameCube): se ve igual en
+/// las cinco consolas. Se toca en 44 pt aunque se vea de 30. `DesignRulesTests.testOneOrbitalButtonInEveryGame` lo cuida.
+struct GameOrbitalButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        BotonOrbitalVista(accion: action)
+            .padding(DS.Games.orbitalButtonInset)
+            .accessibilityIdentifier("game-orbital-button")
     }
 }
 

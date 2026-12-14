@@ -34,9 +34,8 @@ struct GamePlayView: View {
             // De lado, arriba al centro (en las esquinas van los gatillos); parado, arriba a la derecha (al centro, la isla).
             .overlay(alignment: landscape ? .top : .topTrailing) {
                 if !paused {
-                    DSIconButton(symbol: "line.3.horizontal", label: "Pausa", size: .regular) { paused = true }
-                        .opacity(pads.connected ? DS.Opacity.faint : 1)
-                        .padding(DS.Space.s4)
+                    // El mismo botón de Orbital de los juegos de verdad (14 dic 2026: una pieza en todas las consolas).
+                    GameOrbitalButton { paused = true }.padding(DS.Space.s2)
                 }
             }
             .overlay(alignment: .top) {

@@ -388,4 +388,7 @@ extension DS.Motion {
     }
     static func noticeGrow(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: DesignTokens.Motion.base, bounce: 0.3) }
     static func noticeUnlocked(_ reduce: Bool) -> Animation? { reduce ? nil : .spring(duration: DesignTokens.Motion.base, bounce: DS.PlayerPanel.lockLandBounce) }
+    /// Un aviso que se va solo (o porque otro toma su lugar) se apaga con un fundido suave, nunca de golpe (Fer, 14 dic 2026:
+    /// «desaparece muy rápido y abruptamente»). Es solo opacidad: con «Reducir movimiento» también se funde.
+    static func leave(_ reduce: Bool) -> Animation { .easeInOut(duration: DesignTokens.Motion.enter) }
 }

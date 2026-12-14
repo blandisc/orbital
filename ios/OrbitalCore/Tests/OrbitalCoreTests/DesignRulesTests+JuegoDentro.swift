@@ -27,6 +27,47 @@ extension DesignRulesTests {
         }
     }
 
+    /// Un solo botón de Orbital en todos los juegos (Fer, 14 dic 2026: «pulir el botoncito de orbital para que siempre
+    /// aparezca … muy pequeño, elegante, minimalista, transparente»). Dentro de Orbital (GBA, GB/GBC, DS y el de muestra) es
+    /// `GameOrbitalButton`, que dibuja la pieza de las apps de consola (`BotonOrbitalVista`): nadie arma otro botón de pausa
+    /// sobre el juego, sale siempre que la piel no enseña su «Orbital» (también en el DS y con «Botones» apagado), y el botón
+    /// de inicio del mando queda de respaldo.
+    func testOneOrbitalButtonInEveryGame() throws {
+        let all = try sources([""])
+        let piece = try XCTUnwrap(all.first { $0.name == "GamePause.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(piece.contains("struct GameOrbitalButton") && piece.contains("BotonOrbitalVista(accion:"),
+                      "el botón de Orbital de los juegos es la pieza de OrbitalPartidas, la misma de Xbox y GameCube")
+        for name in ["GameInsideView.swift", "GamePlayView.swift"] {
+            let text = try XCTUnwrap(all.first { $0.name == name }).lines.joined(separator: "\n")
+            XCTAssertTrue(text.contains("GameOrbitalButton {"), "\(name): el botón de la pausa es `GameOrbitalButton`")
+            XCTAssertFalse(text.contains("label: \"Pausa\""), "\(name): ningún otro botón de pausa sobre el juego")
+        }
+        let inside = try XCTUnwrap(all.first { $0.name == "GameInsideView.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(inside.contains("ReglaDelBotonOrbital.seVe(mando: pads.hidesSkin, botonesEnPantalla:"),
+                      "sale siempre que la piel no se ve: con mando (el criterio del motor) o con «Botones» apagado")
+        XCTAssertFalse(inside.contains("showsQuietPause"), "también en el DS")
+        XCTAssertTrue(inside.contains("GamePads.onHome("), "el botón de inicio del mando queda de respaldo")
+        let consola = try String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/BotonDeInicio.swift"), encoding: .utf8)
+        XCTAssertTrue(consola.contains("BotonOrbitalVista {") && consola.contains("ReglaDelBotonOrbital.seVe(mando: hayMando, botonesEnPantalla:"),
+                      "las apps de consola ponen la misma pieza con la misma regla")
+    }
+
+    /// Un juego se queda en la orientación en que lo tienes (Fer, 14 dic 2026: «cuando está en modo acostado y le pico que no
+    /// se pueda mover de orientación, se quede en modo acostado»): solo permite esa y solo gira cuando el teléfono avisa que
+    /// lo giraste. Con «cualquiera menos de cabeza», el candado de giro de iOS lo mandaba a vertical.
+    func testTheGameKeepsItsSide() throws {
+        let inside = try XCTUnwrap(try sources([""]).first { $0.name == "GameInsideView.swift" }).lines.joined(separator: "\n")
+        XCTAssertFalse(inside.contains("rotate(allowed: .allButUpsideDown"), "el juego permite solo su lado, no cualquiera")
+        XCTAssertTrue(inside.contains("Orientation.rotate(allowed: side, to: side)"), "abre y gira a un solo lado")
+        XCTAssertTrue(inside.contains("Orientation.deviceDidRotate"), "gira solo cuando giraste el teléfono")
+    }
+
+    private static var iosRoot: URL {
+        var url = URL(fileURLWithPath: #filePath)
+        while url.lastPathComponent != "ios" { url.deleteLastPathComponent() }
+        return url
+    }
+
     /// Un juego que se juega dentro de Orbital es de Orbital (docs/ios-interfaz.md, 2 dic 2026): «con Delta» solo lo escribe
     /// `GameItem.playedWith`, que lo calla cuando se juega dentro. Fer vio «con Delta» en tres lugares a la vez.
     func testOnlyPlayedWithNamesTheConsoleApp() throws {

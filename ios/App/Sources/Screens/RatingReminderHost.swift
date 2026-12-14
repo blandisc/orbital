@@ -10,22 +10,30 @@ struct RatingReminderHost: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    /// Otro aviso (o «Viendo en la TV», o una barra de abajo) toma su lugar: se funde y su tiempo se detiene hasta que vuelva.
+    var covered = false
     @State private var showQueue = false
     /// Se va sola a los pocos segundos (para no tapar nada) y vuelve la próxima vez que abras la app.
     @State private var tucked = false
     /// El dedo en las estrellas: mientras, no corre su tiempo (se iba a media calificación).
     @State private var busy = false
+    /// El dedo sobre cualquier parte de la pastilla (o el puntero, en el iPad y la Mac): mientras, tampoco corre su tiempo.
+    @GestureState private var touching = false
+    @State private var hovering = false
 
     var body: some View {
         let model = env.ratings
         let _ = model.track()
         Group {
-            if let item = model.current, !tucked {
+            if let item = model.current, !tucked, !covered {
                 RatingReminder(title: titleName(item.title, id: item.imdb, kind: item.kind), poster: URL(string: item.poster), more: model.more,
                                onRate: { stars in Task { await model.rate(imdb: item.imdb, kind: item.kind, stars: stars) } },
                                onDismiss: { model.dismiss(item.imdb) },
                                onOpenQueue: { showQueue = true }, onBusy: { busy = $0 })
                     .id(item.imdb)
+                    .simultaneousGesture(DragGesture(minimumDistance: 0).updating($touching) { _, now, _ in now = true })
+                    .onHover { hovering = $0 }
                     .noticeWidth()   // angosto en el iPad y la Mac; en el Duo abierto, en la mitad derecha
                     .transition(DS.Motion.notice(reduceMotion))
                     // Lo que mide a la vista (con su aire hasta la barra): Guardado le aparta ese lugar abajo para que no tape la
@@ -34,11 +42,15 @@ struct RatingReminderHost: View {
                     .onDisappear { report(0) }
             }
         }
-        .animation(DS.Motion.enter(reduceMotion), value: model.current?.imdb)
-        .animation(DS.Motion.base(reduceMotion), value: tucked)
-        // Cada título nuevo en la pastilla (o volver a la app) le da otra vez su tiempo; con la fila abierta no se va.
-        .task(id: "\(model.current?.imdb ?? "")|\(tucked)|\(showQueue)|\(busy)") {
-            guard model.current != nil, !tucked, !showQueue, !busy else { return }
+        // Llega como los avisos y se va con un fundido suave (`DS.Motion.leave`): al calificar, al irse sola o si otro aviso
+        // toma su lugar.
+        .animation(model.current == nil ? DS.Motion.leave(reduceMotion) : DS.Motion.enter(reduceMotion), value: model.current?.imdb)
+        .animation(DS.Motion.leave(reduceMotion), value: tucked)
+        .animation(DS.Motion.leave(reduceMotion), value: covered)
+        // Cada título nuevo en la pastilla (o volver a la app) le da otra vez su tiempo; con la fila abierta, el dedo o el puntero
+        // encima, tapada por otro aviso o con VoiceOver (como los avisos, `Toast`), no se va sola.
+        .task(id: "\(model.current?.imdb ?? "")|\(tucked)|\(showQueue)|\(busy)|\(touching)|\(hovering)|\(covered)|\(voiceOver)") {
+            guard model.current != nil, !tucked, !showQueue, !busy, !touching, !hovering, !covered, !voiceOver else { return }
             _ = await Task.nap(for: DS.Rating.reminderHold)
             if !Task.isCancelled { tucked = true }
         }
@@ -71,10 +83,10 @@ struct FloatingRatingReminder: View {
     let lift: CGFloat
 
     var body: some View {
-        // Tampoco encima de una barra de abajo: en el Duo tapaba «Quitar» al elegir varios (27 nov 2026).
-        if env.ui.handoff == nil, env.notices.current == nil, env.ui.bottomBars == 0 {
-            RatingReminderHost().dsNoticePlacement(lift: lift)
-        }
+        // Tampoco encima de una barra de abajo: en el Duo tapaba «Quitar» al elegir varios (27 nov 2026). Tapada, se funde y
+        // espera (antes se quitaba de golpe y perdía su tiempo).
+        RatingReminderHost(covered: env.ui.handoff != nil || env.notices.current != nil || env.ui.bottomBars > 0)
+            .dsNoticePlacement(lift: lift)
     }
 }
 
