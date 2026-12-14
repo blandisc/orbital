@@ -1,0 +1,19 @@
+{
+  "request": {
+    "body": "<zip: Kirby & The Amazing Mirror (USA).sav, en blanco>",
+    "method": "PUT",
+    "path": "/api/saves/gba-kirby/bundle",
+    "query": {
+      "base": "8f4b451cb9a289840a474f1bcb035a5c",
+      "force": true
+    }
+  },
+  "response": {
+    "detail": {
+      "detail": "La partida que llegó está en blanco y la de la TV tiene avance: no la cambié. Si de verdad quieres empezar de cero, confírmalo.",
+      "hash": "8f4b451cb9a289840a474f1bcb035a5c",
+      "reason": "blank"
+    }
+  },
+  "status": 409
+}

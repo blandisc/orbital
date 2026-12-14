@@ -122,9 +122,19 @@ def call(client, name, method, path, tmp, headers=TUNNEL, params=None, body=None
     return record["response"]
 
 
+def flat_routes(routes, prefix: str = ""):
+    """Las rutas de verdad, también las de un `include_router` (FastAPI 0.143 las guarda envueltas: las partidas)."""
+    for route in routes:
+        inner = getattr(route, "original_router", None)
+        if inner is not None:
+            yield from flat_routes(inner.routes, prefix + (getattr(route.include_context, "prefix", "") or ""))
+        elif hasattr(route, "path"):
+            yield prefix + route.path, getattr(route, "methods", ()) or ()
+
+
 def test_every_capability_points_at_routes_that_exist(apps):
     _, public, *_ = apps
-    routes = {(method, route.path) for route in public.app.routes for method in getattr(route, "methods", ()) or ()}
+    routes = {(method, path) for path, methods in flat_routes(public.app.routes) for method in methods}
     for name, needed in companion.CAPABILITIES.items():
         assert re.fullmatch(r"[a-z_]+", name)
         for method, path in needed:
@@ -136,8 +146,8 @@ def test_every_route_the_iphone_calls_exists_on_the_public_port(apps):
     versiones a una ruta que solo existía en el puerto local, y decía «No pude traer las versiones de tu TV» con la TV
     prendida. Se leen las llamadas de verdad del lado Swift (`send("api/…", method: "…")`)."""
     _, public, *_ = apps
-    routes = {(method, re.sub(r"\{[^}]+\}", "{}", route.path)) for route in public.app.routes
-              for method in getattr(route, "methods", ()) or ()}
+    routes = {(method, re.sub(r"\{[^}]+\}", "{}", path)) for path, methods in flat_routes(public.app.routes)
+              for method in methods}
     swift = Path(__file__).parents[1] / "ios" / "OrbitalCore" / "Sources"
     calls = {(m.group(2), "/" + re.sub(r"\\\([^)]*\)", "{}", m.group(1)))
              for f in swift.rglob("*.swift") for m in re.finditer(r'send\("(api/[^"]+)", method: "([A-Z]+)"', f.read_text(encoding="utf-8"))}
@@ -502,3 +512,63 @@ def test_switch_prep_shapes(tmp_path, monkeypatch):
         said("companion_switch_prep_no_convertible",
              {"id": game_id, "state": "no-convertible", "detail": "Este juego usa algo que tu Mac aún no sabe convertir",
               "motivo": "no-convertible", "asked": asked})
+
+
+def test_saves_honest_shapes(apps):
+    """Partidas honestas (14 dic 2026): `updated` es la fecha del contenido con `origin` y `orphans`; al subir, `played_at`
+    y la partida en blanco que no pisa una con avance (409 `reason` «blank», salvo `allow_blank`); regresar una anterior
+    contesta su huella, fecha y origen. Contratos `saves_*`."""
+    import io
+    import zipfile
+
+    from orbital.saves import SaveConfig, SaveStore
+
+    local, public, main, _, tmp = apps
+    gba = Path(tmp) / "gba"
+    gba.mkdir()
+    save = "Kirby & The Amazing Mirror (USA).sav"
+    (gba / "Kirby & The Amazing Mirror (USA).gba").write_bytes(b"rom")
+    (gba / save).write_bytes(b"tv" * 16)
+    (gba / "Kirby & the Amazing Mirror.sav").write_bytes(b"otra" * 8)  # huérfana: mismo juego, otro nombre
+    os.utime(gba / save, (1_700_000_000, 1_700_000_000))
+    main.state.deps.extra["saves"] = SaveStore([SaveConfig(id="gba-kirby", name="Kirby & The Amazing Mirror",
+                                                           root=str(gba), include=[save])], Path(tmp) / "partidas")
+    key = {"Authorization": f"Bearer {pair(local, public, main)['key']}"}
+    stamp = re.compile(r"\d{8}-\d{6}-")
+
+    def zipped(data: bytes) -> bytes:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr(save, data)
+        return buf.getvalue()
+
+    def record(name, method, path, response, params=None, body=None):
+        got = json.loads(stamp.sub("<sello>-", json.dumps(response.json())))
+        for entry in got.get("history", []):
+            entry["saved"] = 1_700_000_000.0
+        check(name, {"request": {"method": method, "path": path, **({"query": params} if params else {}),
+                                 **({"body": body} if body is not None else {})},
+                     "status": response.status_code, "response": normalize(got, tmp)}, tmp)
+        return response.json()
+
+    path = "/api/saves/gba-kirby"
+    info = record("saves_info", "GET", path, public.get(path, headers=key))
+    assert info["origin"] == "tv" and info["updated"] == 1_700_000_000 and info["blank"] is False
+    assert [o["name"] for o in info["orphans"]] == ["Kirby & the Amazing Mirror.sav"]
+    played = {"base": info["hash"], "played_at": 1_700_100_000}
+    sent = public.put(f"{path}/bundle", params=played, content=zipped(b"ip" * 16), headers=key)
+    up = record("saves_upload", "PUT", f"{path}/bundle", sent, params=played, body=f"<zip: {save}>")
+    assert up["origin"] == "iphone" and up["updated"] == 1_700_100_000
+    blank = {"base": up["hash"], "force": True}
+    sent = public.put(f"{path}/bundle", params=blank, content=zipped(b"\xff" * 32), headers=key)
+    refused = record("saves_upload_blank", "PUT", f"{path}/bundle", sent, params=blank, body=f"<zip: {save}, en blanco>")
+    assert sent.status_code == 409 and refused["detail"]["reason"] == "blank"
+    stale = {"base": "huella-vieja"}
+    sent = public.put(f"{path}/bundle", params=stale, content=zipped(b"otra" * 8), headers=key)
+    record("saves_upload_conflict", "PUT", f"{path}/bundle", sent, params=stale, body=f"<zip: {save}>")
+    assert sent.status_code == 409
+    after = record("saves_info_history", "GET", path, public.get(path, headers=key))
+    back = {"name": after["history"][0]["name"]}
+    sent = public.post(f"{path}/restore", json=back, headers=key)
+    restored = record("saves_restore", "POST", f"{path}/restore", sent, body={"name": "<sello>-<huella>.zip"})
+    assert restored["origin"] == "restore" and restored["updated"] == 1_700_000_000

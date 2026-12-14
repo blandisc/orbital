@@ -38,6 +38,10 @@ CAPABILITIES: dict[str, tuple[tuple[str, str], ...]] = {
     # Switch sin emulador (14 dic 2026): la Mac puede decir «no-convertible» (final, con `detail`: por qué); la TV también
     # pide y cancela (cada pedido trae `asked_by`: «iphone» o «tv»).
     "switch_no_convertible": (("POST", "/api/companion/games/prepare/state"),),
+    # Partidas honestas (14 dic 2026): `played_at` y `allow_blank` al subir (409 `reason` «blank»/«conflict»); `updated`
+    # es la fecha del contenido, con `origin` («tv», «iphone», «restore») y `orphans` en cada partida.
+    "saves_honest": (("GET", "/api/saves/{slot_id}"), ("PUT", "/api/saves/{slot_id}/bundle"),
+                     ("POST", "/api/saves/{slot_id}/restore")),
     "remote_input": (("POST", "/api/companion/input"),),
     # CC (13 dic 2026: «el control falla»). Teclas en lote y en orden con `seq` por aparato (una repetida no se aplica dos
     # veces); `ok`/`target` dicen la verdad (otra ventana al frente, la interfaz sin conexión).

@@ -1,0 +1,17 @@
+{
+  "request": {
+    "body": "<zip: Kirby & The Amazing Mirror (USA).sav>",
+    "method": "PUT",
+    "path": "/api/saves/gba-kirby/bundle",
+    "query": {
+      "base": "461f4402f94ee9554328f227ce3cc513",
+      "played_at": 1700100000
+    }
+  },
+  "response": {
+    "hash": "8f4b451cb9a289840a474f1bcb035a5c",
+    "origin": "iphone",
+    "updated": 1700000000.0
+  },
+  "status": 200
+}
