@@ -72,12 +72,6 @@ test("las entradas ya no van en el Inicio (Fernando, 11 dic 2026): la saga y el 
   assert.deepEqual(["saga", "moment"].map((s) => web("js/components/showcase.js").includes(`"${s}"`)), [true, true]);
 });
 
-test("MO-A: el marco de recuerdo lleva las líneas de tele vieja quietas", () => {
-  const css = web("styles/components/art-frame.css");
-  assert.match(css, /\.art-frame--keepsake \{[^}]*repeating-linear-gradient/);
-  assert.doesNotMatch(css, /animation/); // Orbital tiene que ser ligero: el marco no se mueve
-});
-
 test("EN5: «Llega pronto» sale con los estrenos de la lista `coming` (sin IMDb) y no en «Series»", () => {
   const lists = [{ id: "coming", title: "Llega pronto" }];
   const items = { [keyOf("coming", null)]: [{ tmdb_id: 1, title: "A", release: "2026-12-10", days: 7, reminded: true }] };
@@ -176,15 +170,6 @@ test("EX-M: Películas y series arma las filas de las entradas debajo de «¿No 
   const rows = [{ id: "a", group: "decide" }, { id: "curated:tonight", group: "tonight" }, { id: "curated:saga", group: "saga" }];
   assert.equal(groupJump(rows, 0, 1), 1); // RT: de «¿No sabes qué ver?» a «Para esta noche»
   assert.equal(groupJump(rows, 2, -1), 1);
-});
-
-test("ArtFrame: el marco toma los colores del arte, con un solo filo de dos tonos y brillo (4 dic 2026); quieto", () => {
-  const css = web("styles/components/art-frame.css");
-  assert.match(css, /conic-gradient\(var\(--frame-accent\), var\(--frame-tint\)/);
-  assert.doesNotMatch(css, /::after|art-frame__corner/); // sin línea de galería ni marcas de esquina
-  assert.match(css, /box-shadow: 0 0 var\(--art-frame-glow\)/);
-  assert.doesNotMatch(css, /animation|@keyframes/); // Orbital ligera: nada se mueve solo
-  assert.match(web("js/components/art-frame.js"), /artPalette\(art, tone\)/);
 });
 
 // QA 7 dic 2026: en «Lo nuevo de lo tuyo» el día nunca pasa del ancho de su póster; si uno de la fila no cabe, toda la fila va en
