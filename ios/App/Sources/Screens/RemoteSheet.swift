@@ -72,6 +72,8 @@ struct RemoteSheet: View {
     @Environment(AppEnvironment.self) var env
 
     /// Una sola altura: sin nada en la TV, o si la corta topa igual que la completa (letra muy grande en pantalla baja).
+    /// La hoja completa cabe sin deslizarse (con letra grande puede no caber: `maxHeightFitted`).
+    private var fullFits: Bool { large && (measuredFull ?? fullHeight) < DS.Remote.maxHeightFitted }
     private var singleHeight: Bool { tvNow.model.now == nil || compactHeight >= fullHeight }
 
     var body: some View {
@@ -102,7 +104,12 @@ struct RemoteSheet: View {
                 }
                 .accessibilityIdentifier("remote-sheet")   // RemoteSegunLaTeleUITests mide el aire de abajo contra el de los lados
                 .scrollDisabled(!large && compactHeight < DS.Remote.maxHeightFitted)   // corta y sin caber (letra grande): se desliza
-                .ignoresSafeArea(.container, edges: large ? .bottom : [])   // la completa llega a la orilla: sin la barrita muerta abajo
+                // La completa llega a la orilla de la hoja (sin la barrita muerta abajo). La que no cabe (letra grande) se desliza
+                // y al final deja su pie, como la que cabe: lo último termina arriba de la barrita de inicio, con el mismo aire
+                // que a los lados. Respetar ahí el lugar de la barrita dejaba 56 pt muertos abajo contra 23 a los lados (AX-L,
+                // 17 Pro, 14 dic 2026: la hoja de iOS 27 ya flota arriba de la barrita).
+                .ignoresSafeArea(.container, edges: large ? .bottom : [])
+                .contentMargins(.bottom, large && !fullFits ? DS.Remote.sheetFloatFoot : 0, for: .scrollContent)
             }
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -310,7 +317,7 @@ struct RemoteSheet: View {
                     }
                     .accessibilityIdentifier("remote-pad-button")
                 } else if !now.live {
-                    DSIconButton(symbol: now.paused ? "play.fill" : "pause.fill", label: now.paused ? "Continuar" : "Pausa", prominent: true) {
+                    DSIconButton(symbol: now.paused ? "play.fill" : "pause.fill", label: now.paused ? "Seguir viendo" : "Pausa", prominent: true) {
                         Task { await model.control("toggle") }
                     }
                 }

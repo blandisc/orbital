@@ -34,7 +34,7 @@ final class PlayerHardeningUITests: XCTestCase {
         sleep(6)
         if !app.buttons["player-close"].exists { app.tap() }   // trae los controles
         XCTAssertTrue(app.buttons["player-close"].waitForExistence(timeout: 5), "el reproductor sigue abierto")
-        let bigButton = app.buttons["Pausa"].exists || app.buttons["Continuar"].exists || app.buttons["Cargando"].exists
+        let bigButton = app.buttons["Pausa"].exists || app.buttons["Seguir viendo"].exists || app.buttons["Cargando"].exists
         XCTAssertTrue(bigButton, "el botón grande está (play, pausa o carga), no una pantalla vacía")
     }
 }

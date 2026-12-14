@@ -123,7 +123,7 @@ extension RemoteSheet {
         case .fresh: .fresh
         case .waiting: .waiting
         case .stale(let since): .stale(since: since)
-        case .refused: .refused(RefusalWords.line(model.refusal ?? .unknown, key: model.refusedKey))
+        case .refused: .refused(RefusalWords.line(model.refusal ?? .unknown, key: model.refusedKey, legend: model.legend, player: model.context == .player))
         }
     }
 
@@ -235,7 +235,7 @@ extension RemoteSheet {
             .transition(.opacity)
         }
         HStack(spacing: DS.Space.s2) {
-            if series { RemoteKey(symbol: "backward.end.fill", title: Text("Anterior"), crowded: true) { Task { await model.press(.pageleft) } } }
+            if series { RemoteKey(symbol: "backward.end.fill", title: Text("Episodio anterior"), crowded: true) { Task { await model.press(.pageleft) } } }
             RemoteKey(symbol: DS.Symbol.skipBack, title: Text("−10 s"), crowded: true) { Task { await model.control("skip", delta: -10) } }
             RemoteKey(symbol: now.paused ? "play.fill" : "pause.fill", title: now.paused ? Text("Seguir viendo") : Text("Pausa"), crowded: true) { Task { await model.control("toggle") } }
             RemoteKey(symbol: DS.Symbol.skipForward, title: Text("+10 s"), crowded: true) { Task { await model.control("skip", delta: 10) } }
@@ -284,6 +284,7 @@ extension RemoteSheet {
     @ViewBuilder func navigation(_ model: TVNowModel, growing: Bool = false, contextKeys: Bool = true) -> some View {
         HStack(spacing: DS.Space.s2) {
             key(model, "chevron.left.2", nil, Text("Anterior"), .prevsection)
+                .accessibilityLabel(Text("Sección anterior"))
             if let section = model.section {
                 // Un renglón siempre, completo o nada (I3, 10 nov): si no cabe entero entre las teclas («Películas y se…» con
                 // letra grande), se esconde; es lo secundario, las teclas ya dicen qué hacen y la TV enseña la sección.
@@ -292,8 +293,9 @@ extension RemoteSheet {
                     EmptyView()
                 }
             }
-            // sistema-base: ignora tecla de dirección: «Anterior / Siguiente» con el nombre de la sección de la TV en medio
+            // sistema-base: ignora texto visible corto a propósito: el nombre de la sección de la TV va en medio («Anterior · Películas · Siguiente»)
             key(model, "chevron.right.2", nil, Text("Siguiente"), .nextsection)
+                .accessibilityLabel(Text("Sección siguiente"))
         }
         .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
         TouchPad(selectLabel: model.legend["select"], echo: echo) { action in collapse(); Task { await model.press(action) } }
@@ -309,19 +311,30 @@ extension RemoteSheet {
             .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
         }
         HStack(spacing: DS.Space.s2) {
-            // Saltan 5 en la fila de la TV (la leyenda «De 5 en 5» de la TV era igual en las dos, A16). Antes «5 atrás» sin
-            // unidad y con los íconos de pista anterior/siguiente, justo bajo «Anterior / Siguiente» (revisión del 11 nov).
-            // CF-A (Fer, 14 dic 2026: «Vamos con tus sugerencias»): «5 títulos» con las flechas de siempre; antes «−5 en la fila»,
-            // que no se entendía. La flecha dice hacia dónde; VoiceOver lo dice en palabras.
-            key(model, DS.Symbol.rowBack, nil, Text("5 títulos"), .pageleft, crowded: true)
-                .accessibilityLabel(Text("5 títulos a la izquierda"))
+            // Saltan en la fila de la TV, y la TV dice qué hacen en esa pantalla (su leyenda `page`, o `pageleft`/`pageright`):
+            // en la biblioteca 5 títulos, en Inicio cambian de fila, en Juegos de consola… Sin leyenda, «5 títulos» (CF-A, Fer,
+            // 14 dic 2026: «Vamos con tus sugerencias»; antes «−5 en la fila», que no se entendía). La flecha dice hacia dónde;
+            // VoiceOver lee la misma leyenda y el sentido (`jumpLabel`).
+            jumpKey(model, DS.Symbol.rowBack, .pageleft)
             key(model, "house", nil, Text("Inicio"), .home, crowded: true)
             key(model, "line.3.horizontal", "menu", Text("Menú"), .menu, crowded: true)
             key(model, "magnifyingglass", "search", Text("Buscar"), .search, crowded: true)
-            key(model, DS.Symbol.rowForward, nil, Text("5 títulos"), .pageright, crowded: true)
-                .accessibilityLabel(Text("5 títulos a la derecha"))
+            jumpKey(model, DS.Symbol.rowForward, .pageright)
         }
         .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
     }
 
+    /// Una tecla de saltar: con el nombre que le da la TV en esa pantalla, o «5 títulos»; VoiceOver lo lee con su sentido.
+    private func jumpKey(_ model: TVNowModel, _ symbol: String, _ action: OrbitalRemote.InputAction) -> some View {
+        let named = RefusalWords.legendName(action, in: model.legend)
+        return key(model, symbol, nil, named.map { Text(tv: $0) } ?? Text("5 títulos"), action, crowded: true)
+            .accessibilityLabel(Self.jumpLabel(named, action))
+    }
+
+    /// Lo que lee VoiceOver en una tecla de saltar: la leyenda de la TV con su sentido, o «5 títulos a la izquierda/derecha».
+    static func jumpLabel(_ named: String?, _ action: OrbitalRemote.InputAction) -> Text {
+        let left = action == .pageleft
+        guard let named else { return left ? Text("5 títulos a la izquierda") : Text("5 títulos a la derecha") }
+        return left ? Text("\(Text(tv: named)), a la izquierda") : Text("\(Text(tv: named)), a la derecha")
+    }
 }

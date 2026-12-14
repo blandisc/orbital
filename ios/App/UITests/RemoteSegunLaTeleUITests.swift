@@ -86,15 +86,56 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         sleep(2)   // que asiente el alto
         assertEvenBottom(app, sheet)
         let toggle = app.buttons["remote-keyboard-toggle"]
-        if toggle.exists {
-            toggle.tap()
-            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-            toggle.tap()
-            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-            sleep(2)
-            assertEvenBottom(app, sheet)
+        guard toggle.exists else {
+            // En el iPhone de Fer (17 Pro) el campo con su tecla siempre está: que falte es un error, no un salto.
+            XCTAssertFalse(Self.isFersPhone, "el 17 Pro perdió la tecla del teclado")
+            throw XCTSkip("sin la tecla del teclado en este tamaño: no se mide con el teclado")
         }
+        toggle.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        sleep(1)
+        // Con el teclado arriba: lo último del control queda arriba del teclado, no debajo.
+        let field = any(app, "remote-type-field").frame
+        print("AIRE-CONTROL teclado: campo \(field) teclado \(keyboard.frame)")
+        XCTAssertLessThanOrEqual(field.maxY, keyboard.frame.minY + 1, "el campo quedó debajo del teclado")
+        toggle.tap()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
+        sleep(2)
+        assertEvenBottom(app, sheet)
     }
+
+    /// Con letra grande (AX-L) la hoja completa no cabe y se desliza: al final, lo último queda arriba de la barrita de inicio
+    /// y con su pie, no debajo de ella (ronda 2 de revisión, 14 dic 2026).
+    func testTheSlidingSheetEndsAboveTheHomeBar() throws {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL", "-demo-open", "remote-idle"])
+        let sheet = any(app, "remote-sheet")
+        if !sheet.waitForExistence(timeout: 10), app.windows.firstMatch.frame.width > 700 {
+            throw XCTSkip("Duo abierto: el control es el panel de la mitad derecha")
+        }
+        XCTAssertTrue(sheet.exists, "la hoja del control")
+        sleep(2)
+        // Hasta el final, arrastrando arriba del pad (el pad toma los arrastres como flechas de la TV).
+        for _ in 0..<3 {
+            sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+                .press(forDuration: 0.05, thenDragTo: sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+        }
+        sleep(2)
+        let last = ["remote-type-field", "remote-pageright"].map { any(app, $0) }.filter(\.exists).map(\.frame)
+        let lowest = try XCTUnwrap(last.max(by: { $0.maxY < $1.maxY }), "nada al pie del control")
+        let window = app.windows.firstMatch.frame
+        let side = sheet.frame.maxX - lowest.maxX, bottom = sheet.frame.maxY - lowest.maxY, toEdge = window.maxY - lowest.maxY
+        print("AIRE-CONTROL AX-L: abajo \(bottom) a la orilla \(toEdge) lados \(side) hoja \(sheet.frame) ventana \(window)")
+        XCTAssertGreaterThanOrEqual(toEdge, Self.homeBar + Self.sheetFloatFoot, "lo último quedó debajo de la barrita de inicio: \(Int(toEdge)) pt")
+        XCTAssertGreaterThanOrEqual(bottom, side - 2, "lo último quedó pegado a la orilla: \(Int(bottom)) pt")
+        XCTAssertLessThanOrEqual(bottom, side + Self.sheetFloatFoot + 2, "hueco abajo al final: \(Int(bottom)) pt contra \(Int(side)) a los lados")
+    }
+
+    /// `DS.Remote.sheetFloatFoot` (DS.Space.s2): las pruebas de interfaz no ven los tokens de la app.
+    private static let sheetFloatFoot: CGFloat = 8
+    /// La barrita de inicio de los iPhone con Face ID (el Duo cerrado también la tiene).
+    private static let homeBar: CGFloat = 21
+    private static var isFersPhone: Bool { ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.contains("iPhone 17 Pro") == true }
 
     private func assertEvenBottom(_ app: XCUIApplication, _ sheet: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         let last = ["remote-type-field", "remote-pageright"].map { any(app, $0) }.filter(\.exists).map(\.frame)
@@ -102,7 +143,7 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         let bottom = sheet.frame.maxY - lowest.maxY, side = sheet.frame.maxX - lowest.maxX   // el campo y la última tecla llegan a la orilla derecha
         print("AIRE-CONTROL abajo \(bottom) lados \(side) hoja \(sheet.frame) ventana \(app.windows.firstMatch.frame)")
         XCTAssertGreaterThanOrEqual(bottom, side - 2, "lo último quedó pegado a la orilla: \(Int(bottom)) pt", file: file, line: line)
-        XCTAssertLessThanOrEqual(bottom, side + 16, "hueco abajo del control: \(Int(bottom)) pt contra \(Int(side)) a los lados", file: file, line: line)
+        XCTAssertLessThanOrEqual(bottom, side + Self.sheetFloatFoot + 2, "hueco abajo del control: \(Int(bottom)) pt contra \(Int(side)) a los lados", file: file, line: line)
     }
 
     /// La TV pide escribir: el campo con el teclado arriba.

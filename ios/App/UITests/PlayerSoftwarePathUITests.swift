@@ -136,9 +136,9 @@ final class PlayerSoftwarePathUITests: XCTestCase {
         shot("p1-pausado")
         XCUIDevice.shared.press(.home); sleep(6); app.activate(); sleep(3)
         shot("p2-de-vuelta")
-        if !app.buttons["Continuar"].exists { app.tap(); sleep(1) }
+        if !app.buttons["Seguir viendo"].exists { app.tap(); sleep(1) }
         shot("p3-con-controles")
-        app.buttons["Continuar"].tap(); sleep(1)
+        app.buttons["Seguir viendo"].tap(); sleep(1)
         shot("p4-play-1s"); sleep(4); shot("p5-play-5s")
     }
     func testRaiseVideoByDragging() throws {

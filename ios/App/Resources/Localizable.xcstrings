@@ -1119,6 +1119,28 @@
         }
       }
     },
+    "%@, a la derecha": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, to the right"
+          }
+        }
+      }
+    },
+    "%@, a la izquierda": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, to the left"
+          }
+        }
+      }
+    },
     "%@, en tu iPhone": {
       "extractionState": "manual",
       "localizations": {
@@ -35153,6 +35175,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "That file downloads again; the rest stays."
+          }
+        }
+      }
+    },
+    "Sección anterior": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous section"
+          }
+        }
+      }
+    },
+    "Sección siguiente": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next section"
           }
         }
       }

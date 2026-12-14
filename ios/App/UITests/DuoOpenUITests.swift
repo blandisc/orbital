@@ -118,7 +118,7 @@ extension DuoOpenUITests {
         XCTAssertTrue(voice.waitForExistence(timeout: 10))
         XCTAssertGreaterThanOrEqual(voice.frame.minY, foldY(app).upperBound, "el control empieza después del pliegue")
         pause.tap()
-        let resume = app.buttons["Continuar"].firstMatch
+        let resume = app.buttons["Seguir viendo"].firstMatch
         XCTAssertTrue(resume.waitForExistence(timeout: 10), "la pausa responde")
         resume.tap()
         XCTAssertTrue(app.buttons["Pausa"].firstMatch.waitForExistence(timeout: 10), "y vuelve")

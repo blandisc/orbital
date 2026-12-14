@@ -26,14 +26,33 @@ extension DesignRulesTests {
         XCTAssertTrue(sheet.contains("if editing, model.context != .typing { editing = false }"), "el control se atora en «escribir» con la TV en otra pantalla")
     }
 
-    /// CF-A (Fer, 14 dic 2026: «Vamos con tus sugerencias»): las teclas que saltan 5 en la fila de la TV dicen «5 títulos» con
-    /// sus flechas, VoiceOver dice hacia dónde, y el aviso de una tecla que no entró las nombra igual. Antes «−5 en la fila».
-    func testTheRowJumpKeysSayFiveTitles() throws {
+    /// Las teclas de saltar dicen lo que la TV dice que hacen en esa pantalla (su leyenda `page`, o `pageleft`/`pageright`:
+    /// en Inicio cambian de fila, en Juegos de consola…), y sin leyenda «5 títulos» (CF-A, Fer, 14 dic 2026: «Vamos con tus
+    /// sugerencias»). VoiceOver lee esa misma leyenda con el sentido. Antes «−5 en la fila», y antes de la ronda 2 siempre
+    /// «5 títulos» aunque en Inicio cambiaran de fila. Qué nombre toca en cada caso lo prueba `TVNowRefusalLineTests`.
+    func testTheRowJumpKeysSayWhatTheTVSays() throws {
         let modes = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "RemoteSheet+Modes.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(modes.contains("DS.Symbol.rowBack, nil, Text(\"5 títulos\"), .pageleft"), "la tecla de la izquierda dice «5 títulos»")
-        XCTAssertTrue(modes.contains("DS.Symbol.rowForward, nil, Text(\"5 títulos\"), .pageright"), "la tecla de la derecha dice «5 títulos»")
+        XCTAssertTrue(modes.contains("jumpKey(model, DS.Symbol.rowBack, .pageleft)") && modes.contains("jumpKey(model, DS.Symbol.rowForward, .pageright)"),
+                      "las teclas de saltar no pasan por `jumpKey`")
+        XCTAssertTrue(modes.contains("let named = RefusalWords.legendName(action, in: model.legend)"), "las teclas de saltar no leen la leyenda de la TV")
+        XCTAssertTrue(modes.contains("named.map { Text(tv: $0) } ?? Text(\"5 títulos\")"), "sin leyenda, «5 títulos» (CF-A)")
+        XCTAssertTrue(modes.contains(".accessibilityLabel(Self.jumpLabel(named, action))"), "VoiceOver lee un texto fijo y no la leyenda")
         XCTAssertTrue(modes.contains("Text(\"5 títulos a la izquierda\")") && modes.contains("Text(\"5 títulos a la derecha\")"), "VoiceOver dice hacia dónde")
+        XCTAssertFalse(modes.contains("nil, Text(\"5 títulos\"), .page"), "una tecla de saltar volvió a ignorar la leyenda de la TV")
         XCTAssertFalse(modes.contains("en la fila\")"), "volvió «−5 / +5 en la fila», que no se entendía")
+        // El aviso de una tecla que no entró la nombra igual que el control (la leyenda, o en el reproductor «Episodio anterior»).
+        XCTAssertTrue(modes.contains("key: model.refusedKey, legend: model.legend, player: model.context == .player"), "el aviso nombra la tecla distinto que el control")
+    }
+
+    /// Quitar la pausa dice «Seguir viendo» en todas partes (ronda 2, 14 dic 2026; SB-1 prohíbe «Continuar» a secas): la tecla
+    /// del control, su botón grande, la tarjeta de la TV y el reproductor del iPhone.
+    func testResumeAlwaysSaysKeepWatching() throws {
+        let code = try sources(["Design", "Screens"]).map { $0.lines.joined(separator: "\n") }.joined(separator: "\n")
+        for old in ["? \"Continuar\" : \"Pausa\"", "Text(\"Continuar\") : Text(\"Pausa\")", ": Text(\"Continuar\"))", "\"play.fill\": \"Continuar\""] {
+            XCTAssertFalse(code.contains(old), "quitar la pausa volvió a decir «Continuar»: \(old)")
+        }
+        XCTAssertTrue(code.contains("now.paused ? \"Seguir viendo\" : \"Pausa\""), "el botón grande del control")
+        XCTAssertTrue(code.contains("playing ? Text(\"Pausa\") : Text(\"Seguir viendo\")"), "el reproductor del iPhone")
     }
 
     /// Arrastrar la línea de tiempo del control no hace brincar la tarjeta (26 nov 2026): el minuto de arriba ya ocupa su

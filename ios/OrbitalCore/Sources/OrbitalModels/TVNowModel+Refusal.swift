@@ -7,8 +7,13 @@ public enum RefusalWords {
     /// La línea de una tecla que no llegó: cuál, y lo que dijo la TV (`detail`) o a dónde fue.
     /// Primero nuestras palabras (traducidas) para un `target` conocido; lo que dijo la TV solo si no lo es. Con la tecla y
     /// sin otra razón, solo «Abajo no llegó» (no «Abajo no llegó · La TV no tomó la tecla»).
-    public static func line(_ refusal: TVNowModel.Refusal, key: OrbitalRemote.InputAction?) -> String {
-        let name = key.flatMap(keyName)
+    /// La tecla se llama como en el control: primero como la nombra la TV en su pie (`legend`), luego como en el reproductor
+    /// (`player`: ahí «Anterior» manda `pageleft` y es «Episodio anterior», no «5 títulos a la izquierda»), y si no, la de siempre.
+    public static func line(_ refusal: TVNowModel.Refusal, key: OrbitalRemote.InputAction?, legend: [String: String] = [:],
+                            player: Bool = false) -> String {
+        let name = key.flatMap { key in
+            legendName(key, in: legend).map { String(localized: String.LocalizationValue($0)) } ?? (player ? playerKeyName(key) : nil) ?? keyName(key)
+        }
         let why: String? = switch refusal {
         case .other: words("other")
         case .game: words("game")
@@ -19,6 +24,21 @@ public enum RefusalWords {
         guard let name else { return why ?? words("") }
         guard let why else { return String(localized: "\(name) no llegó") }
         return String(localized: "\(name) no llegó · \(why)")
+    }
+
+    /// El nombre que la TV le da a una tecla en su pie: el de su sentido (`pageleft`, en el reproductor) o, para las de saltar,
+    /// el de las dos (`page`: «Saltar 5», «Grupo», «Otra consola», «Categoría»…). Lo usan la tecla del control y su aviso.
+    public static func legendName(_ key: OrbitalRemote.InputAction, in legend: [String: String]) -> String? {
+        legend[key.rawValue] ?? (key == .pageleft || key == .pageright ? legend["page"] : nil)
+    }
+
+    /// En el reproductor, las teclas de saltar cambian de episodio (como las del control ahí).
+    static func playerKeyName(_ key: OrbitalRemote.InputAction) -> String? {
+        switch key {
+        case .pageleft: String(localized: "Episodio anterior")
+        case .pageright: String(localized: "Siguiente episodio")
+        default: nil
+        }
     }
 
     public static func keyName(_ key: OrbitalRemote.InputAction) -> String? {
@@ -33,7 +53,7 @@ public enum RefusalWords {
         case .menu: String(localized: "Menú")
         case .search: String(localized: "Buscar")
         case .options: String(localized: "Opciones")
-        // Como se llaman sus teclas en el control (saltan 5 en la fila de la TV).
+        // Como se llaman sus teclas en el control cuando la TV no dice otra cosa (CF-A: saltan 5 en la fila de la TV).
         case .pageleft: String(localized: "5 títulos a la izquierda")
         case .pageright: String(localized: "5 títulos a la derecha")
         case .alt, .prevsection, .nextsection, .refresh: nil

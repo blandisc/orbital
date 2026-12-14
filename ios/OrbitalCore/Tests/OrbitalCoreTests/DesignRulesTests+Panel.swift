@@ -25,6 +25,9 @@ extension DesignRulesTests {
         let sheetCode = (sheet.lines + modes.lines).joined(separator: "\n")
         XCTAssertTrue(sheetCode.contains("if let close { panel(model, close: close) }"), "El panel (iPad) y la hoja (iPhone) se separan por `close`")
         XCTAssertTrue(sheetCode.contains("maxHeight: growing ? .infinity : DS.Remote.padHeightFitted"), "En la hoja el pad conserva su alto de siempre")
-        XCTAssertTrue(sheetCode.contains("edges: large ? .bottom : []"), "La hoja completa usa el lugar de la barrita (iPhone y Duo abierto): sin hueco abajo")
+        XCTAssertTrue(sheetCode.contains("edges: large ? .bottom : []"), "La hoja completa usa el lugar de la barrita: sin hueco abajo")
+        XCTAssertTrue(sheetCode.contains("large && (measuredFull ?? fullHeight) < DS.Remote.maxHeightFitted"), "cuándo cabe la completa")
+        XCTAssertTrue(sheetCode.contains(".contentMargins(.bottom, large && !fullFits ? DS.Remote.sheetFloatFoot : 0, for: .scrollContent)"),
+                      "La que se desliza (letra grande) deja su pie al final: lo último no queda pegado a la orilla ni debajo de la barrita")
     }
 }

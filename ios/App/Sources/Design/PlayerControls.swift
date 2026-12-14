@@ -464,7 +464,7 @@ struct PlayPauseButton: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(loading ? Text("Cargando") : playing ? Text("Pausa") : Text("Continuar"))
+        .accessibilityLabel(loading ? Text("Cargando") : playing ? Text("Pausa") : Text("Seguir viendo"))
     }
 }
 
