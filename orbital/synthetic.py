@@ -50,6 +50,15 @@ SCAN_DELAY = 300.0  # s tras arrancar antes de revisar episodios: que Orbital ab
 SCAN_EVERY = 15.0  # s entre episodio y episodio al revisar: sin prisa, nunca le quita Internet a lo que ves
 RECHECK_OK = 30 * 86400  # un episodio con doblaje se vuelve a revisar al mes
 RECHECK_MISSING = 7 * 86400  # uno sin doblaje, a la semana (alguien pudo subirlo)
+GAME_POLL = 60.0  # s: con un juego abierto, las revisiones de fondo vuelven a mirar cada minuto si ya lo cerraste
+
+
+def game_open(services) -> bool:
+    """¿Un juego abierto (no el reproductor)? Las revisiones de fondo de la TV (salud de canales, doblaje de episodios)
+    esperan a que lo cierres: detrás de un juego Orbital no sale a Internet en ráfaga (Fer, 13 dic 2026: Mario Kart a 4
+    jugadores, se calentó y se apagó; Orbital había arrancado justo antes y revisaba 180 canales)."""
+    check = getattr(getattr(services, "launcher", None), "game_open", None)
+    return bool(check()) if callable(check) else False
 
 
 @dataclass(frozen=True)
@@ -301,6 +310,10 @@ class SyntheticTV:
         if self._stop.wait(SCAN_DELAY):
             return
         while not self._stop.is_set():
+            if game_open(self.catalog):
+                if self._stop.wait(GAME_POLL):
+                    return
+                continue
             checked = self.scan(limit=40)
             if self._stop.wait(SCAN_EVERY if checked else 6 * 3600):  # todo al día: se vuelve a ver en unas horas
                 return
@@ -314,6 +327,8 @@ class SyntheticTV:
             except cinemeta.CinemetaError:
                 continue
             for episode in episodes:
+                if game_open(self.catalog):
+                    return checked  # abriste un juego: lo demás espera a que lo cierres
                 if checked >= limit or self._stop.is_set():
                     break
                 if not self.coverage.stale(episode["id"], self.clock()):

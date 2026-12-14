@@ -18,6 +18,9 @@ log = logging.getLogger(__name__)
 # on_exit(item_id, title, segundos_jugados)
 ExitCallback = Callable[[str, str, float], None]
 
+# Con este id queda abierto el reproductor de Orbital (películas, series, TV en vivo): no es un juego.
+PLAYER_ID = "media:player"
+
 
 @dataclass
 class Running:
@@ -412,6 +415,13 @@ class Launcher:
                 pid = cur.process.pid if cur.process is not None else _exe_pid(cur.exe)
             return {"id": cur.item_id, "title": cur.title, "managed": cur.process is not None or cur.exe is not None,
                     "started": cur.started, "runner": cur.runner, "pid": pid}
+
+    def game_open(self) -> bool:
+        """¿Hay un juego abierto (no el reproductor de Orbital)? Lo que Orbital hace en segundo plano y sale a Internet
+        en ráfaga (revisar los canales de TV) espera a que lo cierres: con un juego, la consola ya va a tope (Fer, 13 dic
+        2026: Mario Kart a 4 jugadores, se calentó y se apagó)."""
+        status = self.status()
+        return status is not None and status["id"] != PLAYER_ID
 
     def stop(self, force: bool = False) -> bool:
         """Cierra el proceso lanzado por Orbital. Devuelve False si no hay nada que cerrar.
