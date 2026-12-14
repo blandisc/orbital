@@ -140,3 +140,17 @@ def test_la_luz_del_boton_se_apaga_suave() -> None:
     assert cuerpo.index("vista.game = juego") < cuerpo.rindex("vigilarPartida()"), "vigilarPartida va después de crear el núcleo"
     assert "vigilarPartida()" not in cuerpo[cuerpo.index("vista.alEmpezar"):cuerpo.index("vista.delegate")], \
         "no espera a que el juego ya corra"
+
+
+def test_la_app_que_toma_el_pedido_dice_que_juego_abrio() -> None:
+    """Quinta revisión del 14 dic 2026: tomar el pedido del buzón no es abrir el juego. Toda app que toma el pedido
+    (`Buzon.tomar`) dice cuál abrió de verdad con `Buzon.jugando`, para que la pausa (`orbital-ios://pausa?juego=…`) sea
+    la del juego que tienes abierto allá y no la de un pedido que falló."""
+    con_buzon = []
+    for parche in sorted(PARCHES.glob("*.patch")):
+        agregado = "\n".join(l for l in parche.read_text(encoding="utf-8").splitlines() if l.startswith("+"))
+        if "Buzon.tomar(" not in agregado:
+            continue
+        con_buzon.append(parche.stem)
+        assert "Buzon.jugando(" in agregado, f"{parche.stem}: toma el pedido y nunca dice qué juego abrió (Buzon.jugando)"
+    assert con_buzon, "al menos una app de consola toma el pedido del buzón"
