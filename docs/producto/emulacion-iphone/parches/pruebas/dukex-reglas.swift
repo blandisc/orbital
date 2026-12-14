@@ -34,6 +34,8 @@ final class TVFalsa: URLProtocol {
     /// después, si no la cancelaron antes), o nunca contesta (`colgada`: la guarda y no responde, hasta que la cancelen).
     nonisolated(unsafe) static var guardarTarde = false
     nonisolated(unsafe) static var retrasoDeGuardado = 0.3
+    /// Cuántas subidas forzadas guardó tarde (duodécima revisión).
+    nonisolated(unsafe) static var guardadasTarde = 0
     nonisolated(unsafe) static var colgada = false
     private var parado = false
     static var hash: String { PartidaHash.of(archivos) }
@@ -62,9 +64,11 @@ final class TVFalsa: URLProtocol {
                 return
             }
             if forzada, Self.guardarTarde, let alSubir = Self.alSubir {
+                Self.guardarTarde = false; Self.alSubir = nil   // una sola vez: la salida de después va normal
                 DispatchQueue.main.async { MainActor.assumeIsolated { alSubir() } }
                 DispatchQueue.global().asyncAfter(deadline: .now() + Self.retrasoDeGuardado) { [self] in
                     guard !parado else { return }
+                    Self.guardadasTarde += 1
                     Self.archivos = (try? StoredZip.read(datos)) ?? [:]
                     let respuesta = try! JSONSerialization.data(withJSONObject: ["hash": Self.hash])
                     client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil,
@@ -569,7 +573,9 @@ struct Pruebas {
             OrbitalPartidas.topeDeSubidaForzada = .milliseconds(400)
             OrbitalPartidas.topePorMB = .zero
             TVFalsa.guardarTarde = true
-            TVFalsa.retrasoDeGuardado = 1.5   // más que el tope
+            // Duodécima revisión: bastante más que el tope (400 ms) y que la espera de `juntar` (tope + 2 s): sin el vigía que
+            // corta la carga, la vieja aterrizaría a los 3 s, después de D2.
+            TVFalsa.retrasoDeGuardado = 3.0
             TVFalsa.alSubir = {
                 d.seEnciende(); vieja.op.detener()
                 try? d2.write(to: carpetaV.appendingPathComponent("xbox_hdd.qcow2"))
@@ -580,7 +586,7 @@ struct Pruebas {
             for _ in 0..<100 where salida == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
             await salida?.value
             await sinSubidasForzadas()
-            try? await Task.sleep(for: .seconds(1.5))   // por si la vieja aterrizara tarde
+            try? await Task.sleep(for: .seconds(3.5))   // por si la vieja aterrizara tarde
             TVFalsa.guardarTarde = false
             TVFalsa.retrasoDeGuardado = 0.3
             TVFalsa.alSubir = nil
@@ -592,6 +598,61 @@ struct Pruebas {
             try? FileManager.default.removeItem(at: carpetaV)
             try? FileManager.default.removeItem(at: FileManager.default.homeDirectoryForCurrentUser
                 .appendingPathComponent("Library/OrbitalPartidas/\(idV)"))
+            defaults.removeObject(forKey: DiscoDeXbox.clave)
+        }
+
+        // Duodécima revisión: `forzar` mide su tope con los bytes del disco, y `juntar` espera hasta esa hora (no solo el
+        // tope base). Base 300 ms y 10 s por MB con un disco de 512 KB: unos 5.3 s. La forzada guarda a los 3 s (más que
+        // la base + 2 s) y en medio sales con D2: la salida la espera y D2 llega después; nada viejo queda encima.
+        do {
+            let carpetaW = FileManager.default.temporaryDirectory.appendingPathComponent("pruebas-dukex-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: carpetaW, withIntermediateDirectories: true)
+            let idW = "pruebas-dukex-\(UUID().uuidString)"
+            let partidaW = Partida(id: idW, root: carpetaW, folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
+            let b = Data("disco B de la TV".utf8), c = Data(repeating: 7, count: 512 * 1024)
+            let d2 = Data("disco D2 jugado".utf8)
+            let vieja = PartidasReales(partida: partidaW, defaults: defaults)
+            TVFalsa.archivos = ["xbox_hdd.qcow2": b]
+            defaults.set(PartidaHash.of(["xbox_hdd.qcow2": b]), forKey: "OrbitalPartidas.\(idW)")
+            try? c.write(to: carpetaW.appendingPathComponent("xbox_hdd.qcow2"))
+            defaults.set(true, forKey: DiscoDeXbox.clave)
+            let d = DiscoDeXbox(defaults: defaults, partidas: vieja)
+            d.preguntar = { .aqui }
+            d.avisarFalla = { _ in }
+            let nueva = PartidasReales(partida: partidaW, defaults: defaults)
+            var salida: Task<Void, Never>?
+            var restante: Duration?
+            let (topeAntes, porMBAntes) = (OrbitalPartidas.topeDeSubidaForzada, OrbitalPartidas.topePorMB)
+            OrbitalPartidas.topeDeSubidaForzada = .milliseconds(300)
+            OrbitalPartidas.topePorMB = .seconds(10)
+            TVFalsa.guardarTarde = true
+            TVFalsa.retrasoDeGuardado = 3.0
+            TVFalsa.guardadasTarde = 0
+            TVFalsa.alSubir = {
+                restante = OrbitalPartidas.forzando[idW].map { $0.hasta - ContinuousClock.now }
+                d.seEnciende(); vieja.op.detener()
+                try? d2.write(to: carpetaW.appendingPathComponent("xbox_hdd.qcow2"))
+                d.termino(bien: true, vuelveAOrbital: false)
+                salida = Task { @MainActor in await nueva.salir() }
+            }
+            await d.resolver(alVolverAlFrente: false)
+            for _ in 0..<100 where salida == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+            await salida?.value
+            await sinSubidasForzadas()
+            TVFalsa.guardarTarde = false
+            TVFalsa.retrasoDeGuardado = 0.3
+            TVFalsa.alSubir = nil
+            OrbitalPartidas.topeDeSubidaForzada = topeAntes
+            OrbitalPartidas.topePorMB = porMBAntes
+            espera(restante.map { $0 > .seconds(4.5) && $0 < .seconds(5.4) } == true,
+                   "el tope de la forzada cuenta los bytes del disco (quedaban \(String(describing: restante)))")
+            espera(TVFalsa.guardadasTarde == 1, "la forzada sí llegó (no la cortó el tope base)")
+            espera(TVFalsa.archivos["xbox_hdd.qcow2"] == d2
+                   && defaults.string(forKey: "OrbitalPartidas.\(idW)") == PartidaHash.of(["xbox_hdd.qcow2": d2]),
+                   "la salida esperó a la forzada hasta su hora: en la TV y en lo acordado queda D2")
+            try? FileManager.default.removeItem(at: carpetaW)
+            try? FileManager.default.removeItem(at: FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/OrbitalPartidas/\(idW)"))
             defaults.removeObject(forKey: DiscoDeXbox.clave)
         }
 

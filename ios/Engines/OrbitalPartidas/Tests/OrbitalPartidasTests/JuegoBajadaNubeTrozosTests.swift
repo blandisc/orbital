@@ -95,6 +95,26 @@ final class JuegoBajadaNubeTrozosTests: XCTestCase {
         XCTAssertEqual(enlaces.valor, 2, "un solo enlace nuevo aunque varios trozos tropezaran con el viejo")
     }
 
+    /// Dos trozos piden el enlace a la vez (los dos tropezaron con el caducado): un solo pedido a OneDrive, el mismo enlace
+    /// para los dos (14 dic 2026: se pedían dos y la prueba de arriba fallaba a veces con 3 enlaces).
+    func testTwoSlicesAskingAtOnceShareOneNewLink() async throws {
+        let pedidos = Contador()
+        let pedir: @Sendable (String, JuegoBajada.Pedido.Archivo) async throws -> URL = { _, _ in
+            pedidos.sumar()
+            try await Task.sleep(for: .milliseconds(200))
+            return URL(string: "https://nube.falsa/ID1?vez=\(pedidos.valor)")!
+        }
+        let pedido = lista()
+        async let uno = bajada.enlaceVigente(pedido, pedir)
+        async let dos = bajada.enlaceVigente(pedido, pedir)
+        let (a, b) = try await (uno, dos)
+        XCTAssertEqual(pedidos.valor, 1, "un solo enlace nuevo")
+        XCTAssertEqual(a, b)
+        let tres = try await bajada.enlaceVigente(pedido, pedir)
+        XCTAssertEqual(tres, a, "y después se reusa")
+        XCTAssertEqual(pedidos.valor, 1)
+    }
+
     func testWithoutRangesOneDriveFallsBackToOneConnection() async throws {
         nube(sinRangos: true)
         bajada.guardarLista(lista())

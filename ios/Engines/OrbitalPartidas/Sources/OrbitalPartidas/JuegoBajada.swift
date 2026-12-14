@@ -164,6 +164,8 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// Fase 4: ¿el iPhone está con datos ahora? Con «Bajar con wifi», la bajada dice «espera la wifi» y no «bajando».
     public var enDatos: @Sendable () -> Bool = { false }
     var renovados: [String: Int] = [:]
+    /// El último enlace de la nube que caducó, por juego (para que solo el primer trozo que tropieza con él lo cambie).
+    var caducados: [String: URL] = [:]
     /// Cuándo se pidieron por última vez pases nuevos de la red de casa tras un tropiezo, por juego (una vez por minuto).
     var reintentosCasa: [String: Date] = [:]
     /// Lo que lleva cada trozo en camino, por juego (para la barra).
@@ -1133,14 +1135,32 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
 
     /// El enlace de la nube del archivo de ahora: el mismo para todos sus trozos mientras dure; uno nuevo si es otro
     /// archivo, si pasó `vidaEnlaceNube` o si caducó (se olvida en `didCompleteWithError`).
-    func enlaceVigente(_ pedido: Pedido, _ pedir: @Sendable (String, Pedido.Archivo) async throws -> URL) async throws -> URL {
-        let juego = pedido.juego
-        if let e = lock.withLock({ enlacesNube[juego] }), e.archivo == pedido.siguiente, Date().timeIntervalSince(e.desde) < Self.vidaEnlaceNube {
-            return e.url
+    /// Mientras uno pide el enlace nuevo, los demás que lleguen por el mismo archivo esperan ese mismo pedido (14 dic 2026:
+    /// dos trozos que tropezaban con el enlace caducado pedían dos enlaces nuevos a la vez).
+    var pidiendoEnlace: [String: (archivo: Int, tarea: Task<URL, Error>)] = [:]
+
+    func enlaceVigente(_ pedido: Pedido, _ pedir: @escaping @Sendable (String, Pedido.Archivo) async throws -> URL) async throws -> URL {
+        let juego = pedido.juego, siguiente = pedido.siguiente
+        let tv = pedido.tv, archivo = pedido.archivos[siguiente]
+        enum Que { case listo(URL), esperar(Task<URL, Error>, nueva: Bool) }
+        let que = lock.withLock { () -> Que in
+            if let e = enlacesNube[juego], e.archivo == siguiente, Date().timeIntervalSince(e.desde) < Self.vidaEnlaceNube {
+                return .listo(e.url)
+            }
+            if let p = pidiendoEnlace[juego], p.archivo == siguiente { return .esperar(p.tarea, nueva: false) }
+            let tarea = Task<URL, Error> { try await pedir(tv, archivo) }
+            pidiendoEnlace[juego] = (siguiente, tarea)
+            return .esperar(tarea, nueva: true)
         }
-        let url = try await pedir(pedido.tv, pedido.archivos[pedido.siguiente])
-        lock.withLock { enlacesNube[juego] = (pedido.siguiente, url, Date()) }
-        return url
+        switch que {
+        case .listo(let url):
+            return url
+        case .esperar(let tarea, let nueva):
+            defer { if nueva { lock.withLock { if pidiendoEnlace[juego]?.tarea == tarea { pidiendoEnlace[juego] = nil } } } }
+            let url = try await tarea.value
+            if nueva { lock.withLock { enlacesNube[juego] = (siguiente, url, Date()) } }
+            return url
+        }
     }
 
     /// «Bajar con wifi»: sin datos (ni el modo de datos bajos). iOS deja la bajada esperando hasta que haya wifi.
@@ -1484,6 +1504,10 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             let usado = (task.originalRequest ?? task.currentRequest)?.url
             let veces = lock.withLock { () -> Int in
                 if Self.trozoDe(task) != nil, let e = enlacesNube[juego], e.url != usado { return 0 }   // ya se cambió
+                // Ya lo cambia otro trozo que tropezó antes con este mismo enlace (el nuevo aún no llega): no se cuenta ni se
+                // pide otro (14 dic 2026).
+                if Self.trozoDe(task) != nil, let usado, caducados[juego] == usado { return 0 }
+                caducados[juego] = usado
                 enlacesNube[juego] = nil
                 renovados[juego, default: 0] += 1; return renovados[juego]!
             }

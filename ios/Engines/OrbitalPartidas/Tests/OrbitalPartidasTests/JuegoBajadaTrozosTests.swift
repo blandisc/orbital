@@ -59,6 +59,11 @@ final class JuegoBajadaTrozosTests: XCTestCase {
         }
     }
 
+    /// Lo que tarda cada trozo en las pruebas que esperan dos trozos para pausar (14 dic 2026: sin espera, los seis trozos
+    /// llegaban antes de que la prueba viera dos, el archivo terminaba, sus trozos se soltaban y la prueba veía cero; fallaba
+    /// en 5 de 8 corridas).
+    static let pasoDeTrozo: TimeInterval = 0.2
+
     func esperar(_ nota: String) async throws {
         let hasta = Date().addingTimeInterval(10)
         while notas.last?.nota != nota, Date() < hasta { try await Task.sleep(for: .milliseconds(20)) }
@@ -114,7 +119,7 @@ final class JuegoBajadaTrozosTests: XCTestCase {
 
     /// Una versión nueva de la app con otro tamaño de trozo: lo de antes no se mezcla, el archivo llega entero.
     func testAnotherSliceSizeDoesNotMixWithTheOldSlices() async throws {
-        tv()
+        tv(tarda: Self.pasoDeTrozo)   // ver `pasoDeTrozo`
         JuegoBajada.trozosALaVez = 1
         defer { JuegoBajada.trozosALaVez = 6 }
         try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
@@ -152,7 +157,7 @@ final class JuegoBajadaTrozosTests: XCTestCase {
 
     /// Una copia de antes de esperar a la red no regresa lo que llegó mientras tanto (1 dic 2026: el archivo empezaba de cero).
     func testAnOldCopyDoesNotUndoWhatArrived() async throws {
-        tv()
+        tv(tarda: Self.pasoDeTrozo)   // ver `pasoDeTrozo`
         JuegoBajada.trozosALaVez = 1
         defer { JuegoBajada.trozosALaVez = 6 }
         try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
@@ -170,7 +175,7 @@ final class JuegoBajadaTrozosTests: XCTestCase {
 
     /// Al abrir la app, una bajada sin pausar y sin nada en camino (iOS canceló sus tareas) sigue sola.
     func testOpeningTheAppResumesADownloadWithNothingRunning() async throws {
-        tv()
+        tv(tarda: Self.pasoDeTrozo)   // ver `pasoDeTrozo`
         JuegoBajada.trozosALaVez = 1
         defer { JuegoBajada.trozosALaVez = 6 }
         try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
@@ -186,7 +191,7 @@ final class JuegoBajadaTrozosTests: XCTestCase {
     }
 
     func testPausingKeepsTheSlicesThatArrived() async throws {
-        tv()
+        tv(tarda: Self.pasoDeTrozo)   // ver `pasoDeTrozo`
         JuegoBajada.trozosALaVez = 1
         defer { JuegoBajada.trozosALaVez = 6 }
         try await bajada.bajar(juego: "x", tv: "emu:x:1", link: link)
