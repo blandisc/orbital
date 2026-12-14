@@ -1117,6 +1117,21 @@ pieza, se paga de paso.
 - **En la barra, el mismo pie en el Inicio y en TV en vivo:** «A Buscar · ↓ Volver · Menú» (`bar.js · barHints`).
 - **Un botón sin el foco es secundario, no apagado:** vidrio y letra blanca («Ver el canal» con el foco en las pestañas).
 - **Ajustes:** Resumen es la portada y su título dice «Ajustes»; un ícono distinto por renglón en una misma página.
+- **LG-A · El logo sobre un arte ancho pesa lo mismo en todas** (`card.js · logoFit`, `LOGO_BOX`): se mide por área, no por
+  ancho, dentro de su caja (66 % × 40 % de la tarjeta), con la tinta del logo como corrección amortiguada (`logoInk`, el alfa
+  medio leído una vez en un lienzo chico; un logo de otro sitio usa la de referencia). Antes todos crecían hasta el 58 % del
+  ancho: «THE BEAR» se comía la tarjeta e INTERSTELLAR quedaba diminuto. Sobre un arte claro, el halo oscuro pegado a la letra
+  (`--drop-logo` con `--color-bg`) además de `--shadow-drop-sm`, sin placa. La niebla detrás de INTERSTELLAR es del logo mismo
+  (metahub lo trae así, opaca), no una caja.
+- **SF-A · Una saga abre en la que sigue** (`entradas.js · sagaStart`): la fila «Para terminar» (`startAt`, como «Lo nuevo de
+  lo tuyo») y su lista de Colecciones (`list-screen` · `open({ startAt })`, una función que recibe lo que se ve y da el índice).
+  «Ir a…», LT/RT y el dedo también caen en `startAt` la primera vez.
+- **DS-B · «¿No sabes qué ver?» con sus dos puertas** (`decide.js · decideRowItems`, `DeckDoor`, `DOOR_RATIO`): «Decide por mí ·
+  Desliza y guarda · los tres de hoy». La del mazo es la misma pieza que la del dado (`Door`), con su ícono y el verde de
+  «Guardar» (`--color-match-keep`, `--door-tint`); A, el clic o el toque abren el mazo encima de Decide (D5-A); Y no tiene
+  opciones, como la otra. Solo va si quedan cartas sin descartar (`match-deck.js · deckLeft`). Las dos puertas miden
+  `DOOR_RATIO` (1,4) y llevan `data-ratio` para que la fila calcule su desplazamiento: en 16:9 el tercer póster se cortaba en la
+  orilla. Arriba, la del mazo dice qué es en un renglón (`DECK_DOOR.hero`); en la mano, abajo, cómo se usa.
 
 ## Historial
 

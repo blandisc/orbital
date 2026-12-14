@@ -10,8 +10,8 @@ import { fitLine } from "./ui.js";
  * una se arma sobre las piezas de siempre (`Card`, `Eyebrow`, `Button`) y solo agrega lo suyo:
  *
  * - `ComingCard` (EN5 «Llega pronto»): el póster de un estreno con su campana en la esquina y «12 dic · en 9 días».
- * - `sagaEntry`, `sagaParts` (EN6 · SG-E «Para terminar»): la saga como entrada de Colecciones y como fila de Películas y
- *   series, con sus partes en orden. El momento también (11 dic 2026: ninguna entrada en el Inicio; EX-M: Explorar es solo el
+ * - `sagaEntry`, `sagaParts`, `sagaStart` (EN6 · SG-E «Para terminar»): la saga como entrada de Colecciones y como fila de
+ *   Películas y series, con sus partes en orden y el foco en la que sigue. El momento también (11 dic 2026: ninguna entrada en el Inicio; EX-M: Explorar es solo el
  *   mosaico y las entradas son filas de Películas y series, en main.js · entryRows).
  * - `tonightEyebrow` (EN8 «Para esta noche»): el porqué de su fila en Películas y series (ya no es una banda de Para ti).
  */
@@ -93,6 +93,17 @@ export function sagaParts(saga) {
   const name = sagaName(saga.name || "");
   return saga.parts.map((p, i) => ({ ...sagaItems({ next: p, parts: [] })[0], subtitle: p.year ? String(p.year) : "",
     saga: { seen: !!p.seen, next: p.imdb === saga.next.imdb, last: i === saga.parts.length - 1, short: sagaPartName(p.title, name) } }));
+}
+
+/**
+ * SF-A (ronda 3, 14 dic 2026: la saga abría con el foco en una parte que ya viste): dónde empieza el foco en las partes de una
+ * saga (`sagaParts`): en la que sigue; sin ella, en la primera que no has visto; si las viste todas, en la primera.
+ */
+export function sagaStart(parts) {
+  const at = (test) => (parts || []).findIndex(test);
+  const next = at((p) => p.saga?.next);
+  if (next >= 0) return next;
+  return Math.max(0, at((p) => p.saga && !p.saga.seen));
 }
 
 /**

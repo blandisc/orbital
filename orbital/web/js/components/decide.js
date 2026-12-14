@@ -9,7 +9,7 @@ import { storage } from "../core/storage.js";
 import { tokenMs } from "../core/tokens.js";
 import { Button } from "./button.js";
 import { Card } from "./card.js";
-import { Eyebrow, Pill } from "./ui.js";
+import { Eyebrow, fitLines, Pill } from "./ui.js";
 import { serverDetail } from "../core/notices.js";
 
 /**
@@ -35,16 +35,58 @@ const MODE_ICONS = ["decideTrio", "decideDeck"]; // los del selector del iPhone 
  * del iPhone). La tarjeta lleva el abanico de los tres pósters de hoy; arriba, al enfocarla, la pregunta y sus nombres.
  * `door` = { picks: [{ title, image, hero }] }.
  */
-export function DecideDoor(door, { focusId, onPress }) {
+export function DecideDoor(door, { focusId, onPress, ratio }) {
   // PD-B (Fernando, 27 nov 2026): el dado de «Decide por mí» en su cuadrito turquesa, en vez del abanico de pósters (eran los
   // mismos tres que van justo a su lado en la fila). `door` sigue llegando: lo de arriba (DecideDoorHero) nombra los tres.
-  return h("button", { class: ["card", "card--wide", "decide-door"], type: "button", tabindex: "-1", "data-focus-id": focusId,
-    style: { "--ratio": 16 / 9 }, // lo que mide una tarjeta ancha (Card lo pone igual)
-    "aria-label": "Decide por mí", onClick: onPress },
-  h("span", { class: "decide-door__dice", "aria-hidden": "true" }, svg(ICONS.dice)),
+  return Door({ title: "Decide por mí", line: doorLine(), icon: "dice", focusId, onPress, ratio });
+}
+
+/**
+ * DS-B (ronda 3): lo que mide una puerta de la fila «¿No sabes qué ver?» (ancho ÷ alto). Dos puertas en 16:9 y los tres pósters
+ * no cabían (el tercero se cortaba en la orilla, en la tele y en la mano): un poco más angostas, caben las cinco piezas.
+ */
+export const DOOR_RATIO = 1.4;
+
+/** Una puerta: el ícono en su cuadrito del color de la puerta, su nombre (hasta dos renglones, regla 16) y su línea. */
+function Door({ title, line, icon, focusId, onPress, ratio = 16 / 9, className = null }) {
+  // `--ratio` y `data-ratio`: lo que mide (la fila calcula su desplazamiento con `data-ratio`, como el de una tarjeta).
+  return h("button", { class: ["card", "card--wide", "decide-door", className], type: "button", tabindex: "-1", "data-focus-id": focusId,
+    "data-ratio": String(ratio), style: { "--ratio": ratio }, "aria-label": title, onClick: onPress },
+  h("span", { class: "decide-door__dice", "aria-hidden": "true" }, svg(ICONS[icon])),
   h("span", { class: "decide-door__text" },
-    h("strong", { class: "decide-door__title" }, "Decide por mí"),
-    h("small", { class: "decide-door__line" }, doorLine())));
+    fitLines(h("strong", { class: "decide-door__title" }, title)),
+    h("small", { class: "decide-door__line" }, line)));
+}
+
+/**
+ * DS-B (ronda 3, 14 dic 2026: la fila «¿No sabes qué ver?» dejaba ~500 px vacíos a la derecha): la segunda puerta de la fila,
+ * al mazo «Desliza y guarda» (D5-A, la segunda pestaña de Decide). La misma pieza que la del dado, con el ícono del mazo en el
+ * verde de «Guardar» (`--color-match-keep`) y su línea corta. Solo va si el mazo tiene cartas (main.js · decideRow).
+ */
+// `line`: lo que dice la tarjeta debajo de su nombre (lo mismo que su pestaña en Decide, MODE_HINTS); `hero`: arriba, el título
+// (qué es, en un renglón, como «Tres para hoy» de la otra, B7); `detail`, el dato
+// de abajo en la mano (en la tele el héroe de Películas y series no lleva datos, MT-B).
+export const DECK_DOOR = { title: DECIDE_MODES[1], line: "Sí o no, rápido", hero: "Sí o no, una a la vez", detail: "A la derecha la guardas; a la izquierda, pasa" };
+export function DeckDoor({ focusId, onPress, ratio }) {
+  return Door({ title: DECK_DOOR.title, line: DECK_DOOR.line, icon: MODE_ICONS[1], focusId, onPress, ratio, className: "decide-door--deck" });
+}
+
+/**
+ * La fila «¿No sabes qué ver?» de Películas y series: «Decide por mí · Desliza y guarda · 3 de hoy» (DS-B, ronda 3: antes la
+ * fila dejaba ~500 px vacíos a la derecha). `picks`: los tres de hoy; `deck`: las cartas que quedan en el mazo (deckLeft).
+ * Sin propuestas, nada; sin cartas, sin la puerta del mazo. Arriba, la puerta del dado dice la promesa («Tres para hoy», B7) y
+ * la del mazo qué es, en un renglón (DECK_DOOR.hero; en la mano, abajo, cómo se usa: DECK_DOOR.detail); su luz, la de una carta
+ * que no sea de los tres de al lado.
+ */
+export function decideRowItems(picks, deck, { line = doorLine() } = {}) {
+  if (!picks?.length) return [];
+  const door = { id: "decide:door", source: "collection", title: line, hero: picks[0].hero, image: picks[0].image,
+    collection: { type: "decide", picks }, extra: {} };
+  const shown = new Set(picks.map((p) => p.meta_id));
+  const art = deck?.find((c) => !shown.has(c.meta_id) && c.hero) || deck?.[0];
+  const deckDoor = deck?.length ? { id: "decide:deck", source: "collection", title: DECK_DOOR.hero, hero: art?.hero || null,
+    image: art?.image || null, collection: { type: "deck", detail: DECK_DOOR.detail }, extra: {} } : null;
+  return [door, deckDoor, ...picks.map((p) => ({ ...curatedItem(p), rank: undefined, trend: undefined }))].filter(Boolean); // sin la cifra de su Top
 }
 
 /** Lo de arriba con la puerta enfocada: la pregunta, los tres de hoy por su nombre y el botón. */

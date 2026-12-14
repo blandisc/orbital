@@ -307,6 +307,11 @@ Ninguno (3 nov, tarde): «Aparatos conectados» y «Darle su propia conexión» 
     «Tus idiomas» si allá no es un globo.
   - El control del iPhone: un reintento mientras la tecla se aplica recibe `{"ok": false, "pending": true}` (C5): la app ya lo
     trata como no llegado.
+  - **Lo pendiente de la ronda 3 (14 dic 2026):** LG-A, el logo sobre el arte ancho se mide por área y tinta (`card.js ·
+    logoFit`), con un halo oscuro para el arte claro; SF-A, una saga (la fila «Para terminar» y la de Colecciones) abre en la
+    que sigue (`sagaStart`); DS-B, «¿No sabes qué ver?» lleva una segunda puerta al mazo «Desliza y guarda» (sin cartas, no va).
+    **Pendiente en el iPhone:** revisar que sus logos sobre arte ancho no se midan solo por ancho, que «Para terminar» enfoque
+    (o se desplace a) la que sigue, y si su Inicio quiere la puerta del mazo junto a la de «Decide por mí».
 
 ## Distinto a propósito
 
