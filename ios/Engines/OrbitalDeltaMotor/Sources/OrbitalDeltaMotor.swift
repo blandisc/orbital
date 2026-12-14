@@ -319,6 +319,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     var pantalla: UIViewController { vista }
     /// La tarjeta de pausa: la única que bloquea a DeltaCore (`PausaDeOrbital`).
     func pausar() {
+        vigia.tarjetaDePausa()   // antes de que la pausa escriba la partida
         pausa.tarjeta()
         vista.pausaDeOrbital = pausa.puesta
         vista.pauseEmulation()
@@ -410,7 +411,8 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
                                    corriendo: core.state == .running, escribiendo: momentos.escribiendo) {
         case .nada: return
         case .reintentar: tomarBaseEnSilencio(en: BaseEnSilencio.reintento)
-        case .tomar: vigia.siguienteSinAviso { core.pause(); core.resume() }
+        // Por la fila de DeltaCore (séptima revisión del 14 dic 2026): pausar guarda bajo su candado y sigue igual que siempre.
+        case .tomar: vigia.siguienteSinAviso { if vista.pauseEmulation() { _ = vista.resumeEmulation() } }
         }
     }
     private func distinguirLoQueGuardaElJuego(intento: Int = 0) {

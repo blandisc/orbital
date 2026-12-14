@@ -734,7 +734,12 @@ Comprobar en el 17 Pro de pie y acostado con GBA y DS (dos pantallas).
 - **Sexta revisión del 14 dic 2026**: la base solo cuenta si escribió algo (melonDS no crea el archivo hasta que el juego
   escribe); si no, la base es la siguiente escritura, al pausar o salir. Se toma una vez por apertura, solo con la app activa y
   el juego corriendo (en segundo plano dejaría vieja la pausa rápida), con `pause()`/`resume()` del núcleo (`BaseEnSilencio`).
-  La prueba de toques del DS arma la piel con la misma cadena que `hacer-piel.swift` y cubre el Duo abierto. Quedan en `fallas-conocidas.txt` las de Delta que no se
+  La prueba de toques del DS arma la piel con la misma cadena que `hacer-piel.swift` y cubre el Duo abierto.
+- **Séptima revisión del 14 dic 2026**: la base pasa por la fila de DeltaCore (`vista.pauseEmulation()`/`resumeEmulation()`).
+  «La siguiente es la base» solo vale antes de la primera tarjeta de pausa y en el primer minuto; después, lo que guardes
+  avisa. La pausa rápida se marca con la huella de la partida (`continuar.huella`), no con su fecha: la base reescribe los
+  mismos bytes y ya no la borra; las de antes, sin huella, siguen por la fecha. `prepararPostura` (en `piel-dibujo.swift`)
+  es la misma para `hacer-piel.swift` y la prueba de toques. Quedan en `fallas-conocidas.txt` las de Delta que no se
   arreglan sin cambiar cómo se ve el juego (área segura de los lados y ABXY que Delta encima a propósito): esperan a Fer.
 - **DS en el iPhone de Fer**: el motor (melonDS) sí está. La TV no manda ningún juego de DS (0 de 45 en su catálogo): falta
   melonDS en la TV (Orbital de la TV › emuladores lo instala) y juegos `.nds` (los `.zip` de DS no viajan al iPhone).

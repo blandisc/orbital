@@ -160,6 +160,32 @@ final class PartidaDelMotorTests: XCTestCase {
         XCTAssertTrue(vigia.escribio(guardada), "guardar después sí avisa")
     }
 
+    /// «La siguiente es la base» solo vale antes de la primera tarjeta de pausa y en los primeros ~60 s de juego: un guardado
+    /// de verdad después sí avisa (séptima revisión del 14 dic 2026).
+    func testBaseVaciaUnGuardadoRealDespuesDeLaPausaSiAvisa() {
+        var real = bytes(512 * 1024, 0x00)
+        real[100] = 0x42
+        let inicio = Date(timeIntervalSince1970: 1_000_000)
+
+        let conPausa = VigiaDePartida(conocida: nil, avisaElNucleo: false, inicio: inicio)
+        conPausa.siguienteSinAviso {}   // la base no escribió nada
+        conPausa.tarjetaDePausa()
+        XCTAssertTrue(conPausa.escribio(real, en: inicio.addingTimeInterval(20)), "guardaste y luego pausaste: avisa")
+
+        let tarde = VigiaDePartida(conocida: nil, avisaElNucleo: false, inicio: inicio)
+        tarde.siguienteSinAviso {}
+        XCTAssertTrue(tarde.escribio(real, en: inicio.addingTimeInterval(VigiaDePartida.ventanaDeBase + 1)),
+                      "pasado el primer minuto, lo que escribas es tuyo")
+
+        let pronto = VigiaDePartida(conocida: nil, avisaElNucleo: false, inicio: inicio)
+        pronto.siguienteSinAviso {}
+        XCTAssertFalse(pronto.escribio(real, en: inicio.addingTimeInterval(20)), "en el primer minuto y sin tarjeta, es la base")
+
+        let antesDeLaBase = VigiaDePartida(conocida: nil, avisaElNucleo: false, inicio: inicio)
+        antesDeLaBase.tarjetaDePausa()
+        XCTAssertFalse(antesDeLaBase.escribio(real, en: inicio.addingTimeInterval(5)), "antes de la base, la firma no avisa")
+    }
+
     /// Un temporizador por apertura; la base solo con la app activa, el núcleo corriendo y sin un momento a medio escribir
     /// (si no, se reintenta), y nada si ya no hace falta (sexta revisión del 14 dic 2026).
     func testElTemporizadorDeLaBase() {

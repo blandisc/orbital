@@ -79,8 +79,10 @@ def test_los_botones_de_dentro_van_como_delta() -> None:
     piel = PIEL_DELTA.read_text(encoding="utf-8")
     dibujo = DIBUJO.read_text(encoding="utf-8")
     assert 'iphone["inner"] = duoComoDelta(ipad)' in piel, "Duo abierto sin piel propia: la de iPad, como Delta"
-    assert "inner[\"portrait\"] = dsParadoMasGrande" in piel, "DS parado en el Duo: la pantalla de arriba a lo ancho"
-    assert 'if postura == "landscape" { rep = orbitalArribaAlCentro(rep, tipo: pantalla) }' in piel, "acostado, «Orbital» arriba al centro"
+    assert "dsDelDuo && pantalla == \"inner\"" in piel and "dsDelDuo && !acostado ? dsParadoMasGrande(rep)" in dibujo, \
+        "DS parado en el Duo: la pantalla de arriba a lo ancho (prepararPostura, la misma que usa la prueba de toques)"
+    assert "prepararPostura(valor" in piel and "if acostado { rep = orbitalArribaAlCentro(rep, tipo: tipo) }" in dibujo, \
+        "acostado, «Orbital» arriba al centro"
     assert 'guard consola == "nds" || alCentro else { return rep }' in dibujo, "GB/GBC: se queda en su esquina, como Delta"
     assert "duoParadoDesde" not in dibujo and "duoAcostadoDesde" not in dibujo, "sin el acomodo propio del Duo (no era el de Delta)"
     assert piel.index('duoComoDelta(ipad)') < piel.index('reps.filter { $0.key == "iphone" }'), "el de iPad se toma antes de quitar iPad"
@@ -125,7 +127,8 @@ def test_la_luz_del_boton_se_apaga_suave() -> None:
     # pasarían aunque el motor escribiera la partida a su modo o siguiera sin esperar al momento.
     motor = (PIEL_DELTA.parents[1] / "Sources" / "OrbitalDeltaMotor.swift").read_text(encoding="utf-8")
     assert "vigia.alEscribir(" in motor and "vigia.delJuego" in motor and "avisaElNucleo: gba" in motor \
-        and "vigia.siguienteSinAviso { core.pause(); core.resume() }" in motor and "if base.armar()" in motor \
+        and "vigia.siguienteSinAviso { if vista.pauseEmulation() { _ = vista.resumeEmulation() } }" in motor \
+        and "vigia.tarjetaDePausa()" in motor and "if base.armar()" in motor \
         and "BaseEnSilencio.paso(" in motor, \
         "la partida nunca se encoge y «Partida guardada» avisa según el núcleo (VigiaDePartida, probado en OrbitalCore)"
     assert "momentos.despues" in motor and "momentos.porDetras" in motor, "seguir y salir esperan al momento que se escribe"

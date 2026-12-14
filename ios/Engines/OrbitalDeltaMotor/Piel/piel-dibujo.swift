@@ -378,6 +378,16 @@ func orbitalArribaAlCentro(_ rep: [String: Any], tipo: String) -> [String: Any] 
     return rep
 }
 
+/// Lo que se le hace a una postura de Delta antes de dibujarla, igual en `hacer-piel.swift` y en la prueba de toques
+/// (séptima revisión del 14 dic 2026): el DS parado del Duo abierto agranda su pantalla de arriba, de pie ninguna pantalla
+/// entra bajo la isla y, acostado, «Orbital» va arriba al centro.
+func prepararPostura(_ rep: [String: Any], tipo: String, acostado: Bool, dsDelDuo: Bool) -> [String: Any] {
+    var rep = dsDelDuo && !acostado ? dsParadoMasGrande(rep) : rep
+    rep = sinIsla(rep, tipo: tipo, acostado: acostado)
+    if acostado { rep = orbitalArribaAlCentro(rep, tipo: tipo) }
+    return rep
+}
+
 /// El DS parado en el Duo (el de Delta): la pantalla de arriba crece con su forma hasta donde empiezan los botones.
 func dsParadoMasGrande(_ rep: [String: Any]) -> [String: Any] {
     var rep = rep

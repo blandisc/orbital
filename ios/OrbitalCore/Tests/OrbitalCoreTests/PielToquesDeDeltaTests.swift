@@ -129,8 +129,7 @@ let tipoPrueba = argumentos[3], pantallaPrueba = CGFloat(Double(argumentos[4])!)
 consola = String(argumentos[2].prefix(while: { $0 != "-" }))
 // La misma cadena que hacer-piel.swift: el DS parado del Duo abierto agranda su pantalla de arriba, y de pie ninguna
 // pantalla entra bajo la isla (sexta revisión del 14 dic 2026).
-if consola == "nds", tipoPrueba == "inner" { repPrueba = dsParadoMasGrande(repPrueba) }
-repPrueba = sinIsla(repPrueba, tipo: tipoPrueba, acostado: false)
+repPrueba = prepararPostura(repPrueba, tipo: tipoPrueba, acostado: false, dsDelDuo: consola == "nds" && tipoPrueba == "inner")
 let tamD = repPrueba["mappingSize"] as! [String: Double]
 let salidaPrueba = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("piel-\(UUID().uuidString).pdf")
 guard let itemsPrueba = dibujar(repPrueba, en: salidaPrueba, apretado: salidaPrueba.appendingPathExtension("p.pdf"), acostado: false, tipo: tipoPrueba) else {

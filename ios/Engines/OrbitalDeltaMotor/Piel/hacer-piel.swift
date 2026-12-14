@@ -28,12 +28,12 @@ let entrada = trabajo.appendingPathComponent("entrada")
 correr("/usr/bin/unzip", ["-q", origen.path, "info.json", "-d", entrada.path])
 var info = try JSONSerialization.jsonObject(with: Data(contentsOf: entrada.appendingPathComponent("info.json"))) as! [String: Any]
 
+var dsDelDuo = false
 do {
     var reps = info["representations"] as! [String: Any]
     var iphone = reps["iphone"] as! [String: Any]
-    if var inner = iphone["inner"] as? [String: Any] {
-        if let parado = inner["portrait"] as? [String: Any] { inner["portrait"] = dsParadoMasGrande(parado) }
-        iphone["inner"] = inner
+    if iphone["inner"] != nil {
+        dsDelDuo = true   // el DS de Delta trae su Duo abierto: su pantalla de arriba crece (`prepararPostura`)
     } else if let ipad = (reps["ipad"] as? [String: Any])?["standard"] as? [String: Any] {
         iphone["inner"] = duoComoDelta(ipad)   // como Delta: sin acomodo del Duo abierto, el de iPad
     }
@@ -51,8 +51,8 @@ var iphone = reps["iphone"] as! [String: Any]
 for (pantalla, valor) in iphone {
     var posturas = valor as! [String: Any]
     for (postura, valor) in posturas {
-        var rep = sinIsla(valor as! [String: Any], tipo: pantalla, acostado: postura == "landscape")
-        if postura == "landscape" { rep = orbitalArribaAlCentro(rep, tipo: pantalla) }
+        var rep = prepararPostura(valor as! [String: Any], tipo: pantalla, acostado: postura == "landscape",
+                                  dsDelDuo: dsDelDuo && pantalla == "inner")
         let archivo = "\(pantalla)_\(postura).pdf"
         guard let items = dibujar(rep, en: destino.appendingPathComponent(archivo),
                                   apretado: destino.appendingPathComponent(archivo.replacingOccurrences(of: ".pdf", with: "_pressed.pdf")),

@@ -54,4 +54,17 @@ public enum InsideStates {
         guard let saveDate else { return true }
         return abs(saveDate.timeIntervalSince(resumeDate)) < 1
     }
+
+    /// La huella de la partida con que se marcó el instante (`continuar.huella`, junto a `continuar.state`; séptima revisión
+    /// del 14 dic 2026): la base en silencio reescribe los mismos bytes con otra fecha, y con la fecha sola se borraba la
+    /// pausa rápida.
+    public static let resumeFingerprint = "huella"
+
+    /// ¿Se sigue desde el instante? Con huella, si la partida es la misma por dentro (sin partida, sí). Sin huella (los
+    /// instantes de antes), por la fecha, como siempre.
+    public static func resumes(saveDate: Date?, resumeDate: Date, save: Data?, fingerprint: String?) -> Bool {
+        guard let fingerprint else { return resumes(saveDate: saveDate, resumeDate: resumeDate) }
+        guard let save else { return true }
+        return PartidaDelMotor.huella(save) == fingerprint
+    }
 }

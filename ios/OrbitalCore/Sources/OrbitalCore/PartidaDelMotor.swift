@@ -73,7 +73,8 @@ public enum PartidaDelMotor {
 /// decía «Partida guardada» sin guardar). Por eso, con un juego nuevo en esos núcleos, lo que se escribe antes de la base
 /// (`siguienteSinAviso`, que el motor toma a los ~12 s de juego) solo se recuerda; avisa lo que cambie después. Si la base no
 /// escribió nada (melonDS no crea el archivo hasta que el juego escribe), se sigue esperando: la base es la siguiente escritura
-/// de verdad, al pausar o al salir (sexta revisión del 14 dic 2026).
+/// de verdad, al pausar o al salir (sexta revisión del 14 dic 2026). Eso solo vale antes de la primera tarjeta de pausa y en
+/// los primeros ~60 s de juego (`ventanaDeBase`): después, lo que escribas es tuyo y avisa (séptima revisión).
 public final class VigiaDePartida: Sendable {
     private struct Estado {
         var conocida: Data?
@@ -88,11 +89,25 @@ public final class VigiaDePartida: Sendable {
     private let estado: OSAllocatedUnfairLock<Estado>
     /// Si el núcleo avisa cuando el juego guarda (solo GBA).
     public let avisaElNucleo: Bool
+    /// Cuándo se abrió el juego.
+    public let inicio: Date
+    /// Hasta cuándo, desde que se abre, «la siguiente escritura es la base» todavía vale.
+    public static let ventanaDeBase: TimeInterval = 60
 
-    public init(conocida: Data?, avisaElNucleo: Bool) {
+    public init(conocida: Data?, avisaElNucleo: Bool, inicio: Date = Date()) {
         let nuevo = conocida.map(PartidaDelMotor.vacia) ?? true
         estado = OSAllocatedUnfairLock(initialState: Estado(conocida: conocida, sinBase: !avisaElNucleo && nuevo))
         self.avisaElNucleo = avisaElNucleo
+        self.inicio = inicio
+    }
+
+    /// Abriste la tarjeta de pausa: si la base se intentó sin escribir nada, ya no se espera; lo que escriba la pausa se
+    /// compara como cualquier guardado.
+    public func tarjetaDePausa() {
+        estado.withLock { e in
+            guard e.laSiguienteEsBase else { return }
+            e.sinBase = false; e.laSiguienteEsBase = false
+        }
     }
 
     public var conocida: Data? { estado.withLock { $0.conocida } }
@@ -125,10 +140,12 @@ public final class VigiaDePartida: Sendable {
     }
 
     /// Lo nuevo que quedó en el archivo: lo recuerda y dice si hay que avisar «Partida guardada».
-    public func escribio(_ nueva: Data, juegoPendiente: Bool = false) -> Bool {
+    public func escribio(_ nueva: Data, juegoPendiente: Bool = false, en momento: Date = Date()) -> Bool {
         let avisa = avisaElNucleo
+        let fueraDeVentana = momento.timeIntervalSince(inicio) > Self.ventanaDeBase
         return estado.withLock { e in
             defer { e.conocida = nueva }
+            if e.laSiguienteEsBase, fueraDeVentana { e.sinBase = false; e.laSiguienteEsBase = false }
             if e.sinBase {
                 if e.tomando { e.escribioTomando = true }
                 else if e.laSiguienteEsBase { e.sinBase = false; e.laSiguienteEsBase = false }
