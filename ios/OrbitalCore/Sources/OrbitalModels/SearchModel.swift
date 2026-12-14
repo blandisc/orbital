@@ -143,7 +143,13 @@ public final class SearchModel: ObservableModel {
     @discardableResult public func showRemembered(_ text: String) -> Bool {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard query.count >= 2, let cached = memory.results(memoryKey(query)) else { return false }
-        if searchedQuery == query, results == cached, error == nil, !isSearching { return true }   // ya está en pantalla
+        // Ya está en pantalla: no se cancela nada, pero el fondo de arriba se vuelve a pedir si quedó sin decidir (lo canceló
+        // `search` al entrar; antes la portada se quedaba vacía para siempre, revisión de 254254214). Pedirlo otra vez no
+        // repite lo que ya va en camino (`artAsked`).
+        if searchedQuery == query, results == cached, error == nil, !isSearching {
+            if let top = cached.first { lookUpArt([(top.kind, top.metaID)]) }
+            return true
+        }
         latest += 1
         cancelArt(); races.forEach { $0.cancel() }; races = []
         results = cached; error = nil; searchedQuery = query; isSearching = false; touched = false

@@ -1,4 +1,5 @@
 import XCTest
+import os
 @testable import OrbitalCore
 @testable import OrbitalModels
 
@@ -77,4 +78,30 @@ final class SearchRememberedTests: XCTestCase {
         XCTAssertEqual(again.art[top.metaID], "", "el de metahub, decidido ya")
         XCTAssertEqual(rig.http.calls.filter { $0.contains("/find/") }.count, finds)
     }
+
+    /// Lo guardado sin fondo decidido: la pantalla lo pinta (`showRemembered`) y enseguida corre `search` con el mismo texto,
+    /// que cancela el fondo en camino. El fondo se vuelve a pedir y la portada no se queda vacía (revisión de 254254214).
+    func testLoGuardadoSinFondoNoSeQuedaEsperando() async throws {
+        let rig = try rig()
+        let tmdbDown = Flag(true)
+        rig.http.statusFor = { url in url.contains("/find/") && tmdbDown.value ? 500 : nil }   // TMDB falla en la primera búsqueda
+        let first = SearchModel(rig.services)
+        await first.search("star")
+        let top = try XCTUnwrap(first.results.first)
+        try await Task.sleep(nanoseconds: 100_000_000)   // falló (sin fondo guardado) y se escribe lo buscado
+        XCTAssertNil(first.art[top.metaID], "sin fondo: TMDB falló")
+        tmdbDown.value = false
+        rig.http.prefixDelays["https://api.themoviedb.org/3/find/"] = 200   // la segunda vez contesta, con calma
+        let again = SearchModel(rig.services)
+        XCTAssertTrue(again.showRemembered("star"))   // el cambio del texto
+        await again.search("star")                    // y la tarea de la pantalla, enseguida
+        for _ in 0..<200 where again.art[top.metaID] == nil { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertNotNil(again.art[top.metaID], "la portada no se queda esperando su fondo para siempre")
+    }
+}
+
+private final class Flag: Sendable {
+    private let lock: OSAllocatedUnfairLock<Bool>
+    init(_ value: Bool) { lock = OSAllocatedUnfairLock(initialState: value) }
+    var value: Bool { get { lock.withLock { $0 } } set { lock.withLock { $0 = newValue } } }
 }

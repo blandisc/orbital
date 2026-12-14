@@ -47,6 +47,7 @@ struct BrowseView: View {
     /// La de pestañas no: siempre completa (2 nov 2026).
     @State private var barHidden = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     /// Los resultados: todo, solo películas o solo series.
     @State private var kind: String = ""
     /// Lo último que cambió en el campo fue borrar (lo ya buscado sale sin esperar).
@@ -198,55 +199,63 @@ struct BrowseView: View {
             }
             await search.model.search(query)
         }
-        .task {
-            // Los pósters de la primera pantalla de resultados se piden desde el cajón, mientras eliges (Fer, 13 dic 2026).
-            env.advancedFilter.prefetchPosters = { ImagePipeline.shared.prefetchPosters($0) }
-            // Con datos caros (celular, «Datos reducidos»), solo la primera pantalla (revisión del 14 dic 2026).
-            env.advancedFilter.saveData = { Connectivity.shared.isExpensive || Connectivity.shared.isConstrained }
-            // Y los de la búsqueda, en cuanto contesta Cinemeta (antes de la fama y los nombres): los pósters de la cuadrícula y
-            // el fondo de TMDB de los primeros, por si alguno queda como «Mejor resultado».
-            search.model.prefetch = { found in
-                let saving = Connectivity.shared.isExpensive || Connectivity.shared.isConstrained
-                ImagePipeline.shared.prefetchSearchPosters(found.prefix(saving ? AdvancedFilterModel.warmCountSaving : DS.Size.searchPrefetch).compactMap { Artwork.thumbnail($0.poster) })
-                ImagePipeline.shared.prefetchPosters(found.prefix(SearchModel.artLookups).compactMap { Artwork.logoURL(metaID: $0.metaID) }, maxPoints: DS.Image.logo)
-            }
-            search.model.prefetchArt = { ImagePipeline.shared.prefetchPosters($0, maxPoints: DS.Image.wide) }
-            #if DEBUG
-            if Demo.isOn, let text = Demo.search { query = text }
-            // `-demo-filter series|awards`: un filtro ya puesto, para capturar los mosaicos encendidos.
-            if Demo.isOn, let sample = Demo.value(after: "-demo-filter") {
-                var f = AdvancedFilter()
-                if sample == "awards" { f.awards = ["oscar", "palm"]; f.years = 1990...1999; f.format = .movie }
-                else if sample == "recent" { f.years = f.releases; f.format = .movie }
-                else if sample == "rating" { f.format = .movie; f.minRating = 7.5; f.minLetterboxd = 3.8 }   // las dos opiniones
-                else if sample == "rating-lb" { f.minLetterboxd = 4.2 }   // solo los cinéfilos
-                else if sample == "none" { f.format = .movie; f.genres = ["terror", "comedia"]; f.minRating = 9.9 }   // cero (C7: la salida)
-                else if sample == "few" { f.format = .movie; f.genres = ["terror", "comedia"] }   // unos cuantos
-                else { f.format = .series; f.seriesStatus = .airing; f.genres = ["crimen", "drama"]; f.years = 2010...2019; f.minRating = 7.5; f.fame = .gems; f.countries = ["KR", "JP"]; f.length = .before }
-                env.advancedFilter.filter = f
-            }
-            if Demo.isOn, Demo.open == "filter-results" { showResults = true }   // `-demo-open filter-results`: los resultados
-            else if Demo.isOn, let open = Demo.open, open.hasPrefix("filter") {   // `-demo-open filter` (o filter-genre…): el cajón
-                Task { _ = await Task.nap(for: .seconds(3)); filterStart = FilterPage(door: open == "filter" ? nil : String(open.dropFirst(7))); showFilter = true }   // Demo: espera a que cargue Buscar
-            }
-            #endif
-            // Las conexiones con Cinemeta y con las imágenes, abiertas mientras Buscar está a la vista (no solo al abrirla): la
-            // búsqueda no paga el saludo (DNS, TLS) aunque escribas un rato después.
-            let keepAlive = Task {
-                while !Task.isCancelled {
-                    ImagePipeline.shared.preconnect()
-                    await env.services.cinemeta.warmUp()
-                    _ = await Task.nap(for: Cinemeta.keepAlive)
-                }
-            }
-            if catalog.model.popular.isEmpty { await catalog.model.load() }   // ya se pidió al abrir la app
-            await withTaskCancellationHandler { await keepAlive.value } onCancel: { keepAlive.cancel() }
-        }
+        .task(id: scenePhase == .active) { await keepConnections() }   // se detiene al irse la app a segundo plano
+        .task { await prepare() }   // en su propia función: en la cadena de la vista no se podía revisar a tiempo (build-for-testing)
         .orbitalRefreshable { await catalog.model.load() }
         .onAppear { Perf.mark("stab.appear") }   // con `-perf`: de tocar Buscar a verla (marca `stab.tap` en RootView)
         // ds-exception: el campo de búsqueda del sistema se dibuja vacío con letra de accesibilidad (el texto sí está):
         // se topa en el tamaño más grande que sí pinta.
         .dynamicTypeSize(...DS.Typeface.searchFieldMax)
+    }
+
+    /// Al abrir Buscar: los ganchos de prefetch, la demostración y las conexiones abiertas mientras está a la vista.
+    private func prepare() async {
+        // Los pósters de la primera pantalla de resultados se piden desde el cajón, mientras eliges (Fer, 13 dic 2026).
+        env.advancedFilter.prefetchPosters = { ImagePipeline.shared.prefetchPosters($0) }
+        // Con datos caros (celular, «Datos reducidos»), solo la primera pantalla (revisión del 14 dic 2026).
+        env.advancedFilter.saveData = { Connectivity.shared.isExpensive || Connectivity.shared.isConstrained }
+        // Y los de la búsqueda, en cuanto contesta Cinemeta (antes de la fama y los nombres): los pósters de la cuadrícula y
+        // el fondo de TMDB de los primeros, por si alguno queda como «Mejor resultado».
+        search.model.prefetch = { found in
+            let saving = Connectivity.shared.isExpensive || Connectivity.shared.isConstrained
+            ImagePipeline.shared.prefetchSearchPosters(found.prefix(saving ? AdvancedFilterModel.warmCountSaving : DS.Size.searchPrefetch).compactMap { Artwork.thumbnail($0.poster) })
+            ImagePipeline.shared.prefetchPosters(found.prefix(SearchModel.artLookups).compactMap { Artwork.logoURL(metaID: $0.metaID) }, maxPoints: DS.Image.logo)
+        }
+        search.model.prefetchArt = { ImagePipeline.shared.prefetchPosters($0, maxPoints: DS.Image.wide) }
+        #if DEBUG
+        if Demo.isOn, let text = Demo.search { query = text }
+        // `-demo-filter series|awards`: un filtro ya puesto, para capturar los mosaicos encendidos.
+        if Demo.isOn, let sample = Demo.value(after: "-demo-filter") {
+            var f = AdvancedFilter()
+            if sample == "awards" { f.awards = ["oscar", "palm"]; f.years = 1990...1999; f.format = .movie }
+            else if sample == "recent" { f.years = f.releases; f.format = .movie }
+            else if sample == "rating" { f.format = .movie; f.minRating = 7.5; f.minLetterboxd = 3.8 }   // las dos opiniones
+            else if sample == "rating-lb" { f.minLetterboxd = 4.2 }   // solo los cinéfilos
+            else if sample == "none" { f.format = .movie; f.genres = ["terror", "comedia"]; f.minRating = 9.9 }   // cero (C7: la salida)
+            else if sample == "few" { f.format = .movie; f.genres = ["terror", "comedia"] }   // unos cuantos
+            else { f.format = .series; f.seriesStatus = .airing; f.genres = ["crimen", "drama"]; f.years = 2010...2019; f.minRating = 7.5; f.fame = .gems; f.countries = ["KR", "JP"]; f.length = .before }
+            env.advancedFilter.filter = f
+        }
+        if Demo.isOn, Demo.open == "filter-results" { showResults = true }   // `-demo-open filter-results`: los resultados
+        else if Demo.isOn, let open = Demo.open, open.hasPrefix("filter") {   // `-demo-open filter` (o filter-genre…): el cajón
+            Task { _ = await Task.nap(for: .seconds(3)); filterStart = FilterPage(door: open == "filter" ? nil : String(open.dropFirst(7))); showFilter = true }   // Demo: espera a que cargue Buscar
+        }
+        #endif
+        if catalog.model.popular.isEmpty { await catalog.model.load() }   // ya se pidió al abrir la app
+    }
+
+    /// Las conexiones con Cinemeta y con las imágenes, abiertas mientras Buscar está a la vista y la app al frente (no solo al
+    /// abrirla): la búsqueda no paga el saludo (DNS, TLS) aunque escribas un rato después. En segundo plano (una descarga o
+    /// audio la mantienen viva) o con «Datos reducidos», no se saluda.
+    private func keepConnections() async {
+        guard scenePhase == .active else { return }
+        while !Task.isCancelled {
+            if !Connectivity.shared.isConstrained {
+                ImagePipeline.shared.preconnect()
+                await env.services.cinemeta.warmUp()
+            }
+            _ = await Task.nap(for: Cinemeta.keepAlive)
+        }
     }
 
     // MARK: resultados
