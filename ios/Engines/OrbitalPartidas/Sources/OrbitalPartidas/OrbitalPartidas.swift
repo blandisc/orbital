@@ -205,6 +205,7 @@ public final class OrbitalPartidas {
     /// Deja de escuchar al salir. `start` lo hace con la anterior: una app puede llamarlo cada vez que cambian sus juegos.
     public func detener() {
         detenida = true
+        plazo = .now   // lo que iba a traer ya no escribe nada aquí (la nueva manda; revisión del 13 dic 2026)
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
     }
@@ -283,7 +284,10 @@ public final class OrbitalPartidas {
     }
 
     func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool, hasta: ContinuousClock.Instant? = nil) async {
+        // Una detenida (la reemplazó otro `start`) nunca escribe la partida de aquí: la nueva junta, y con el juego corriendo
+        // la vieja ponía los `.gci` de la TV encima (Pikmin abierto directo en iCube y luego desde Orbital).
         let aTiempo = { [hasta, self.plazo].compactMap { $0 }.min().map { ContinuousClock.now < $0 } ?? true }
+        let puedeEscribir = { !self.detenida && aTiempo() }
         var remota: TVPartida?
         /// Lo que tiene la TV al terminar: tras mandar, la de aquí (no la de antes, que haría creer que hay que elegir).
         var tvAhora: TVPartida?
@@ -311,7 +315,7 @@ public final class OrbitalPartidas {
                         Eleccion.soloExacta(eleccion, aqui: hashAqui, partida: partida.id, raiz: raizCompartida)
                         throw error
                     }
-                    guard aTiempo() else {
+                    guard puedeEscribir() else {
                         Eleccion.soloExacta(eleccion, aqui: hashAqui, partida: partida.id, raiz: raizCompartida)
                         ultimo[partida.id] = "pendiente para la próxima vez que abras"; return
                     }
@@ -332,7 +336,7 @@ public final class OrbitalPartidas {
                 ultimo[partida.id] = "mandada a la TV"
             case .traer where alAbrir:
                 let files = try await tv.bajar(partida.id)
-                guard aTiempo() else { ultimo[partida.id] = "pendiente para la próxima vez que abras"; break }
+                guard puedeEscribir() else { ultimo[partida.id] = "pendiente para la próxima vez que abras"; break }
                 try traer(partida, files, respaldo: aqui)
                 ultimo[partida.id] = "traída de la TV"
             case .preguntar where alAbrir:
@@ -340,7 +344,7 @@ public final class OrbitalPartidas {
                 switch await preguntar(partida, fechaTV, Self.fecha(partida)) {
                 case true?:
                     let files = try await tv.bajar(partida.id)
-                    guard aTiempo() else { ultimo[partida.id] = "pendiente: se pregunta la próxima vez"; break }
+                    guard puedeEscribir() else { ultimo[partida.id] = "pendiente: se pregunta la próxima vez"; break }
                     try traer(partida, files, respaldo: aqui)
                     ultimo[partida.id] = "elegiste la de la TV"
                 case nil:

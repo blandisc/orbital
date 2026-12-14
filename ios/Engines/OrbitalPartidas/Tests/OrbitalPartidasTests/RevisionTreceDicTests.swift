@@ -97,4 +97,24 @@ final class RevisionTreceDicTests: XCTestCase {
         XCTAssertEqual(try partida.read()["save.gci"], Data("la de aquí".utf8))
         XCTAssertEqual(sync.ultimo["pikmin"], "pendiente para la próxima vez que abras")
     }
+
+    /// La que reemplazó otro `start` no escribe la partida de aquí aunque su traída ya iba en camino (y `cerrarPlazo` de la
+    /// nueva no la alcanzaba): la de la TV no cae sobre un juego que ya corre.
+    @MainActor func testAStoppedSyncNeverWritesHere() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("detenida-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let partida = Partida(id: "gc-gpie01", root: root, folders: [.init(tv: "", here: "Card A")])
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("Card A"), withIntermediateDirectories: true)
+        try Data("la de aquí".utf8).write(to: root.appendingPathComponent("Card A/save.gci"))
+        TVDePartidas.reset()
+        TVDePartidas.archivos = ["save.gci": Data("la de la tv".utf8)]
+        let defaults = UserDefaults(suiteName: "detenida-\(UUID().uuidString)")!
+        defaults.set("acordada-vieja", forKey: "OrbitalPartidas.gc-gpie01")
+        let vieja = OrbitalPartidas([partida], defaults: defaults)
+        vieja.informa = false
+        // Mientras pregunta, otro `start` la reemplaza; luego dices «la de la TV».
+        vieja.preguntar = { _, _, _ in vieja.detener(); return true }
+        await vieja.alAbrir(tv: TVDePartidas.tv())
+        XCTAssertEqual(try partida.read()["save.gci"], Data("la de aquí".utf8))
+    }
 }

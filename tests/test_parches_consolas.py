@@ -106,10 +106,21 @@ def test_la_franja_parada_deja_el_juego_a_lo_ancho_en_el_duo() -> None:
     """Fer, 13 dic 2026: «no ocupa los extremos de la derecha y la izquierda». Con XA-B había que escoger entre el juego a lo
     ancho y botones de 44 puntos; la franja parada de la piel de Orbital ahora es baja (Xbox 248, GameCube 220 de la piel) y no
     hay que escoger. Si alguien la crece, la piel no se arma; la prueba de iCube pide el juego a lo ancho en el Duo de pie,
-    abierto y cerrado, con la piel real, y el revisor baja su tope a 27 (todas acostadas)."""
+    abierto y cerrado, con la piel real, y el revisor baja su tope."""
     piel = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "piel-transparente.swift").read_text(encoding="utf-8")
     assert 'let franjaMaxima: [String: CGFloat] = ["xbox": 248, "gamecube": 220]' in piel
     assert "if franja > franjaMaxima[consola]! + 0.5 {" in piel
     assert '["xbox", "gamecube"].contains(consola), let juego = pantallas.first {\n        items = parado(' in piel
     assert 'el juego no va a todo lo ancho' in agregado("icube")
-    assert "--tope=27 " in (PARCHES / "README.md").read_text(encoding="utf-8")
+    assert "--tope=8 " in (PARCHES / "README.md").read_text(encoding="utf-8")
+
+
+def test_acostado_cada_boton_tiene_su_casilla_de_44() -> None:
+    """14 dic 2026: acostados quedaban 19 botones de menos de 44 puntos en Xbox y GameCube (RS de 33 en el Duo cerrado, X y
+    Y de GameCube…). Cada botón tiene su casilla en la franja de su lado: es su toque, mide 44 puntos en la pantalla más
+    chica, no se encima con otra ni se mete al juego; si no cabe, la piel no se arma."""
+    piel = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "piel-transparente.swift").read_text(encoding="utf-8")
+    assert "acomodarAcostado(items, juego: juego, tam: tam, minimo: minimoDeToque(tipo: tipo, tam: tam))" in piel
+    assert "if min(c.width, c.height) < minimo - 0.5 {" in piel and "if c.intersects(juego) {" in piel
+    assert "where c.intersects(d) {" in piel and "Toques acostados de" in piel
+    assert "bordesDeCasilla(&items)" in piel, "el toque es la casilla, aunque lo que se ve sea chico"

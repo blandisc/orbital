@@ -99,60 +99,134 @@ func pantallaGrande(_ r: CGRect, tam: CGSize, acostado: Bool) -> CGRect {
 /// Lo mínimo de cada franja a los lados del juego acostado: ahí viven los botones, sin tapar el juego.
 let franjaMinima: CGFloat = 150
 
-/// Control acostado (Fernando, 4 dic 2026: «no sirve el control cuando lo acuestas… se ve feo»): la piel de DukeX ponía LB a la
-/// derecha, Back, Start y la cruz encima del juego y RT dos veces; la de GameCube, Z, B, la cruz y los atajos invisibles de
-/// guardar y cargar. Aquí cada botón va en su lado, como en el control de verdad. Xbox: izquierda LT·LB, palanca, cruz,
-/// Back·LS y «Orbital»; derecha RB·RT, A B X Y, palanca, RS·Start. GameCube: izquierda L, palanca, cruz y «Orbital»;
-/// derecha Z·R, Y, A grande con B y X, la palanca C y Start. Nada toca el juego (lo revisa `revisarAcostado`).
-func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize) -> [[String: Any]] {
-    let izq = CGRect(x: 0, y: 0, width: juego.minX, height: tam.height)
-    let der = CGRect(x: juego.maxX, y: 0, width: tam.width - juego.maxX, height: tam.height)
-    let ey = tam.height / 414
-    func en(_ c: CGRect, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
-        CGRect(x: c.minX + x, y: y * ey, width: w, height: h)
+/// Control acostado (Fernando, 4 dic 2026: «no sirve el control cuando lo acuestas… se ve feo»): cada botón va en su lado,
+/// como en el control de verdad, y nada toca el juego (lo revisa `revisarAcostado`). Xbox: izquierda LT·LB, palanca, cruz,
+/// Back·LS y «Orbital»; derecha RB·RT, Y, X·B, A, palanca y RS·Start. GameCube: izquierda L, palanca, cruz y «Orbital»;
+/// derecha Z·R, Y, A grande con la X, B·Start y la palanca C.
+/// 14 dic 2026 (las 19 fallas acostadas: RS de 33 puntos, X y Y de GameCube con el Duo cerrado…): cada franja de los lados se
+/// reparte en renglones y cada botón tiene su casilla, que es su toque (`toqueDe`) y mide `minimo` por lado (44 puntos en la
+/// pantalla donde la piel queda más chica, el Duo cerrado). Lo que se ve es más chico y va al centro de su casilla (los
+/// gatillos, del ancho que los dibuja `hombro`, para que se vean donde se tocan); las
+/// casillas no se enciman, así que cada toque llega a su botón.
+let toqueDe = "orbitalToque"
+
+func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, minimo: CGFloat) -> [[String: Any]] {
+    let orilla: CGFloat = 4, aire: CGFloat = 4, m = ceil(minimo)
+    var casilla: [String: CGRect] = [:], dibujo: [String: CGRect] = [:]
+    var palancaIzq = CGRect.zero, palancaDer = CGRect.zero, cruzMarco = CGRect.zero
+    /// Lo que se ve, de `w`×`h`, al centro de su casilla (nunca más grande que ella).
+    func centrado(_ c: CGRect, _ w: CGFloat, _ h: CGFloat) -> CGRect {
+        let w = min(w, c.width), h = min(h, c.height)
+        return CGRect(x: c.midX - w / 2, y: c.midY - h / 2, width: w, height: h)
     }
-    func centro(_ c: CGRect, _ dx: CGFloat, _ y: CGFloat, _ lado: CGFloat) -> CGRect {
-        CGRect(x: c.midX + dx - lado / 2, y: y * ey - lado / 2, width: lado, height: lado)
+    func cuadro(_ c: CGRect, _ lado: CGFloat) -> CGRect { centrado(c, lado, lado) }
+    /// Un renglón de la franja, de `alto`, partido en `n` casillas iguales.
+    func renglon(_ franja: CGRect, _ y: inout CGFloat, _ alto: CGFloat, _ n: Int = 1) -> [CGRect] {
+        let ancho = (franja.width - aire * CGFloat(n - 1)) / CGFloat(n)
+        defer { y += alto + aire }
+        return (0..<n).map { CGRect(x: franja.minX + CGFloat($0) * (ancho + aire), y: y, width: ancho, height: alto) }
     }
-    let ci = izq.width, cd = der.width
-    let palanca = min(108, ci - 40), boton: CGFloat = 48, paso: CGFloat = min(46, cd / 2 - boton / 2 - 6)
-    let hi = min(72, (ci - 24) / 2), hd = min(72, (cd - 24) / 2)     // los hombros, sin encimarse en la franja angosta
-    let lugar: [String: CGRect] = consola == "gamecube" ? [
-        "l2": en(izq, 8, 10, ci - 16, 38),
-        "r1": en(der, 8, 10, hd, 38), "r2": en(der, cd - 8 - hd, 10, hd, 38),
-        // 8 dic (revisión): la X a más de 12 de la orilla y la Y a 16 de Z y R.
-        "y": centro(der, 0, 84, 1).insetBy(dx: -32, dy: -16), "a": centro(der, 0, 148, 62),
-        "x": centro(der, 54, 126, 40), "b": centro(der, -56, 178, 40),
-        "start": en(der, cd / 2 - 25, 340, 50, 26),
-        "menu": en(izq, ci / 2 - 47, 372, 94, 30),
-    ] : [
-        "l2": en(izq, 8, 10, hi, 34), "l1": en(izq, ci - 8 - hi, 10, hi, 34),
-        "r1": en(der, 8, 10, hd, 34), "r2": en(der, cd - 8 - hd, 10, hd, 34),
-        // 8 dic (revisión): el rombo baja para que la Y no quede a 4 puntos de RB y RT (al apretar Y se iba un gatillo).
-        "y": centro(der, 0, 136 - 50, boton), "a": centro(der, 0, 136 + 50, boton),
-        "x": centro(der, -paso, 136, boton), "b": centro(der, paso, 136, boton),
-        "select": en(izq, ci / 2 - 58, 333, 50, 26), "l3": en(izq, ci / 2 + 12, 329, 34, 34),
-        "r3": en(der, cd / 2 - 46, 329, 34, 34), "start": en(der, cd / 2 + 8, 333, 50, 26),
-        "menu": en(izq, ci / 2 - 47, 372, 94, 30),
-    ]
+    let izq = CGRect(x: orilla, y: orilla, width: juego.minX - 2 * orilla, height: tam.height - 2 * orilla)
+    let der = CGRect(x: juego.maxX + orilla, y: orilla, width: tam.width - juego.maxX - 2 * orilla, height: tam.height - 2 * orilla)
+    if consola == "gamecube" {
+        // Izquierda: L, palanca, cruz y «Orbital»; lo que sobra de alto va entre los renglones.
+        let resto = izq.height - 2 * m - 3 * aire
+        let palanca = min(izq.width, 120, resto * 0.55), cruzLado = min(izq.width, 100, resto - palanca)
+        let hueco = (resto - palanca - cruzLado) / 3
+        var y = izq.minY
+        let l = renglon(izq, &y, m)[0]; y += hueco
+        palancaIzq = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: palanca), palanca); y += palanca + aire + hueco
+        cruzMarco = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: cruzLado), cruzLado); y += cruzLado + aire + hueco
+        let menu = renglon(izq, &y, m)[0]
+        casilla["l2"] = l; dibujo["l2"] = centrado(l, 70, 38)
+        casilla["menu"] = menu
+        // Derecha: Z·R, Y, A con la X, B·Start y la palanca C.
+        y = der.minY
+        let zr = renglon(der, &y, m, 2)
+        casilla["r1"] = zr[0]; dibujo["r1"] = cuadro(zr[0], 40)
+        casilla["r2"] = zr[1]; dibujo["r2"] = centrado(zr[1], 66, 34)
+        let yb = renglon(der, &y, m)[0]; casilla["y"] = yb; dibujo["y"] = centrado(yb, 70, 36)
+        let altoA = m + 10
+        let a = CGRect(x: der.minX, y: y, width: der.width - m - aire, height: altoA)
+        let x = CGRect(x: a.maxX + aire, y: y, width: m, height: altoA); y += altoA + aire
+        casilla["a"] = a; dibujo["a"] = cuadro(a, 60); casilla["x"] = x; dibujo["x"] = cuadro(x, 44)
+        let bs = renglon(der, &y, m, 2)
+        casilla["b"] = bs[0]; dibujo["b"] = cuadro(bs[0], 42); casilla["start"] = bs[1]; dibujo["start"] = centrado(bs[1], 54, 26)
+        let c = min(der.width, 90, der.maxY - y)
+        palancaDer = cuadro(CGRect(x: der.minX, y: y, width: der.width, height: der.maxY - y), c)
+    } else {
+        // Izquierda: LT·LB, palanca, cruz, Back·LS y «Orbital».
+        let resto = izq.height - 3 * m - 4 * aire
+        let palanca = min(izq.width, 116, resto * 0.53), cruzLado = min(izq.width, 104, resto - palanca)
+        let hueco = (resto - palanca - cruzLado) / 2
+        var y = izq.minY
+        let hombros = renglon(izq, &y, m, 2); y += hueco
+        palancaIzq = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: palanca), palanca); y += palanca + aire
+        cruzMarco = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: cruzLado), cruzLado); y += cruzLado + aire + hueco
+        let bl = renglon(izq, &y, m, 2), menu = renglon(izq, &y, m)[0]
+        casilla["l2"] = hombros[0]; casilla["l1"] = hombros[1]
+        casilla["select"] = bl[0]; dibujo["select"] = centrado(bl[0], 50, 26)
+        casilla["l3"] = bl[1]; dibujo["l3"] = cuadro(bl[1], 36)
+        casilla["menu"] = menu
+        // Derecha: RB·RT, Y, X·B, A, palanca y RS·Start.
+        y = der.minY
+        let rr = renglon(der, &y, m, 2)
+        casilla["r1"] = rr[0]; casilla["r2"] = rr[1]
+        let yb = renglon(der, &y, m)[0], xb = renglon(der, &y, m, 2), ab = renglon(der, &y, m)[0]
+        let disco: CGFloat = 46
+        casilla["y"] = yb; dibujo["y"] = cuadro(yb, disco)
+        casilla["x"] = xb[0]; dibujo["x"] = cuadro(xb[0], disco)
+        casilla["b"] = xb[1]; dibujo["b"] = cuadro(xb[1], disco)
+        casilla["a"] = ab; dibujo["a"] = cuadro(ab, disco)
+        let palancaD = min(der.width, 100, der.maxY - y - m - aire)
+        palancaDer = cuadro(CGRect(x: der.minX, y: y, width: der.width, height: palancaD), palancaD); y += palancaD + aire
+        let rs = renglon(der, &y, m, 2)
+        casilla["r3"] = rs[0]; dibujo["r3"] = cuadro(rs[0], 36)
+        casilla["start"] = rs[1]; dibujo["start"] = centrado(rs[1], 50, 26)
+        for n in ["l1", "l2", "r1", "r2"] { if let c = casilla[n] { dibujo[n] = centrado(c, 64, 34) } }
+    }
+    // «Orbital» con su ancho de siempre, al centro de su casilla (menuGrande lo corre 4 a la izquierda al crecerlo).
+    if let c = casilla["menu"] { dibujo["menu"] = centrado(c, 94, 30).offsetBy(dx: 4, dy: 0) }
+    // Regla (14 dic 2026): acostado, cada casilla mide `minimo` por lado, no se encima con otra ni toca el juego; si no, la
+    // piel no se arma.
+    var fallas: [String] = []
+    let lista = casilla.sorted { $0.key < $1.key }
+    for (i, (n, c)) in lista.enumerated() {
+        if min(c.width, c.height) < minimo - 0.5 { fallas.append("\(n) se toca en \(Int(c.width))×\(Int(c.height)), menos de \(Int(minimo))") }
+        if c.intersects(juego) { fallas.append("el toque de \(n) se mete al juego") }
+        for (o, d) in lista[(i + 1)...] where c.intersects(d) { fallas.append("el toque de \(n) se encima con el de \(o)") }
+    }
+    if !fallas.isEmpty {
+        FileHandle.standardError.write("Toques acostados de \(consola): \(fallas.joined(separator: "; "))\n".data(using: .utf8)!)
+        exit(1)
+    }
+    let sinBordes: [String: Double] = ["top": 0, "left": 0, "bottom": 0, "right": 0]
     var vistos: Set<String> = [], salida: [[String: Any]] = []
     for var item in items {
         if let inputs = item["inputs"] as? [String], inputs.count == 1 {
-            if vistos.contains(inputs[0]) || ["quickSave", "quickLoad"].contains(inputs[0]) { continue }   // invisibles sobre el juego       // RT venía dos veces: el segundo, abajo a la derecha, se va
+            // RT venía dos veces en la de DukeX; guardar y cargar rápido, invisibles sobre el juego, se van.
+            if vistos.contains(inputs[0]) || ["quickSave", "quickLoad"].contains(inputs[0]) { continue }
             vistos.insert(inputs[0])
-            if let r = lugar[inputs[0]] { item["frame"] = dict(r) }
-        } else if let d = item["inputs"] as? [String: String], d["up"] != nil, let r = rect(item["frame"]) {
-            let derecha = r.midX > tam.width / 2
-            if item["thumbstick"] != nil {
-                let chica = consola == "gamecube" ? palanca - 24 : palanca - 8     // la palanca C es chica
-                item["frame"] = dict(derecha ? centro(der, 0, 268, chica) : centro(izq, 0, 118, palanca))
-            } else {
-                item["frame"] = dict(centro(izq, 0, 246, consola == "gamecube" ? palanca - 12 : palanca))   // la cruz
-            }
+            guard let c = casilla[inputs[0]] else { continue }
+            item["frame"] = dict(dibujo[inputs[0]] ?? c); item[toqueDe] = dict(c)
+        } else if let d = item["inputs"] as? [String: String], d["up"] != nil, let f = rect(item["frame"]) {
+            item["frame"] = dict(item["thumbstick"] != nil ? (f.midX > tam.width / 2 ? palancaDer : palancaIzq) : cruzMarco)
         }
+        item["extendedEdges"] = sinBordes
         salida.append(item)
     }
     return salida
+}
+
+/// El toque de cada botón es su casilla (`toqueDe`): los bordes se calculan al final, cuando lo que se ve ya no se mueve.
+func bordesDeCasilla(_ items: inout [[String: Any]]) {
+    for n in items.indices {
+        guard let c = rect(items[n][toqueDe]), let f = rect(items[n]["frame"]) else { continue }
+        let t = c.union(f)
+        items[n]["extendedEdges"] = ["top": Double(f.minY - t.minY), "left": Double(f.minX - t.minX),
+                                     "bottom": Double(t.maxY - f.maxY), "right": Double(t.maxX - f.maxX)]
+        items[n][toqueDe] = nil
+    }
 }
 
 /// Parado (Fer, 13 y 14 dic 2026: «no ocupa los extremos de la derecha y la izquierda»): los botones van en una franja baja
@@ -252,7 +326,7 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     for i in screens.indices where i < pantallas.count { screens[i]["outputFrame"] = dict(pantallas[i]) }
     var items = rep["items"] as? [[String: Any]] ?? []
     if acostado, ["xbox", "gamecube"].contains(consola), let juego = pantallas.first {
-        items = acomodarAcostado(items, juego: juego, tam: tam)
+        items = acomodarAcostado(items, juego: juego, tam: tam, minimo: minimoDeToque(tipo: tipo, tam: tam))
         revisarAcostado(items, juego: juego, tam: tam)
     } else if ["xbox", "gamecube"].contains(consola), let juego = pantallas.first {
         items = parado(items, tam: tam)
@@ -339,6 +413,7 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
             items[n]["thumbstick"] = palanca
         }
     }
+    bordesDeCasilla(&items)
     // Parado, la piel crece hasta el ancho de la pantalla (el Duo) o se encoge a ella: el iPhone más angosto (375) es donde
     // queda más chica, y ahí cada toque mide 44 puntos.
     let minimo = !acostado && ["xbox", "gamecube"].contains(consola) ? 44 * tam.width / 375 : minimoDeToque(tipo: tipo, tam: tam)

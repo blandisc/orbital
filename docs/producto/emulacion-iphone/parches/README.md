@@ -31,9 +31,9 @@ botón se sale de la pantalla, la bolita de la palanca cabe en su aro, cada bot�
 espacio (sin meterse en el área de otro: Delta aprieta todos los que tienen el dedo) y «Orbital» guarda aire de lo que se
 aprieta sin mirar (8 dic 2026: cuadros negros, X y Y cortadas, palanca al doble, sticks que no respondían; «que funcione,
 no que llene»). Los botones llevan el color de la consola de verdad (`colores` en cada piel). Antes de entregar:
-`xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> --tope=27 gba=… gbc=… nds=… gamecube=… xbox=…`
-(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX: 27 fallas
-conocidas el 14 dic 2026, todas acostadas; si hay más, sale con 1) toca todos los botones (también Guardar y Cargar) de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
+`xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> --tope=8 gba=… gbc=… nds=… gamecube=… xbox=…`
+(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX: 8 fallas
+conocidas el 14 dic 2026, todas de los juegos de dentro: «Orbital» acostado en GBA y DS, y L, R y Start del DS en el Duo cerrado; si hay más, sale con 1) toca todos los botones (también Guardar y Cargar) de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
 caso; en iCube, además, `OrbitalSkinTouchTests` lo hace con el código de la app. Los juegos de dentro de Orbital (GBA,
 GB/GBC y DS con Delta) llevan los botones donde los pone Delta, en cada postura: en el Duo abierto, si la consola no trae
 acomodo, el de iPad de Delta (lo mismo que hace Delta); acostados, «Orbital» va arriba al centro y el juego baja lo justo
@@ -64,6 +64,9 @@ sea como el regresar a Orbital y que salga una notificación». Prueba: `tests/t
    entera a la app; un juego que abrió Orbital usa esta piel, parado y acostado). Regla (4 dic 2026, «no sirve el control
    cuando lo acuestas»): acostado, cada botón va en la franja de su lado y ninguno tapa el juego, se sale de la pantalla
    ni se encima con otro; si alguien lo rompe, el script no arma la piel (`revisarAcostado`). Vale igual para GameCube.
+   Desde el 14 dic 2026 cada franja se reparte en renglones y cada botón tiene su casilla, que es su toque: mide 44 puntos
+   en la pantalla donde la piel queda más chica (el Duo cerrado), no se encima con otra ni se mete al juego; lo que se ve
+   es más chico, al centro. Si una casilla no cabe, la piel no se arma («Toques acostados de…»).
 3. El ícono (UJ-4): `scripts/icono_de_consola/icono_de_consola.py Xbox ios/DukeX/DukeX/Assets.xcassets/AppIconGC.appiconset/dukex_gc_1024.png`.
 4. Compilar (2 dic 2026; MoltenVK de `KhronosGroup/MoltenVK`, la xcframework dinámica; el nombre «Orbital Xbox» va en
    `XEMU_IOS_DISPLAY_NAME` porque el parche no lleva el `project.pbxproj`):
