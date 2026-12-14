@@ -697,6 +697,18 @@ Comprobar en el 17 Pro de pie y acostado con GBA y DS (dos pantallas).
   postura se guarda entre aperturas (`InsidePosture.remember`) y la ficha del juego ya escucha al teléfono. «Partida
   guardada» recibe lo escrito (sin volver a leerlo) y la hora se lee fuera del hilo principal. Una «Tuya» de una importada
   de un solo dibujo vuelve a la suya por las posturas que el editor no tocaba y la consola.
+- **Tercera revisión del 14 dic 2026**: regla: **solo la tarjeta pausa de verdad y nunca queda un juego congelado sin
+  ella** (`PausaDeOrbital`): las pausas en silencio (inactiva, segundo plano, una llamada) usan `congelar()` y DeltaCore
+  sigue solo al volver; cerrar la tarjeta por cualquier camino (Seguir, Esc, tocar el juego, bajarla) pasa por la misma
+  puerta (`InsideGame.PauseGate`) y, si un momento se escribe, el juego sigue en cuanto termina. Salir con un momento a
+  medias encola el cierre detrás de él (`FilaDeMomentos.cerrar`). «Partida guardada» no sale si la partida solo se acortó
+  (GB/GBC sin el reloj de la TV) ni, en un juego nuevo, por lo que escribe Orbital o DeltaCore al pausar o salir: solo lo
+  que guarda el juego (`saveUpdateHandler`). Lo que el motor sabe de la partida vive en `VigiaDePartida`, con un solo
+  candado que nunca se toma dos veces (la primera versión lo pedía otra vez y congelaba el juego en la primera pausa; se vio
+  al tocar «Orbital» en el simulador, prueba `testElVigiaDistingueQuienEscribeSinTrabarse`).
+  Regla de las pieles de los juegos de dentro: **cada botón se toca con 44 puntos en la pantalla más chica que lo usa (el
+  SE, el Duo cerrado)**; el revisor (`revisar-control.swift --tope=0`) no deja pasar ni uno, y `PielToquesDeDeltaTests` arma
+  las posturas que fallaban (Select y «Orbital» de GBA/GBC en el SE; L, R y Start del DS en el Duo cerrado).
 - **DS en el iPhone de Fer**: el motor (melonDS) sí está. La TV no manda ningún juego de DS (0 de 45 en su catálogo): falta
   melonDS en la TV (Orbital de la TV › emuladores lo instala) y juegos `.nds` (los `.zip` de DS no viajan al iPhone).
 - **Orientación**: el juego abre en la orientación en que tienes el iPhone (con el giro bloqueado de lado, se queda así).

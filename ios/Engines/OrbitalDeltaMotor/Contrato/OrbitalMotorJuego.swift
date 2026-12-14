@@ -27,6 +27,9 @@ import UIKit
     var pantalla: UIViewController { get }
     func pausar()
     func seguir()
+    /// Congela el juego en silencio (la app inactiva o en segundo plano, una llamada), sin la pausa de Orbital: al volver,
+    /// sigue solo. Sin él (un motor viejo), `pausar`.
+    @objc optional func congelar()
     /// Escribe la partida en su archivo, sin detener el juego.
     func guardar()
     /// Guarda la partida y detiene el juego (y su audio).

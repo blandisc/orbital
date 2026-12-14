@@ -81,6 +81,92 @@ final class PartidaDelMotorTests: XCTestCase {
         XCTAssertTrue(PartidaDelMotor.huboCambio(antes: bytes(32 * 1024, 0xFF), nueva: jugada))
     }
 
+    /// Salir con un momento que no termina a tiempo: el cierre va detrás de él (nunca a la mitad) y salir no espera.
+    func testSalirConUnMomentoAMediasCierraDetrasDeEl() {
+        let fila = FilaDeMomentos()
+        let orden = Orden()
+        fila.porDetras({ Thread.sleep(forTimeInterval: 0.8); orden.anotar("momento"); return true }, alTerminar: { _ in })
+        let antes = Date()
+        let cerrado = fila.cerrar(tope: .milliseconds(150)) { orden.anotar("cierre") }
+        XCTAssertFalse(cerrado)
+        XCTAssertLessThan(Date().timeIntervalSince(antes), 0.6, "la vista sale sin esperar")
+        XCTAssertEqual(orden.todo, [], "nada se para a media escritura")
+        fila.esperar()
+        XCTAssertEqual(orden.todo, ["momento", "cierre"])
+        XCTAssertTrue(FilaDeMomentos().cerrar { orden.anotar("libre") }, "sin nada pendiente cierra ya")
+    }
+
+    /// GB/GBC con la partida de la TV (trae el reloj al final): Gambatte la escribe sin él. Eso no es «Partida guardada».
+    func testUnaPartidaQueSoloSeAcortaNoCuentaComoGuardada() {
+        var juego = bytes(32 * 1024, 0x11)
+        juego[7] = 0x42
+        let conReloj = juego + bytes(48, 0x07)
+        XCTAssertFalse(PartidaDelMotor.huboCambio(antes: conReloj, nueva: juego), "solo se quitó el reloj")
+        var otra = juego
+        otra[9] = 0x43
+        XCTAssertTrue(PartidaDelMotor.huboCambio(antes: conReloj, nueva: otra), "más corta pero con algo nuevo sí cuenta")
+    }
+
+    /// En un juego nuevo, lo que escribe Orbital al pausar o salir no es «guardar»; lo que escribe el juego, sí.
+    func testEnUnJuegoNuevoSoloCuentaLoQueGuardaElJuego() {
+        var jugada = bytes(32 * 1024, 0xFF)
+        jugada[3] = 0x01
+        XCTAssertFalse(PartidaDelMotor.huboCambio(antes: nil, nueva: jugada, deOrbital: true), "la escribió Orbital al pausar")
+        XCTAssertTrue(PartidaDelMotor.huboCambio(antes: nil, nueva: jugada, deOrbital: false), "la guardó el juego")
+    }
+
+    /// Como lo hace el motor: el juego guarda (`delJuego`) y desde adentro el núcleo escribe el archivo (`escribio`). La primera
+    /// versión tomaba el mismo candado dos veces y congelaba el juego en la primera pausa, sin tarjeta.
+    func testElVigiaDistingueQuienEscribeSinTrabarse() {
+        var escrita = bytes(32 * 1024, 0xFF)
+        escrita[3] = 0x01
+        let jugada = escrita
+        let vigia = VigiaDePartida(conocida: nil)
+        XCTAssertFalse(vigia.escribio(jugada), "un juego nuevo: lo escribió Orbital al pausar")
+        let otraVez = VigiaDePartida(conocida: nil)
+        let termino = expectation(description: "no se traba")
+        DispatchQueue.global().async {
+            var avisa = false
+            otraVez.delJuego { avisa = otraVez.escribio(jugada) }
+            XCTAssertTrue(avisa, "lo guardó el juego")
+            termino.fulfill()
+        }
+        wait(for: [termino], timeout: 5)
+        XCTAssertEqual(otraVez.conocida, jugada)
+        XCTAssertFalse(otraVez.escribio(jugada), "lo mismo otra vez no es guardar")
+    }
+
+    /// La pausa de Orbital se quita por todos los caminos y nunca deja el juego congelado sin tarjeta.
+    func testLaPausaDeOrbitalSeQuitaEnTodosLosCaminos() {
+        var pausa = PausaDeOrbital()
+        XCTAssertFalse(pausa.puesta, "las pausas en silencio no la ponen")
+        pausa.tarjeta()
+        XCTAssertTrue(pausa.puesta)
+        XCTAssertEqual(pausa.seguir(escribiendo: false), .ahora)
+        XCTAssertFalse(pausa.puesta, "Seguir, Esc o tocar el juego la quitan")
+        XCTAssertTrue(ReanudarDelta.puede(pausado: true, pausaDeOrbital: pausa.puesta, escribiendo: false))
+
+        // Cerrar la tarjeta con un momento escribiéndose: sigue al terminar.
+        pausa.tarjeta()
+        guard case .alTerminar(let turno) = pausa.seguir(escribiendo: true) else { return XCTFail("debía esperar al momento") }
+        XCTAssertTrue(pausa.puesta, "mientras se escribe, DeltaCore no lo sigue solo")
+        XCTAssertTrue(pausa.termino(turno: turno), "al terminar, sigue")
+        XCTAssertFalse(pausa.puesta, "no se queda congelado sin tarjeta")
+
+        // …salvo que hayas vuelto a pausar mientras: entonces manda la tarjeta nueva.
+        pausa.tarjeta()
+        guard case .alTerminar(let viejo) = pausa.seguir(escribiendo: true) else { return XCTFail() }
+        pausa.tarjeta()
+        XCTAssertFalse(pausa.termino(turno: viejo))
+        XCTAssertTrue(pausa.puesta)
+
+        // Volver de una pausa en silencio (sin tarjeta) con algo escribiéndose: también sigue al terminar.
+        var silencio = PausaDeOrbital()
+        guard case .alTerminar(let t) = silencio.seguir(escribiendo: true) else { return XCTFail() }
+        XCTAssertTrue(silencio.termino(turno: t), "no se queda congelado al volver a la app")
+        XCTAssertFalse(silencio.puesta)
+    }
+
     /// DeltaCore no reanuda solo con la pausa de Orbital puesta ni con un momento escribiéndose; arrancar sí.
     func testDeltaNoReanudaDebajoDeLaPausa() {
         XCTAssertFalse(ReanudarDelta.puede(pausado: true, pausaDeOrbital: true, escribiendo: false))
@@ -148,4 +234,11 @@ final class UltimoGuardadoTests: XCTestCase {
         XCTAssertNil(UltimoGuardado.leer("kirby", ahora: deLaTV, defaults: defaults), "llegó otra de la TV: esa hora ya no es de esta partida")
         XCTAssertNil(UltimoGuardado.leer("otro", ahora: jugada, defaults: defaults))
     }
+}
+
+private final class Orden: @unchecked Sendable {
+    private let lock = NSLock()
+    private var pasos: [String] = []
+    func anotar(_ paso: String) { lock.withLock { pasos.append(paso) } }
+    var todo: [String] { lock.withLock { pasos } }
 }

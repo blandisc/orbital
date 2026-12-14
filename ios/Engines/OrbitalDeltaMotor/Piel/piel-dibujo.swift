@@ -135,6 +135,19 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     for n in items.indices where (items[n]["inputs"] as? [String: String])?["x"] == nil {
         if let r = rect(items[n]["frame"]), !dentro.contains(r) { items[n]["frame"] = dict(r.intersection(dentro)) }
     }
+    // L y R metidos entre las dos pantallas del DS (el Duo cerrado: 35 de alto entre una y otra) no crecen hacia arriba ni
+    // hacia abajo sin tapar el juego: se quedan en la orilla de su lado, fuera de las pantallas, donde sí crecen a 44
+    // (revisión del 14 dic 2026). Solo si la orilla les deja al menos el dedo de ancho.
+    let dedo = minimoDeToque(tipo: tipo, tam: tam, acostado: acostado)
+    for n in items.indices {
+        guard !acostado, let i = items[n]["inputs"] as? [String], i == ["l"] || i == ["r"], let r = rect(items[n]["frame"]), r.height < dedo else { continue }
+        let encima = juego.filter { $0.minX < r.maxX && $0.maxX > r.minX && !$0.intersects(r) }
+        guard encima.contains(where: { abs($0.maxY - r.minY) <= 1 }) || encima.contains(where: { abs($0.minY - r.maxY) <= 1 }) else { continue }
+        let orilla = r.midX < tam.width / 2
+            ? CGRect(x: r.minX, y: r.minY, width: (encima.map(\.minX).min() ?? r.maxX) - r.minX, height: r.height)
+            : CGRect(x: encima.map(\.maxX).max() ?? r.minX, y: r.minY, width: r.maxX - (encima.map(\.maxX).max() ?? r.minX), height: r.height)
+        if orilla.width >= dedo { items[n]["frame"] = dict(orilla) }
+    }
     let marcos = items.compactMap { i -> CGRect? in
         let inputs = i["inputs"] as? [String]
         return inputs == ["menu"] || (i["inputs"] as? [String: String])?["x"] == "touchScreenX" ? nil : rect(i["frame"])
@@ -287,7 +300,7 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         items[n]["asset"] = nil      // todo va en el fondo
         if let i = items[n]["inputs"] as? [String], [["a"], ["b"], ["x"], ["y"]].contains(i) { items[n]["mask"] = "circle" }
     }
-    agrandarToques(&items, tam: tam, minimo: minimoDeToque(tipo: tipo, tam: tam), base: rep["extendedEdges"] as? [String: Double], evitar: juego)
+    agrandarToques(&items, tam: tam, minimo: minimoDeToque(tipo: tipo, tam: tam, acostado: acostado), base: rep["extendedEdges"] as? [String: Double], evitar: juego)
     return items
 }
 

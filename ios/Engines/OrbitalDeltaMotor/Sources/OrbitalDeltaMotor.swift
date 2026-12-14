@@ -306,6 +306,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
             }
             for (codigo, formato) in trucos { _ = activar(codigo, formato: formato) }
             if !sonido { ponerSonido(false) }
+            distinguirLoQueGuardaElJuego()
         }
         vista.delegate = vista
         vista.game = juego
@@ -315,15 +316,34 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     }
 
     var pantalla: UIViewController { vista }
+    /// La tarjeta de pausa: la única que bloquea a DeltaCore (`PausaDeOrbital`).
     func pausar() {
-        vista.pausaDeOrbital = true
+        pausa.tarjeta()
+        vista.pausaDeOrbital = pausa.puesta
         vista.pauseEmulation()
     }
+    /// En silencio (la app inactiva o en segundo plano, una llamada): se congela sin la marca, y DeltaCore lo sigue solo al
+    /// volver (revisión del 14 dic 2026: las pausas en silencio bloqueaban el juego como si fueran la tarjeta).
+    func congelar() { vista.pauseEmulation() }
+    /// Cerrar la tarjeta (Seguir, Esc, tocar el juego, volver a un momento). Con un momento escribiéndose no espera: sigue en
+    /// cuanto termina, salvo que hayas vuelto a pausar. Nunca queda congelado sin tarjeta.
     func seguir() {
-        guard momentos.despues({ vista.pausaDeOrbital = false; _ = vista.resumeEmulation(); return true }) == true else {
-            return Self.log.error("Seguir: el momento no terminó de escribirse a tiempo")
+        switch pausa.seguir(escribiendo: momentos.escribiendo) {
+        case .ahora:
+            vista.pausaDeOrbital = false
+            _ = vista.resumeEmulation()
+        case .alTerminar(let turno):
+            momentos.porDetras({ true }, alTerminar: { [weak self] _ in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.siguioAlTerminar(turno) } }
+            })
         }
     }
+    private func siguioAlTerminar(_ turno: Int) {
+        guard pausa.termino(turno: turno) else { return }
+        vista.pausaDeOrbital = false
+        _ = vista.resumeEmulation()
+    }
+    private var pausa = PausaDeOrbital()
     func guardar() {
         if momentos.despues({ vista.emulatorCore?.save(); return true }) != true { Self.log.error("Guardar: un momento seguía escribiéndose") }
     }
@@ -337,8 +357,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
 
     /// Lo que hay en el `.sav` (lo último que se escribió o se leyó): así se sabe si el juego guardó algo nuevo y nunca se
     /// escribe una partida más chica encima de una más grande.
-    private let partidaLock = NSLock()
-    nonisolated(unsafe) private var partidaConocida: Data?
+    private var vigia = VigiaDePartida(conocida: nil)
     private var avisarPartida: (@MainActor (Data) -> Void)?
 
     func alGuardarPartida(datos avisar: @escaping @MainActor (Data) -> Void) { avisarPartida = avisar }
@@ -349,25 +368,41 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     private func vigilarPartida() {
         let url = juego.gameSaveURL
         let gba = juego.type == .gba
-        partidaLock.withLock { partidaConocida = try? Data(contentsOf: url) }
+        let vigia = VigiaDePartida(conocida: try? Data(contentsOf: url))
+        self.vigia = vigia
         vista.emulatorCore?.saveHandler = { [weak self] _ in
             guard let self else { return }
-            let antes = self.partidaLock.withLock { self.partidaConocida }
-            guard let nueva = PartidaDelMotor.cuidarTamano(url, antes: antes, gba: gba) else { return }
-            let cambio = self.partidaLock.withLock { () -> Bool in
-                defer { self.partidaConocida = nueva }
-                return PartidaDelMotor.huboCambio(antes: self.partidaConocida, nueva: nueva)
-            }
-            if cambio { DispatchQueue.main.async { MainActor.assumeIsolated { self.avisarPartida?(nueva) } } }
+            guard let nueva = PartidaDelMotor.cuidarTamano(url, antes: vigia.conocida, gba: gba) else { return }
+            if vigia.escribio(nueva) { DispatchQueue.main.async { MainActor.assumeIsolated { self.avisarPartida?(nueva) } } }
         }
     }
 
+    /// Lo escribe el juego (DeltaCore avisa con `saveUpdateHandler`) o lo escribe Orbital al pausar, salir o con DeltaCore
+    /// al irse la app: en un juego nuevo solo cuenta lo primero como «Partida guardada» (revisión del 14 dic 2026).
+    /// DeltaCore pone su aviso al arrancar el núcleo (en su cola): se envuelve cuando ya corre.
+    private func distinguirLoQueGuardaElJuego(intento: Int = 0) {
+        guard let core = vista.emulatorCore else { return }
+        guard core.state != .stopped else {
+            if intento < 50 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                    MainActor.assumeIsolated { self?.distinguirLoQueGuardaElJuego(intento: intento + 1) }
+                }
+            }
+            return
+        }
+        let puente = core.deltaCore.emulatorBridge
+        let delJuego = puente.saveUpdateHandler
+        let vigia = self.vigia
+        puente.saveUpdateHandler = { vigia.delJuego { delJuego?() } }
+    }
+
+    /// Salir: guarda la partida y para el núcleo. Si un momento sigue escribiéndose pasado el tope, el cierre se encola detrás
+    /// de él (parar el núcleo a media escritura lo rompía) y la vista sale sin esperar; la partida queda en el iPhone al
+    /// terminar y sube a la TV la próxima vez.
     func terminar() {
         guard let core = vista.emulatorCore else { return }
-        // Si un momento no termina a tiempo, la partida no se escribe encima de él, pero el juego se para igual.
-        if momentos.despues({ core.save(); core.stop(); return true }) != true {
-            Self.log.error("Salir: un momento seguía escribiéndose; se para sin guardar la partida")
-            core.stop()
+        if !momentos.cerrar({ core.save(); core.stop() }) {
+            Self.log.error("Salir: un momento seguía escribiéndose; se cierra en cuanto termine")
         }
     }
 

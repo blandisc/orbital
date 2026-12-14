@@ -405,8 +405,10 @@ func agrandarToques(_ items: inout [[String: Any]], tam: CGSize, minimo: CGFloat
         return CGRect(x: f.minX - e.l, y: f.minY - e.t, width: f.width + e.l + e.r, height: f.height + e.t + e.b)
     }
     let piel = CGRect(origin: .zero, size: tam)
-    // Todos crecen por turnos, un punto por lado a la vez, para que el primero no se quede con el espacio del de al lado.
-    var toques = items.map(toque)
+    // Todos crecen por turnos, un punto por lado a la vez, para que el primero no se quede con el espacio del de al lado. Lo
+    // que sale de la piel no se toca (la pantalla termina ahí) y no cuenta: si no, un toque que ya salía por la orilla no
+    // podía crecer hacia ningún lado («Orbital» del GBC en el SE).
+    var toques = items.map { toque($0).map { $0.intersection(piel) } }
     let crecen = items.indices.filter { n in
         items[n]["thumbstick"] == nil && (items[n]["inputs"] as? [String: String])?["x"] == nil && toques[n] != nil   // ni palanca ni pantalla táctil
     }
@@ -416,11 +418,46 @@ func agrandarToques(_ items: inout [[String: Any]], tam: CGSize, minimo: CGFloat
             guard var t = toques[n], let f = rect(items[n]["frame"]) else { continue }
             let falta = (w: t.width < minimo, h: t.height < minimo)
             if !falta.w && !falta.h { continue }
-            let otros = toques.indices.filter { $0 != n }.compactMap { toques[$0] } + evitar.filter { !$0.intersects(f) }
+            // Lo que ya se encimaba de antes (un punto, de los bordes de Delta) no lo frena: solo lo que tocaría de nuevo.
+            let otros = toques.indices.filter { $0 != n }.compactMap { toques[$0] }.filter { !$0.intersects(t) } + evitar.filter { !$0.intersects(f) }
             for (dx, dy, dw, dh) in [(-1.0, 0.0, 1.0, 0.0), (0.0, 0.0, 1.0, 0.0), (0.0, -1.0, 0.0, 1.0), (0.0, 0.0, 0.0, 1.0)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
                 if (dw > 0 && t.width >= minimo) || (dh > 0 && t.height >= minimo) { continue }
                 let prueba = CGRect(x: t.minX + dx, y: t.minY + dy, width: t.width + dw, height: t.height + dh)
                 if piel.contains(prueba) && !otros.contains(where: { $0.intersects(prueba) }) { t = prueba; creció = true }
+            }
+            toques[n] = t
+        }
+        if !creció { break }
+    }
+    // Si aún le falta y lo que le estorba es lo que le sobra a otro (un toque de más de `minimo` que no es su dibujo), el otro
+    // cede un punto de su lado y este crece uno: Start del DS en el Duo cerrado, entre «Orbital» y Select.
+    for _ in 0..<80 {
+        var creció = false
+        for n in crecen {
+            guard var t = toques[n], let f = rect(items[n]["frame"]) else { continue }
+            for (dx, dy, dw, dh) in [(0.0, -1.0, 0.0, 1.0), (0.0, 0.0, 0.0, 1.0), (-1.0, 0.0, 1.0, 0.0), (0.0, 0.0, 1.0, 0.0)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+                if (dh > 0 && t.height >= minimo) || (dw > 0 && t.width >= minimo) { continue }
+                let prueba = CGRect(x: t.minX + dx, y: t.minY + dy, width: t.width + dw, height: t.height + dh)
+                guard piel.contains(prueba), !evitar.filter({ !$0.intersects(f) }).contains(where: { $0.intersects(prueba) }) else { continue }
+                var cedidos: [(Int, CGRect)] = []
+                var puede = true
+                for m in toques.indices where m != n {
+                    guard let o = toques[m], o.intersects(prueba) else { continue }
+                    guard crecen.contains(m), let fm = rect(items[m]["frame"]) else { puede = false; break }
+                    let cedido: CGRect
+                    switch (dx, dy, dw, dh) {   // se recorta justo hasta donde llega el que crece
+                    case (0, -1, _, _): cedido = CGRect(x: o.minX, y: o.minY, width: o.width, height: prueba.minY - o.minY)   // está arriba
+                    case (0, 0, 0, _): cedido = CGRect(x: o.minX, y: prueba.maxY, width: o.width, height: o.maxY - prueba.maxY) // abajo
+                    case (-1, _, _, _): cedido = CGRect(x: o.minX, y: o.minY, width: prueba.minX - o.minX, height: o.height)  // a la izquierda
+                    default: cedido = CGRect(x: prueba.maxX, y: o.minY, width: o.maxX - prueba.maxX, height: o.height)       // a la derecha
+                    }
+                    let sobra = dh > 0 ? cedido.height >= minimo : cedido.width >= minimo
+                    guard sobra, cedido.contains(fm), !cedido.intersects(prueba) else { puede = false; break }
+                    cedidos.append((m, cedido))
+                }
+                guard puede else { continue }
+                for (m, c) in cedidos { toques[m] = c }
+                t = prueba; creció = true
             }
             toques[n] = t
         }
@@ -442,8 +479,11 @@ let pantallasDelAcomodo: [String: [CGSize]] = [
     "outer": [CGSize(width: 466, height: 678)],
 ]
 
-func minimoDeToque(tipo: String, tam: CGSize) -> CGFloat {
-    let acostado = tam.width > tam.height
+/// `acostado`: la postura de la piel. Sin él, se adivina por su forma; pero la estándar de pie del GBA y del GBC mide 320×240
+/// (solo los controles, más ancha que alta) y se tomaba por acostada: el dedo salía de 28 en vez de 38 y Select y «Orbital»
+/// medían 42 en el SE (revisión del 14 dic 2026).
+func minimoDeToque(tipo: String, tam: CGSize, acostado: Bool? = nil) -> CGFloat {
+    let acostado = acostado ?? (tam.width > tam.height)
     let escalas = (pantallasDelAcomodo[tipo] ?? [CGSize(width: 375, height: 812)]).map { p -> CGFloat in
         let c = acostado ? CGSize(width: p.height, height: p.width) : p
         return min(c.width / tam.width, c.height / tam.height)

@@ -31,10 +31,12 @@ botón se sale de la pantalla, la bolita de la palanca cabe en su aro, cada bot�
 espacio (sin meterse en el área de otro: Delta aprieta todos los que tienen el dedo) y «Orbital» guarda aire de lo que se
 aprieta sin mirar (8 dic 2026: cuadros negros, X y Y cortadas, palanca al doble, sticks que no respondían; «que funcione,
 no que llene»). Los botones llevan el color de la consola de verdad (`colores` en cada piel). Antes de entregar:
-`xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> --tope=6 gba=… gbc=… nds=… gamecube=… xbox=…`
-(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX: 6 fallas
-conocidas el 14 dic 2026, todas de los juegos de dentro: Select de GBA y GBC y «Orbital» de GBC en el SE, y L, R y Start
-del DS en el Duo cerrado; si hay más, sale con 1). Cada pantalla se mide con su área segura de arriba (17 Pro 62, SE 20,
+`xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> --tope=0 gba=… gbc=… nds=… gamecube=… xbox=…`
+(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX: ninguna falla
+desde el 14 dic 2026; con una sola, sale con 1). Las seis que quedaban eran de los juegos de dentro y ya miden 44: de pie, la
+piel de 320×240 del GBA y el GBC se mide como de pie (`minimoDeToque(…, acostado:)`), un toque que ya salía de la piel crece
+hacia dentro, uno al que le falta toma lo que le sobra a su vecino sin pasar de su dibujo (Start del DS), y L y R del DS en
+el Duo cerrado se quedan en la orilla de su lado, fuera de las pantallas (prueba `PielToquesDeDeltaTests`). Cada pantalla se mide con su área segura de arriba (17 Pro 62, SE 20,
 Duo abierto 82 y cerrado 0, estos dos medidos en el simulador con `OrbitalAreaSeguraTests` de iCube), no con 24 fijos, y
 el SE también se revisa: ahí ABXY de Xbox va a 49 de renglón para que cada toque llegue a 44. El revisor toca todos los botones (también Guardar y Cargar) de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
 caso; en iCube, además, `OrbitalSkinTouchTests` lo hace con el código de la app. Los juegos de dentro de Orbital (GBA,

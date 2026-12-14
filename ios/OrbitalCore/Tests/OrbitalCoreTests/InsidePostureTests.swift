@@ -16,9 +16,16 @@ final class InsidePostureTests: XCTestCase {
     }
 
     func testTheLastPostureSurvivesAColdStart() throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: "postura-\(UUID().uuidString)"))
-        XCTAssertNil(InsidePosture.remembered(defaults: defaults))
-        InsidePosture.remember(.landscapeRight, defaults: defaults)
-        XCTAssertEqual(InsidePosture.remembered(defaults: defaults), .landscapeRight, "la app se cerró y lo sigue sabiendo")
+        let suite = "postura-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        // Lo tenías de lado al abrir otro juego…
+        XCTAssertEqual(InsidePosture.holding(screen: .portrait, device: .landscapeRight, defaults: defaults), .landscapeRight)
+        // …la app se cerró y ahora abre en frío, boca arriba: sigue de lado.
+        let cold = try XCTUnwrap(UserDefaults(suiteName: suite))
+        XCTAssertEqual(InsidePosture.holding(screen: .portrait, device: nil, defaults: cold), .landscapeRight)
+        // Boca arriba no borra lo que se sabía; de pie sí lo cambia.
+        XCTAssertEqual(InsidePosture.holding(screen: .portrait, device: .portrait, defaults: cold), .portrait)
+        XCTAssertEqual(InsidePosture.holding(screen: .portrait, device: nil, defaults: cold), .portrait)
     }
 }

@@ -159,7 +159,7 @@ def test_la_franja_parada_deja_el_juego_a_lo_ancho_en_el_duo() -> None:
     assert "if franja > franjaMaxima[consola]! + 0.5 {" in piel
     assert '["xbox", "gamecube"].contains(consola), let juego = pantallas.first {\n        items = parado(' in piel
     assert 'el juego no va a todo lo ancho' in agregado("icube")
-    assert "--tope=6 " in (PARCHES / "README.md").read_text(encoding="utf-8")
+    assert "--tope=0 " in (PARCHES / "README.md").read_text(encoding="utf-8")
     revisor = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "revisar-control.swift").read_text(encoding="utf-8")
     # Cada pantalla con su área segura real, el SE incluido (revisión del 14 dic 2026: antes, 24 puntos en todas).
     for pantalla in ('"iphone-17-pro"', '"duo-cerrado"', '"duo-abierto"', '"iphone-se"'):

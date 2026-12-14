@@ -70,6 +70,15 @@ public enum InsideGame {
 
     /// Cómo quedó tu partida al salir, según la nota de `OrbitalPartidas.ultimo` (el texto que deja al juntar con la TV):
     /// el nombre del caso de `GameItem.Save` que dice el aviso de la ficha.
+    /// Qué se puede hacer en la pausa mientras pasa algo: con un momento escribiéndose o saliendo no se cierra la tarjeta por
+    /// ningún camino (Seguir, Esc, tocar el juego, bajarla) ni se abre otro momento (revisión del 14 dic 2026).
+    public struct PauseGate: Equatable, Sendable {
+        public var leaving = false, writing = false
+        public init(leaving: Bool = false, writing: Bool = false) { self.leaving = leaving; self.writing = writing }
+        public var canClose: Bool { !leaving && !writing }
+        public var canOpenMoment: Bool { !leaving && !writing }
+    }
+
     public static func saveOutcome(note: String?, saveOnDisk: Bool) -> String {
         // VE-A (7 dic 2026): sin archivo de partida no hay nada que decir «guardado» ni que juntar con la TV.
         saveOnDisk ? saveOutcome(note: note) : "nothingSaved"
@@ -107,6 +116,12 @@ public enum InsidePosture: String, Equatable, Sendable {
 
     /// `pantalla`: la orientación de la interfaz si está de lado. `teléfono`: la del teléfono si está de lado (ya traducida
     /// a la de la interfaz), `.portrait` si está parado, nil si está plano o no se sabe.
+    /// Al abrir el juego: anota cómo tienes el teléfono (si se sabe) y decide con `opening` y lo último que se supo.
+    public static func holding(screen: InsidePosture?, device: InsidePosture?, defaults: UserDefaults = .standard) -> InsidePosture {
+        if let device { remember(device, defaults: defaults) }
+        return opening(screen: screen, device: device, lastKnown: remembered(defaults: defaults))
+    }
+
     public static func opening(screen: InsidePosture?, device: InsidePosture?, lastKnown: InsidePosture?) -> InsidePosture {
         if let screen, screen != .portrait { return screen }
         if let device { return device }

@@ -125,7 +125,18 @@ def test_la_luz_del_boton_se_apaga_suave() -> None:
     # pasarían aunque el motor escribiera la partida a su modo o siguiera sin esperar al momento.
     motor = (PIEL_DELTA.parents[1] / "Sources" / "OrbitalDeltaMotor.swift").read_text(encoding="utf-8")
     assert "PartidaDelMotor.cuidarTamano(" in motor, "la partida nunca se encoge"
-    assert "PartidaDelMotor.huboCambio(" in motor, "«Partida guardada» solo si cambió"
+    assert "vigia.escribio(" in motor and "vigia.delJuego" in motor, \
+        "«Partida guardada» solo si cambió y, en un juego nuevo, si la guardó el juego (VigiaDePartida, probado en OrbitalCore)"
     assert "momentos.despues" in motor and "momentos.porDetras" in motor, "seguir y salir esperan al momento que se escribe"
     assert "gameViewControllerShouldResumeEmulation" in motor and "ReanudarDelta.puede(" in motor, \
         "DeltaCore no reanuda debajo de la pausa"
+    # El orden importa: `vista.game = juego` crea el núcleo (y su `saveHandler`), y la partida se vigila justo después, antes de
+    # que DeltaCore lo arranque en `viewWillAppear`; antes de crearlo no habría a quién vigilar, y después de arrancar se
+    # escapaba la primera escritura (revisión del 14 dic 2026).
+    inicio = motor.index("init(juego: JuegoDeOrbital, alPausar:")
+    fin = motor.index("\n    }\n", inicio)
+    cuerpo = motor[inicio:fin]
+    assert "vigilarPartida()" in cuerpo, "la partida se vigila desde init"
+    assert cuerpo.index("vista.game = juego") < cuerpo.rindex("vigilarPartida()"), "vigilarPartida va después de crear el núcleo"
+    assert "vigilarPartida()" not in cuerpo[cuerpo.index("vista.alEmpezar"):cuerpo.index("vista.delegate")], \
+        "no espera a que el juego ya corra"

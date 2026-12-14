@@ -131,9 +131,9 @@ struct GameInsideView: View {
             // tú la pides. Centro de control, una llamada, abrir o cerrar el Duo: el juego se congela en silencio y sigue
             // solo al volver, justo donde estaba.
             if phase == .active, !paused, !leaving { playing.open.seguir(); return }
-            if phase == .inactive, !leaving { playing.open.pausar(); return }
+            if phase == .inactive, !leaving { freeze(); return }
             guard phase == .background, !leaving else { return }
-            playing.open.pausar()
+            freeze()
             // La tarea se cierra una sola vez (antes, si iOS se quedaba sin tiempo, se cerraba dos).
             let tarea = TareaDeFondo(nombre: "orbital.guardarJuego")
             InsideLaunch.keepInstant(playing)
@@ -145,7 +145,7 @@ struct GameInsideView: View {
         // Se corta el audio (una llamada, una alarma) o se apaga el mando a media partida: pausa, como en una consola.
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
             let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            if raw == AVAudioSession.InterruptionType.began.rawValue, !leaving { playing.open.pausar() }
+            if raw == AVAudioSession.InterruptionType.began.rawValue, !leaving { freeze() }
             if raw == AVAudioSession.InterruptionType.ended.rawValue, !paused, !leaving { playing.open.seguir() }
         }
         // JC1-A: al conectar el mando, aviso con su nombre y su número, una vibración y su luz encendida: sabes que quedó listo.
@@ -233,11 +233,12 @@ struct GameInsideView: View {
     /// La pausa de Orbital (la misma que la del juego de muestra, `GamePause`): seguir, tres teclas, tus momentos, lo de vez
     /// en cuando y salir guardando.
     private var pause: some View {
-        GamePauseStage(frozen: frozen, accent: accent, resume: { if !leaving && !writingMoment { paused = false } }) {
+        GamePauseStage(frozen: frozen, accent: accent, resume: closePause) {
             GamePause(title: game.title, keys: keys, saved: gameSavedLine, leaving: leaving, writing: writingMoment,
-                      resume: { paused = false }, back: goBack) {
+                      resume: closePause, back: goBack) {
                 GameMomentStrip(moments: gameMoments, total: moments.count, open: loadMoment, delete: deleteMoment,
                                 save: saveMoment, all: { showsMoments = true })
+                    .disabled(!gate.canOpenMoment)
             } extras: {
                 extraRows
             }
@@ -265,8 +266,7 @@ struct GameInsideView: View {
         case .portrait: .portrait
         default: nil
         }
-        noteSide()
-        switch InsidePosture.opening(screen: screen, device: device, lastKnown: InsidePosture.remembered()) {
+        switch InsidePosture.holding(screen: screen, device: device) {
         case .landscapeLeft: return .landscapeLeft
         case .landscapeRight: return .landscapeRight
         case .portrait: return .portrait
@@ -322,6 +322,19 @@ struct GameInsideView: View {
             DSRow(title: Text("Piel"), detail: skins.chosenName.map { Text(verbatim: $0) } ?? Text(verbatim: "Orbital"),
                   symbol: "rectangle.on.rectangle") { showsSkins = true }
         }
+    }
+
+    private var gate: InsideGame.PauseGate { .init(leaving: leaving, writing: writingMoment) }
+
+    /// Cerrar la tarjeta, por cualquier camino (Seguir, Esc, tocar el juego, bajarla): nunca con un momento a medias.
+    private func closePause() {
+        guard gate.canClose else { return }
+        paused = false
+    }
+
+    /// Pausa en silencio (la app inactiva o en segundo plano, una llamada): sin la tarjeta, sigue sola al volver.
+    private func freeze() {
+        if playing.open.responds(to: #selector(OrbitalJuegoAbierto.congelar)) { playing.open.congelar?() } else { playing.open.pausar() }
     }
 
     /// La pausa que pides tú (el botoncito o el botón de inicio del mando): nunca sola.
@@ -396,6 +409,7 @@ struct GameInsideView: View {
 
     /// Volver a un momento: antes, dónde ibas queda como «antes de volver», y «Deshacer» regresa ahí unos segundos.
     private func loadMoment(_ moment: GameMoment) {
+        guard gate.canOpenMoment else { return }
         let before = playing.session.states.appendingPathComponent(InsideStates.beforeReturn).appendingPathExtension("state")
         let kept = playing.open.guardarEstado(en: before)
         guard playing.open.cargarEstado(de: moment.id) else { return Self.log.error("Juego dentro: no se pudo volver al momento") }
