@@ -44,5 +44,34 @@ Necesita la llave de la Mac en el llavero (servicio `orbital-tv-mac`, cuenta `ma
 arranca otro mientras uno sigue armando). `agente.sh estado` dice cómo va; `agente.sh quitar` lo apaga. Bitácora:
 `~/Library/Logs/orbital-preparar-switch.log`.
 
+El agente corre con un entorno limpio (`env -i`, solo PATH, HOME, USER, LOGNAME, TMPDIR y LANG): no hereda las llaves de
+API que `launchctl setenv` pone en la sesión. Además, `preparar.py` quita del entorno todo lo que se llame `*API_KEY*`,
+`*TOKEN*`, `*SECRET*` o `*PASSWORD*` antes de correr nxnative o xcodebuild. **Pendiente**: el agente instalado hoy es de
+antes; toma esto (y lo de abajo) la próxima vez que se corra `agente.sh instalar`.
+
+### Lo que nunca debe pasar (auditoría del 14 dic 2026)
+
+Fer, 14 dic 2026: «vamos a usar puros juegos construidos para iOS… ver que funciona todo». Prueba:
+`tests/test_preparar_switch.py`.
+
+- **Un pedido nunca se queda congelado.** Lo que falla termina en `error` con su porqué; nada dentro de un pedido usa
+  `sys.exit`. Si el proceso muere a la mitad (la Mac se apagó), la siguiente vuelta lo retoma, a lo más 3 veces
+  (`preparar-intentos.json` en `/var/tmp/orbital-motores`); esperar a la TV o al iPhone no cuenta.
+- **Lo que ve Fer dice qué falta y cómo arreglarlo, en español** (`TEXTOS`): «Falta el convertidor en tu Mac: hay que armar
+  nxnative otra vez», «Tu Mac no tiene espacio: libera N GB», «Este juego no se puede convertir»… El error técnico, la ruta
+  y el traceback van solo a la bitácora (lo que dijo nxnative, en `nx-convertir-<id>.log`; lo de Xcode, en `nx-xcode-<id>.log`).
+  Con cada falla va su `motivo`; con «no-convertible», el iPhone no ofrece «Pedirlo otra vez».
+- **Antes de bajar 8–15 GB se revisa lo que hace falta**: nxnative, Xcode, las llaves, OrbitalPartidas y el espacio en
+  disco (lo que falta bajar, más lo que ocupa armarlo, más 2 GB). Si algo falta, falla ya, sin bajar nada.
+- **La TV reiniciándose no es un error**: un 5xx de Funnel, un tiempo agotado o una conexión cortada son «la TV no contesta»
+  (una línea en la bitácora, sin traceback) y la siguiente vuelta sigue donde iba.
+- **El trabajo viejo no le habla al pedido nuevo**: cada aviso lleva el `asked` del pedido; si la TV ya tiene otro (lo
+  cancelaron y lo volvieron a pedir), se detiene, y nunca manda «lista» ni «no se pudo» de un pedido que no es el suyo.
+- **Al cancelar se borra lo bajado y lo armado** (`nx-src-<id>` y `nx-work-<id>`).
+- **El latido**: mientras arma, la Mac avisa cada 30 s (también esperando turno para compilar o sacando la huella); el
+  iPhone dice «Tu Mac no contesta» si pasan 10 minutos sin nada (`SwitchPrep.macSilence`).
+- **Cada juego se arma con el OrbitalPartidas de hoy**: antes de convertir, `preparar.py` lo copia a nxnative con
+  `copiar-a-motor.sh` (lo que trae `nxnative.patch` se queda atrás; 7e).
+
 Respeta la regla de compilaciones (máximo 2 `xcodebuild` en la Mac). Cada paso sale como `paso: …` (convirtiendo,
 compilando, instalando, lista) para quien lo vigile.
