@@ -220,7 +220,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
       const imdb = target.item.extra?.meta_id ?? target.item.meta_id;
       const airing = imdb && options.airing[imdb];
       stage = FeatureHero(target.item, { runningId: options.runningId, glyphs: options.glyphs, onAction: act,
-        reason: airing ? (airing === "Desde la madrugada" ? "Nuevo hoy" : `Sale hoy · ${airing}`) : null });
+        news: airing ? (airing === "Desde la madrugada" ? "Nuevo hoy" : `Sale hoy · ${airing}`) : null });
     } else if (target?.kind === "console") {
       stage = ConsoleHero(target.console, { glyphs: options.glyphs, onAction: act });
     } else if (target?.kind === "decide") {

@@ -65,22 +65,21 @@ const mark = (item) => (isTitleItem(item) ? null : PlatformMark(platformMark(ite
 const tint = (item) => (platformColor(item) ? { "--platform": platformColor(item) } : undefined);
 
 /**
- * El destacado del Inicio, como el Apple TV: sobre el arte a pantalla completa (lo pone el fondo), su porqué en turquesa,
- * el logo (o el nombre), de dónde es y lo que queda o cuándo jugaste, su avance y sus botones como leyenda (A, X, Y):
- * «Jugar» o «Continuar» en blanco y los demás redondos de vidrio. `reason`: el porqué (si no, eyebrowOf).
- * `onAction("select" | "alt" | "options")`.
+ * El destacado del Inicio, como el Apple TV: sobre el arte a pantalla completa (lo pone el fondo), el logo (o el nombre), de dónde es y lo que queda o cuándo jugaste, su avance y sus botones como leyenda (A, X, Y):
+ * «Jugar» o «Continuar» en blanco y los demás redondos de vidrio. Sin el porqué arriba del título (iPhone 19929ac5, 13 dic
+ * 2026: «En tendencia esta semana…» sobraba sobre la portada; lo abierto ya lo dice su botón); solo `news`, un dato del día
+ * («Sale hoy · 9:00 p. m.», «Nuevo hoy»). `onAction("select" | "alt" | "options")`.
  */
-export function FeatureHero(item, { runningId = null, glyphs = {}, onAction, reason = null }) {
+export function FeatureHero(item, { runningId = null, glyphs = {}, onAction, news = null }) {
   const open = item.id === runningId;
   // MN-A (Fernando, 27 nov 2026): un video ya no lleva su redondo de «Episodios» o «Ficha»: está primero en ··· (con su
   // tecla, X) y X sigue abriéndola. Un juego conserva «Con Ryujinx»: es otra cosa que hacer, no está en ···.
   const alt = !isWatchable(item) && alternativeRunner(item) && `Con ${alternativeRunner(item).name}`;
   const press = (action) => (event) => { event.stopPropagation(); onAction?.(action); };
-  const why = reason || eyebrowOf(item, runningId) || (open ? "Abierto ahora" : null);
   const detail = detailOf(item);
   // Sin «termina a las…» (DT-A quitado: Fernando, 3 dic 2026, «eso de que a qué hora acaba. Eso no me gusta»).
   return h("div", { class: ["feature-hero", needsInternet(item) && "needs-internet"] },
-    Eyebrow(why, { className: "feature-hero__eyebrow" }),
+    Eyebrow(news, { className: "feature-hero__eyebrow" }),
     item.extra?.logo ? featureLogo(item.extra.logo, item.title) : h("h2", { class: "feature-hero__title" }, item.title),
     h("span", { class: "feature-hero__detail", style: tint(item) }, mark(item), [kicker(item), detail].filter(Boolean).join(" · ")),
     Progress(item.progress, { className: "feature-hero__progress" }),
