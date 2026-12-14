@@ -31,6 +31,9 @@ public struct PlayRequest: Sendable {
     public var audioLanguage: String?      // el idioma que elegiste para solo esta vez («es-419», «en»…); manda sobre la serie
     /// Desde Mi media: primero tu copia de OneDrive (también para el siguiente episodio); si falla, Real-Debrid.
     public var ownCopy = false
+    /// La copia de tu OneDrive que elegiste en Mi media (su número es de tu OneDrive). Aparte de `sourceIndex`, que es de la
+    /// lista de Real-Debrid: al caer a Real-Debrid, ese número abría otra copia tuya al volver a probar la propia.
+    public var ownIndex: Int?
     /// Empieza en vertical (la ruleta de Los Simpson: la tele ya está de pie); girar el teléfono lo acuesta igual.
     public var startPortrait = false
     /// Un canal de Inicio o la ruleta de Los Simpson (V2, Fernando, 13 nov 2026): el canal no desordena tu serie, pero lo que

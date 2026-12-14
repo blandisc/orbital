@@ -285,7 +285,7 @@ public final class MiMediaModel: ObservableModel {
         var request = PlayRequest(kind: title.kind, metaID: title.imdb, videoID: videoID, originalTitle: title.name, displayTitle: title.name,
                                   episodeLabel: label, poster: title.poster, year: title.year, meta: meta, fromStart: fromStart)
         request.ownCopy = true
-        request.sourceIndex = version?.details.index
+        request.ownIndex = version?.details.index
         return request
     }
 

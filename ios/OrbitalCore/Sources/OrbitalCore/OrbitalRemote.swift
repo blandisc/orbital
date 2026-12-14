@@ -321,7 +321,7 @@ public struct OrbitalRemote: Sendable {
             let subtitle = ResumeChoice.Track.parse(json["subtitle"])
             guard source != nil || audio != nil || subtitle != nil else { return nil }
             let videoID = json["video_id"]?.nonEmptyString ?? json["meta_id"]?.nonEmptyString ?? ""
-            return ResumeChoice(videoID: videoID, source: source, audio: audio, subtitle: subtitle)
+            return ResumeChoice(videoID: videoID, source: source, audio: audio, subtitle: subtitle, sourceChosen: json["source_chosen"]?.bool)
         }
 
         /// «The Office T2 · E5» (o solo el título, si es una película).

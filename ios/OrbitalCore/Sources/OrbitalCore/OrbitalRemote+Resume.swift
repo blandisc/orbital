@@ -10,6 +10,7 @@ extension OrbitalRemote {
             if let v = c.source { fields["source"] = .string(v) }
             if let v = c.audio { fields["audio"] = v.json }
             if let v = c.subtitle { fields["subtitle"] = v.json }
+            if let v = c.sourceChosen { fields["source_chosen"] = .bool(v) }   // la elegiste tú: en el iPad o la Mac sigue siendo tuya
             body[id] = .object(fields)
         }
         let json: JSON?
@@ -22,7 +23,7 @@ extension OrbitalRemote {
         for (id, raw) in found {
             guard let videoID = raw["video_id"]?.nonEmptyString else { continue }
             out[id] = ResumeChoice(videoID: videoID, source: raw["source"]?.nonEmptyString, audio: ResumeChoice.Track.parse(raw["audio"]),
-                                   subtitle: ResumeChoice.Track.parse(raw["subtitle"]), at: raw["at"]?.doubleValue)
+                                   subtitle: ResumeChoice.Track.parse(raw["subtitle"]), at: raw["at"]?.doubleValue, sourceChosen: raw["source_chosen"]?.bool)
         }
         return out
     }

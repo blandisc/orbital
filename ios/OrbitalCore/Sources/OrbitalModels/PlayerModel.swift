@@ -383,7 +383,7 @@ public final class PlayerModel: ObservableModel {
         wantedLanguage = langs.prefs.wanted
         while true {
             let found: Source?
-            if request.ownCopy, ownAttempts < Self.maxOwnAttempts, let own = await ownSource?(request.videoID, request.sourceIndex) {
+            if request.ownCopy, ownAttempts < Self.maxOwnAttempts, let own = await ownSource?(request.videoID, request.ownIndex) {
                 ownAttempts += 1
                 guard mine == generation, !closing else { return }
                 source = own
