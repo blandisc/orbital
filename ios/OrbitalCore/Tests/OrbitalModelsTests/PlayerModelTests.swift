@@ -770,6 +770,23 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "la regla: inglés con subtítulos en español")
     }
 
+    /// Pones subtítulos en español con audio latino, sales en el primer minuto y das «Continuar»: siguen ahí.
+    func testYourSubtitlesSurviveLeavingInTheFirstMinute() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(10, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
+        await rig.model.selectSubtitle(11)
+        await rig.model.handle(rig.playing(20, audio: [spa], subs: [subEn, subEs], selectedAudio: 2, selectedSubtitle: 11))
+        await rig.model.close()
+        // «Continuar» (lo que se lee al volver a abrir; que vuelvan con la marca lo prueba testSpanishAudioDoesNotStartWithSpanishSubtitles).
+        let saved = try XCTUnwrap(rig.titlePrefs.lastChoice(metaID: "tt0386676")?.subtitle, "se guardan al salir en el primer minuto")
+        XCTAssertEqual(saved.language, "spa")
+        XCTAssertEqual(saved.chosen, true, "como tuyos")
+        XCTAssertTrue(TrackChooser.subtitlesAtLoad(resumed: saved.language, resumedAudio: "spa", chosen: saved.chosen == true, setting: "es",
+                                                   onlyForced: false, audio: "es-419", home: "es").contains("spa"), "y se piden al volver")
+    }
+
     /// Apagas los subtítulos a mano y cambias el audio: se quedan apagados.
     func testSubtitlesYouTurnedOffStayOffWhenTheAudioChanges() async throws {
         let rig = try twoSources()

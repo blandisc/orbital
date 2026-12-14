@@ -23,7 +23,8 @@ extension PlayerModel {
         if case .started = phase { reserved = 0 } else { reserved = watchedUnsaved; watchedUnsaved -= reserved }
         event.watched = reserved
         if case .stopped = phase { finalReported = true }
-        if case .started = phase {} else if !event.channel { rememberChoice() }   // la versión del canal no es «la tuya»
+        // la versión del canal no es «la tuya»; lo que tocaste tú se guarda aunque salgas en el primer minuto (14 dic 2026)
+        if case .started = phase {} else if !event.channel { rememberChoice(anyTime: subtitleChosenByYou) }
         let watch = self.watch, previous = pendingSave, videoID = event.videoID
         let task = Task { [weak self] in
             await previous?.value   // en orden: el «terminé» de un episodio antes que el «empecé» del siguiente
