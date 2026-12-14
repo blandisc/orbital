@@ -145,6 +145,8 @@ final class GameSaves {
             return true
         } catch TVFalla.jugandoEnTV {
             problem = "Se está jugando en la TV: regresa cuando lo cierres"
+        } catch TVFalla.enBlanco {   // la TV no regresa a una en blanco encima de una con avance (PH-A)
+            problem = "Esa está en blanco: no trae avance"
         } catch TVFalla.red(404) {   // ds-exception: TVFalla.red es la red, no un color
             problem = "Esa ya no está en la TV"
             await load()

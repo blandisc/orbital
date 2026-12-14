@@ -321,6 +321,8 @@ enum Textos {
     }
     /// La TV tenía una más nueva pero no bajó dentro de la espera: el juego ya abrió con la de aquí (Kirby, 14 dic 2026).
     static var tvTarde: String { ingles ? "Your TV save arrived late" : "Tu partida de la TV llegó tarde" }
+    /// La TV tenía una más nueva pero no se pudo bajar (se cortó): igual que tarde, con otro título (revisión del 14 dic 2026).
+    static var tvNoLlego: String { ingles ? "Your TV save didn't arrive" : "Tu partida de la TV no llegó" }
     static var tvTardeDetalle: String {
         ingles ? "You're playing this phone's. Close without playing and open it again to bring the TV's; if you play, you'll be asked which to keep"
                : "Estás jugando la del iPhone. Cierra sin jugar y ábrelo otra vez para traerla; si juegas, se te pregunta cuál seguir"

@@ -15858,6 +15858,17 @@
         }
       }
     },
+    "Esa está en blanco: no trae avance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That one is blank: it has no progress"
+          }
+        }
+      }
+    },
     "Esa no abrió. Sigue en el mismo punto.": {
       "extractionState": "manual",
       "localizations": {

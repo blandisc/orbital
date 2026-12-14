@@ -46,6 +46,34 @@ struct PartidaDeOtraAppTests {
         #expect(PartidaDeOtraApp.revisar(Data(repeating: 3, count: 8 * 1024 + 1), consola: "nds") == .tamano(8 * 1024 + 1))
     }
 
+    /// En blanco como la TV (`orbital/saves.py › is_blank`, bc4a55c3): 0x00 y 0xFF mezclados, y sin contar el reloj del
+    /// cartucho al final con las medidas de esa consola. Con un byte de avance antes del reloj ya no está en blanco.
+    @Test func blankIsLikeTheTV() {
+        var mezcla = Data(repeating: 0xFF, count: 32 * 1024); mezcla[0] = 0
+        #expect(PartidaDeOtraApp.revisar(mezcla, consola: "gba") == .vacia, "la mezcla de 0x00 y 0xFF")
+        let reloj = Data((1...16).map { UInt8($0) })
+        #expect(PartidaDeOtraApp.revisar(Data(repeating: 0xFF, count: 128 * 1024) + reloj, consola: "gba") == .vacia)
+        #expect(PartidaDeOtraApp.revisar(Data(count: 32 * 1024) + Data(repeating: 7, count: 44), consola: "gbc") == .vacia)
+        var conAvance = Data(repeating: 0xFF, count: 128 * 1024); conAvance[conAvance.count - 1] = 0x4B
+        #expect(PartidaDeOtraApp.revisar(conAvance + reloj, consola: "gba") == nil, "un byte de avance antes del reloj")
+        #expect(PartidaDelMotor.vacia(Data(repeating: 0xFF, count: 128 * 1024) + reloj), "sin consola: las medidas de todas")
+    }
+
+    /// `PartidaHash.tamanos` (OrbitalPartidas, que no ve OrbitalCore) es copia de `PartidaDeOtraApp.tamanos`: si cambia una y
+    /// no la otra, «en blanco» deja de ser lo mismo en el iPhone y en la app de consola.
+    @Test func theEngineUsesTheSameSizes() throws {
+        let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        func tabla(_ ruta: String) throws -> String {
+            let texto = try String(contentsOf: ios.appendingPathComponent(ruta), encoding: .utf8)
+            let inicio = try #require(texto.range(of: "static let tamanos"))
+            let fin = try #require(texto.range(of: "\n    ]\n", range: inicio.upperBound..<texto.endIndex))
+            return String(texto[inicio.lowerBound..<fin.upperBound])
+        }
+        #expect(try tabla("OrbitalCore/Sources/OrbitalCore/PartidaDeOtraApp.swift")
+                == tabla("Engines/OrbitalPartidas/Sources/OrbitalPartidas/Partida.swift"))
+    }
+
     /// Kirby otra vez (14 dic 2026): si la TV contesta, abrir espera a la de la TV como si la hubieras elegido; si no se sabe, la espera corta (JR) y la prórroga de `antesDeJugar(traer:)`.
     @Test func knowingTheTVIsAheadWaitsForIt() {
         #expect(InsideGame.saveWait(curtainLeft: .milliseconds(-2000), choseTV: false, tvAnswers: true) == InsideGame.chosenTVWait)

@@ -140,13 +140,31 @@ public enum PartidaHash {
         return SHA256.hash(data: all).map { String(format: "%02x", $0) }.joined().prefix(32).description
     }
 
-    /// Una partida en blanco: archivos sin nada (todo 0x00 o todo 0xFF), como la crea un núcleo al abrir sin partida. Nunca
-    /// viaja encima de una con datos, en ningún sentido (Kirby, 2–12 dic 2026: una de 32 KB en blanco pisó la de la TV).
+    /// Una partida en blanco: archivos sin nada (solo 0x00 y 0xFF, mezclados o no), como la crea un núcleo al abrir sin
+    /// partida, sin contar el reloj del cartucho al final. Nunca viaja encima de una con datos, en ningún sentido (Kirby, 2–12
+    /// dic 2026: una de 32 KB en blanco pisó la de la TV). Igual que la TV (`orbital/saves.py › is_blank`; revisión del 14 dic
+    /// 2026: aquí solo contaba todo 0x00 o todo 0xFF, y una vacía con el reloj de Pokémon no se veía en blanco).
     public static func enBlanco(_ files: [String: Data]) -> Bool {
-        !files.isEmpty && files.values.allSatisfy { datos in
-            guard let primero = datos.first else { return true }
-            return (primero == 0x00 || primero == 0xFF) && !datos.contains { $0 != primero }
+        !files.isEmpty && files.values.allSatisfy { sinReloj($0).allSatisfy { $0 == 0x00 || $0 == 0xFF } }
+    }
+
+    /// Los tamaños de la memoria de cada consola y el reloj que puede traer al final (16 bytes en GBA, 44 o 48 en GB/GBC, 122
+    /// en DS). Los mismos que `PartidaDeOtraApp.tamanos` (OrbitalCore), y una prueba de allá los compara: cámbialos juntos.
+    static let tamanos: [String: (base: Set<Int>, reloj: Set<Int>)] = [
+        "gba": ([512, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024], [0, 16]),
+        "gb": ([512, 2 * 1024, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024], [0, 44, 48]),
+        "nds": ([512, 8 * 1024, 32 * 1024, 64 * 1024, 256 * 1024, 512 * 1024, 1024 * 1024, 2048 * 1024, 4096 * 1024, 8192 * 1024],
+                [0, 122]),
+    ]
+
+    /// La partida sin la cola del reloj, si mide como una partida con reloj de alguna consola; si no, tal cual.
+    static func sinReloj(_ datos: Data) -> Data {
+        for medidas in tamanos.values {
+            for extra in medidas.reloj where extra > 0 && medidas.base.contains(datos.count - extra) {
+                return datos.prefix(datos.count - extra)
+            }
         }
+        return datos
     }
 }
 

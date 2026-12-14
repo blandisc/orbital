@@ -53,6 +53,7 @@ public enum PartidaDeOtraApp {
 
     /// Los tamaños de la memoria de cada consola. GBA: EEPROM, SRAM y Flash; GB/GBC: la RAM del cartucho; DS: las de sus
     /// cartuchos. Cada uno puede traer el reloj al final: 16 bytes en GBA (mGBA), 44 o 48 en GB/GBC, 122 en DS (DeSmuME).
+    /// `PartidaHash.tamanos` (OrbitalPartidas) es copia de esta tabla, y `PartidaDeOtraAppTests` lo comprueba.
     static let tamanos: [String: (base: Set<Int>, reloj: Set<Int>)] = [
         "gba": ([512, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024], [0, 16]),
         "gb": ([512, 2 * 1024, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024], [0, 44, 48]),
@@ -60,15 +61,29 @@ public enum PartidaDeOtraApp {
                 [0, 122]),
     ]
 
+    /// La partida sin la cola del reloj, si mide como una partida con reloj de `consola` (o de cualquiera, sin consola); si
+    /// no, tal cual.
+    static func sinReloj(_ datos: Data, consola: String? = nil) -> Data {
+        let medidas = consola.map { tamanos[clave($0)].map { [$0] } ?? [] } ?? Array(tamanos.values)
+        for medida in medidas {
+            for extra in medida.reloj where extra > 0 && medida.base.contains(datos.count - extra) {
+                return datos.prefix(datos.count - extra)
+            }
+        }
+        return datos
+    }
+
+    static func clave(_ consola: String) -> String { ["gbc": "gb"][consola.lowercased()] ?? consola.lowercased() }
+
     /// nil si es una partida que esa consola puede leer; si no, por qué no.
     public static func revisar(_ datos: Data, consola: String) -> Falla? {
-        let clave = ["gbc": "gb"][consola.lowercased()] ?? consola.lowercased()
+        let clave = clave(consola)
         if let medidas = tamanos[clave] {
             let cabe = medidas.reloj.contains { extra in medidas.base.contains(datos.count - extra) }
             guard cabe else { return .tamano(datos.count) }
         } else if datos.isEmpty || datos.count > 32 * 1024 * 1024 {
             return .tamano(datos.count)
         }
-        return PartidaDelMotor.vacia(datos) ? .vacia : nil
+        return PartidaDelMotor.vacia(datos, consola: consola) ? .vacia : nil
     }
 }

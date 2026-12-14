@@ -358,6 +358,7 @@ public final class OrbitalPartidas {
 
     private func acordada(_ id: String) -> String? { defaults.string(forKey: "OrbitalPartidas.\(id)") }
     private func acordar(_ id: String, _ hash: String) { defaults.set(hash, forKey: "OrbitalPartidas.\(id)") }
+    private func olvidar(_ id: String) { defaults.removeObject(forKey: "OrbitalPartidas.\(id)") }
 
     /// Al abrir: lo que diga `PartidaPaso` para cada partida.
     /// `hasta`: pasada esa hora ya no se cambia la partida de aquí (el juego pudo haber empezado con ella).
@@ -485,7 +486,7 @@ public final class OrbitalPartidas {
                 let remota = try await tv.info(partida.id)
                 let files = try await tv.bajar(partida.id)
                 guard !files.isEmpty, !detenida, !Task.isCancelled else { return false }
-                try traer(partida, files, respaldo: aqui, fecha: remota.updated)
+                try traer(partida, files, respaldo: aqui, fecha: remota.updated, remota: remota)
                 tvAhora = remota
                 ultimo[partida.id] = "elegiste la de la TV"
             case .aqui:
@@ -562,7 +563,8 @@ public final class OrbitalPartidas {
             // La de aquí en blanco (el núcleo la creó al abrir sin partida, o la de la TV no llegó a tiempo) nunca sube encima
             // de la de la TV: al abrir se trae la de la TV; al salir no se manda nada. Así pasó con Kirby: abrir no esperó,
             // el juego creó una en blanco y al salir `.mandar` la subió (2–12 dic 2026).
-            if paso != .nada, PartidaHash.enBlanco(aqui), !remota.hash.isEmpty {
+            let enBlancoAqui = aqui.isEmpty || PartidaHash.enBlanco(aqui)
+            if paso != .nada, enBlancoAqui, !remota.hash.isEmpty, remota.blank != true {
                 guard alAbrir else { ultimo[partida.id] = Self.enBlancoNota; return }
                 paso = .traer
             }
@@ -588,7 +590,7 @@ public final class OrbitalPartidas {
                         Eleccion.soloExacta(eleccion, aqui: hashAqui, partida: partida.id, raiz: raizCompartida)
                         ultimo[partida.id] = "pendiente para la próxima vez que abras"; return
                     }
-                    try traer(partida, files, respaldo: aqui, fecha: remota.updated)
+                    try traer(partida, files, respaldo: aqui, fecha: remota.updated, remota: remota)
                     Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
                     ultimo[partida.id] = "elegiste la de la TV"
                     return
@@ -606,15 +608,25 @@ public final class OrbitalPartidas {
                 ultimo[partida.id] = "mandada a la TV"; quienMando[partida.id] = alAbrir
             case .traer where alAbrir:
                 alargarPlazo()
-                let files = try await tv.bajar(partida.id)
-                guard puedeEscribir() else {
-                    ultimo[partida.id] = Self.tvTardeNota
-                    // Llegó tarde y el juego ya abrió con la de aquí: se dice (antes, nada; Kirby, 14 dic 2026). No si
-                    // cerraste el telón (detenida) ni si iOS quitó el tiempo.
-                    if !detenida, !vencido() { avisar(Textos.tvTarde, Textos.tvTardeDetalle) }
+                // Si no llega (tarde o con error) y aquí no había nada, se olvida lo acordado: lo que juegues ahora y lo de la
+                // TV quedan distintos de lo acordado, y al salir se pregunta en vez de mandar callado encima de la buena
+                // (revisión del 14 dic 2026: el mismo camino que Kirby, al borrar y volver a bajar el juego).
+                let noLlego = { [self] (nota: String, titulo: String) in
+                    ultimo[partida.id] = nota
+                    if enBlancoAqui { olvidar(partida.id) }
+                    // Se dice (antes, nada; Kirby, 14 dic 2026). No si cerraste el telón (detenida) ni si iOS quitó el tiempo.
+                    if !detenida, !vencido() { avisar(titulo, Textos.tvTardeDetalle) }
+                }
+                let files: [String: Data]
+                do { files = try await tv.bajar(partida.id) } catch {
+                    noLlego("la de la TV no llegó: se pregunta al salir", Textos.tvNoLlego)
                     break
                 }
-                try traer(partida, files, respaldo: aqui, fecha: remota.updated)
+                guard puedeEscribir() else {
+                    noLlego(Self.tvTardeNota, Textos.tvTarde)
+                    break
+                }
+                try traer(partida, files, respaldo: aqui, fecha: remota.updated, remota: remota)
                 Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
                 ultimo[partida.id] = "traída de la TV"
             case .preguntar where alAbrir:
@@ -636,7 +648,7 @@ public final class OrbitalPartidas {
                     guard puedeEscribir(), let files = try? await tv.bajar(partida.id), puedeEscribir() else {
                         tvLaProxima(elegida, partida); break
                     }
-                    try traer(partida, files, respaldo: aqui, fecha: remota.updated)
+                    try traer(partida, files, respaldo: aqui, fecha: remota.updated, remota: remota)
                     ultimo[partida.id] = "elegiste la de la TV"
                 case nil:
                     ultimo[partida.id] = "pendiente: se pregunta la próxima vez"
@@ -691,9 +703,12 @@ public final class OrbitalPartidas {
 
     /// `fecha`: cuándo se guardó en la TV (segundos). Los archivos quedan con esa fecha: traer la de la TV no es «jugaste
     /// ahora» (antes «Seguir jugando» y la pregunta decían la hora en que llegó; revisión del 14 dic 2026).
-    private func traer(_ partida: Partida, _ files: [String: Data], respaldo aqui: [String: Data], fecha: Double?) throws {
+    private func traer(_ partida: Partida, _ files: [String: Data], respaldo aqui: [String: Data], fecha: Double?,
+                       remota: TVPartida? = nil) throws {
         // Una en blanco de la TV tampoco cae encima de una con datos de aquí (la TV pudo recibirla de una app de antes).
-        if PartidaHash.enBlanco(files), !aqui.isEmpty, !PartidaHash.enBlanco(aqui) { throw TVFalla.enBlanco }
+        if PartidaHash.enBlanco(files) || remota?.blank == true, !aqui.isEmpty, !PartidaHash.enBlanco(aqui) {
+            throw TVFalla.enBlanco
+        }
         Self.respaldar(partida, aqui)
         try partida.write(files)
         if let fecha { partida.fechar(Date(timeIntervalSince1970: fecha)) }

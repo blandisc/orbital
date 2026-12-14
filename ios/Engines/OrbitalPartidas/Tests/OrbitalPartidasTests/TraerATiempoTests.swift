@@ -47,9 +47,12 @@ final class TraerATiempoTests: XCTestCase {
     }
 
     /// Lo que ya estaba de acuerdo con la TV la última vez: la del iPhone (así, si solo cambió la TV, toca traer).
-    private func sync(acordada: Data? = nil) -> OrbitalPartidas {
-        let defaults = UserDefaults(suiteName: "traer-\(UUID().uuidString)")!
-        defaults.set(PartidaHash.of([tvSave: acordada ?? deAqui]), forKey: "OrbitalPartidas.\(partida.id)")
+    /// `defaults`: las de una sesión anterior (lo acordado se queda como ella lo dejó).
+    private func sync(acordada: Data? = nil, defaults anteriores: UserDefaults? = nil) -> OrbitalPartidas {
+        let defaults = anteriores ?? UserDefaults(suiteName: "traer-\(UUID().uuidString)")!
+        if anteriores == nil {
+            defaults.set(PartidaHash.of([tvSave: acordada ?? deAqui]), forKey: "OrbitalPartidas.\(partida.id)")
+        }
         let sync = OrbitalPartidas([partida], defaults: defaults)
         sync.informa = false
         sync.avisar = { [weak self] titulo, _ in self?.avisos.append(titulo) }
@@ -131,6 +134,57 @@ final class TraerATiempoTests: XCTestCase {
             XCTAssertEqual(aqui, deLaTV, "con la TV \(desfase) s desfasada")
             sync.detener()
         }
+    }
+
+    /// Revisión del 14 dic 2026 (el mismo camino que Kirby): sin partida aquí y lo acordado igual a lo de la TV (borraste el
+    /// juego y lo volviste a bajar). La de la TV llega tarde, el juego abre en blanco, juegas y guardas: al salir no se manda
+    /// callado encima de la buena; se pregunta al abrir y no hay ningún PUT.
+    func testOpeningBlankWithALateTVSaveAsksInsteadOfSendingOnExit() async throws {
+        try await abrirEnBlancoSinLaDeLaTV(bundle: 1.2, falla: false, aviso: Textos.tvTarde)
+    }
+
+    /// Igual, si bajarla falla después de `info` (se cortó la red): se dice y al salir tampoco se manda.
+    func testOpeningBlankWhenTheDownloadFailsAsksInsteadOfSendingOnExit() async throws {
+        try await abrirEnBlancoSinLaDeLaTV(bundle: 0.05, falla: true, aviso: Textos.tvNoLlego)
+    }
+
+    private func abrirEnBlancoSinLaDeLaTV(bundle: TimeInterval, falla: Bool, aviso: String) async throws {
+        let guardado = root.appendingPathComponent("Kirby & The Amazing Mirror (USA).sav")
+        try FileManager.default.removeItem(at: guardado)   // borraste el juego: aquí no hay partida
+        let files = [tvSave: deLaTV]
+        let hash = PartidaHash.of(files), zip = StoredZip.make(files)
+        let puts = Contador()
+        TVFalsa.responder = { req in
+            if req.httpMethod == "PUT" { puts.sumar(); return (200, [:], Data(#"{"hash":"subida"}"#.utf8)) }
+            if req.url?.path.hasSuffix("/bundle") == true {
+                Thread.sleep(forTimeInterval: bundle)
+                return falla ? (500, [:], Data()) : (200, ["Content-Type": "application/zip"], zip)
+            }
+            return (200, ["Content-Type": "application/json"], Data(#"{"hash":"\#(hash)","updated":1}"#.utf8))
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TVFalsa.self]
+        let tv = PartidasTV(link: TVLink(base: "https://tv.falsa", key: "llave"), session: URLSession(configuration: config))
+        let defaults = UserDefaults(suiteName: "traer-\(UUID().uuidString)")!
+        defaults.set(hash, forKey: "OrbitalPartidas.\(partida.id)")   // lo acordado es la de la TV
+        let sync = sync(defaults: defaults)
+        var preguntas = 0
+        sync.preguntar = { _, _, _ in preguntas += 1; return nil }
+        await sync.antesDeJugar(espera: .milliseconds(300), traer: .milliseconds(600), tv: tv)
+        try await Task.sleep(for: .seconds(1.2))   // la bajada termina (tarde o con error)
+        XCTAssertNil(aqui, "abrió sin partida: la de la TV no llegó")
+        XCTAssertEqual(avisos, [aviso], "se dice que no llegó")
+        try Data("jugaste y guardaste en blanco".utf8).write(to: guardado)
+        await sync.alSalir(tv: tv, espera: .seconds(2))
+        XCTAssertEqual(puts.valor, 0, "al salir no se manda encima de la buena de la TV")
+        XCTAssertEqual(preguntas, 0, "al salir no se pregunta (el juego pudo seguir abierto): queda para abrir")
+        sync.detener()
+        let otra = self.sync(defaults: defaults)   // la próxima vez que abres
+        otra.preguntar = { _, _, _ in preguntas += 1; return nil }
+        await otra.alAbrir(tv: tv)
+        XCTAssertEqual(preguntas, 1, "al abrir otra vez se pregunta cuál seguir")
+        XCTAssertEqual(puts.valor, 0)
+        otra.detener()
     }
 
     /// El iPhone tiene una más nueva (solo cambió aquí): al abrir no se pisa con la de la TV; se manda.

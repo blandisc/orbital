@@ -56,6 +56,25 @@ final class EnBlancoTests: XCTestCase {
         XCTAssertFalse(PartidaHash.enBlanco([:]), "sin archivos no es «en blanco»: no hay partida")
     }
 
+    /// Como la TV (`orbital/saves.py › is_blank`, bc4a55c3): 0x00 y 0xFF mezclados también es en blanco, y el reloj del
+    /// cartucho al final (16 bytes en GBA, 44 o 48 en GB/GBC) no cuenta. Con un byte de avance antes del reloj, ya no.
+    func testAMixOfZerosAndFFsIsBlankLikeTheTV() {
+        var mezcla = Data(repeating: 0xFF, count: 32 * 1024)
+        mezcla.replaceSubrange(0..<4096, with: Data(count: 4096))
+        XCTAssertTrue(PartidaHash.enBlanco([nombre: mezcla]), "la mezcla de 0x00 y 0xFF")
+    }
+
+    func testABlankSaveWithTheCartridgeClockIsStillBlank() {
+        let reloj = Data((1...16).map { UInt8($0) })   // la hora de Pokémon en GBA
+        XCTAssertTrue(PartidaHash.enBlanco([nombre: Data(repeating: 0xFF, count: 128 * 1024) + reloj]), "GBA con reloj")
+        XCTAssertTrue(PartidaHash.enBlanco([nombre: Data(count: 32 * 1024) + Data(repeating: 7, count: 44)]), "GB/GBC, 44")
+        XCTAssertTrue(PartidaHash.enBlanco([nombre: Data(count: 8 * 1024) + Data(repeating: 7, count: 48)]), "GB/GBC, 48")
+        var conAvance = Data(repeating: 0xFF, count: 128 * 1024)
+        conAvance[conAvance.count - 1] = 0x4B   // un byte de avance justo antes del reloj
+        XCTAssertFalse(PartidaHash.enBlanco([nombre: conAvance + reloj]), "con un byte de avance antes del reloj no está en blanco")
+        XCTAssertFalse(PartidaHash.enBlanco([nombre: Data(count: 1000) + reloj]), "un tamaño que no es de consola: el final cuenta")
+    }
+
     /// Al salir con la de aquí en blanco y la TV con datos (y sin cambios allá): antes `.mandar` la subía. Ya no sube nada.
     func testABlankSaveIsNeverSentOverTheTVsOnExit() async throws {
         try enBlanco.write(to: root.appendingPathComponent(nombre))
