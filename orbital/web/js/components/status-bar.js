@@ -209,6 +209,8 @@ export function createStatusBar({ onBrand, onSection, onSearch, onAlexa, onPads 
     lights.forEach((light, i) => {
       const battery = players[i]?.battery;
       light.classList.toggle("pad-lights__light--on", !!players[i]);
+      // CF-2: el que nunca mandó nada (heard: false), atenuado, como el iPhone; uno de Windows (heard: null) no se sabe.
+      light.classList.toggle("pad-lights__light--quiet", players[i]?.heard === false);
       for (const [level, cls] of Object.entries(PAD_LIGHT)) light.classList.toggle(cls, battery === level);
     });
     const label = padsLabel(players);

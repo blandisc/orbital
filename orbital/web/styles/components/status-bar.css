@@ -248,6 +248,9 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 .pad-lights__light--on { background: var(--color-orbital); box-shadow: var(--glow-dot) color-mix(in oklab, var(--color-orbital) 65%, transparent); }
 .pad-lights__light--low { background: var(--color-warning); box-shadow: var(--glow-dot) color-mix(in oklab, var(--color-warning) 65%, transparent); }
 .pad-lights__light--empty { background: var(--color-danger); box-shadow: var(--glow-dot) color-mix(in oklab, var(--color-danger) 65%, transparent); }
+/* CF-2 (13 dic 2026): un control conectado que nunca mandó nada (un receptor con su control apagado) va atenuado: su foco,
+   hueco en su color y sin halo; «Jugadores» y la etiqueta dicen «apagado o sin usar». */
+.pad-lights__light--quiet { background: transparent; box-shadow: var(--ring-fine) var(--color-orbital); }
 /* Su nombre, en una etiqueta de vidrio debajo (no al lado: abrirse en la barra recorría las secciones). */
 .pad-lights__label {
   position: absolute; top: calc(100% + var(--space-2)); right: 0; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill);

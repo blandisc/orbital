@@ -104,6 +104,18 @@ test("los focos de los controles dicen cuántos hay y quién tiene la batería b
     "3 controles · Jugador 1 y 3 con batería baja");
   assert.equal(padsLabel([{ player: 1, battery: "empty" }, { player: 2, battery: "low" }]),
     "2 controles · Jugador 1 casi sin batería · Jugador 2 con batería baja");
+  // CF-2 (13 dic 2026): el que nunca mandó nada (heard: false) lo dice; el de Windows (heard: null) no se sabe y no se marca.
+  assert.equal(padsLabel([{ player: 1, battery: "wired", heard: false }]), "1 control · apagado o sin usar");
+  assert.equal(padsLabel([{ player: 1, battery: "full", heard: true }, { player: 2, battery: "wired", heard: false }, { player: 3, battery: null, heard: null }]),
+    "3 controles · Jugador 2 apagado o sin usar");
+});
+
+test("la barra atenúa el foco del control que nunca mandó nada (CF-2, como el iPhone)", async () => {
+  const fs = await import("node:fs");
+  const bar = fs.readFileSync(new URL("../../orbital/web/js/components/status-bar.js", import.meta.url), "utf8");
+  assert.match(bar, /pad-lights__light--quiet", players\[i\]\?\.heard === false/);
+  const css = fs.readFileSync(new URL("../../orbital/web/styles/components/status-bar.css", import.meta.url), "utf8");
+  assert.match(css, /\.pad-lights__light--quiet \{/);
 });
 
 test("aviso de voz: «No era eso» con B (cierra y busca lo que oyó) y «Lo que puedes decir» con ☰", async () => {
