@@ -34,6 +34,8 @@ final class FakeHTTP: HTTPClient, @unchecked Sendable {
     var prefixDelays: [String: Int] { get { lock.withLock { _prefixDelays } } set { lock.withLock { _prefixDelays = newValue } } }
     /// Lo que espera una dirección antes de contestar (un cerrojo que suelta la prueba: las del número de un filtro).
     nonisolated(unsafe) var holdFor: (@Sendable (String) async -> Void)?
+    /// Lo que contesta una dirección según toda ella (nil: lo de `json` o `prefix`). Para contar distinto por filtro.
+    nonisolated(unsafe) var bodyFor: (@Sendable (String) -> JSON?)?
     /// Con qué falla una dirección (nil: contesta normal).
     nonisolated(unsafe) var statusFor: (@Sendable (String) -> Int?)?
     var calls: [String] { lock.withLock { _calls } }
@@ -61,7 +63,7 @@ final class FakeHTTP: HTTPClient, @unchecked Sendable {
         }
         let forced = lock.withLock { _statuses[key] ?? _statusesContaining.first { key.contains($0.key) }?.value } ?? statusFor?(key)
         if let data = lock.withLock({ _raw[key] }) { return HTTPResponse(status: forced ?? 200, data: data) }
-        guard let body = lock.withLock({ _json[key] ?? _prefix.first { key.hasPrefix($0.key) }?.value }) else { return HTTPResponse(status: forced ?? 404, data: Data()) }
+        guard let body = bodyFor?(key) ?? lock.withLock({ _json[key] ?? _prefix.first { key.hasPrefix($0.key) }?.value }) else { return HTTPResponse(status: forced ?? 404, data: Data()) }
         return HTTPResponse(status: forced ?? 200, data: body.serialized())
     }
 }

@@ -22,10 +22,13 @@ struct FilterResultsView: View {
         let language = env.services.appSettings.uiLanguage
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                if let count = model.count {
-                    // Opción A (Fernando, 2 nov 2026): la cifra al frente y, debajo, cuántas películas y cuántas series.
-                    ResultCountHeader(count: count, beforeWatched: model.filter.hideWatched && model.filter.awards.isEmpty, upTo: model.countUpTo, language: language)
-                        .padding(.horizontal, DS.Space.gutter)
+                // RS-B (Fer, 14 dic 2026): como una colección abierta de la TV, «Con tu filtro» en grande y debajo «24 títulos ·
+                // Películas · Terror y Comedia» (antes, la cifra grande sola).
+                DSPageHeader(style: .inside(long: false), title: Text("Con tu filtro"),
+                             detail: ResultCountHeader.line(count: model.count, upTo: model.countUpTo, filter: model.filter, language: language)) { EmptyView() }
+                    .accessibilityIdentifier("filter-total")
+                if model.count != nil, model.filter.hideWatched, model.filter.awards.isEmpty {
+                    Text("Antes de quitar las que ya viste").recipe(.caption, color: DS.textMuted).padding(.horizontal, DS.Space.gutter)
                 }
                 ScrollView(.horizontal, showsIndicators: false) {   // sin flechas: cuadros del filtro
                     HStack(spacing: DS.Space.s2) {
@@ -76,7 +79,12 @@ struct FilterResultsView: View {
                     DSEmptyState(symbol: "clock", title: Text("No cabe ninguna película antes de esa hora"), message: Text("Elige una hora más tarde o busca series."))
                 case .seriesGenres(let titles):
                     DSEmptyState(symbol: DS.Symbol.sortFilter, title: Text("TMDB no tiene \(ListFormatter.localizedString(byJoining: titles.map { FilterCatalog.genreTitle($0, language: language) })) en series"),
-                                 message: Text("Busca películas o elige otro género."))
+                                 message: Text("Busca películas o elige otro género.")) {
+                        // C7 aquí también: con «Todos», «Cambiar a «Cualquiera»» trae las series de los géneros que sí existen.
+                        if let rescue = model.rescue {
+                            FilterRescueLine(rescue: rescue, context: FilterContext(filter: model.filter, platforms: model.platforms, language: language)) { model.filter = rescue.filter }
+                        }
+                    }
                 }
             } else if model.results.isEmpty, !model.isLoading {
                 DSEmptyState(symbol: DS.Symbol.sortFilter, title: Text("Nada con esos filtros"), message: Text("Quita alguno de arriba para ver más opciones.")) {
@@ -87,7 +95,7 @@ struct FilterResultsView: View {
                 }
             }
         }
-        .dsInlineTitle("Resultados")
+        .listInside(title: Text("Con tu filtro"), art: ListInsideArt.pick(model.results))   // RS-B: el fondo y la barra de toda lista abierta
         .openingTitles(item: $openTitle)
         // Quitaste un filtro, cambiaste el orden o cerraste el cajón: otra vez desde la primera página (si cambió algo).
         .task(id: SearchKey(filter: model.filter.withoutClock, editing: editing)) {

@@ -18,7 +18,7 @@ final class ListInsideUITests: XCTestCase {
 
     func testVariosGenerosConTodosOCualquiera() {
         let app = XCUIApplication()
-        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-appearance", "dark", "-demo-tab", "2", "-demo-open", "filter-genre"]
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-appearance", "dark", "-demo-tmdb", "-demo-tab", "2", "-demo-open", "filter-genre"]
         app.launch()
         let comedy = app.buttons["filter-genre-comedia"]
         XCTAssertTrue(comedy.waitForExistence(timeout: 25), "el cajón abre en Género")
@@ -41,8 +41,13 @@ final class ListInsideUITests: XCTestCase {
         }
         sleep(1)
         shot(app, "genero-todos")
+        let results = app.buttons["filter-results"]
+        XCTAssertNotEqual(results.label, "Ver 9,600 resultados", "con «Todos» no es lo de «Cualquiera»")
         any.tap()
         XCTAssertTrue(app.staticTexts["Que tenga al menos uno"].waitForExistence(timeout: 5), "con «Cualquiera» basta uno")
+        // Lo que se pide cambia: la demo contesta 2,400 por búsqueda cuando los géneros van con «|» (películas y series, cada
+        // una en lo de antes y lo reciente: cuatro búsquedas).
+        XCTAssertTrue(results.wait(for: \.label, toEqual: "Ver 9,600 resultados", timeout: 10), "«Cualquiera» pide con «|»: \(results.label)")
         shot(app, "genero-cualquiera")
         option(app, "Todos").tap()
         XCTAssertTrue(all.waitForExistence(timeout: 5), "y de regreso a «Todos»")

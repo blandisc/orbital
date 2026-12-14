@@ -231,8 +231,8 @@ struct BrowseView: View {
             else if sample == "recent" { f.years = f.releases; f.format = .movie }
             else if sample == "rating" { f.format = .movie; f.minRating = 7.5; f.minLetterboxd = 3.8 }   // las dos opiniones
             else if sample == "rating-lb" { f.minLetterboxd = 4.2 }   // solo los cinéfilos
-            else if sample == "none" { f.format = .movie; f.genres = ["terror", "comedia"]; f.minRating = 9.9 }   // cero (C7: la salida)
-            else if sample == "few" { f.format = .movie; f.genres = ["terror", "comedia"] }   // unos cuantos
+            else if sample == "none" { f.format = .movie; f.genres = ["terror"]; f.genres.insert("comedia"); f.minRating = 9.9 }   // cero (C7: la salida)
+            else if sample == "few" { f.format = .movie; f.genres = ["terror"]; f.genres.insert("comedia") }   // GO-B: Terror primero   // unos cuantos
             else { f.format = .series; f.seriesStatus = .airing; f.genres = ["crimen", "drama"]; f.years = 2010...2019; f.minRating = 7.5; f.fame = .gems; f.countries = ["KR", "JP"]; f.length = .before }
             env.advancedFilter.filter = f
         }

@@ -79,6 +79,33 @@ final class AdvancedFilterGenreMatchTests: XCTestCase {
         XCTAssertEqual(old.genreMatch, .all, "lo guardado antes de BA-G sigue pidiendo todos")
     }
 
+    /// GO-B (Fer, 14 dic 2026): los géneros se dicen en el orden en que los marcaste, como la TV; la búsqueda no cambia.
+    func testMarcarTerrorYLuegoComediaDiceTerrorPrimero() throws {
+        var f = AdvancedFilter()
+        f.genres.insert("terror"); f.genres.insert("comedia")
+        XCTAssertEqual(f.chosenGenres.map(\.title), ["Terror", "Comedia"])
+        XCTAssertEqual(f.rescueTries.map(\.way).prefix(3), [.anyGenre, .dropGenre("terror"), .dropGenre("comedia")])
+        var g = AdvancedFilter()
+        g.genres.insert("comedia"); g.genres.insert("terror")
+        XCTAssertEqual(g.chosenGenres.map(\.slug), ["comedia", "terror"])
+        XCTAssertEqual(f.params(kind: "movie").map { "\($0.0)=\($0.1)" }, g.params(kind: "movie").map { "\($0.0)=\($0.1)" }, "a TMDB le da igual el orden")
+        f.genres.remove("terror"); f.genres.insert("terror")
+        XCTAssertEqual(f.genreOrder, ["comedia", "terror"], "quitar y volver a marcar lo manda al final")
+        f.genres.insert("drama")
+        let back = try JSONDecoder().decode(AdvancedFilter.self, from: JSONEncoder().encode(f))
+        XCTAssertEqual(back.genreOrder, ["comedia", "terror", "drama"], "el orden se guarda")
+    }
+
+    /// Un filtro guardado antes de GO-B (sin el orden) se lee igual, con los géneros en el orden del catálogo.
+    func testLoGuardadoSinOrdenSeLeeEnElDelCatalogo() throws {
+        let old = try JSONDecoder().decode(AdvancedFilter.self, from: Data(#"{"format":"movie","genres":["terror","comedia"]}"#.utf8))
+        XCTAssertEqual(old.genres, ["terror", "comedia"])
+        XCTAssertEqual(old.genreOrder, ["comedia", "terror"])
+        XCTAssertEqual(old.format, .movie)
+        let odd = try JSONDecoder().decode(AdvancedFilter.self, from: Data(#"{"genres":["drama"],"genreOrder":["terror","drama"]}"#.utf8))
+        XCTAssertEqual(odd.genreOrder, ["drama"], "un orden que no cuadra con lo marcado no inventa géneros")
+    }
+
     /// En series Fantasía y Ciencia ficción son un solo género de TMDB (10765): se pide una vez, con «Todos» y con «Cualquiera».
     func testEnSeriesFantasiaYCienciaFiccionSePidenUnaVez() {
         for match in AdvancedFilter.GenreMatch.allCases {
@@ -104,6 +131,7 @@ final class AdvancedFilterGenreMatchTests: XCTestCase {
         XCTAssertEqual(tries[3].filter.genres, f.genres)
         f.genreMatch = .any
         XCTAssertFalse(f.rescueTries.map(\.way).contains(.anyGenre), "ya en «Cualquiera»")
+        XCTAssertEqual(f.rescueTries.map(\.way), [.drop("era")], "con «Cualquiera», quitar un género nunca da más: no gasta lugares")
         f.genres = ["terror"]; f.genreMatch = .all
         XCTAssertFalse(f.rescueTries.map(\.way).contains(.anyGenre), "con un solo género no hay «Cualquiera»")
         f.genres = Set(Tmdb.filterGenres.prefix(8).map(\.slug))

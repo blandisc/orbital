@@ -666,6 +666,17 @@
         }
       }
     },
+    "%@ título": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ title"
+          }
+        }
+      }
+    },
     "%@ títulos": {
       "extractionState": "manual",
       "localizations": {
@@ -8577,6 +8588,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "With your Orbital connected, “Watch on TV” plays on the console what you're watching here, where you left off. Trakt is connected separately on each."
+          }
+        }
+      }
+    },
+    "Con tu filtro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With your filter"
           }
         }
       }
@@ -18955,6 +18977,17 @@
         }
       }
     },
+    "Hasta %@ títulos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %@ titles"
+          }
+        }
+      }
+    },
     "Hasta %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -26035,6 +26068,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "More from %@"
+          }
+        }
+      }
+    },
+    "Más de %@ títulos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than %@ titles"
           }
         }
       }
@@ -37901,6 +37945,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Without what I've watched"
+          }
+        }
+      }
+    },
+    "Sin lo que ya viste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without what you’ve watched"
           }
         }
       }
@@ -50377,6 +50432,17 @@
         }
       }
     },
+    "hasta %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "up to %@"
+          }
+        }
+      }
+    },
     "horas": {
       "extractionState": "manual",
       "localizations": {
@@ -50483,6 +50549,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "more"
+          }
+        }
+      }
+    },
+    "más de %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "more than %@"
           }
         }
       }

@@ -25,7 +25,7 @@ struct FilterTile: View {
         let on = value != nil
         let compact = Self.compact(context)
         let shape = RoundedRectangle(cornerRadius: mini ? DS.Radius.md : DS.Radius.lg, style: .continuous)
-        let art = page == .genre ? Tmdb.filterGenres.filter { context.filter.genres.contains($0.slug) }.prefix(DS.Filter.genreMosaicMax).map { FilterCatalog.genreImage($0.slug) } : []
+        let art = page == .genre ? context.filter.chosenGenres.prefix(DS.Filter.genreMosaicMax).map { FilterCatalog.genreImage($0.slug) } : []
         Button(action: action) {
             // Centrado (Fernando, 31 oct 2026): el dibujo, el nombre y lo elegido al centro del mosaico.
             VStack(spacing: mini ? DS.Space.s1 / 2 : DS.Space.s1) {

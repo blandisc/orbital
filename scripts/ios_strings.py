@@ -2298,6 +2298,13 @@ TRANSLATIONS.update({
     'Que tenga todos a la vez': 'Has all of them at once',
     'Quita «%@» y ves %@.': 'Remove “%1$@” and you see %2$@.',
     'Quitar «%@»': 'Remove “%@”',
+    '%@ título': '%@ title',
+    'Con tu filtro': 'With your filter',
+    'Hasta %@ títulos': 'Up to %@ titles',
+    'Más de %@ títulos': 'More than %@ titles',
+    'Sin lo que ya viste': 'Without what you’ve watched',
+    'hasta %@': 'up to %@',
+    'más de %@': 'more than %@',
     'Sin noticias de la TV hace %@ s': 'No word from the TV for %@ s',
     'Sin noticias de la TV hace %@ min': 'No word from the TV for %@ min',
 })

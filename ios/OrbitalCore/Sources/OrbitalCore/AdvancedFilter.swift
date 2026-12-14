@@ -21,7 +21,10 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
     public var format: Format = .all
     public var seriesStatus: SeriesStatus = .any
     /// Slugs de `Tmdb.filterGenres`: los que quieres (todos o cualquiera, según `genreMatch`) y los que no.
-    public var genres: Set<String> = []
+    public var genres: Set<String> = [] { didSet { genreOrder = Self.ordered(genres, after: genreOrder) } }
+    /// GO-B (Fer, 14 dic 2026): los géneros en el orden en que los marcaste, como la TV («Terror y Comedia» si marcaste Terror
+    /// primero). Lo sigue `genres` solo; la búsqueda no lo usa (TMDB no distingue el orden), el resumen y los cuadritos sí.
+    public private(set) var genreOrder: [String] = []
     public var genreMatch: GenreMatch = .all
     public var excluded: Set<String> = []
     /// Años de estreno, inclusivos (nil: cualquiera).
@@ -82,6 +85,18 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
     }
 
     /// Los géneros elegidos que TMDB no tiene para series (Terror, Romance, Suspenso, Aventura): solo filtran películas.
+    /// Los géneros marcados, en el orden en que se marcaron (`genreOrder`).
+    public var chosenGenres: [TmdbGenre] { genreOrder.compactMap { slug in Tmdb.filterGenres.first { $0.slug == slug } } }
+
+    /// El orden de `set`: primero lo que ya estaba en `prior` (en su orden) y luego lo nuevo, en el orden del catálogo (lo de
+    /// fuera del catálogo, al final y por nombre).
+    static func ordered(_ set: Set<String>, after prior: [String]) -> [String] {
+        let kept = prior.filter(set.contains)
+        let fresh = set.subtracting(kept)
+        let catalog = Tmdb.filterGenres.map(\.slug)
+        return kept + catalog.filter(fresh.contains) + fresh.subtracting(catalog).sorted()
+    }
+
     public var moviesOnlyGenres: [TmdbGenre] { Tmdb.filterGenres.filter { genres.contains($0.slug) && $0.tv == nil } }
 
     /// Los géneros apagan las series: con «Todos», si alguno no existe en series (ninguna serie los tiene todos); con
@@ -148,16 +163,21 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
         }
         public let way: Way
         public let filter: AdvancedFilter
-        public var total = 0
-        /// La misma salida sin su número (para hallarla en `rescueTries`).
-        public var withoutTotal: Rescue { var r = self; r.total = 0; return r }
+        /// Cuántos salen con esta salida (contado con TMDB): topado, se dice «más de 20,000».
+        public var count = FilterCount()
+        /// Es un máximo: después se quitan las que no llegan a Letterboxd, las series que no caben o las que ya viste («hasta»).
+        public var upTo = false
+        public var total: Int { count.total }
     }
     public static let rescueLimit = 5
     public var rescueTries: [Rescue] {
         var tries: [Rescue] = []
         func add(_ way: Rescue.Way, _ change: (inout AdvancedFilter) -> Void) { var f = self; change(&f); tries.append(Rescue(way: way, filter: f)) }
         if genres.count > 1, genreMatch == .all { add(.anyGenre) { $0.genreMatch = .any } }
-        for g in Tmdb.filterGenres where genres.contains(g.slug) { add(.dropGenre(g.slug)) { $0.genres.remove(g.slug) } }
+        // Con «Cualquiera», quitar un género nunca da más (cada uno suma): no se gastan lugares en eso.
+        if genreMatch == .all || genres.count < 2 {
+            for g in chosenGenres { add(.dropGenre(g.slug)) { $0.genres.remove(g.slug) } }   // GO-B: en el orden en que los marcaste, como la TV
+        }
         if years != nil || spread { add(.drop("era")) { $0.years = nil; $0.spread = false } }
         if length != .any { add(.drop("length")) { $0.length = .any } }
         if minRating != nil || activeLetterboxd != nil { add(.drop("rating")) { $0.minRating = nil; $0.minLetterboxd = nil } }
@@ -246,7 +266,7 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
 
 extension AdvancedFilter {
     private enum Keys: String, CodingKey {
-        case format, seriesStatus, genres, genreMatch, excluded, years, length, endsBy, spread, minRating, minLetterboxd, fame, countries, studios, awards,
+        case format, seriesStatus, genres, genreOrder, genreMatch, excluded, years, length, endsBy, spread, minRating, minLetterboxd, fame, countries, studios, awards,
              providers, region, hideWatched, sort
     }
 
@@ -257,6 +277,8 @@ extension AdvancedFilter {
         format = try c.decodeIfPresent(Format.self, forKey: .format) ?? format
         seriesStatus = try c.decodeIfPresent(SeriesStatus.self, forKey: .seriesStatus) ?? seriesStatus
         genres = try c.decodeIfPresent(Set<String>.self, forKey: .genres) ?? genres
+        // GO-B: lo guardado antes no trae el orden; queda el del catálogo (lo que se decía hasta hoy).
+        genreOrder = Self.ordered(genres, after: (try? c.decodeIfPresent([String].self, forKey: .genreOrder)) ?? [])
         genreMatch = (try? c.decodeIfPresent(GenreMatch.self, forKey: .genreMatch)) ?? genreMatch
         excluded = try c.decodeIfPresent(Set<String>.self, forKey: .excluded) ?? excluded
         years = try c.decodeIfPresent(ClosedRange<Int>.self, forKey: .years)
@@ -279,7 +301,7 @@ extension AdvancedFilter {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: Keys.self)
         try c.encode(format, forKey: .format); try c.encode(seriesStatus, forKey: .seriesStatus)
-        try c.encode(genres, forKey: .genres); try c.encode(genreMatch, forKey: .genreMatch); try c.encode(excluded, forKey: .excluded); try c.encodeIfPresent(years, forKey: .years)
+        try c.encode(genres, forKey: .genres); try c.encode(genreOrder, forKey: .genreOrder); try c.encode(genreMatch, forKey: .genreMatch); try c.encode(excluded, forKey: .excluded); try c.encodeIfPresent(years, forKey: .years)
         try c.encode(length, forKey: .length); try c.encode(endsBy, forKey: .endsBy); try c.encode(spread, forKey: .spread)
         try c.encodeIfPresent(minRating, forKey: .minRating); try c.encodeIfPresent(minLetterboxd, forKey: .minLetterboxd); try c.encode(fame, forKey: .fame)
         try c.encode(countries, forKey: .countries); try c.encode(studios, forKey: .studios); try c.encode(awards, forKey: .awards)

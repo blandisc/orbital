@@ -104,7 +104,7 @@ enum FilterText {
         }
     }
     static func genres(_ f: AdvancedFilter, language: String) -> Text? {
-        let yes = Tmdb.filterGenres.filter { f.genres.contains($0.slug) }.map { FilterCatalog.genreTitle($0.title, language: language) }
+        let yes = f.chosenGenres.map { FilterCatalog.genreTitle($0.title, language: language) }   // GO-B: en el orden en que los marcaste
         let no = Tmdb.filterGenres.filter { f.excluded.contains($0.slug) }.map { FilterCatalog.genreTitle($0.title, language: language) }
         if yes.isEmpty && no.isEmpty { return nil }
         if yes.isEmpty { return Text("Sin \(no.joined(separator: ", "))") }
@@ -320,46 +320,24 @@ struct FilterPanel<Content: View>: View {
     }
 }
 
-/// Cuántos trae una búsqueda (opción A, Fernando 2 nov 2026): la cifra grande con «títulos» y, si hay de los dos, cuántas
-/// películas y cuántas series con su ícono. El número es el de TMDB: si se quitan las que ya viste, se dice que es de antes.
-struct ResultCountHeader: View {
-    let count: FilterCount
-    /// «Sin vistas» puesto: el número es de antes de quitarlas.
-    var beforeWatched = false
-    /// Es un máximo: «Hasta 1,758 títulos» (con «Mejor calificadas», Letterboxd o la duración de las series).
-    var upTo = false
-    let language: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s1) {
-            HStack(alignment: .firstTextBaseline, spacing: DS.Space.s2) {
-                if count.capped { Text("Más de").recipe(.labelLarge, color: DS.textMuted) }
-                else if upTo { Text("Hasta").recipe(.labelLarge, color: DS.textMuted) }
-                Text(verbatim: Strings.count(count.capped ? FilterCount.cap : count.total, language: language)).recipe(.stat).contentTransition(.numericText())
-                (count.total == 1 ? Text("título") : Text("títulos")).recipe(.labelLarge, color: DS.textMuted)
-            }
-            if count.movies > 0, count.series > 0, !count.capped {
-                HStack(spacing: DS.Space.s4) {
-                    part("movie", count.movies)
-                    part("series", count.series)
-                }
-            }
-            if beforeWatched { Text("Antes de quitar las que ya viste").recipe(.caption, color: DS.textMuted) }
+/// Cuántos trae una búsqueda, en palabras. RS-B (Fer, 14 dic 2026, «como la TV»): los resultados abren como una colección,
+/// con «Con tu filtro» en grande y esta línea debajo (antes, la cifra grande y cuántas películas y cuántas series).
+enum ResultCountHeader {
+    /// La línea bajo «Con tu filtro», con las palabras de la TV (`filterLabel`): «24 títulos · Películas · Terror y Comedia ·
+    /// Sin lo que ya viste». Los demás filtros van en los cuadritos de abajo. Sin cuenta todavía, solo lo filtrado.
+    static func line(count: FilterCount?, upTo: Bool, filter f: AdvancedFilter, language: String) -> Text? {
+        var parts: [Text] = []
+        if let count {
+            let shown = Strings.count(count.capped ? FilterCount.cap : count.total, language: language)
+            parts.append(count.capped ? Text("Más de \(shown) títulos") : upTo ? Text("Hasta \(shown) títulos")
+                         : count.total == 1 ? Text("\(shown) título") : Text("\(shown) títulos"))
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("filter-total")
-    }
-
-    /// «🎬 860 películas»: la cifra en blanco, la palabra en gris.
-    private func part(_ kind: String, _ n: Int) -> some View {
-        let number = Text(verbatim: Strings.count(n, language: language)).foregroundStyle(DS.text)
-        let title: Text = switch (kind, n) {
-        case ("movie", 1): Text("\(number) película")
-        case ("movie", _): Text("\(number) películas")
-        case (_, 1): Text("\(number) serie")
-        default: Text("\(number) series")
-        }
-        return Label { title } icon: { Image(systemName: KindGlyph.symbol(kind)) }.recipe(.label, color: DS.textMuted).monospacedDigit()
+        if let t = FilterText.format(f) { parts.append(t) }
+        if let t = FilterText.genres(f, language: language) { parts.append(t) }
+        if f.hideWatched { parts.append(Text("Sin lo que ya viste")) }
+        guard var line = parts.first else { return nil }
+        for part in parts.dropFirst() { line = Text("\(line) · \(part)") }
+        return line
     }
 
     /// En una línea, para la puerta de Buscar: «860 películas y 380 series», «12 películas», «1 serie».
@@ -482,7 +460,10 @@ struct FilterRescueLine: View {
     let apply: () -> Void
 
     var body: some View {
-        let total = Strings.count(rescue.total, language: context.language)
+        // Lo que de verdad se sabe: topado, «más de 20,000»; si después se quitan algunas (Letterboxd, el tiempo de las
+        // series, lo que ya viste), «hasta 860» (revisión del 14 dic 2026: antes prometía un número que podía quedar en cero).
+        let shown = Strings.count(rescue.count.capped ? FilterCount.cap : rescue.total, language: context.language)
+        let total = rescue.count.capped ? Text("más de \(shown)") : rescue.upTo ? Text("hasta \(shown)") : Text(verbatim: shown)
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             (name.map { Text("Quita «\($0)» y ves \(total).") } ?? Text("Con «Cualquiera» ves \(total)."))
                 .recipe(.secondary, color: DS.textMuted)

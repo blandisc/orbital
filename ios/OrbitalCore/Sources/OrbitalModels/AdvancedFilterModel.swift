@@ -12,6 +12,8 @@ public final class AdvancedFilterModel: ObservableModel {
             services.kv.set(Self.savedKey, data: try? JSONEncoder().encode(filter))
             // Ya es otra búsqueda: el número viejo no aplica; si es una que ya se contó (A → B → A), vuelve el suyo.
             if Self.countKey(filter) != Self.countKey(oldValue) { setCount(previews[Self.countKey(filter)], for: filter); countExact = false }
+            // La salida con cero era del filtro de antes: tocarla deshacía lo último que elegiste (revisión del 14 dic 2026).
+            rescueTask?.cancel(); rescueTask = nil; found = nil
             schedulePreview()
             changed()
         }
@@ -89,39 +91,45 @@ public final class AdvancedFilterModel: ObservableModel {
     }
     public private(set) var preview: Preview? {
         didSet {
-            guard preview != oldValue else { return }
-            if preview?.count.total == 0 { scheduleRescue() } else { rescueTask?.cancel(); rescue = nil }
-            changed()
+            // Cada cero de un filtro nuevo busca su salida (también cero tras cero: antes el segundo no se volvía a calcular).
+            if preview?.count.total == 0 { if found?.filter != filter, rescueTask == nil { scheduleRescue() } }
+            else { rescueTask?.cancel(); rescueTask = nil; found = nil }
+            if preview != oldValue { changed() }
         }
     }
     /// C7 con cero (BA-G, como la TV): la salida que devuelve más de las primeras `AdvancedFilter.rescueLimit` («Cambiar a
-    /// «Cualquiera»», quitar un género, quitar otro filtro), con su número. nil: no hay o aún no se sabe.
-    public private(set) var rescue: AdvancedFilter.Rescue? { didSet { if rescue != oldValue { changed() } } }
+    /// «Cualquiera»», quitar un género, quitar otro filtro), con su número. nil: no hay, aún no se sabe o es de otro filtro.
+    public var rescue: AdvancedFilter.Rescue? { found?.filter == filter ? found?.rescue : nil }
+    /// La salida y el filtro para el que se buscó.
+    private var found: (filter: AdvancedFilter, rescue: AdvancedFilter.Rescue?)? { didSet { changed() } }
     var rescueTask: Task<Void, Never>?
 
     func scheduleRescue() {
-        rescueTask?.cancel()
-        rescue = nil
+        rescueTask?.cancel(); rescueTask = nil
         let asked = filter, tries = asked.rescueTries
-        guard available, asked.awards.isEmpty, !tries.isEmpty else { return }
+        guard available, asked.awards.isEmpty, !tries.isEmpty else { found = (asked, nil); return }
         let tmdb = services.tmdb
         rescueTask = Task { [weak self] in
+            _ = await Task.nap(for: Self.previewDelay)   // cambiar el filtro enseguida no lanza cinco cuentas
+            guard !Task.isCancelled else { return }
             var counted: [AdvancedFilter.Rescue] = []
             await withTaskGroup(of: AdvancedFilter.Rescue?.self) { group in
-                for t in tries {
+                for t in tries where !(t.filter.kinds.isEmpty && t.filter.awards.isEmpty) {
                     group.addTask {
-                        if t.filter.kinds.isEmpty, t.filter.awards.isEmpty { return nil }
-                        guard let n = try? await FilterCursor(t.filter, tmdb: tmdb).countOnly() else { return nil }
-                        var out = t; out.total = n.total; return out
+                        // Cancelar la salida suelta las cuentas que van (como la vista previa): no se sigue pidiendo a TMDB.
+                        let cursor = FilterCursor(t.filter, tmdb: tmdb)
+                        let n = await withTaskCancellationHandler { try? await cursor.countOnly() } onCancel: { cursor.cancel() }
+                        guard let n else { return nil }
+                        var out = t; out.count = n; out.upTo = Self.upTo(t.filter); return out   // como «Ver N resultados»: lo que ya viste no lo vuelve «hasta»
                     }
                 }
                 for await r in group { if let r { counted.append(r) } }
             }
             guard let self, !Task.isCancelled, asked == self.filter else { return }
             // La que devuelve más; con empate, la primera en el orden de la TV.
-            self.rescue = counted.filter { $0.total > 0 }.sorted { a, b in
-                a.total != b.total ? a.total > b.total : tries.firstIndex(of: a.withoutTotal) ?? 0 < tries.firstIndex(of: b.withoutTotal) ?? 0
-            }.first
+            let order = { (r: AdvancedFilter.Rescue) in tries.firstIndex { $0.way == r.way } ?? tries.count }
+            self.found = (asked, counted.filter { $0.total > 0 }.min { a, b in a.total != b.total ? a.total > b.total : order(a) < order(b) })
+            self.rescueTask = nil
         }
     }
     /// Lo ya contado en esta sesión, por filtro sin el orden (ordenar no cambia el número: cambiarlo no pregunta otra vez).

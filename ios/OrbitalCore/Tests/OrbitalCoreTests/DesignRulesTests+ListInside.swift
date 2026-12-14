@@ -5,9 +5,10 @@ import XCTest
 /// emblema grande; el nombre en letra de título; y bajo cada póster el pie en letra de dato, sin partirse y con el año en su
 /// renglón aunque falte. Regla en `docs/ios-interfaz.md` § «Una lista por dentro».
 extension DesignRulesTests {
-    /// Las pantallas de una lista abierta: premios, temporadas, géneros, estudios y años; «Descubre»; los estantes; tus listas.
+    /// Las pantallas de una lista abierta: premios, temporadas, géneros, estudios y años; «Descubre»; los estantes; tus listas;
+    /// y los resultados del filtro, «Con tu filtro» (RS-B, Fer, 14 dic 2026: como la TV).
     static let listInsideScreens = ["Screens/CollectionsView.swift", "Screens/WeeklyListView.swift", "Screens/ListGridView.swift",
-                                    "Screens/SavedListScreen.swift"]
+                                    "Screens/SavedListScreen.swift", "Screens/AdvancedFilterResults.swift"]
 
     func testEveryOpenListUsesTheListInsideRecipe() throws {
         var problems: [String] = []
