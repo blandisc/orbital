@@ -53,6 +53,10 @@ function delegate() {
   });
 }
 
+/** Una ancha de un juego sin escena propia, en la tele: va con la foto de su consola (card--stand-in-wide). */
+const tvStandIn = (item) => globalThis.document?.documentElement?.dataset?.layout === "tv"
+  && item.extra?.placeholder_hero && (item.extra?.placeholder_cover || !item.image) && !!SYSTEMS[systemOf(item)]?.photo;
+
 export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption = false, pop = false, ranked = false, wide = false } = {}) {
   // El nombre sobre el arte y su dato: se achican antes de cortarse y se cortan en palabra entera, nunca a media palabra ni con
   // la «…» del navegador (regla 16; QA 7 dic 2026: «Monstruo: La historia de Ed Gein», «Game Boy Advance», «2005–2013»).
@@ -140,6 +144,14 @@ export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption 
   };
   if (standIn) {
     card.append(standInArt());
+  } else if ((item.hero || item.image) && wide && tvStandIn(item)) {
+    // B-TV (11 dic 2026): un juego sin escena propia (el cielo genérico de respaldo) en la tele va con la foto de su consola
+    // sobre su color, como su portada de respaldo: el cielo, igual en todos, no decía qué era. En la mano, como siempre.
+    // P3 (ronda 1): solo se arma lo que se ve: en la tele, sin el cielo debajo; en la mano, sin la foto de la consola.
+    card.classList.add("card--stand-in-wide");
+    const art = standInArt();
+    art.classList.add("card__stand-in--wide");
+    card.append(art);
   } else if ((item.hero || item.image) && wide) {
     // Ancha (Destacados, «A continuación»): siempre 16:9 y, si hay, su escena (el mismo fondo ancho que lo enfocado pone
     // arriba): una sola imagen limpia con su logo, como el Apple TV y las tarjetas del iPhone. Sin escena, el póster va
@@ -147,15 +159,6 @@ export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption 
     card.append(ArtFit(sized(item.hero || item.image, 520), { ratio: WIDE_RATIO, className: "card__image",
       onReady: ({ instant, el }) => el.classList.add("card__image--loaded", ...(instant ? ["card__image--instant"] : [])),
       onError: () => { card.classList.replace("card--has-art", "card--no-art"); card.prepend(fallback()); } }));
-    // B-TV (11 dic 2026): un juego sin escena propia (el cielo genérico de respaldo) en la tele va con la foto de su consola
-    // sobre su color, como su portada de respaldo: el cielo, igual en todos, no decía qué era. En la mano, como siempre
-    // (card.css lo enseña solo con data-layout="tv").
-    if (item.extra?.placeholder_hero && (item.extra?.placeholder_cover || !item.image) && SYSTEMS[systemOf(item)]?.photo) {
-      card.classList.add("card--stand-in-wide");
-      const art = standInArt();
-      art.classList.add("card__stand-in--wide");
-      card.append(art);
-    }
   } else if (item.image) {
     // Sin loading="lazy": las filas de abajo están fuera de vista y cada portada aparecería
     // vacía un instante al cambiar de fila. Son archivos locales; se cargan de una vez.

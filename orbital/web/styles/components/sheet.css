@@ -87,7 +87,7 @@
 .sheet__items { display: flex; flex-direction: column; gap: var(--space-1); }
 .sheet__item {
   display: flex; align-items: center; gap: var(--space-4);
-  width: 100%; min-height: var(--menu-row-height); padding: var(--space-2) var(--space-2); border-radius: var(--radius-inner-sheet); /* C2: dentro del panel (--radius-lg) a --space-6 de su orilla */
+  width: 100%; min-height: var(--sheet-row-height); padding: var(--space-2) var(--space-2); border-radius: var(--radius-inner-sheet); /* C2: dentro del panel (--radius-lg) a --space-6 de su orilla */
   font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); text-align: left; color: var(--color-text);
   transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
@@ -171,19 +171,25 @@ body[data-pointer] .sheet__item:hover { background: var(--color-glass); }
 
 /* MT-B · La B en la tele (11 dic 2026, lienzo «La B en la tele» · Opciones): el menú al centro (ui.css · side-panel), el
    nombre de lo que decides arriba y centrado, y renglones grandes, cada uno de vidrio; el enfocado, blanco. La ayuda corta
-   («También con X», «Mi lista y tus listas») va a la derecha del nombre, tenue; una larga baja a su renglón. Solo en las hojas (`.sheet`):
-   Ajustes usa los mismos renglones y decide aparte. */
-[data-layout="tv"] .sheet__panel { width: min(var(--sheet-width-tv), 100vw); padding: var(--space-2) var(--space-6); }
+   («También con X», «Mi lista y tus listas») va a la derecha del nombre, tenue; una larga baja a su renglón. El ancho y el alto
+   del renglón y el tamaño del ícono los pone la tele en sus tokens (tokens.css · --sheet-width, --sheet-row-height, --row-icon).
+   Ronda 1 (V8, D2): los renglones de Ajustes son estos mismos (settings.css), con la letra de un renglón (card-title): crece el
+   renglón, no la letra. */
+[data-layout="tv"] .sheet__panel { padding: var(--space-2) var(--space-6); }
 [data-layout="tv"] :is(.sheet__title, .sheet__subtitle, .sheet__back) { text-align: center; margin-inline: auto; }
 [data-layout="tv"] .sheet__title { font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); padding-bottom: var(--space-2); }
 [data-layout="tv"] .sheet__subtitle { padding-bottom: var(--space-2); }
 [data-layout="tv"] .sheet .sheet__items { gap: var(--space-2); margin-top: var(--space-6); }
-[data-layout="tv"] .sheet .sheet__item {
-  min-height: var(--sheet-row-tv); padding: var(--space-2) var(--space-6); gap: var(--space-6); border-radius: var(--radius-lg);
-  font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking);
+[data-layout="tv"] :is(.sheet, .settings) .sheet__item {
+  padding: var(--space-2) var(--space-6); gap: var(--space-6); border-radius: var(--radius-lg);
+  font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking);
 }
-[data-layout="tv"] .sheet .sheet__item:not(.sheet__item--info, .sheet__item--dismiss, .is-focused) { background: var(--color-glass); box-shadow: var(--edge-glass-hairline); }
-[data-layout="tv"] .sheet .sheet__item:not(.sheet__item--setting) > .sheet__text { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--space-6); }
+[data-layout="tv"] :is(.sheet, .settings) .sheet__item:not(.sheet__item--info, .sheet__item--dismiss, .sheet__heading, .is-focused) { background: var(--color-glass-legible); box-shadow: var(--edge-glass-hairline); } /* legible: atrás ya no se desenfoca (P1/P2) */
+/* El nombre y su ayuda corta en un renglón, por su línea base. Los dos se recortan a su tinta arriba y abajo: un renglón sin
+   ayuda («Ajustes») queda a la misma altura que los que la llevan (V19: bajaba 5 px). */
+[data-layout="tv"] .sheet .sheet__item:not(.sheet__item--setting) > .sheet__text { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-6); }
+[data-layout="tv"] .sheet .sheet__item:not(.sheet__item--setting) > .sheet__text > * { text-box: trim-both cap alphabetic; }
 [data-layout="tv"] .sheet .sheet__item:not(.sheet__item--setting) .sheet__hint--below { opacity: var(--opacity-text); }
 [data-layout="tv"] .sheet .sheet__heading { padding-inline: var(--space-6); }
-[data-layout="tv"] body[data-pointer] .sheet .sheet__item:not(.sheet__item--info, .is-focused):hover { background: var(--color-glass-hover); box-shadow: var(--edge-glass-hairline); }
+/* Con el mouse, el renglón bajo el puntero se aclara (V8: el hover de la mano ponía el mismo vidrio de reposo y no se notaba). */
+[data-layout="tv"] body[data-pointer] :is(.sheet, .settings) .sheet__item:not(.sheet__item--info, .is-focused):hover { background: var(--color-glass-hover); box-shadow: var(--edge-glass-hairline); }

@@ -146,3 +146,18 @@ body:has(.sources:not([hidden])) .toast { top: auto; bottom: calc(var(--space-6)
 }
 [data-input="touch"] .sources__head { padding-right: var(--touch-back-room); } /* «Atrás» (arriba a la derecha) no lo tapa *//* Las banderitas dentro de un renglón de texto (los audios de una versión, el idioma del grupo). */
 :is(.sources__why-langs, .source__release, .sources__group-title) .flag { margin-inline-end: var(--space-1); }
+
+/* MT-B · «Versión» en la tele (ronda 1, V12): todo en el margen de la página (ui.css · side-panel--bottom va de orilla a orilla) y
+   en una columna: la explicación de «Al instante» bajo el título, no flotando a la derecha lejos de las tarjetas. Lo que sigue
+   abajo (o arriba) se desvanece del todo antes de la orilla: nunca un renglón cortado a media letra ni una tarjeta sin su filo. */
+[data-layout="tv"] .sources__head { grid-template-columns: minmax(0, 1fr); }
+[data-layout="tv"] .sources__head > .sources__subtitle { grid-column: 1; grid-row: auto; max-width: var(--measure-text); }
+[data-layout="tv"] .sources__list--down { -webkit-mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-16)), transparent calc(100% - var(--space-4)));
+  mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-16)), transparent calc(100% - var(--space-4))); }
+[data-layout="tv"] .sources__list--up { -webkit-mask-image: linear-gradient(0deg, var(--mask-solid) calc(100% - var(--space-16)), transparent calc(100% - var(--space-4)));
+  mask-image: linear-gradient(0deg, var(--mask-solid) calc(100% - var(--space-16)), transparent calc(100% - var(--space-4))); }
+[data-layout="tv"] .sources__list--up.sources__list--down {
+  -webkit-mask-image: linear-gradient(180deg, transparent var(--space-4), var(--mask-solid) var(--space-16), var(--mask-solid) calc(100% - var(--space-16)), transparent calc(100% - var(--space-4)));
+  mask-image: linear-gradient(180deg, transparent var(--space-4), var(--mask-solid) var(--space-16), var(--mask-solid) calc(100% - var(--space-16)), transparent calc(100% - var(--space-4)));
+}
+[data-layout="tv"] .sources__list { padding-bottom: var(--space-16); } /* la última fila, al final, queda entera arriba del fundido */

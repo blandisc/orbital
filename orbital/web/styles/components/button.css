@@ -64,3 +64,8 @@
 .button-row:has(.button--round) { align-items: flex-start; }
 [data-input="touch"] .button--round { min-height: 0; padding: 0; }
 [data-input="touch"] .button__disc { width: var(--touch-target); height: var(--touch-target); }
+/* V17 (ronda 1): en la tele, el botón del mando de un redondo («Y» en «···») es una insignia de esquina de verdad: sólida (el
+   filo del círculo ya no se ve a través de ella) y separada del círculo por una línea del fondo, más afuera de su orilla. */
+[data-layout="tv"] .button--round .button__glyph { right: calc(-1 * var(--space-4)); bottom: calc(-1 * var(--space-2)); }
+[data-layout="tv"] .button--round .button__glyph .glyph { --glyph-bg: var(--glyph-bg-solid); backdrop-filter: none;
+  box-shadow: var(--edge-glyph), var(--ring-mid) var(--glyph-ring), var(--ring-chosen-gap) var(--color-bg); }

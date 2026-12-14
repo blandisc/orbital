@@ -70,6 +70,9 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
   /** El fondo toma la luz de lo enfocado; una consola, solo su color (Fernando, 2 nov 2026: antes, el arte de su último juego). */
   function homeFocused(target) {
     if (!inHome()) return;
+    // V14 (ronda 1): subir a la barra (Buscar, Alexa, los controles) no apaga el fondo: se queda la luz de lo último que
+    // enfocaste abajo (antes quedaban el logo y los botones del destacado sobre negro).
+    if (["search", "alexa", "pads"].includes(target?.kind)) return renderHints();
     if (target?.kind === "console") ui.backdrop.show(null, { color: systemColor(target.console?.system) });
     else if (target?.kind === "decide") ui.backdrop.show(target.door?.picks?.[0]?.hero || null); // la luz de la primera de hoy
     else ui.backdrop.show(target?.item?.hero || target?.item?.image || null, { tone: target?.item?.art_tone });

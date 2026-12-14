@@ -38,7 +38,9 @@ const RULES = [
   ["color", /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|(?<![-\w])(white|black)(?![-\w])/],
   ["tiempo", /(?<![\w.-])\d*\.?\d+m?s\b/],
   ["capa", /z-index:\s*-?\d/],
-  ["letra", /font-size:\s*(?!var\(|calc\(var|inherit|100%)[\d.]/],
+  // Ronda 1 (D1, 11 dic 2026): un tamaño de letra es una receta (--type-*), no un token propio ni una cuenta (antes pasaba
+  // --title-name-tv: calc(var(--type-display) * 1.5), un tamaño fuera de la escala).
+  ["letra", /font-size:(?!\s*(?:var\(--type-|var\(--caption-size,\s*var\(--type-|min\(var\(--type-|inherit|100%|var\(--root-size\)|calc\(var\(--card-height\) \* var\(--rank-figure\)\)))/], // la cifra del Top 10 mide lo que su póster
   ["escala de letra directa", /var\(--text-(?:2xs|xs|sm|md|lg|xl|2xl|3xl|display)\)/], // un componente usa la receta --type-* (TB-03: quedan 2xs, sm, lg, xl, 2xl y 3xl)
   ["interlineado", /line-height:\s*[\d.]/],
   ["trazo", /stroke-width:\s*[\d.]/], // --stroke-*

@@ -65,8 +65,8 @@
 /* …y el lugar guardado de «Ver más» sobra: con el dedo el foco no llega ahí (se toca la sinopsis), así que no hay brinco. */
 [data-input="touch"] .title__read--idle { display: none; }
 
-.title__logo { max-width: min(100%, 32rem); max-height: 10rem; width: auto; object-fit: contain; object-position: left bottom; filter: var(--shadow-logo); margin-bottom: var(--space-2); }
-.title--series .title__logo { max-height: 7.5rem; }
+.title__logo { max-width: min(100%, var(--title-logo-width)); max-height: var(--title-logo-height); width: auto; object-fit: contain; object-position: left bottom; filter: var(--shadow-logo); margin-bottom: var(--space-2); }
+.title--series .title__logo { max-height: var(--title-logo-series-height); }
 .title__name {
   font-family: var(--font-sans); font-size: var(--type-display); font-weight: var(--type-display-weight); letter-spacing: var(--tracking-display); line-height: var(--leading-tight); text-wrap: balance;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: clip; overflow-clip-margin: var(--clip-tail); min-width: 0; min-height: 0; }
@@ -225,7 +225,6 @@
 .title__tabs--more-left { -webkit-mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 4rem); mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 4rem); }
 .title__tabs--more-left.title__tabs--more-right { -webkit-mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 4rem, var(--mask-solid) calc(100% - 4rem), transparent); mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 4rem, var(--mask-solid) calc(100% - 4rem), transparent); }
 .title__episodes {
-  --episode-width: 16rem;
   display: flex; gap: var(--space-6); overflow-x: auto; scrollbar-width: none;
   /* Arriba y a los lados, el lugar del anillo y del crecer del enfocado (si no, se cortaban). A los lados, al menos lo que crece
      de cada lado (G8, 7 dic 2026: con --space-2 el primero se cortaba 1–2 px a la izquierda en 1280). */
@@ -406,16 +405,24 @@
    menos. El logo (o el nombre) grande, un renglón de datos, la sinopsis en dos renglones y los botones de 76 px a 1080: el
    blanco (A), la cápsula de la versión (Y) y uno o dos redondos; lo demás espera en «Más» (title.js · secondaryShown). Quién la
    hizo vive en «Reparto», al bajar. En la mano, todo como arriba. */
-[data-layout="tv"] .title__logo { max-width: min(100%, var(--title-logo-width-tv)); max-height: var(--title-logo-tv); }
-[data-layout="tv"] .title--series .title__logo { max-height: var(--title-logo-series-tv); }
-[data-layout="tv"] .title__name { font-size: var(--title-name-tv); font-weight: var(--type-display-weight); letter-spacing: var(--type-display-tracking); line-height: var(--leading-tight); -webkit-line-clamp: 2; }
+[data-layout="tv"] .title__name { font-size: var(--type-hero); font-weight: var(--type-hero-weight); letter-spacing: var(--type-hero-tracking); line-height: var(--leading-tight); -webkit-line-clamp: 2; }
 [data-layout="tv"] .title__credits { display: none; }
 [data-layout="tv"] .title__description { -webkit-line-clamp: 2; }
 [data-layout="tv"] .title--series .title__description { min-height: 2lh; }
-[data-layout="tv"] .title__action--primary { height: var(--title-action-tv); padding-inline: calc(var(--title-action-tv) / 2); }
-[data-layout="tv"] .title__version { min-height: var(--title-action-tv); }
-[data-layout="tv"] body:not([data-input="touch"]) .title__action--icon { width: var(--title-action-tv); } /* con el dedo, su nombre debajo (5,5rem) */
-[data-layout="tv"] .title__action--icon { min-height: var(--title-action-tv); }
-[data-layout="tv"] .title__action-tile { width: var(--title-action-tv); height: var(--title-action-tv); }
+/* El tamaño del logo, de los botones y de los episodios lo pone la tele en sus tokens (--title-logo-*, --title-action-size,
+   --episode-width; ronda 1, D3). Aquí, solo dónde se usa el alto de los botones. */
+[data-layout="tv"] .title__action--primary { height: var(--title-action-size); padding-inline: calc(var(--title-action-size) / 2); }
+[data-layout="tv"] .title__version { min-height: var(--title-action-size); }
+[data-layout="tv"] body:not([data-input="touch"]) .title__action--icon { width: var(--title-action-size); } /* con el dedo, su nombre debajo (5,5rem) */
+[data-layout="tv"] .title__action--icon { min-height: var(--title-action-size); }
+[data-layout="tv"] .title__action-tile { width: var(--title-action-size); height: var(--title-action-size); }
 [data-layout="tv"] .title__action .icon { width: var(--icon-lg); height: var(--icon-lg); }
-[data-layout="tv"] .title__episodes { --episode-width: var(--episode-width-tv); }
+/* V2 (ronda 1): con el foco en otro botón de la fila, «Ver» descansa en vidrio: un solo blanco, el del foco. Con el foco abajo
+   (episodios, «Más como esto») sigue blanco: es lo que harías al subir. */
+[data-layout="tv"] .title__actions:has(.is-focused) .title__action--primary:not(.is-focused) { background: var(--color-glass); box-shadow: var(--edge-glass-hairline); color: var(--color-text); font-weight: var(--type-section-weight); }
+/* V3: en la tele la cápsula dice el idioma con su nombre junto a la bandera («🇺🇸 Inglés · 1080p · CC»; title.js), sin punto suelto. */
+[data-layout="tv"] .title__version > .flag + .title__version-text::before { content: none; }
+/* V4: en una serie, el nombre del redondo enfocado cabe en su renglón y las temporadas quedan a un paso, no a 63 px. */
+[data-layout="tv"] .title--series .title__actions { margin-bottom: calc(var(--type-label) * var(--leading-title) + var(--space-2)); }
+/* V13: «Detalles» enfocada no sale del margen de la página (su placa empezaba 29 px antes, a x=45 a 1080). */
+[data-layout="tv"] .title__details { margin-left: 0; }

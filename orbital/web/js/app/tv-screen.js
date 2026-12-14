@@ -20,7 +20,7 @@ export function createTvScreen({ state, ui, glyphs, inTv, renderHints, goToSecti
     if (!target) return;
     if (target.kind === "filter") { // una categoría: ↑↓ ya la eligen; A pasa a sus canales
       sound.play("select");
-      if (!ui.tv.setCategory(target.value)) ui.tv.handle("right");
+      if (!ui.tv.setCategory(target.value)) ui.tv.handle(ui.tv.into); // en la tele las pestañas van en renglón: A baja (no cambia de pestaña)
       return renderHints();
     }
     ui.tv.remember(target.channel);

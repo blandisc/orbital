@@ -168,12 +168,14 @@ export function gamesHints(glyphs, target, { showAll = false } = {}) {
  * Pie de TV en vivo (lógica pura): A sintoniza el canal enfocado; LT/RT cambian de categoría (LB/RB, como en toda
  * la app, de sección); X vuelve a buscar y revisar los canales.
  */
-export function tvHints(glyphs, target, { empty = false, failed = false, categories = 1, atStart = true, onAir = false, running = null, mine = false } = {}) {
+export function tvHints(glyphs, target, { empty = false, failed = false, categories = 1, atStart = true, onAir = false, running = null, mine = false, tv = false } = {}) {
   const list = [];
-  // El canal que ya está al aire: A vuelve a él (no lo sintoniza otra vez).
-  if (!empty && target?.kind === "channel") list.push({ glyph: glyphs.select, label: onAir ? "Volver al canal" : "Ver" });
-  else if (!empty && target?.kind === "filter") list.push({ glyph: glyphs.select, label: "Elegir" });
-  if (!empty && categories > 1 && glyphs.page) list.push({ glyph: glyphs.page, label: "Categoría" });
+  // El canal que ya está al aire: A vuelve a él (no lo sintoniza otra vez). En la tele (I7, ronda 1) el pie dice lo mismo que
+  // el botón grande de arriba («Ver el canal»), y en las pestañas ◀ ▶ también cambian de categoría.
+  if (!empty && target?.kind === "channel") list.push({ glyph: glyphs.select, label: onAir ? "Volver al canal" : tv ? "Ver el canal" : "Ver" });
+  else if (!empty && target?.kind === "filter") list.push({ glyph: glyphs.select, label: tv ? "Ver sus canales" : "Elegir" });
+  if (!empty && tv && target?.kind === "filter" && categories > 1 && glyphs.sides) list.push({ glyph: glyphs.sides, label: "Categoría" });
+  else if (!empty && categories > 1 && glyphs.page) list.push({ glyph: glyphs.page, label: "Categoría" });
   if (mine && target?.kind === "channel") list.push({ glyph: glyphs.options, label: "Opciones" }); // uno de «Tus canales»
   // Sin canales, X es el botón del vacío («Reintentar» o «Buscar canales», JT-1): la tele ya lo dibuja; el iPhone lo rotula.
   // Con el error, «Reintentar» va enfocado y el pie dice su X (QA 7 dic 2026: antes callaba y no había foco).

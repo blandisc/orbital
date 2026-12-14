@@ -64,3 +64,5 @@
 .tile--bump-down { animation: bump-down var(--duration-base) var(--ease-out); }
 @keyframes bump-up { 40% { translate: 0 -.45rem; } }
 @keyframes bump-down { 40% { translate: 0 .45rem; } }
+/* V14 (ronda 1): la consola enfocada del Inicio, en la tele, con su foto en la caja del logo del destacado (tiles.js · ConsoleHero). */
+.feature-hero__console { display: block; width: auto; max-width: var(--feature-logo-width); height: var(--feature-logo-height); object-fit: contain; object-position: left bottom; filter: var(--shadow-logo); }
