@@ -767,9 +767,11 @@ tiempo de la hora solo ordenaba.
   enseña puesto: el ícono del tiempo no se llena ni sale en la línea de lo puesto hasta que eliges uno, y el menú trae
   «Cualquier duración» para volver.
   «Nada con…» nombra solo lo que tú pusiste (antes culpaba al «1 h» que no elegiste).
-- **Agregar un filtro nunca agranda lo que sale.** Varios géneros piden los que los tengan todos, no cualquiera, y un género
-  que no existe en series apaga las series (Fer, 13 dic 2026: «pones un filtro más… y te dan más resultados»;
-  `AdvancedFilterTests.testAgregarUnGeneroNuncaAgranda`).
+- **Agregar un filtro nunca agranda lo que sale, y ordenar no cambia cuántos salen.** Varios géneros piden los que los tengan
+  todos, no cualquiera, y un género que no existe en series apaga las series. El piso de votos no baja por elegir un país,
+  «Estrenos» o «De nicho»: lo reciente y los países donde se vota poco van en su propia búsqueda, con su piso, sin tocar el
+  de los demás; y el orden no sube ni baja el piso (Fer, 13 dic 2026: «pones un filtro más… y te dan más resultados»;
+  `AdvancedFilterRuleTests`, que agrega cada filtro y cada orden).
 - **Una opción que no deja nada no se toca** («Documental · 0», «Óscar · 0»): va gris y apagada; si ya estaba puesta, sí se
   puede quitar (`DecideModel.offered`).
 - **Las opciones de un filtro llevan ícono o arte**, no cápsulas de solo texto: géneros y épocas son mosaicos con su imagen

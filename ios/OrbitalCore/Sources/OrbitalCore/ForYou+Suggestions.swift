@@ -35,14 +35,31 @@ extension ForYou {
     /// Como `suggestions`, pero entrega en orden lo que ya está listo mientras llegan los demás (`deliver`, con los nuevos de
     /// cada vez): la primera fila sale en cuanto llega su detalle, no al llegar el de la última. Devuelve false si `deliver`
     /// pidió parar (cambió el filtro).
-    public static func streamSuggestions(_ rows: [TmdbRow], reason: SuggestionReason, tmdb: Tmdb,
+    /// `urgent`: la ficha no hace fila detrás de las de otras secciones (la primera página de lo que acabas de pedir).
+    public static func streamSuggestions(_ rows: [TmdbRow], reason: SuggestionReason, tmdb: Tmdb, urgent: Bool = false,
                                          deliver: @MainActor ([Suggestion]) -> Bool) async -> Bool {
+        await stream(rows, tmdb: tmdb, urgent: urgent, make: { d, i in suggestion(d, row: rows[i], reason: reason) }, deliver: deliver)
+    }
+
+    /// Lo mismo con filas del filtro avanzado: el póster es el que trajo /discover, del tamaño de la celda (el que ya se pidió
+    /// de antemano), no el w500 de la ficha: así no se baja otra vez.
+    public static func streamSuggestions(_ rows: [FilterRow], reason: SuggestionReason, tmdb: Tmdb, urgent: Bool = false,
+                                         deliver: @MainActor ([Suggestion]) -> Bool) async -> Bool {
+        await stream(rows.map(\.row), tmdb: tmdb, urgent: urgent, make: { d, i in
+            guard var s = suggestion(d, row: rows[i].row, reason: reason) else { return nil }
+            if let poster = rows[i].poster { s.poster = poster }
+            return s
+        }, deliver: deliver)
+    }
+
+    private static func stream(_ rows: [TmdbRow], tmdb: Tmdb, urgent: Bool, make: @escaping @Sendable (TmdbDetails, Int) -> Suggestion?,
+                               deliver: @MainActor ([Suggestion]) -> Bool) async -> Bool {
         await withTaskGroup(of: (Int, TmdbDetails?).self) { group in
-            for (i, row) in rows.enumerated() { group.addTask { (i, await detailsRetrying(row, tmdb: tmdb)) } }
+            for (i, row) in rows.enumerated() { group.addTask { (i, await detailsRetrying(row, tmdb: tmdb, urgent: urgent)) } }
             var slots = [Suggestion??](repeating: nil, count: rows.count)   // nil: en camino; .some(nil): no sirve
             var next = 0
             for await (i, d) in group {
-                slots[i] = .some(d.flatMap { suggestion($0, row: rows[i], reason: reason) })
+                slots[i] = .some(d.flatMap { make($0, i) })
                 var batch: [Suggestion] = []
                 while next < slots.count, let ready = slots[next] { if let ready { batch.append(ready) }; next += 1 }
                 if !batch.isEmpty, await !deliver(batch) { group.cancelAll(); return false }
@@ -53,10 +70,10 @@ extension ForYou {
 
     /// La ficha de una fila; si no contesta (TMDB tarda o dice «espera»), una vez más. Antes el título se perdía sin avisar y
     /// la búsqueda avanzada salía con huecos.
-    static func detailsRetrying(_ row: TmdbRow, tmdb: Tmdb) async -> TmdbDetails? {
-        if let d = try? await tmdb.details(kind: row.kind, tmdbID: row.id) { return d }
+    static func detailsRetrying(_ row: TmdbRow, tmdb: Tmdb, urgent: Bool = false) async -> TmdbDetails? {
+        if let d = try? await tmdb.details(kind: row.kind, tmdbID: row.id, urgent: urgent) { return d }
         guard !Task.isCancelled else { return nil }
-        return try? await tmdb.details(kind: row.kind, tmdbID: row.id)
+        return try? await tmdb.details(kind: row.kind, tmdbID: row.id, urgent: urgent)
     }
 
     /// Filas de TMDB de películas y series juntas → sugerencias, en su orden (cada una con su IMDb; un título repetido, una vez).

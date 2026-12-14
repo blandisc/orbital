@@ -22,6 +22,10 @@ public final class SearchModel: ObservableModel {
     /// Cuánto se espera a que alguien conteste antes de decir que no se pudo (revisión del 11 nov: tras 45 s seguía el
     /// esqueleto). Las pruebas lo acortan.
     public var timeout: UInt64 = 10_000_000_000
+    /// Pide de antemano los pósters y el arte de lo que va llegando (la app le pone `ImagePipeline`): en cuanto contesta
+    /// Cinemeta, antes de esperar la fama y los nombres en tu idioma, así al enseñarse ya están (Fer, 13 dic 2026: «mejorar
+    /// el tiempo de carga de los pósters en búsqueda muchísimo»).
+    public var prefetch: (@MainActor ([SearchResult]) -> Void)?
 
     /// Qué enseña la pantalla para lo que está escrito. Vive aquí (no en la vista) para que una búsqueda siempre termine:
     /// con resultados, sin resultados o con un error que se puede reintentar.
@@ -166,7 +170,10 @@ public final class SearchModel: ObservableModel {
                 switch piece {
                 case .trakt(let found): traktSettled = true; fromTrakt = found
                 case .hedge: waited = true
-                case .kind(let kind, let found?): parts[kind] = found
+                case .kind(let kind, let found?):
+                    parts[kind] = found
+                    prefetch?(CinemetaParsing.searchResults(query: query, movies: parts["movie"] ?? [], series: parts["series"] ?? [],
+                                                            limit: Self.resultLimit, fame: [:]))
                 case .kind(let kind, nil): failed.insert(kind)
                 }
                 let cinemetaSettled = parts.count + failed.count == 2
