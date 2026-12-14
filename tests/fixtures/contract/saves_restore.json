@@ -1,0 +1,15 @@
+{
+  "request": {
+    "body": {
+      "name": "<sello>-<huella>.zip"
+    },
+    "method": "POST",
+    "path": "/api/saves/gba-kirby/restore"
+  },
+  "response": {
+    "hash": "461f4402f94ee9554328f227ce3cc513",
+    "origin": "restore",
+    "updated": 1700000000.0
+  },
+  "status": 200
+}

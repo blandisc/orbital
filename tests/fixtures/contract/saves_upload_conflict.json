@@ -1,0 +1,18 @@
+{
+  "request": {
+    "body": "<zip: Kirby & The Amazing Mirror (USA).sav>",
+    "method": "PUT",
+    "path": "/api/saves/gba-kirby/bundle",
+    "query": {
+      "base": "huella-vieja"
+    }
+  },
+  "response": {
+    "detail": {
+      "detail": "La partida cambió en la TV y en el iPhone",
+      "hash": "8f4b451cb9a289840a474f1bcb035a5c",
+      "reason": "conflict"
+    }
+  },
+  "status": 409
+}

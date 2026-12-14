@@ -1,0 +1,33 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/saves/gba-kirby"
+  },
+  "response": {
+    "blank": false,
+    "files": 1,
+    "hash": "8f4b451cb9a289840a474f1bcb035a5c",
+    "history": [
+      {
+        "hash": "461f4402f94ee9554328f227ce3cc513",
+        "name": "<sello>-461f4402f94ee9554328f227ce3cc513.zip",
+        "origin": "tv",
+        "saved": 1700000000.0,
+        "updated": 1700000000.0
+      }
+    ],
+    "id": "gba-kirby",
+    "name": "Kirby & The Amazing Mirror",
+    "origin": "iphone",
+    "orphans": [
+      {
+        "name": "Kirby & the Amazing Mirror.sav",
+        "size": 32,
+        "updated": 1700000000.0
+      }
+    ],
+    "size": 32,
+    "updated": 1700000000.0
+  },
+  "status": 200
+}
