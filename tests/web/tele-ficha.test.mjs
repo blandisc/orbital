@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { rowScroll, rowStep } from "../../orbital/web/js/components/search.js";
+import { oneKind, withoutKind } from "../../orbital/web/js/core/format.js";
 
 const read = (path) => readFileSync(new URL(`../../orbital/web/${path}`, import.meta.url), "utf8");
 
@@ -52,21 +54,37 @@ test("LT-B en la tele: los títulos grandes (hero, display) en Sora, una sola le
   assert.ok(size < 20_000, `sora-semibold.woff2 pesa ${size} bytes`);
 });
 
-test("Buscar en la tele: filas panorámicas, un solo formato de nombre por fila y la de abajo solo se adivina", () => {
-  const css = read("styles/components/search.css");
-  // Cada grupo, una fila que corre de lado (no la cuadrícula de la mano).
-  assert.match(css, /\[data-layout="tv"\] \.search__set-cards\.card-grid \{\s+display: flex; flex-wrap: nowrap;/);
-  // Con portada o sin ella, el nombre va debajo (antes «Zelda» con el nombre encima y «Cult of the Lamb» debajo).
-  assert.match(css, /\[data-layout="tv"\] \.search \.card-grid :is\(\.card--named, \.card--no-art\) \.card__caption \{ display: grid;/);
-  assert.match(css, /\[data-layout="tv"\] \.search \.card-grid :is\(\.card--named, \.card--no-art\) \.card__meta \{ display: none; \}/);
-  // Un grupo que no cabe entero abajo no enseña pósters a medias («Series» vacío, sin nombre, cortado por el fundido).
-  assert.match(css, /\[data-layout="tv"\] \.search__set--peek > \.search__set-cards \{ visibility: hidden; \}/);
-  const js = read("js/components/search.js");
-  assert.match(js, /set\.classList\.toggle\("search__set--peek", peek\[i\]\)/);
-  assert.match(js, /closest\("\.search__set"\)\?\.scrollIntoView\(\{ block: "nearest"/); // al bajar, el grupo sube entero
-  // El arte de atrás solo en la tele, y nunca el cielo de respaldo de Orbital.
-  assert.match(js, /function paintArt\(\) \{\s+if \(!tvLayout\(\)\) return;/);
-  assert.match(js, /!isStandInArt\(url\)/);
-  assert.match(css, /^\.search__art \{ display: none; \}/m);
+// Buscar en la tele (ronda 3, C7): se prueba lo que hace, no cómo está escrito.
+test("Buscar en la tele: ← → se quedan en su fila y ↑ ↓ van a la de arriba o de abajo, sin brincar en diagonal (M3)", () => {
+  const rows = [[0, 1, 2, 3], [4, 5, 6, 7, 8, 9], [10]];
+  const centers = [100, 300, 500, 700, 100, 300, 500, 700, 900, 1100, 100];
+  assert.equal(rowStep(rows, 3, "right", centers), "edge"); // la orilla: su golpe, no la fila de abajo
+  assert.equal(rowStep(rows, 2, "right", centers), 3);
+  assert.equal(rowStep(rows, 5, "left", centers), 4);
+  assert.equal(rowStep(rows, 0, "left", centers), "keys"); // ← desde la primera, al teclado
+  assert.equal(rowStep(rows, 3, "down", centers), 7); // a la de abajo, a lo más cercano a lo ancho
+  assert.equal(rowStep(rows, 9, "down", centers), 10);
+  assert.equal(rowStep(rows, 10, "down", centers), "edge");
+  assert.equal(rowStep(rows, 1, "up", centers), "edge");
+  assert.equal(rowStep(rows, 99, "up", centers), null);
 });
 
+test("Buscar en la tele: la fila corre lo justo para que la enfocada y lo que crece se vean; la primera, desde el principio (M1/M2)", () => {
+  const room = 46;
+  const view = 1189;
+  const width = 231;
+  assert.equal(rowScroll({ scroll: 0, at: room, width, room, view }), 0); // la primera: entera, sin cortarse a la izquierda
+  assert.equal(rowScroll({ scroll: 0, at: 1141, width, room, view }), 229); // la quinta: lo justo
+  assert.equal(rowScroll({ scroll: 229, at: room, width, room, view }), 0); // de regreso a la primera
+  assert.equal(rowScroll({ scroll: 229, at: 600, width, room, view }), 229); // ya se ve: no se mueve
+});
+
+test("el pie de un póster no repite el tipo que ya dice su grupo o su lista (B3)", () => {
+  assert.equal(withoutKind("Película · 1946"), "1946");
+  assert.equal(withoutKind("Serie · 2005–2013"), "2005–2013");
+  assert.equal(withoutKind("Colección · 2 películas"), "Colección · 2 películas");
+  assert.ok(oneKind([{ kind: "movie" }, { extra: { kind: "movie" } }]));
+  assert.ok(!oneKind([{ kind: "movie" }, { kind: "series" }]));
+  assert.ok(!oneKind([{ kind: "game" }]));
+  assert.ok(!oneKind([]));
+});

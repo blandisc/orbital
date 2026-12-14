@@ -7,6 +7,9 @@ import { nextFocus } from "../core/spatial.js";
 import { dictationBase, dictationProblem } from "../core/keyboard.js";
 import { storage } from "../core/storage.js";
 import { sized } from "../core/images.js";
+import { isWatchable } from "../core/library.js";
+import { withoutKind } from "../core/format.js";
+import { SYSTEMS, systemOf } from "../core/home.js";
 import { Card, isStandInArt } from "./card.js";
 import { createKeyboard } from "./keyboard.js";
 import { EmptyState, ErrorState, Pill, SectionHead } from "./ui.js";
@@ -65,25 +68,63 @@ export function groupResults(list) {
     order.indexOf(groupOf(a.item)) - order.indexOf(groupOf(b.item)) || a.i - b.i).map(({ item }) => item);
 }
 
+/**
+ * ← → ↑ ↓ en las filas de la tele (M3, ronda 3). `rows`: los índices de cada fila, de arriba abajo; `centers`: el centro a lo ancho
+ * de cada pieza. ← → se quedan en su fila (antes → en la orilla brincaba en diagonal a otra fila): en la última, "edge" (el golpe
+ * de la orilla, como las filas de Películas y series); en la primera, ← regresa al teclado ("keys"). ↑ ↓ van a la fila de arriba
+ * o de abajo, a la pieza más cercana a lo ancho; sin fila, "edge".
+ */
+export function rowStep(rows, at, dir, centers = []) {
+  const r = rows.findIndex((row) => row.includes(at));
+  if (r < 0) return null;
+  if (dir === "left" || dir === "right") {
+    const to = rows[r][rows[r].indexOf(at) + (dir === "right" ? 1 : -1)];
+    return to ?? (dir === "left" ? "keys" : "edge");
+  }
+  const next = rows[r + (dir === "down" ? 1 : -1)];
+  if (!next?.length) return "edge";
+  const x = centers[at] ?? 0;
+  const far = (i) => Math.abs((centers[i] ?? 0) - x);
+  return next.reduce((best, i) => (far(i) < far(best) ? i : best), next[0]);
+}
+
+/**
+ * Hasta dónde corre una fila de la tele para que la pieza enfocada (`at`, `width`, medidas desde la fila) y lo que crece (`room`,
+ * el relleno de la fila) queden dentro de lo que se ve (`view`). Sin moverla si ya se ve; nunca antes del principio. Se hace a
+ * mano (M1/M2, ronda 3): scrollIntoView también corría la columna de resultados, que no corre de lado, y cortaba ~35 px la primera.
+ */
+export function rowScroll({ scroll, at, width, room, view }) {
+  const start = at - room;
+  const end = at + width + room - view;
+  return Math.max(0, scroll > start ? start : scroll < end ? end : scroll);
+}
+
 export function rememberSearch(recent, query) {
   const q = query.trim().toLowerCase();
   if (q.length < MIN_CHARS) return recent;
   return [q, ...recent.filter((r) => r !== q)].slice(0, RECENT_MAX);
 }
 
-export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvanced = null, localSearch = () => [], played = () => [], watching = () => [] }) {
+/** El dato bajo un juego: el nombre corto de su consola («GameCube», «GBA»), no «Nintendo GameCube» cortado (ronda 3, C3). */
+const gameLine = (item) => SYSTEMS[systemOf(item)]?.name || item.subtitle || "";
+
+export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvanced = null, onEdge = null, localSearch = () => [], played = () => [], watching = () => [] }) {
   let picking = null; // { kind, onPick }: «Corregir ficha»
   // C6: una etiqueta visible y fija arriba del campo (la ayuda de adentro se va al escribir; la etiqueta no).
   const label = h("span", { class: "search__label", id: "search-label" }, "Buscar");
   const field = h("div", { class: "search__field", role: "textbox", "aria-labelledby": "search-label" });
-  const caret = h("span", { class: "search__caret", "aria-hidden": "true" });
+  let caret = h("span", { class: "search__caret", "aria-hidden": "true" });
   const query = h("span", { class: "search__query" });
   const placeholder = h("span", { class: "search__placeholder" }, "Juego, película o serie");
   mount(field, svg(ICONS.search), query, caret, placeholder);
   const hint = h("div", { class: "search__hint", role: "status" });
   const results = h("div", { class: "search__results", role: "group" });
-  // Con el dedo o la rueda, una fila de la tele también corre de lado: su orilla se funde o no (markRows).
-  results.addEventListener("scroll", () => markRows(), { capture: true, passive: true });
+  // Con el dedo o la rueda, una fila de la tele también corre de lado: su orilla se funde o no (markRows). Un solo repaso por
+  // cuadro (C4, ronda 3: antes corría en cada evento de scroll, ~60 por segundo mientras se deslizaba, más varios rAF sueltos) y
+  // el oyente solo en la tele (syncLayout).
+  const tvLayout = () => document.documentElement.dataset.layout === "tv";
+  let markFrame = 0;
+  const markSoon = () => { if (tvLayout()) markFrame ||= requestAnimationFrame(() => { markFrame = 0; markRows(); }); };
   const keyboard = createKeyboard({ label: "Teclado de búsqueda", onPress: (key) => press(key) });
   const keys = keyboard.el;
   // En la tele (14 dic 2026, la B «Protagonista»): detrás de los resultados, el arte de lo enfocado (o del primero que lo
@@ -120,8 +161,9 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
   keyboard.reset(0, 0); // la primera vez, en la «A»; después recuerda la última tecla
 
   function render() {
-    if (text !== shownText) { shownText = text; editedAt = Date.now(); }
-    if (tvLayout()) requestAnimationFrame(markRows); // el foco cambió de grupo: el que se adivina abajo puede ser otro
+    if (text !== shownText) { shownText = text; editedAt = Date.now(); blink(); }
+    markSoon(); // el foco cambió de grupo o de lugar en su fila: las orillas que se funden pueden ser otras
+    el.dataset.zone = zone; // C8 (ronda 3): con el foco en los resultados el cursor no parpadea (search.css)
     query.textContent = text;
     query.scrollLeft = query.scrollWidth; // larga: se ve lo último que escribiste
     placeholder.hidden = !!text;
@@ -142,14 +184,27 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
     paintArt();
   }
 
-  const tvLayout = () => document.documentElement.dataset.layout === "tv";
+  /** El cursor parpadea unas veces después de escribir y luego se queda quieto (Orbital ligera: nada se mueve para siempre;
+   *  C8, ronda 3). Un cursor nuevo vuelve a empezar su parpadeo. */
+  function blink() {
+    const fresh = caret.cloneNode();
+    caret.replaceWith(fresh);
+    caret = fresh;
+  }
+
   /** La escena de un resultado (su arte ancho), no un póster ni el cielo de respaldo de Orbital. */
   const sceneOf = (item) => [item?.hero, item?.extra?.hero].find((url) => typeof url === "string" && url && !isStandInArt(url)) || null;
-  /** El arte de atrás (en la tele): el de lo enfocado en los resultados; en el teclado, el del primero que tenga escena. */
+  /** El primer grupo que se ve (el de arriba de la vista): sus resultados. */
+  function firstVisibleGroup() {
+    const set = [...results.querySelectorAll(".search__set")].find((node) => node.offsetTop + node.offsetHeight > results.scrollTop + 1);
+    return set ? focusables.map((node, i) => (set.contains(node) ? items[i] : null)).filter(Boolean) : [];
+  }
+  /** El arte de atrás (en la tele): el de lo enfocado en los resultados; en el teclado, el del primero con escena del primer
+   *  grupo que se ve, o el cielo (C9, ronda 3: antes la escena de una película detrás de «En tu consola»). */
   function paintArt() {
     if (!tvLayout()) return;
     const focused = zone === "results" ? items[resultIndex] : null;
-    const url = sceneOf(focused) || (focused ? null : sceneOf(items.find(sceneOf)));
+    const url = focused ? sceneOf(focused) : sceneOf(firstVisibleGroup().find(sceneOf));
     const src = url ? sized(url, 1280) : "";
     if (src === (art.dataset.src || "")) return;
     art.dataset.src = src;
@@ -158,29 +213,76 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
     else art.removeAttribute("src");
   }
 
-  /** En la tele, el grupo de lo enfocado sube entero a la vista (su nombre, sus pósters y sus nombres), no solo el póster. */
-  function revealSet() {
-    if (!tvLayout()) return;
-    focusables[resultIndex]?.closest(".search__set")?.scrollIntoView({ block: "nearest", behavior: motion() });
+  /** Lo enfocado a la vista. En la tele, a mano y sin scrollIntoView (M1/M2, ronda 3: scrollIntoView también movía la columna
+   *  entera, que no corre de lado, y la primera portada quedaba cortada ~35 px): su fila corre de lado hasta que la portada y lo
+   *  que crece quedan dentro, y los resultados suben hasta que su grupo queda arriba, entero: lo de arriba sale completo, nunca un
+   *  póster cortado a media altura con su nombre debajo (V1). Abajo asoma la franja de arriba de la fila siguiente, fundida. */
+  function keepInView(smooth = true) {
+    const node = zone === "results" ? focusables[resultIndex] : null;
+    if (!node) return;
+    if (!tvLayout()) { node.scrollIntoView({ inline: "nearest", behavior: smooth ? motion() : "auto", block: "nearest" }); return; }
+    const behavior = smooth ? motion() : "auto";
+    const row = node.closest(".search__set-cards.card-grid");
+    if (row) {
+      const left = rowScroll({ scroll: row.scrollLeft, at: node.offsetLeft, width: node.offsetWidth,
+        room: parseFloat(getComputedStyle(row).paddingLeft) || 0, view: row.clientWidth });
+      if (Math.abs(left - row.scrollLeft) > 1) row.scrollTo({ left, behavior });
+    }
+    const set = node.closest(".search__set");
+    const sets = [...results.querySelectorAll(".search__set")];
+    if (set && sets.length) {
+      // La última fila también puede subir hasta arriba: el aire que le falta va abajo (--tail-room).
+      const first = sets[0];
+      const last = sets.at(-1);
+      const tail = results.clientHeight - (parseFloat(getComputedStyle(results).paddingTop) || 0) - last.offsetHeight;
+      results.style.setProperty("--tail-room", `${Math.max(0, Math.round(tail))}px`);
+      const top = set.offsetTop - first.offsetTop;
+      if (Math.abs(top - results.scrollTop) > 1) results.scrollTo({ top, behavior });
+    }
+    markSoon();
   }
 
-  /** En la tele cada grupo es una fila que corre de lado: su orilla derecha se funde si quedan más fuera de la vista. */
+  /** En la tele cada grupo es una fila que corre de lado: sus orillas se funden si quedan más fuera de la vista; lo que subió se
+   *  desvanece arriba. Se lee todo y luego se escribe. */
   function markRows() {
     if (!tvLayout()) return;
+    const rows = [...results.querySelectorAll(".search__set-cards.card-grid")];
+    const marks = rows.map((row) => [row.scrollLeft + row.clientWidth < row.scrollWidth - 2, row.scrollLeft > 2]);
+    // La portada que asoma en una orilla dice que hay más, pero su nombre no se enseña a medias (ronda 3: «Th / 20» cortado en
+    // el fundido): solo el pie de las que se ven enteras.
+    const clipped = rows.map((row) => [...row.children].map((card) => {
+      const x = card.offsetLeft - row.scrollLeft;
+      return x < 0 || x + card.offsetWidth > row.clientWidth;
+    }));
     results.classList.toggle("search__results--scrolled", results.scrollTop > 2);
-    // La fila de abajo solo se adivina (su título): un grupo que no cabe entero arriba del fundido no enseña sus pósters a
-    // medias (14 dic 2026: «Series» salía como un póster vacío, sin arte ni nombre, cortado por el fundido). Al bajar a él, sube
-    // entero (revealSet) y se ve. Se lee todo y luego se escribe.
-    const box = results.getBoundingClientRect();
-    const limit = box.bottom - (parseFloat(getComputedStyle(results).paddingBottom) || 0) + 1;
-    const focused = zone === "results" ? focusables[resultIndex] : null;
-    const sets = [...results.querySelectorAll(".search__set:not(.search__set--pills)")];
-    const peek = sets.map((set) => { const r = set.lastElementChild.getBoundingClientRect(); return r.bottom > limit && r.top < box.bottom && !set.contains(focused); });
-    sets.forEach((set, i) => set.classList.toggle("search__set--peek", peek[i]));
-    for (const row of results.querySelectorAll(".search__set-cards.card-grid")) {
-      row.classList.toggle("search__set-cards--more", row.scrollLeft + row.clientWidth < row.scrollWidth - 2);
+    rows.forEach((row, i) => {
+      row.classList.toggle("search__set-cards--more", marks[i][0]);
+      row.classList.toggle("search__set-cards--less", marks[i][1]);
+      [...row.children].forEach((card, j) => card.classList.toggle("search__clipped", clipped[i][j]));
+    });
+  }
+
+  /** El modo de pantalla (la tele o la mano): el oyente del scroll solo en la tele; al cambiar, lo enfocado vuelve a la vista y
+   *  el arte se vuelve a pintar (M4, ronda 3: antes el foco quedaba fuera de la vista con la forma del otro modo). */
+  function syncLayout() {
+    if (tvLayout()) results.addEventListener("scroll", markSoon, { capture: true, passive: true });
+    else {
+      results.removeEventListener("scroll", markSoon, { capture: true });
+      results.classList.remove("search__results--scrolled");
+      results.style.removeProperty("--tail-room");
     }
   }
+  addEventListener("layoutchange", () => {
+    syncLayout();
+    if (el.hidden) return;
+    delete art.dataset.src; // en la tele se vuelve a pedir; en la mano no se ve
+    for (const row of results.querySelectorAll(".search__set-cards")) row.scrollLeft = 0;
+    results.scrollTop = 0;
+    render();
+    requestAnimationFrame(() => keepInView(false));
+  });
+  // La ventana cambió de tamaño (el modo nuevo termina de acomodarse en el cuadro siguiente): lo enfocado, otra vez a la vista.
+  addEventListener("resize", () => { if (!el.hidden && zone === "results") requestAnimationFrame(() => keepInView(false)); });
 
   function setHint(message) {
     hint.textContent = message;
@@ -196,10 +298,11 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
     const sets = [];
     items.forEach((item, i) => {
       if (!sets.length || sets.at(-1).group !== groupOf(item)) sets.push({ group: groupOf(item), cards: [] });
-      // En «Películas» y «Series» el pie no repite lo que ya dice el grupo: solo el año (antes «Película …» recortado).
+      // En «Películas» y «Series» el pie no repite lo que ya dice el grupo: solo el año (antes «Película …» recortado); un juego
+      // dice su consola con su nombre corto («GameCube», no «Nintendo…», C3).
       const group = groupOf(item);
-      const shown = group === "movie" || group === "series"
-        ? { ...item, subtitle: String(item.subtitle || "").replace(/^(Película|Serie)\s*·\s*/, "") } : item;
+      const shown = group === "movie" || group === "series" ? { ...item, subtitle: withoutKind(item.subtitle) }
+        : group === "game" ? { ...item, subtitle: gameLine(item) } : item;
       // Clic derecho o dedo sostenido: sus Opciones, lo mismo que Y (como en toda cuadrícula de portadas).
       const card = Card(shown, { caption: true, onPress: () => { zone = "results"; resultIndex = i; open(); },
         onMore: hasMore(item) ? () => { zone = "results"; resultIndex = i; render(); more(); } : null });
@@ -216,7 +319,15 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
     if (zone === "results") resultIndex = Math.min(resultIndex, Math.max(0, items.length - 1));
     if (!items.length && zone === "results") zone = "keys";
     render();
-    requestAnimationFrame(markRows);
+    afterMount();
+  }
+
+  /** Recién puesto lo de la derecha: arriba del todo (o lo enfocado a la vista) y las orillas, en el siguiente cuadro. */
+  function afterMount() {
+    if (!tvLayout()) return;
+    if (zone !== "results") results.scrollTop = 0;
+    requestAnimationFrame(() => keepInView(false));
+    markSoon();
   }
 
   /** Caja vacía (P4): tus búsquedas recientes (para repetir una con dos botones), lo que estás viendo, tus juegos y los
@@ -244,7 +355,7 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
     let at = doors.length + recent.length;
     const sets = groups.map(([name, list]) => [name, list.map((item) => {
       const i = at++;
-      return Card({ ...item, subtitle: String(item.subtitle || "").replace(/^(Película|Serie)\s*·\s*/, "") }, {
+      return Card({ ...item, subtitle: isWatchable(item) ? withoutKind(item.subtitle) : gameLine(item) }, {
         caption: !item.label, onPress: () => { zone = "results"; resultIndex = i; open(); },
         onMore: hasMore(item) ? () => { zone = "results"; resultIndex = i; render(); more(); } : null,
       });
@@ -258,7 +369,7 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
     results.classList.toggle("search__results--recent", focusables.length === door.length + chips.length);
     if (!items.length && zone === "results") zone = "keys";
     render();
-    requestAnimationFrame(markRows);
+    afterMount();
   }
 
   // Con el dedo no hay «→»: se toca el resultado.
@@ -434,9 +545,8 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
     const item = items[resultIndex];
     if (!item || el.hidden || el.classList.contains("screen--leaving")) return; // un segundo toque mientras se va no abre otra cosa
     if (item.step) { runStep(); return; } // «Borrar todo» o «Reintentar» (BL-1, BL-2)
-    if (item.door === "advanced") { // PA3-A: la búsqueda avanzada, encima de Buscar
-      close();
-      onAdvanced?.();
+    if (item.door === "advanced") { // PA3-A: la búsqueda avanzada, encima de Buscar; B regresa aquí (M10, ronda 3: antes la
+      onAdvanced?.();                 // cerraba y B llevaba al Inicio)
       return;
     }
     if (item.recent) { // repetir una búsqueda reciente
@@ -480,8 +590,22 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
     render();
   }
 
+  /** En la tele cada grupo es una fila (M3, ronda 3): ← → se quedan en ella y ↑ ↓ van a la fila de arriba o de abajo, a lo más
+   *  cercano (rowStep). */
+  function moveRow(dir) {
+    const sets = [...results.querySelectorAll(".search__set")];
+    const rows = sets.map((set) => focusables.map((n, i) => (set.contains(n) ? i : -1)).filter((i) => i >= 0)).filter((r) => r.length);
+    const centers = focusables.map((n) => { const r = n.getBoundingClientRect(); return r.left + r.width / 2; });
+    const to = rowStep(rows, resultIndex, dir, centers);
+    if (to === "keys") { zone = "keys"; return true; }
+    if (to === "edge" || to == null) return to ?? false;
+    resultIndex = to;
+    return true;
+  }
+
   /** En la cuadrícula de resultados: a la pieza más cercana en esa dirección; ← desde la primera columna, al teclado. */
   function moveResults(dir) {
+    if (tvLayout()) return moveRow(dir);
     const rects = focusables.map((node, i) => { const r = node.getBoundingClientRect(); return { id: String(i), x: r.left, y: r.top, w: r.width, h: r.height }; })
       .filter((r) => r.w > 0 && r.h > 0);
     const to = nextFocus(rects, String(resultIndex), dir);
@@ -518,15 +642,15 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
     }
     if (zone === "results") {
       if (["left", "right", "up", "down"].includes(action)) {
-        if (!moveResults(action)) return true; // en la orilla: nada (ni sonido)
+        const moved = moveResults(action);
+        if (moved === "edge") { if (!repeat) bump(action); return true; } // la orilla de una fila de la tele: su golpe
+        if (!moved) return true; // en la orilla: nada (ni sonido)
       } else if (action === "select") {
         open();
         return true;
       } else return true; // LB/RB: nada que hacer aquí (ni sonido)
       render();
-      focusables[resultIndex]?.scrollIntoView({ inline: "nearest", behavior: motion(), block: "nearest" });
-      revealSet();
-      requestAnimationFrame(markRows);
+      keepInView(); // C(B7), ronda 3: un solo desplazamiento (antes dos scrollIntoView suaves seguidos)
     } else if (action === "up") moveKeys(-1, 0);
     else if (action === "down") moveKeys(1, 0);
     else if (action === "left") moveKeys(0, -1);
@@ -540,8 +664,22 @@ export function createSearch({ onOpen, onMore = null, onMove, onClose, onAdvance
 
   /** `pick`: { kind, hint, onPick(result) } — elegir una ficha («Corregir ficha» de Mi media, «Agregar» a una lista tuya) en
    *  vez de abrirla. */
+  /** La orilla de una fila de la tele: la portada se empuja un poco y suena el golpe de la orilla (como las filas). */
+  function bump(dir) {
+    onEdge?.();
+    const node = focusables[resultIndex];
+    if (!node?.classList.contains("card") || (dir !== "left" && dir !== "right")) return;
+    const name = dir === "left" ? "card--bump-left" : "card--bump-right";
+    node.classList.remove(name);
+    requestAnimationFrame(() => {
+      node.classList.add(name);
+      node.addEventListener("animationend", () => node.classList.remove(name), { once: true });
+    });
+  }
+
   function show(initial = "", { pick = null } = {}) {
     cancelExit();
+    syncLayout();
     picking = pick;
     if (pick) setHint(pick.hint || (pick.kind === "series" ? "Busca la serie correcta y elígela" : "Busca la película correcta y elígela"));
     if (initial) text = initial.toLowerCase();
