@@ -171,12 +171,13 @@ final class Dispositivo {
             if vigilante.cerro { throw Fallo(clave: "vigilante", detalle: "\(Int(Vigilante.espera)) s sin respuesta del depurador") }
             return
         }
+        // El guion ya mandó «D»; se confirma que la app de verdad siguió (12 dic 2026: DukeX quedó detenida en
+        // `jit26_detach` y iOS la mató). Ya no se manda una interrupción a ciegas: podía volver a detenerla.
+        if Soltar.confirmar(CanalReal(dispositivo: self, depurador: depurador, latido: vigilante.latido),
+                            latido: vigilante.latido) != nil {
+            throw Fallo(clave: "fallo", detalle: Soltar.detalle)   // el defer la cierra; OrbitalJIT la abre otra vez
+        }
         soltada = true
-
-        var corte: UInt8 = 0x03
-        if let ffi = debug_proxy_send_raw(depurador, &corte, 1) { idevice_error_free(ffi) }
-        usleep(500)
-        _ = try? comando("D", depurador)
     }
 
     /// Cierra la app desde un túnel propio: el del depurador puede estar atorado esperando una respuesta que no llega.
