@@ -72,20 +72,18 @@ def test_cada_boton_con_su_color_y_su_dedo() -> None:
 PIEL_DELTA = Path(__file__).resolve().parents[1] / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "hacer-piel.swift"
 
 
-def test_los_juegos_de_dentro_llenan_el_duo_abierto() -> None:
-    """GBA y GB/GBC no traen acomodo para el Duo abierto y Delta caía al del iPhone (botones al doble y el juego angosto
-    con negro a los lados; acostado, la piel de parado encima del juego). La piel de Orbital lo arma; el DS crece arriba."""
+def test_los_botones_de_dentro_van_como_delta() -> None:
+    """Fer, 13 dic 2026: «la distribución de teclas como Delta». En el Duo abierto, GBA y GB/GBC usan la piel de iPad de Delta
+    (lo que hace Delta cuando una consola no trae la suya); el DS trae la suya y su pantalla de arriba crece. Acostado,
+    «Orbital» va arriba al centro como el menú de Delta (en el DS también: «arriba en medio») y el juego baja lo justo."""
     piel = PIEL_DELTA.read_text(encoding="utf-8")
     dibujo = DIBUJO.read_text(encoding="utf-8")
-    assert 'iphone["inner"] = ["portrait": duoParadoDesde' in piel, "GBA y GB/GBC necesitan su acomodo del Duo abierto"
-    assert '"landscape": duoAcostadoDesde' in piel, "acostado en el Duo: el juego grande y los botones en las orillas"
+    assert 'iphone["inner"] = duoComoDelta(ipad)' in piel, "Duo abierto sin piel propia: la de iPad, como Delta"
     assert "inner[\"portrait\"] = dsParadoMasGrande" in piel, "DS parado en el Duo: la pantalla de arriba a lo ancho"
-    # El control parado llena el ancho y el juego también: la escala sale del alto que deja el juego a todo el ancho.
-    assert "MARK: El iPhone Duo abierto" in dibujo
-    assert "duoParado.height - duoParado.width / proporcion" in dibujo, "parado, el juego va a todo el ancho"
-    assert 'reps.filter { $0.key == "iphone" }' in piel, "el acomodo del Duo se arma antes de quitar iPad"
-    # Antes de quitar iPad: el acomodo del Duo va antes de «Armar la piel nueva».
-    assert piel.index('iphone["inner"] = ["portrait": duoParadoDesde') < piel.index("MARK: Armar la piel nueva")
+    assert 'if postura == "landscape" { rep = orbitalArribaAlCentro(rep) }' in piel, "acostado, «Orbital» arriba al centro"
+    assert 'guard consola == "nds" || alCentro else { return rep }' in dibujo, "GB/GBC: se queda en su esquina, como Delta"
+    assert "duoParadoDesde" not in dibujo and "duoAcostadoDesde" not in dibujo, "sin el acomodo propio del Duo (no era el de Delta)"
+    assert piel.index('duoComoDelta(ipad)') < piel.index('reps.filter { $0.key == "iphone" }'), "el de iPad se toma antes de quitar iPad"
 
 
 def test_al_girar_la_piel_se_vuelve_a_poner() -> None:
@@ -112,3 +110,18 @@ def test_con_mando_el_juego_llena_y_el_boton_de_inicio_regresa() -> None:
         assert "BotonDeInicio.empezar()" in agregado, f"{motor}: el juego que abrió Orbital toma el botón de inicio del mando"
     icube = "\n".join(l for l in (PARCHES / "icube.patch").read_text(encoding="utf-8").splitlines() if l.startswith("+"))
     assert "if OrbitalJugar.abiertoPorOrbital { return false }" in icube, "iCube: sin tele alrededor de un juego de Orbital"
+
+
+def test_la_luz_del_boton_se_apaga_suave_y_la_partida_nunca_se_encoge() -> None:
+    """Fer, 13 dic 2026: «el botón de puntear desaparece muy rápido y de manera muy abrupta»; «guardar es lento y se traba»;
+    «no funciona con Kirby». La luz de un botón se apaga con un fundido (parche de DeltaCore, que el script aplica); una
+    partida del juego nunca se escribe más chica que la que había (VBA-M escribe 512 bytes de EEPROM antes de saber que eran
+    8 KB); y un momento se escribe por detrás con la pausa abierta, sin trabar la pantalla."""
+    parche = (PARCHES / "deltacore.patch").read_text(encoding="utf-8")
+    assert "UIView.transition(with: self.imageView" in parche or "UIView.transition(with: imageView" in parche
+    assert "apagarLuz" in parche, "el fundido tiene su duración con nombre"
+    script = (PIEL_DELTA.parents[3] / "scripts" / "motor-delta.sh").read_text(encoding="utf-8")
+    assert "parches/deltacore.patch" in script and "apply --reverse --check" in script, "el script pone el parche una vez"
+    motor = (PIEL_DELTA.parents[1] / "Sources" / "OrbitalDeltaMotor.swift").read_text(encoding="utf-8")
+    assert "func cuidarTamano(" in motor and "vigilarPartida()" in motor, "una partida nunca se encoge al guardar"
+    assert "func guardarEstadoPorDetras(" in motor and "DispatchQueue.global(" in motor, "el momento se escribe por detrás"

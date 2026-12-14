@@ -1,5 +1,4 @@
 import OrbitalCore
-import OrbitalPiel
 import OSLog
 import SwiftUI
 import UniformTypeIdentifiers
@@ -38,6 +37,7 @@ import UniformTypeIdentifiers
 
     /// Al abrir el juego: la que elegiste para esta consola, si sigue ahí.
     static func applySaved(console: String, to open: OrbitalJuegoAbierto) {
+        retireArranged(console: console)
         guard let name = UserDefaults.standard.string(forKey: InsideSkins.choiceKey(console: console)),
               let file = folder(console)?.appendingPathComponent(name),
               FileManager.default.fileExists(atPath: file.path) else { return }
@@ -83,57 +83,20 @@ import UniformTypeIdentifiers
         reload()
     }
 
-    // MARK: Acomodar botones (JC2-A)
+    // MARK: Sin el editor de botones (Fer, 13 dic 2026: «quitar la pantalla de personalización de posición de los controles»)
 
-    /// El archivo de los botones que acomodaste en esta consola (uno solo: acomodar otra vez lo reemplaza).
-    static let arrangedFile = "orbital-tuya." + InsideSkins.fileExtension
+    /// La piel que dejaba el editor que ya no existe: si quedó puesta, se quita una vez y vuelven los botones de Orbital,
+    /// acomodados como los de Delta.
+    static let retiredArrangedFile = "orbital-tuya." + InsideSkins.fileExtension
 
-    /// La piel de donde se acomoda: la que tienes puesta, o la de Orbital.
-    var arrangeSource: URL? {
-        if let chosen, let file = Self.folder(console)?.appendingPathComponent(chosen), FileManager.default.fileExists(atPath: file.path) { return file }
-        return InsideEngines.standardSkin(console: console)
-    }
-
-    var hasArranged: Bool { chosen == Self.arrangedFile && skins.contains { $0.file.lastPathComponent == Self.arrangedFile } }
-
-    /// Guarda la postura acomodada como tu piel y la pone. El texto de vuelta, si no se pudo.
-    func saveArranged(_ postura: PielAcomodada.Postura) async -> LocalizedStringResource? {
-        guard let source = arrangeSource, let folder = Self.folder(console) else { return "No encontré la piel de esta consola" }
-        let target = folder.appendingPathComponent(Self.arrangedFile)
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            // Solo la piel de Orbital (o la tuya, que sale de ella) se dibuja desde la estándar; una importada, desde sí misma.
-            let fromOrbital = chosen == nil || hasArranged
-            let dibujo = fromOrbital ? InsideEngines.drawingSkin(console: console) : nil
-            let console = console
-            // Descomprimir, redibujar y volver a comprimir tarda: fuera de la pantalla, que mientras muestra «Guardando» (antes
-            // se congelaba sin decir nada; 11 dic 2026).
-            try await Task.detached(priority: .userInitiated) {
-                try PielAcomodada.guardar(origen: source, dibujo: dibujo, postura: postura, en: target, nombre: "Tuya", identificador: "mx.iracheta.orbital.piel.tuya.\(console)")
-            }.value
-        } catch let falla as PielAcomodada.Falla {
-            return Self.text(falla)
-        } catch {
-            Self.log.error("Acomodar: no se guardó (\(error.localizedDescription, privacy: .public))")
-            return "No se pudo guardar"
+    static func retireArranged(console: String) {
+        guard let file = folder(console)?.appendingPathComponent(retiredArrangedFile),
+              FileManager.default.fileExists(atPath: file.path) else { return }
+        if UserDefaults.standard.string(forKey: InsideSkins.choiceKey(console: console)) == retiredArrangedFile {
+            UserDefaults.standard.removeObject(forKey: InsideSkins.choiceKey(console: console))
         }
-        reload()
-        choose(skins.first { $0.file == target })
-        return problem
-    }
-
-    /// Regresa los botones a como venían: quita tu piel acomodada y pone la de Orbital.
-    func resetArranged() {
-        if let mine = skins.first(where: { $0.file.lastPathComponent == Self.arrangedFile }) { remove(mine) }
-    }
-
-    static func text(_ falla: PielAcomodada.Falla) -> LocalizedStringResource {
-        switch falla {
-        case .encima(let nombres): "\(nombres) quedaron encimados"
-        case .fuera(let nombre): "\(nombre) quedó fuera de la pantalla"
-        case .sobreJuego(let nombre): "\(nombre) tapa el juego"
-        case .noCabe: "Ahí no cabe: el botón Orbital no tendría lugar"
-        case .noEsPiel, .sinPostura: "Esta piel no se puede acomodar"
+        do { try FileManager.default.removeItem(at: file) } catch {
+            log.error("Pieles: no se quitó la acomodada (\(error.localizedDescription, privacy: .public))")
         }
     }
 

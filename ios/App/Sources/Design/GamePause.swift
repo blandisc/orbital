@@ -26,7 +26,9 @@ struct GamePauseKey: Identifiable {
 struct GamePause<Moments: View, Extras: View>: View {
     let title: String
     let keys: [GamePauseKey]
-    /// Subiendo tu avance a la TV: todo queda quieto y se dice.
+    /// Qué pasó con la partida del juego (la de su menú, la que va a la TV), bajo el título. Nil en el juego de muestra.
+    var saved: Text?
+    /// Guardando al volver a Orbital: todo queda quieto y se dice.
     var leaving = false
     let resume: () -> Void
     let back: () -> Void
@@ -34,9 +36,9 @@ struct GamePause<Moments: View, Extras: View>: View {
     let extras: Extras
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(title: String, keys: [GamePauseKey], leaving: Bool = false, resume: @escaping () -> Void,
+    init(title: String, keys: [GamePauseKey], saved: Text? = nil, leaving: Bool = false, resume: @escaping () -> Void,
          back: @escaping () -> Void, @ViewBuilder moments: () -> Moments, @ViewBuilder extras: () -> Extras) {
-        self.title = title; self.keys = keys; self.leaving = leaving
+        self.title = title; self.keys = keys; self.saved = saved; self.leaving = leaving
         self.resume = resume; self.back = back; self.moments = moments(); self.extras = extras()
     }
 
@@ -49,6 +51,7 @@ struct GamePause<Moments: View, Extras: View>: View {
         HStack(spacing: DS.Space.s2) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(title) · en pausa").recipe(.cardTitle).lineLimit(2)
+                if let saved { saved.recipe(.footnote, color: DS.textMuted).accessibilityIdentifier("pause-game-saved") }
             }
             Spacer(minLength: 0)
         }
@@ -85,7 +88,7 @@ struct GamePause<Moments: View, Extras: View>: View {
     @ViewBuilder private var backRow: some View {
         DSRow(title: Text("Volver a Orbital"), detail: Text("Sigues justo aquí al volver. Tu avance va a la TV"),
               symbol: "arrow.uturn.backward", action: back)
-        if leaving { DSInlineProgress(text: Text("Subiendo tu avance a la TV…")) }
+        if leaving { DSInlineProgress(text: Text("Guardando tu partida…")) }
     }
 }
 
@@ -108,7 +111,12 @@ struct GameMomentStrip: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            Text("Tus momentos").recipe(.labelLarge)
+            // Fer, 13 dic 2026: «no es claro el guardado». Los momentos son guardados rápidos de este iPhone; la partida del
+            // juego (arriba) es la que va a la TV.
+            HStack(alignment: .firstTextBaseline, spacing: DS.Space.s2) {
+                Text("Tus momentos").recipe(.labelLarge)
+                Text("Solo en este iPhone").recipe(.caption, color: DS.textMuted)
+            }
             if moments.isEmpty {
                 Button(action: save) {
                     HStack(spacing: DS.Space.s4) {

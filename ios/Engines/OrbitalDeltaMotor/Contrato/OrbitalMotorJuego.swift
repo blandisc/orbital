@@ -60,4 +60,9 @@ import UIKit
     /// UJ-3: los ajustes de jugar de Orbital (los mismos que leen las apps de consola): si se ven los botones de la pantalla,
     /// qué tanto y si vibran. Con un mando conectado se esconden de todos modos.
     @objc optional func ponerBotones(_ visibles: Bool, opacidad: Double, vibrar: Bool)
+    /// Avisa cuando el juego escribe su partida (la de su menú, la que va a la TV) y esta cambió: Orbital dice «Partida
+    /// guardada» en ese momento (Fer, 13 dic 2026: «no es claro el guardado»).
+    @objc optional func alGuardarPartida(_ avisar: @escaping @MainActor () -> Void)
+    /// Guarda un momento sin trabar la pantalla: con el juego en pausa se escribe por detrás y luego se avisa.
+    @objc optional func guardarEstadoPorDetras(_ url: URL, alTerminar: @escaping @MainActor (Bool) -> Void)
 }

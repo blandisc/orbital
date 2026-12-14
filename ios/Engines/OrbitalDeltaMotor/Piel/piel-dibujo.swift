@@ -142,9 +142,12 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     // El menú crece hasta abarcar «◉ Orbital». Regla (3 dic): nunca tapa el juego; si no cabe fuera, la piel no se arma.
     for (n, item) in items.enumerated() where (item["inputs"] as? [String]) == ["menu"] {
         guard let r = rect(item["frame"]) else { continue }
-        var grande = menuGrande(r, otros: marcos, tam: tam)
+        // Acostado ya viene en su lugar, arriba al centro (`orbitalArribaAlCentro`): no se mueve.
+        let fijo = item["orbitalFijo"] as? Bool == true
+        items[n]["orbitalFijo"] = nil
+        var grande = fijo ? r : menuGrande(r, otros: marcos, tam: tam)
         // Sin lugar con todo su aire (GBA en el Duo abierto acostado): con el aire de antes, antes que tapar el juego.
-        if juego.contains(where: { $0.intersects(grande) }) { grande = menuGrande(r, otros: marcos, tam: tam, aire: 6) }
+        if !fijo, juego.contains(where: { $0.intersects(grande) }) { grande = menuGrande(r, otros: marcos, tam: tam, aire: 6) }
         if juego.contains(where: { $0.intersects(grande) }) {
             falloDePiel = "El botón «Orbital» taparía el juego en \(consola) \(Int(tam.width))×\(Int(tam.height))\n"
             return nil
@@ -288,56 +291,60 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     return items
 }
 
-// MARK: El iPhone Duo abierto (7 dic 2026)
+// MARK: Como Delta (Fer, 13 dic 2026: «la distribución de teclas como Delta»)
 
-// Regla (la misma de las apps de consola, parches/README.md): el control llena la pantalla, también la del Duo abierto. La
-// estándar de GBA y GB/GBC no trae acomodo para esa pantalla («inner») y Delta caía al del iPhone: parado, los botones al
-// doble de tamaño y el juego angosto con negro a los lados; acostado, la piel de parado encima del juego. Aquí se arma uno:
-// los botones se reparten a todo el ancho y el juego crece sin taparlos. El del DS sí viene; su pantalla de arriba crece.
+// Regla: los botones van donde los pone Delta, en cada postura. En el Duo abierto Delta usa la piel de iPad cuando la consola
+// no trae una para esa pantalla (GBA y GB/GBC); la de Orbital hace lo mismo. El DS trae la suya.
 let duoParado = CGSize(width: 669, height: 951)   // la pantalla grande del Duo en puntos (la de Delta para el DS)
 
-/// Escala un botón: su tamaño ×`s`, su centro ×(`sx`, `sy`) (los botones se reparten sin crecer de más).
-func escalar(_ item: [String: Any], s: CGFloat, sx: CGFloat, sy: CGFloat) -> [String: Any] {
-    var item = item
-    if let r = rect(item["frame"]) {
-        item["frame"] = dict(CGRect(x: r.midX * sx - r.width * s / 2, y: r.midY * sy - r.height * s / 2, width: r.width * s, height: r.height * s))
+/// El acomodo del Duo abierto de una consola sin el suyo: el de iPad de Delta, como hace Delta al caer de «inner» a iPad.
+func duoComoDelta(_ ipad: [String: Any]) -> [String: Any] { ipad.filter { ["portrait", "landscape"].contains($0.key) } }
+
+/// Regla (Fer, 13 dic 2026: en el DS acostado, «mover el botón de Orbital de la izquierda a arriba en medio»): acostado,
+/// «◉ Orbital» va arriba al centro (donde Delta pone su menú en GBA; en el DS, aunque Delta lo ponga abajo) y lo que se ve
+/// del juego baja y se achica lo justo para que el botón no lo tape. La pantalla táctil del DS se mueve con su pantalla. Si
+/// Delta lo pone en una esquina de arriba (GB/GBC), se queda ahí: el juego no se achica.
+func orbitalArribaAlCentro(_ rep: [String: Any]) -> [String: Any] {
+    guard let tamD = rep["mappingSize"] as? [String: Double], let w = tamD["width"], let h = tamD["height"], w > h,
+          var items = rep["items"] as? [[String: Any]],
+          let n = items.firstIndex(where: { ($0["inputs"] as? [String]) == ["menu"] }),
+          let delta = rect(items[n]["frame"]) else { return rep }
+    let tam = CGSize(width: w, height: h)
+    let alCentro = abs(delta.midX - tam.width / 2) < tam.width / 6 && delta.minY < tam.height / 3
+    guard consola == "nds" || alCentro else { return rep }
+    let alto = min(30, tam.height * 0.09), ancho = anchoOrbital(alto: alto)
+    let arriba: CGFloat = 4, aire: CGFloat = 6
+    let boton = CGRect(x: (tam.width - ancho) / 2, y: arriba, width: ancho, height: alto).integral
+    items[n]["frame"] = dict(boton)
+    items[n]["extendedEdges"] = ["top": Double(arriba), "bottom": 0, "left": 6, "right": 6]
+    items[n]["orbitalFijo"] = true
+    var rep = rep
+    let franja = boton.maxY + aire
+    var pantallas = rep["screens"] as? [[String: Any]] ?? []
+    let marcos = pantallas.map { rect($0["outputFrame"]) }
+    let juego = marcos.compactMap { $0 }.isEmpty ? pantallaDelJuego(rep, tam: tam, acostado: true) : marcos.compactMap { $0 }
+    if let tope = juego.map(\.minY).min(), let fondo = juego.map(\.maxY).max(), tope < franja,
+       juego.contains(where: { $0.intersects(boton.insetBy(dx: -aire, dy: -aire)) }) {
+        let f = (fondo - franja) / (fondo - tope)
+        func bajar(_ m: CGRect) -> CGRect {
+            CGRect(x: tam.width / 2 + (m.minX - tam.width / 2) * f, y: franja + (m.minY - tope) * f, width: m.width * f, height: m.height * f).integral
+        }
+        if pantallas.isEmpty, let m = juego.first {
+            rep["gameScreenFrame"] = dict(bajar(m))
+        } else {
+            for (i, m) in marcos.enumerated() {
+                guard let m else { continue }
+                let nuevo = bajar(m)
+                pantallas[i]["outputFrame"] = dict(nuevo)
+                for k in items.indices where (items[k]["inputs"] as? [String: String])?["x"] == "touchScreenX" && rect(items[k]["frame"]) == m {
+                    items[k]["frame"] = dict(nuevo)
+                }
+            }
+            rep["screens"] = pantallas
+        }
     }
-    if let e = item["extendedEdges"] as? [String: Double] { item["extendedEdges"] = e.mapValues { $0 * Double(s) } }
-    return item
-}
-
-/// Parado: el juego (arriba, fuera de la piel) a todo el ancho; el control llena lo que queda debajo, con los botones
-/// repartidos a lo ancho y tan grandes como quepan (nunca más que la piel estirada al ancho).
-func duoParadoDesde(_ rep: [String: Any], proporcion: CGFloat) -> [String: Any] {
-    let tamD = rep["mappingSize"] as! [String: Double]
-    let tam = CGSize(width: tamD["width"]!, height: tamD["height"]!)
-    let sx = duoParado.width / tam.width
-    let s = min(sx, (duoParado.height - duoParado.width / proporcion) / tam.height)
-    var nueva = rep
-    nueva["mappingSize"] = ["width": Double(duoParado.width), "height": Double(tam.height * s)]
-    nueva["items"] = (rep["items"] as? [[String: Any]] ?? []).map { escalar($0, s: s, sx: sx, sy: s) }
-    if let e = rep["extendedEdges"] as? [String: Double] { nueva["extendedEdges"] = e.mapValues { $0 * Double(s) } }
-    return nueva
-}
-
-/// Acostado (como en el iPhone, CT-A): los botones con el tamaño de la piel ajustada a la pantalla, repartidos a lo alto y
-/// flotando en las orillas; el juego, lo más grande que quepa con su forma, menos un renglón arriba y abajo para que el botón
-/// «Orbital» tenga dónde ir sin taparlo (regla de arriba). Sin esto el juego quedaba en una tira o con la piel de parado encima.
-func duoAcostadoDesde(_ rep: [String: Any], proporcion: CGFloat) -> [String: Any] {
-    let tamD = rep["mappingSize"] as! [String: Double]
-    let tam = CGSize(width: tamD["width"]!, height: tamD["height"]!)
-    let lienzo = CGSize(width: duoParado.height, height: duoParado.width)
-    let sx = lienzo.width / tam.width, sy = lienzo.height / tam.height, s = min(sx, sy)
-    var nueva = rep
-    nueva["mappingSize"] = ["width": Double(lienzo.width), "height": Double(lienzo.height)]
-    let items = (rep["items"] as? [[String: Any]] ?? []).map { escalar($0, s: s, sx: sx, sy: sy) }
-    nueva["items"] = items
-    if let e = rep["extendedEdges"] as? [String: Double] { nueva["extendedEdges"] = e.mapValues { $0 * Double(s) } }
-    let renglon = min(30, lienzo.height * 0.09) + 12   // el alto del botón «Orbital» (menuGrande) y su aire
-    let alto = min(lienzo.height - 2 * renglon, lienzo.width / proporcion), ancho = alto * proporcion
-    nueva["gameScreenFrame"] = dict(CGRect(x: (lienzo.width - ancho) / 2, y: (lienzo.height - alto) / 2, width: ancho, height: alto).integral)
-    nueva["screens"] = nil
-    return nueva
+    rep["items"] = items
+    return rep
 }
 
 /// El DS parado en el Duo (el de Delta): la pantalla de arriba crece con su forma hasta donde empiezan los botones.

@@ -28,8 +28,14 @@ no que llene»). Los botones llevan el color de la consola de verdad (`colores` 
 `xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> gba=… gbc=… nds=… gamecube=… xbox=…` toca
 cada botón de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
 caso; en iCube, además, `OrbitalSkinTouchTests` lo hace con el código de la app. Los juegos de dentro de Orbital (GBA,
-GB/GBC y DS con Delta) sí llenan el Duo: si la piel no trae acomodo, la de Orbital lo arma (`hacer-piel.swift`).
-Prueba: `tests/test_parches_pantalla.py` (7 y 8 dic 2026).
+GB/GBC y DS con Delta) llevan los botones donde los pone Delta, en cada postura: en el Duo abierto, si la consola no trae
+acomodo, el de iPad de Delta (lo mismo que hace Delta); acostados, «Orbital» va arriba al centro y el juego baja lo justo
+para que no lo tape (`hacer-piel.swift`; Fer, 13 dic 2026: «la distribución de teclas como Delta», en el DS «arriba en
+medio»). Prueba: `tests/test_parches_pantalla.py` (7, 8 y 13 dic 2026).
+
+**DeltaCore (`deltacore.patch`, lo aplica `ios/scripts/motor-delta.sh`)**: al soltar un botón, su luz se apaga con un
+fundido corto (`ButtonsInputView.apagarLuz`) en vez de desaparecer de golpe; al apretar, se prende al instante (Fer, 13 dic
+2026: «el botón de puntear desaparece muy rápido y de manera muy abrupta»).
 
 **Regla: con mando, el juego es todo de la pantalla y el botón de inicio del mando regresa a Orbital.** En un juego que abrió
 Orbital no se dibuja nada alrededor (iCube ponía sola su tele de adorno en cuanto conectabas un mando y el juego quedaba con

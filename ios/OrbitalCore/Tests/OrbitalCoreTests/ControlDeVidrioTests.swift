@@ -17,7 +17,7 @@ final class ControlDeVidrioTests: XCTestCase {
     }
 
     func testLasDosPielesUsanElMismoVidrio() throws {
-        // piel-dibujo.swift: el dibujo de la piel de los juegos de dentro, compartido con el editor del iPhone (JC2-A, 11 dic 2026).
+        // piel-dibujo.swift: el dibujo de la piel de los juegos de dentro.
         for nombre in ["hacer-piel.swift", "piel-dibujo.swift", "piel-transparente.swift"] {
             let texto = try leer(nombre)
             for pieza in ["func vidrio(", "func disco(", "func cruz(", "func hombro(", "func marca(", "func pastilla("] {
@@ -45,7 +45,7 @@ final class ControlDeVidrioTests: XCTestCase {
     }
 
     func testLaPielSeNiegaABotonesQueNoSePuedenTocar() throws {
-        let texto = try leer("piel-dibujo.swift")   // la revisión vive en el dibujo compartido desde JC2-A
+        let texto = try leer("piel-dibujo.swift")
         XCTAssertTrue(texto.contains("se ve más grande que su toque"), "el armador revisa que lo que se ve se pueda tocar")
         XCTAssertTrue(texto.contains("se mete en el de «Orbital»"), "el armador revisa que ningún toque se meta en «Orbital»")
     }

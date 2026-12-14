@@ -17965,6 +17965,17 @@
         }
       }
     },
+    "Guardando tu partida…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving your game…"
+          }
+        }
+      }
+    },
     "Guardando…": {
       "extractionState": "manual",
       "localizations": {
@@ -29298,6 +29309,17 @@
         }
       }
     },
+    "Partida guardada": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game saved"
+          }
+        }
+      }
+    },
     "Partidas": {
       "extractionState": "manual",
       "localizations": {
@@ -37098,6 +37120,17 @@
         }
       }
     },
+    "Solo en este iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only on this iPhone"
+          }
+        }
+      }
+    },
     "Solo en la TV": {
       "extractionState": "manual",
       "localizations": {
@@ -44382,6 +44415,17 @@
         }
       }
     },
+    "Tu partida se guardó %@ · va a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your game was saved %@ · goes to the TV"
+          }
+        }
+      }
+    },
     "Tu partida se manda al llegar a casa": {
       "extractionState": "manual",
       "localizations": {
@@ -44433,6 +44477,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your save, in sync with the TV since %@"
+          }
+        }
+      }
+    },
+    "Tu partida: guárdala desde el menú del juego": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your game: save it from the game's menu"
           }
         }
       }
@@ -45808,6 +45863,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Goes to the TV"
+          }
+        }
+      }
+    },
+    "Va a la TV al volver a Orbital": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes to the TV when you go back to Orbital"
           }
         }
       }

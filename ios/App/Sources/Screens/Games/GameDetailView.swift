@@ -36,6 +36,8 @@ struct GameDetailView: View {
     @State private var mustChoose = false
     /// Tus partidas, en una hoja que sube desde abajo (Fernando, 3 dic 2026: «en vez de que sea una pantalla, que sea una hoja»).
     @State private var showsSaves = Demo.has("-demo-game-saves")
+    /// La caja ya pasó bajo la barra al deslizar: arriba se quedan la caja chica y el nombre.
+    @State private var pinned = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -59,11 +61,21 @@ struct GameDetailView: View {
                         .padding(.bottom, DS.Layout.screenBottom)
                     }
                     .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+                    .onScrollGeometryChange(for: Bool.self) { g in
+                        g.contentOffset.y + g.contentInsets.top > pinAfter
+                    } action: { _, past in
+                        withAnimation(DS.Motion.base(reduceMotion)) { pinned = past }
+                    }
                 }
             }
             .ignoresSafeArea(edges: twoSides || movieHero ? [] : .top)
             .background(Backdrop())
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    if pinned && !twoSides { GamePinnedTitle(game: game).transition(.opacity) }
+                }
+            }
             .appSheet(item: $problem) { found in
                 GameProblemPrompt(problem: found, game: game, free: catalog.freeGigabytes, act: { solve(found, game) },
                                   other: found == .cellular ? { problem = nil; catalog.perform(.bajarConDatos, game.id) } : nil) { problem = nil }
@@ -245,6 +257,13 @@ struct GameDetailView: View {
             .opacity(game.playable ? 1 : DS.Games.unavailable)
             .overlay { readyMark }
             .scaleEffect(celebrating && !reduceMotion ? DS.Games.readyLift : 1)
+    }
+
+    /// Cuánto se desliza antes de que la caja pase bajo la barra: lo alto del arte menos la caja.
+    private var pinAfter: CGFloat {
+        let art = movieHero ? WindowMetrics.column.width / DS.TitleAction.heroAspect
+                            : min(WindowMetrics.column.width * DS.Games.heroShare, DS.Games.heroMax)
+        return max(DS.Size.touchTarget, art - DS.Games.fichaBox)
     }
 
     /// QJ-C: el logo a la derecha del arte (sin logo, el nombre va debajo, en la ficha).

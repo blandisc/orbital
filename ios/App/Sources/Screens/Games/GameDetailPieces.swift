@@ -104,3 +104,24 @@ extension EngineLink.DownloadState.Issue {
         }
     }
 }
+
+/// Arriba de la ficha, al deslizar: la caja chica y el nombre del juego, como el título de la barra (Fer, 13 dic 2026: «el
+/// icono del póster… que se quede arriba en el título cuando hagas scroll»).
+struct GamePinnedTitle: View {
+    let game: GameItem
+
+    var body: some View {
+        HStack(spacing: DS.Space.s2) {
+            if let cover = game.art.cover ?? game.art.hero {
+                GameArt(title: game.title, url: cover, showsTitle: false, whole: true, maxPoints: DS.Games.boxArtPoints)
+                    .aspectRatio(game.console.boxAspect, contentMode: .fit)
+                    .frame(height: DS.Games.pinnedBox)
+                    .clipShape(.rect(cornerRadius: DS.Radius.sm, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            Text(game.title).recipe(.labelLarge).lineLimit(1).minimumScaleFactor(DS.Games.factShrink)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("game-pinned-title")
+    }
+}

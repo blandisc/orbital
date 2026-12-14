@@ -34,10 +34,8 @@ do {
     if var inner = iphone["inner"] as? [String: Any] {
         if let parado = inner["portrait"] as? [String: Any] { inner["portrait"] = dsParadoMasGrande(parado) }
         iphone["inner"] = inner
-    } else if let proporcion = ["gba": 240.0 / 160, "gbc": 160.0 / 144][consola] {
-        let base = (iphone["edgeToEdge"] ?? iphone["standard"]) as! [String: Any]
-        iphone["inner"] = ["portrait": duoParadoDesde(base["portrait"] as! [String: Any], proporcion: proporcion),
-                           "landscape": duoAcostadoDesde(base["landscape"] as! [String: Any], proporcion: proporcion)]
+    } else if let ipad = (reps["ipad"] as? [String: Any])?["standard"] as? [String: Any] {
+        iphone["inner"] = duoComoDelta(ipad)   // como Delta: sin acomodo del Duo abierto, el de iPad
     }
     reps["iphone"] = iphone
     info["representations"] = reps
@@ -54,6 +52,7 @@ for (pantalla, valor) in iphone {
     var posturas = valor as! [String: Any]
     for (postura, valor) in posturas {
         var rep = sinIsla(valor as! [String: Any], tipo: pantalla, acostado: postura == "landscape")
+        if postura == "landscape" { rep = orbitalArribaAlCentro(rep) }
         let archivo = "\(pantalla)_\(postura).pdf"
         guard let items = dibujar(rep, en: destino.appendingPathComponent(archivo),
                                   apretado: destino.appendingPathComponent(archivo.replacingOccurrences(of: ".pdf", with: "_pressed.pdf")),
