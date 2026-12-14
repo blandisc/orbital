@@ -31,9 +31,12 @@ botón se sale de la pantalla, la bolita de la palanca cabe en su aro, cada bot�
 espacio (sin meterse en el área de otro: Delta aprieta todos los que tienen el dedo) y «Orbital» guarda aire de lo que se
 aprieta sin mirar (8 dic 2026: cuadros negros, X y Y cortadas, palanca al doble, sticks que no respondían; «que funcione,
 no que llene»). Los botones llevan el color de la consola de verdad (`colores` en cada piel). Antes de entregar:
-`xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> --tope=8 gba=… gbc=… nds=… gamecube=… xbox=…`
-(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX: 8 fallas
-conocidas el 14 dic 2026, todas de los juegos de dentro: «Orbital» acostado en GBA y DS, y L, R y Start del DS en el Duo cerrado; si hay más, sale con 1) toca todos los botones (también Guardar y Cargar) de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
+`xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> --tope=6 gba=… gbc=… nds=… gamecube=… xbox=…`
+(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX: 6 fallas
+conocidas el 14 dic 2026, todas de los juegos de dentro: Select de GBA y GBC y «Orbital» de GBC en el SE, y L, R y Start
+del DS en el Duo cerrado; si hay más, sale con 1). Cada pantalla se mide con su área segura de arriba (17 Pro 62, SE 20,
+Duo abierto 82 y cerrado 0, estos dos medidos en el simulador con `OrbitalAreaSeguraTests` de iCube), no con 24 fijos, y
+el SE también se revisa: ahí ABXY de Xbox va a 49 de renglón para que cada toque llegue a 44. El revisor toca todos los botones (también Guardar y Cargar) de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
 caso; en iCube, además, `OrbitalSkinTouchTests` lo hace con el código de la app. Los juegos de dentro de Orbital (GBA,
 GB/GBC y DS con Delta) llevan los botones donde los pone Delta, en cada postura: en el Duo abierto, si la consola no trae
 acomodo, el de iPad de Delta (lo mismo que hace Delta); acostados, «Orbital» va arriba al centro y el juego baja lo justo

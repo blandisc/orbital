@@ -159,7 +159,13 @@ def test_la_franja_parada_deja_el_juego_a_lo_ancho_en_el_duo() -> None:
     assert "if franja > franjaMaxima[consola]! + 0.5 {" in piel
     assert '["xbox", "gamecube"].contains(consola), let juego = pantallas.first {\n        items = parado(' in piel
     assert 'el juego no va a todo lo ancho' in agregado("icube")
-    assert "--tope=8 " in (PARCHES / "README.md").read_text(encoding="utf-8")
+    assert "--tope=6 " in (PARCHES / "README.md").read_text(encoding="utf-8")
+    revisor = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "revisar-control.swift").read_text(encoding="utf-8")
+    # Cada pantalla con su área segura real, el SE incluido (revisión del 14 dic 2026: antes, 24 puntos en todas).
+    for pantalla in ('"iphone-17-pro"', '"duo-cerrado"', '"duo-abierto"', '"iphone-se"'):
+        assert pantalla in revisor
+    assert "tam.height - 24" not in revisor and "y: 24 +" not in revisor
+    assert "max(24, pantalla.arriba)" in revisor
 
 
 def test_acostado_cada_boton_tiene_su_casilla_de_44() -> None:
@@ -171,3 +177,16 @@ def test_acostado_cada_boton_tiene_su_casilla_de_44() -> None:
     assert "if min(c.width, c.height) < minimo - 0.5 {" in piel and "if c.intersects(juego) {" in piel
     assert "where c.intersects(d) {" in piel and "Toques acostados de" in piel
     assert "bordesDeCasilla(&items)" in piel, "el toque es la casilla, aunque lo que se ve sea chico"
+
+
+def test_el_disco_de_xbox_no_sube_a_medio_escribir() -> None:
+    """Revisión del 14 dic 2026: cada pausa con el botón de inicio mandaba `xbox_hdd.qcow2` con la Xbox corriendo (a medio
+    escribir, y pesa mucho). Al arrancar deja de escuchar la salida; al terminar bien se manda una vez."""
+    dukex = agregado("dukex")
+    assert "juntarDisco(juntarAlAbrir: false, escucharSalida: false)" in dukex
+    arranca = dukex.index("OrbitalJugar.juegoArranco()")
+    assert dukex.index("case .running where", arranca - 400) < arranca, "al pasar a corriendo"
+    termina = dukex.index("static func juegoTermino(bien: Bool) {")
+    cuerpo = dukex[termina:dukex.index("static func tomarFoto()", termina)]
+    assert "juntarDisco(juntarAlAbrir: false, escucharSalida: true)" in cuerpo
+    assert "if bien && !vuelve { Task { @MainActor in await OrbitalPartidas.shared?.alSalir() } }" in cuerpo

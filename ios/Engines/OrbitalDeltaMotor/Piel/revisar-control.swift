@@ -26,12 +26,16 @@ let tope = args.dropFirst(2).first { $0.hasPrefix("--tope=") }.flatMap { Int($0.
 let salida = URL(fileURLWithPath: args[1])
 try FileManager.default.createDirectory(at: salida, withIntermediateDirectories: true)
 
-struct Pantalla { let nombre: String; let tam: CGSize; let tipos: [String] }
+/// `arriba`: el área segura de arriba, parado (revisión del 14 dic 2026: antes se medía con 24 puntos en todas). El Duo,
+/// medido en el simulador «Orbital QA Duo» (OrbitalAreaSeguraTests de iCube, 14 dic 2026: abierto de pie 82 arriba; cerrado
+/// de pie 0 arriba y 84 a la derecha); el 17 Pro y el SE, los de Apple (62 y 20), sin medir.
+struct Pantalla { let nombre: String; let tam: CGSize; let tipos: [String]; let arriba: CGFloat }
 /// Las pantallas de parado; acostadas son las mismas giradas. Cada una prueba primero el acomodo que la app escoge ahí.
 let pantallas = [
-    Pantalla(nombre: "iphone-17-pro", tam: CGSize(width: 402, height: 874), tipos: ["edgeToEdge", "standard"]),
-    Pantalla(nombre: "duo-cerrado", tam: CGSize(width: 466, height: 678), tipos: ["outer", "edgeToEdge", "standard"]),
-    Pantalla(nombre: "duo-abierto", tam: CGSize(width: 669, height: 951), tipos: ["inner", "edgeToEdge", "standard"]),
+    Pantalla(nombre: "iphone-17-pro", tam: CGSize(width: 402, height: 874), tipos: ["edgeToEdge", "standard"], arriba: 62),
+    Pantalla(nombre: "duo-cerrado", tam: CGSize(width: 466, height: 678), tipos: ["outer", "edgeToEdge", "standard"], arriba: 0),
+    Pantalla(nombre: "duo-abierto", tam: CGSize(width: 669, height: 951), tipos: ["inner", "edgeToEdge", "standard"], arriba: 82),
+    Pantalla(nombre: "iphone-se", tam: CGSize(width: 375, height: 667), tipos: ["standard", "edgeToEdge"], arriba: 20),
 ]
 /// La forma del juego cuando la piel no dice dónde va.
 let forma: [String: CGFloat] = ["gba": 240.0 / 160, "gbc": 160.0 / 144, "gamecube": 4.0 / 3, "xbox": 4.0 / 3, "nds": 256.0 / 192]
@@ -107,7 +111,9 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
             if manic, !acostado, tam.width / tam.height > m.width / m.height + 0.01,
                let hueco = ((rep["screens"] as? [[String: Any]]) ?? []).compactMap({ rect($0["outputFrame"]) }).first,
                let arriba = marcos.map(\.minY).min(), let abajo = marcos.map(\.maxY).max() {
-                let franja = abajo - arriba + 8, libre = tam.height - 24 - 16, forma = hueco.width / hueco.height
+                // Arriba del juego, 24 puntos o el área segura si es mayor, como las apps.
+                let margenArriba = max(24, pantalla.arriba)
+                let franja = abajo - arriba + 8, libre = tam.height - margenArriba - 16, forma = hueco.width / hueco.height
                 let juegoPrimero = min(tam.width / m.width, max(s, (libre - tam.width / forma) / franja))
                 let antes = min(tam.width / m.width, (libre - hueco.height * s) / franja)
                 var crece: CGFloat?
@@ -122,7 +128,7 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
                     if w >= hueco.width * s - 0.5 {
                         s = crece
                         piel = CGRect(x: (tam.width - m.width * s) / 2, y: tam.height - 16 - abajo * s, width: m.width * s, height: m.height * s)
-                        juegoAncho = CGRect(x: (tam.width - w) / 2, y: 24 + (sobra - h) / 2, width: w, height: h)
+                        juegoAncho = CGRect(x: (tam.width - w) / 2, y: margenArriba + (sobra - h) / 2, width: w, height: h)
                     }
                 }
             }

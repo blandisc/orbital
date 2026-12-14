@@ -39,7 +39,7 @@ index df7e57e7f2..34dc09d8c3 100644
 +
  #endif /* TCG_IOS_JIT_H */
 diff --git a/ios/DukeX/DukeX/App/ContentView.swift b/ios/DukeX/DukeX/App/ContentView.swift
-index ab0229d271..bbcbe4aebf 100644
+index ab0229d271..565fe6b16b 100644
 --- a/ios/DukeX/DukeX/App/ContentView.swift
 +++ b/ios/DukeX/DukeX/App/ContentView.swift
 @@ -272,6 +272,19 @@ struct ContentView: View {
@@ -101,7 +101,7 @@ index ab0229d271..bbcbe4aebf 100644
              launchRuntime(plan, target: target)
              return
          }
-@@ -782,6 +816,23 @@ struct ContentView: View {
+@@ -782,6 +816,24 @@ struct ContentView: View {
          from oldState: EmulatorCoreRuntime.RunState,
          to newState: EmulatorCoreRuntime.RunState
      ) {
@@ -110,6 +110,7 @@ index ab0229d271..bbcbe4aebf 100644
 +        case .running where !oldState.isRunning:
 +            TelonOrbital.quitar()
 +            OrbitalJugar.juegoAbierto = activeRuntimeWasGame
++            OrbitalJugar.juegoArranco()   // el disco no se manda a medio escribir (revisión del 14 dic 2026)
 +            if activeRuntimeWasGame {
 +                OrbitalJugar.anotarArranque()
 +            }
@@ -125,7 +126,7 @@ index ab0229d271..bbcbe4aebf 100644
          guard activeRuntimeWasGame,
                oldState.isRunning else {
              if activeRuntimeWasGame,
-@@ -875,6 +926,11 @@ struct ContentView: View {
+@@ -875,6 +927,11 @@ struct ContentView: View {
      }
  
      private func handleIncomingURL(_ url: URL) {
@@ -137,7 +138,7 @@ index ab0229d271..bbcbe4aebf 100644
          if let callbackScheme = GameLibraryExportLink.callbackScheme(from: url) {
              handleGameLibraryExportRequest(callbackScheme: callbackScheme)
              return
-@@ -928,6 +984,64 @@ struct ContentView: View {
+@@ -928,6 +985,64 @@ struct ContentView: View {
                  return
              }
  
@@ -202,7 +203,7 @@ index ab0229d271..bbcbe4aebf 100644
              launchGame(game)
          }
      }
-@@ -1018,6 +1132,8 @@ struct ContentView: View {
+@@ -1018,6 +1133,8 @@ struct ContentView: View {
      }
  
      private func launchWithoutAutoJIT(_ target: AutoJITLaunchTarget) {
@@ -211,7 +212,7 @@ index ab0229d271..bbcbe4aebf 100644
          do {
              let plan = try makePlan(for: target)
              activeRuntimeWasGame = target == .game
-@@ -1101,6 +1217,7 @@ struct ContentView: View {
+@@ -1101,6 +1218,7 @@ struct ContentView: View {
      private func scheduleAutoJITFallbackIfNeeded() {
          Task { @MainActor in
              try? await Task.sleep(nanoseconds: 14_000_000_000)
@@ -219,7 +220,7 @@ index ab0229d271..bbcbe4aebf 100644
              guard autoJIT.hasPendingLaunch,
                    UIApplication.shared.applicationState == .active,
                    runtime.state.canLaunch else {
-@@ -1192,3 +1309,7 @@ private struct ControllerLandscapeButtonGlyph: View {
+@@ -1192,3 +1310,7 @@ private struct ControllerLandscapeButtonGlyph: View {
                          in: Capsule(style: .continuous))
      }
  }
@@ -228,22 +229,18 @@ index ab0229d271..bbcbe4aebf 100644
 +@MainActor
 +enum OrbitalArranque { static var ultimo = Date.distantPast }
 diff --git a/ios/DukeX/DukeX/App/DukeXApp.swift b/ios/DukeX/DukeX/App/DukeXApp.swift
-index ec49667db5..28ba3b4bb6 100644
+index ec49667db5..40c5cf7b1b 100644
 --- a/ios/DukeX/DukeX/App/DukeXApp.swift
 +++ b/ios/DukeX/DukeX/App/DukeXApp.swift
-@@ -26,6 +26,20 @@ struct DukeXApp: App {
+@@ -26,6 +26,16 @@ struct DukeXApp: App {
  }
  
  final class DukeXApplicationDelegate: NSObject, UIApplicationDelegate {
 +    // Orbital: el disco de tu Xbox va y viene con la TV (SV2-A). Trae al abrir, manda al salir.
 +    func application(_ application: UIApplication,
 +                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
 +        MainActor.assumeIsolated {
-+            _ = OrbitalPartidas.start([
-+                Partida(id: "xbox-disco", root: documents.appendingPathComponent("BIOS"),
-+                        folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
-+            ])
++            OrbitalJugar.juntarDisco(juntarAlAbrir: true, escucharSalida: true)
 +            // Orbital (fase 2, 1 dic 2026): Orbital sabe la versión y cuándo vence el permiso; foto al pasar a segundo plano.
 +            OrbitalJugar.arrancar()
 +        }
@@ -254,10 +251,10 @@ index ec49667db5..28ba3b4bb6 100644
  final class DukeXExternalDisplaySceneDelegate: NSObject, UIWindowSceneDelegate {
 diff --git a/ios/DukeX/DukeX/App/OrbitalJugar.swift b/ios/DukeX/DukeX/App/OrbitalJugar.swift
 new file mode 100644
-index 0000000000..5efd6f9465
+index 0000000000..ee99b7d3b8
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalJugar.swift
-@@ -0,0 +1,309 @@
+@@ -0,0 +1,329 @@
 +import Darwin
 +import Foundation
 +import Metal
@@ -317,7 +314,6 @@ index 0000000000..5efd6f9465
 +        })
 +    }
 +
-+    /// Ya se pidió cerrar el juego: cuando termine, a Orbital (la partida se junta con la TV al pasar a segundo plano).
 +    /// Si lo que pide Orbital es otro juego que el abierto (revisión del 14 dic 2026). Sin Title ID de alguno de los dos, se
 +    /// toma por el mismo, como antes.
 +    nonisolated static func esOtroJuego(abierto: String?, pide: String?) -> Bool {
@@ -345,15 +341,36 @@ index 0000000000..5efd6f9465
 +        arriba.present(aviso, animated: true)
 +    }
 +
++    /// El disco de la Xbox (`xbox_hdd.qcow2`) va y viene con la TV (SV2-A). Revisión del 14 dic 2026: mientras la Xbox corre
++    /// el disco no se manda al ir a segundo plano (cada pausa con el botón de inicio subía el disco a medio escribir, y pesa
++    /// mucho): `escucharSalida: false` al arrancar y se manda una vez, cuando el juego termina bien.
++    static func juntarDisco(juntarAlAbrir: Bool, escucharSalida: Bool) {
++        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
++        OrbitalPartidas.start([
++            Partida(id: partida, root: documents.appendingPathComponent("BIOS"),
++                    folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
++        ], juntarAlAbrir: juntarAlAbrir, escucharSalida: escucharSalida)
++    }
++
++    /// Arrancó la Xbox: el disco ya no se manda al salir hasta que termine (ni se trae nada encima).
++    static func juegoArranco() {
++        juntarDisco(juntarAlAbrir: false, escucharSalida: false)
++    }
++
++    /// Ya se pidió cerrar el juego: cuando termine, a Orbital (la partida se junta con la TV al pasar a segundo plano).
 +    static func juegoTermino(bien: Bool) {
 +        BotonDeInicio.terminar()   // se van el botoncito y el botón de inicio del mando (.exited / .failed)
 +        juegoAbierto = false
 +        juego = nil
 +        nombre = nil
-+        guard volverAlSalir else { return }
++        // El disco ya está cerrado: otra vez se manda al ir a segundo plano. Si terminó bien y no se vuelve a Orbital, se
++        // manda ya; si se vuelve, se manda al irse (alSalir). Si no cerró bien, puede estar a medias: no se manda ahora.
++        juntarDisco(juntarAlAbrir: false, escucharSalida: true)
++        let vuelve = volverAlSalir && bien
 +        volverAlSalir = false
++        if bien && !vuelve { Task { @MainActor in await OrbitalPartidas.shared?.alSalir() } }
 +        // Si el juego no cerró bien, el disco puede no haberse guardado: te quedas aquí.
-+        guard bien else { return }
++        guard vuelve else { return }
 +        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
 +            if let url = URL(string: "orbital-ios://") { UIApplication.shared.open(url) }
 +        }
