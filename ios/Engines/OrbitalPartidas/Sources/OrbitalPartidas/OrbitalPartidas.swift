@@ -308,10 +308,20 @@ public final class OrbitalPartidas {
     /// Las partidas con una subida forzada en camino («Mandar este»), por id. Esa subida sigue aunque cancelen a quien la
     /// pidió, así que `juntar` espera a que aterrice antes de preguntarle a la TV: si no, aterrizaba después de un `alSalir`
     /// más nuevo y dejaba en la TV (y en lo acordado) un disco más viejo (décima revisión de consolas, 14 dic 2026).
-    static private(set) var forzando: [String: Int] = [:]
+    /// Undécima revisión: guarda la hora límite de la subida (la más tardía si hay varias) y cuántas van; `juntar` espera
+    /// hasta esa misma hora.
+    static private(set) var forzando: [String: (hasta: ContinuousClock.Instant, van: Int)] = [:]
     /// Lo más que dura una subida forzada; después se corta (y no se acuerda nada). Décima revisión: sin tope, quien la
     /// pidió (la pregunta de DukeX) podía quedarse minutos esperando con el telón puesto.
     public static var topeDeSubidaForzada: Duration = .seconds(20)
+    /// Más tiempo por cada MB del disco (undécima revisión: un disco de 25 a 64 MB por una red lenta sí iba avanzando y el
+    /// tope fijo lo cortaba).
+    public static var topePorMB: Duration = .seconds(1)
+
+    /// El tope de una subida forzada de `bytes`: `topeDeSubidaForzada` + `topePorMB` por MB.
+    static func topeDeSubida(bytes: Int) -> Duration {
+        topeDeSubidaForzada + topePorMB * Double(bytes) / 1_048_576
+    }
 
     /// Cuánto espera `alSalir` a que termine lo que ya se estaba juntando antes de mandar (así la partida sí sube).
     public static let esperaAlSalir: Duration = .seconds(8)
@@ -433,26 +443,31 @@ public final class OrbitalPartidas {
                 // guardó (octava revisión: aunque la hayan detenido o cancelado) y, mientras va, `forzando` hace esperar a
                 // `juntar` (décima revisión).
                 let id = partida.id
-                Self.forzando[id, default: 0] += 1
+                // Undécima revisión: el tope va dentro de la subida (se corta sola también cuando quien la pidió ya se
+                // fue) y crece con el disco; su hora queda en `forzando` para que `juntar` espere hasta ella.
+                let hastaSubida = ContinuousClock.now + Self.topeDeSubida(bytes: aqui.values.reduce(0) { $0 + $1.count })
+                let antes = Self.forzando[id]
+                Self.forzando[id] = (max(antes?.hasta ?? hastaSubida, hastaSubida), (antes?.van ?? 0) + 1)
                 let lista = Bandera()
                 let subida = Task { @MainActor () -> String? in
                     defer {
-                        Self.forzando[id, default: 1] -= 1
-                        if Self.forzando[id] == 0 { Self.forzando[id] = nil }
+                        if let f = Self.forzando[id] { Self.forzando[id] = f.van > 1 ? (f.hasta, f.van - 1) : nil }
                         lista.poner()
                     }
-                    guard let nueva = try? await tv.subir(id, aqui, base: nil, force: true) else { return nil }
+                    let carga = Task { @MainActor in try await tv.subir(id, aqui, base: nil, force: true) }
+                    let vigia = Task { @MainActor in
+                        try? await Task.sleep(until: hastaSubida, clock: .continuous)
+                        if !Task.isCancelled { carga.cancel() }
+                    }
+                    defer { vigia.cancel() }
+                    guard let nueva = try? await carga.value else { return nil }   // pasó el tope: nada se acuerda
                     self.acordar(id, nueva)
                     return nueva
                 }
-                let tope = ContinuousClock.now + Self.topeDeSubidaForzada
-                while !lista.puesta, !Task.isCancelled, ContinuousClock.now < tope {
-                    try? await Task.sleep(for: Self.sondeo)
-                }
+                while !lista.puesta, !Task.isCancelled { try? await Task.sleep(for: Self.sondeo) }
                 // Detenida o cancelada (la Xbox se encendió): false, sin leer el disco otra vez (`informar` lo lee entero y
-                // el juego ya corre; décima revisión). La subida sigue y acuerda sola si llega.
+                // el juego ya corre; décima revisión). La subida sigue, con su tope, y acuerda sola si llega.
                 guard !detenida, !Task.isCancelled else { return false }
-                guard lista.puesta else { subida.cancel(); return false }   // pasó el tope: se corta, nada se acuerda
                 guard let nueva = await subida.value else { return false }
                 tvAhora = TVPartida(hash: nueva, updated: Date().timeIntervalSince1970)
                 ultimo[partida.id] = "elegiste la de aquí"
@@ -472,8 +487,9 @@ public final class OrbitalPartidas {
         let aTiempo = { [hasta, self.plazo].compactMap { $0 }.min().map { ContinuousClock.now < $0 } ?? true }
         let puedeEscribir = { !self.detenida && !vencido() && aTiempo() }
         // Décima revisión: una subida forzada en camino aterriza primero (si no, la vieja pisaba lo que se manda ahora).
-        let esperaForzada = [hasta, ContinuousClock.now + Self.topeDeSubidaForzada].compactMap { $0 }.min()!
-        while Self.forzando[partida.id] != nil, !vencido(), ContinuousClock.now < esperaForzada {
+        // Undécima revisión: hasta la hora límite que dejó la subida (un poco más, para que su corte se asiente).
+        while let f = Self.forzando[partida.id], !vencido(), ContinuousClock.now < f.hasta + .seconds(2),
+              hasta.map({ ContinuousClock.now < $0 }) ?? true {
             try? await Task.sleep(for: Self.sondeo)
         }
         guard Self.forzando[partida.id] == nil else {
