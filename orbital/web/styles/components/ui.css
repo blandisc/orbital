@@ -141,9 +141,11 @@
    borroso, renglones grandes, sin paneles laterales». Lo de atrás se queda, apagado (sabes de dónde vienes; desde la ronda 1 sin
    desenfocar: costaba GPU en cada cuadro sobre lo que se movía atrás); el
    menú va al centro, sin marco: cada renglón es su propio vidrio (sheet.css). Entra subiendo un poco, no desde la orilla. */
-[data-layout="tv"] .side-panel { justify-content: center; align-items: center; background: var(--scrim-overlay-tv); } /* P2: un velo quieto, sin desenfocar (encima de un video recalculaba cada cuadro) */
+[data-layout="tv"] .side-panel { justify-content: center; align-items: center; background: var(--tv-scrim-overlay); } /* P2: un velo quieto, sin desenfocar (encima de un video recalculaba cada cuadro) */
 [data-layout="tv"] .side-panel__panel {
-  align-self: center; margin: 0; max-height: calc(100% - 2 * var(--hints-room)); /* el pie queda libre, y el mismo aire arriba */
+  /* El pie queda libre abajo; arriba, con lo de atrás tapado (V1), basta el aire de una sección (V3, ronda 2: con el mismo
+     aire que el pie, a los siete renglones del menú les faltaban 9 px y el título se desvanecía al llegar a «Apagar»). */
+  align-self: center; margin: var(--space-12) 0 var(--hints-room); max-height: calc(100% - var(--hints-room) - var(--space-12));
   background: transparent; box-shadow: none; backdrop-filter: none; animation-name: rise-in;
 }
 [data-layout="tv"] .side-panel--leaving .side-panel__panel { animation-name: fade-out; }

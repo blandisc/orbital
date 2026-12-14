@@ -113,7 +113,7 @@
 /* Lo que está al aire, detrás de todo, de orilla a orilla: la señal en vivo o la imagen del episodio de un canal de Orbital.
    Mientras conecta (o si no da imagen) no hay nada que enseñar: queda el fondo de ambiente y el logo lo lleva el título. */
 [data-layout="tv"] .tv__preview { position: fixed; inset: 0; z-index: var(--z-behind); aspect-ratio: auto; border-radius: 0; background: none; box-shadow: none; pointer-events: none; }
-[data-layout="tv"] .tv__preview::after { content: ""; position: absolute; inset: 0; background: var(--scrim-tv-live); }
+[data-layout="tv"] .tv__preview::after { content: ""; position: absolute; inset: 0; background: var(--tv-scrim-live); }
 [data-layout="tv"] .tv__preview:not(.tv__preview--still) .tv__preview-logo,
 [data-layout="tv"] .tv__preview-badge { display: none; }
 
@@ -165,7 +165,7 @@
 .is-focused.tv__tile.tile .tv__tile-now { color: var(--color-text); }
 
 /* P2 (ronda 1): en la tele, TV en vivo pone la señal a pantalla completa detrás de todo. Un vidrio con `backdrop-filter` encima
-   de un video se recalcula en cada cuadro (la cápsula de Buscar, las teclas del pie y de los botones, los botones): aquí van
-   en vidrio legible y quieto, sin desenfocar lo de atrás. */
-[data-layout="tv"] body[data-view="tv"] :is(.status-bar__search, .glyph, .button, .button__disc, .touch-back) { backdrop-filter: none; }
-[data-layout="tv"] body[data-view="tv"] :is(.status-bar__search, .button:not(.button--primary, .button--round), .button__disc) { background: var(--color-glass-legible); }
+   de un video se recalcula en cada cuadro. C3 (ronda 2): una regla por papel en vez de la lista de piezas (se escapaban la
+   batería, el rótulo de los controles, los avisos, el selector y las placas): en esta vista ningún vidrio desenfoca, y el de
+   los controles es el legible (más oscuro debajo, se lee sin desenfocar). */
+[data-layout="tv"] body[data-view="tv"] { --filter-glass: none; --color-glass: var(--color-glass-legible); }

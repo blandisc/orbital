@@ -163,16 +163,6 @@
   --scrim-hero:
     linear-gradient(180deg, color-mix(in oklab, var(--color-backdrop-deep) 78%, transparent) 0%, color-mix(in oklab, var(--color-backdrop-deep) 40%, transparent) 10%, transparent 20%),
     linear-gradient(90deg, color-mix(in oklab, var(--color-backdrop-deep) 88%, transparent) 0%, color-mix(in oklab, var(--color-backdrop-deep) 55%, transparent) 30%, transparent 58%);
-  /* TV en vivo en la tele (MT-B): lo que está al aire a pantalla completa; oscuro a la izquierda para «En vivo» y el logo, y
-     abajo, casi sólido, para las pestañas y los canales. */
-  --scrim-tv-live:
-    linear-gradient(90deg, color-mix(in oklab, var(--color-backdrop-deep) 85%, transparent) 0%, color-mix(in oklab, var(--color-backdrop-deep) 35%, transparent) 34%, transparent 56%),
-    linear-gradient(180deg, color-mix(in oklab, var(--color-backdrop-deep) 50%, transparent) 0%, transparent 16%, transparent 40%, color-mix(in oklab, var(--color-backdrop-deep) 92%, transparent) 64%, var(--color-backdrop-deep) 100%);
-  /* Ronda 1 (P1/P2): lo que va encima de todo en la tele (Ajustes, los menús, «Versión») apaga lo de atrás con un velo casi
-     opaco, sin desenfocarlo: el `backdrop-filter` a pantalla completa se recalculaba en cada cuadro sobre el video de atrás. */
-  --scrim-overlay-tv: color-mix(in oklab, var(--color-backdrop-deep) 95%, transparent);
-  /* La barra de arriba en la tele, sin cápsula: su velo desde la orilla de arriba (D5: antes escrito a mano en status-bar.css). */
-  --veil-bar-tv: linear-gradient(180deg, color-mix(in oklab, var(--color-bg) 85%, transparent) 0%, color-mix(in oklab, var(--color-bg) 55%, transparent) 55%, transparent 100%);
   /* Una foto de consola oscura (Xbox 360, PSP) sobre el vidrio: un halo claro detrás (D5: antes a mano en games.css). */
   --glow-console-photo: radial-gradient(closest-side, color-mix(in oklab, var(--color-text) 28%, transparent), transparent);
   --gradient-card: linear-gradient(160deg, var(--palette-ink-800), var(--palette-ink-900));
@@ -253,6 +243,23 @@
      sin brillo ni destello encima del arte (Fernando: «quita ese brillo»). */
   --orbit-shade: color-mix(in oklab, var(--palette-ink-1000) 55%, transparent); /* la línea oscura bajo el filo: lo separa del arte claro */
   --focus-lift: var(--edge-hairline), 0 .9rem 2.2rem -.8rem rgba(0, 0, 0, .55); /* más corta y con su filo (unslop, 2 nov 2026): antes 0 1.2rem 2.6rem, una mancha negra */
+}
+
+/* Solo de la tele (C13, ronda 2: antes sueltos en :root con tres maneras de nombrarse, --scrim-tv-live, --scrim-overlay-tv,
+   --veil-bar-tv). Todos empiezan con --tv-. */
+:root[data-layout="tv"] {
+  /* TV en vivo en la tele (MT-B): lo que está al aire a pantalla completa; oscuro a la izquierda para «En vivo» y el logo, y
+     abajo, casi sólido, para las pestañas y los canales. */
+  --tv-scrim-live:
+    linear-gradient(90deg, color-mix(in oklab, var(--color-backdrop-deep) 85%, transparent) 0%, color-mix(in oklab, var(--color-backdrop-deep) 35%, transparent) 34%, transparent 56%),
+    linear-gradient(180deg, color-mix(in oklab, var(--color-backdrop-deep) 50%, transparent) 0%, transparent 16%, transparent 40%, color-mix(in oklab, var(--color-backdrop-deep) 92%, transparent) 64%, var(--color-backdrop-deep) 100%);
+  /* Lo que va encima de todo en la tele (Ajustes, los menús, «Versión», «¿Cerrar…?»): un fondo opaco, sin desenfocar (ronda 1,
+     P1/P2: el `backdrop-filter` a pantalla completa se recalculaba en cada cuadro). Ronda 2 (V1): al 95 % lo de atrás se seguía
+     leyendo y chocaba con los renglones («Mario Party Superstars» bajo «Apagar», «Volver al juego» bajo Ajustes): ahora tapa
+     del todo. */
+  --tv-scrim-overlay: var(--color-backdrop-deep);
+  /* La barra de arriba en la tele, sin cápsula: su velo desde la orilla de arriba (D5: antes escrito a mano en status-bar.css). */
+  --tv-veil-bar: linear-gradient(180deg, color-mix(in oklab, var(--color-bg) 85%, transparent) 0%, color-mix(in oklab, var(--color-bg) 55%, transparent) 55%, transparent 100%);
 }
 
 /* El color del arte (V1, 10 nov 2026): --color-accent y --color-tinted-bg salen de --art-accent y --art-tint en la raíz y,

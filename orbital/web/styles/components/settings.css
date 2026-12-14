@@ -37,7 +37,8 @@ body:has(.sheet:not([hidden])) :is(.settings__lead, .settings__help) { visibilit
    85 % (arriba) y el valor va al final de la fila: ahí quedaba borrado. Las filas terminan donde la lámina aún se ve entera… */
 .settings[data-zone="rail"] .settings__list { padding-right: 40%; }
 /* …y de los segmentos, solo el elegido (todos juntos no cabían: «1080p» quedaba fuera a la derecha). Al entrar, vuelven todos. */
-:root:not([data-layout="tv"]) .settings[data-zone="rail"] .segmented__item:not(.pill--on) { display: none; } /* en la tele caben todos */
+.settings[data-zone="rail"] .segmented__item:not(.pill--on) { display: none; }
+[data-layout="tv"] .settings[data-zone="rail"] .segmented__item:not(.pill--on) { display: inline-flex; } /* la de .pill */ /* en la tele caben todos (C13: una regla de la tele, como en todas partes) */
 /* Lo que falta: el ícono en ámbar (como un aviso `warn`). */
 .settings__row--warn .sheet__icon { color: var(--color-warning); background: color-mix(in oklab, var(--color-warning) 18%, transparent); }
 .is-focused.settings__row--warn.sheet__item .sheet__icon { color: inherit; background: var(--on-light-fill-strong); }
@@ -59,7 +60,7 @@ body:has(.sheet:not([hidden])) :is(.settings__lead, .settings__help) { visibilit
    Ronda 1 (P1): sin desenfocar lo de atrás. Un `backdrop-filter` a pantalla completa se recalculaba en cada cuadro sobre lo que
    seguía vivo detrás (el canal de TV en vivo, el ambiente de Explorar); ahora es un velo casi opaco que no cuesta nada, y TV en
    vivo suelta su señal mientras Ajustes la tapa (main.js · renderHints → tv.setCovered). */
-[data-layout="tv"] .settings { background: var(--scrim-overlay-tv); }
+[data-layout="tv"] .settings { background: var(--tv-scrim-overlay); }
 [data-layout="tv"] .settings .rail::before { left: 0; background: var(--color-glass-legible); backdrop-filter: none; } /* el riel abierto empieza en el margen de la página (V7: salía 10 px) */
 [data-layout="tv"] .settings__page {
   display: grid; width: auto; grid-template-columns: minmax(0, var(--settings-where-width)) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr;
@@ -70,6 +71,15 @@ body:has(.sheet:not([hidden])) :is(.settings__lead, .settings__help) { visibilit
 [data-layout="tv"] .settings__page-title { grid-row: 3; text-wrap: balance; }
 [data-layout="tv"] .settings__lead { grid-row: 4; padding-top: var(--space-4); line-height: var(--leading-relaxed); }
 [data-layout="tv"] .settings__list { grid-column: 2; grid-row: 1 / -1; align-self: center; max-height: 100%; gap: var(--space-2); }
+/* V3 (ronda 2): el renglón de la orilla quedaba partido (de «Cerrar juegos olvidados» solo se veía el selector): en la tele el
+   fundido mide un renglón entero y el enfocado se queda fuera de él (scroll-padding: settings.js usa scrollIntoView). */
+[data-layout="tv"] .settings__list { scroll-padding-block: var(--sheet-row-height); }
+[data-layout="tv"] .settings__list--more { -webkit-mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--sheet-row-height)), transparent); mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--sheet-row-height)), transparent); }
+[data-layout="tv"] .settings__list--above { -webkit-mask-image: linear-gradient(180deg, transparent, var(--mask-solid) var(--sheet-row-height)); mask-image: linear-gradient(180deg, transparent, var(--mask-solid) var(--sheet-row-height)); }
+[data-layout="tv"] .settings__list--above.settings__list--more {
+  -webkit-mask-image: linear-gradient(180deg, transparent, var(--mask-solid) var(--sheet-row-height), var(--mask-solid) calc(100% - var(--sheet-row-height)), transparent);
+  mask-image: linear-gradient(180deg, transparent, var(--mask-solid) var(--sheet-row-height), var(--mask-solid) calc(100% - var(--sheet-row-height)), transparent);
+}
 /* Los renglones son los de las hojas en la tele (sheet.css: alto, relleno, vidrio con su filo y hover). Aquí solo lo suyo: el
    nombre manda (V5): si el control no cabe junto a un nombre de --settings-name-min, baja a su propio renglón, a la derecha. */
 [data-layout="tv"] .settings__row.sheet__item { align-items: center; flex-wrap: wrap; row-gap: var(--space-2); }
@@ -84,6 +94,10 @@ body:has(.sheet:not([hidden])) :is(.settings__lead, .settings__help) { visibilit
 [data-layout="tv"] .settings .rail { --rail-tile-current: var(--rail-tile); }
 [data-layout="tv"] .settings .rail__heading { transition: min-height var(--duration-base) var(--ease-out), margin var(--duration-base) var(--ease-out); }
 [data-layout="tv"] .settings .rail:not(.rail--open) .rail__heading { min-height: 0; margin-top: 0; }
+/* V13 (ronda 2): cerrado, el nombre y el dato (invisibles) se apretaban en el ancho de la casilla y su dato se partía palabra
+   por palabra: cada casilla medía otra cosa (de 104 a 272 px) y los huecos iban de 132 a 197. Fuera del flujo, todas miden su
+   casilla y quedan parejas; al abrir el riel vuelven a su lugar. */
+[data-layout="tv"] .settings .rail:not(.rail--open) .rail__label { position: absolute; left: 100%; }
 [data-layout="tv"] .settings .rail:not(.rail--open) .rail__heading::before { opacity: 0; }
 [data-layout="tv"] .settings .rail__item { border-radius: var(--radius-lg); transition: background var(--duration-fast) var(--ease-out); }
 [data-layout="tv"] .settings .rail--open .is-focused.rail__item { background: var(--color-glass-selected-legible); box-shadow: var(--edge-glass-selected); }
