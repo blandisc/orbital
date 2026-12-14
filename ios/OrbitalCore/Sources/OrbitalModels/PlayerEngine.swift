@@ -80,6 +80,9 @@ public protocol PlayerEngine: AnyObject, Sendable {
     /// SU-A: el audio que va sonando (mono, con los tiempos de la película), para oír dónde hay voz. nil si el motor no lo da
     /// (AVPlayer). El flujo se acaba cuando el motor recarga (cambio de audio o de subtítulo): se pide otro si sigue aplicando.
     func voiceTap() async -> AsyncStream<VoiceChunk>?
+    /// SL-1: los bytes del video que el motor lleva bajados de la red (un contador que solo sube mientras sea el mismo archivo),
+    /// para saber a qué velocidad baja cuando se traba. nil si el motor no lo sabe: entonces nunca se cambia por lenta.
+    func receivedBytes() async -> Int?
 }
 
 /// Un trozo del audio que suena: sus muestras (mono), dónde empieza en la película y si no sigue al anterior (un salto).
@@ -97,6 +100,7 @@ public extension PlayerEngine {
     func restoreAfterBackground(resume: Bool, frozen: Bool) async -> Bool { true }
     func scrubStill(at seconds: Double, maxWidth: Int) async -> CGImage? { nil }
     func voiceTap() async -> AsyncStream<VoiceChunk>? { nil }
+    func receivedBytes() async -> Int? { nil }
     func setRate(_ rate: Float) async {}
     func prepare(audioLanguages: [String], subtitleLanguages: [String], externalSubtitles: [URL]) async {}
     func prepare(titleKey: String) async {}

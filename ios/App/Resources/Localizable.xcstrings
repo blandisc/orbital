@@ -6412,6 +6412,17 @@
         }
       }
     },
+    "Busco otra versión más rápida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for a faster version"
+          }
+        }
+      }
+    },
     "Bájale": {
       "extractionState": "manual",
       "localizations": {
@@ -16191,6 +16202,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "This skin couldn't be applied"
+          }
+        }
+      }
+    },
+    "Esta se traba seguido. Sigue en el mismo punto.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This one keeps stalling. It picks up at the same spot."
           }
         }
       }

@@ -337,6 +337,11 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
     func scrubStill(at seconds: Double, maxWidth: Int) async -> CGImage? {   // descargado sin caché: sin imagen, nunca en blanco
         engine.supportsCacheBackedStills ? await engine.scrubThumbnail(atSeconds: seconds, maxWidth: maxWidth) : nil
     }
+    /// SL-1: lo bajado por el intermediario de varias conexiones (directo, el motor no lo dice: nil, y nunca se cambia por lenta).
+    func receivedBytes() async -> Int? {
+        guard let url = proxied, let stream = LocalStreamProxy.shared.stream(for: url) else { return nil }
+        return await stream.receivedBytes
+    }
     /// Cuántas cargas se han pedido; `stop()` también la mueve, así una carga a medias sabe que ya nadie la quiere.
     private var loads = 0
     func stop() async { loads += 1; engine.stop(); releaseProxy(); hub.send(EngineSnapshot(state: .idle)) }

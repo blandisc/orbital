@@ -69,6 +69,9 @@ public enum PlayerNotice: Sendable, Equatable {
     case spanishUnspecified
     /// La versión que elegiste no abrió: se volvió a la que veías, en el mismo segundo.
     case switchFailedBack
+    /// SL-1: esta versión se traba seguido y se cambia sola por otra en tu idioma, en el mismo segundo: «Busco otra versión
+    /// más rápida» (como el «Cargando» de la TV).
+    case lookingForFasterVersion
     /// Real-Debrid aún no tiene esa versión (mandó su video corto de «descargando» en lugar de la película).
     case notReadyOnRealDebrid
     /// Ninguna versión en tu idioma arranca al instante (va la mejor que hay), pero tu idioma existe para pedirlo a la nube

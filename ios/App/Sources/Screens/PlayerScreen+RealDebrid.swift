@@ -22,6 +22,10 @@ extension PlayerScreen {
             // SU-A: el mismo texto que la TV (ST2), con la coma decimal en español.
             return PlayerNotice(title: String(format: Strings.tr("Subtítulos ajustados a tu copia (%@)", language: ui), SubtitleSyncWords.amount(shift, ui)),
                                 detail: nil, tone: .success)
+        case .lookingForFasterVersion?:
+            // SL-1: las mismas palabras que la TV (`player_ui.buffer_words`); sin vibrar.
+            return PlayerNotice(title: Strings.tr("Busco otra versión más rápida", language: ui),
+                                detail: Strings.tr("Esta se traba seguido. Sigue en el mismo punto.", language: ui), tone: .info)
         case .spanishUnspecified?:
             return PlayerNotice(title: Strings.tr("No dice si es latino", language: ui), detail: Strings.tr("La pista solo dice «español»", language: ui), tone: .info)
         default: return nil

@@ -109,6 +109,10 @@ final class FakeEngine: PlayerEngine, @unchecked Sendable {
     private var hung: [CheckedContinuation<Void, Error>] = []
     var hungLoads: Int { lock.withLock { hung.count } }
     private func note(_ s: String) { lock.withLock { _calls.append(s) } }
+    /// SL-1: lo que el motor lleva bajado (nil: no lo sabe).
+    var bytes: Int? { get { lock.withLock { _bytes } } set { lock.withLock { _bytes = newValue } } }
+    private var _bytes: Int?
+    func receivedBytes() async -> Int? { bytes }
     func play() async { note("play") }
     func pause() async { note("pause") }
     /// Lo que contesta al volver de segundo plano (false: no pudo rearmar el video).

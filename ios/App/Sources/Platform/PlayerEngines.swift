@@ -192,6 +192,11 @@ final class AVPlayerEngine: VideoPlayerEngine, @unchecked Sendable {
     var drawsSubtitles: Bool { false }
     @MainActor func subtitleLines(from seconds: Double, count: Int) -> [SubtitleLine] { [] }
     @MainActor var shownTime: Double { player.currentTime().seconds }
+    /// SL-1: lo que AVPlayer lleva bajado de este video (su registro de acceso).
+    func receivedBytes() async -> Int? {
+        guard let events = player.currentItem?.accessLog()?.events, !events.isEmpty else { return nil }
+        return Int(events.reduce(Int64(0)) { $0 + max(0, $1.numberOfBytesTransferred) })
+    }
 
     init() {
         player.automaticallyWaitsToMinimizeStalling = true

@@ -339,7 +339,7 @@ public final class PlayerModel: ObservableModel {
         scrobbleStarted = false; scrobblePlaying = false; rescrobbleAfterSeek = false; lastGoodPosition = 0
         tracksApplied = false; addedExternalSubtitle = false; knownSubtitleIDs = []; preloadedNext = false; nextSources = nil; warmedNext = nil
         upNext = nil; upNextDeadline = nil; upNextDismissed = false; skipIntroTo = nil; skipFloatEnd = nil; skipAnchor = nil; skipLastPosition = nil; skipUserTarget = nil; skipPressedTo = nil; skipStart = nil; reachedEnd = false; finalReported = false
-        pendingResumeFraction = nil; pendingResumeSeconds = nil
+        pendingResumeFraction = nil; pendingResumeSeconds = nil; slow = SlowWatch()   // SL-1: una vez por video
         notice = nil; attempts = 0; lastNotice = nil; debridHealth = nil; rd = PlayerDebridState(); lastSave = clock(); snapshot = EngineSnapshot(state: .loading); source = nil; sourceChoices = []; search = nil
         acceptingSnapshots = false; retrying = false; nextLocal = nil; choicesAt = .distantPast
         // Lo encontrado «En internet» y el mapa de sustos eran del video anterior.
@@ -580,6 +580,8 @@ public final class PlayerModel: ObservableModel {
     var foregroundCheck: (deadline: Date, position: Double)? { didSet { if foregroundCheck == nil { rearmExtended = false } } }
     var rearmExtended = false
     var bufferingSince: Date?
+    /// SL-1: las esperas del búfer, lo bajado y si ya se cambió por lenta (`PlayerModel+Slow.swift`).
+    var slow = SlowWatch()
     /// Rearmando en pausa al volver de segundo plano: el video se vuelve a pedir sin enseñar la carga (se ve el cuadro guardado
     /// y el play). Antes, tras un rato fuera, volvías a una ruedita aunque solo quisieras ver dónde ibas.
     public internal(set) var restoringQuietly = false { didSet { if oldValue != restoringQuietly { changed() } } }

@@ -12,9 +12,10 @@ extension PlayerModel {
     /// segundo exacto; cuenta como «la elegiste tú» (ya no se ofrece cambiar otra vez); si no abre, se vuelve a la que veías
     /// en el mismo segundo (antes caía a cualquier otra); el idioma elegido sigue en los siguientes episodios.
     /// Si la lista de fuentes es vieja (los enlaces de Real-Debrid caducan) se pide de nuevo, ya con la carga a la vista.
-    public func switchSource(to index: Int, language: String? = nil) async {
+    /// `automatic`: la cambia el reproductor (SL-1, la versión iba lenta): no cuenta como tuya y el aviso lo dice.
+    public func switchSource(to index: Int, language: String? = nil, automatic: Bool = false) async {
         guard let request, !closing else { return }
-        userTouched()
+        if !automatic { userTouched() }
         let wasPlaying = snapshot.state == .playing || snapshot.state == .buffering
         if snapshot.state == .playing { await engine.pause() }
         generation += 1
@@ -25,7 +26,7 @@ extension PlayerModel {
         let position = hasPlayed ? snapshot.position : (inFlight?.position ?? loadTarget)
         let previous = inFlight?.source ?? source
         let previousPhase = phase
-        notice = nil   // el aviso era de la versión que dejas
+        notice = automatic ? .lookingForFasterVersion : nil   // el aviso era de la versión que dejas
         acceptingSnapshots = false
         phase = .preparing   // la carga se ve al tocar, también mientras se piden enlaces nuevos
         if clock().timeIntervalSince(choicesAt) > Self.choicesLifetime {
@@ -40,7 +41,7 @@ extension PlayerModel {
             if wasPlaying { await engine.play() }
             return
         }
-        self.request?.sourceIndex = index
+        if !automatic { self.request?.sourceIndex = index }
         self.request?.audioLanguage = nil   // lo de «solo esta vez» era de la versión que dejas; manda lo que elijas aquí
         let subtitlesWereOn = snapshot.selectedSubtitle != nil
         rememberChoice(anyTime: true, going: choice)   // tus pistas del primer minuto pasan a la otra versión (13 dic 2026)

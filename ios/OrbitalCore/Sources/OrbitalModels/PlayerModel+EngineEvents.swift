@@ -18,6 +18,7 @@ extension PlayerModel {
         lastSnapshotAt = now
         snapshot = s
         settlePendingAudio(s, now: now)
+        await watchWaits(from: previous.state, to: s.state, now: now)   // SL-1
         if s.state == .playing, s.position > 0 { lastGoodPosition = s.position }
         restoreOffsetIfVersionChanged()
         if pendingResumeFraction != nil || pendingResumeSeconds != nil, s.state == .playing || s.state == .paused, !isPlaceholder(s) { await seekToPendingResume(s) }
@@ -104,6 +105,7 @@ extension PlayerModel {
         if foregroundCheck != nil { checkForegroundStall(now: now) }
         if playRequest != nil { checkPlayRequest(now: now) }
         checkBufferingStall(now: now)
+        await sampleSpeed(now: now)   // SL-1: lo bajado, cada segundo
         if foregroundPending, acceptingSnapshots, !retrying {
             foregroundPending = false
             transition = Task { [weak self] in await self?.appDidBecomeActive() }

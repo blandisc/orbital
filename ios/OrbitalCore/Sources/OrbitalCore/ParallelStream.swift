@@ -59,6 +59,8 @@ public actor ParallelStream {
     private var epoch = 0
     /// Para el diagnóstico (y las pruebas): cuántos pedazos se pidieron a la red.
     public private(set) var fetched = 0
+    /// SL-1: los bytes que llegaron de la red (para medir a qué velocidad baja cuando el video se traba).
+    public private(set) var receivedBytes = 0
 
     public init(url: URL, config: Config, folder: URL, fetch: @escaping Fetch) {
         self.url = url; self.config = config; self.folder = folder; self.fetch = fetch; connections = max(1, config.connections)
@@ -193,6 +195,7 @@ public actor ParallelStream {
             let piece = try await fetch(url, low...high)
             if closed || mine != epoch { return }   // de antes de `rearm`: ya se pidió otra vez
             guard !piece.data.isEmpty else { throw Failure.empty }
+            receivedBytes += piece.data.count
             if let final = piece.finalURL { url = final }
             if let size = piece.total { total = size }
             for i in indices {
