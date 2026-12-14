@@ -31,7 +31,7 @@ def _entries(folder: Path, depth: int):
     for entry in listing:
         try:
             if entry.name.startswith(".") and entry.is_dir(follow_symlinks=False):
-                continue  # una carpeta oculta (`.orbital-nds/`, la copia para el iPhone) no es un juego nuevo
+                continue  # una carpeta oculta (como `.orbital-nds/`, donde iba antes la copia para el iPhone) no es un juego nuevo
             st = entry.stat(follow_symlinks=False)
             yield entry.path.lower(), st.st_size if entry.is_file(follow_symlinks=False) else -1, int(st.st_mtime)
             if depth > 0 and entry.is_dir(follow_symlinks=False):

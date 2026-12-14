@@ -59,6 +59,7 @@ from .phone import (
 GAME_FILE_CHUNK = 4 * 1024 * 1024
 
 MAX_PUBLIC_BODY = 16 * 1024
+PENDING_DETAIL = "La tecla anterior aún se está aplicando"  # C5: un reintento mientras la primera sigue en camino
 MAX_SAVE_BODY = 64 * 1024 * 1024  # una partida (el disco de Xbox pesa ~5 MB); solo con llave de aparato
 
 
@@ -672,11 +673,33 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
                 input_log.record([{"from": "iphone", "action": actions[0], "n": len(actions), "seq": body.seq,
                                    "repeated": seen.seq, "via": via}])
                 # Lo mismo que la primera vez: si la tecla no llegó (otra ventana, un juego), un reintento no dice «ok».
-                again: dict[str, Any] = {"ok": seen.ok, "target": seen.target or "ui", "applied_seq": seen.seq,
-                                         "ui_rev": live.rev, "applied": 0, "repeated": True}
-                if seen.detail:
+                # C5: si la primera aún se está aplicando, tampoco (todavía puede fallar): `pending`, y el iPhone no la da
+                # por llegada.
+                again: dict[str, Any] = {"ok": seen.ok and not seen.pending, "target": seen.target or "ui",
+                                         "applied_seq": seen.seq, "ui_rev": live.rev, "applied": 0, "repeated": True}
+                if seen.pending:
+                    again["pending"] = True
+                    again["detail"] = PENDING_DETAIL
+                elif seen.detail:
                     again["detail"] = seen.detail
                 return again
+        try:
+            out = deliver_input(body, actions, key, via, proto, arrived, started)
+        except BaseException as exc:
+            # C5: la tecla falló (un 400, o algo inesperado) antes de decir cómo le fue: un reintento contesta lo mismo, no
+            # «ok» (antes quedaba como aplicada bien).
+            if body.seq is not None:
+                detail = exc.detail if isinstance(exc, HTTPException) and isinstance(exc.detail, str) else "No llegó"
+                live.applied(key, body.seq, "", False, detail)
+            raise
+        if body.seq is not None:
+            live.applied(key, body.seq, out["target"], out["ok"], out.get("detail", ""))
+        return out
+
+    def deliver_input(body: CompanionInput, actions: list[str], key: str, via: str, proto: str, arrived: float,
+                      started: float) -> dict[str, Any]:
+        """Entrega las teclas ya reclamadas (`apply_input`) y arma el recibido."""
+        live = main_app.state.companion_live
         catalog, shell = main_app.state.catalog, main_app.state.shell
         targets, entries, front = [], [], None
         for n, action in enumerate(actions):
@@ -708,8 +731,6 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         if not ok:
             missed = next(t for a, t in zip(actions, targets, strict=True) if not companion.remote_ok(a, t))
             out["detail"] = companion.REMOTE_MISSED.get(missed, "")
-        if body.seq is not None:
-            live.applied(key, body.seq, targets[-1], ok, out.get("detail", ""))
         return out
 
     @public.post("/api/companion/input")

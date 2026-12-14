@@ -343,9 +343,10 @@ def fit(value: str, size: int, width: float, weight: str = "regular") -> str:
 
 
 # La cruceta (14 dic 2026, Fernando: «▲» parecía el triángulo de PlayStation): la cruz entera, tenue, y la flecha llena en cada
-# brazo que cuenta. La misma figura que la interfaz (web/js/components/glyph.js · dpadSvg), en una cuadrícula de 16.
-DPAD_LABELS = {"◀ ▶": ("left", "right"), "↑ ↓": ("up", "down"), "▲ ▼": ("up", "down"), "▲": ("up",), "▼": ("down",),
-               "◀": ("left",), "▶": ("right",)}
+# brazo que cuenta. La misma figura que la interfaz (web/js/components/glyph.js · dpadSvg, que también entiende «↕»), en una
+# cuadrícula de 16. Cada una tiene su tecla en `KEY_NAMES`: con teclado se ve la flecha del teclado, no la cruz.
+DPAD_LABELS = {"◀ ▶": ("left", "right"), "↑ ↓": ("up", "down"), "▲ ▼": ("up", "down"), "↕": ("up", "down"),
+               "▲": ("up",), "▼": ("down",), "◀": ("left",), "▶": ("right",)}
 DPAD_CROSS = [(5.7, 1.6), (10.3, 1.6), (10.3, 5.7), (14.4, 5.7), (14.4, 10.3), (10.3, 10.3), (10.3, 14.4), (5.7, 14.4),
               (5.7, 10.3), (1.6, 10.3), (1.6, 5.7), (5.7, 5.7)]
 DPAD_ARROWS = {"up": [(8, 1.9), (10.6, 5.2), (5.4, 5.2)], "down": [(8, 14.1), (5.4, 10.8), (10.6, 10.8)],
@@ -372,7 +373,7 @@ def glyph(x: float, cy: float, label: str, size: int = 34, *, solid: bool = Fals
     color = GLYPH.get(label, TEXT)
     disc = (GLYPH_SOLID, "00") if solid else glass_fill("glyph-bg")
     if canvas.KEYBOARD:  # una tecla: rectángulo redondeado (como las del teclado) y la letra más grande que en el círculo
-        label = KEY_NAMES.get(label, label)
+        label = KEY_NAMES.get(label, label)  # antes que la cruceta: con teclado, sus flechas del teclado (C12)
         font = int(size * .56)
         w = max(size, text_width(label, font, "bold") + size * .6)
         parts = [rrect(x, cy - size / 2, w, size, size * .24, *disc, outline=color, width=2),

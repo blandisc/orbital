@@ -169,9 +169,10 @@ def test_waiting_does_not_hold_a_thread_from_the_keys(tv):
 
 def test_live_wakes_waiters_from_another_loop_and_remembers_each_device():
     live = Live()
-    assert live.claim("a", 3) is None and live.claim("a", 3) == (3, "", True, "") and live.claim("a", 2) == (3, "", True, "")
+    applying = (3, "", False, "", True)  # C5: mientras se aplica, un reintento no dice «ok»
+    assert live.claim("a", 3) is None and live.claim("a", 3) == applying and live.claim("a", 2) == applying
     live.applied("a", 3, "ui")
-    assert live.claim("a", 3) == (3, "ui", True, "") and live.claim("a", 4) is None and live.claim("b", 1) is None
+    assert live.claim("a", 3) == (3, "ui", True, "", False) and live.claim("a", 4) is None and live.claim("b", 1) is None
 
     async def wait() -> bool:
         return await live.wait(live.rev, 5)
@@ -209,6 +210,29 @@ def test_a_retried_key_that_did_not_arrive_still_says_it_did_not(tv, monkeypatch
     assert sent == ["down"]
 
 
+def test_a_retry_while_the_key_is_in_flight_or_failed_never_says_ok(tv, monkeypatch):
+    """C5: un reintento mientras la primera aún se aplica contesta `pending` (no «ok»); si la primera falló con un 400,
+    el reintento contesta que no llegó (antes quedaba como aplicada bien)."""
+    headers = {**AUTH, "X-Orbital-Device-Id": "CCC-5"}
+    calls = []
+
+    def boom(catalog, shell, action, **kw):
+        calls.append(action)
+        if len(calls) == 1:  # a media tecla, llega el reintento
+            again = tv.public.post("/api/companion/input", json={"action": "down", "seq": 7}, headers=headers).json()
+            assert again["ok"] is False and again["pending"] is True and again["repeated"] and again["applied"] == 0
+            assert again["detail"]
+        raise ValueError("No se pudo")
+
+    monkeypatch.setattr(companion, "_front", lambda catalog, shell: "ui")
+    monkeypatch.setattr(companion, "remote_input", boom)
+    first = tv.public.post("/api/companion/input", json={"action": "down", "seq": 7}, headers=headers)
+    assert first.status_code == 400 and calls == ["down"]
+    again = tv.public.post("/api/companion/input", json={"action": "down", "seq": 7}, headers=headers).json()
+    assert again["ok"] is False and again["repeated"] and again["detail"] == "No se pudo" and "pending" not in again
+    assert calls == ["down"], "el reintento no se vuelve a aplicar"
+
+
 def test_a_device_still_typing_is_never_forgotten_for_newer_ones():
     """LRU: la memoria de `seq` olvida al que lleva más sin usarse, no al que llegó primero (antes, tras 64 sesiones
     nuevas se olvidaba una viva y su reintento se aplicaba dos veces)."""
@@ -219,7 +243,7 @@ def test_a_device_still_typing_is_never_forgotten_for_newer_ones():
     assert live.claim("vivo", 2) is None, "sigue tecleando"
     for i in range(SEQ_DEVICES - 1):
         assert live.claim(f"nuevo{i}", 1) is None
-    assert live.claim("vivo", 2) == (2, "", True, ""), "su reintento no se aplica otra vez"
+    assert live.claim("vivo", 2) == (2, "", False, "", True), "su reintento no se aplica otra vez"
     assert live.claim("viejo0", 1) is None, "el que no se usó, se olvidó"
 
 

@@ -219,7 +219,7 @@ def scan(
             if not entry.is_file():
                 continue
             if any(part.startswith(".") for part in entry.relative_to(root).parts[:-1]):
-                continue  # carpetas ocultas (`.orbital-nds/`, la copia del .nds de un zip para el iPhone): no son juegos
+                continue  # carpetas ocultas (como `.orbital-nds/`, donde iba antes la copia del .nds de un zip): no son juegos
             rom = entry
             if entry.suffix.lower() == ".lnk":
                 # Acceso directo que abre este emulador con un juego ("Call of Duty.lnk" -> Xenia + paquete):

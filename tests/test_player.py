@@ -726,6 +726,27 @@ def test_the_dpad_is_a_cross_not_a_playstation_triangle():
         player_ui.set_input("gamepad")
 
 
+def test_with_a_keyboard_every_dpad_label_says_its_arrow_keys():
+    """C12: con teclado, ninguna forma de la cruceta («↑ ↓», «▲ ▼», «↕», «▲»…) dibuja la cruz del mando: dice sus flechas
+    del teclado, en su tecla. «↕» (el de la interfaz) también es cruceta con mando."""
+    from orbital import player_ui
+    from orbital.player_ui import draw
+
+    assert draw.DPAD_LABELS["↕"] == ("up", "down")
+    assert set(draw.DPAD_LABELS) <= set(player_ui.KEY_NAMES), "cada forma de la cruceta tiene su tecla"
+    with_pad = [ln for ln in player_ui.glyph(0, 50, "↕", 34)[0].splitlines() if r"\p1}" in ln]
+    assert len(with_pad) == 3  # con mando: el disco, la cruz y las flechas
+    player_ui.set_input("keyboard")
+    try:
+        for label, keys in (("↑ ↓", "↑ ↓"), ("▲ ▼", "↑ ↓"), ("↕", "↑ ↓"), ("▲", "↑"), ("▼", "↓"), ("◀", "←"), ("▶", "→")):
+            ass, _ = player_ui.glyph(0, 50, label, 34)
+            shapes = [ln for ln in ass.splitlines() if r"\p1}" in ln]
+            assert len(shapes) == 1 and keys in ass, (label, ass)  # solo la tecla (rectángulo) con sus flechas, sin cruz
+            assert "▲" not in ass and "◀" not in ass and "▶" not in ass and "▼" not in ass
+    finally:
+        player_ui.set_input("gamepad")
+
+
 def test_the_memory_watchdog_reopens_a_channel_and_only_warns_in_a_video():
     """Con una versión de desarrollo de mpv, la tele llegó a 8 GB: un canal se vuelve a abrir en un mpv nuevo (una vez);
     un video solo avisa, no se corta."""
