@@ -19,8 +19,7 @@ struct RatingReminderHost: View {
     /// El dedo en las estrellas: mientras, no corre su tiempo (se iba a media calificación).
     @State private var busy = false
     /// El dedo sobre cualquier parte de la pastilla (o el puntero, en el iPad y la Mac): mientras, tampoco corre su tiempo.
-    @GestureState private var touching = false
-    @State private var hovering = false
+    @State private var inUse = false
 
     var body: some View {
         let model = env.ratings
@@ -32,25 +31,28 @@ struct RatingReminderHost: View {
                                onDismiss: { model.dismiss(item.imdb) },
                                onOpenQueue: { showQueue = true }, onBusy: { busy = $0 })
                     .id(item.imdb)
-                    .simultaneousGesture(DragGesture(minimumDistance: 0).updating($touching) { _, now, _ in now = true })
-                    .onHover { hovering = $0 }
+                    .noticeInUse { inUse = $0 }
                     .noticeWidth()   // angosto en el iPad y la Mac; en el Duo abierto, en la mitad derecha
                     .transition(DS.Motion.notice(reduceMotion))
                     // Lo que mide a la vista (con su aire hasta la barra): Guardado le aparta ese lugar abajo para que no tape la
                     // última fila (GD2, 13 nov 2026). Al irse, cero.
                     .onGeometryChange(for: CGFloat.self) { $0.size.height + DS.Toast.gap } action: { report($0) }
-                    .onDisappear { report(0) }
+                    // Al irse (tapada por otro aviso, calificada) no se queda nada «en uso»: si no, al volver ya no se iba.
+                    .onDisappear { report(0); busy = false; inUse = false }
             }
         }
         // Llega como los avisos y se va con un fundido suave (`DS.Motion.leave`): al calificar, al irse sola o si otro aviso
         // toma su lugar.
         .animation(model.current == nil ? DS.Motion.leave(reduceMotion) : DS.Motion.enter(reduceMotion), value: model.current?.imdb)
         .animation(DS.Motion.leave(reduceMotion), value: tucked)
-        .animation(DS.Motion.leave(reduceMotion), value: covered)
+        // Tapada por otro aviso se quita al instante (el aviso llega a su lugar con su entrada; antes se enciman 0,5 s); al
+        // volver, se funde.
+        .animation(covered ? nil : DS.Motion.leave(reduceMotion), value: covered)
+        .onChange(of: model.current?.imdb) { busy = false; inUse = false }
         // Cada título nuevo en la pastilla (o volver a la app) le da otra vez su tiempo; con la fila abierta, el dedo o el puntero
         // encima, tapada por otro aviso o con VoiceOver (como los avisos, `Toast`), no se va sola.
-        .task(id: "\(model.current?.imdb ?? "")|\(tucked)|\(showQueue)|\(busy)|\(touching)|\(hovering)|\(covered)|\(voiceOver)") {
-            guard model.current != nil, !tucked, !showQueue, !busy, !touching, !hovering, !covered, !voiceOver else { return }
+        .task(id: "\(model.current?.imdb ?? "")|\(tucked)|\(showQueue)|\(busy)|\(inUse)|\(covered)|\(voiceOver)") {
+            guard model.current != nil, !tucked, !showQueue, !busy, !inUse, !covered, !voiceOver else { return }
             _ = await Task.nap(for: DS.Rating.reminderHold)
             if !Task.isCancelled { tucked = true }
         }
@@ -124,7 +126,32 @@ struct HoldsBottomBar: ViewModifier {
     }
 }
 
+/// Un aviso que se va solo se detiene mientras lo usas (regla «Un aviso que se va solo te deja tocarlo»): el dedo en
+/// cualquier parte (`@GestureState`: se suelta solo si el gesto se cancela) o el puntero moviéndose encima (`MacPointer`).
+/// Al irse, deja de estar en uso.
+struct NoticeInUse: ViewModifier {
+    let changed: (Bool) -> Void
+    @GestureState private var touching = false
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .simultaneousGesture(DragGesture(minimumDistance: 0).updating($touching) { _, now, _ in now = true })
+            .onContinuousHover(coordinateSpace: .global) { phase in
+                switch phase {
+                case .active(let at):
+                    MacPointer.note(at)
+                    if !hovering, MacPointer.isMoving { hovering = true }
+                case .ended: hovering = false
+                }
+            }
+            .onChange(of: touching || hovering) { _, now in changed(now) }
+            .onDisappear { hovering = false; changed(false) }
+    }
+}
+
 extension View {
+    func noticeInUse(_ changed: @escaping (Bool) -> Void) -> some View { modifier(NoticeInUse(changed: changed)) }
     func ratingReminderRoom() -> some View { modifier(RatingReminderRoom()) }
     /// Mide `AppUI.barsTop`: el margen seguro de abajo de la pestaña, que es la barra más su accesorio («Viendo en la TV»,
     /// «Jugando en la consola») tal como los pinta este aparato, sin el teclado (de él ya se apartan los avisos solos).

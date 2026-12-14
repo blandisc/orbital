@@ -67,6 +67,19 @@ let nombres: [String: String] = ["a": "A", "b": "B", "x": "X", "y": "Y", "l": "L
                                  "quickSave": "Guardar", "quickLoad": "Cargar", "fastForward": "Rápido", "toggleFastForward": "Rápido"]
 let nombresCubo: [String: String] = ["r1": "Z", "l2": "L", "r2": "R"]
 let dedo: CGFloat = 44
+/// Lo más que puede quedar sin botones entre el juego y el control, parado (iCube y DukeX).
+let huecoParado: CGFloat = 40
+
+/// Si una piel parada cabe en la pantalla con el juego a todo lo ancho arriba (24 puntos o el área segura arriba, 16 abajo
+/// de los botones y 8 de la piel entre los dos), como `standingVariant` en las apps.
+func cabeParada(_ rep: [String: Any], ancho: CGFloat, tam: CGSize, arriba margenArriba: CGFloat) -> Bool {
+    guard let mapa = rep["mappingSize"] as? [String: Double], let w = mapa["width"], w > 0,
+          let hueco = ((rep["screens"] as? [[String: Any]]) ?? []).compactMap({ rect($0["outputFrame"]) }).first, hueco.height > 0 else { return false }
+    let marcos = ((rep["items"] as? [[String: Any]]) ?? []).compactMap { rect($0["frame"]) }
+    guard let tope = marcos.map(\.minY).min(), let pie = marcos.map(\.maxY).max() else { return false }
+    let s = ancho / CGFloat(w), libre = tam.height - max(24, margenArriba) - 16
+    return (pie - tope + 8) * s + ancho * hueco.height / hueco.width <= libre + 0.5
+}
 
 func rect(_ d: Any?) -> CGRect? {
     guard let d = d as? [String: Any], let x = d["x"] as? Double, let y = d["y"] as? Double,
@@ -117,8 +130,16 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
             // iCube y DukeX solo leen el acomodo de iPhone a toda pantalla; Delta escoge el de la pantalla. Acostadas en una
             // pantalla alta (entre sus lados, menos de 1.5 de ancho por alto: el Duo), la piel alta si la hay (opción B).
             let tipos = manic ? ["edgeToEdge"] : pantalla.tipos
-            let posturas = acostado ? (manic && ancho / tam.height < 1.5 ? ["landscapeAlto", "landscape"] : ["landscape"]) : ["portrait"]
-            guard let (tipo, rep) = tipos.lazy.flatMap({ t in posturas.lazy.map { (t, $0) } }).compactMap({ t, postura -> (String, [String: Any])? in
+            // Parados, iCube y DukeX escogen la piel parada más alta (de `portrait`, `portraitMedio` y `portraitAncho`) que
+            // quepa con el juego a todo lo ancho arriba: así los botones llenan lo de abajo (Fer, 14 dic 2026: «ocupe toda la
+            // pantalla»). Igual que `ManicSkin.standingVariant` de DukeX y `SkinLayout.standingVariant` de iCube.
+            func parada(_ t: String) -> [String] {
+                let todas = ["portrait", "portraitMedio", "portraitAncho", "portraitBajo"].filter { ((iphone[t] as? [String: Any])?[$0]) != nil }
+                guard manic, let ultima = todas.last else { return ["portrait"] }
+                return [todas.first { cabeParada((iphone[t] as! [String: Any])[$0] as! [String: Any], ancho: ancho, tam: tam, arriba: margen.arriba) } ?? ultima]
+            }
+            guard let (tipo, rep) = tipos.lazy.flatMap({ t in (acostado ? (manic && ancho / tam.height < 1.5 ? ["landscapeAlto", "landscape"] : ["landscape"]) : parada(t)).lazy.map { (t, $0) } })
+                .compactMap({ t, postura -> (String, [String: Any])? in
                 ((iphone[t] as? [String: Any])?[postura] as? [String: Any]).map { (t, $0) } }).first else { continue }
             let mapa = rep["mappingSize"] as! [String: Double]
             let m = CGSize(width: mapa["width"]!, height: mapa["height"]!)
@@ -139,7 +160,7 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
                 let e = item["extendedEdges"].map(bordes) ?? bordes(rep["extendedEdges"])
                 return min(f.width + e.left + e.right, f.height + e.top + e.bottom)
             }.min() ?? .greatestFiniteMagnitude
-            if manic, !acostado, ancho / tam.height > m.width / m.height + 0.01,
+            if manic, !acostado,
                let hueco = ((rep["screens"] as? [[String: Any]]) ?? []).compactMap({ rect($0["outputFrame"]) }).first,
                let arriba = marcos.map(\.minY).min(), let abajo = marcos.map(\.maxY).max() {
                 // Arriba del juego, 24 puntos o el área segura si es mayor, como las apps.
@@ -297,6 +318,14 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
             let seguroJuego = CGRect(x: margen.izq, y: margen.arriba, width: tam.width - margen.izq - margen.der,
                                      height: tam.height - margen.arriba - margen.abajo).insetBy(dx: -0.5, dy: -0.5)
             for g in juegos where !seguroJuego.contains(g) { problemas.append("el juego se mete en el área segura") }
+            // Regla (Fer, 14 dic 2026: «ocupe toda la pantalla»): parados en iCube y DukeX, el juego va arriba a todo lo ancho
+            // entre los lados y los botones llenan lo de abajo: a lo ancho y sin un hueco de más entre el juego y ellos.
+            if manic, !acostado, let juego = juegos.first, let primero = botones.map(\.marco.minY).min() {
+                if juego.width < ancho - 1 { problemas.append("parado, el juego no va a todo lo ancho") }
+                if primero - juego.maxY > huecoParado { problemas.append("parado, \(Int(primero - juego.maxY)) pt sin botones entre el juego y el control") }
+                let izq = botones.map(\.marco.minX).min() ?? 0, der = botones.map(\.marco.maxX).max() ?? 0
+                if izq - margen.izq > 12 || (tam.width - margen.der) - der > 12 { problemas.append("parado, los botones no llegan a los lados") }
+            }
             for (i, b) in botones.enumerated() {
                 if !dentro.contains(b.marco) { problemas.append("\(b.nombre) se sale de la pantalla") }
                 else if !seguro.contains(b.marco) { problemas.append("\(b.nombre) se mete en el área segura") }

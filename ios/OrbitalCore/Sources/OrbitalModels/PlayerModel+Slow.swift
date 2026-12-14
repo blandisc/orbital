@@ -68,11 +68,12 @@ extension PlayerModel {
     func stalledWaitSwitches(now: Date) async -> Bool {
         guard !slow.switched, let start = slow.waitStart else { return false }
         slow.waitStart = nil
-        return await recordWait(since: start, now: now)
+        return await recordWait(since: start, now: now, stalled: true)
     }
 
     /// Una espera que terminó (o que se dio por atorada): se anota y, si ya son demasiadas a poca velocidad, se cambia.
-    private func recordWait(since start: Date, now: Date) async -> Bool {
+    /// `stalled`: el video sigue atorado; si al final no se cambia de versión, se recarga la misma (no se queda 20 s más).
+    private func recordWait(since start: Date, now: Date, stalled: Bool = false) async -> Bool {
         // Saltaste (o arrastraste la barra) a media espera: esa carga es del salto, no de la versión.
         if let seek = slow.seekAt, seek >= start, seek <= now { return false }
         guard countsAsWait, now.timeIntervalSince(start) >= SlowVersion.minimumWait else { return false }
@@ -84,7 +85,7 @@ extension PlayerModel {
         guard SlowVersion.tooSlow(waits: slow.waits, now: now, mbps: mbps) else { return false }
         slow.switched = true
         let position = snapshot.position
-        transition = Task { [weak self] in await self?.switchForSpeed(at: position) }
+        transition = Task { [weak self] in await self?.switchForSpeed(at: position, stalled: stalled) }
         return true
     }
 
@@ -93,11 +94,8 @@ extension PlayerModel {
     private var countsAsWait: Bool {
         hasPlayed && playbackSettled && phase == .playing && acceptingSnapshots && !retrying && !reconnecting && !restoringQuietly
             && foregroundCheck == nil && !inBackground && !closing && request?.localFile == nil && request?.ownCopy != true
-            && !chosenByYou
+            && !playingYourPick   // lo que eliges no se cambia solo (como `offerVersionInYourLanguage`)
     }
-
-    /// La versión que suena la elegiste tú («Elegir versión»): lo que eliges no se cambia solo (como `offerVersionInYourLanguage`).
-    private var chosenByYou: Bool { request?.sourceIndex != nil && request?.sourceIndex == source?.index }
 
     /// El idioma que suena ahora (con su variante: latino no es castellano); sin pista conocida, el que pediste.
     func heardForSpeed() -> String {
@@ -116,8 +114,9 @@ extension PlayerModel {
     }
 
     /// Cambia a otra versión del mismo idioma, en el segundo donde iba. Si los enlaces ya son viejos, se pide la lista otra vez
-    /// con tope (`SlowVersion.refreshLimit`); si no llega, se usa la que había. Si no hay otra en este idioma, se queda la que va.
-    func switchForSpeed(at position: Double) async {
+    /// con tope (`SlowVersion.refreshLimit`); si no llega, se usa la que había. Si no hay otra en este idioma, se queda la que va
+    /// (y si estaba atorada, `stalled`, se pide la misma otra vez, como sin SL-1).
+    func switchForSpeed(at position: Double, stalled: Bool = false) async {
         guard let request, let current = source, !closing else { return }
         let mine = generation
         let language = heardForSpeed()
@@ -134,9 +133,12 @@ extension PlayerModel {
         guard let other = SlowVersion.alternative(sourceChoices, current: current, language: language, skip: retrySkip,
                                                   checked: { titlePrefs.checkedAudio($0) }) else {
             Self.note("va lenta y no hay otra versión en \(language): se queda esta")
+            if stalled, mine == generation, !closing { startReload(at: position, resume: true) }
             return
         }
         Self.note("va lenta: cambio a otra en \(language) en \(Int(position)) s: \(other.release.prefix(100))")
         await switchSource(to: other.index, automatic: other)
+        // No se pudo poner (ya no estaba o sin enlace) y seguía atorada: la misma otra vez.
+        if stalled, generation == mine, source?.key == current.key, !closing { startReload(at: position, resume: true) }
     }
 }

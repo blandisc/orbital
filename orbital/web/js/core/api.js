@@ -143,6 +143,10 @@ export const api = {
   phoneGames: (force = false) => request(`/api/phone-games${force ? "?force=true" : ""}`, SLOW),
   phoneGamesCarry: (id, carry) => post("/api/phone-games/carry", { id, carry }, SLOW),
   phoneGamesWeekly: (on) => post("/api/phone-games/weekly", { on }, SLOW),
+  // Switch sin emulador: lo que tu Mac convierte en app para tu iPhone (la misma lista que el iPhone y la Mac).
+  switchPrep: () => request("/api/phone-games/prepare"),
+  switchPrepAsk: (id) => post("/api/phone-games/prepare", { id }),
+  switchPrepCancel: (id) => post("/api/phone-games/prepare/cancel", { id }),
   emulatorUpdates: (force = false) => request(`/api/emulators/updates${force ? "?force=true" : ""}`, SLOW),
   installEmulator: (id) => post(`/api/emulators/updates/${encodeURIComponent(id)}`, {}, UNBOUNDED),
   setQuick: (changes) => post("/api/quick", changes),

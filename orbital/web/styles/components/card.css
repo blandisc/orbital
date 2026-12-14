@@ -265,8 +265,12 @@
 /* height: auto: con avance, la regla de .card--has-progress (alto 30 %) la cortaba en seco a media tarjeta. */
 /* El velo de abajo es la pieza Veil (.card__veil), arriba del arte y debajo del logo, del nombre y del avance. */
 .card__veil { z-index: var(--z-raised); }
+/* LG-A (ronda 3): su caja la mide card.js (logoFit) por área, no por ancho: «THE BEAR» ya no se come la tarjeta ni INTERSTELLAR
+   queda diminuto. El tope es la caja de LOGO_BOX (66 % × 40 %). Sobre un arte claro tras el velo («Only Yesterday» gris sobre el
+   cielo), un halo oscuro pegado a la letra además de su sombra: se lee sin ponerle placa. */
 .card__logo { position: absolute; left: var(--inset-poster); bottom: var(--inset-poster); z-index: var(--z-raised);
-  max-width: 58%; max-height: 38%; object-fit: contain; object-position: left bottom; filter: var(--shadow-drop-sm); }
+  width: var(--logo-w, auto); height: var(--logo-h, auto); max-width: 66%; max-height: 40%; object-fit: contain; object-position: left bottom;
+  filter: drop-shadow(var(--drop-logo) color-mix(in oklab, var(--color-bg) 85%, transparent)) var(--shadow-drop-sm); }
 /* Con avance (A continuación): el logo y el nombre se suben arriba de la barra; antes el logo la tapaba. */
 .card--has-progress :is(.card__logo, .card__label) { bottom: calc(2 * var(--inset-poster) + var(--progress-height)); }
 /* El nombre sobre el arte (Por género), abajo a la izquierda con el margen del póster, sobre su velo (.card__veil, C10: antes

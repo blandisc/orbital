@@ -63,6 +63,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         // Un pedido que termina mientras ves Biblioteca › Descargas: ya lo ves cambiar ahí, el aviso no sale (Fernando, 4 nov 2026).
         let identifier = notification.request.identifier
         nonisolated(unsafe) let completionHandler = completionHandler
+        // AV-A (14 dic 2026): con la app abierta, un juego que tu Mac dejó listo ya lo avisa Orbital; el de la TV no sale también.
+        if notification.request.trigger is UNPushNotificationTrigger,
+           let game = notification.request.content.userInfo["game"] as? String {
+            Task { @MainActor in completionHandler(await GameAlerts.saidInApp(game) ? [] : [.banner, .sound]) }
+            return
+        }
         Task { @MainActor in
             let seen = DebridRequestNotifier.requestHash(identifier) != nil && AppEnvironment.shared.ui.seeingDownloads
             completionHandler(seen ? [] : [.banner, .sound])

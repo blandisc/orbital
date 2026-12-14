@@ -278,7 +278,9 @@ public struct PhoneGame: Equatable, Sendable {
         case downloading(Double, stopped: Bool)
     }
 
-    public static func placement(file: Bool, state: EngineLink.DownloadState?, byHand: Bool = true) -> Placement {
+    /// `byMac`: tu Mac lo dejó instalado (Switch sin emulador, `SwitchPrep.readyIDs`): está aquí, como los copiados a mano.
+    public static func placement(file: Bool, state: EngineLink.DownloadState?, byHand: Bool = true, byMac: Bool = false) -> Placement {
+        if byMac { return .phone }
         guard let state else { return byHand ? .phone : .tv(downloadable: file) }
         if state.inProgress { return .downloading(state.fraction, stopped: state.stopped) }
         if state.nota == "listo" { return .phone }
@@ -337,9 +339,10 @@ public enum ContinuePlaying {
     /// Una fecha más adelante que esto (la hora de la TV o del iPhone movida) no cuenta: quedaba primero para siempre.
     public static let futureSlack: TimeInterval = 86_400
 
+    /// `byMac`: los juegos de la TV que tu Mac dejó instalados aquí (A1, 14 dic 2026).
     public static func pick(_ library: [OrbitalRemote.LibraryGame], states: [String: EngineLink.SaveState],
                             downloads: [String: EngineLink.DownloadState], playedHere: (String) -> Date?,
-                            now: Date = .now, withinDays: Int) -> [Picked] {
+                            now: Date = .now, withinDays: Int, byMac: Set<String> = []) -> [Picked] {
         let phones = library.map { g in
             PhoneGame.forTV(id: g.id, title: g.title, system: g.system, engine: g.engine, hint: g.launch, partida: g.partida)
         }
@@ -349,7 +352,8 @@ public enum ContinuePlaying {
         for (g, phone) in zip(library, phones) {
             guard let phone else { continue }
             let onPhone = phone.known
-                || PhoneGame.placement(file: g.file && phone.canDownload, state: downloads[phone.id], byHand: phone.assumedCopiedByHand) == .phone
+                || PhoneGame.placement(file: g.file && phone.canDownload, state: downloads[phone.id], byHand: phone.assumedCopiedByHand,
+                                       byMac: byMac.contains(g.id)) == .phone
             guard onPhone else { continue }
             let saved = phone.partida.flatMap { uses[$0] == 1 && !sharedSaves.contains($0) ? states[$0] : nil }
                 .map { Date(timeIntervalSince1970: $0.jugada ?? $0.fecha) }

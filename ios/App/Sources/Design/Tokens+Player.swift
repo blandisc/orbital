@@ -391,4 +391,6 @@ extension DS.Motion {
     /// Un aviso que se va solo (o porque otro toma su lugar) se apaga con un fundido suave, nunca de golpe (Fer, 14 dic 2026:
     /// «desaparece muy rápido y abruptamente»). Es solo opacidad: con «Reducir movimiento» también se funde.
     static func leave(_ reduce: Bool) -> Animation { .easeInOut(duration: DesignTokens.Motion.enter) }
+    /// Un aviso que llega: como lo demás que aparece; con «Reducir movimiento», con el mismo fundido (nunca de golpe).
+    static func noticeIn(_ reduce: Bool) -> Animation { enter(reduce) ?? leave(reduce) }
 }

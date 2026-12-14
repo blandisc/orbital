@@ -87,5 +87,11 @@ struct InsideGameTests {
         #expect(!InsideGame.announcesSaveAtOnce(console: "gbc"))
         #expect(InsideGame.announcesSaveAtOnce(console: "gba"))
         #expect(InsideGame.announcesSaveAtOnce(console: "nds"))
+        // La línea de la pausa: en GB/GBC, neutra aunque ya haya guardado (ni ✓ ni «guárdala desde el menú»).
+        #expect(InsideGame.saveLine(console: "gb", savedAt: nil) == .onExit)
+        #expect(InsideGame.saveLine(console: "gbc", savedAt: Date()) == .onExit)
+        #expect(InsideGame.saveLine(console: "gba", savedAt: nil) == .pending)
+        #expect(InsideGame.saveLine(console: "gba", savedAt: Date()) == .saved)
+        #expect(InsideGame.saveLine(console: "nds", savedAt: Date()) == .saved)
     }
 }

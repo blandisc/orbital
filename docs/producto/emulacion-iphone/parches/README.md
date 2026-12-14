@@ -16,23 +16,26 @@ el Title ID del juego), nunca fijo en un código que comparten varios juegos; un
 nxnative que Mario Party, con su lugar fijo; LM3 bajó la partida de Mario Party a su carpeta.)
 
 **Regla: cada botón se ve y se toca entero donde está dibujado, con el color de su consola.** En iCube y DukeX la piel crece
-entera y por igual, nunca por pedazos. En una pantalla más ancha que la piel, parada (el Duo), cuenta solo la franja de los
-botones. Si cada botón se sigue tocando en 44 puntos, el juego va a todo lo ancho con su forma y la piel crece por igual
-con el alto que queda; si no, como antes: la piel crece hasta el ancho y el juego guarda al menos su alto (opción XA-B,
-14 dic 2026, mientras Fer decide). Solo con la piel de Orbital, que es transparente arriba de sus botones y negra de ahí
-para abajo; arriba del juego, 24 puntos o el área segura si es mayor (la isla y las esquinas redondas). Igual en iCube
-(`SkinLayout.wideStandingGame`), DukeX (`ManicSkin`) y el revisor. Parados, los botones de la piel de Orbital van en una franja baja al pie (Fer, 13 dic 2026: «no ocupa los extremos de la
-derecha y la izquierda»; 14 dic): a lo más 248 puntos de la piel de Xbox y 220 de la de GameCube (`franjaMaxima`
-en `piel-transparente.swift`; si crece de más, la piel no se arma). Así, en el Duo de pie, abierto y cerrado, el juego va a
-todo lo ancho (669 y 466 puntos) y el botón más chico se toca en 51 puntos o más; lo que se ve puede ser chico, el toque
-crece después (`agrandarToques`, a 44 puntos en el iPhone más angosto). Guardar y cargar rápido, invisibles encima del
-juego, ya no están (como acostado: van en la pausa de Orbital). En las demás pantallas, la piel va a su tamaño y el juego en el hueco que ella le deja. Nunca se reparten los botones ni se corta el dibujo en pedazos; ningún
+entera y por igual, nunca por pedazos. De pie, en cualquier pantalla, el juego va arriba a todo lo ancho (entre las
+áreas seguras de los lados; arriba, 24 puntos o el área segura si es mayor) y el control llena lo de abajo, a lo ancho y
+sin hueco: la piel de Orbital trae varias pieles paradas enteras (`franjasParadas` en `piel-transparente.swift`: alta para
+un iPhone, media para el SE y el Duo cerrado, ancha para el Duo abierto y, en GameCube, baja para el Duo abierto con la barra
+de estado) y la app usa la más alta que quepa (DukeX `ManicSkin.standingFits`, iCube `SkinLayout.standingFits`, y el
+revisor igual). Cada una es transparente arriba de sus botones y negra de ahí para abajo; si su franja no mide lo que dice,
+no se arma (Fer, 8 dic 2026: «no llena la pantalla»; 13 dic: «no ocupa los extremos de la derecha y la izquierda»; 14 dic:
+«que el control de Xbox, cuando está en modo parado, ocupe toda la pantalla»). Lo que se ve puede ser chico; el toque crece
+después (`agrandarToques`). Guardar y cargar rápido, invisibles encima del juego, ya no están (van en la pausa de Orbital).
+Parada o acostada lo decide la forma de la pantalla, no la postura que dice la escena, que a media vuelta todavía es la de
+antes (Fer, 13 dic: «cuando lo rotas y regresas se queda roto»; iCube ya lo hacía así). Nunca se reparten los botones ni se corta el dibujo en pedazos; ningún
 botón se sale de la pantalla, la bolita de la palanca cabe en su aro, cada botón se toca en al menos 44 puntos donde haya
 espacio (sin meterse en el área de otro: Delta aprieta todos los que tienen el dedo) y «Orbital» guarda aire de lo que se
 aprieta sin mirar (8 dic 2026: cuadros negros, X y Y cortadas, palanca al doble, sticks que no respondían; «que funcione,
 no que llene»). Los botones llevan el color de la consola de verdad (`colores` en cada piel). Antes de entregar:
 `xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> --conocidas=ios/Engines/OrbitalDeltaMotor/Piel/fallas-conocidas.txt gba=… gbc=… nds=… gamecube=… xbox=…`
-(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX). Sale con 1
+(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX). En iCube, además, `OrbitalSkinTouchTests`
+lo hace con el código de la app; en DukeX, que no corre en el simulador, `pruebas/dukex-piel.sh <udid> -revisar` arma su
+piel con su propio código en una app de prueba y la revisa en cada pantalla y al girar (sin `-revisar` la deja abierta para
+tocarla y girarla). Sale con 1
 si aparece una falla que no está en la lista o si una de la lista ya no pasa (tercera revisión del 14 dic 2026: antes
 contaba fallas, y una nueva podía tapar a una arreglada). El área segura de los cuatro lados se revisa en las cinco
 consolas y, en los juegos de dentro (Delta aprieta todo lo que queda bajo el dedo), dos botones se enciman si se enciman

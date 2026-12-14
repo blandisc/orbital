@@ -32,8 +32,8 @@ struct GamePause<Moments: View, Extras: View>: View {
     let keys: [GamePauseKey]
     /// Qué pasó con la partida del juego (la de su menú, la que va a la TV), bajo el título. Nil en el juego de muestra.
     var saved: Text?
-    /// Si la partida ya se guardó (la marca de la línea de arriba).
-    var savedOK = false
+    /// La marca de la línea de arriba: ✓ guardada, ⓘ falta guardar; sin marca si se guarda al salir (GB/GBC).
+    var savedMark: String?
     /// Guardando al volver a Orbital: todo queda quieto y se dice.
     var leaving = false
     /// Un momento escribiéndose por detrás: Seguir, Guardar y Volver esperan a que quede (revisión del 14 dic 2026).
@@ -44,10 +44,10 @@ struct GamePause<Moments: View, Extras: View>: View {
     let extras: Extras
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(title: String, keys: [GamePauseKey], saved: Text? = nil, savedOK: Bool = false, leaving: Bool = false, writing: Bool = false,
+    init(title: String, keys: [GamePauseKey], saved: Text? = nil, savedMark: String? = nil, leaving: Bool = false, writing: Bool = false,
          resume: @escaping () -> Void, back: @escaping () -> Void, @ViewBuilder moments: () -> Moments,
          @ViewBuilder extras: () -> Extras) {
-        self.title = title; self.keys = keys; self.saved = saved; self.savedOK = savedOK; self.leaving = leaving; self.writing = writing
+        self.title = title; self.keys = keys; self.saved = saved; self.savedMark = savedMark; self.leaving = leaving; self.writing = writing
         self.resume = resume; self.back = back; self.moments = moments(); self.extras = extras()
     }
 
@@ -65,13 +65,16 @@ struct GamePause<Moments: View, Extras: View>: View {
     private var head: some View {
         HStack(spacing: DS.Space.s2) {
             VStack(alignment: .leading, spacing: 0) {
-                Text("\(title) · en pausa").recipe(.cardTitle).lineLimit(2)
+                // PP-1 (Fer, 14 dic 2026): solo el nombre del juego; «en pausa» sobraba (la tarjeta ya lo dice).
+                Text(verbatim: title).recipe(.cardTitle).lineLimit(2)
                 // El guardado se lee de un vistazo (Fer, 13 dic 2026: «no es claro el guardado»): con su marca, ✓ si ya va a la
                 // TV y ⓘ si todavía hay que guardar desde el menú del juego.
-                if let saved {
-                    Label { saved } icon: { Image(systemName: savedOK ? "checkmark.circle.fill" : DS.Symbol.info) }
+                if let saved, let savedMark {
+                    Label { saved } icon: { Image(systemName: savedMark) }
                         .recipe(.footnote, color: DS.textMuted)
                         .accessibilityIdentifier("pause-game-saved")
+                } else if let saved {
+                    saved.recipe(.footnote, color: DS.textMuted).accessibilityIdentifier("pause-game-saved")
                 }
             }
             Spacer(minLength: 0)
@@ -147,14 +150,23 @@ struct GameMomentStrip: View {
     let delete: (GameMoment) -> Void
     let save: () -> Void
     let all: () -> Void
+    /// Ya hay 12: guardar reemplaza el más viejo (se avisa antes).
+    var full = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             // Fer, 13 dic 2026: «no es claro el guardado». Los momentos son guardados rápidos de este iPhone; la partida del
             // juego (arriba) es la que va a la TV.
-            HStack(alignment: .firstTextBaseline, spacing: DS.Space.s2) {
+            // PP-2B (Fer, 14 dic 2026): «Guardar» vive con tus momentos, en su encabezado, aunque todavía no haya ninguno;
+            // arriba quedan solo Sonido y Acelerar.
+            HStack(alignment: .center, spacing: DS.Space.s2) {
                 Text("Tus momentos").recipe(.labelLarge)
                 Text("Solo en este iPhone").recipe(.caption, color: DS.textMuted)
+                Spacer(minLength: 0)
+                Button(action: save) { Label("Guardar", systemImage: DS.Symbol.saveState) }
+                    .dsSecondaryButton().dsControlSize(.regular)
+                    .accessibilityHint(full ? Text("Reemplaza el más viejo") : Text(verbatim: ""))
+                    .accessibilityIdentifier("pause-moments-save")
             }
             if moments.isEmpty {
                 Button(action: save) {
@@ -170,7 +182,8 @@ struct GameMomentStrip: View {
                     ForEach(moments.prefix(InsideStates.inPause)) { moment in
                         GameMomentButton(moment: moment, open: open, delete: delete)
                     }
-                    ForEach(moments.count ..< InsideStates.inPause, id: \.self) { _ in Spacer(minLength: 0).frame(maxWidth: .infinity) }
+                    // Con 4 o más, sin huecos (antes el rango quedaba al revés y la app se cerraba al guardar el cuarto).
+                    ForEach(min(moments.count, InsideStates.inPause) ..< InsideStates.inPause, id: \.self) { _ in Spacer(minLength: 0).frame(maxWidth: .infinity) }
                     Button(action: all) {
                         VStack(alignment: .leading, spacing: DS.Space.s1) {
                             RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous).fill(DS.fill)

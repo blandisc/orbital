@@ -61,6 +61,15 @@ public enum InsideGame {
     /// avisaba de más; ahí solo se dice al salir («Partida en el iPhone»). GBA y DS, sí.
     public static func announcesSaveAtOnce(console: String) -> Bool { !["gb", "gbc"].contains(console) }
 
+    /// La línea de la partida en la pausa. `saved`: ✓ «se guardó hace…»; `pending`: ⓘ «guárdala desde el menú del juego»;
+    /// `onExit`: neutra, sin marca, «Se guarda al salir · va a la TV». En GB y GBC siempre es la neutra: el núcleo reescribe
+    /// la partida solo, así que no se puede afirmar que guardaste, ni decir que falta (revisión de 998859c69).
+    public enum SaveLine: Equatable, Sendable { case saved, pending, onExit }
+    public static func saveLine(console: String, savedAt: Date?) -> SaveLine {
+        guard announcesSaveAtOnce(console: console) else { return .onExit }
+        return savedAt == nil ? .pending : .saved
+    }
+
     /// Cuánto se espera la partida de la TV antes de abrir el juego de dentro (Fer, 14 dic 2026: «no funciona muy bien
     /// cuando escoges de qué partida traer… a eso me refiero con lo de no está funcionando con Kirby»). Sin elegir, lo que
     /// queda del telón (JR: abrir no espera 5 s), nunca menos de 0.3 s. Si elegiste la de la TV, lo que haga falta para

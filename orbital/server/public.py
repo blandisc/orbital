@@ -914,7 +914,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
 
     # NS-1 (MC-A): los juegos de Switch que la Mac convierte en su propia app. El iPhone pide, la Mac dice cómo va.
     from .. import game_alerts, switch_prep
-    prep = switch_prep.Queue(config_dir)
+    prep = switch_prep.queue_for(config_dir)
     alerts = game_alerts.GameAlerts(config_dir)
 
     @public.post("/api/companion/alerts", dependencies=[Depends(save_key)])

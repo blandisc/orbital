@@ -109,6 +109,29 @@ final class BuzonTests: XCTestCase {
         XCTAssertEqual(sync.ultimo["mps"], OrbitalPartidas.tvLaProximaNota)
     }
 
+    /// Revisión de 998859c69: cerrar el telón a media espera («No abrir» o ✕) corta `antesDeJugar` enseguida. Con `try?` el
+    /// ciclo giraba sin pausa en el hilo principal hasta el final de la espera (8 s con la de la TV elegida).
+    @MainActor func testCancellingTheWaitReturnsAtOnce() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("cancela-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let partida = Partida(id: "kirby", root: root, folders: [.init(tv: "0", here: "save")])
+        try partida.write(["0/kirby.sav": Data("de aqui".utf8)])
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TVFalsa.self]
+        let tv = PartidasTV(link: TVLink(base: "https://tv.falsa", key: "llave"), session: URLSession(configuration: config))
+        TVFalsa.responder = { _ in Thread.sleep(forTimeInterval: 4); return (404, [:], Data()) }   // la TV tarda
+        defer { TVFalsa.responder = { _ in (404, [:], Data()) } }
+        let sync = OrbitalPartidas([partida], defaults: UserDefaults(suiteName: "cancela-\(UUID().uuidString)")!)
+        sync.informa = false
+        let antes = ContinuousClock.now
+        let espera = Task { @MainActor in await sync.antesDeJugar(espera: .seconds(8), tv: tv) }
+        try await Task.sleep(for: .milliseconds(200))
+        espera.cancel()
+        await espera.value
+        XCTAssertLessThan(ContinuousClock.now - antes, .seconds(1), "cancelar la espera sale enseguida")
+        sync.detener()
+    }
+
     /// E2: si al salir todavía se estaba juntando, `alSalir` espera y sí manda (antes se iba sin mandar).
     @MainActor func testLeavingWaitsForTheWorkInProgressAndSends() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("salir-\(UUID().uuidString)")

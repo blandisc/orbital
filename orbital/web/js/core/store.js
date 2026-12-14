@@ -22,6 +22,7 @@ export function createState() {
     allRows: [], // todas las filas; `rows` son las de la sección actual
     section: "home", // Inicio, Juegos, Películas y series, TV en vivo (LB/RB)
     sectionFocus: {}, // sección -> { rowId, itemId } donde te quedaste
+    switchPrep: null, // Switch sin emulador: { games, switch, iphone, mac } de /api/phone-games/prepare (lo que tu Mac convierte)
     phone: false, // hay un iPhone conectado: se le puede enviar o hacer descargar (Y y la ficha)
     hasSources: false, // hay complementos que dan versiones (tu lista de Orbital)
     player: "none", // "orbital": se ve en el reproductor de Orbital (mpv, con complementos)

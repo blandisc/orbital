@@ -1196,6 +1196,17 @@
         }
       }
     },
+    "%@. Se juega en la TV, con tu partida.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. It's played on the TV, with your save."
+          }
+        }
+      }
+    },
     "%@. Tu partida sigue en la TV.": {
       "extractionState": "manual",
       "localizations": {
@@ -14516,6 +14527,17 @@
         }
       }
     },
+    "En tu Mac, renueva el certificado de Apple en Xcode y vuelve a pedirle cada juego.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On your Mac, renew the Apple certificate in Xcode and ask it for each game again."
+          }
+        }
+      }
+    },
     "En tu OneDrive": {
       "extractionState": "manual",
       "localizations": {
@@ -16108,6 +16130,17 @@
         }
       }
     },
+    "Esperando a tu iPhone · desbloquéalo cerca de tu Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for your iPhone · unlock it near your Mac"
+          }
+        }
+      }
+    },
     "Esperando conexión": {
       "extractionState": "manual",
       "localizations": {
@@ -16823,6 +16856,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "This game hasn't saved yet · save from its menu"
+          }
+        }
+      }
+    },
+    "Este juego usa algo que tu Mac aún no sabe convertir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This game uses something your Mac can't convert yet"
           }
         }
       }
@@ -19181,143 +19225,35 @@
         }
       }
     },
-    "Instalando en este iPhone · %lld\\u{00A0}%": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this iPad · %lld\\u{00A0}%"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this iPhone · %lld\\u{00A0}%"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this Mac · %lld\\u{00A0}%"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this iPhone · %lld\\u{00A0}%"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalando en este iPad · %lld\\u{00A0}%"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalando en este iPhone · %lld\\u{00A0}%"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalando en esta Mac · %lld\\u{00A0}%"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalando en este iPhone · %lld\\u{00A0}%"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Instalando en este iPhone · %lld %": {
+    "Instalando en tu iPhone": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installing on this iPhone · %lld %"
+            "value": "Installing on your iPhone"
           }
         }
       }
     },
-    "Instalándose en este iPhone": {
+    "Instalando en tu iPhone · %lld\\u{00A0}%": {
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this iPad"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this iPhone"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this Mac"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this iPhone"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing on your iPhone · %lld\\u{00A0}%"
           }
-        },
-        "es": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalándose en este iPad"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalándose en este iPhone"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalándose en esta Mac"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalándose en este iPhone"
-                }
-              }
-            }
+        }
+      }
+    },
+    "Instalando en tu iPhone · %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing on your iPhone · %lld %"
           }
         }
       }
@@ -28033,6 +27969,17 @@
         }
       }
     },
+    "No se pudo preparar · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't prepare it · %@"
+          }
+        }
+      }
+    },
     "No se pudo reproducir": {
       "extractionState": "manual",
       "localizations": {
@@ -28062,6 +28009,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "The download can't be opened"
+          }
+        }
+      }
+    },
+    "No se puede convertir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't be converted"
+          }
+        }
+      }
+    },
+    "No se puede convertir · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't be converted · %@"
           }
         }
       }
@@ -33529,6 +33498,17 @@
         }
       }
     },
+    "Revisa que esté prendida y con internet: sigue sola donde iba.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that it's on and online: it picks up where it left off."
+          }
+        }
+      }
+    },
     "Revisa que esté prendida y pídeselo otra vez, o escanea su código.": {
       "extractionState": "manual",
       "localizations": {
@@ -34466,6 +34446,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "A game is running on the TV: go back once you close it"
+          }
+        }
+      }
+    },
+    "Se guarda al salir · va a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved when you leave · goes to the TV"
           }
         }
       }
@@ -42980,13 +42971,46 @@
         }
       }
     },
-    "Tu Mac no pudo armarlo": {
+    "Tu Mac no contesta": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your Mac couldn't build it"
+            "value": "Your Mac isn't responding"
+          }
+        }
+      }
+    },
+    "Tu Mac no contesta · revisa que esté prendida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac isn't responding · check that it's on"
+          }
+        }
+      }
+    },
+    "Tu Mac no puede armarlo como app de iPhone. Se juega en la TV, con tu partida.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac can't build it as an iPhone app. It plays on the TV, with your save."
+          }
+        }
+      }
+    },
+    "Tu Mac no puede armarlo como app de iPhone. Se juega en la TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac can't build it as an iPhone app. It plays on the TV."
           }
         }
       }
@@ -45199,6 +45223,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your games"
+          }
+        }
+      }
+    },
+    "Tus juegos de Switch dejarán de abrir el %@: vuelve a firmarlos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Switch games will stop opening on %@: sign them again"
+          }
+        }
+      }
+    },
+    "Tus juegos de Switch ya no abren: vuelve a firmarlos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Switch games no longer open: sign them again"
           }
         }
       }

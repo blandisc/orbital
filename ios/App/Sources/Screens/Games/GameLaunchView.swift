@@ -197,7 +197,7 @@ struct GameLaunchView: View {
         let started = ContinuousClock.now   // el telón cuenta desde «Jugar»: lo que tarde la partida ya es parte de él
         // DL-A: con el motor en la app y el juego bajado se juega aquí mismo (sin revisar que esté la app Delta).
         let here = inside && InsideLaunch.ready(phone, console: game.console.id)
-        if !here, let found = GameMissing.check(phone, slowOK: slowOK, builtByMac: live?.prep?.step == .ready) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
+        if !here, let found = GameMissing.check(phone, slowOK: slowOK, builtByMac: live?.prep?.step == .ready || MacPrepared.ids.contains(game.id)) { withAnimation(DS.Motion.base(reduceMotion)) { missing = found }; return }
         // Fase 6: si las dos avanzaron por separado, se elige aquí, con las fotos, antes de abrir (la app lo cumple al
         // abrir). Se le pregunta a la TV como mucho 3 s: si no contesta, se abre y la app junta como siempre.
         if let partida = phone.partida, !chose {
@@ -287,6 +287,8 @@ struct GameLaunchView: View {
         let choseTV = saves?.chosen == .tv
         await session?.partidas.antesDeJugar(espera: InsideGame.saveWait(curtainLeft: DS.Games.curtain - (ContinuousClock.now - started),
                                                                          choseTV: choseTV))
+        // Cerraste el telón a media espera: la sincronización de esta partida no se queda corriendo sola.
+        if Task.isCancelled { session?.partidas.detener(); return }
         await engine
         // Sin juego abierto, la sincronización de esta partida no se queda corriendo sola (revisión del 11 dic 2026).
         do { try await Self.curtainRest(since: started) } catch { session?.partidas.detener(); return }   // cerraste el telón
@@ -446,6 +448,9 @@ private struct SwitchMissing: View {
                     Button(action: retry) { Label("Abrir otra vez", systemImage: "arrow.clockwise").frame(maxWidth: .infinity) }
                         .dsPrimaryButton().dsControlSize(.large)
                     ask(Text("Volver a pedírselo a tu Mac"), primary: false)
+                case .unconvertible?:
+                    Button(action: close) { Text("Cerrar").frame(maxWidth: .infinity) }   // 6b: volvería a fallar; no se ofrece
+                        .dsPrimaryButton().dsControlSize(.large)
                 case .failed?:
                     ask(Text("Volver a pedírselo a tu Mac"), primary: true)
                 case nil:
@@ -471,30 +476,35 @@ private struct SwitchMissing: View {
 
     private var symbol: String {
         switch game.prep?.step {
-        case .failed?: "exclamationmark.triangle"
+        case .failed?, .unconvertible?: "exclamationmark.triangle"
         case .waitsMac?, .mac?, .phone?: "laptopcomputer.and.arrow.down"
         default: "exclamationmark.circle"
         }
     }
-    private var tone: Color { game.prep?.step == .failed ? DS.danger : DS.warning }
+    private var tone: Color { game.prep?.finishedBadly == true ? DS.danger : DS.warning }
 
     private var title: Text {
-        switch game.prep?.step {
+        if game.prep?.macSilent() == true { return Text("Tu Mac no contesta") }
+        return switch game.prep?.step {
         case .waitsMac?: Text("Esperando a tu Mac")
         case .mac?: Text("Tu Mac lo está armando")
-        case .phone?: Text("Instalándose en este iPhone")
+        case .phone?: Text("Instalando en tu iPhone")
         case .ready?: Text("Está instalado, pero no abrió")
-        case .failed?: Text("Tu Mac no pudo armarlo")
+        case .failed?: Text("No se pudo preparar")
+        case .unconvertible?: Text("No se puede convertir")
         case nil: Text("Todavía no está en este iPhone")
         }
     }
 
     private var detail: Text {
-        switch game.prep?.step {
+        if game.prep?.macSilent() == true { return Text("Revisa que esté prendida y con internet: sigue sola donde iba.") }
+        return switch game.prep?.step {
         case .waitsMac?: Text("Lo arma en cuanto la prendas, aunque cierres esto. Te avisamos cuando esté.")
         case .mac?, .phone?: Text("Tarda unos minutos. Puedes cerrar esto: te avisamos cuando esté.")
         case .ready?: Text("Búscalo en tu pantalla de inicio como «\(Text(verbatim: game.title))» y ábrelo una vez. Si no está, pídeselo otra vez a tu Mac.")   // no-es-título: el nombre de la app del juego
-        case .failed?: game.prep?.detail.map { Text("\($0). Tu partida sigue en la TV.") } ?? Text("Algo falló al armarlo. Tu partida sigue en la TV.")
+        case .failed?: game.prep?.detailSentence.map { Text("\($0). Tu partida sigue en la TV.") } ?? Text("Algo falló al armarlo. Tu partida sigue en la TV.")
+        case .unconvertible?: game.prep?.detailSentence.map { Text("\($0). Se juega en la TV, con tu partida.") }
+            ?? Text("Tu Mac no puede armarlo como app de iPhone. Se juega en la TV, con tu partida.")
         case nil:
             reachable
                 ? Text("Los juegos de Switch se juegan como su propia app: tu Mac la arma con el juego de la TV y te la instala, con el iPhone cerca. Tu partida se queda en la TV.")

@@ -181,8 +181,8 @@ struct GameInsideView: View {
             let announces = InsideGame.announcesSaveAtOnce(console: playing.session.console)
             playing.open.alGuardarPartida?(datos: { datos in
                 UltimoGuardado.anotar(partida, datos: datos)
-                guard announces else { return }
                 gameSavedAt = .now
+                guard announces else { return }   // GB/GBC: sin aviso; la pausa dice «Se guarda al salir»
                 if notice == nil || notice == .gameSaved { notice = .gameSaved }
             })
             if InsideCheatsModel.supported(playing.open) { cheats = InsideCheatsModel(session: playing.session, open: playing.open) }
@@ -243,10 +243,10 @@ struct GameInsideView: View {
     /// en cuando y salir guardando.
     private var pause: some View {
         GamePauseStage(frozen: frozen, accent: accent, resume: closePause) {
-            GamePause(title: game.title, keys: keys, saved: gameSavedLine, savedOK: gameSavedAt != nil, leaving: leaving, writing: writingMoment,
+            GamePause(title: game.title, keys: keys, saved: gameSavedLine, savedMark: gameSavedMark, leaving: leaving, writing: writingMoment,
                       resume: closePause, back: goBack) {
                 GameMomentStrip(moments: gameMoments, total: moments.count, open: loadMoment, delete: deleteMoment,
-                                save: saveMoment, all: { showsMoments = true })
+                                save: saveMoment, all: { showsMoments = true }, full: InsideStates.full(moments))
                     .disabled(!gate.canOpenMoment)
             } extras: {
                 extraRows
@@ -257,8 +257,21 @@ struct GameInsideView: View {
     /// Qué hay guardado de la partida del juego (Fer, 13 dic 2026: «no es claro el guardado»): la del menú del juego va a la
     /// TV; los momentos de abajo son solo de este iPhone.
     private var gameSavedLine: Text {
-        guard let gameSavedAt else { return Text("Tu partida: guárdala desde el menú del juego") }
-        return Text("Tu partida se guardó \(gameSavedAt.formatted(.relative(presentation: .named))) · va a la TV")
+        switch InsideGame.saveLine(console: playing.session.console, savedAt: gameSavedAt) {
+        case .onExit: return Text("Se guarda al salir · va a la TV")
+        case .pending: return Text("Tu partida: guárdala desde el menú del juego")
+        case .saved:
+            return Text("Tu partida se guardó \((gameSavedAt ?? .now).formatted(.relative(presentation: .named))) · va a la TV")
+        }
+    }
+
+    /// La marca de la línea de la partida: ✓ guardada, ⓘ falta guardar, ninguna si se guarda al salir (GB/GBC).
+    private var gameSavedMark: String? {
+        switch InsideGame.saveLine(console: playing.session.console, savedAt: gameSavedAt) {
+        case .saved: "checkmark.circle.fill"
+        case .pending: DS.Symbol.info
+        case .onExit: nil
+        }
     }
 
     /// La hora del último guardado de verdad, leída fuera del hilo principal (la partida puede pesar 128 KB).
@@ -321,9 +334,6 @@ struct GameInsideView: View {
                                  symbol: "forward.fill", active: fast, hint: Text("O mantén «Orbital» mientras juegas")) {
             playing.open.velocidad = fast ? 1 : playing.session.maxSpeed
         })
-        // Llena, se avisa antes: guardar borra el más viejo.
-        keys.append(GamePauseKey(GamePauseKey.save, name: Text("Guardar momento"), symbol: DS.Symbol.saveState,
-                                 hint: InsideStates.full(moments) ? Text("Reemplaza el más viejo") : nil) { saveMoment() })
         return keys
     }
 

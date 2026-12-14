@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/companion/games/prepare"
+  },
+  "response": {
+    "games": [
+      {
+        "app": "lm3",
+        "asked": 1700000000,
+        "asked_by": "tv",
+        "changed": 1700000000,
+        "detail": null,
+        "id": "emu:switch:<id>",
+        "partida": null,
+        "phone": "lm3",
+        "progress": null,
+        "state": "pedido",
+        "title": "Luigi's Mansion 3"
+      }
+    ]
+  },
+  "status": 200
+}

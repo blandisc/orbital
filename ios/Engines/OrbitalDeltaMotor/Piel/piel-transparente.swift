@@ -331,11 +331,11 @@ func bordesDeCasilla(_ items: inout [[String: Any]]) {
 /// después (`agrandarToques`).
 /// Las medidas van en la piel a toda pantalla (414×896 de Xbox, 375×812 de GameCube); la de iPhone con botón (414×736)
 /// las lleva pegadas al pie igual.
-func parado(_ items: [[String: Any]], tam: CGSize) -> [[String: Any]] {
+func parado(_ items: [[String: Any]], tam: CGSize, franja alto: CGFloat) -> [[String: Any]] {
     let alPie = tam.height - (consola == "gamecube" ? 812 : 896)
     func r(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x, y: y + alPie, width: w, height: h) }
-    let lugar: [String: CGRect]
-    let palancaIzq: CGRect, palancaDer: CGRect, cruzMarco: CGRect
+    var lugar: [String: CGRect]
+    var palancaIzq: CGRect, palancaDer: CGRect, cruzMarco: CGRect
     if consola == "gamecube" {
         lugar = [
             "l2": r(4, 576, 84, 44), "menu": r(108, 578, 94, 30), "r1": r(216, 576, 48, 44), "r2": r(270, 576, 101, 44),
@@ -353,6 +353,9 @@ func parado(_ items: [[String: Any]], tam: CGSize) -> [[String: Any]] {
         ]
         palancaIzq = r(6, 668, 96, 96); cruzMarco = r(106, 766, 96, 96); palancaDer = r(212, 766, 96, 96)
     }
+    // La alta (un iPhone de pie), con su propio acomodo en tres renglones para que los botones crezcan.
+    let alta = alto >= 330 ? paradoAlto(alto: alto, tam: tam) : nil
+    if let alta { (lugar, palancaIzq, palancaDer, cruzMarco) = alta }
     let sinBordes: [String: Double] = ["top": 0, "left": 0, "bottom": 0, "right": 0]
     var vistos: Set<String> = [], salida: [[String: Any]] = []
     for var item in items {
@@ -372,18 +375,144 @@ func parado(_ items: [[String: Any]], tam: CGSize) -> [[String: Any]] {
         item["extendedEdges"] = sinBordes      // los bordes de la piel original eran para otro acomodo: crecen otra vez
         salida.append(item)
     }
-    // Regla (14 dic 2026): si la franja crece de más, en el Duo el juego ya no va a todo lo ancho; la piel no se arma.
+    if alta == nil { salida = estirar(salida, a: alto, tam: tam) }
+    // Regla (14 dic 2026): la franja mide lo que dice su piel; si crece de más, en esa pantalla el juego ya no va a todo lo
+    // ancho, y si mide menos, queda un hueco sin botones. La piel no se arma.
     let marcos = salida.compactMap { rect($0["frame"]) }
     let franja = (marcos.map(\.maxY).max() ?? 0) - (marcos.map(\.minY).min() ?? 0)
-    if franja > franjaMaxima[consola]! + 0.5 {
-        FileHandle.standardError.write("Franja parada de \(consola) de \(franja), más de \(franjaMaxima[consola]!): el juego no iría a lo ancho en el Duo\n".data(using: .utf8)!)
+    if abs(franja - alto) > 0.5 {
+        FileHandle.standardError.write("Franja parada de \(consola) de \(franja) y no de \(alto)\n".data(using: .utf8)!)
         exit(1)
     }
     return salida
 }
 
-/// Lo más alta que puede ser la franja parada para que en el Duo, cerrado y abierto, el juego vaya a todo lo ancho.
-let franjaMaxima: [String: CGFloat] = ["xbox": 248, "gamecube": 220]
+/// Parado, el control ocupa todo lo de abajo del juego (Fer, 14 dic 2026: «que el control de Xbox, cuando está en modo
+/// parado, ocupe toda la pantalla»). Lo de abajo cambia de forma con la pantalla: un iPhone deja bajo el juego un cuadro más
+/// alto que ancho; el SE y el Duo cerrado, uno casi cuadrado; el Duo abierto, uno ancho. Por eso hay tres pieles paradas,
+/// enteras y con la franja de otro alto (de la piel; nunca se estira el dibujo): `portrait` (alta), `portraitMedio` y
+/// `portraitAncho` (la de antes). La app usa la más alta que quepa con el juego a todo lo ancho arriba (ManicSkin de DukeX y
+/// SkinLayout.standingVariant de iCube; el revisor hace lo mismo).
+let franjasParadas: [String: [(postura: String, alto: CGFloat)]] = [
+    "xbox": [("portrait", 500), ("portraitMedio", 370), ("portraitAncho", 248)],
+    "gamecube": [("portrait", 448), ("portraitMedio", 336), ("portraitAncho", 220), ("portraitBajo", 186)],
+]
+
+/// La franja alta (la de un iPhone de pie, unos 500 de la piel): abajo del renglón de los gatillos, tres renglones como en
+/// el control de verdad. Xbox: la palanca izquierda y A B X Y en diamante; Back, LS, RS y Start; la cruz y la palanca
+/// derecha. GameCube: la palanca y la A grande con la B, la X y la Y; Start; la cruz y la palanca C. Todo pegado al pie.
+func paradoAlto(alto: CGFloat, tam: CGSize) -> (lugar: [String: CGRect], palancaIzq: CGRect, palancaDer: CGRect, cruz: CGRect) {
+    let cubo = consola == "gamecube"
+    let pie = tam.height - (cubo ? 812 - 796 : 896 - 862), top = pie - alto, w = tam.width
+    // La media (el SE y el Duo cerrado, unos 370): dos renglones grandes y lo chico (Back, LS, RS, Start) en un cuadro entre
+    // la cruz y la palanca derecha; la alta, tres renglones.
+    let tres = alto >= 440
+    let y0 = top + (cubo ? (tres ? 54 : 50) : 56), medio: CGFloat = tres ? 50 : 0
+    let grande = (pie - y0 - medio - (tres ? 16 : 8)) / 2   // el alto de los dos renglones grandes
+    let y1 = y0 + grande + 8
+    var lugar: [String: CGRect]
+    let palanca = min(grande, 150)
+    let palancaIzq = CGRect(x: 10, y: y0 + (grande - palanca) / 2, width: palanca, height: palanca)
+    if cubo {
+        lugar = ["l2": CGRect(x: 4, y: top, width: 84, height: 44), "menu": CGRect(x: 108, y: top + 2, width: 94, height: 30),
+                 "r1": CGRect(x: 216, y: top, width: 48, height: 44), "r2": CGRect(x: 270, y: top, width: 101, height: 44),
+                 "start": tres ? CGRect(x: w / 2 - 27, y: y1 + 3, width: 54, height: 44)
+                     : CGRect(x: w / 2 - 27, y: pie - grande / 2 - 22, width: 54, height: 44)]
+        // La A y sus vecinas, como en `parado` pero crecidas (su caja medía 159×130), a la derecha.
+        let base: [String: CGRect] = ["y": CGRect(x: 239, y: 626, width: 66, height: 40), "a": CGRect(x: 245, y: 670, width: 60, height: 60),
+                                      "x": CGRect(x: 309, y: 660, width: 42, height: 60), "b": CGRect(x: 192, y: 712, width: 44, height: 44)]
+        let f = min(grande / 130, (w - 8 - palancaIzq.maxX - 8) / 159)
+        let ox = w - 8 - 159 * f, oy = y0 + (grande - 130 * f) / 2
+        for (k, r) in base { lugar[k] = CGRect(x: ox + (r.minX - 192) * f, y: oy + (r.minY - 626) * f, width: r.width * f, height: r.height * f) }
+        let cruz = min(grande, tres ? 130 : 140), c = min(grande, tres ? 110 : 100)
+        return (lugar, palancaIzq, CGRect(x: w - 14 - c, y: pie - c, width: c, height: c), CGRect(x: 14, y: pie - cruz, width: cruz, height: cruz))
+    }
+    lugar = ["l2": CGRect(x: 4, y: top, width: 68, height: 46), "l1": CGRect(x: 76, y: top, width: 68, height: 46),
+             "menu": CGRect(x: 160, y: top + 6, width: 94, height: 30),
+             "r1": CGRect(x: 270, y: top, width: 68, height: 46), "r2": CGRect(x: 342, y: top, width: 68, height: 46),
+             "select": CGRect(x: w / 2 - 120, y: y1 + 2, width: 54, height: 46), "l3": CGRect(x: w / 2 - 56, y: y1 + 2, width: 46, height: 46),
+             "r3": CGRect(x: w / 2 + 10, y: y1 + 2, width: 46, height: 46), "start": CGRect(x: w / 2 + 66, y: y1 + 2, width: 54, height: 46)]
+    if !tres {
+        let gx = w / 2 - 56, gy = pie - grande / 2 - 48
+        lugar["select"] = CGRect(x: gx, y: gy, width: 54, height: 46); lugar["start"] = CGRect(x: gx + 58, y: gy, width: 54, height: 46)
+        lugar["l3"] = CGRect(x: gx + 4, y: gy + 50, width: 46, height: 46); lugar["r3"] = CGRect(x: gx + 62, y: gy + 50, width: 46, height: 46)
+    }
+    // A B X Y en diamante, cada uno de `d`, a la derecha del renglón de arriba.
+    let d = min(64, (grande - 8) / 3), e = d * 1.05
+    let cx = w - 8 - d / 2 - e, cy = y0 + grande / 2
+    lugar["y"] = CGRect(x: cx - d / 2, y: cy - e - d / 2, width: d, height: d)
+    lugar["x"] = CGRect(x: cx - e - d / 2, y: cy - d / 2, width: d, height: d)
+    lugar["b"] = CGRect(x: cx + e - d / 2, y: cy - d / 2, width: d, height: d)
+    lugar["a"] = CGRect(x: cx - d / 2, y: cy + e - d / 2, width: d, height: d)
+    let abajo = min(grande, tres ? 150 : 130), cruz = min(grande, tres ? 150 : 140)   // la cruz, con brazos de 44
+    return (lugar, palancaIzq, CGRect(x: w - 10 - abajo, y: pie - abajo, width: abajo, height: abajo),
+            CGRect(x: 10, y: pie - cruz, width: cruz, height: cruz))
+}
+
+/// La franja de `parado` (la baja, de 248 o 220) crecida hasta `alto`: el renglón de arriba (gatillos, «Orbital») sube al
+/// tope y lo demás se reparte hacia abajo (sus centros, a la misma proporción del pie) y crece por igual lo que quepa sin
+/// encimarse ni salirse. Cada botón queda entero y redondo.
+func estirar(_ items: [[String: Any]], a alto: CGFloat, tam: CGSize) -> [[String: Any]] {
+    let marcos = items.map { rect($0["frame"]) }
+    guard let pie = marcos.compactMap({ $0?.maxY }).max(), let tope = marcos.compactMap({ $0?.minY }).min() else { return items }
+    let subir = (pie - alto) - tope
+    let arriba = Set(marcos.indices.filter { marcos[$0].map { $0.minY < tope + 12 } ?? false })
+    let finArriba = arriba.compactMap { marcos[$0]?.maxY }.max() ?? tope
+    let desde = finArriba + 4, hasta = finArriba + subir + 4
+    let k = (pie - hasta) / max(1, pie - desde)
+    let abajo = marcos.indices.filter { marcos[$0] != nil && !arriba.contains($0) }
+    // Más baja que la de `parado` (la de GameCube para el Duo abierto con la barra de estado), todo se achica por igual.
+    let g0: CGFloat = k < 1 ? k : 1
+    /// Los centros de los de abajo se reparten por igual (c → a + b·c) para que el primero toque `hasta` y el último el pie.
+    func lugar(_ b: CGFloat) -> (CGFloat, CGFloat) {
+        (abajo.map { b * marcos[$0]!.midY - marcos[$0]!.height * g0 / 2 }.min()!, abajo.map { b * marcos[$0]!.midY + marcos[$0]!.height * g0 / 2 }.max()!)
+    }
+    var lo: CGFloat = 0, hi: CGFloat = 10
+    for _ in 0..<60 { let m = (lo + hi) / 2; let (t, f) = lugar(m); if f - t < pie - hasta { lo = m } else { hi = m } }
+    let b = lo, a = hasta - lugar(b).0
+    var nuevos: [CGRect?] = marcos.indices.map { i -> CGRect? in
+        guard let r = marcos[i] else { return nil }
+        if arriba.contains(i) { return r.offsetBy(dx: 0, dy: subir) }
+        let w = r.width * g0, h = r.height * g0, cy = a + b * r.midY
+        return CGRect(x: r.midX - w / 2, y: cy - h / 2, width: w, height: h)
+    }
+    /// Luego cada grupo crece por igual lo que le quepa (sin salirse de la franja ni encimarse, con 4 de aire): primero la
+    /// cruz y las palancas, que son las que más se usan; luego A B X Y, Back y Start, y LS y RS. Los de un grupo, del mismo
+    /// tamaño.
+    do {
+        func grupo(_ i: Int) -> Int {
+            if let d = items[i]["inputs"] as? [String: String], d["up"] != nil { return items[i]["thumbstick"] != nil ? 0 : 1 }
+            let n = (items[i]["inputs"] as? [String])?.first ?? ""
+            return ["a", "b", "x", "y"].contains(n) ? 2 : ["start", "select"].contains(n) ? 3 : 4
+        }
+        for gr in 0...4 {
+            let miembros = abajo.filter { grupo($0) == gr }
+            // Achicada (k < 1), cada grupo vuelve a crecer lo que quepa hasta su tamaño, y la cruz un poco más.
+            let tope: CGFloat = k > 1 ? (gr <= 1 ? 1.6 : 1.35) : (gr == 1 ? 1.25 : 1) / g0
+            var mejor = miembros.map { nuevos[$0]! }
+            for g in stride(from: 1.01, through: tope, by: 0.01) {
+                let prueba = miembros.map { i -> CGRect in
+                    let r = nuevos[i]!, w = r.width * g, h = r.height * g
+                    return CGRect(x: min(max(r.midX - w / 2, 4), tam.width - 4 - w), y: min(max(r.midY - h / 2, hasta), pie - h), width: w, height: h)
+                }
+                let otros = nuevos.indices.filter { !miembros.contains($0) }.compactMap { nuevos[$0] }
+                let choca = prueba.enumerated().contains { n, c in
+                    otros.contains { $0.insetBy(dx: -4, dy: -4).intersects(c) } ||
+                        prueba.enumerated().contains { m, d in m != n && d.insetBy(dx: -4, dy: -4).intersects(c) }
+                }
+                if choca { break }
+                mejor = prueba
+            }
+            for (n, i) in miembros.enumerated() { nuevos[i] = mejor[n] }
+        }
+    }
+    // Lo de más abajo llega al pie (la franja mide justo `alto`).
+    return items.indices.map { i in
+        var item = items[i]
+        if let r = nuevos[i] { item["frame"] = dict(r) }
+        return item
+    }
+}
 
 /// Regla (Fernando, 4 dic 2026): acostado (y Xbox también parado), ningún botón tapa el juego, se sale de la pantalla ni se encima con otro.
 /// Si alguien lo rompe, la piel no se arma.
@@ -421,20 +550,26 @@ func minimoAcostadoEntreLados(tam: CGSize, alto: Bool = false) -> CGFloat {
 }
 
 func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acostado: Bool, destino: URL, tipo: String,
-             alto: Bool = false) -> ([[String: Any]], [[String: Any]]) {
+             alto: Bool = false, franja: CGFloat = 0) -> ([[String: Any]], [[String: Any]]) {
     let tamD = rep["mappingSize"] as! [String: Double]
     let tam = CGSize(width: tamD["width"]!, height: tamD["height"]!)
     var screens = rep["screens"] as? [[String: Any]] ?? []
-    let pantallas = screens.compactMap { rect($0["outputFrame"]) }.map { pantallaGrande($0, tam: tam, acostado: acostado, alto: alto) }
-    for i in screens.indices where i < pantallas.count { screens[i]["outputFrame"] = dict(pantallas[i]) }
+    var pantallas = screens.compactMap { rect($0["outputFrame"]) }.map { pantallaGrande($0, tam: tam, acostado: acostado, alto: alto) }
     var items = rep["items"] as? [[String: Any]] ?? []
     if acostado, ["xbox", "gamecube"].contains(consola), let juego = pantallas.first {
         items = acomodarAcostado(items, juego: juego, tam: tam, minimo: minimoAcostadoEntreLados(tam: tam, alto: alto), alto: alto)
         revisarAcostado(items, juego: juego, tam: tam)
     } else if ["xbox", "gamecube"].contains(consola), let juego = pantallas.first {
-        items = parado(items, tam: tam)
-        revisarAcostado(items, juego: juego, tam: tam)
+        // En la piel más corta (la de iPhone con botón, 414×736) la franja alta no cabe con el juego arriba: mide lo que quede.
+        let pieDeLaPiel = tam.height - (consola == "gamecube" ? 812 - 796 : 896 - 862)
+        items = parado(items, tam: tam, franja: min(franja, pieDeLaPiel - 8 - juego.height))
+        // El juego, justo arriba de la franja (8 de aire), a todo lo ancho de la piel.
+        let tope = items.compactMap { rect($0["frame"]) }.map(\.minY).min() ?? tam.height
+        let lugar = CGRect(x: juego.minX, y: max(0, tope - 8 - juego.height), width: juego.width, height: juego.height)
+        pantallas[0] = lugar
+        revisarAcostado(items, juego: lugar, tam: tam)
     }
+    for i in screens.indices where i < pantallas.count { screens[i]["outputFrame"] = dict(pantallas[i]) }
     // Regla (8 dic 2026, la X de GameCube cortada en la orilla derecha): ningún botón se sale de la pantalla. La piel original
     // trae la X parada medio fuera; se recorta lo que sobra, así se ve y se toca entera sin pisar la A.
     let dentro = CGRect(origin: .zero, size: tam).insetBy(dx: 4, dy: 4)
@@ -533,17 +668,21 @@ var iphone = reps["iphone"] as! [String: Any]
 for (pantalla, valor) in iphone {
     var posturas = valor as! [String: Any]
     for (postura, valor) in posturas {
-        var rep = valor as! [String: Any]
-        let archivo = "\(pantalla)_\(postura).pdf"
         let acostado = postura == "landscape"
-        let (items, screens) = dibujar(rep, en: destino.appendingPathComponent(archivo),
-                                      apretado: destino.appendingPathComponent(archivo.replacingOccurrences(of: ".pdf", with: "_pressed.pdf")),
-                                      acostado: acostado, destino: destino, tipo: pantalla)
-        rep["items"] = items
-        if !screens.isEmpty { rep["screens"] = screens }
-        rep["assets"] = ["resizable": archivo]
-        rep["translucent"] = acostado      // acostado, encima del juego con la transparencia de Ajustes
-        posturas[postura] = rep
+        // Parado, Xbox y GameCube: las tres pieles de `franjasParadas`, cada una entera.
+        let variantes = !acostado ? franjasParadas[consola] ?? [(postura, 0)] : [(postura, 0)]
+        for (nombre, franja) in variantes {
+            var rep = valor as! [String: Any]
+            let archivo = "\(pantalla)_\(nombre).pdf"
+            let (items, screens) = dibujar(rep, en: destino.appendingPathComponent(archivo),
+                                          apretado: destino.appendingPathComponent(archivo.replacingOccurrences(of: ".pdf", with: "_pressed.pdf")),
+                                          acostado: acostado, destino: destino, tipo: pantalla, franja: franja)
+            rep["items"] = items
+            if !screens.isEmpty { rep["screens"] = screens }
+            rep["assets"] = ["resizable": archivo]
+            rep["translucent"] = acostado      // acostado, encima del juego con la transparencia de Ajustes
+            posturas[nombre] = rep
+        }
     }
     // La piel alta (opción B, 14 dic 2026): la acostada, rehecha para las pantallas altas del Duo.
     if ["xbox", "gamecube"].contains(consola), var rep = (valor as! [String: Any])["landscape"] as? [String: Any] {

@@ -16,11 +16,12 @@ import { coached, coachFor, COACH_RESET } from "./core/coach.js";
 import { failure, retry, serverDetail, triedTitle } from "./core/notices.js";
 import { cloudSay, debridConnectMenu, debridForm, debridCancelMenu, debridExpiryNotice, debridRemoteMenu, debridServiceMenu, debridSignupMenu, deviceMenu, deviceRemoveMenu, explainerMenu, moviesSetupMenu } from "./core/menus.js";
 import { isEditableList, listEditOptions } from "./core/menus.js";
-import { addonMenu, alexaMenu, artConfirmMenu, artMenu, capturesMenu, closeAppConfirmMenu, controlsMenu, debridAccountMenu, debridFlowMenu, debridRequestMenu, debridRequestsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, KEY_FORMS, keysMenu, mainMenu, onedriveFolderMenu, onedriveMenu, OPENSUBTITLES_FORM, opensubtitlesMenu, memoryMenu, rememberedMenu, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, setupMenu, stopMenu, tourMenu, traktAccountMenu, updateMenu, windowsMenu, emulatorsMenu, phoneGamesMenu, phoneGameUncarryMenu, tvSetupMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, voicePlaceMenu } from "./core/menus.js";
+import { addonMenu, alexaMenu, artConfirmMenu, artMenu, capturesMenu, closeAppConfirmMenu, controlsMenu, debridAccountMenu, debridFlowMenu, debridRequestMenu, debridRequestsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, KEY_FORMS, keysMenu, mainMenu, onedriveFolderMenu, onedriveMenu, OPENSUBTITLES_FORM, opensubtitlesMenu, memoryMenu, rememberedMenu, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, setupMenu, stopMenu, tourMenu, traktAccountMenu, updateMenu, windowsMenu, emulatorsMenu, phoneGamesMenu, phoneGameUncarryMenu, switchPrepMenu, switchPrepOf, tvSetupMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, voicePlaceMenu } from "./core/menus.js";
 import { sound } from "./core/sound.js";
 import { feel } from "./core/feel.js";
 import { createBackdrop } from "./components/backdrop.js";
-import { doorLine } from "./components/decide.js";
+import { decideRowItems } from "./components/decide.js";
+import { deckLeft } from "./components/match-deck.js";
 import { createForYou } from "./components/foryou.js";
 import { createHero } from "./components/hero.js";
 import { createHome } from "./components/home.js";
@@ -34,7 +35,7 @@ import { createSearch } from "./components/search.js";
 import { createSheet } from "./components/sheet.js";
 import { createSources } from "./components/sources.js";
 import { createShelf } from "./components/shelf.js";
-import { sagaEntry, sagaName, sagaParts, sagaPhrase, setReminded, tonightEyebrow } from "./components/entradas.js";
+import { sagaEntry, sagaName, sagaParts, sagaPhrase, sagaStart, setReminded, tonightEyebrow } from "./components/entradas.js";
 import { createStatusBar } from "./components/status-bar.js";
 import { createLogin } from "./components/login.js";
 import { createTitle, titleRef } from "./components/title.js";
@@ -163,7 +164,7 @@ const ui = {
     onAdvanced: () => openFilter(), // PA3-A: la búsqueda avanzada, también desde Buscar (encima: B regresa a Buscar, M10)
     onEdge: () => sound.play("edge"), // la orilla de una fila de resultados en la tele (M3, ronda 3)
     // BL-4: Y (o clic derecho, o el dedo sostenido) sobre un resultado: sus Opciones, como en cualquier cuadrícula.
-    onMore: (item) => openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked() })),
+    onMore: (item) => openMenu(gameMenu(item, { running: state.running, phone: state.phone, switchPrep: state.switchPrep, trakt: traktLinked() })),
     localSearch: (query) => searchLibrary(state.allRows, query),
     // T7: con la caja vacía, también lo que jugaste (A continuación y favoritos), sin repetir.
     played: () => {
@@ -294,7 +295,7 @@ const ui = {
     onMove: () => sound.play("move"),
     onPick: (item) => openListItem(item),
     // Una lista tuya: «Quitar de esta lista» en Opciones (como mantener el dedo en el iPhone).
-    onMore: (item) => openMenu(item.file ? looseMenu(item) : gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked(),
+    onMore: (item) => openMenu(item.file ? looseMenu(item) : gameMenu(item, { running: state.running, phone: state.phone, switchPrep: state.switchPrep, trakt: traktLinked(),
       list: ui.listScreen.sorter.editable?.where !== "saved" && ui.listScreen.sorter.editable && { ...ui.listScreen.sorter.editable, here: true } })),
     onSort: (screen) => openMenu(listSortMenu(screen)),
     onBatch: () => runCommand({ type: "batch-open" }), // G3-A: «Con las elegidas…»
@@ -417,6 +418,17 @@ async function refreshPhone() {
   } catch {
     state.phone = false;
   }
+  refreshSwitchPrep();
+}
+
+/** Switch sin emulador: qué juegos de Switch convierte tu Mac y en qué va cada pedido (Opciones del juego y su página). */
+async function refreshSwitchPrep() {
+  try {
+    state.switchPrep = await api.switchPrep();
+  } catch {
+    return; // una TV sin la lista (o sin red un momento): se queda lo último que se supo
+  }
+  ui.gamePage.refresh();
 }
 
 /** «Enviar al iPhone» / «Descargar en el iPhone»: la consola lo deja en su bandeja y dice, en palabras, qué pasará. */
@@ -984,13 +996,15 @@ function openGamePage(item) {
   const list = home ? consoleGames(state.allRows, home.id, "recent") : [item];
   sound.play("open");
   document.body.dataset.gamePage = "true"; // lo de atrás se esconde: solo queda el arte del juego (game-page.css)
-  ui.gamePage.open(item, list, { glyphs: glyphs(), runningId: state.running?.id, consoleName: home?.name || "" });
+  ui.gamePage.open(item, list, { glyphs: glyphs(), runningId: state.running?.id, consoleName: home?.name || "",
+    prepOf: (it) => switchPrepOf(it, state.switchPrep) });
+  refreshSwitchPrep(); // lo que tu Mac lleva, al día al abrir la página
   renderHints();
 }
 
 function gamePageAction(action, item) {
   if (!item) return;
-  if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked(), page: true }));
+  if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, switchPrep: state.switchPrep, trakt: traktLinked(), page: true }));
   if (action === "alt") {
     const alt = alternativeRunner(item);
     return alt ? launch(item, alt.id) : sound.play("error");
@@ -1010,7 +1024,7 @@ function gamesActivate(target, action = "select") {
   // A en una consola: la elige y baja a sus juegos (si ya era la elegida, solo baja).
   if (target.kind === "rail") { if (!ui.games.switchTo(target.console.id)) handleGames("down"); sound.play("open"); return renderHints(); }
   const item = target.item;
-  if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked() }));
+  if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, switchPrep: state.switchPrep, trakt: traktLinked() }));
   if (action === "alt") {
     const alt = alternativeRunner(item);
     if (alt) return launch(item, alt.id);
@@ -1373,7 +1387,7 @@ function noteMediaShown(rows) {
   const because = rows.find((row) => row.id === "curated:because");
   if (because) impressions.shown("because", because.items.slice(because.stage?.seeds ?? 0, (because.stage?.seeds ?? 0) + FRESH_LEAD).map((i) => i.meta_id));
   const decide = rows.find((row) => row.id === "curated:decide");
-  if (decide) impressions.shown("decide", decide.items.map((i) => i.meta_id));
+  if (decide) impressions.shown("decide", decide.items.filter((i) => i.meta_id).map((i) => i.meta_id)); // sin las puertas
   // EX-M: las entradas, ahora filas de aquí, cuentan igual (con sus nombres de siempre: «band» es «Para esta noche»).
   for (const [id, entry] of [["curated:tonight", "band"], ["curated:saga", "saga"], ["curated:moment", "moment"]]) {
     const row = rows.find((r) => r.id === id);
@@ -1452,6 +1466,7 @@ async function loadCuration() {
  * Se piden cada media hora; sin propuestas, no hay fila. */
 let mediaDecide = null;
 let mediaDecideAt = 0;
+let mediaDeck = null; // DS-B: las cartas del mazo de hoy (la puerta «Desliza y guarda» va si queda alguna sin descartar)
 function loadMediaDecide() {
   if (Date.now() - mediaDecideAt < 30 * 60_000) return;
   mediaDecideAt = Date.now();
@@ -1460,13 +1475,15 @@ function loadMediaDecide() {
     mediaDecide = picks.length ? picks : null;
     if (mediaLists.length) buildCuration();
   }, () => { mediaDecideAt = 0; });
+  api.matchDeck().then((res) => {
+    mediaDeck = Array.isArray(res?.cards) ? res.cards : null;
+    if (mediaDecide && mediaLists.length) buildCuration();
+  }, () => { mediaDeck = null; });
 }
+/** DS-B (ronda 3): sus dos puertas y los tres de hoy (decide.js · decideRowItems); sin cartas en el mazo, sin su puerta. */
 function decideRow() {
   if (!mediaDecide || state.online === false) return [];
-  // B7 (ronda 3): arriba, la promesa («Tres para hoy»); la tarjeta ya dice «Decide por mí» (antes lo decían las dos).
-  const door = { id: "decide:door", source: "collection", title: doorLine(), hero: mediaDecide[0].hero, image: mediaDecide[0].image,
-    collection: { type: "decide", picks: mediaDecide }, extra: {} }; // sus nombres ya se ven al lado (se cortaban); la promesa ya es el título
-  return [{ id: "curated:decide", title: "¿No sabes qué ver?", group: "decide", items: [door, ...mediaDecide.map((p) => ({ ...curatedItem(p), rank: undefined, trend: undefined }))] }]; // sin la cifra de su Top
+  return [{ id: "curated:decide", title: "¿No sabes qué ver?", group: "decide", items: decideRowItems(mediaDecide, deckLeft(mediaDeck)) }];
 }
 
 /** EX-M (Fernando, 11 dic 2026: «quiero que las nuevas entradas estén dentro de películas y series»): «Para esta noche», la
@@ -1507,8 +1524,12 @@ function entryRows() {
   const rows = [];
   if (tonight) rows.push({ id: "curated:tonight", title: "Para esta noche", reason: tonightEyebrow(tonight), group: "tonight",
     items: tonight.items.map((i) => plain(curatedItem(i, { rowTitle: "Para esta noche" }))) });
-  if (saga) rows.push({ id: "curated:saga", title: `Para terminar · ${sagaName(saga.name || "")}`, reason: sagaPhrase(saga), group: "saga",
-    items: sagaParts(saga) });
+  if (saga) {
+    const parts = sagaParts(saga);
+    // SF-A (ronda 3): la fila abre en la que sigue, no en una que ya viste (como «Lo nuevo de lo tuyo» abre en hoy).
+    rows.push({ id: "curated:saga", title: `Para terminar · ${sagaName(saga.name || "")}`, reason: sagaPhrase(saga), group: "saga",
+      items: parts, startAt: sagaStart(parts) });
+  }
   if (moment) rows.push({ id: "curated:moment", title: moment.title, reason: moment.eyebrow || undefined, group: "moment",
     items: moment.picks.map((p) => plain(curatedItem(p, { rowTitle: moment.title }))) });
   return rows;
@@ -1550,6 +1571,7 @@ function moreYears() {
 function openCollection(item) {
   const c = item.collection || {};
   if (c.type === "decide") return runCommand({ type: "decide" }); // la puerta de «¿No sabes qué ver?»
+  if (c.type === "deck") return runCommand({ type: "match" }); // DS-B: su segunda puerta, el mazo (encima de Decide, D5-A)
   if (c.type === "seed") return openTitle(curatedItem({ meta_id: item.meta_id, kind: item.kind, title: item.title, image: c.posters?.[0] }));
   sound.play("open");
   const cached = (id, kind) => (mediaItems[keyOf(id, kind)] ? Promise.resolve(mediaItems[keyOf(id, kind)]) : fetchList(id, kind));
@@ -1803,10 +1825,10 @@ function openShowcase() {
 
 /** Una de Colecciones abierta: sus títulos en cuadrícula, con cuánto llevas arriba (un premio, con su metal). */
 function openShowcaseItem(c) {
-  // SG-E: la saga abre sus partes, en orden (la que sigue, marcada en la ficha por «Para terminar»).
+  // SG-E: la saga abre sus partes, en orden (la que sigue, marcada en la ficha por «Para terminar»); SF-A: el foco, en ella.
   if (c.family === "saga") {
     sound.play("open");
-    ui.listScreen.open({ id: c.id, title: c.title, meta: c.eyebrow || "", source: "orbital", media: {},
+    ui.listScreen.open({ id: c.id, title: c.title, meta: c.eyebrow || "", source: "orbital", media: {}, startAt: sagaStart,
       tabs: [{ id: "all", label: "", load: () => Promise.resolve(sagaParts(c.saga)) }] });
     renderHints();
     return;
@@ -2119,7 +2141,7 @@ function onSwipe({ r = state.focus.r, dc = 0, dr = 0 }) {
     const t = rowJump(state.rows, state.memory, state.focus.r, dr);
     return setFocus(t.r, t.c);
   }
-  const from = r === state.focus.r ? state.focus.c : (state.memory[state.rows[r]?.id] ?? 0);
+  const from = r === state.focus.r ? state.focus.c : (state.memory[state.rows[r]?.id] ?? state.rows[r]?.startAt ?? 0);
   return setFocus(r, from + dc, { edge: dc < 0 ? "left" : "right" });
 }
 
@@ -2181,7 +2203,7 @@ function commands() {
   if (commandTable) return commandTable;
   const torrentioMenus = { main: (entry) => torrentioMenu(entry, state.settings?.languages || [], state.settings?.realdebrid?.service), languages: torrentioLanguagesMenu, language: torrentioLanguageMenu, add: torrentioLanguageAddMenu,
     qualities: torrentioQualitiesMenu, providers: torrentioProvidersMenu };
-  const deps = { UNDO_MS, openSources, cloudSay, debridConnectMenu, debridLogin, debridServiceMenu, debridSignupMenu, debridCancelMenu, deviceMenu, deviceRemoveMenu, explainerMenu, torrentioMenus, moviesSetupMenu, addonMenu, alexaMenu, api, applySettings, artConfirmMenu, capturesMenu, closeAppConfirmMenu, controlsMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, diagnosticsMenu, edenBuildMenu, emulatorMenu, emulatorsMenu, exitMenu, phoneGamesMenu, phoneGameUncarryMenu, fixTitle, folderMenu, foldersMenu, genreNames, keysMenu, launch, loadCuration, loadDownloads, loadLibrary, memoryMenu, nested, offerUndoHide, addToList, removeFromList, onedriveFolderMenu, onedriveMenu, openListItem, openMenu, openQuick, openTitle, playerMenu, playersMenu, playersRestartMenu, pollStatus, powerConfirmMenu, powerMenu, quickMenu, rememberedMenu, renderHints, resumeRunning, runnerMenu, sendToPhone, setupMenu, sound, state, stillThere, stopMenu, toggleSave, tourMenu, traktAccountMenu, tvSetupMenu, ui, undoable, updateMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, voicePlaceMenu, watch, windowsMenu };
+  const deps = { UNDO_MS, openSources, cloudSay, debridConnectMenu, debridLogin, debridServiceMenu, debridSignupMenu, debridCancelMenu, deviceMenu, deviceRemoveMenu, explainerMenu, torrentioMenus, moviesSetupMenu, addonMenu, alexaMenu, api, applySettings, artConfirmMenu, capturesMenu, closeAppConfirmMenu, controlsMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, diagnosticsMenu, edenBuildMenu, emulatorMenu, emulatorsMenu, exitMenu, phoneGamesMenu, phoneGameUncarryMenu, switchPrepMenu, fixTitle, folderMenu, foldersMenu, genreNames, keysMenu, launch, loadCuration, loadDownloads, loadLibrary, memoryMenu, nested, offerUndoHide, addToList, removeFromList, onedriveFolderMenu, onedriveMenu, openListItem, openMenu, openQuick, openTitle, playerMenu, playersMenu, playersRestartMenu, pollStatus, powerConfirmMenu, powerMenu, quickMenu, rememberedMenu, renderHints, resumeRunning, runnerMenu, sendToPhone, setupMenu, sound, state, stillThere, stopMenu, toggleSave, tourMenu, traktAccountMenu, tvSetupMenu, ui, undoable, updateMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, voicePlaceMenu, watch, windowsMenu };
   commandTable = { ...systemCommands(deps), ...accountCommands(deps), ...libraryCommands(deps), ...yoursCommands({ ...deps, openMatch, openShowcase, openFilter, setUnseeded }),
     ...savedTable(), ...viewingsCommands({ ...deps, openListForm }) };
   return commandTable;
@@ -2225,7 +2247,7 @@ async function runCommand(command, context = null) {
       }
       case "media-goto-row": {
         const to = state.rows.findIndex((row) => row.group === command.group);
-        if (to >= 0) { sound.play("select"); setFocus(to, state.memory[state.rows[to].id] ?? 0); }
+        if (to >= 0) { sound.play("select"); setFocus(to, state.memory[state.rows[to].id] ?? state.rows[to].startAt ?? 0); }
         return;
       }
       case "media-show":
@@ -2571,7 +2593,7 @@ function handleRows(action, { repeat = false } = {}) {
         const to = groupJump(state.rows, r, action === "pageright" ? 1 : -1);
         if (to == null) return;
         sound.play("move");
-        return setFocus(to, state.memory[state.rows[to].id] ?? 0);
+        return setFocus(to, state.memory[state.rows[to].id] ?? state.rows[to].startAt ?? 0);
       }
       return setFocus(r, c + (action === "pageright" ? 5 : -5), { edge: action === "pageright" ? "right" : "left", repeat });
     }
@@ -2597,7 +2619,7 @@ function handleRows(action, { repeat = false } = {}) {
       if (item?.source === "genre" || item?.source === "collection") return sound.play("error"); // una lista no tiene opciones
       if (item?.download) return openMenu(downloadMenu(item));
       if (item?.request) return runCommand({ type: "rd-request-menu", hash: item.request.hash, row: true }); // su hoja, también ya listo
-      return openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked(),
+      return openMenu(gameMenu(item, { running: state.running, phone: state.phone, switchPrep: state.switchPrep, trakt: traktLinked(),
         list: state.rows[r]?.group === "milista" && mediaLists.some((l) => l.id === "watchlist") ? { where: "watchlist", name: "Mi lista" } : null }));
     case "menu":
       if (state.section === "media") return openMenu(mediaMenu());

@@ -307,6 +307,7 @@ extension PlayerModel {
             rememberChoice(anyTime: true)   // tus subtítulos del primer minuto también pasan al siguiente (13 dic 2026)
             var next = base
             next.videoID = videoID; next.fromStart = true; next.binge = source?.binge
+            next.sourceIndex = nil; next.sourceKey = nil   // la versión elegida era de este episodio
             next.audioLanguage = nil   // «Solo este episodio»: el siguiente vuelve al idioma de la serie
             let (label, title) = episodeText(videoID)
             next.episodeLabel = title.isEmpty ? label : "\(label) · \(title)"
@@ -360,6 +361,7 @@ extension PlayerModel {
             rememberChoice(anyTime: true)
             var next = request
             next.videoID = card.videoID; next.fromStart = true; next.binge = source?.binge
+            next.sourceIndex = nil; next.sourceKey = nil   // la versión elegida era de este episodio
             next.audioLanguage = nil   // «Solo este episodio»: el siguiente vuelve al idioma de la serie
             next.episodeLabel = card.title.isEmpty ? card.label : "\(card.label) · \(card.title)"   // si no, se queda el del episodio anterior
             if request.localFile != nil, let local = nextLocal { next.localFile = local.file; next.localSubtitles = local.subtitles; next.savedSubtitles = local.saved }

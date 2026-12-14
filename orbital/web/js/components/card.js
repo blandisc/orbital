@@ -27,6 +27,61 @@ export const appIcon = (item) => (item.category === "apps" ? item.extra?.icon ||
 /** Una pieza ancha (Destacados, como el carrusel de Stremio): el arte 16:9 a su tamaño real y el logo del título encima. */
 export const WIDE_RATIO = 16 / 9;
 
+/**
+ * LG-A (ronda 3, 14 dic 2026: «THE BEAR» se comía la tarjeta e INTERSTELLAR quedaba diminuto): el logo de una ancha se mide por
+ * lo que pesa a la vista, no por su ancho. Todos ocupan la misma área (`area`, fracción de la tarjeta) dentro de su caja
+ * (`width` × `height`, fracciones del ancho y del alto de la tarjeta), corregida por cuánta tinta trae su rectángulo (`ink`:
+ * un logo de trazo fino y espaciado crece, uno macizo se achica; amortiguado (`inkPower`) y con tope, para no exagerar). Antes todos crecían
+ * hasta el mismo ancho: el ancho y macizo pesaba el triple que el delgado.
+ */
+export const LOGO_BOX = { width: .66, height: .4, area: .14, ink: .4, inkPower: .65, inkMin: .7, inkMax: 1.5 };
+
+/**
+ * Cuánto ocupa el logo (proporción `ratio` = ancho / alto de la imagen, ya sin su aire) en una tarjeta de proporción
+ * `cardRatio`: { width, height } como fracción del ancho y del alto de la tarjeta. `coverage`: la tinta (0–1, el alfa medio
+ * de la imagen); sin saberla, la de referencia.
+ */
+export function logoFit(ratio, { coverage = null, cardRatio = WIDE_RATIO, box = LOGO_BOX } = {}) {
+  const r = Number.isFinite(ratio) && ratio > 0 ? ratio : 3;
+  const ink = Number.isFinite(coverage) && coverage > 0 ? coverage : box.ink;
+  const weight = Math.min(box.inkMax, Math.max(box.inkMin, (box.ink / ink) ** box.inkPower));
+  // En unidades del ancho de la tarjeta: su alto es 1 / cardRatio.
+  const area = (box.area * weight) / cardRatio;
+  const maxW = box.width;
+  const maxH = box.height / cardRatio;
+  let w = Math.sqrt(area * r);
+  let hgt = w / r;
+  if (w > maxW) { w = maxW; hgt = w / r; }
+  if (hgt > maxH) { hgt = maxH; w = hgt * r; }
+  return { width: w, height: hgt * cardRatio };
+}
+
+/** La tinta de un logo ya cargado (alfa medio, en chico), una vez por dirección. Uno de otro sitio no se deja leer: null. */
+const inks = new Map();
+let inkCanvas = null;
+export function logoInk(img) {
+  const key = img.currentSrc || img.src;
+  if (inks.has(key)) return inks.get(key);
+  let ink = null;
+  try {
+    const w = 48;
+    const hgt = Math.max(4, Math.round(w * img.naturalHeight / img.naturalWidth));
+    inkCanvas ??= document.createElement("canvas");
+    inkCanvas.width = w;
+    inkCanvas.height = hgt;
+    const ctx = inkCanvas.getContext("2d", { willReadFrequently: true });
+    ctx.clearRect(0, 0, w, hgt);
+    ctx.drawImage(img, 0, 0, w, hgt);
+    const data = ctx.getImageData(0, 0, w, hgt).data;
+    let sum = 0;
+    for (let i = 3; i < data.length; i += 4) sum += data[i];
+    ink = sum / (255 * w * hgt);
+  } catch { ink = null; } // otro origen (lienzo «manchado») o sin lienzo: la de referencia
+  if (inks.size > 400) inks.clear();
+  inks.set(key, ink);
+  return ink;
+}
+
 /** ¿Es el arte de respaldo de Orbital (el cielo genérico) y no el del título? Entonces no dice qué es. */
 export const isStandInArt = (src) => typeof src === "string" && /(^|\/)img\/placeholders\//.test(src);
 
@@ -98,7 +153,14 @@ export function Card(item, { onPress, onMore, onRatio, showAgo = false, caption 
   // llega, se queda el nombre: nunca una tarjeta muda.
   const logo = wide && logoUrl ? h("img", { class: "card__logo", src: trimmedLogo(logoUrl), alt: "", decoding: "async" }) : null;
   if (logo) {
-    const ready = () => { if (logo.naturalWidth) card.classList.add("card--logo-ready"); else logo.remove(); };
+    const ready = () => {
+      if (!logo.naturalWidth) { logo.remove(); return; }
+      // LG-A: su caja por área (logoFit), puesta antes de enseñarse: no brinca.
+      const fit = logoFit(logo.naturalWidth / logo.naturalHeight, { coverage: logoInk(logo) });
+      logo.style.setProperty("--logo-w", `${(fit.width * 100).toFixed(2)}%`);
+      logo.style.setProperty("--logo-h", `${(fit.height * 100).toFixed(2)}%`);
+      card.classList.add("card--logo-ready");
+    };
     if (logo.complete) queueMicrotask(ready);
     else {
       logo.addEventListener("load", ready, { once: true });

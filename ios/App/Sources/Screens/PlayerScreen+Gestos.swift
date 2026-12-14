@@ -264,11 +264,11 @@ extension PlayerScreen {
                             : notice.opensNotificationSettings ? { DebridRequestNotifier.openSystemSettings() }
                             : notice.opensVersion ? { openDock(version: true) } : nil),
                       seconds: Toast.duration(notice.tone, hasAction: notice.hasAction) ?? DS.Timing.toastAction,
-                      dismiss: { withAnimation(DS.Motion.base(reduceMotion)) { if notices.notice?.id == notice.id { notices.notice = nil } } })
+                      dismiss: { withAnimation(DS.Motion.leave(reduceMotion)) { if notices.notice?.id == notice.id { notices.notice = nil } } })
                     .id(notice.id),
                 // En horizontal, bajo la barra de arriba con aire (antes quedaba pegado a ella).
                 top: DS.Space.s16 + DS.Space.s4)
-            .transition(.move(edge: landscape || ipod != nil ? .top : .bottom).combined(with: .opacity))
+            .transition(DS.Motion.notice(reduceMotion))   // como todos los avisos: con «Reducir movimiento», solo se funde
         case .pinch?:
             // Mientras pellizcas: qué pasa si sueltas ahora, o hacia dónde mover los dedos.
             if let target = framing.pinchPreview, target != zoom {

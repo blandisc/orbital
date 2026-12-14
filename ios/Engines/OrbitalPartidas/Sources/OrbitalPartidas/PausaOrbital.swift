@@ -40,7 +40,7 @@ public struct PausaOrbital: View {
     let teclas: [TeclaDePausa]
     let seguir: () -> Void
     let volver: () -> Void
-    /// La app de verdad congela el juego mientras está abierta. Si no puede (DukeX), el título no dice «en pausa».
+    /// La app de verdad congela el juego mientras está abierta (DukeX no puede). El título es solo el nombre del juego (PP-1).
     let congela: Bool
     /// Las teclas que se alternaron desde que se abrió la pausa.
     @State private var cambiadas: Set<String> = []
@@ -56,7 +56,7 @@ public struct PausaOrbital: View {
             Color.black.opacity(0.35).ignoresSafeArea().onTapGesture(perform: seguir)
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text(congela ? Textos.enPausa(juego) : juego).font(.title3.weight(.semibold)).lineLimit(2)
+                    Text(juego).font(.title3.weight(.semibold)).lineLimit(2)
                     Spacer(minLength: 0)
                     Button(action: seguir) { Image(systemName: "xmark").font(.body.weight(.semibold)).frame(width: 44, height: 44) }
                         .background(Circle().fill(Color(MarcaOrbital.tecla))).accessibilityLabel(Textos.cerrar)

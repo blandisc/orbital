@@ -1,3 +1,4 @@
+import OrbitalCore
 import OrbitalPartidas
 import SwiftUI
 
@@ -17,6 +18,7 @@ struct GamesSettingsView: View {
 
     var body: some View {
         Form {
+            SwitchSigningSection()
             Section {
                 LabeledContent {
                     (pads.connected ? Text(verbatim: pads.name ?? "") : Text("Ninguno")).foregroundStyle(DS.textMuted)
@@ -55,6 +57,28 @@ struct GamesSettingsView: View {
     static func total(_ catalog: GamesCatalog) -> String {
         let bytes = Int64(catalog.onPhone.reduce(0) { $0 + $1.gigabytes } * 1_000_000_000)
         return bytes.formatted(.byteCount(style: .file))
+    }
+}
+
+/// 2e (14 dic 2026): las apps de Switch que arma tu Mac van firmadas con un certificado que vence el 13 jun 2027. Un mes antes
+/// se avisa aquí (`SwitchSigning`); `-demo-switch-signing` lo enseña en la muestra.
+private struct SwitchSigningSection: View {
+    var body: some View {
+        let now = Demo.has("-demo-switch-signing") ? SwitchSigning.expires.addingTimeInterval(-7 * 86_400) : Date.now
+        if let notice = SwitchSigning.notice(now: now) {
+            let day = SwitchSigning.expires.formatted(.dateTime.day().month(.abbreviated).year())
+            Section {
+                Label {
+                    switch notice {
+                    case .soon: Text("Tus juegos de Switch dejarán de abrir el \(day): vuelve a firmarlos")
+                    case .expired: Text("Tus juegos de Switch ya no abren: vuelve a firmarlos")
+                    }
+                } icon: { Image(systemName: "exclamationmark.triangle").foregroundStyle(DS.warning) }
+                .accessibilityIdentifier("switch-signing")
+            } footer: {
+                Text("En tu Mac, renueva el certificado de Apple en Xcode y vuelve a pedirle cada juego.")
+            }
+        }
     }
 }
 

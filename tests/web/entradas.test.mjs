@@ -158,7 +158,8 @@ test("EX-M: Películas y series arma las filas de las entradas debajo de «¿No 
   assert.match(main, /\.\.\.decideRow\(\), \.\.\.entryRows\(\), \.\.\.mediaRows\(/);
   assert.match(main, /id: "curated:tonight", title: "Para esta noche", reason: tonightEyebrow\(tonight\), group: "tonight"/);
   assert.match(main, /id: "curated:saga", title: `Para terminar · \$\{sagaName\(saga\.name \|\| ""\)\}`, reason: sagaPhrase\(saga\), group: "saga"/);
-  assert.match(main, /items: sagaParts\(saga\)/);
+  assert.match(main, /const parts = sagaParts\(saga\);/);
+  assert.match(main, /items: parts, startAt: sagaStart\(parts\)/); // SF-A: la fila abre en la que sigue
   assert.match(main, /id: "curated:moment", title: moment\.title, reason: moment\.eyebrow \|\| undefined, group: "moment"/);
   assert.match(main, /\(tonight\?\.items\?\.length \?\? 0\) >= 2/); // con menos de dos no sale, como la banda
   assert.match(main, /function entryRows\(\) \{\r?\n  if \(state\.online === false\) return \[\];/); // sin internet, no

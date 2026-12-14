@@ -4,22 +4,32 @@ import UIKit
 
 /// Switch sin emulador (IN-A · MC-A · ES-A · AV-A, Fernando, 2–3 dic 2026): cada juego de Switch es su propia app que tu Mac
 /// arma y te instala. «Bajar al iPhone» se lo pide a la Mac por la TV (`SwitchPrep`); la fila y la ficha enseñan los dos
-/// tramos lado a lado, «Preparando en tu Mac» y luego «Instalando en este iPhone» (Fernando: «2 progress bars de manera
+/// tramos lado a lado, «Preparando en tu Mac» y luego «Instalando en tu iPhone» (Fernando: «2 progress bars de manera
 /// horizontal… para que se vean los múltiples pasos»). Si la Mac está apagada, el pedido se queda anotado y sigue solo
 /// (ES-A). Al quedar, el aviso de siempre de un juego listo (AV-A); el aviso de Apple con la app cerrada lo manda la TV (NT-A).
 extension GamesCatalog {
     /// Lo que tu Mac prepara y todavía no queda (o falló): va en «Bajando» de Juegos en tu iPhone.
-    var preparing: [GameItem] { games.filter { $0.prep.map { $0.active || $0.step == .failed } ?? false } }
+    var preparing: [GameItem] { games.filter { $0.prep.map { $0.active || $0.finishedBadly } ?? false } }
     var isPreparing: Bool { games.contains { $0.prep?.active == true } }
 
     /// Pone en cada juego cómo va lo suyo; un juego que pasa a «lista» con la app abierta da el aviso de juego listo (AV-A).
+    /// A1 (14 dic 2026): lo que tu Mac dejó «lista» está en este iPhone (Jugar, «Seguir jugando», «Juegos en tu iPhone»),
+    /// como lm3, mk8 y mps; volver a pedirlo lo regresa a la TV mientras se arma.
     func applyPreps(_ preps: [SwitchPrep]) {
         let byID = Dictionary(preps.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        let byMac = live ? MacPrepared.update(preps) : MacPrepared.ids.union(SwitchPrep.readyIDs(preps))   // la muestra no se guarda
         for i in games.indices where games[i].console == .nintendoSwitch {
             let before = games[i].prep, now = byID[games[i].id]
+            if games[i].phoneGame?.assumedCopiedByHand != true {   // lm3, mk8 y mps ya cuentan como en el iPhone
+                let here = byMac.contains(games[i].id)
+                if here, games[i].place != .phone { games[i].place = .phone; games[i].downloadable = false }
+                // Lo volviste a pedir: mientras tu Mac lo arma otra vez, a la TV (solo lo que estaba aquí por tu Mac).
+                if !here, before?.step == .ready, games[i].place == .phone { games[i].place = .tv }
+            }
             guard before != now else { continue }
             games[i].prep = now
             if before?.active == true, now?.step == .ready, UIApplication.shared.applicationState == .active {
+                GameAlerts.announced.insert(games[i].id)   // AV-A: el de la TV ya no sale también
                 GameReady.shared.finished(.init(game: games[i].id, title: games[i].title, cover: games[i].art.cover))
             }
         }
@@ -68,37 +78,65 @@ extension GamesCatalog {
         }
     }
 
-    /// `-demo-switch-prep`: un juego de cada paso, para ver las filas sin la Mac.
+    /// `-demo-switch-prep`: un juego de cada paso, para ver las filas sin la Mac. Con `-demo-switch-prep listo`, los que tu
+    /// Mac dejó listos (A1); `nocabe`, uno que no se puede convertir; `callada`, tu Mac sin contestar hace una hora.
     func demoPreps() {
         let switchGames = games.filter { $0.console == .nintendoSwitch && $0.place != .phone }
-        let states: [(String, Double?)] = [("convirtiendo", 0.4), ("instalando", 0.6), ("pedido", nil), ("error", nil)]
+        let variant = Demo.value(after: "-demo-switch-prep")
+        let states: [(String, Double?)] = switch variant {
+        case "listo": [("lista", nil), ("lista", nil)]
+        case "nocabe": [("no-convertible", nil), ("error", nil)]   // la TV de hoy y una de antes (error con motivo)
+        case "callada": [("convirtiendo", 0.4), ("instalando", nil)]
+        default: [("convirtiendo", 0.4), ("instalando", 0.6), ("pedido", nil), ("error", nil)]
+        }
+        let silent = variant == "callada" ? Date.now.addingTimeInterval(-3600) : nil
         applyPreps(zip(switchGames, states).map { game, s in
             SwitchPrep(id: game.id, title: game.title, state: s.0, progress: s.1,
-                       detail: s.0 == "error" ? "No cupo en tu iPhone: faltan 4 GB" : nil)
+                       detail: s.0 == "no-convertible" ? "Este juego usa algo que tu Mac aún no sabe convertir"
+                           : s.0 == "error" ? (variant == "nocabe" ? SwitchPrep.notConvertible : "No cupo en tu iPhone: faltan 4 GB") : nil,
+                       motivo: variant == "nocabe" && s.0 == "error" ? "no-convertible" : nil, changed: silent)
         })
     }
 }
 
+/// Los juegos de la TV que tu Mac dejó instalados en este iPhone (A1, 14 dic 2026). Se recuerdan aquí para que «Seguir
+/// jugando» y la lista de Juegos los cuenten antes de que llegue la lista de la TV (y aunque la TV la limpie).
+enum MacPrepared {
+    private static let key = "games.preparedByMac"
+    static var ids: Set<String> { Set(UserDefaults.standard.stringArray(forKey: key) ?? []) }
+
+    @discardableResult
+    static func update(_ preps: [SwitchPrep]) -> Set<String> {
+        let before = ids, now = SwitchPrep.remember(before, preps)
+        if now != before { UserDefaults.standard.set(now.sorted(), forKey: key) }
+        return now
+    }
+}
+
 extension GameItem {
-    /// La línea de un juego que tu Mac prepara: en qué va y cuánto. Sin la TV, espera a la TV.
+    /// La línea de un juego que tu Mac prepara: en qué va y cuánto. Sin la TV, espera a la TV; con la Mac callada, lo dice.
     func prepLine(reachable: Bool) -> Text? {
         guard let prep else { return nil }
         if prep.active, !reachable { return Text("Esperando a la TV · tu Mac lo baja en cuanto vuelva") }
+        if prep.macSilent() { return Text("Tu Mac no contesta · revisa que esté prendida") }
         let n = Int((prep.step == .phone ? prep.segments.phone : prep.segments.mac) * 100)
         return switch prep.step {
-        case .waitsMac: Text("Esperando a tu Mac · se prepara al prenderla")
+        case .waitsMac: Text("Esperando a tu Mac · se prepara al prenderla")   // las palabras de la TV (`switchPrepWords`)
         case .mac: Text("Preparando en tu Mac · \(n)\u{00A0}%")
-        case .phone: Text("Instalando en este iPhone · \(n)\u{00A0}%")
-        case .ready: Text("En este iPhone")
-        case .failed: prep.detail.map { Text(verbatim: $0) } ?? Text("No se pudo preparar")
+        case .phone where prep.detail != nil: Text("Esperando a tu iPhone · desbloquéalo cerca de tu Mac")
+        case .phone: Text("Instalando en tu iPhone · \(n)\u{00A0}%")
+        case .ready: Text("En tu iPhone")
+        case .failed: prep.detailSentence.map { Text("No se pudo preparar · \(Text(verbatim: $0))") } ?? Text("No se pudo preparar")
+        case .unconvertible: prep.detailSentence.map { Text("No se puede convertir · \(Text(verbatim: $0))") } ?? Text("No se puede convertir")
         }
     }
 
-    /// El color de su línea: esperando, en ámbar; un problema, en rojo; en camino, el de siempre.
+    /// El color de su línea: esperando (o la Mac callada), en ámbar; un problema, en rojo; en camino, el de siempre.
     var prepTone: Color {
-        switch prep?.step {
+        if prep?.macSilent() == true { return DS.warning }
+        return switch prep?.step {
         case .waitsMac?: DS.warning
-        case .failed?: DS.danger
+        case .failed?, .unconvertible?: DS.danger
         default: DS.textMuted
         }
     }
@@ -138,6 +176,10 @@ struct SwitchPrepActions: View {
                 .dsGlassButton().dsControlSize(.large)
                 .disabled(!catalog.reachable)
                 .accessibilityIdentifier("switch-prep-cancel")
+            } else if game.prep?.unsupported == true {
+                // 6b: volvería a fallar; no se ofrece pedirlo otra vez. Se juega en la TV.
+                SwitchPrepProgress(game: game, reachable: catalog.reachable)
+                Text("Tu Mac no puede armarlo como app de iPhone. Se juega en la TV.").recipe(.footnote, color: DS.textMuted)
             } else {
                 if game.prep?.step == .failed { SwitchPrepProgress(game: game, reachable: catalog.reachable) }
                 Button { Task { await catalog.askPrep(game.id, orbital: env.services.orbital) } } label: {
