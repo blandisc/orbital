@@ -27,6 +27,12 @@ final class FakeHTTP: HTTPClient, @unchecked Sendable {
     /// Milisegundos de demora por URL (para que dos peticiones se crucen).
     var delays: [String: Int] { get { lock.withLock { _delays } } set { lock.withLock { _delays = newValue } } }
     var calls: [String] { lock.withLock { _calls } }
+    private var _requests: [HTTPRequest] = []
+    /// Las peticiones tal cual (encabezados, si sigue redirecciones).
+    var requests: [HTTPRequest] { lock.withLock { _requests } }
+    /// Con esto, una demora más larga que el plazo de la petición vence como en la red de verdad.
+    var honorsTimeout: Bool { get { lock.withLock { _honorsTimeout } } set { lock.withLock { _honorsTimeout = newValue } } }
+    private var _honorsTimeout = false
     func bodies(_ url: String) -> [Data] { lock.withLock { _bodies[url] ?? [] } }
     /// Modo avión: toda petición falla sin respuesta.
     var offline: Bool { get { lock.withLock { _offline } } set { lock.withLock { _offline = newValue } } }
@@ -34,8 +40,14 @@ final class FakeHTTP: HTTPClient, @unchecked Sendable {
     func send(_ request: HTTPRequest) async throws -> HTTPResponse {
         let key = request.url.absoluteString
         if offline { throw URLError(.notConnectedToInternet) }
-        lock.withLock { _calls.append(key); if let b = request.body { _bodies[key, default: []].append(b) } }
-        if let ms = lock.withLock({ _delays[key] }) { try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000) }
+        lock.withLock { _calls.append(key); _requests.append(request); if let b = request.body { _bodies[key, default: []].append(b) } }
+        if let ms = lock.withLock({ _delays[key] }) {
+            if honorsTimeout, Double(ms) / 1000 > request.timeout {
+                try? await Task.sleep(nanoseconds: UInt64(request.timeout * 1e9))
+                throw URLError(.timedOut)
+            }
+            try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000)
+        }
         let forced = lock.withLock { _statuses[key] }
         if let data = lock.withLock({ _raw[key] }) { return HTTPResponse(status: forced ?? 200, data: data) }
         guard let body = lock.withLock({ _json[key] ?? _prefix.first { key.hasPrefix($0.key) }?.value }) else { return HTTPResponse(status: forced ?? 404, data: Data()) }

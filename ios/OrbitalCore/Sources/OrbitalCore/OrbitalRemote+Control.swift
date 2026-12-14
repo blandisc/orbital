@@ -14,16 +14,29 @@ extension OrbitalRemote {
     /// Lo que contestó la TV a un lote de teclas.
     public struct InputReceipt: Sendable, Equatable {
         public var ok: Bool, target: String?, appliedSeq: Int?, uiRev: Int?, applied: Int, repeated: Bool, detail: String?
+        /// En un lote, a dónde fue cada tecla (en orden).
+        public var targets: [String]?
         public init(ok: Bool, target: String? = nil, appliedSeq: Int? = nil, uiRev: Int? = nil, applied: Int = 0, repeated: Bool = false,
-                    detail: String? = nil) {
+                    detail: String? = nil, targets: [String]? = nil) {
             self.ok = ok; self.target = target; self.appliedSeq = appliedSeq; self.uiRev = uiRev; self.applied = applied
-            self.repeated = repeated; self.detail = detail
+            self.repeated = repeated; self.detail = detail; self.targets = targets
         }
         static func parse(_ json: JSON?) -> InputReceipt {
             InputReceipt(ok: json?["ok"]?.bool ?? true, target: json?["target"]?.nonEmptyString, appliedSeq: json?["applied_seq"]?.intValue,
                          uiRev: json?["ui_rev"]?.intValue, applied: json?["applied"]?.intValue ?? 0, repeated: json?["repeated"]?.bool ?? false,
-                         detail: json?["detail"]?.nonEmptyString)
+                         detail: json?["detail"]?.nonEmptyString, targets: json?["targets"]?.array?.compactMap(\.string))
         }
+        /// La tecla que no llegó: la primera que fue a donde no la toman (con otra app o el juego al frente, solo Inicio sirve).
+        public func missedKey(_ actions: [InputAction]) -> InputAction? {
+            guard !ok else { return nil }
+            let each = targets ?? Array(repeating: target ?? "", count: actions.count)
+            for (action, to) in zip(actions, each) {
+                if to == "offline" || ((to == "other" || to == "game") && action != .home) { return action }
+            }
+            return actions.last
+        }
+        /// Un recibido de verdad: un objeto con `ok` o `applied_seq` (por la red de casa, otra cosa no se cree).
+        static func looksReal(_ json: JSON?) -> Bool { json?["ok"]?.bool != nil || json?["applied_seq"] != nil }
     }
 
     /// Lo más que cabe en un lote (más: 422).
@@ -33,7 +46,11 @@ extension OrbitalRemote {
     public func input(_ actions: [InputAction], seq: Int, session: String, home: HomeRoute? = nil) async throws -> InputReceipt {
         let body = JSON.object(["actions": .array(actions.prefix(Self.batchLimit).map { .string($0.rawValue) }), "seq": .int(seq),
                                 "session": .string(String(session.prefix(40)))]).serialized()
-        if let home { return InputReceipt.parse(try await sendHome(home, path: home.input, method: "POST", body: body, timeout: 3)) }
+        if let home {
+            let json = try await sendHome(home, path: home.input, method: "POST", body: body, timeout: Self.homeTimeout)
+            guard InputReceipt.looksReal(json) else { throw HomeFailure() }
+            return InputReceipt.parse(json)
+        }
         return InputReceipt.parse(try await send("api/companion/input", method: "POST", body: body, timeout: 5))
     }
 
@@ -45,10 +62,16 @@ extension OrbitalRemote {
         }
         let timeout = (query.isEmpty ? 0 : min(wait, Self.waitMax)) + 8
         if let home {
-            return Self.parseSnapshot(try await sendHome(home, path: home.now, method: "GET", query: query, body: nil, timeout: timeout), base: base)
+            // En casa la TV contesta en milisegundos: si no, se pasa a Funnel pronto (no 8 s después).
+            let json = try await sendHome(home, path: home.now, method: "GET", query: query, body: nil,
+                                          timeout: (query.isEmpty ? 0 : min(wait, Self.waitMax)) + Self.homeTimeout)
+            guard json?["rev"]?.intValue != nil else { throw HomeFailure() }   // de esta TV, no de otra cosa en esa dirección
+            return Self.parseSnapshot(json, base: base)
         }
         return Self.parseSnapshot(try await send("api/companion/now", method: "GET", query: query, body: nil, timeout: timeout), base: base)
     }
+    /// Cuánto se espera a la TV por la red de casa antes de volver a Funnel.
+    public static let homeTimeout: TimeInterval = 1.5
     /// Lo más que la TV deja esperar (`WAIT_MAX`).
     public static let waitMax: TimeInterval = 25
 
@@ -76,7 +99,9 @@ extension OrbitalRemote {
     public func homeRoute() async -> HomeRoute? {
         guard announces("remote_lan"), let json = try? await send("api/companion/lan", method: "GET", body: nil, timeout: 5),
               let route = HomeRoute.parse(json) else { return nil }
-        let hello = HTTPRequest(url: route.base.appendingPathComponent("hola"), headers: [:], timeout: 1.5)
+        // Sin pase ni redirecciones: el pase solo sale hacia una dirección que contestó como esta TV.
+        var hello = HTTPRequest(url: route.base.appendingPathComponent("hola"), headers: [:], timeout: Self.homeTimeout)
+        hello.followsRedirects = false
         guard let answer = try? await http.send(hello), answer.status == 200,
               JSON.parse(answer.data)?["orbital"]?.string == route.orbital else { return nil }
         return route
@@ -91,10 +116,15 @@ extension OrbitalRemote {
         var headers = [route.header: route.pass]
         if body != nil { headers["Content-Type"] = "application/json" }
         let response: HTTPResponse
-        do { response = try await http.send(HTTPRequest(url: url, method: method, headers: headers, body: body, timeout: timeout)) }
+        // Sin redirecciones: una respuesta 30x no se sigue con el pase a otra dirección (cae abajo como `HomeFailure`).
+        var request = HTTPRequest(url: url, method: method, headers: headers, body: body, timeout: timeout)
+        request.followsRedirects = false
+        do { response = try await http.send(request) }
         catch { if Task.isCancelled { throw CancellationError() }; throw HomeFailure() }
         switch response.status {
-        case 200..<300: return JSON.parse(response.data)
+        case 200..<300:
+            guard let json = JSON.parse(response.data), json.object != nil else { throw HomeFailure() }   // un objeto JSON o nada
+            return json
         case 429: throw Failure.refused(Self.waitLine)
         default: throw HomeFailure()
         }

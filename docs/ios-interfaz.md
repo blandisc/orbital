@@ -286,6 +286,11 @@ veces se traba» y «los controles aparecen los dos como conectados cuando no lo
 - El control cambia solo según `TVNowModel.mode`. Con un juego abierto, aunque esté en pausa, siempre está «Cerrar».
 - Lo que no llegó no se amontona (`maxQueuedKeys`).
 - Lo que la TV anuncia (lotes con `seq`, espera larga, `rev`, red de casa) se usa solo si lo anuncia (`TVNowModel+Wire`).
+- El control pregunta al ritmo de lo que contesta la TV: sin la espera larga (o si la TV contesta de inmediato), al ritmo
+  normal; nunca en ráfaga. Otra conexión olvida el `rev` y la red de casa de la anterior.
+- Una tecla vieja tira la fila entera: no llega una parte, ni tarde.
+- El pase de casa sale solo hacia una dirección que contestó `/hola` de esta TV, sin seguir redirecciones; se vuelve a
+  probar al activar y al cambiar de red.
 - Lo cuidan `DesignRulesTests.testTheRemoteSaysHowFreshItIs`, `TVNowLinkTests`, `TVNowWireTests` y `RemoteSegunLaTeleUITests`.
 
 ### La versión vive en el botón (11 nov 2026)

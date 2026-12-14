@@ -72,7 +72,11 @@ extension TVNowModel {
         if asked >= activatedAt { catchingUp = false }
         if stale {
             staleRecoveries += 1
-            if staleRecoveries >= 2 || Date().timeIntervalSince(staleSince) >= staleHold { stale = false; staleFrom = nil }
+            // Si el aviso nació al activar (volviste con lo de hace rato), una respuesta nueva basta: la TV no se había callado.
+            let bornAtActivation = staleSince >= activatedAt && staleSince.timeIntervalSince(activatedAt) < Self.activationSlack
+            if (bornAtActivation && asked >= activatedAt) || staleRecoveries >= 2 || Date().timeIntervalSince(staleSince) >= staleHold {
+                stale = false; staleFrom = nil
+            }
         }
         armStale()
     }
@@ -98,6 +102,8 @@ extension TVNowModel {
 
     /// El eco: tras una tecla que llegó, la siguiente respuesta con otro foco lo dice (y nada si no cambió o tardó).
     static let echoWindow: TimeInterval = 2.5
+    /// Un «sin noticias» que sale en este rato tras activar nació al activar (no porque la TV dejara de contestar).
+    static let activationSlack: TimeInterval = 0.5
     func armEcho() { echoArmed = (focus?.title, Date().addingTimeInterval(Self.echoWindow)) }
     func echoIfFocusMoved() {
         guard let armed = echoArmed else { return }

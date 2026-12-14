@@ -147,6 +147,7 @@ public final class TVNowModel: ObservableModel {
             self.seenGeneration = self.services.generation
             self.seenConnection = connection
             self.changed()   // conectaste o desconectaste tu Orbital: el accesorio aparece o se va
+            self.forgetTV()   // otra TV (o la misma, otra vez): su `rev`, su reloj y su red de casa no son los de la anterior
             if self.active { self.setActive(true) }
         }
     }
@@ -161,7 +162,7 @@ public final class TVNowModel: ObservableModel {
         staleTask?.cancel()
         // Al activar (volver a la app, abrir o cerrar el control, «Intentar ya») lo de antes no se da por bueno: «poniéndose al
         // día» hasta que conteste una pregunta hecha desde ahora, y si lo último ya es viejo, «sin noticias» de una vez.
-        if active { activatedAt = Date(); catchingUp = heardAt != nil; armStale() }
+        if active { activatedAt = Date(); catchingUp = heardAt != nil; armStale(); recheckHome() }
         guard active, !localPlayerOpen else { return }   // con el reproductor del iPhone abierto, en pausa (A11)
         // Al volver de segundo plano se pregunta ya (el primer sondeo va sin espera); lo último que se supo se queda mientras
         // tanto: antes se borraba y el accesorio parpadeaba («de repente desaparece»).
@@ -169,9 +170,11 @@ public final class TVNowModel: ObservableModel {
         guard services.orbital.isConfigured else { answered(game: nil); now = nil; game = nil; console = nil; focus = nil; legend = [:]; return }
         pollTask = Task { [weak self] in
             while let self, !Task.isCancelled {
+                let started = Date()
                 await self.tick()
-                // `remote_wait`: la pregunta ya esperó a que algo cambiara; la siguiente sale casi de una vez.
-                let delay = self.failures == 0 && self.waits ? Self.waitGapNanoseconds
+                // `remote_wait`: si la TV de verdad esperó a que algo cambiara, la siguiente sale casi de una vez; si contestó de
+                // inmediato (otra TV, su reloj atrasado), al ritmo de siempre: antes preguntaba 10 veces por segundo.
+                let delay = self.failures == 0 && self.waits && Date().timeIntervalSince(started) >= Self.realWait ? Self.waitGapNanoseconds
                     : Self.pollDelay(failures: self.failures, remoteOpen: self.remoteOpen, base: self.intervalNanoseconds)
                 guard await Task.nap(nanoseconds: delay) else { return }
             }
@@ -224,22 +227,23 @@ public final class TVNowModel: ObservableModel {
     public func setRemoteOpen(_ open: Bool) {
         guard remoteOpen != open else { return }
         remoteOpen = open
-        if open { refreshHomeRoute() }
-        if active { setActive(true) }
+        if open { watchNetwork() }
+        if active { setActive(true) }   // y la red de casa se vuelve a comprobar (`recheckHome`)
     }
 
 
-    private func tick(immediately: Bool = false) async {
+    /// `long`: puede usar la espera larga. La primera pregunta tras activar y la de después de una tecla (`refreshSoon`) no.
+    func tick(immediately: Bool = false, long: Bool = true) async {
         let ticket = nextTicket()
         let asked = Date()   // la hora de la pregunta: la respuesta dice cómo estaba la TV entonces, no al llegar
-        let waited = waits && lastRev != nil
+        let since = long && answeredSinceActive && canWait && !skipWait ? lastRev : nil
+        skipWait = false
+        let waited = since != nil
         do {
-            let snapshot = try await fetchSnapshot(since: waited ? lastRev : nil, wait: waited ? longWait : 0)
-            // Una respuesta más vieja que la última aplicada (un sondeo lento que llega después de una tecla) no la deshace. La
-            // espera larga sale antes y vuelve con algo más nuevo (`rev` mayor): esa sí vale.
-            let newerRev = snapshot.rev.map { rev in lastRev.map { rev > $0 } ?? true } ?? false
-            guard accept(ticket) || (waited && newerRev) else { return }
-            guard acceptRev(snapshot.rev, at: snapshot.at) else { return }
+            let snapshot = try await fetchSnapshot(since: since, wait: waited ? longWait : 0)
+            // `gone`: la espera se cortó del lado de la TV. Contestó (no es falla) y nada cambió: la siguiente, sin espera.
+            if snapshot.gone { failures = 0; skipWait = true; heard(at: asked); return }
+            guard takes(snapshot, inOrder: accept(ticket), since: since) else { return }
             answeredSinceActive = true
             setNow(snapshot.playing, immediately: immediately)
             game = snapshot.game
@@ -300,7 +304,7 @@ public final class TVNowModel: ObservableModel {
     // MARK: orden de las respuestas
     private var issued = 0, applied = 0
     private func nextTicket() -> Int { issued += 1; return issued }
-    private func accept(_ ticket: Int) -> Bool {
+    func accept(_ ticket: Int) -> Bool {
         guard ticket >= applied else { return false }
         applied = ticket
         answeredSinceActive = true
@@ -346,7 +350,7 @@ public final class TVNowModel: ObservableModel {
         while !pendingKeys.isEmpty {
             let next = pendingKeys.removeFirst()
             // Una tecla que esperó demasiado (la red se atoró) ya no se manda: llegaría tarde y haría otra cosa.
-            guard Date().timeIntervalSince(next.at) < Self.keyFreshness else { sent = false; continue }
+            guard Date().timeIntervalSince(next.at) < Self.keyFreshness else { droppedKeys += 1; sent = false; continue }
             // Un tropiezo suelto (la tele ocupada, «más despacio») se reintenta una vez antes de tirar la fila: antes la primera
             // falla tiraba todas las que esperaban y el control «se trababa» (Fer, 13 dic 2026: «a veces se traba»).
             var tries = 0
@@ -376,28 +380,30 @@ public final class TVNowModel: ObservableModel {
     static let maxQueuedKeys = 3
     private var sendingKeys = false
     /// `remote_rev` y `remote_lan` (`TVNowModel+Wire`): lo último que dijo la TV de sí misma, el lote que sigue y el camino de casa.
-    var lastRev: Int?, lastAt: Double?, seq = 0, homeTask: Task<Void, Never>?
+    var lastRev: Int?, lastAt: Double?, seq = 0, homeTask: Task<Void, Never>?, homeProven = false, pathWatch: AnyObject?, skipWait = false
     let session = String(UUID().uuidString.prefix(12))
     public internal(set) var home: OrbitalRemote.HomeRoute? { didSet { if oldValue != home { changed() } } }
     /// A dónde fue la última tecla que la TV no tomó («other», «game», «offline»): la línea lo dice en palabras.
     public internal(set) var refusedTarget: String? { didSet { if oldValue != refusedTarget { changed() } } }
+    /// La tecla que no llegó (en un lote, la que la TV dice en `targets`), y lo que dijo la TV (`detail`).
+    public internal(set) var refusedKey: OrbitalRemote.InputAction?, refusedDetail: String?
     var refusalTask: Task<Void, Never>?
 
     /// Tras una tecla, la pantalla de la TV cambió: lo que hace cada botón (la leyenda) se pide enseguida, no al siguiente
     /// sondeo; varias teclas seguidas piden una sola vez.
-    private func refreshSoon() {
+    func refreshSoon() {
         settleTask?.cancel()
         settleTask = Task { [weak self] in
             guard let self else { return }
             let before = (self.screen, self.legend)
             _ = await Task.nap(nanoseconds: Self.settleNanoseconds)
             guard !Task.isCancelled else { return }
-            await self.tick()
+            await self.tick(long: false)   // lo que hizo la tecla, ya: sin esperar a que cambie otra cosa
             // La tele junta ~300 ms antes de avisar qué pantalla tiene: si la respuesta aún es la de antes, se pregunta otra
             // vez enseguida en lugar de esperar el siguiente sondeo (1,5 s), que se veía como «no refleja la pantalla».
             guard self.screen == before.0, self.legend == before.1 else { return }
             guard await Task.nap(nanoseconds: Self.settleNanoseconds), !Task.isCancelled else { return }
-            await self.tick()
+            await self.tick(long: false)
         }
     }
 

@@ -11,6 +11,8 @@ public struct HTTPRequest: Sendable {
     public var headers: [String: String] = [:]
     public var body: Data?
     public var timeout: TimeInterval = 15
+    /// false: un 30x se devuelve tal cual en vez de seguirlo (la red de casa del control: el pase no viaja a otra dirección).
+    public var followsRedirects = true
 
     public init(url: URL, method: String = "GET", headers: [String: String] = [:], body: Data? = nil, timeout: TimeInterval = 15) {
         self.url = url; self.method = method; self.headers = headers; self.body = body; self.timeout = timeout
@@ -67,7 +69,7 @@ public struct URLSessionHTTPClient: HTTPClient {
                     // De un jalón (antes byte por byte: un `await` por byte hacía lenta cada respuesta grande, como la biblioteca
                     // de Stremio). El tope de tamaño se revisa con lo que anuncia el servidor y con lo que llegó; el plazo total
                     // de abajo sigue cortando a uno que gotea.
-                    let (data, response) = try await session.data(for: urlRequest)
+                    let (data, response) = try await session.data(for: urlRequest, delegate: request.followsRedirects ? nil : NoRedirects())
                     if response.expectedContentLength > Int64(URLSessionHTTPClient.maxBody) { throw NetworkError("La respuesta es demasiado grande") }
                     guard data.count <= URLSessionHTTPClient.maxBody else { throw NetworkError("La respuesta es demasiado grande") }
                     let http = response as? HTTPURLResponse
@@ -87,6 +89,12 @@ public struct URLSessionHTTPClient: HTTPClient {
             throw NetworkError("\(error.localizedDescription)")
         }
     }
+}
+
+/// No sigue redirecciones: el 30x vuelve como respuesta.
+private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? { nil }
 }
 
 extension HTTPClient {

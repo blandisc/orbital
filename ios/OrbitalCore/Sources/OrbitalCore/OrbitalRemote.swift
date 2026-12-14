@@ -430,6 +430,8 @@ public struct OrbitalRemote: Sendable {
         public var players: [ConnectedPlayer]??
         /// `remote_rev`: el número de lo que la TV sabe de sí misma (sube con cada cambio) y su hora (segundos, reloj de la TV).
         public var rev: Int?, at: Double?
+        /// La espera larga se colgó del lado de la TV (`{"rev", "gone": true}`): sin cambio; se vuelve a preguntar sin espera.
+        public var gone = false
 
         public init(playing: NowPlaying?, inbox: [InboxItem], textField: Bool? = nil, legend: [String: String] = [:], section: String? = nil) {
             self.playing = playing; self.inbox = inbox; self.textField = textField; self.legend = legend; self.section = section
@@ -455,7 +457,7 @@ public struct OrbitalRemote: Sendable {
         snapshot.volume = Volume.parse(json?["ui"]?["volume"] ?? json?["volume"])
         snapshot.game = Game.parse(json?["game"]).map(absolute)
         if let raw = json?["players"] { snapshot.players = .some(raw.isNull ? nil : Self.players(raw)) }
-        snapshot.rev = json?["rev"]?.intValue; snapshot.at = json?["at"]?.doubleValue
+        snapshot.rev = json?["rev"]?.intValue; snapshot.at = json?["at"]?.doubleValue; snapshot.gone = json?["gone"]?.bool == true
         return snapshot
     }
 

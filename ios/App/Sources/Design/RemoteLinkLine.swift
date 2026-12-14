@@ -10,7 +10,7 @@ import OrbitalCore
 /// - **se cayó**: qué tramo falló (el internet del iPhone, el túnel, la TV) con «Intentar ya»; se pone al día solo al volver.
 struct RemoteLinkLine: View {
     enum State: Equatable { case connecting, catchingUp, fresh, waiting, stale(since: Date), down(ConnectionIssue?)
-        /// La TV recibió la tecla pero no la tomó (`remote_truth`): a dónde fue («other», «game», «offline»).
+        /// La TV recibió la tecla pero no la tomó (`remote_truth`): cuál y por qué, en palabras (`refusedLine`).
         case refused(String) }
     let state: State
     /// Lo que cree que hay en la TV («Reproduciendo en la TV»).
@@ -42,7 +42,7 @@ struct RemoteLinkLine: View {
             switch state {
             case .stale: AccessibilityNotification.Announcement(String(localized: "Sin noticias de la TV")).post()
             case .down(let issue): AccessibilityNotification.Announcement(Self.downWords(issue)).post()
-            case .refused(let target): AccessibilityNotification.Announcement(Self.refusedWords(target)).post()
+            case .refused(let target): AccessibilityNotification.Announcement(target).post()
             default: _ = new
             }
         }
@@ -102,13 +102,38 @@ struct RemoteLinkLine: View {
                 (seconds < 60 ? Text("Sin noticias de la TV hace \(seconds) s") : Text("Sin noticias de la TV hace \(seconds / 60) min")).monospacedDigit()
             }
         case .down(let issue): Self.down(issue)
-        case .refused(let target): Text(verbatim: Self.refusedWords(target))
+        case .refused(let words): Text(verbatim: words)
         }
     }
 
     /// Qué tramo falló, en una línea.
     static func down(_ issue: ConnectionIssue?) -> Text { Text(verbatim: downWords(issue)) }
     /// A dónde fue la tecla que la TV no tomó, en palabras.
+    /// La línea de una tecla que no llegó: cuál, y lo que dijo la TV (`detail`) o a dónde fue.
+    static func refusedLine(target: String, key: OrbitalRemote.InputAction?, detail: String?) -> String {
+        let why = detail ?? refusedWords(target)
+        guard let name = key.flatMap(keyName) else { return why }
+        return String(localized: "\(name) no llegó · \(why)")
+    }
+
+    static func keyName(_ key: OrbitalRemote.InputAction) -> String? {
+        switch key {
+        case .up: String(localized: "Arriba")
+        case .down: String(localized: "Abajo")
+        case .left: String(localized: "Izquierda")
+        case .right: String(localized: "Derecha")
+        case .select: String(localized: "Elegir")
+        case .back: String(localized: "Atrás")
+        case .home: String(localized: "Inicio")
+        case .menu: String(localized: "Menú")
+        case .search: String(localized: "Buscar")
+        case .options: String(localized: "Opciones")
+        case .pageleft: String(localized: "Anterior")
+        case .pageright: String(localized: "Siguiente")
+        case .alt, .prevsection, .nextsection, .refresh: nil
+        }
+    }
+
     static func refusedWords(_ target: String) -> String {
         switch target {
         case "other": String(localized: "Otra app está al frente en la TV: Inicio trae Orbital")

@@ -52,6 +52,7 @@ final class ContractFixturesTests: XCTestCase {
         let names = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".json") }.map { String($0.dropLast(5)) })
         let covered: Set<String> = [
             "addons", "art", "art_missing", "companion", "companion_choices", "companion_console", "companion_game_409", "companion_game_files", "companion_inbox_ack", "companion_input",
+            "companion_input_batch", "companion_input_repeated", "companion_lan", "control_input", "control_now",
             "companion_now", "companion_now_episode", "companion_now_movie", "companion_player_409", "companion_player_toggle",
             "companion_resume", "companion_subtitles", "companion_subtitles_409", "companion_subtitles_apply",
             "companion_subtitles_apply_video", "companion_subtitles_delay", "companion_subtitles_notice", "companion_subtitles_offline",
@@ -60,7 +61,7 @@ final class ContractFixturesTests: XCTestCase {
             "foryou_details", "foryou_dismiss", "foryou_list", "foryou_list_continue", "foryou_platforms", "foryou_platforms_put", "ping", "realdebrid", "realdebrid_requests",
             "stremio_play", "voice", "voice_hints",
         ]
-        XCTAssertEqual(names.count, 47)
+        XCTAssertEqual(names.count, 52)
         XCTAssertEqual(names, covered, "ejemplo nuevo o quitado en tests/fixtures/contract: súmale (o quítale) su prueba")
     }
 
@@ -147,6 +148,58 @@ final class ContractFixturesTests: XCTestCase {
         XCTAssertEqual(snapshot.volume, OrbitalRemote.Volume(level: 50, muted: false, extra: nil, extraMax: 200))
     }
 
+    /// Las teclas en lote: el «recibido» con `targets`, y uno repetido (mismo `seq`) que no se aplica otra vez.
+    func testBatchesAndARepeatedSeq() async throws {
+        let batch = try FixtureTV("companion_input_batch")
+        let receipt = try await remote(batch).input([.down, .down, .right], seq: 2, session: "s1")
+        XCTAssertEqual(receipt.targets, ["ui", "ui", "ui"])
+        XCTAssertEqual(receipt.appliedSeq, 2)
+        XCTAssertNil(receipt.missedKey([.down, .down, .right]))
+        let body = try XCTUnwrap(JSON.parse(try XCTUnwrap(batch.sent.first?.body)))
+        XCTAssertEqual(body["actions"]?.array?.compactMap(\.string), ["down", "down", "right"])
+        XCTAssertEqual(body["session"]?.string, "s1")
+        let again = try await remote(try FixtureTV("companion_input_repeated")).input([.down, .down, .right], seq: 2, session: "s1")
+        XCTAssertTrue(again.repeated)
+        XCTAssertEqual(again.applied, 0)
+    }
+
+    /// La red de casa (`remote_lan`): el pase por Funnel, y las teclas y /now por `/control/*` con el pase, sin la llave.
+    func testTheHomeNetworkPassAndItsRoutes() async throws {
+        let lan = try FixtureTV("companion_lan")
+        let json = try await remote(lan).send("api/companion/lan", method: "GET", body: nil)
+        let route = try XCTUnwrap(OrbitalRemote.HomeRoute.parse(json))
+        XCTAssertEqual(route.base.absoluteString, "http://192.168.1.9:8712")
+        XCTAssertEqual(route.pass, "<pass>")
+        XCTAssertEqual(route.orbital, "<orbital>")
+        XCTAssertEqual(route.header, "X-Orbital-Pass")
+        XCTAssertEqual(route.input, "/control/input")
+        XCTAssertEqual(route.now, "/control/now")
+
+        let input = try FixtureTV("control_input")
+        let receipt = try await remote(input).input([.down, .left], seq: 1, session: "s1", home: route)
+        XCTAssertEqual(receipt, OrbitalRemote.InputReceipt(ok: true, target: "ui", appliedSeq: 1, uiRev: 0, applied: 2, targets: ["ui", "ui"]))
+        let sent = try XCTUnwrap(input.sent.first)
+        XCTAssertEqual(sent.headers["X-Orbital-Pass"], "<pass>")
+        XCTAssertNil(sent.headers["Authorization"])
+        XCTAssertFalse(sent.followsRedirects)
+
+        let now = try FixtureTV("control_now")
+        let snapshot = try await remote(now).snapshot(since: -1, wait: 1, home: route)
+        XCTAssertEqual(snapshot.rev, 0)
+        XCTAssertEqual(snapshot.screen, "home")
+        XCTAssertFalse(snapshot.gone)
+        let query = URLComponents(url: try XCTUnwrap(now.sent.first?.url), resolvingAgainstBaseURL: false)?.queryItems ?? []
+        XCTAssertEqual(query.first { $0.name == "since" }?.value, "-1")
+        XCTAssertNil(now.sent.first?.headers["Authorization"])
+    }
+
+    /// Una espera larga cortada del lado de la TV (`gone`) se lee como «sin cambio».
+    func testAWaitThatWasCutSaysGone() {
+        let snapshot = OrbitalRemote.parseSnapshot(["rev": 4, "gone": true], base: nil)
+        XCTAssertTrue(snapshot.gone)
+        XCTAssertEqual(snapshot.rev, 4)
+    }
+
     /// CT-C con lo que anuncia la TV (e451a373): /now trae `rev` y `at` (`remote_rev`), los controles (`players_live`), y el
     /// «recibido» de una tecla dice a dónde fue (`remote_batch`, `remote_truth`). El ping anuncia todo eso.
     func testTheRemoteCapabilitiesReadWhatTheTVSays() async throws {
@@ -157,7 +210,7 @@ final class ContractFixturesTests: XCTestCase {
         XCTAssertNil(snapshot.players ?? nil)
         let input = try FixtureTV("companion_input")
         let receipt = try await remote(input).input([.select], seq: 1, session: "prueba")
-        XCTAssertEqual(receipt, OrbitalRemote.InputReceipt(ok: true, target: "ui", appliedSeq: nil, uiRev: 0, applied: 1))
+        XCTAssertEqual(receipt, OrbitalRemote.InputReceipt(ok: true, target: "ui", appliedSeq: 1, uiRev: 0, applied: 1))
         let sent = try XCTUnwrap(JSON.parse(try XCTUnwrap(input.sent.first?.body)))
         XCTAssertEqual(sent["actions"]?.array?.compactMap(\.string), ["select"])
         XCTAssertEqual(sent["seq"]?.intValue, 1)
