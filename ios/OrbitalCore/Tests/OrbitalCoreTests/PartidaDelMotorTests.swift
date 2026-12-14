@@ -302,6 +302,7 @@ final class PartidaDelMotorTests: XCTestCase {
         fila.esperar()
         wait(for: [seFue], timeout: 5)
         XCTAssertNil(debil, "se suelta al terminar")
+        XCTAssertTrue(enElPrincipal, "se suelta en el hilo principal, no en la cola de momentos")
     }
 
     /// `alCerrar` corre en el hilo principal cuando la partida ya quedó escrita, también si el cierre tuvo que esperar
@@ -323,7 +324,6 @@ final class PartidaDelMotorTests: XCTestCase {
         nonisolated(unsafe) var enSeguida = false
         XCTAssertTrue(FilaDeMomentos().cerrar({}, alCerrar: { enSeguida = true }))
         XCTAssertTrue(enSeguida, "sin esperar, aquí mismo")
-        XCTAssertTrue(enElPrincipal, "se suelta en el hilo principal, no en la cola de momentos")
     }
 
     /// La pausa de Orbital se quita por todos los caminos y nunca deja el juego congelado sin tarjeta.

@@ -64,12 +64,14 @@ struct InsideStatesQuickPauseTests {
         #expect(!fm.fileExists(atPath: huella.path), "una huella vieja no se queda junto a un instante nuevo")
         #expect(InsideStates.keepsResume(instant, fingerprint: huella, save: save), "sin partida, sigue")
 
-        // Una partida que existe pero no se lee decide por la fecha (aquí, la misma fecha: sigue).
+        // Una partida que existe pero no se lee decide por la fecha: el instante es 60 s más viejo, así que no sigue y se
+        // borran el instante y su huella (con la huella sola, sin partida que comparar, habría seguido).
         try fm.createDirectory(at: save, withIntermediateDirectories: false)   // existe y no se puede leer como datos
         try Data("otra".utf8).write(to: huella)
         let fecha = try #require(try fm.attributesOfItem(atPath: save.path)[.modificationDate] as? Date)
-        try fm.setAttributes([.modificationDate: fecha], ofItemAtPath: instant.path)
-        #expect(InsideStates.keepsResume(instant, fingerprint: huella, save: save), "por la fecha, no por una huella que no se compara")
+        try fm.setAttributes([.modificationDate: fecha.addingTimeInterval(-60)], ofItemAtPath: instant.path)
+        #expect(!InsideStates.keepsResume(instant, fingerprint: huella, save: save), "por la fecha, no por una huella que no se compara")
+        #expect(!fm.fileExists(atPath: instant.path) && !fm.fileExists(atPath: huella.path))
     }
 
     @Test func resumeIsNotAMoment() {
