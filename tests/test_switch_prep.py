@@ -248,3 +248,50 @@ def test_the_app_id_is_the_mirror_of_the_iphone():
     for title, app in cases.items():
         assert switch_prep.app_id(title, None) == app, title
     assert switch_prep.app_id("Mario Party Superstars", "mps") == "mps"
+
+
+def test_the_tv_asks_and_cancels_in_the_same_list_the_iphone_and_the_mac_read(tmp_path, monkeypatch):
+    """Switch sin emulador desde la TV (14 dic 2026): «Bajar al iPhone» y «Cancelar el pedido» en el puerto de la consola,
+    en la misma lista que lee el iPhone (y que la Mac va llenando)."""
+    main, local, public = _apps(tmp_path, monkeypatch)
+    with local:
+        before = local.get("/api/phone-games/prepare").json()
+        assert (before["games"], before["iphone"], before["mac"]) == ([], False, False)
+        lm3 = next(i.id for i in main.state.catalog.items() if i.title == "Luigi's Mansion 3")
+        emerald = next(i.id for i in main.state.catalog.items() if i.title.startswith("Pokemon"))
+        assert before["switch"] == [lm3], "solo los de Switch se convierten en la Mac"
+
+        mac = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'Mac', 'mac')['key']}"}
+        phone = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'iPhone', 'iphone')['key']}"}
+        assert local.post("/api/phone-games/prepare", json={"id": emerald}).status_code == 409
+        asked = local.post("/api/phone-games/prepare", json={"id": lm3}).json()
+        assert (asked["iphone"], asked["mac"]) == (True, True)
+        assert [(g["id"], g["state"], g["asked_by"], g["app"]) for g in asked["games"]] == [(lm3, "pedido", "tv", "lm3")]
+        # El iPhone lo ve; la Mac dice cómo va; la TV lo lee igual (y en Ajustes › Juegos en tu iPhone).
+        assert public.get("/api/companion/games/prepare", headers=phone).json()["games"][0]["asked_by"] == "tv"
+        public.post("/api/companion/games/prepare/state", json={"id": lm3, "state": "convirtiendo", "progress": 0.5}, headers=mac)
+        row = next(g for g in local.get("/api/phone-games").json()["games"] if g["id"] == lm3)
+        assert (row["switch"], row["prep"]["state"]) == (True, "convirtiendo")
+        assert "prep" not in next(g for g in local.get("/api/phone-games").json()["games"] if g["id"] == emerald)
+
+        # Cancelar: sale de la lista y la Mac lo nota en su siguiente aviso.
+        assert local.post("/api/phone-games/prepare/cancel", json={"id": lm3}).json()["games"] == []
+        assert public.post("/api/companion/games/prepare/state", json={"id": lm3, "state": "convirtiendo"},
+                           headers=mac).status_code == 404
+        # Lo que pide la TV no se puede pedir por el túnel sin llave (es del puerto de la consola).
+        assert public.post("/api/phone-games/prepare", json={"id": lm3}).status_code in (401, 403, 404)
+
+
+def test_the_mac_can_say_a_game_cannot_be_converted(tmp_path, monkeypatch):
+    """«No se puede convertir» (propuesta de la TV): final como «error»; pedirlo otra vez vuelve a empezar."""
+    main, local, public = _apps(tmp_path, monkeypatch)
+    with local:
+        mac = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'Mac', 'mac')['key']}"}
+        lm3 = next(i.id for i in main.state.catalog.items() if i.title == "Luigi's Mansion 3")
+        local.post("/api/phone-games/prepare", json={"id": lm3})
+        said = public.post("/api/companion/games/prepare/state",
+                           json={"id": lm3, "state": "no-convertible", "detail": "Usa una función que nxnative no tiene"},
+                           headers=mac).json()
+        assert (said["state"], said["detail"]) == ("no-convertible", "Usa una función que nxnative no tiene")
+        again = local.post("/api/phone-games/prepare", json={"id": lm3}).json()["games"][0]
+        assert again["state"] == "pedido"

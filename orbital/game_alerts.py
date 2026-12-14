@@ -24,9 +24,11 @@ TOPIC = "mx.iracheta.orbital"  # el bundle de la app: avisos normales (no la isl
 FILE = "avisos-iphone.json"
 TEXTS = {  # como el aviso del iPhone de un juego que terminó de bajar (GameReady): «<juego> ya está en tu iPhone»
     "es": {"lista": ("{title} ya está en tu iPhone", "Toca para jugar, sin la TV."),
-           "error": ("No se pudo preparar {title}", "{detail}")},
+           "error": ("No se pudo preparar {title}", "{detail}"),
+           "no-convertible": ("{title} no se puede convertir", "{detail}")},
     "en": {"lista": ("{title} is on your iPhone", "Tap to play, no TV needed."),
-           "error": ("Couldn't prepare {title}", "{detail}")},
+           "error": ("Couldn't prepare {title}", "{detail}"),
+           "no-convertible": ("{title} can't be converted", "{detail}")},
 }
 
 
@@ -64,8 +66,8 @@ class GameAlerts:
                 "game": entry["id"]}
 
     def game_finished(self, entry: dict) -> bool:
-        """Avisa un juego que quedó («lista») o falló («error»). True si Apple lo aceptó."""
-        if entry.get("state") not in ("lista", "error"):
+        """Avisa un juego que quedó («lista»), falló («error») o no se puede convertir. True si Apple lo aceptó."""
+        if entry.get("state") not in ("lista", "error", "no-convertible"):
             return False
         reg, key = self.registration(), self.keys.key()
         if reg is None or key is None:

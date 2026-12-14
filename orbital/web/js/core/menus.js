@@ -3,6 +3,7 @@
  * que ejecuta el controlador de la app; así la vista no conoce la lógica.
  */
 import { isGame, isWatchable, primaryLabel, runnerName } from "./library.js";
+import { switchPrepOptions } from "./menus-settings.js";
 export * from "./menus-cloud.js";
 export * from "./menus-languages.js";
 export * from "./menus-settings.js";
@@ -30,7 +31,7 @@ export function mineChannelMenu(name, imdb, trakt = false) {
  * `TitleActions.isEditable` del iPhone). Trae «Quitar de esta lista» (dentro de la lista) o «Quitar de Mi lista» (en su
  * fila), al final con lo que quita; cambia al instante con «Deshacer» en el aviso.
  */
-export function gameMenu(item, { running = null, phone = false, page = false, trakt = false, list = null } = {}) {
+export function gameMenu(item, { running = null, phone = false, page = false, trakt = false, list = null, switchPrep = null } = {}) {
   if (!item) return null;
   const isOpen = running?.id === item.id;
   if (item.source === "search") {
@@ -91,6 +92,10 @@ export function gameMenu(item, { running = null, phone = false, page = false, tr
       { icon: "download", label: "Descargar en el iPhone",
         command: { type: "phone-send", action: "download", kind: watch.kind, metaId, videoId: watch.video_id, title: item.title } });
   }
+  // Switch sin emulador (14 dic 2026): tu Mac lo convierte en su propia app y la instala en tu iPhone. «Bajar al iPhone» y,
+  // mientras va, en qué va y «Cancelar el pedido» (como la ficha del iPhone). Solo con un iPhone emparejado.
+  const prep = switchPrepOf(item, switchPrep);
+  if (prep && !isOpen) options.push(...switchPrepOptions(item, prep));
   if (isGame(item) || item.category === "apps") {
     options.push(item.favorite
       ? { icon: "heartOff", label: "Quitar de favoritos", command: { type: "prefs", id: item.id, prefs: { favorite: false }, message: "Quitado de favoritos" } }
@@ -107,6 +112,15 @@ export function gameMenu(item, { running = null, phone = false, page = false, tr
       command: { type: "prefs", id: item.id, title: item.title, prefs: { hidden: true } } }); // se puede deshacer unos segundos
   }
   return { title: item.title, options };
+}
+
+/**
+ * Lo del pedido de un juego de Switch para su menú y su página: `{ entry, mac }`, o null si no es un juego de Switch que tu
+ * Mac convierte o no hay iPhone emparejado. `switchPrep`: lo que dice `/api/phone-games/prepare` (`state.switchPrep`).
+ */
+export function switchPrepOf(item, switchPrep) {
+  if (!item || !switchPrep?.iphone || !(switchPrep.switch || []).includes(item.id)) return null;
+  return { entry: (switchPrep.games || []).find((g) => g.id === item.id) || null, mac: !!switchPrep.mac };
 }
 
 /** Las listas que son tuyas y se editan (como `TitleActions.isEditable` del iPhone): Mi lista (tu watchlist de Trakt) y

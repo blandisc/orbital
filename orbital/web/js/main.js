@@ -16,7 +16,7 @@ import { coached, coachFor, COACH_RESET } from "./core/coach.js";
 import { failure, retry, serverDetail, triedTitle } from "./core/notices.js";
 import { cloudSay, debridConnectMenu, debridForm, debridCancelMenu, debridExpiryNotice, debridRemoteMenu, debridServiceMenu, debridSignupMenu, deviceMenu, deviceRemoveMenu, explainerMenu, moviesSetupMenu } from "./core/menus.js";
 import { isEditableList, listEditOptions } from "./core/menus.js";
-import { addonMenu, alexaMenu, artConfirmMenu, artMenu, capturesMenu, closeAppConfirmMenu, controlsMenu, debridAccountMenu, debridFlowMenu, debridRequestMenu, debridRequestsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, KEY_FORMS, keysMenu, mainMenu, onedriveFolderMenu, onedriveMenu, OPENSUBTITLES_FORM, opensubtitlesMenu, memoryMenu, rememberedMenu, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, setupMenu, stopMenu, tourMenu, traktAccountMenu, updateMenu, windowsMenu, emulatorsMenu, phoneGamesMenu, phoneGameUncarryMenu, tvSetupMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, voicePlaceMenu } from "./core/menus.js";
+import { addonMenu, alexaMenu, artConfirmMenu, artMenu, capturesMenu, closeAppConfirmMenu, controlsMenu, debridAccountMenu, debridFlowMenu, debridRequestMenu, debridRequestsMenu, diagnosticsMenu, exitMenu, foldersMenu, forYouMenu, gameMenu, KEY_FORMS, keysMenu, mainMenu, onedriveFolderMenu, onedriveMenu, OPENSUBTITLES_FORM, opensubtitlesMenu, memoryMenu, rememberedMenu, powerConfirmMenu, powerMenu, quickMenu, runnerMenu, setupMenu, stopMenu, tourMenu, traktAccountMenu, updateMenu, windowsMenu, emulatorsMenu, phoneGamesMenu, phoneGameUncarryMenu, switchPrepMenu, switchPrepOf, tvSetupMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, voicePlaceMenu } from "./core/menus.js";
 import { sound } from "./core/sound.js";
 import { feel } from "./core/feel.js";
 import { createBackdrop } from "./components/backdrop.js";
@@ -163,7 +163,7 @@ const ui = {
     onAdvanced: () => openFilter(), // PA3-A: la búsqueda avanzada, también desde Buscar (encima: B regresa a Buscar, M10)
     onEdge: () => sound.play("edge"), // la orilla de una fila de resultados en la tele (M3, ronda 3)
     // BL-4: Y (o clic derecho, o el dedo sostenido) sobre un resultado: sus Opciones, como en cualquier cuadrícula.
-    onMore: (item) => openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked() })),
+    onMore: (item) => openMenu(gameMenu(item, { running: state.running, phone: state.phone, switchPrep: state.switchPrep, trakt: traktLinked() })),
     localSearch: (query) => searchLibrary(state.allRows, query),
     // T7: con la caja vacía, también lo que jugaste (A continuación y favoritos), sin repetir.
     played: () => {
@@ -294,7 +294,7 @@ const ui = {
     onMove: () => sound.play("move"),
     onPick: (item) => openListItem(item),
     // Una lista tuya: «Quitar de esta lista» en Opciones (como mantener el dedo en el iPhone).
-    onMore: (item) => openMenu(item.file ? looseMenu(item) : gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked(),
+    onMore: (item) => openMenu(item.file ? looseMenu(item) : gameMenu(item, { running: state.running, phone: state.phone, switchPrep: state.switchPrep, trakt: traktLinked(),
       list: ui.listScreen.sorter.editable?.where !== "saved" && ui.listScreen.sorter.editable && { ...ui.listScreen.sorter.editable, here: true } })),
     onSort: (screen) => openMenu(listSortMenu(screen)),
     onBatch: () => runCommand({ type: "batch-open" }), // G3-A: «Con las elegidas…»
@@ -416,6 +416,17 @@ async function refreshPhone() {
   } catch {
     state.phone = false;
   }
+  refreshSwitchPrep();
+}
+
+/** Switch sin emulador: qué juegos de Switch convierte tu Mac y en qué va cada pedido (Opciones del juego y su página). */
+async function refreshSwitchPrep() {
+  try {
+    state.switchPrep = await api.switchPrep();
+  } catch {
+    return; // una TV sin la lista (o sin red un momento): se queda lo último que se supo
+  }
+  ui.gamePage.refresh();
 }
 
 /** «Enviar al iPhone» / «Descargar en el iPhone»: la consola lo deja en su bandeja y dice, en palabras, qué pasará. */
@@ -980,13 +991,15 @@ function openGamePage(item) {
   const list = home ? consoleGames(state.allRows, home.id, "recent") : [item];
   sound.play("open");
   document.body.dataset.gamePage = "true"; // lo de atrás se esconde: solo queda el arte del juego (game-page.css)
-  ui.gamePage.open(item, list, { glyphs: glyphs(), runningId: state.running?.id, consoleName: home?.name || "" });
+  ui.gamePage.open(item, list, { glyphs: glyphs(), runningId: state.running?.id, consoleName: home?.name || "",
+    prepOf: (it) => switchPrepOf(it, state.switchPrep) });
+  refreshSwitchPrep(); // lo que tu Mac lleva, al día al abrir la página
   renderHints();
 }
 
 function gamePageAction(action, item) {
   if (!item) return;
-  if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked(), page: true }));
+  if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, switchPrep: state.switchPrep, trakt: traktLinked(), page: true }));
   if (action === "alt") {
     const alt = alternativeRunner(item);
     return alt ? launch(item, alt.id) : sound.play("error");
@@ -1006,7 +1019,7 @@ function gamesActivate(target, action = "select") {
   // A en una consola: la elige y baja a sus juegos (si ya era la elegida, solo baja).
   if (target.kind === "rail") { if (!ui.games.switchTo(target.console.id)) handleGames("down"); sound.play("open"); return renderHints(); }
   const item = target.item;
-  if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked() }));
+  if (action === "options") return openMenu(gameMenu(item, { running: state.running, phone: state.phone, switchPrep: state.switchPrep, trakt: traktLinked() }));
   if (action === "alt") {
     const alt = alternativeRunner(item);
     if (alt) return launch(item, alt.id);
@@ -2176,7 +2189,7 @@ function commands() {
   if (commandTable) return commandTable;
   const torrentioMenus = { main: (entry) => torrentioMenu(entry, state.settings?.languages || [], state.settings?.realdebrid?.service), languages: torrentioLanguagesMenu, language: torrentioLanguageMenu, add: torrentioLanguageAddMenu,
     qualities: torrentioQualitiesMenu, providers: torrentioProvidersMenu };
-  const deps = { UNDO_MS, openSources, cloudSay, debridConnectMenu, debridLogin, debridServiceMenu, debridSignupMenu, debridCancelMenu, deviceMenu, deviceRemoveMenu, explainerMenu, torrentioMenus, moviesSetupMenu, addonMenu, alexaMenu, api, applySettings, artConfirmMenu, capturesMenu, closeAppConfirmMenu, controlsMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, diagnosticsMenu, edenBuildMenu, emulatorMenu, emulatorsMenu, exitMenu, phoneGamesMenu, phoneGameUncarryMenu, fixTitle, folderMenu, foldersMenu, genreNames, keysMenu, launch, loadCuration, loadDownloads, loadLibrary, memoryMenu, nested, offerUndoHide, addToList, removeFromList, onedriveFolderMenu, onedriveMenu, openListItem, openMenu, openQuick, openTitle, playerMenu, playersMenu, playersRestartMenu, pollStatus, powerConfirmMenu, powerMenu, quickMenu, rememberedMenu, renderHints, resumeRunning, runnerMenu, sendToPhone, setupMenu, sound, state, stillThere, stopMenu, toggleSave, tourMenu, traktAccountMenu, tvSetupMenu, ui, undoable, updateMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, voicePlaceMenu, watch, windowsMenu };
+  const deps = { UNDO_MS, openSources, cloudSay, debridConnectMenu, debridLogin, debridServiceMenu, debridSignupMenu, debridCancelMenu, deviceMenu, deviceRemoveMenu, explainerMenu, torrentioMenus, moviesSetupMenu, addonMenu, alexaMenu, api, applySettings, artConfirmMenu, capturesMenu, closeAppConfirmMenu, controlsMenu, debridAccountMenu, debridRequestMenu, debridRequestsMenu, diagnosticsMenu, edenBuildMenu, emulatorMenu, emulatorsMenu, exitMenu, phoneGamesMenu, phoneGameUncarryMenu, switchPrepMenu, fixTitle, folderMenu, foldersMenu, genreNames, keysMenu, launch, loadCuration, loadDownloads, loadLibrary, memoryMenu, nested, offerUndoHide, addToList, removeFromList, onedriveFolderMenu, onedriveMenu, openListItem, openMenu, openQuick, openTitle, playerMenu, playersMenu, playersRestartMenu, pollStatus, powerConfirmMenu, powerMenu, quickMenu, rememberedMenu, renderHints, resumeRunning, runnerMenu, sendToPhone, setupMenu, sound, state, stillThere, stopMenu, toggleSave, tourMenu, traktAccountMenu, tvSetupMenu, ui, undoable, updateMenu, voiceGroupMenu, voiceHelpMenu, voiceLogMenu, voicePlaceMenu, watch, windowsMenu };
   commandTable = { ...systemCommands(deps), ...accountCommands(deps), ...libraryCommands(deps), ...yoursCommands({ ...deps, openMatch, openShowcase, openFilter, setUnseeded }),
     ...savedTable(), ...viewingsCommands({ ...deps, openListForm }) };
   return commandTable;
@@ -2591,7 +2604,7 @@ function handleRows(action, { repeat = false } = {}) {
       if (item?.source === "genre" || item?.source === "collection") return sound.play("error"); // una lista no tiene opciones
       if (item?.download) return openMenu(downloadMenu(item));
       if (item?.request) return runCommand({ type: "rd-request-menu", hash: item.request.hash, row: true }); // su hoja, también ya listo
-      return openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked(),
+      return openMenu(gameMenu(item, { running: state.running, phone: state.phone, switchPrep: state.switchPrep, trakt: traktLinked(),
         list: state.rows[r]?.group === "milista" && mediaLists.some((l) => l.id === "watchlist") ? { where: "watchlist", name: "Mi lista" } : null }));
     case "menu":
       if (state.section === "media") return openMenu(mediaMenu());
