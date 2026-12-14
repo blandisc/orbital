@@ -714,7 +714,11 @@ Comprobar en el 17 Pro de pie y acostado con GBA y DS (dos pantallas).
   cuenta la primera escritura que trae algo (`VigiaDePartida(avisaElNucleo:)`, una prueba por consola). Al crecer, un toque
   solo compara el punto que agrega contra sus vecinos: ya no se mete en uno que ya rozaba (Start y Select del DS). L y R del
   DS van a la orilla solo si caben fuera de lo no seguro (el Duo cerrado deja 84 a la derecha); si no, se quedan entre las
-  pantallas y su toque sube sobre la de arriba, que no se toca. Quedan en `fallas-conocidas.txt` las de Delta que no se
+  pantallas y su toque sube sobre la de arriba, que no se toca. **Quinta revisión**: en GB/GBC y DS, un juego nuevo pone su firma al arrancar;
+  por eso a los ~12 s de juego se toma una base en silencio (`siguienteSinAviso`) y solo avisa lo que cambie después. Lo
+  que el cierre retiene (el juego y su vista) se suelta en el hilo principal. Ningún toque de botón entra en la pantalla
+  táctil del DS, y en la de arriba solo L y R. Pendiente de Fer: Pokémon Gen 1/2 usa la memoria de la partida como
+  borrador y puede avisar sin que hayas guardado. Quedan en `fallas-conocidas.txt` las de Delta que no se
   arreglan sin cambiar cómo se ve el juego (área segura de los lados y ABXY que Delta encima a propósito): esperan a Fer.
 - **DS en el iPhone de Fer**: el motor (melonDS) sí está. La TV no manda ningún juego de DS (0 de 45 en su catálogo): falta
   melonDS en la TV (Orbital de la TV › emuladores lo instala) y juegos `.nds` (los `.zip` de DS no viajan al iPhone).

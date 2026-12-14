@@ -307,6 +307,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
             for (codigo, formato) in trucos { _ = activar(codigo, formato: formato) }
             if !sonido { ponerSonido(false) }
             distinguirLoQueGuardaElJuego()
+            tomarBaseEnSilencio()
         }
         vista.delegate = vista
         vista.game = juego
@@ -387,6 +388,19 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     nonisolated private static func gbaTieneGuardadoPendiente() -> Bool {
         guard let simbolo = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "systemSaveUpdateCounter") else { return false }
         return simbolo.assumingMemoryBound(to: Int32.self).pointee > 0
+    }
+    /// GB/GBC y DS con un juego nuevo: a los ~12 s de juego, la partida se escribe una vez en silencio y esa es la base (el
+    /// juego ya puso su firma al arrancar). Solo avisa lo que cambie después (quinta revisión del 14 dic 2026: la primera
+    /// pausa decía «Partida guardada» sin guardar). Si un momento se está escribiendo, se intenta un poco después.
+    private func tomarBaseEnSilencio(en segundos: Double = 12) {
+        guard vigia.esperaBase else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + segundos) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, let core = self.vista.emulatorCore, core.state != .stopped else { return }
+                guard !self.momentos.escribiendo else { return self.tomarBaseEnSilencio(en: 2) }
+                self.vigia.siguienteSinAviso { core.save() }
+            }
+        }
     }
     private func distinguirLoQueGuardaElJuego(intento: Int = 0) {
         guard juego.type == .gba, let core = vista.emulatorCore else { return }

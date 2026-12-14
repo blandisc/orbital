@@ -124,7 +124,8 @@ def test_la_luz_del_boton_se_apaga_suave() -> None:
     # Que el motor de verdad use ese código probado (revisión del 14 dic 2026): sin estas llamadas las pruebas de OrbitalCore
     # pasarían aunque el motor escribiera la partida a su modo o siguiera sin esperar al momento.
     motor = (PIEL_DELTA.parents[1] / "Sources" / "OrbitalDeltaMotor.swift").read_text(encoding="utf-8")
-    assert "vigia.alEscribir(" in motor and "vigia.delJuego" in motor and "avisaElNucleo: gba" in motor, \
+    assert "vigia.alEscribir(" in motor and "vigia.delJuego" in motor and "avisaElNucleo: gba" in motor \
+        and "vigia.siguienteSinAviso { core.save() }" in motor, \
         "la partida nunca se encoge y «Partida guardada» avisa según el núcleo (VigiaDePartida, probado en OrbitalCore)"
     assert "momentos.despues" in motor and "momentos.porDetras" in motor, "seguir y salir esperan al momento que se escribe"
     assert "gameViewControllerShouldResumeEmulation" in motor and "ReanudarDelta.puede(" in motor, \

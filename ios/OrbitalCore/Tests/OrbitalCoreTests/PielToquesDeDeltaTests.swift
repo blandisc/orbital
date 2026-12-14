@@ -48,16 +48,40 @@ final class PielToquesDeDeltaTests: XCTestCase {
         }
     }
 
+    /// En el DS, ningún toque de botón se mete en la pantalla táctil (taparía el juego que se toca), y en la pantalla de
+    /// arriba, que no se toca, solo entran L y R cuando no caben en la orilla (quinta revisión del 14 dic 2026).
+    func testLosToquesRespetanLasPantallasDelDS() throws {
+        for caso in Self.casos where caso.clave.hasPrefix("nds") {
+            let (toques, pantallas) = try armarConPantallas(caso)
+            let tactil = try XCTUnwrap(pantallas.first { $0.tactil }, "\(caso.nombre): sin pantalla táctil").marco
+            let arriba = pantallas.filter { !$0.tactil }.map(\.marco)
+            XCTAssertFalse(arriba.isEmpty, "\(caso.nombre): sin pantalla de arriba")
+            for t in toques {
+                let c = t.toque.intersection(tactil)
+                XCTAssertFalse(!c.isNull && c.width > 1 && c.height > 1,
+                               "\(caso.nombre): \(t.boton) se mete \(Int(c.width))×\(Int(c.height)) pt en la pantalla táctil")
+                for p in arriba where !["l", "r"].contains(t.boton) {
+                    let d = t.toque.intersection(p)
+                    XCTAssertFalse(!d.isNull && d.width > 1 && d.height > 1,
+                                   "\(caso.nombre): \(t.boton) se mete en la pantalla de arriba")
+                }
+            }
+        }
+    }
+
     /// Lo que la piel de Orbital acomoda (L, R, Start, Select y «Orbital») no se mete en los 84 puntos de la derecha del Duo
     /// cerrado, que no son seguros (la cámara).
     func testLoQueAcomodaOrbitalNoSeMeteEnLoNoSeguro() throws {
         let caso = try XCTUnwrap(Self.casos.first { $0.clave == "nds-outer" })
         for t in try armar(caso) where ["l", "r", "start", "select", "menu"].contains(t.boton) {
             XCTAssertLessThanOrEqual(t.marco.maxX, 466 - 84 + 0.5, "\(t.boton) se mete en lo no seguro")
+            XCTAssertLessThanOrEqual(t.toque.maxX, 466 - 84 + 0.5, "el toque de \(t.boton) se mete en lo no seguro")
         }
     }
 
-    private func armar(_ caso: Caso) throws -> [Toque] {
+    private func armar(_ caso: Caso) throws -> [Toque] { try armarConPantallas(caso).toques }
+
+    private func armarConPantallas(_ caso: Caso) throws -> (toques: [Toque], pantallas: [(marco: CGRect, tactil: Bool)]) {
         let piel = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Engines/OrbitalDeltaMotor/Piel")
         let codigo = try String(contentsOf: piel.appendingPathComponent("vidrio.swift"), encoding: .utf8)
@@ -77,13 +101,21 @@ final class PielToquesDeDeltaTests: XCTestCase {
         try entrada.fileHandleForWriting.close()
         let texto = String(decoding: salida.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         swift.waitUntilExit()
-        return texto.split(separator: "\n").filter { $0.hasPrefix("TOQUE ") }.compactMap { linea in
+        let lineas = texto.split(separator: "\n")
+        let pantallas: [(marco: CGRect, tactil: Bool)] = lineas.filter { $0.hasPrefix("PANTALLA ") }.compactMap { linea in
+            let p = linea.split(separator: " ")
+            let n = p.dropFirst(2).compactMap { Double($0) }
+            guard n.count == 4 else { return nil }
+            return (CGRect(x: n[0], y: n[1], width: n[2], height: n[3]), p[1] == "tactil")
+        }
+        let toques: [Toque] = lineas.filter { $0.hasPrefix("TOQUE ") }.compactMap { linea in
             let p = linea.split(separator: " ")
             let n = p.dropFirst(2).compactMap { Double($0) }
             guard n.count == 8 else { return nil }
             return Toque(boton: String(p[1]), marco: CGRect(x: n[0], y: n[1], width: n[2], height: n[3]),
                          toque: CGRect(x: n[4], y: n[5], width: n[6], height: n[7]))
         }
+        return (toques, pantallas)
     }
 
     private static let prueba = #"""
@@ -102,12 +134,20 @@ guard let itemsPrueba = dibujar(repPrueba, en: salidaPrueba, apretado: salidaPru
 let escala = pantallaPrueba / CGFloat(tamD["width"]!)
 let base = repPrueba["extendedEdges"] as? [String: Double] ?? [:]
 let pielPrueba = CGRect(x: 0, y: 0, width: tamD["width"]!, height: tamD["height"]!)
+let tactilPrueba = itemsPrueba.first { ($0["inputs"] as? [String: String])?["x"] != nil }.flatMap { rect($0["frame"]) }
+for pantalla in repPrueba["screens"] as? [[String: Any]] ?? [] {
+    guard let f = rect(pantalla["outputFrame"]), f != tactilPrueba else { continue }
+    print("PANTALLA arriba " + [f.minX, f.minY, f.width, f.height].map { "\($0 * escala)" }.joined(separator: " "))
+}
 for item in itemsPrueba {
     guard let f = rect(item["frame"]) else { continue }
     let nombre: String
     if let i = item["inputs"] as? [String] { nombre = i.joined(separator: "+") }
     else if let d = item["inputs"] as? [String: String], d["up"] != nil, d["x"] == nil { nombre = "cruz" }
-    else { continue }   // la pantalla táctil
+    else {   // la pantalla táctil
+        print("PANTALLA tactil " + [f.minX, f.minY, f.width, f.height].map { "\($0 * escala)" }.joined(separator: " "))
+        continue
+    }
     let e = item["extendedEdges"] as? [String: Double] ?? base
     let t = CGRect(x: f.minX - (e["left"] ?? 0), y: f.minY - (e["top"] ?? 0), width: f.width + (e["left"] ?? 0) + (e["right"] ?? 0),
                    height: f.height + (e["top"] ?? 0) + (e["bottom"] ?? 0)).intersection(pielPrueba)   // lo de fuera no se toca

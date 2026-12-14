@@ -68,20 +68,34 @@ public enum PartidaDelMotor {
 /// Quién avisa que el juego guardó depende del núcleo (cuarta revisión del 14 dic 2026): VBA-M (GBA) llama a
 /// `saveUpdateHandler` unos 5 s después de que el juego escribe (`systemSaveUpdateCounter`, 300 cuadros); Gambatte (GB/GBC)
 /// y melonDS (DS) nunca lo llaman. Por eso «lo escribió Orbital al pausar» solo se descarta en GBA, y ahí cuenta si el juego
-/// escribió en esos 5 s y el aviso todavía no llegaba (`juegoPendiente`). En GB/GBC y DS, la primera escritura que trae algo
-/// cuenta: no hay otra manera de enterarse.
+/// escribió en esos 5 s y el aviso todavía no llegaba (`juegoPendiente`). En GB/GBC y DS no hay otra manera de enterarse que
+/// comparar, y un juego nuevo pone su firma en la memoria al arrancar (quinta revisión del 14 dic 2026: la primera pausa
+/// decía «Partida guardada» sin guardar). Por eso, con un juego nuevo en esos núcleos, lo que se escribe antes de la base
+/// (`siguienteSinAviso`, que el motor toma a los ~12 s de juego) solo se recuerda; avisa lo que cambie después.
 public final class VigiaDePartida: Sendable {
-    private struct Estado { var conocida: Data?; var escribeElJuego = false }
+    private struct Estado { var conocida: Data?; var escribeElJuego = false; var sinBase: Bool }
     private let estado: OSAllocatedUnfairLock<Estado>
     /// Si el núcleo avisa cuando el juego guarda (solo GBA).
     public let avisaElNucleo: Bool
 
     public init(conocida: Data?, avisaElNucleo: Bool) {
-        estado = OSAllocatedUnfairLock(initialState: Estado(conocida: conocida))
+        let nuevo = conocida.map(PartidaDelMotor.vacia) ?? true
+        estado = OSAllocatedUnfairLock(initialState: Estado(conocida: conocida, sinBase: !avisaElNucleo && nuevo))
         self.avisaElNucleo = avisaElNucleo
     }
 
     public var conocida: Data? { estado.withLock { $0.conocida } }
+
+    /// Si falta tomar la base en silencio: un juego nuevo en un núcleo que no avisa (GB/GBC y DS).
+    public var esperaBase: Bool { estado.withLock { $0.sinBase } }
+
+    /// Lo que escribe `escribir` se recuerda sin avisar: es la base de un juego nuevo, con la firma que pone al arrancar. Lo
+    /// que cambie después sí avisa.
+    public func siguienteSinAviso(_ escribir: () -> Void) {
+        estado.withLock { $0.sinBase = true }
+        escribir()
+        estado.withLock { $0.sinBase = false }
+    }
 
     /// Lo que escribe `escribir` lo escribe el juego (su propio «guardar»), no Orbital. Solo lo llama el núcleo que avisa.
     public func delJuego(_ escribir: () -> Void) {
@@ -95,6 +109,7 @@ public final class VigiaDePartida: Sendable {
         let avisa = avisaElNucleo
         return estado.withLock { e in
             defer { e.conocida = nueva }
+            if e.sinBase { return false }
             let deOrbital = avisa && !e.escribeElJuego && !juegoPendiente
             return PartidaDelMotor.huboCambio(antes: e.conocida, nueva: nueva, deOrbital: deOrbital)
         }
@@ -197,11 +212,12 @@ public final class FilaDeMomentos: @unchecked Sendable {
         if despues(tope: tope, { cierre() }) != nil { return true }
         // Retenidos a mano y pasados como direcciones (los objetos no son Sendable); se sueltan al terminar el cierre.
         let guardados = vivos.map { UInt(bitPattern: Unmanaged.passRetained($0).toOpaque()) }
-        porDetras({
-            cierre()
-            for d in guardados { UnsafeRawPointer(bitPattern: d).map { Unmanaged<AnyObject>.fromOpaque($0).release() } }
-            return true
-        }, alTerminar: { _ in })
+        // Se sueltan en el hilo principal: el juego y su vista son de la pantalla (quinta revisión del 14 dic 2026).
+        porDetras({ cierre(); return true }, alTerminar: { _ in
+            DispatchQueue.main.async {
+                for d in guardados { UnsafeRawPointer(bitPattern: d).map { Unmanaged<AnyObject>.fromOpaque($0).release() } }
+            }
+        })
         return false
     }
 }

@@ -121,22 +121,45 @@ final class PartidaDelMotorTests: XCTestCase {
         return escrita
     }
 
-    /// GB/GBC (Gambatte): el núcleo nunca llama `saveUpdateHandler`, así que la primera escritura con algo cuenta aunque la
-    /// haga Orbital al pausar (cuarta revisión del 14 dic 2026: el primer guardado de un juego nuevo nunca avisaba).
+    /// GB/GBC (Gambatte): el núcleo nunca llama `saveUpdateHandler`, así que se compara contra una base tomada en silencio a
+    /// los ~12 s de juego; desde ahí, la primera escritura que cambia cuenta aunque la haga Orbital al pausar (cuarta revisión
+    /// del 14 dic 2026: el primer guardado de un juego nuevo nunca avisaba).
     func testEnGBCLaPrimeraEscrituraConAlgoAvisa() {
         let vigia = VigiaDePartida(conocida: nil, avisaElNucleo: false)
-        XCTAssertFalse(vigia.escribio(bytes(32 * 1024, 0xFF)), "el núcleo creando el archivo vacío")
+        vigia.siguienteSinAviso { XCTAssertFalse(vigia.escribio(bytes(32 * 1024, 0xFF)), "la base") }
+        XCTAssertFalse(vigia.esperaBase)
         XCTAssertTrue(vigia.escribio(primeraPartida), "el juego guardó; Orbital lo escribe al pausar")
         XCTAssertFalse(vigia.escribio(primeraPartida), "lo mismo otra vez no es guardar")
     }
 
     /// DS (melonDS): igual que GB/GBC, nunca avisa. Al salir del juego, lo que escribe Orbital trae el guardado y cuenta.
     func testEnDSLaPrimeraEscrituraConAlgoAvisa() {
-        let vigia = VigiaDePartida(conocida: nil, avisaElNucleo: false)
+        let vigia = VigiaDePartida(conocida: bytes(512 * 1024, 0x00), avisaElNucleo: false)
+        vigia.siguienteSinAviso { XCTAssertFalse(vigia.escribio(bytes(512 * 1024, 0x00))) }
         var ds = bytes(512 * 1024, 0x00)
         ds[100] = 0x42
         XCTAssertTrue(vigia.escribio(ds))
         XCTAssertEqual(vigia.conocida, ds)
+    }
+
+    /// Un juego nuevo de GB/GBC o DS pone su firma en la memoria al arrancar: la primera pausa no es «Partida guardada»
+    /// (quinta revisión del 14 dic 2026). Lo de antes de la base y la base misma solo se recuerdan; avisa lo que cambie
+    /// después. Un juego con partida, o en GBA (que avisa), no espera base.
+    func testElJuegoFormateaAlArrancarSinAviso() {
+        var firma = bytes(8 * 1024, 0xFF)
+        firma.replaceSubrange(0..<4, with: [0x4F, 0x52, 0x42, 0x31])
+        for vacia in [nil, bytes(8 * 1024, 0xFF)] as [Data?] {
+            let vigia = VigiaDePartida(conocida: vacia, avisaElNucleo: false)
+            XCTAssertTrue(vigia.esperaBase)
+            XCTAssertFalse(vigia.escribio(firma), "pausaste antes de la base: la firma del juego no es guardar")
+            vigia.siguienteSinAviso { XCTAssertFalse(vigia.escribio(firma), "la base, en silencio") }
+            XCTAssertFalse(vigia.escribio(firma), "pausar después sin guardar no avisa")
+            var guardada = firma
+            guardada[200] = 0x07
+            XCTAssertTrue(vigia.escribio(guardada), "guardar después de la base sí avisa")
+        }
+        XCTAssertFalse(VigiaDePartida(conocida: firma, avisaElNucleo: false).esperaBase, "un juego con partida compara contra ella")
+        XCTAssertFalse(VigiaDePartida(conocida: nil, avisaElNucleo: true).esperaBase, "GBA avisa solo")
     }
 
     /// GBA (VBA-M) sí avisa, 5 s después: lo que escribe Orbital solo cuenta si el juego escribió en esos 5 s (el aviso aún
@@ -181,20 +204,29 @@ final class PartidaDelMotorTests: XCTestCase {
     /// Salir con un momento a medias: lo que el cierre necesita (el juego, su vista) sigue vivo hasta que termina, aunque la
     /// pantalla ya lo soltó.
     func testElCierreEncoladoMantieneVivoAlJuego() {
-        final class Juego {}
+        // Se suelta en el hilo principal (el juego y su vista son de la pantalla; quinta revisión del 14 dic 2026).
+        final class Juego {
+            let alIrse: (Bool) -> Void
+            init(alIrse: @escaping (Bool) -> Void) { self.alIrse = alIrse }
+            deinit { alIrse(Thread.isMainThread) }
+        }
+        let seFue = expectation(description: "se suelta")
+        nonisolated(unsafe) var enElPrincipal = false
         let fila = FilaDeMomentos()
         let suelta = DispatchSemaphore(value: 0)
         fila.porDetras({ suelta.wait(); return true }, alTerminar: { _ in })
         weak var debil: Juego?
         do {
-            let juego = Juego()
+            let juego = Juego { principal in enElPrincipal = principal; seFue.fulfill() }
             debil = juego
             XCTAssertFalse(fila.cerrar(tope: .milliseconds(50), manteniendo: [juego], {}))
         }
         XCTAssertNotNil(debil, "sigue vivo mientras el cierre espera")
         suelta.signal()
         fila.esperar()
+        wait(for: [seFue], timeout: 5)
         XCTAssertNil(debil, "se suelta al terminar")
+        XCTAssertTrue(enElPrincipal, "se suelta en el hilo principal, no en la cola de momentos")
     }
 
     /// La pausa de Orbital se quita por todos los caminos y nunca deja el juego congelado sin tarjeta.
