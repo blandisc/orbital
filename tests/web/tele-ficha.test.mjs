@@ -47,8 +47,26 @@ test("LT-B en la tele: los títulos grandes (hero, display) en Sora, una sola le
       assert.match(rule, /font-family: var\(--font-display\)/, `${file}: un título grande con otra letra:\n${rule.trim().slice(0, 200)}`);
     }
   }
-  // Ligera: el subconjunto latino de un solo peso.
+  // Ligera: el subconjunto latino de un solo peso (abajo).
   const size = readFileSync(new URL("../../orbital/web/fonts/sora-semibold.woff2", import.meta.url)).length;
   assert.ok(size < 20_000, `sora-semibold.woff2 pesa ${size} bytes`);
+});
+
+test("Buscar en la tele: filas panorámicas, un solo formato de nombre por fila y la de abajo solo se adivina", () => {
+  const css = read("styles/components/search.css");
+  // Cada grupo, una fila que corre de lado (no la cuadrícula de la mano).
+  assert.match(css, /\[data-layout="tv"\] \.search__set-cards\.card-grid \{\s+display: flex; flex-wrap: nowrap;/);
+  // Con portada o sin ella, el nombre va debajo (antes «Zelda» con el nombre encima y «Cult of the Lamb» debajo).
+  assert.match(css, /\[data-layout="tv"\] \.search \.card-grid :is\(\.card--named, \.card--no-art\) \.card__caption \{ display: grid;/);
+  assert.match(css, /\[data-layout="tv"\] \.search \.card-grid :is\(\.card--named, \.card--no-art\) \.card__meta \{ display: none; \}/);
+  // Un grupo que no cabe entero abajo no enseña pósters a medias («Series» vacío, sin nombre, cortado por el fundido).
+  assert.match(css, /\[data-layout="tv"\] \.search__set--peek > \.search__set-cards \{ visibility: hidden; \}/);
+  const js = read("js/components/search.js");
+  assert.match(js, /set\.classList\.toggle\("search__set--peek", peek\[i\]\)/);
+  assert.match(js, /closest\("\.search__set"\)\?\.scrollIntoView\(\{ block: "nearest"/); // al bajar, el grupo sube entero
+  // El arte de atrás solo en la tele, y nunca el cielo de respaldo de Orbital.
+  assert.match(js, /function paintArt\(\) \{\s+if \(!tvLayout\(\)\) return;/);
+  assert.match(js, /!isStandInArt\(url\)/);
+  assert.match(css, /^\.search__art \{ display: none; \}/m);
 });
 
