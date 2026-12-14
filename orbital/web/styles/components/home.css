@@ -106,3 +106,11 @@
    tokens.css). */
 [data-layout="tv"] .home { --home-cue-room: 0rem; }
 [data-layout="tv"] .home__cue { position: fixed; bottom: 0; }
+/* G8 (ronda 1, con las tarjetas de 14,4 rem): en la tele, con la señal en el pie, lo de abajo de «A continuación» no asoma (home--cue):
+   la orilla de abajo no se desvanece (la enfocada, ya crecida, quedaba al 22 %), y la de la derecha solo pasado el margen de la
+   página (la que asoma), no sobre la tercera enfocada (quedaba al 44 %). */
+[data-layout="tv"] .home--cue .home__rows { --rows-fade-bottom: var(--mask-solid); }
+[data-layout="tv"] .home__viewport {
+  -webkit-mask-image: linear-gradient(90deg, var(--fade-left) 0, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-12)), var(--fade-right) 100%);
+  mask-image: linear-gradient(90deg, var(--fade-left) 0, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-12)), var(--fade-right) 100%);
+}

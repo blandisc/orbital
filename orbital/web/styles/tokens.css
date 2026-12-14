@@ -535,7 +535,7 @@
     /* Solo de la tele. Juegos: el mosaico de una consola. TV en vivo: el bloque de arriba (En vivo, el logo que hace de título,
        Ver el canal) mide siempre lo mismo, y las pestañas corren con un fundido a cada lado cuya orilla es transparente del
        todo (V9: media letra de la pestaña siguiente se asomaba en el fundido; tv.js lo lee para dejar la enfocada fuera). */
-    --console-tile: 4.5rem;
+    --console-tile: 4.2rem; /* G8: con 4,5 rem la portada tocada de Juegos quedaba cortada arriba */
     --tv-now-width: 36rem;
     --tv-now-logo-width: 24rem;
     --tv-now-logo-height: 8rem;

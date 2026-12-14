@@ -111,7 +111,7 @@
 [data-layout="tv"] .games .games__grid { column-gap: var(--space-8); }
 /* Para que la portada enfocada no se corte arriba, su fila entera tiene que caber en lo que keepInView (browse.js) cuenta como
    visible (sin los rellenos ni el fundido de 3 rem): el aire de arriba se le quita al juego y a las consolas, no a la fila. */
-[data-layout="tv"] .games:not(.games--away) .games__hero { padding-bottom: var(--space-4); }
+[data-layout="tv"] .games:not(.games--away) .games__hero { padding-bottom: var(--space-2); } /* G8 (ronda 1): con letra muy grande a 1280×720 la portada tocada quedaba 6 px cortada arriba */
 [data-layout="tv"] .games:not(.games--away) .games__consoles { padding-bottom: var(--space-4); }
 [data-layout="tv"] .games__viewport {
   padding-top: var(--space-8); /* lo que crece la enfocada hacia arriba (12 % de 12 rem) y su aro */
