@@ -1088,8 +1088,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         except (ValueError, PermissionError) as exc:
             raise HTTPException(409, str(exc))
 
-    @public.post("/api/companion/game")
-    @remote
+    @public.post("/api/companion/game")  # carril de siempre (C9): cerrar espera al juego hasta 5 s, no ocupa el del control
     def companion_game(body: CompanionGame) -> dict:
         """Volver al juego, ir al Inicio o cerrarlo desde el iPhone."""
         try:

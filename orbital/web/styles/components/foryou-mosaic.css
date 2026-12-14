@@ -4,9 +4,20 @@
   /* Cuánto se desvanece arriba y abajo: foryou-mosaic.js · reveal trae a la enfocada hasta fuera de ese fundido (G8, 7 dic
      2026: la de arriba se veía al 47 % y la de abajo al 87 %). */
   --mosaic-fade-top: 6%; --mosaic-fade-bottom: 10%;
+  --mosaic-kind-size: 2.2rem; /* el círculo de qué es (arriba a la izquierda de cada pieza) */
   position: relative; min-height: 0; height: 100%; overflow: hidden;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--mosaic-fade-top), var(--mask-solid) calc(100% - var(--mosaic-fade-bottom)), transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--mosaic-fade-top), var(--mask-solid) calc(100% - var(--mosaic-fade-bottom)), transparent 100%);
+}
+/* V7 (ronda 2): en la tele, lo que se sale por los lados («sion», «zing» de una casilla sin arte) se funde en el margen en vez
+   de leerse cortado; dentro del margen de la página todo queda entero. */
+[data-layout="tv"] .foryou-mosaic {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--mosaic-fade-top), var(--mask-solid) calc(100% - var(--mosaic-fade-bottom)), transparent 100%),
+    linear-gradient(90deg, transparent var(--space-4), var(--mask-solid) var(--page-gutter), var(--mask-solid) calc(100% - var(--page-gutter)), transparent calc(100% - var(--space-4)));
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--mosaic-fade-top), var(--mask-solid) calc(100% - var(--mosaic-fade-bottom)), transparent 100%),
+    linear-gradient(90deg, transparent var(--space-4), var(--mask-solid) var(--page-gutter), var(--mask-solid) calc(100% - var(--page-gutter)), transparent calc(100% - var(--space-4)));
+  mask-composite: intersect;
 }
 .foryou-mosaic__col { position: absolute; top: 0; bottom: 0; transition: left var(--duration-enter) var(--ease-out), width var(--duration-enter) var(--ease-out); }
 .foryou-mosaic__track { position: absolute; left: 0; right: 0; top: 0; will-change: transform; transition: transform var(--duration-enter) var(--ease-out); }
@@ -51,7 +62,7 @@
 /* Qué es: su ícono en un círculo de vidrio (la consola de un juego, o serie / película). */
 .foryou-mosaic__kind {
   position: absolute; left: var(--space-2); top: var(--space-2); z-index: var(--z-raised); display: grid; place-items: center;
-  width: 2.2rem; height: 2.2rem; border-radius: 50%; color: var(--color-text);
+  width: var(--mosaic-kind-size); height: var(--mosaic-kind-size); border-radius: 50%; color: var(--color-text);
   background: var(--color-glass); backdrop-filter: var(--filter-glass); box-shadow: var(--edge-glass);
   transition: background var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out);
 }
@@ -72,6 +83,9 @@
 .is-focused.foryou-mosaic__tile .foryou-mosaic__info { opacity: 1; transform: none; }
 /* Sin ninguna imagen que cargue: su nombre siempre a la vista (si no, sería un cuadro vacío). */
 .foryou-mosaic__tile--bare .foryou-mosaic__info { opacity: 1; transform: none; }
+/* V8 (ronda 2): en una pieza sin imagen angosta, lo de abajo crecía hasta tapar el círculo de qué es («Al azar» encima del
+   ícono): empieza debajo del círculo. */
+.foryou-mosaic__tile--bare .foryou-mosaic__info { top: calc(2 * var(--space-2) + var(--mosaic-kind-size)); justify-content: safe flex-end; } /* abajo como siempre; si no cabe, desde arriba */
 /* …y se llena del color de su plataforma o su consola (--tile-fill, foryou-mosaic.js), no un cuadro negro (unslop, 2 nov 2026). */
 .foryou-mosaic__tile--bare {
   background: radial-gradient(130% 90% at 25% 15%, color-mix(in oklab, var(--tile-fill) 55%, var(--color-backdrop-deep)), color-mix(in oklab, var(--tile-fill) 16%, var(--color-backdrop-deep)) 75%);

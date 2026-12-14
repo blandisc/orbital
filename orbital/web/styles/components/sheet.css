@@ -179,6 +179,22 @@ body[data-pointer] .sheet__item:hover { background: var(--color-glass); }
 [data-layout="tv"] :is(.sheet__title, .sheet__subtitle, .sheet__back) { text-align: center; margin-inline: auto; }
 [data-layout="tv"] .sheet__title { font-size: var(--type-title); font-weight: var(--type-title-weight); letter-spacing: var(--type-title-tracking); padding-bottom: var(--space-2); }
 [data-layout="tv"] .sheet__subtitle { padding-bottom: var(--space-2); }
+/* V3 (ronda 2): en la tele el título se queda arriba mientras los renglones corren debajo, y lo que pasa bajo él se funde con
+   el fondo (opaco, V1) en vez de desvanecer el título con la máscara de arriba. */
+[data-layout="tv"] .sheet__title { position: sticky; top: 0; z-index: var(--z-raised); background: var(--color-backdrop-deep); }
+[data-layout="tv"] .sheet__panel--above .sheet__title::after { /* solo ya desplazada: quieta, tapaba la entradilla de abajo */
+  content: ""; position: absolute; top: 100%; left: 0; right: 0; height: var(--space-12); pointer-events: none;
+  background: linear-gradient(to bottom, var(--color-backdrop-deep), transparent);
+}
+/* V13 (ronda 2): el selector «‹ Inglés ›» a 3 m: flechas del tamaño de un ícono (eran de ~10 px) y con aire alrededor. */
+[data-layout="tv"] .sheet__value--choice { gap: var(--space-2); padding: var(--space-1) var(--space-4); }
+[data-layout="tv"] .sheet__chev { opacity: var(--opacity-text); }
+[data-layout="tv"] .sheet__chev .icon { width: var(--icon-md); height: var(--icon-md); }
+[data-layout="tv"] .sheet__panel--above { -webkit-mask-image: none; mask-image: none; }
+[data-layout="tv"] .sheet__panel--above.sheet__panel--more {
+  -webkit-mask-image: linear-gradient(to bottom, var(--mask-solid) calc(100% - var(--space-12)), transparent);
+  mask-image: linear-gradient(to bottom, var(--mask-solid) calc(100% - var(--space-12)), transparent);
+}
 [data-layout="tv"] .sheet .sheet__items { gap: var(--space-2); margin-top: var(--space-6); }
 [data-layout="tv"] :is(.sheet, .settings) .sheet__item {
   padding: var(--space-2) var(--space-6); gap: var(--space-6); border-radius: var(--radius-lg);

@@ -27,7 +27,7 @@ import { serverDetail } from "../core/notices.js";
  * onOptions(item) · onMove() · onClose() · onDeck() · glyphs()
  */
 export const DECIDE_MODES = ["Elige entre tres", "Desliza y guarda"];
-const MODE_HINTS = ["elige entre tres", "sí o no, rápido"]; // NQ-9 / AD-2: cada pestaña dice qué hace
+const MODE_HINTS = ["tres a la vista, tú eliges", "sí o no, rápido"]; // NQ-9 / AD-2: cada pestaña dice qué hace (V15, ronda 2: no repite su nombre)
 const MODE_ICONS = ["decideTrio", "decideDeck"]; // los del selector del iPhone (Fernando, 16 nov 2026)
 
 /**

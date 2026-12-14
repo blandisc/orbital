@@ -20,6 +20,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
 from urllib.parse import urljoin
 
 from ..atomic import atomic_write
@@ -256,11 +257,18 @@ class HealthStore:
                 del self._records[key]
 
 
+class Stop(Protocol):
+    """Lo que dice «ya no sigas»: un `threading.Event` o algo que además mira si abriste un juego (tv.py)."""
+
+    def is_set(self) -> bool: ...
+
+
 def check_all(channels: list[Channel], store: HealthStore, *, fetch_fn: Fetch = fetch, workers: int = WORKERS,
-              online: Callable[[], bool] = lambda: True, stop: threading.Event | None = None) -> dict:
+              online: Callable[[], bool] = lambda: True, stop: Stop | None = None) -> dict:
     """Revisa todos los canales y anota el resultado. Si mientras tanto se fue el Internet, los fallos no
     cuentan (no es culpa de los canales): ninguno se oculta por una caída del Wi-Fi.
-    Devuelve {"ok": n, "failed": n, "discarded": bool}."""
+    Si `stop` se prende a medias (Orbital se cierra o abriste un juego), los canales que faltan ya no se revisan.
+    Devuelve {"ok": n, "failed": n, "discarded": bool, "stopped": bool}."""
     results: dict[str, Check] = {}
 
     def run(channel: Channel) -> None:
@@ -270,14 +278,15 @@ def check_all(channels: list[Channel], store: HealthStore, *, fetch_fn: Fetch = 
 
     with ThreadPoolExecutor(max_workers=max(1, workers), thread_name_prefix="tv-health") as pool:
         list(pool.map(run, channels))
+    stopped = stop is not None and stop.is_set()
     failed = [cid for cid, check in results.items() if not check.ok]
     if failed and not online():
         log.info("Sin Internet durante la revisión de canales: no cuenta ningún fallo")
-        return {"ok": len(results) - len(failed), "failed": len(failed), "discarded": True}
+        return {"ok": len(results) - len(failed), "failed": len(failed), "discarded": True, "stopped": stopped}
     for cid, check in results.items():
         store.record(cid, check.ok, check.reason)
     store.forget_missing({c.id for c in channels})
     store.save()
     for cid in failed:
         log.debug("Canal sin señal (%s): %s", cid, results[cid].reason)
-    return {"ok": len(results) - len(failed), "failed": len(failed), "discarded": False}
+    return {"ok": len(results) - len(failed), "failed": len(failed), "discarded": False, "stopped": stopped}

@@ -83,7 +83,10 @@ export function keepInView(grid, viewport, focusId) {
   let keep = Infinity; // desde dónde se desvanece lo de arriba
   if (end - next > room) {
     const want = end - room;
-    if (want - top <= parseFloat(style.paddingTop)) { next = want; keep = top; }
+    // G8 (ronda 2): el relleno de arriba es también el lugar de lo que crece la enfocada (el Top 10 crece desde abajo): solo
+    // se usa lo que sobra de él (a 1280×720 con letra muy grande «Puesto 5» quedaba 25 px cortado arriba).
+    const grow = node.offsetHeight * Math.max(0, scale - 1);
+    if (want - top <= parseFloat(style.paddingTop) - grow) { next = want; keep = top; }
     else next = Math.max(next, Math.min(want, node.offsetTop));
   }
   grid.dataset.shift = String(Math.max(0, next));

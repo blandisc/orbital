@@ -68,7 +68,12 @@ export function createRail({ label, onPick, onStep }) {
   }
   // I4 (ronda 1): al abrir o cerrar, las casillas y los grupos cambian de tamaño con una transición; medido al instante, la
   // enfocada quedaba fuera de la vista (y=−56 al volver de la lista a «Pantalla y sonido»). Al terminar, se vuelve a centrar.
-  el.addEventListener("transitionend", (event) => { if (event.target === el || track.contains(event.target)) place(shown); });
+  // C10 (ronda 2): transitionend sube de cada hijo y de cada propiedad (docenas por cambio); se junta todo en un cuadro.
+  let placing = 0;
+  el.addEventListener("transitionend", (event) => {
+    if (placing || !(event.target === el || track.contains(event.target))) return;
+    placing = requestAnimationFrame(() => { placing = 0; place(shown); });
+  });
 
   function place(n) {
     const node = track.querySelector(`[data-focus-id="rail:${n}"]`);

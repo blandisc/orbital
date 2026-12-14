@@ -124,6 +124,10 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onFocus, onEd
     // Del ambiente: si la pieza que tenías sigue a la vista, se queda enfocada y el botón cuenta (A, Y, flechas);
     // si ya se fue, el primer botón solo despierta. Los que llevan a otro lado (sección, menú, buscar) siempre pasan.
     if (mosaic.ambient && ["prevsection", "nextsection", "menu", "search"].includes(action)) { mosaic.wake(); return false; }
+    // I4 (ronda 2): en reposo solo despiertan A, Y y las flechas; Esc sale de Explorar a la primera (antes despertaba y hacían
+    // falta tres) y los demás botones (X ya no tiene función aquí) no hacen nada.
+    if (mosaic.ambient && action === "back") return "exit";
+    if (mosaic.ambient && !["select", "options", "up", "down", "left", "right"].includes(action)) return false;
     if (mosaic.ambient && mosaic.wake() === true) return true;
     mosaic.wake();
     if (action === "select") return activate(mosaic.current);

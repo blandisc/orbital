@@ -9,7 +9,7 @@
 // sección «Excepciones» del documento.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -93,9 +93,33 @@ test("todo componente está en el catálogo del sistema de diseño", () => {
   assert.deepEqual(missing, [], `Componentes sin documentar en docs/sistema-de-diseno.md (agrégalos al catálogo): ${missing.join(", ")}`);
 });
 
+// Los módulos que de verdad cargan: los que se alcanzan desde js/main.js siguiendo sus import (C4, ronda 2: ArtFrame seguía
+// en el disco, sin que nadie lo llamara, y su CSS contaba como usado porque la clase aparecía en su propio archivo).
+function reachableJs() {
+  const seen = new Set();
+  const visit = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const src = read(file);
+    for (const m of src.matchAll(/(?:import|export)\s[^;]*?from\s*["'](\.[^"']+)["']|import\(\s*["'](\.[^"']+)["']\s*\)|import\s*["'](\.[^"']+)["']/g)) {
+      visit(resolve(dirname(file), m[1] || m[2] || m[3]));
+    }
+  };
+  visit(resolve(WEB, "js", "main.js"));
+  return seen;
+}
+
+test("todo componente del catálogo lo carga main.js (una pieza que nadie importa es código muerto)", () => {
+  const reached = reachableJs();
+  const orphans = JS_FILES.map((f) => resolve(f)).filter((f) => /[\\/]components[\\/]/.test(f) && !reached.has(f))
+    .map((f) => f.slice(WEB.length + 1));
+  assert.deepEqual(orphans, [], `Módulos que nadie importa (bórralos con su CSS y sus tokens): ${orphans.join(", ")}`);
+});
+
 test("sin CSS muerto: cada clase de un componente la usa algún JavaScript (o index.html)", () => {
-  // index.html trae el DOM del arranque (#boot): sus clases las usa el HTML, no un componente.
-  const js = [...JS_FILES, join(WEB, "index.html")].map(read).join("\n");
+  // index.html trae el DOM del arranque (#boot): sus clases las usa el HTML, no un componente. Solo cuenta el JavaScript que
+  // se carga (reachableJs): una clase que solo nombra un módulo huérfano está muerta.
+  const js = [...[...reachableJs()].map(read), read(join(WEB, "index.html"))].join("\n");
   const problems = [];
   for (const file of COMPONENT_CSS) {
     const classes = new Set([...stripCssComments(read(file)).matchAll(/\.([a-z][\w-]*__?[\w-]*|[a-z][\w]*--[\w-]+)/g)].map((m) => m[1]));

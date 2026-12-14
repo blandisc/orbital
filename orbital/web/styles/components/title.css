@@ -297,6 +297,16 @@
   -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-8), var(--mask-solid) calc(100% - var(--space-8)), transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-8), var(--mask-solid) calc(100% - var(--space-8)), transparent 100%);
 }
+/* V4 (ronda 2): en la tele un renglón partido en la orilla se seguía leyendo a medias («Sinopsis The Last of Us…» bajo
+   «Detalles», «Reseñas en Letterboxd»): el último tramo es transparente del todo y el fundido es más largo, así lo que se
+   corta en la orilla no se ve. */
+[data-layout="tv"] .title__more-clip {
+  -webkit-mask-image: linear-gradient(0deg, transparent 0, transparent var(--space-6), var(--mask-solid) var(--space-16));
+  mask-image: linear-gradient(0deg, transparent 0, transparent var(--space-6), var(--mask-solid) var(--space-16)); }
+[data-layout="tv"] .title__more-clip--scrolled {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-8), var(--mask-solid) calc(100% - var(--space-16)), transparent calc(100% - var(--space-6)));
+  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-8), var(--mask-solid) calc(100% - var(--space-16)), transparent calc(100% - var(--space-6)));
+}
 .title__more-track { display: grid; gap: var(--layout-between-sections); transition: transform var(--duration-slow) var(--ease-out); }
 .title__more-section { display: grid; gap: var(--layout-title-to-content); min-width: 0; }
 .title:is([data-zone="cast"], [data-zone="saga"], [data-zone="more"], [data-zone="reviews"], [data-zone="details"]) .title__more { transform: none; }
@@ -420,6 +430,9 @@
 /* V2 (ronda 1): con el foco en otro botón de la fila, «Ver» descansa en vidrio: un solo blanco, el del foco. Con el foco abajo
    (episodios, «Más como esto») sigue blanco: es lo que harías al subir. */
 [data-layout="tv"] .title__actions:has(.is-focused) .title__action--primary:not(.is-focused) { background: var(--color-glass); box-shadow: var(--edge-glass-hairline); color: var(--color-text); font-weight: var(--type-section-weight); }
+/* V6 (ronda 2): …y sin su «Enter»/A: ese botón del mando ahora hace lo enfocado (el pie dice «Enter Guardar»). Su ancho
+   mínimo lo sostiene: no se mueve nada. */
+[data-layout="tv"] .title__actions:has(.is-focused) .title__action--primary:not(.is-focused) > .glyph { display: none; }
 /* V3: en la tele la cápsula dice el idioma con su nombre junto a la bandera («🇺🇸 Inglés · 1080p · CC»; title.js), sin punto suelto. */
 [data-layout="tv"] .title__version > .flag + .title__version-text::before { content: none; }
 /* V4: en una serie, el nombre del redondo enfocado cabe en su renglón y las temporadas quedan a un paso, no a 63 px. */

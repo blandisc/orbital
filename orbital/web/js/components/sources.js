@@ -55,7 +55,9 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
    *  arriba: la última fila («Ver los demás») nunca subía y se quedaba cortada bajo el velo (Fernando, 14 nov). */
   function reveal(el) {
     if (!el) return;
-    const fade = 3 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+    // En la tele el fundido es de --space-16 (sources.css; V4, ronda 2: con 3 rem la fila enfocada quedaba 20 px bajo el velo).
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const fade = (document.documentElement.dataset.layout === "tv" ? 4 : 3) * rem;
     const box = list.getBoundingClientRect(), r = el.getBoundingClientRect();
     const max = Math.max(0, list.scrollHeight - list.clientHeight);
     let top = list.scrollTop;

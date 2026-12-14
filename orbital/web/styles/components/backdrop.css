@@ -63,6 +63,7 @@
 }
 /* Velo mínimo: arriba para la hora y a la izquierda para el título. */
 .backdrop__scrim { position: absolute; inset: 0; background: var(--scrim-hero); }
+[data-layout="tv"] body[data-view="rows"] .backdrop__scrim { background: var(--tv-scrim-rows); } /* V11 (ronda 2) */
 
 /* --- Fondo vivo (Inicio, Juegos, Para ti y TV en vivo) ------------------------------------------------- */
 .backdrop__space { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity var(--duration-tint) var(--ease-out); }

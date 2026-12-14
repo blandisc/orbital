@@ -18,4 +18,6 @@
 .list-entry__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .list-entry__chip { padding: var(--space-1) var(--space-4); border-radius: var(--radius-pill); background: var(--color-scrim); color: var(--color-text); }
 .is-focused.list-entry.tile { background: var(--inverse-bg); color: var(--inverse-fg); transform: none; }
+/* V2 (ronda 2): sobre el blanco del foco, el porqué en turquesa oscuro y sin sombra (se leía borroso). Solo su tinta. */
+.is-focused.list-entry.tile { --eyebrow-ink: var(--on-light-live); --eyebrow-shade: none; }
 .is-focused.list-entry.tile :is(.list-entry__meta, .list-entry__count, .list-entry__more-label) { color: var(--inverse-fg); opacity: var(--opacity-near); }

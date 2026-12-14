@@ -48,6 +48,16 @@ def cache_dir(config: Config) -> Path | None:
     return Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "orbital" / "cache" if config.source else None
 
 
+
+class _Halt:
+    """Un «ya no sigas» que se pregunta cada vez (tiene `is_set()` como un `threading.Event`)."""
+
+    def __init__(self, check: Callable[[], bool]) -> None:
+        self._check = check
+
+    def is_set(self) -> bool:
+        return bool(self._check())
+
 class TvServices:
     """Lo único que la TV en vivo usa de Orbital (antes recibía el Catalog entero): Watch (el reproductor), las
     sesiones y el Launcher (abrir mpv como un juego más), avisar a la interfaz y el «Para ti» de ahora (su Trakt, para
@@ -250,9 +260,13 @@ class LiveTV:
                 self.set_channels(channels)
             if not self._channels or (self.offline and not self._online()):
                 return True  # sin lista o sin Internet: no hay nada que revisar (y los fallos no cuentan)
-            summary = iptv_health.check_all(self._channels, self.store, fetch_fn=self._fetch_fn, online=self._online, stop=self._stop)
-            log.info("Canales de TV: %d abren, %d no%s", summary["ok"], summary["failed"], " (sin Internet: no cuenta)" if summary["discarded"] else "")
-            self.updated = time.time()
+            summary = iptv_health.check_all(self._channels, self.store, fetch_fn=self._fetch_fn, online=self._online,
+                                            stop=self._halt)
+            log.info("Canales de TV: %d abren, %d no%s%s", summary["ok"], summary["failed"],
+                     " (sin Internet: no cuenta)" if summary["discarded"] else "",
+                     " (se detuvo: abriste un juego)" if summary["stopped"] and not self._stop.is_set() else "")
+            if not summary["stopped"]:
+                self.updated = time.time()
             return True
         except Exception:  # noqa: BLE001 - una revisión rara no se lleva a Orbital
             log.exception("No pude revisar los canales de TV")
@@ -264,10 +278,19 @@ class LiveTV:
                 self.services.notify({"type": "tv-changed"})  # la sección, si está abierta, se pone al día
             self._warm_logos()
 
+    @property
+    def _halt(self) -> _Halt:
+        """«Ya no sigas» de una revisión que ya corre: Orbital se cierra o abriste un juego a medias (C1, ronda 2: antes los
+        180 canales y sus logos seguían hasta el final detrás del juego)."""
+        return _Halt(lambda: self._stop.is_set() or synthetic.game_open(self.services))
+
     def _warm_logos(self) -> None:
         """Los logos de los canales que se ven, de antemano: cuando abres la sección ya están. Nunca tumba la revisión."""
+        halt = self._halt
+        if halt.is_set():
+            return  # detrás de un juego no se bajan logos: al cerrarlo, la próxima revisión los trae
         try:
-            self.logos.warm([c.logo for c in self.visible() if c.logo])
+            self.logos.warm([c.logo for c in self.visible() if c.logo], stop=halt.is_set)
         except Exception:  # noqa: BLE001 - un logo raro no se lleva a Orbital
             log.exception("No pude preparar los logos de los canales")
 
@@ -295,7 +318,8 @@ class LiveTV:
                     return
                 continue
             self.refresh()
-            if self._stop.wait(iptv_health.CHECK_EVERY):
+            # Si abriste un juego a medias, la revisión se cortó: vuelve a mirar en un minuto, no en 6 h.
+            if self._stop.wait(synthetic.GAME_POLL if synthetic.game_open(self.services) else iptv_health.CHECK_EVERY):
                 return
 
     # --- ponerlo en pantalla ---------------------------------------------------------------------

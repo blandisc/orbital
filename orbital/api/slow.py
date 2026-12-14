@@ -22,7 +22,7 @@ import threading
 import typing
 import weakref
 from collections.abc import Callable
-from typing import Any, TypeVar
+from typing import Any, Literal, TypeVar
 
 import anyio
 import anyio.to_thread
@@ -31,13 +31,14 @@ SLOW_LIMIT = 16  # listas y fichas a la vez; el resto espera su turno sin quitar
 REMOTE_LIMIT = 8  # el control del iPhone: cada una tarda milisegundos; ocho a la vez sobran (el iPhone las manda en fila)
 
 F = TypeVar("F", bound=Callable[..., Any])
+Lane = Literal["slow", "remote"]  # C15 (ronda 2): un carril que no existe es un error de tipos, no un KeyError
 
 _lock = threading.Lock()
-_limiters: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, dict[str, anyio.CapacityLimiter]] = weakref.WeakKeyDictionary()
-_LIMITS = {"slow": SLOW_LIMIT, "remote": REMOTE_LIMIT}
+_limiters: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, dict[Lane, anyio.CapacityLimiter]] = weakref.WeakKeyDictionary()
+_LIMITS: dict[Lane, int] = {"slow": SLOW_LIMIT, "remote": REMOTE_LIMIT}
 
 
-def limiter(lane: str = "slow") -> anyio.CapacityLimiter:
+def limiter(lane: Lane = "slow") -> anyio.CapacityLimiter:
     """El tope de un carril (`slow` o `remote`) en el bucle que corre (se llama desde dentro de él)."""
     loop = asyncio.get_running_loop()
     with _lock:
@@ -60,13 +61,13 @@ def remote(fn: F) -> F:
     return _in_lane(fn, "remote")
 
 
-async def in_lane(fn: Callable[..., Any], *args: Any, lane: str = "remote") -> Any:
+async def in_lane(fn: Callable[..., Any], *args: Any, lane: Lane = "remote") -> Any:
     """Corre `fn(*args)` en un hilo del carril (`remote` o `slow`), desde una ruta `async` (la espera larga del control
     del iPhone espera en el bucle y solo toma hilo para leer la TV)."""
     return await anyio.to_thread.run_sync(functools.partial(fn, *args), limiter=limiter(lane))
 
 
-def _in_lane(fn: F, lane: str) -> F:
+def _in_lane(fn: F, lane: Lane) -> F:
     hints = typing.get_type_hints(fn)
     sig = inspect.signature(fn)
     sig = sig.replace(parameters=[p.replace(annotation=hints.get(p.name, p.annotation)) for p in sig.parameters.values()],

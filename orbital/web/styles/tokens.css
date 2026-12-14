@@ -251,6 +251,7 @@
   --duration-alive: 9s; /* «cobra vida»: quieto en una pieza, su arte se acerca despacio; y lo que flota apenas al abrir un juego */
   --duration-notice: 4s; /* un aviso a la vista (el mismo del iPhone: design/tokens.json) */
   --duration-notice-long: 6.5s; /* un error: se lee de lejos, en el sillón (solo la TV) */
+  --duration-layout-settle: 1.2s; /* I9 (ronda 2): «Modo de pantalla» se aplica cuando dejas de cambiarlo (main.js · applyLayoutSoon) */
   --duration-coach-wait: 1.2s; /* F3: un aviso de la primera vez espera a que veas la pantalla (DS.Coach.wait del iPhone) */
   /* Cómo aparece un aviso (Fernando, 6 nov 2026): primero la alerta (el ícono, con un «pop»), luego la cajita crece desde
      el ícono y rebota un poco, y al final el texto. Lo mismo encima del juego (overlay.py usa estos valores; tests/test_overlay.py lo cuida). */
@@ -350,20 +351,6 @@
   --versions-language-width: 12rem; /* la columna del idioma en «Versión» (y la línea de abajo, alineada con las calidades) */
   --tv-logo-air: .1rem; /* el logo de un canal no toca arriba ni abajo de su caja */
   --coming-bell: 2.4rem; /* EN5: la campana de vidrio en la esquina del póster */
-  /* ArtFrame (3 dic 2026, DS.ArtFrame del iPhone): el marco de las entradas especiales. Su esquina, el paspartú, dónde va la
-     línea de galería, el grueso del filo y de la línea, lo largo de las marcas de esquina, qué tan tenue va el segundo tono,
-     cuánto se hunde el paspartú hacia abajo y el brillo del color del arte. */
-  --art-frame-radius: 1.5rem; /* el radio de tarjeta y medio (rem: la prueba de esquinas anidadas hace la cuenta) */
-  --art-frame-mat: var(--space-4);
-  --art-frame-rule: .1rem;
-  --art-frame-faint: 35%;
-  --art-frame-sink: 55%;
-  --art-frame-calm: 45%; /* cuánto del color del arte lleva el paspartú (el resto es el fondo): que no grite (4 dic 2026) */
-  --art-frame-glow: 1.6rem;
-  --art-frame-glow-share: 35%;
-  /* MO-A: las líneas de tele vieja de un recuerdo (ArtFrame con `keepsake`). */
-  --art-frame-scanline: 1px;
-  --art-frame-scanline-share: 6%;
   --art-dim-filter: saturate(.45) brightness(.62); /* el arte de lo que aún no llega (lo que viene en «Lo nuevo»): se apaga con su color, sin transparencia */
   --card-radius: var(--radius-sm);
   /* Título + espacio para la elevación y el anillo del foco. Crece con la letra (Ajustes › Tamaño del texto): fijo en 3,2rem, la
@@ -416,6 +403,15 @@
   --icon-sm: 1rem;
   --icon-md: 1.25rem;
   --icon-lg: 1.4rem;
+  /* La ancha de un juego sin escena propia (card--stand-in-wide, la tele): el color de su consola (--glow, lo pone card.js)
+     como luz detrás de la foto, arriba a la derecha; su forma, cuánto color lleva y hasta dónde llega (C12, ronda 2: antes a
+     mano en card.css; el color se mezcla en el componente, donde vive --glow). */
+  --stand-in-glow-shape: 90% 110% at 78% 30%;
+  --stand-in-glow-share: 55%;
+  --stand-in-glow-reach: 70%;
+  --live-dot: .5em; /* el punto de «En vivo» (C12, ronda 2: antes .5em a mano en tv.css); en em: sigue a su letra */
+  --console-photo-height: calc(var(--icon-xl) * 1.5); /* la foto de una consola en el selector de Juegos (la tele; C12) */
+  --console-photo-width: calc(var(--icon-xl) * 2);
   --icon-xl: 1.8rem; /* lo grande: el símbolo de un paso de «¿Qué es esto?», la lupa de Buscar, el ícono del riel (OT-8: uno solo; antes otro de 1,75 rem quedaba tapado) */
   /* El ícono de un renglón de lista o menú (Ajustes, Opciones, «¿Qué es esto?»): todos en la misma caja y con el mismo símbolo,
      teñidos o no, para que el texto empiece siempre en el mismo lugar (rowIcon × rowGlyph del iPhone, 3 dic 2026; antes el
@@ -546,6 +542,12 @@
        antes de que su control baje a otro renglón (V5: «Letra de / los / subtítulos» se partía en tres). */
     --settings-where-width: 24rem;
     --settings-name-min: 15rem;
+    --row-peek: 0rem; /* Películas y series: la señal de la fila siguiente baja al renglón del pie (shelf.css) */
+}
+/* G8 (ronda 2): una tele chica (720 de alto) con letra muy grande: el bloque de arriba de TV en vivo cede alto para que la fila
+   de canales quepa entera fuera de su fundido (el enfocado quedaba al 85 %). */
+@media (max-height: 760px) {
+  :root[data-layout="tv"] { --tv-now-height: 16rem; --tv-now-logo-height: 6rem; }
 }
 
 /* El color del juego enfocado: registrado para que cambie con transición suave. */

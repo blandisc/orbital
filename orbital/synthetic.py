@@ -315,7 +315,10 @@ class SyntheticTV:
                     return
                 continue
             checked = self.scan(limit=40)
-            if self._stop.wait(SCAN_EVERY if checked else 6 * 3600):  # todo al día: se vuelve a ver en unas horas
+            # Si se detuvo porque abriste un juego (aun antes del primer episodio), vuelve a mirar en un minuto: «0
+            # revisados» por el juego no es «todo al día» (antes dormía 6 h). Todo al día: se vuelve a ver en unas horas.
+            wait = GAME_POLL if game_open(self.catalog) else SCAN_EVERY if checked else 6 * 3600
+            if self._stop.wait(wait):
                 return
 
     def scan(self, limit: int = 40) -> int:

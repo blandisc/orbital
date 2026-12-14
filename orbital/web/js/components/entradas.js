@@ -1,7 +1,6 @@
 import { curatedItem } from "../core/curation.js";
 import { h, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
-import { ArtFrame } from "./art-frame.js";
 import { Card } from "./card.js";
 import { Button } from "./button.js";
 import { fitLine } from "./ui.js";

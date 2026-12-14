@@ -131,6 +131,9 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
 .status-bar__search:focus-visible .status-bar__search-label { grid-template-columns: 1fr; opacity: 1; margin-left: 0; }
 /* Enfocado desde el Inicio (↑): el mismo foco invertido que las teclas y opciones. */
 .is-focused.status-bar__search { background: var(--inverse-bg); color: var(--inverse-fg); transform: scale(var(--inverse-scale)); }
+/* V10 (ronda 2): en la tele, «Buscar» enfocado se abre por encima del glifo de la sección anterior (Q/LB): mientras tanto ese
+   glifo se aparta (desde Buscar, ← y → ya recorren la barra). */
+[data-layout="tv"] .status-bar:has(.is-focused.status-bar__search) .status-bar__tabs > .glyph:not(:last-child) { opacity: 0; }
 @media (max-width: 1100px) { .status-bar__search > span:not(.status-bar__search-glyph) { display: none; } }
 /* Letra grande en pantallas angostas (Legion Go): la barra no cabía y la hora se salía por la derecha.
    Ceden la palabra «Buscar» (queda la lupa) y el nombre de lo abierto (queda el ▶). */
@@ -280,11 +283,18 @@ body[data-chrome="away"] .status-bar { opacity: 0; translate: 0 -100%; pointer-e
    Hades. La activa se distingue por su raya y su blanco pleno. */
 [data-layout="tv"] .status-bar__tab { padding-inline: var(--space-2); color: var(--color-on-art-secondary); text-shadow: var(--shadow-text-strong); }
 [data-layout="tv"] .status-bar__tab--active { color: var(--color-text); }
+/* Ronda 2 (A3): una tele chica con letra grande (1280×720, «Muy grande»): las secciones se aprietan para no encimarse con Buscar
+   ni con la hora (se encimaban 77 px a la izquierda). */
+@media (max-width: 1400px) {
+  [data-layout="tv"] .status-bar__tabs { gap: var(--space-1); }
+  [data-layout="tv"] .status-bar__tab { padding-inline: var(--space-1); }
+  [data-layout="tv"] .status-bar__tabs .glyph { margin: 0 var(--space-1); }
+}
 /* Sin cápsula, la barra lleva su velo sobre arte claro (las llamas de Hades, el pelo de Alegría): a sangre, de la orilla de
    arriba de la pantalla hacia abajo, sin costuras a los lados (ronda 2: dentro de la barra dejaba un escalón en x≈1844). */
 [data-layout="tv"] .status-bar::before { content: ""; position: absolute; top: calc(-1 * var(--space-12)); bottom: calc(-1 * var(--space-16));
   left: calc(-1 * var(--page-gutter)); right: calc(-1 * var(--page-gutter)); z-index: var(--z-behind); pointer-events: none;
-  background: var(--veil-bar-tv); }
+  background: var(--tv-veil-bar); }
 /* B-TV: «orbital» y su luna en un renglón (en el Inicio, con Buscar más ancho, la luna caía debajo de la palabra). */
 [data-layout="tv"] .status-bar__wordmark { white-space: nowrap; }
 [data-layout="tv"] .status-bar__tab .icon { display: none; }

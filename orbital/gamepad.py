@@ -539,7 +539,8 @@ class GamepadWatcher:
     OTHERS_EVERY = 3.0
 
     def others(self) -> list[tuple[int, int]]:
-        """Los mandos conectados que el servidor no lee (solo los ve el navegador). Cuesta ~65 ms: no en cada vuelta."""
+        """Los mandos conectados que el servidor no lee (solo los ve el navegador). Con la lista de Raw Input cuesta ~0,1 ms (con winmm
+        costaba ~65 ms); igual se mira cada OTHERS_EVERY, no en cada vuelta."""
         if self._joysticks is None:
             return []
         try:

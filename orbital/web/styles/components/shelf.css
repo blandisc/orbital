@@ -14,9 +14,12 @@
   mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--row-peek) - var(--space-2)), transparent calc(100% - var(--row-peek)));
 }
 .shelf__cue { bottom: 0; }
-/* En la tele, la señal baja al renglón del pie (scroll-cue.css) y su franja ya no se aparta: el alto queda para lo de arriba. */
-[data-layout="tv"] .shelf { --row-peek: 0rem; }
+/* En la tele, la señal baja al renglón del pie (scroll-cue.css) y su franja ya no se aparta (tokens.css · --row-peek en la tele:
+   ronda 2, en la raíz para que lo lea todo lo que mide la franja, no solo .shelf): el alto queda para lo de arriba. */
 [data-layout="tv"] .shelf__cue { position: fixed; }
+/* …y sin franja, la fila al frente llega justo a la orilla (la siguiente empieza fuera): un fundido ahí solo apagaba los últimos
+   píxeles de lo enfocado (G8, ronda 2: «T1 E6…» de «Lo nuevo de lo tuyo» quedaba en el fundido). */
+[data-layout="tv"] .shelf__clip { -webkit-mask-image: none; mask-image: none; }
 .shelf__rows { transition: transform var(--duration-slow) var(--ease-out); will-change: transform; }
 .shelf__row { height: var(--row-height); padding: 0 var(--page-gutter); }
 /* Las filas con fechas, con su alto (tokens.css · --row-height-timeline, --row-height-coming): lo de más va arriba del póster (el
