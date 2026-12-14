@@ -106,28 +106,39 @@ extension DesignRulesTests {
         }
     }
 
-    /// Ningún reloj del reproductor sigue vivo al cerrar: cada tarea de sus estados (`@State var x = Player…State()`: avisos, zoom,
-    /// candado, arrastres) se cancela en el `onDisappear` de `PlayerScreen` (la cola que espera a un aviso retenía la pantalla
-    /// entera, y el candado que se esconde volvía a soltar la cola ya cerrado).
+    /// Ningún reloj del reproductor sigue vivo al cerrar: cada tarea propia de `PlayerScreen` (`@State var x: Task<…>?`) y de sus
+    /// estados (`@State var x = Player…State()`: avisos, zoom, candado, arrastres), con tipo o sin él, sola o en lista
+    /// (`[Task<…>]`), `var` o `let`, se cancela en el `onDisappear` de `PlayerScreen` (la cola que espera a un aviso retenía la
+    /// pantalla entera, y el candado que se esconde volvía a soltar la cola ya cerrado).
     func testPlayerNoticeTimersStopOnClose() throws {
-        let files = try sources(["Screens"])
-        let screen = try XCTUnwrap(files.first { $0.name == "PlayerScreen.swift" }).lines.joined(separator: "\n")
-        let close = try XCTUnwrap(screen.range(of: "Ningún reloj de la pantalla sigue vivo al cerrar").map { String(screen[$0.lowerBound...].prefix(700)) })
-        let owners: [(String, String)] = screen.split(separator: "\n").compactMap { line in
-            guard let m = line.range(of: #"@State var [a-zA-Z]+ = Player[a-zA-Z]+State\(\)"#, options: .regularExpression) else { return nil }
-            let parts = line[m].dropFirst("@State var ".count).split(separator: " ")
-            return ("\(parts[2].dropLast(2)).swift", String(parts[0]))
+        func groups(_ pattern: String, _ line: String) -> [String]? {
+            let regex = try? NSRegularExpression(pattern: pattern)
+            guard let m = regex?.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) else { return nil }
+            return (1..<m.numberOfRanges).map { Range(m.range(at: $0), in: line).map { String(line[$0]) } ?? "" }
         }
-        XCTAssertGreaterThanOrEqual(owners.count, 5, "no encontré los estados del reproductor")
+        let task = #"(?:var|let) (\w+)\s*(?::\s*\[?\s*Task\b|=\s*\[?\s*Task\b)"#
+        let files = try sources(["Screens"])
+        let lines = try XCTUnwrap(files.first { $0.name == "PlayerScreen.swift" }).lines
+        let screen = lines.joined(separator: "\n")
+        let close = try XCTUnwrap(screen.range(of: "Ningún reloj de la pantalla sigue vivo al cerrar").map { String(screen[$0.lowerBound...].prefix(900)) })
+        func cancels(_ name: String) -> Bool { close.range(of: #"(?<![\w.])"# + NSRegularExpression.escapedPattern(for: name) + #"\b"#, options: .regularExpression) != nil }
         var tasks = 0
-        for (file, owner) in owners {
-            for line in try XCTUnwrap(files.first { $0.name == file }).lines {
-                guard let match = line.range(of: #"var [a-zA-Z]+: Task<"#, options: .regularExpression) else { continue }
-                let name = line[match].dropFirst(4).prefix { $0 != ":" }
+        // Las de la pantalla misma (`hideTask`, `frozenTask`…).
+        for line in lines {
+            guard let g = groups(#"^    @State (?:private )?"# + task, line) else { continue }
+            tasks += 1
+            XCTAssertTrue(cancels(g[0]), "\(g[0]) se cancela al cerrar el reproductor (`onDisappear`)")
+        }
+        // Las de sus estados.
+        let owners = lines.compactMap { groups(#"@State (?:private )?var (\w+)(?:: \w+)? = (Player\w+State)\(\)"#, $0) }
+        XCTAssertGreaterThanOrEqual(owners.count, 5, "no encontré los estados del reproductor")
+        for owner in owners {
+            for line in try XCTUnwrap(files.first { $0.name == "\(owner[1]).swift" }, "\(owner[1]).swift").lines {
+                guard let g = groups(#"^    (?:@\w+ )*(?:(?:private|fileprivate|public) )?"# + task, line) else { continue }
                 tasks += 1
-                XCTAssertTrue(close.contains("\(owner).\(name)"), "\(owner).\(name) se cancela al cerrar el reproductor (`onDisappear`)")
+                XCTAssertTrue(cancels("\(owner[0]).\(g[0])"), "\(owner[0]).\(g[0]) se cancela al cerrar el reproductor (`onDisappear`)")
             }
         }
-        XCTAssertGreaterThanOrEqual(tasks, 8, "no encontré las tareas del reproductor")
+        XCTAssertGreaterThanOrEqual(tasks, 11, "no encontré las tareas del reproductor")
     }
 }

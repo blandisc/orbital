@@ -31,8 +31,8 @@ public struct HeldNotices<Element> {
         slots.append(Slot(key: key, element: element))
     }
 
-    /// Lo urgente («Ninguna versión funcionó», «Probando otra versión»): pasa delante de lo que solo informa (detrás de otro
-    /// urgente) y la cola deja de esperar al aviso que está a la vista (`HeldNoticeWait`).
+    /// Lo urgente (advertencia o error: «No trae latino · Cambiar», «No cabe en tu iPhone · Ver»): pasa delante de lo que solo
+    /// informa (detrás de otro urgente) y la cola deja de esperar al aviso que está a la vista (`HeldNoticeWait`).
     public mutating func holdUrgent(_ element: Element) {
         let at = slots.firstIndex { !$0.urgent } ?? slots.endIndex
         slots.insert(Slot(key: nil, element: element, urgent: true), at: at)
@@ -70,27 +70,35 @@ public struct HeldNotices<Element> {
     public var isEmpty: Bool { slots.isEmpty }
 }
 
-/// Cuánto espera la cola a que se cierre el aviso que está a la vista: mientras siga ahí (con el dedo encima, o con VoiceOver,
-/// su tiempo no corre), hasta un tope de unas veces su duración, y nada si detrás llegó algo urgente. Antes contaba el tiempo
-/// del aviso por su lado y el siguiente lo quitaba con el dedo encima; sin tope, con VoiceOver nadie oía los que seguían.
-/// El que te necesita (duración nil: «Ninguna versión funcionó · Reintentar») no tiene tope, y lo urgente no corta a otro
-/// urgente: espera su turno (antes el primero de dos duraba 0 s y VoiceOver no alcanzaba a leerlo).
+/// Cuánto espera la cola a que se cierre el aviso que está a la vista: mientras siga ahí (con el dedo o el puntero encima, o con
+/// VoiceOver, su tiempo no corre), hasta un tope de 3 veces su tiempo normal, para todos: nada espera para siempre. Su tiempo
+/// normal es el mismo que usa la cápsula (`Toast.duration`, o el de un aviso con salida si no trae uno: «No trae latino ·
+/// Cambiar» también se va sola). Lo urgente (advertencia o error) que llega atrás corta al aviso que no es urgente; a otro
+/// urgente, solo cuando este ya pasó su tiempo normal (antes el primero de dos duraba 0 s y VoiceOver no alcanzaba a leerlo).
 public enum HeldNoticeWait {
-    /// Cuántas veces su duración, como mucho.
+    /// Cuántas veces su tiempo normal, como mucho.
     public static let limitTimes = 3.0
 
-    /// nil: sin tope (se queda hasta que lo toques o lo deslices).
-    public static func limit(duration: Double?) -> Double? { duration.map { $0 * limitTimes } }
+    /// Su tiempo normal: el suyo, o `fallback` (el de un aviso con salida) si no se va solo.
+    public static func normal(duration: Double?, fallback: Double) -> Double { duration ?? fallback }
 
-    public static func keepsWaiting(showing: Bool, waited: Double, limit: Double?, showingUrgent: Bool, urgentBehind: Bool) -> Bool {
-        showing && (limit.map { waited < $0 } ?? true) && !cutsIn(showingUrgent: showingUrgent, urgentBehind: urgentBehind)
+    public static func limit(normal: Double) -> Double { normal * limitTimes }
+
+    /// Lo urgente que espera corta al aviso a la vista si este no es urgente, o si ya pasó su tiempo normal.
+    public static func cutsIn(showingUrgent: Bool, urgentBehind: Bool, waited: Double, normal: Double) -> Bool {
+        urgentBehind && (!showingUrgent || waited >= normal)
     }
 
-    /// Lo urgente que espera corta al aviso a la vista solo si este no es urgente.
-    public static func cutsIn(showingUrgent: Bool, urgentBehind: Bool) -> Bool { urgentBehind && !showingUrgent }
+    public static func keepsWaiting(showing: Bool, waited: Double, normal: Double, showingUrgent: Bool, urgentBehind: Bool) -> Bool {
+        showing && waited < limit(normal: normal)
+            && !cutsIn(showingUrgent: showingUrgent, urgentBehind: urgentBehind, waited: waited, normal: normal)
+    }
 
-    /// El aviso que lo urgente cortó vuelve a la fila (`HeldNotices.holdBack`) si traía botón: si no, su salida se perdía.
-    public static func comesBack(stillShowing: Bool, showingUrgent: Bool, urgentBehind: Bool, hasAction: Bool) -> Bool {
-        stillShowing && hasAction && cutsIn(showingUrgent: showingUrgent, urgentBehind: urgentBehind)
+    /// El aviso que lo urgente cortó vuelve a la fila (`HeldNotices.holdBack`) si traía botón y no había agotado su tope: si no,
+    /// su salida se perdía.
+    public static func comesBack(stillShowing: Bool, waited: Double, normal: Double, showingUrgent: Bool, urgentBehind: Bool,
+                                 hasAction: Bool) -> Bool {
+        stillShowing && hasAction && waited < limit(normal: normal)
+            && cutsIn(showingUrgent: showingUrgent, urgentBehind: urgentBehind, waited: waited, normal: normal)
     }
 }
