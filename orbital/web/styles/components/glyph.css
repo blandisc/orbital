@@ -37,5 +37,7 @@
 
 .glyph--drawn { padding: 0; width: var(--glyph-size); }
 .glyph--drawn svg { width: 68%; height: 68%; }
-/* La cruceta (14 dic 2026): la cruz llena casi toda la tecla, para que sus flechas se lean desde el sillón. */
+/* La cruceta (14 dic 2026): la cruz llena casi toda la tecla, para que sus flechas se lean desde el sillón. V13 (ronda 3): una
+   sola figura, el disco del mando, con mando, teclado o en una hoja (antes cuadrada con «◀ ▶» y redonda con «▲»). */
 .glyph--dpad svg { width: 82%; height: 82%; }
+.glyph.glyph--dpad, [data-input] .glyph.glyph--dpad { border-radius: var(--radius-pill); box-shadow: var(--edge-glyph), var(--ring-mid) var(--glyph-ring); }

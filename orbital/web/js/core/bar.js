@@ -21,9 +21,9 @@ export function markBar(nodes, id) {
   for (const node of nodes) {
     if (!node) continue;
     const on = node.dataset.focusId === id;
+    // C·B5 (ronda 3): solo la clase; `aria-current` lo pone y lo quita focus-mark.js, como en toda pieza enfocada (antes se
+    // ponía aquí a mano y focus-mark, al verlo puesto, no lo tomaba por suyo: dos dueños de la misma marca).
     node.classList.toggle("is-focused", on);
-    if (on) node.setAttribute("aria-current", "true");
-    else node.removeAttribute("aria-current");
   }
 }
 
@@ -33,3 +33,9 @@ export const barHint = (glyphs, kind) => ({
   alexa: { glyph: glyphs.select, label: "Qué pedirle a Alexa" },
   pads: { glyph: glyphs.select, label: "Jugadores" }, // IN2-A: los controles de la barra abren Jugadores
 })[kind] ?? null;
+
+/** M11 (ronda 3): el pie completo con una pieza de la barra enfocada, igual en el Inicio y en TV en vivo: A lo abre, ↓ regresa
+ *  a la sección (B también: se rotula en el control del iPhone, la tele no lo repite) y Menú. Antes el Inicio solo decía
+ *  «Enter Buscar · M» y TV en vivo «B Atrás». null si no es de la barra. */
+export const barHints = (glyphs, kind) => (barHint(glyphs, kind) ? [barHint(glyphs, kind),
+  { glyph: glyphs.down, label: "Volver" }, { glyph: glyphs.back, label: "Volver", offscreen: true }] : null);

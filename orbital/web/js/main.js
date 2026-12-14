@@ -347,6 +347,7 @@ const ui = {
   filter: createFilterPanel({
     preview: (f) => api.forYouFilter(f, false), // FA-1: cuántos y los primeros, en vivo
     onResults: (f, label) => openFilterResults(f, label),
+    onChange: () => renderHints(), // la cuenta llegó: el pie dice lo que hace A con ella
     onMove: () => { sound.play("move"); renderHints(); },
     onClose: () => { sound.play("back"); renderHints(); },
   }),

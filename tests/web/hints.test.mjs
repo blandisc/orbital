@@ -101,13 +101,17 @@ test("los focos de los controles dicen cuántos hay y quién tiene la batería b
   assert.equal(padsLabel([{ player: 1, battery: "full" }, { player: 2, battery: null }]), "2 controles");
   assert.equal(padsLabel([{ player: 1, battery: "empty" }]), "1 control · casi sin batería");
   assert.equal(padsLabel([{ player: 1, battery: "low" }, { player: 2, battery: "medium" }, { player: 3, battery: "low" }]),
-    "3 controles · Jugador 1 y 3 con batería baja");
+    "3 controles · Jugador 1 y 3: batería baja");
   assert.equal(padsLabel([{ player: 1, battery: "empty" }, { player: 2, battery: "low" }]),
-    "2 controles · Jugador 1 casi sin batería · Jugador 2 con batería baja");
+    "2 controles · Jugador 1: casi sin batería · Jugador 2: batería baja");
   // CF-2 (13 dic 2026): el que nunca mandó nada (heard: false) lo dice; el de Windows (heard: null) no se sabe y no se marca.
   assert.equal(padsLabel([{ player: 1, battery: "wired", heard: false }]), "1 control · apagado o sin usar");
   assert.equal(padsLabel([{ player: 1, battery: "full", heard: true }, { player: 2, battery: "wired", heard: false }, { player: 3, battery: null, heard: null }]),
-    "3 controles · Jugador 2 apagado o sin usar");
+    "3 controles · Jugador 2: apagado o sin usar");
+  // B13 (ronda 3): lo de un jugador va junto, no el mismo jugador dos veces.
+  assert.equal(padsLabel([{ player: 1, battery: "full", heard: true }, { player: 2, battery: "low", heard: false }]),
+    "2 controles · Jugador 2: batería baja, sin usar");
+  assert.equal(padsLabel([{ player: 1, battery: "low", heard: false }]), "1 control · batería baja, sin usar");
 });
 
 test("TV en vivo en la tele: ↑ desde las pestañas llega a la barra de arriba, como el Inicio (14 dic 2026)", async () => {
@@ -116,13 +120,19 @@ test("TV en vivo en la tele: ↑ desde las pestañas llega a la barra de arriba,
   assert.deepEqual(BAR, ["search", "alexa", "pads"]);
   assert.ok(onBar("pads") && !onBar("cat:0") && !onBar("channel:3"));
   const g = GLYPHS.gamepad;
-  // En la barra: A abre lo enfocado (lo mismo que en el Inicio) y B regresa a las categorías.
+  // En la barra: A abre lo enfocado (lo mismo que en el Inicio) y ↓ (o B) regresa a las categorías. M11 (ronda 3): el mismo
+  // pie en el Inicio y en TV en vivo, con «↓ Volver» a la vista (B, rotulado para el iPhone).
+  const { homeHints } = await import("../../orbital/web/js/core/hints.js");
+  const shown = (list) => list.filter((i) => !i.offscreen).map((i) => `${i.glyph} ${i.label}`);
   for (const kind of BAR) {
     const list = tvHints(g, { kind }, { tv: true });
     assert.deepEqual(list[0], barHint(g, kind), kind);
-    assert.ok(list.some((i) => i.glyph === g.back && i.label === "Atrás"), kind);
+    assert.ok(list.some((i) => i.glyph === g.down && i.label === "Volver" && !i.offscreen), kind);
+    assert.ok(list.some((i) => i.glyph === g.back && i.label === "Volver"), kind);
     assert.ok(!list.some((i) => i.label === "Actualizar"), kind); // X no hace nada en la barra
+    assert.deepEqual(shown(homeHints(g, { kind })), shown(list), kind);
   }
+  assert.deepEqual(shown(homeHints(GLYPHS.keyboard, { kind: "search" })), ["Enter Buscar", "↓ Volver", "M Menú"]);
   assert.equal(barHint(g, "search").label, "Buscar");
   assert.equal(barHint(g, "channel"), null);
   const fs = await import("node:fs");
@@ -206,4 +216,14 @@ test("MN-A: si no caben, primero cede la X chica de la ficha, no «Volver a…»
     .filter((i) => !i.offscreen).map((i) => i.label);
   assert.ok(shown.includes("Volver a Hades"), shown);
   assert.ok(!shown.includes("Episodios"), shown);
+});
+
+test("V8 (ronda 3): B va siempre a la derecha, junto a Menú, en todos los pies", async () => {
+  const { toRight } = await import("../../orbital/web/js/components/hints.js");
+  const order = (list) => toRight(list).map((i) => `${i.label}${i.end ? "»" : ""}`);
+  const menu = { glyph: "☰", label: "Menú", end: true, collapsible: true };
+  assert.deepEqual(order([{ glyph: "A", label: "Ver" }, { glyph: "B", label: "Atrás" }, { glyph: "X", label: "Actualizar" }, menu]),
+    ["Ver", "Actualizar", "Atrás»", "Menú»"]);
+  assert.deepEqual(order([{ glyph: "Esc", label: "Subir" }, { glyph: "LT RT", label: "Otra consola" }]), ["Otra consola", "Subir»"]);
+  assert.deepEqual(order([{ glyph: "◀ ▶", label: "Elegir" }]), ["Elegir"]); // sin B, nada cambia
 });

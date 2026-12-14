@@ -1,5 +1,5 @@
 import { h, mount } from "../core/dom.js";
-import { glyphAction } from "../core/input.js";
+import { glyphActions } from "../core/input.js";
 import { KeyHint } from "./ui.js";
 
 /**
@@ -12,10 +12,10 @@ import { KeyHint } from "./ui.js";
  */
 export function createHints({ onAction } = {}) {
   const el = h("footer", { class: "hints" });
-  const press = (node, action) => {
+  const press = (node, act) => {
     node.classList.add("hints__press");
     node.setAttribute("role", "button");
-    node.addEventListener("click", (event) => { event.stopPropagation(); if (action) onAction?.(action); });
+    node.addEventListener("click", (event) => { event.stopPropagation(); const action = act(event); if (action) onAction?.(action); });
   };
   const item = ({ glyph, label, end, secondary, status, collapsible }) => {
     // T9: un estado, sin tecla («Bajando en la nube · 42 %»): lo que tiene lo enfocado, dicho con palabras.
@@ -23,21 +23,31 @@ export function createHints({ onAction } = {}) {
     // IN3-A: `collapsible`, solo la tecla; su nombre se abre al señalarlo (hints.css).
     const node = KeyHint(glyph, label, { small: false, className: ["hints__item", end && "hints__item--end", secondary && "hints__item--secondary",
       collapsible && "hints__item--collapsible"] });
-    const actions = String(glyph).split(" ").map(glyphAction);
+    const actions = glyphActions(glyph);
     const glyphs = node.querySelectorAll(".glyph");
-    if (actions.length === 1 && actions[0]) press(node, actions[0]);
-    // Un par de la cruceta va en una sola cruz («◀ ▶»): el clic en su mitad izquierda (o de arriba) hace la primera.
+    if (actions.length === 1 && actions[0]) press(node, () => actions[0]);
+    // Un par de la cruceta va en una sola cruz («◀ ▶», «↕», «↑↓»): el clic en su mitad izquierda (o de arriba) hace la
+    // primera. M9 (ronda 3): «↕» y «↑↓» son un solo glifo y no se podían tocar; C·B6: un solo oyente (antes dos, uno vacío).
     else if (glyphs.length === 1 && actions.length === 2 && actions.every(Boolean)) {
-      press(glyphs[0], null);
-      glyphs[0].addEventListener("click", (event) => {
+      press(glyphs[0], (event) => {
         const r = glyphs[0].getBoundingClientRect();
         const first = actions[0] === "left" || actions[0] === "right" ? event.clientX < r.left + r.width / 2 : event.clientY < r.top + r.height / 2;
-        onAction?.(first ? actions[0] : actions[1]);
+        return first ? actions[0] : actions[1];
       });
-    } else glyphs.forEach((g, i) => actions[i] && press(g, actions[i]));
+    } else glyphs.forEach((g, i) => actions[i] && press(g, () => actions[i]));
     return node;
   };
   // `offscreen`: no se dibuja (la barra de arriba ya lo enseña); sigue en la lista para el control del iPhone.
-  const render = (items) => mount(el, items.filter((i) => !i.offscreen).map(item));
+  // V8 (ronda 3): B va siempre a la derecha, junto a Menú (antes caía donde tocara en cada pantalla: a media fila en TV en
+  // vivo, a la izquierda en Juegos). Una regla para todos los pies, no una por pantalla.
+  const render = (items) => mount(el, toRight(items.filter((i) => !i.offscreen)).map(item));
   return { el, render };
+}
+
+/** B (atrás) al final, antes de Menú, y del lado derecho; el orden de lo demás no cambia. */
+export function toRight(items) {
+  const back = (i) => !i.status && glyphActions(i.glyph).length === 1 && glyphActions(i.glyph)[0] === "back";
+  const menu = (i) => i.collapsible;
+  const rest = items.filter((i) => !back(i) && !menu(i));
+  return [...rest, ...items.filter(back).map((i) => ({ ...i, end: true })), ...items.filter((i) => menu(i) && !back(i))];
 }
