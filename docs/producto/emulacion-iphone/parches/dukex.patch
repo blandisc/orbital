@@ -11,10 +11,10 @@ index 410bf21b1c..6fb7812e83 100755
    echo "windmc = [$(meson_quote $windmc)]" >> $cross
    if test "$cross_compile" = "yes"; then
 diff --git a/include/tcg/ios-jit.h b/include/tcg/ios-jit.h
-index df7e57e7f2..34dc09d8c3 100644
+index df7e57e7f2..0db30de89b 100644
 --- a/include/tcg/ios-jit.h
 +++ b/include/tcg/ios-jit.h
-@@ -16,4 +16,23 @@ void *xemu_ios_universal_jit_prepare_region(void *addr, size_t size);
+@@ -16,4 +16,25 @@ void *xemu_ios_universal_jit_prepare_region(void *addr, size_t size);
  bool xemu_ios_universal_jit_copy_code(void *dst, const void *src, size_t size);
  bool xemu_ios_universal_jit_probe_split(void *rw_addr, void *rx_addr);
  
@@ -29,6 +29,8 @@ index df7e57e7f2..34dc09d8c3 100644
 +                                         void **rw_out);
 +/* Lo mismo, al arrancar y antes de qemu_init (antes de las 640 corrutinas). */
 +void xemu_ios_universal_jit_early_setup(size_t size);
++/* Si la zona del arranque se puede usar sin depurador (armada por la vista de escritura). */
++bool xemu_ios_universal_jit_ready(void);
 +/* Tamaño de la zona armada al arrancar (0 si no hay). */
 +size_t xemu_ios_universal_jit_early_size(void);
 +/* Entrega la zona armada al arrancar, si hay una del tamaño pedido. */
@@ -39,7 +41,7 @@ index df7e57e7f2..34dc09d8c3 100644
 +
  #endif /* TCG_IOS_JIT_H */
 diff --git a/ios/DukeX/DukeX/App/ContentView.swift b/ios/DukeX/DukeX/App/ContentView.swift
-index ab0229d271..37864f23d0 100644
+index ab0229d271..70da3706c1 100644
 --- a/ios/DukeX/DukeX/App/ContentView.swift
 +++ b/ios/DukeX/DukeX/App/ContentView.swift
 @@ -272,6 +272,19 @@ struct ContentView: View {
@@ -73,7 +75,7 @@ index ab0229d271..37864f23d0 100644
          } catch {
              store.message = UserMessage(title: "Launch Blocked", detail: error.localizedDescription)
          }
-@@ -757,18 +771,49 @@ struct ContentView: View {
+@@ -757,18 +771,53 @@ struct ContentView: View {
  
      private func launchDashboard() {
          do {
@@ -117,17 +119,21 @@ index ab0229d271..37864f23d0 100644
          let plan = try makePlan(for: target)
          activeRuntimeWasGame = target == .game
 -        guard plan.requiresJITHandoff && store.autoJITBeforeLaunchEnabled else {
-+        // JT-3: si Orbital ya la preparó (depurador pegado desde el arranque), el juego arranca sin ir a StikDebug. Tercera
-+        // revisión del 14 dic 2026: se vuelve a mirar ahora, por si el depurador ya se despegó.
-+        let modoRapido = OrbitalJugar.modoRapidoLlego && OrbitalJIT.activo
-+        guard plan.requiresJITHandoff && store.autoJITBeforeLaunchEnabled && !modoRapido else {
++        // JT-3: si Orbital ya la preparó (depurador pegado desde el arranque), el juego arranca sin ir a StikDebug. Cuarta
++        // revisión del 14 dic 2026: con la zona de JIT ya armada (el segundo juego del mismo proceso) tampoco hay viaje.
++        let viaje = OrbitalReglas.vaAStikDebug(
++            necesitaViaje: plan.requiresJITHandoff && store.autoJITBeforeLaunchEnabled,
++            universal: plan.universalJITEnabled, zonaLista: OrbitalJIT.zonaLista,
++            modoRapidoLlego: OrbitalJugar.modoRapidoLlego, pegado: OrbitalReglas.depuradorPegado(),
++            csDebugged: OrbitalJIT.csDebugged)
++        guard viaje else {
              launchRuntime(plan, target: target)
 -            return
 +            return true
          }
  
          try runtime.prepareBeforeAutoJIT()
-@@ -776,12 +821,32 @@ struct ContentView: View {
+@@ -776,12 +825,31 @@ struct ContentView: View {
              store.message = message
          }
          scheduleAutoJITFallbackIfNeeded()
@@ -143,7 +149,6 @@ index ab0229d271..37864f23d0 100644
 +        case .running where !oldState.isRunning:
 +            TelonOrbital.quitar()
 +            OrbitalJugar.juegoAbierto = activeRuntimeWasGame
-+            OrbitalJugar.juegoArranco()   // el disco no se manda a medio escribir (revisión del 14 dic 2026)
 +            if activeRuntimeWasGame {
 +                OrbitalJugar.anotarArranque()
 +            }
@@ -160,7 +165,7 @@ index ab0229d271..37864f23d0 100644
          guard activeRuntimeWasGame,
                oldState.isRunning else {
              if activeRuntimeWasGame,
-@@ -875,6 +940,11 @@ struct ContentView: View {
+@@ -875,6 +943,11 @@ struct ContentView: View {
      }
  
      private func handleIncomingURL(_ url: URL) {
@@ -172,7 +177,7 @@ index ab0229d271..37864f23d0 100644
          if let callbackScheme = GameLibraryExportLink.callbackScheme(from: url) {
              handleGameLibraryExportRequest(callbackScheme: callbackScheme)
              return
-@@ -928,10 +998,94 @@ struct ContentView: View {
+@@ -928,10 +1001,94 @@ struct ContentView: View {
                  return
              }
  
@@ -267,7 +272,7 @@ index ab0229d271..37864f23d0 100644
      private func clearShaderCache(for game: LibraryFile) {
          do {
              try store.clearShaderCache(for: game)
-@@ -1018,6 +1172,8 @@ struct ContentView: View {
+@@ -1018,6 +1175,8 @@ struct ContentView: View {
      }
  
      private func launchWithoutAutoJIT(_ target: AutoJITLaunchTarget) {
@@ -276,7 +281,7 @@ index ab0229d271..37864f23d0 100644
          do {
              let plan = try makePlan(for: target)
              activeRuntimeWasGame = target == .game
-@@ -1101,6 +1257,7 @@ struct ContentView: View {
+@@ -1101,6 +1260,7 @@ struct ContentView: View {
      private func scheduleAutoJITFallbackIfNeeded() {
          Task { @MainActor in
              try? await Task.sleep(nanoseconds: 14_000_000_000)
@@ -284,7 +289,7 @@ index ab0229d271..37864f23d0 100644
              guard autoJIT.hasPendingLaunch,
                    UIApplication.shared.applicationState == .active,
                    runtime.state.canLaunch else {
-@@ -1192,3 +1349,7 @@ private struct ControllerLandscapeButtonGlyph: View {
+@@ -1192,3 +1352,7 @@ private struct ControllerLandscapeButtonGlyph: View {
                          in: Capsule(style: .continuous))
      }
  }
@@ -293,7 +298,7 @@ index ab0229d271..37864f23d0 100644
 +@MainActor
 +enum OrbitalArranque { static var ultimo = Date.distantPast }
 diff --git a/ios/DukeX/DukeX/App/DukeXApp.swift b/ios/DukeX/DukeX/App/DukeXApp.swift
-index ec49667db5..0b96acc787 100644
+index ec49667db5..8d1173d9f1 100644
 --- a/ios/DukeX/DukeX/App/DukeXApp.swift
 +++ b/ios/DukeX/DukeX/App/DukeXApp.swift
 @@ -26,6 +26,16 @@ struct DukeXApp: App {
@@ -304,7 +309,7 @@ index ec49667db5..0b96acc787 100644
 +    func application(_ application: UIApplication,
 +                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
 +        MainActor.assumeIsolated {
-+            OrbitalJugar.disco.alAbrirLaApp()   // sucio (la Xbox no terminó bien): ni se trae ni se manda
++            OrbitalJugar.revisarDiscoAlAbrir()   // sucio (la Xbox se cerró de golpe): pregunta qué disco queda
 +            // Orbital (fase 2, 1 dic 2026): Orbital sabe la versión y cuándo vence el permiso; foto al pasar a segundo plano.
 +            OrbitalJugar.arrancar()
 +        }
@@ -315,10 +320,10 @@ index ec49667db5..0b96acc787 100644
  final class DukeXExternalDisplaySceneDelegate: NSObject, UIWindowSceneDelegate {
 diff --git a/ios/DukeX/DukeX/App/OrbitalJugar.swift b/ios/DukeX/DukeX/App/OrbitalJugar.swift
 new file mode 100644
-index 0000000000..7706a1f58c
+index 0000000000..bd2ab81002
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalJugar.swift
-@@ -0,0 +1,336 @@
+@@ -0,0 +1,353 @@
 +import Darwin
 +import Foundation
 +import Metal
@@ -391,11 +396,23 @@ index 0000000000..7706a1f58c
 +
 +    /// El disco de la Xbox (`xbox_hdd.qcow2`) va y viene con la TV (SV2-A), nunca a medio escribir: lo decide `DiscoDeXbox`
 +    /// (OrbitalReglas.swift, con sus pruebas), que marca el disco como sucio mientras la Xbox corre.
-+    static var disco: DiscoDeXbox { DiscoDeXbox(defaults: .standard, partidas: PartidasDeOrbital.una) }
++    static let disco = DiscoDeXbox(defaults: .standard, partidas: PartidasDeOrbital.una)
 +
-+    /// Arrancó la Xbox: el disco queda sucio hasta que termine bien.
-+    static func juegoArranco() {
-+        disco.arranco()
++    /// Al abrir la app: si la Xbox se cerró de golpe, se pregunta qué disco queda (cuarta revisión del 14 dic 2026).
++    static func revisarDiscoAlAbrir() {
++        guard disco.alAbrirLaApp() else { return }
++        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
++            let escenas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
++            guard var arriba = escenas.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
++                ?? escenas.first?.windows.first?.rootViewController else { return }
++            while let encima = arriba.presentedViewController, !encima.isBeingDismissed { arriba = encima }
++            let aviso = UIAlertController(title: "La Xbox se cerró de golpe",
++                                          message: "La Xbox se cerró de golpe y tu disco no se juntó con la TV.",
++                                          preferredStyle: .alert)
++            aviso.addAction(UIAlertAction(title: "Usar el de la TV", style: .default) { _ in disco.usarElDeLaTV() })
++            aviso.addAction(UIAlertAction(title: "Mandar este", style: .default) { _ in disco.mandarEste() })
++            arriba.present(aviso, animated: true)
++        }
 +    }
 +
 +    /// La Xbox terminó (`bien`: con estado 0). Ya se pidió cerrar el juego: cuando termine, a Orbital.
@@ -523,10 +540,15 @@ index 0000000000..7706a1f58c
 +enum OrbitalJIT {
 +    /// Tercera revisión del 14 dic 2026: con el JIT universal (iOS 26 y después) solo cuenta un depurador pegado ahora
 +    /// (`P_TRACED`); `CS_DEBUGGED` se queda marcado aunque ya se haya despegado.
++    /// Cuarta revisión: con la zona ya armada el núcleo soltó al depurador a propósito, y eso sí es JIT.
 +    static var activo: Bool {
-+        OrbitalReglas.hayJIT(necesitaDepurador: RuntimeJITMode.current.usesUniversalJS,
++        OrbitalReglas.hayJIT(necesitaDepurador: RuntimeJITMode.current.usesUniversalJS, zonaLista: zonaLista,
 +                             pegado: OrbitalReglas.depuradorPegado(), csDebugged: csDebugged)
 +    }
++
++    /// La zona de JIT del núcleo ya está armada (`xemu_ios_universal_jit_ready`; con un núcleo de antes,
++    /// `xemu_ios_universal_jit_early_size` > 0).
++    static var zonaLista: Bool { EmulatorCoreRuntime.zonaDeJITLista() }
 +
 +    static var csDebugged: Bool {
 +        var flags: UInt32 = 0
@@ -657,10 +679,10 @@ index 0000000000..7706a1f58c
 +}
 diff --git a/ios/DukeX/DukeX/App/OrbitalReglas.swift b/ios/DukeX/DukeX/App/OrbitalReglas.swift
 new file mode 100644
-index 0000000000..57f3d2f67c
+index 0000000000..d9c800ba11
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalReglas.swift
-@@ -0,0 +1,123 @@
+@@ -0,0 +1,162 @@
 +import Darwin
 +import Foundation
 +
@@ -680,10 +702,22 @@ index 0000000000..57f3d2f67c
 +        return info.kp_proc.p_flag & P_TRACED != 0
 +    }
 +
-+    /// Si el juego tiene JIT. Con el JIT universal (iOS 26 y después) cada bloque se le pide al depurador, así que tiene que
-+    /// estar pegado; con el de antes (W^X) basta con que alguna vez se haya pegado (`CS_DEBUGGED`).
-+    static func hayJIT(necesitaDepurador: Bool, pegado: Bool, csDebugged: Bool) -> Bool {
-+        necesitaDepurador ? pegado : (pegado || csDebugged)
++    /// Si el juego tiene JIT (cuarta revisión del 14 dic 2026). Con el JIT universal (iOS 26 y después) hay JIT si la zona
++    /// de código ya está armada (`zonaLista`: el núcleo suelta al depurador a propósito al armarla, `jit26_detach`, y la
++    /// reusa en cada juego del mismo proceso) o si el depurador está pegado ahora para armarla. Con el de antes (W^X) basta
++    /// con que alguna vez se haya pegado (`CS_DEBUGGED`).
++    static func hayJIT(necesitaDepurador: Bool, zonaLista: Bool, pegado: Bool, csDebugged: Bool) -> Bool {
++        necesitaDepurador ? (zonaLista || pegado) : (pegado || csDebugged)
++    }
++
++    /// Si «Lanzar» se va a StikDebug. No, si el juego no lo necesita; tampoco con el JIT universal y la zona ya armada (el
++    /// segundo juego del mismo proceso: antes daba otro viaje), ni si Orbital la abrió con el modo rápido y hay JIT.
++    static func vaAStikDebug(necesitaViaje: Bool, universal: Bool, zonaLista: Bool, modoRapidoLlego: Bool, pegado: Bool,
++                             csDebugged: Bool) -> Bool {
++        guard necesitaViaje else { return false }
++        if universal && zonaLista { return false }
++        return !(modoRapidoLlego && hayJIT(necesitaDepurador: universal, zonaLista: zonaLista, pegado: pegado,
++                                           csDebugged: csDebugged))
 +    }
 +
 +    // MARK: Lanzar
@@ -746,34 +780,61 @@ index 0000000000..57f3d2f67c
 +    func mandarYa()
 +}
 +
-+/// `xbox_hdd.qcow2` va y viene con la TV, pero nunca a medio escribir (revisiones del 14 dic 2026). Mientras la Xbox corre
-+/// queda marcado como «sucio» (también en disco: si iOS cierra la app con el juego abierto, la marca sigue al volver a
-+/// abrirla), y sucio no se manda ni se trae. Solo un juego que terminó bien (estado 0) quita la marca y lo manda.
++/// `xbox_hdd.qcow2` va y viene con la TV, pero nunca a medio escribir (revisiones del 14 dic 2026). Desde justo antes de
++/// encender la Xbox (`seEnciende`, antes de `invoke`) queda marcado como «sucio», también en disco: si iOS cierra la app con
++/// el juego abierto, la marca sigue al volver a abrirla. Sucio no se manda ni se trae; al abrir la app se pregunta cuál
++/// queda («Usar el de la TV» o «Mandar este»). Solo un juego que terminó bien (estado 0) quita la marca y lo manda. Si la
++/// Xbox nunca se encendió (falló antes), no cambia nada: ni la marca ni la sincronización.
 +@MainActor
-+struct DiscoDeXbox {
++final class DiscoDeXbox {
 +    static let clave = "orbital.xbox.discoSucio"
 +    let defaults: UserDefaults
 +    let partidas: PartidasDelDisco
++    /// Si en este proceso se encendió la Xbox y no ha terminado.
++    private(set) var encendida = false
++
++    init(defaults: UserDefaults, partidas: PartidasDelDisco) {
++        self.defaults = defaults
++        self.partidas = partidas
++    }
 +
 +    var sucio: Bool { defaults.bool(forKey: Self.clave) }
 +
-+    /// Al abrir la app.
-+    func alAbrirLaApp() {
++    /// Al abrir la app. Devuelve true si el disco quedó sucio (la Xbox se cerró de golpe): hay que preguntar.
++    @discardableResult
++    func alAbrirLaApp() -> Bool {
 +        if sucio {
 +            partidas.iniciar(juntarAlAbrir: false, escucharSalida: false)
-+        } else {
-+            partidas.iniciar(juntarAlAbrir: true, escucharSalida: true)
++            return true
 +        }
++        partidas.iniciar(juntarAlAbrir: true, escucharSalida: true)
++        return false
 +    }
 +
-+    /// Arrancó la Xbox (un juego o el tablero): desde aquí el disco puede estar a medio escribir.
-+    func arranco() {
++    /// «Usar el de la TV»: se olvida el de aquí y se trae el de la TV.
++    func usarElDeLaTV() {
++        defaults.removeObject(forKey: Self.clave)
++        partidas.iniciar(juntarAlAbrir: true, escucharSalida: true)
++    }
++
++    /// «Mandar este»: el de aquí va a la TV.
++    func mandarEste() {
++        defaults.removeObject(forKey: Self.clave)
++        partidas.iniciar(juntarAlAbrir: false, escucharSalida: true)
++        partidas.mandarYa()
++    }
++
++    /// Justo antes de encender la Xbox (un juego o el tablero): desde aquí el disco puede estar a medio escribir.
++    func seEnciende() {
++        encendida = true
 +        defaults.set(true, forKey: Self.clave)
 +        partidas.iniciar(juntarAlAbrir: false, escucharSalida: false)
 +    }
 +
 +    /// Terminó la Xbox. `bien`: salió con estado 0. `vuelveAOrbital`: la app se va a Orbital (y manda al irse).
 +    func termino(bien: Bool, vuelveAOrbital: Bool) {
++        guard encendida else { return }   // falló antes de encender: el disco no se tocó
++        encendida = false
 +        guard bien else {
 +            // Puede estar a medias: sigue sucio y no se manda (ni al ir a segundo plano).
 +            partidas.iniciar(juntarAlAbrir: false, escucharSalida: false)
@@ -1133,7 +1194,7 @@ index b48244fd2c..740953daad 100644
          exitButton.isEnabled = true
          cancelButton.isEnabled = true
 diff --git a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
-index 43cfffde60..263909bf35 100644
+index 43cfffde60..c0f55d697a 100644
 --- a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 +++ b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinModels.swift
 @@ -23,6 +23,14 @@ struct ManicSkin {
@@ -1151,7 +1212,23 @@ index 43cfffde60..263909bf35 100644
      init?(baseURL: URL) {
          let resources = ManicSkinResourceProvider(baseURL: baseURL)
          do {
-@@ -85,8 +93,54 @@ struct ManicSkin {
+@@ -68,8 +76,13 @@ struct ManicSkin {
+             for: interfaceOrientation,
+             bounds: bounds
+         )
+-
+-        guard let representation = representation(
++        // Orbital (cuarta revisión del 14 dic 2026, opción B): acostada en una pantalla alta (entre sus lados, menos de
++        // `formaAlta` de ancho por alto: el Duo), la piel alta si la trae (`landscapeAlto`, la de Orbital): más ancho para
++        // el juego. Igual en iCube (`SkinOverlayInput.representation`) y en el revisor del control.
++        let anchoEntreLados = bounds.width - safeAreaInsets.left - safeAreaInsets.right
++        let alta = orientationKey == "landscape" && anchoEntreLados / bounds.height < Self.formaAlta
++        guard let representation = (alta ? self.representation(deviceKey: deviceKey, styleKey: styleKey,
++                                                                orientationKey: "landscapeAlto") : nil) ?? self.representation(
+             deviceKey: deviceKey,
+             styleKey: styleKey,
+             orientationKey: orientationKey
+@@ -85,8 +98,54 @@ struct ManicSkin {
              return nil
          }
  
@@ -1208,7 +1285,7 @@ index 43cfffde60..263909bf35 100644
          func transformedFrame(_ frame: ManicSkinFrame) -> CGRect {
              CGRect(
                  x: skinFrame.minX + frame.x * scale,
-@@ -163,7 +217,7 @@ struct ManicSkin {
+@@ -163,7 +222,7 @@ struct ManicSkin {
                  scale: scale
              )
          }
@@ -1217,6 +1294,16 @@ index 43cfffde60..263909bf35 100644
              .compactMap(\.outputFrame)
              .map(transformedFrame)
              .first
+@@ -270,6 +329,9 @@ struct ManicSkin {
+         return hasUnsafeEdges ? "edgeToEdge" : "standard"
+     }
+ 
++    /// Menos que esto de ancho por alto (entre las áreas seguras de los lados) es una pantalla alta.
++    static let formaAlta: CGFloat = 1.5
++
+     private static func orientationKey(
+         for interfaceOrientation: UIInterfaceOrientation?,
+         bounds: CGRect
 diff --git a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift b/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
 index 945c23b611..6571954e92 100644
 --- a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
@@ -1301,7 +1388,7 @@ index 50ea038b0d..ea12a3bd97 100644
          }
          if externalDisplayWindow?.screen === screen {
 diff --git a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
-index 90460545f3..4819aaa2ba 100644
+index 90460545f3..6c7238de51 100644
 --- a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
 +++ b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
 @@ -80,6 +80,7 @@ final class EmulatorCoreRuntime: ObservableObject {
@@ -1312,7 +1399,7 @@ index 90460545f3..4819aaa2ba 100644
      private typealias XemuSetExternalMetalLayer = @convention(c) (UnsafeMutableRawPointer?) -> Void
      private typealias XemuRequestShutdown = @convention(c) () -> Void
      private typealias QemuSystemResetRequest = @convention(c) (Int32) -> Void
-@@ -176,6 +177,51 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -176,6 +177,49 @@ final class EmulatorCoreRuntime: ObservableObject {
                          XboxCameraFrameSource.shared.stop()
                      }
                  }
@@ -1324,10 +1411,12 @@ index 90460545f3..4819aaa2ba 100644
 +                // y los brk. Orden (revisión del 14 dic 2026): `XEMU_IOS_DIRECT_RWX_COPY` se quita antes, como lo hace
 +                // `invoke`; los manejadores de señales de `xemu_ios_main` solo escriben el rastro de un cierre y se ponen
 +                // después, como antes (sin depurador el brk cerraría la app igual, sin ese rastro).
-+                // Tercera revisión del 14 dic 2026 («tronó con el de lanzar»): con el JIT universal, sin un depurador pegado
-+                // ahora (`P_TRACED`) el primer pedido cierra la app; `CS_DEBUGGED` se queda marcado aunque ya se haya
-+                // despegado. Se mira antes de armar la zona y otra vez antes de encender la Xbox.
-+                if universalJITEnabled, !OrbitalReglas.depuradorPegado() {
++                // Tercera y cuarta revisión del 14 dic 2026 («tronó con el de lanzar»): con el JIT universal, armar la zona
++                // sin un depurador pegado ahora (`P_TRACED`) cierra la app en el primer pedido; `CS_DEBUGGED` se queda marcado
++                // aunque ya se haya despegado. Se mira solo aquí, antes de armar, y solo si no hay zona: al armarla el núcleo
++                // suelta al depurador a propósito (`jit26_detach`) y la reusa en el siguiente juego.
++                if universalJITEnabled, !OrbitalReglas.hayJIT(necesitaDepurador: true, zonaLista: Self.zonaDeJITLista(),
++                                                              pegado: OrbitalReglas.depuradorPegado(), csDebugged: false) {
 +                    OrbitalRastro.anota("sin depurador pegado antes de armar el JIT: no se arranca")
 +                    self.state = .failed("Falta el JIT")
 +                    OrbitalJugar.faltaJIT()
@@ -1355,16 +1444,12 @@ index 90460545f3..4819aaa2ba 100644
 +                    }
 +                    OrbitalRastro.anota("de vuelta al frente: sigue el arranque")
 +                }
-+                if universalJITEnabled, !OrbitalReglas.depuradorPegado() {
-+                    OrbitalRastro.anota("sin depurador pegado antes de encender la Xbox: no se arranca")
-+                    self.state = .failed("Falta el JIT")
-+                    OrbitalJugar.faltaJIT()
-+                    return
-+                }
++                // El disco queda sucio desde aquí: antes, la Xbox no lo ha tocado (cuarta revisión del 14 dic 2026).
++                OrbitalJugar.disco.seEnciende()
                  let status = Self.invoke(
                      entryPoint,
                      arguments: arguments,
-@@ -209,6 +255,31 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -209,6 +253,45 @@ final class EmulatorCoreRuntime: ObservableObject {
          }
      }
  
@@ -1388,6 +1473,20 @@ index 90460545f3..4819aaa2ba 100644
 +        return 0
 +    }
 +
++    /// La zona de JIT del núcleo ya armada y usable sin depurador (cuarta revisión del 14 dic 2026). Con un núcleo que
++    /// todavía no exporta `xemu_ios_universal_jit_ready`, que haya zona del arranque (`early_size` > 0).
++    nonisolated(unsafe) static var nucleo: UnsafeMutableRawPointer?
++    nonisolated static func zonaDeJITLista() -> Bool {
++        guard let nucleo else { return false }
++        if let lista = dlsym(nucleo, "xemu_ios_universal_jit_ready") {
++            return unsafeBitCast(lista, to: (@convention(c) () -> Bool).self)()
++        }
++        if let tamano = dlsym(nucleo, "xemu_ios_universal_jit_early_size") {
++            return unsafeBitCast(tamano, to: (@convention(c) () -> Int).self)() > 0
++        }
++        return false
++    }
++
 +    private static func loadJITEarlySetup(handle: UnsafeMutableRawPointer?) -> XemuJITEarlySetup? {
 +        guard let handle, let symbol = dlsym(handle, "xemu_ios_universal_jit_early_setup") else { return nil }
 +        return unsafeBitCast(symbol, to: XemuJITEarlySetup.self)
@@ -1396,7 +1495,15 @@ index 90460545f3..4819aaa2ba 100644
      func prepareBeforeAutoJIT(coroutineReserve: CUnsignedInt = 640) throws {
          guard !state.isRunning else {
              return
-@@ -246,6 +317,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -239,6 +322,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+         guard let handle = dlopen(coreURL.path, openFlags) else {
+             throw RuntimeError.dynamicLoader(Self.dynamicLoaderError())
+         }
++        Self.nucleo = handle
+ 
+         guard let symbol = dlsym(handle, "xemu_ios_main") else {
+             throw RuntimeError.dynamicLoader(Self.dynamicLoaderError())
+@@ -246,6 +330,7 @@ final class EmulatorCoreRuntime: ObservableObject {
  
          NSLog("Resolved xemu_ios_main")
          self.handle = handle
@@ -1404,7 +1511,7 @@ index 90460545f3..4819aaa2ba 100644
          let entryPoint = unsafeBitCast(symbol, to: XemuMain.self)
          self.entryPoint = entryPoint
          return entryPoint
-@@ -556,7 +628,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -556,7 +641,7 @@ final class EmulatorCoreRuntime: ObservableObject {
      ) -> Int32 {
          MetalDiagnostics.configurePerformanceHUD()
          let bundleIdentifier = Bundle.main.bundleIdentifier?.lowercased() ?? ""
@@ -1442,7 +1549,7 @@ index 3e19c60839..f52ccc56c1 100644
      # FIXME: Get spirv-tools to enable opt.
      glslang_opts = cmake.subproject_options()
 diff --git a/tcg/ios-jit.c b/tcg/ios-jit.c
-index 9ff4c49ec4..d27675dea5 100644
+index 9ff4c49ec4..f5688dddf8 100644
 --- a/tcg/ios-jit.c
 +++ b/tcg/ios-jit.c
 @@ -16,11 +16,44 @@
@@ -1552,7 +1659,7 @@ index 9ff4c49ec4..d27675dea5 100644
      }
      if (ret == 0) {
          return true;
-@@ -435,3 +472,247 @@ bool xemu_ios_universal_jit_probe_split(void *rw_addr, void *rx_addr)
+@@ -435,3 +472,262 @@ bool xemu_ios_universal_jit_probe_split(void *rw_addr, void *rx_addr)
  #endif
      return true;
  }
@@ -1757,6 +1864,16 @@ index 9ff4c49ec4..d27675dea5 100644
 +    return early_size;
 +}
 +
++/*
++ * Orbital (cuarta revisión del 14 dic 2026): si la zona del arranque se puede usar ahora, para que la app no pida el
++ * depurador otra vez. Con la vista de escritura no hace falta (el depurador ya se soltó a propósito); copiando cada pedazo,
++ * sí: entonces lo dice la app con P_TRACED.
++ */
++bool xemu_ios_universal_jit_ready(void)
++{
++    return early_rx != NULL && universal_jit_alias_backed;
++}
++
 +bool xemu_ios_universal_jit_take_early_region(size_t size, void **rx_out,
 +                                              void **rw_out)
 +{
@@ -1784,6 +1901,11 @@ index 9ff4c49ec4..d27675dea5 100644
 +void xemu_ios_universal_jit_early_setup(size_t size)
 +{
 +    (void)size;
++}
++
++bool xemu_ios_universal_jit_ready(void)
++{
++    return false;
 +}
 +
 +size_t xemu_ios_universal_jit_early_size(void)

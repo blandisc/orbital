@@ -70,10 +70,10 @@ index f392d0b..9d6047e 100644
    if (auto* config = Pad::GetConfig())
 diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
 new file mode 100644
-index 0000000..5063d72
+index 0000000..1a8a97a
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-@@ -0,0 +1,344 @@
+@@ -0,0 +1,370 @@
 +// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube o Wii.
 +import Foundation
 +import ImageIO
@@ -129,6 +129,13 @@ index 0000000..5063d72
 +      NSLog("[Orbital] abierta por Orbital con el modo rápido")
 +      tomarPedido()
 +    }
++  }
++
++  /// El juego no arrancó a tiempo: se van el telón y el botón de inicio; el juego y su lugar en Orbital se quedan, por si
++  /// arranca después (cuarta revisión del 14 dic 2026).
++  static func noArranco() {
++    TelonOrbital.quitar()
++    BotonDeInicio.terminar()
 +  }
 +
 +  /// El juego terminó (o falló): el botón de inicio se suelta y lo de Orbital se olvida, para que el siguiente juego que se
@@ -189,7 +196,7 @@ index 0000000..5063d72
 +      // La biblioteca lo busca unas 10 veces en 3 s y, si no está, no dice nada: aquí se espera lo mismo y se avisa. Y si
 +      // está pero en unos 20 s no arranca, tampoco se quedan el telón ni el botón de inicio (tercera revisión, 14 dic 2026).
 +      let resultado = await esperarArranque(corre: { TVEmulationBridge.isRunning() },
-+                                            enBiblioteca: { titulo(de: disco) != nil })
++                                            enBiblioteca: { titulo(de: disco) != nil }, cuenta: { esperaCuenta() })
 +      switch resultado {
 +      case .arranco:
 +        return
@@ -200,8 +207,9 @@ index 0000000..5063d72
 +        avisar("Juego no encontrado", "Orbital pidió \(pedido.nombre), pero no está en iCube. Bájalo desde Orbital.")
 +      case .noArranco:
 +        NSLog("[Orbital] %@ (%@) no arrancó en %d s", pedido.nombre, disco, Int(topeDeArranque.components.seconds))
-+        TelonOrbital.quitar()
-+        juegoTermino()
++        // Cuarta revisión: solo el telón y el botón. El juego puede arrancar todavía; si arranca, su lugar en Orbital
++        // (la foto de dónde te quedaste) sigue ahí.
++        noArranco()
 +        avisar("No se pudo abrir", "\(pedido.nombre) no arrancó. Ábrelo otra vez desde Orbital.")
 +      }
 +    }
@@ -213,19 +221,37 @@ index 0000000..5063d72
 +  nonisolated static let topeDeArranque: Duration = .seconds(20)
 +
 +  /// Espera a que el juego arranque: si en `topeDeBiblioteca` no está en la biblioteca, `.noEsta`; si está pero en
-+  /// `topeDeArranque` no corre, `.noArranco`.
-+  static func esperarArranque(corre: () -> Bool, enBiblioteca: () -> Bool,
++  /// `topeDeArranque` no corre, `.noArranco`. El tiempo solo cuenta mientras `cuenta()` (cuarta revisión del 14 dic 2026:
++  /// con la app atrás, de viaje a StikDebug, o con una pregunta en pantalla como «Waiting for JIT», no se le acaba).
++  static func esperarArranque(corre: () -> Bool, enBiblioteca: () -> Bool, cuenta: () -> Bool = { true },
 +                              paso: Duration = .milliseconds(250), topeBiblioteca: Duration = topeDeBiblioteca,
 +                              topeArranque: Duration = topeDeArranque) async -> Arranque {
 +    let reloj = ContinuousClock()
-+    let inicio = reloj.now
++    var antes = reloj.now
++    var pasado: Duration = .zero
 +    while true {
 +      if corre() { return .arranco }
-+      let pasado = reloj.now - inicio
++      let ahora = reloj.now
++      if cuenta() { pasado += ahora - antes }
++      antes = ahora
 +      if pasado >= topeBiblioteca, !enBiblioteca() { return .noEsta }
 +      if pasado >= topeArranque { return .noArranco }
 +      try? await Task.sleep(for: paso)
 +    }
++  }
++
++  /// La espera del arranque cuenta con la app al frente y sin ninguna pregunta (alerta) en pantalla.
++  static func esperaCuenta() -> Bool {
++    guard UIApplication.shared.applicationState == .active else { return false }
++    let ventanas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
++    for ventana in ventanas {
++      var vc = ventana.rootViewController
++      while let actual = vc {
++        if actual is UIAlertController { return false }
++        vc = actual.presentedViewController
++      }
++    }
++    return true
 +  }
 +
 +  enum Abierto: Equatable { case mismo, otro, noSeSabe }
@@ -915,32 +941,38 @@ index 034f203..c23d3db 100644
      }
    }
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinMount.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinMount.swift
-index 8d2d1f8..32a20ad 100644
+index 8d2d1f8..af9f39e 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinMount.swift
 +++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinMount.swift
-@@ -162,7 +162,8 @@ enum SkinMount {
+@@ -161,8 +161,10 @@ enum SkinMount {
+                                isPad: Bool = UIDevice.current.userInterfaceIdiom == .pad) -> CGRect? {
      let orientation = TouchOverlayOrientation(isPortrait: canvas.height >= canvas.width)
      guard let info = info(for: skin),
-           let representation = SkinOverlayInput.representation(info: info, isPad: isPad, orientation: orientation),
+-          let representation = SkinOverlayInput.representation(info: info, isPad: isPad, orientation: orientation),
 -          let rect = SkinLayout.make(representation, canvas: canvas).gameRect,
-+          let rect = SkinLayout.make(representation, canvas: canvas, wide: skin.letsGameGoWide,
-+                                        safe: SkinLayout.currentSafeArea()).gameRect,
++          case let safe = SkinLayout.currentSafeArea(),
++          let representation = SkinOverlayInput.representation(info: info, isPad: isPad, orientation: orientation,
++                                                               canvas: canvas, safe: safe),
++          let rect = SkinLayout.make(representation, canvas: canvas, wide: skin.letsGameGoWide, safe: safe).gameRect,
            rect.width > 0, rect.height > 0 else { return nil }
      return rect
    }
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift
-index 5a1e9bc..757c94d 100644
+index 5a1e9bc..923b7fa 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift
 +++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift
-@@ -76,7 +76,10 @@ private struct SkinOverlayContent: View {
+@@ -74,9 +74,12 @@ private struct SkinOverlayContent: View {
+       let canvas = CGSize(width: geo.size.width + insets.leading + insets.trailing,
+                           height: geo.size.height + insets.top + insets.bottom)
        let orientation = TouchOverlayOrientation(isPortrait: canvas.height >= canvas.width)
++      let safe = previewDevice == nil
++        ? UIEdgeInsets(top: insets.top, left: insets.leading, bottom: insets.bottom, right: insets.trailing) : .zero
        if let info = infoBox.info,
-          let representation = SkinOverlayInput.representation(info: info, isPad: isPad, orientation: orientation) {
+-         let representation = SkinOverlayInput.representation(info: info, isPad: isPad, orientation: orientation) {
 -        let layout = SkinLayout.make(representation, canvas: canvas)
-+        let layout = SkinLayout.make(representation, canvas: canvas, wide: skin.letsGameGoWide,
-+                                     safe: previewDevice == nil
-+                                       ? UIEdgeInsets(top: insets.top, left: insets.leading, bottom: insets.bottom, right: insets.trailing)
-+                                       : .zero)
++         let representation = SkinOverlayInput.representation(info: info, isPad: isPad, orientation: orientation,
++                                                              canvas: canvas, safe: safe) {
++        let layout = SkinLayout.make(representation, canvas: canvas, wide: skin.letsGameGoWide, safe: safe)
          let opacity = representation.translucent
            ? TouchOverlayInput.resolvedOpacity(isEditing: false, configuredOpacity: DOLConfigBridge.mainTouchPadOpacity())
            : 1.0
@@ -994,10 +1026,10 @@ index 3fffeed..da5de54 100644
    /// Where EmulationScreen draws the game: aspect-fit, top-aligned under the safe area in
 diff --git a/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift b/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift
 new file mode 100644
-index 0000000..1eee92f
+index 0000000..93c57c4
 --- /dev/null
 +++ b/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift
-@@ -0,0 +1,232 @@
+@@ -0,0 +1,255 @@
 +// Orbital (14 dic 2026): los gatillos de GameCube con su clic (Fer, 13 dic 2026: «Luigi's Mansion no detecta cuando dejo
 +// presionado el gatillo derecho»). El archivo de abajo es el `Config/GCPadNew.ini` real del iPhone de Fer: un DUALSHOCK 4 con
 +// solo el recorrido de los gatillos y tres pantallas táctiles.
@@ -1147,6 +1179,29 @@ index 0000000..1eee92f
 +    XCTAssertEqual(r, .arranco)
 +  }
 +
++  /// Cuarta revisión del 14 dic 2026: con la app atrás o una pregunta en pantalla («Waiting for JIT»), el tope no corre.
++  func testTheWaitDoesNotRunOutWhileTheAppIsAwayOrAsking() async {
++    var vueltas = 0
++    let r = await OrbitalJugar.esperarArranque(corre: { vueltas += 1; return vueltas > 32 }, enBiblioteca: { true },
++                                               cuenta: { vueltas > 30 }, paso: .milliseconds(5),
++                                               topeBiblioteca: .milliseconds(10), topeArranque: .milliseconds(100))
++    XCTAssertEqual(r, .arranco, "30 vueltas sin contar (más que el tope) y dos contadas: no se acaba")
++    vueltas = 0
++    let nunca = await OrbitalJugar.esperarArranque(corre: { vueltas += 1; return false }, enBiblioteca: { true },
++                                                   cuenta: { vueltas > 30 }, paso: .milliseconds(5),
++                                                   topeBiblioteca: .milliseconds(10), topeArranque: .milliseconds(100))
++    XCTAssertEqual(nunca, .noArranco, "cuando vuelve a contar, sí se acaba")
++    XCTAssertGreaterThan(vueltas, 30)
++  }
++
++  /// En «no arrancó» se van el telón y el botón, pero el lugar del juego en Orbital se queda (puede arrancar después).
++  @MainActor func testWhenTheGameDoesNotStartItsPlaceInOrbitalStays() {
++    OrbitalJugar.lugarDeOrbital = "gc-zelda"
++    OrbitalJugar.noArranco()
++    XCTAssertEqual(OrbitalJugar.lugarDeOrbital, "gc-zelda")
++    OrbitalJugar.lugarDeOrbital = nil
++  }
++
 +  func testTheRealWaitIsAboutTwentySeconds() {
 +    XCTAssertEqual(OrbitalJugar.topeDeArranque, .seconds(20))
 +  }
@@ -1231,7 +1286,7 @@ index 0000000..1eee92f
 +}
 +#endif
 diff --git a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-index 8c7098c..148fc36 100644
+index 8c7098c..7298a93 100644
 --- a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 +++ b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 @@ -24,6 +24,70 @@ final class SkinLayoutTests: XCTestCase {
@@ -1305,7 +1360,7 @@ index 8c7098c..148fc36 100644
    func testCentresInLandscapeAndHasNoGameRectWithoutScreens() {
      let layout = SkinLayout.make(rep(mapping: CGSize(width: 844, height: 390), items: [], screen: nil),
                                   canvas: CGSize(width: 1000, height: 390))
-@@ -31,4 +95,211 @@ final class SkinLayoutTests: XCTestCase {
+@@ -31,4 +95,219 @@ final class SkinLayoutTests: XCTestCase {
      XCTAssertNil(layout.gameRect)
    }
  }
@@ -1355,8 +1410,16 @@ index 8c7098c..148fc36 100644
 +    let skin = try SkinLibrary(rootURL: root).importSkin(from: archive)
 +    let info = try SkinInfo.load(directory: skin.directory)
 +    for screen in Self.screens {
-+      let rep = try XCTUnwrap(SkinOverlayInput.representation(info: info, isPad: false, orientation: screen.orientation), screen.name)
++      let rep = try XCTUnwrap(SkinOverlayInput.representation(info: info, isPad: false, orientation: screen.orientation,
++                                                               canvas: screen.canvas, safe: screen.safe), screen.name)
 +      let layout = SkinLayout.make(rep, canvas: screen.canvas, wide: true, safe: screen.safe)
++      // Cuarta revisión del 14 dic 2026 (opción B; Fer: más ancho, no menos): acostado en el Duo, la piel alta, y el juego
++      // de al menos 400 puntos de ancho (antes 365 en el Duo cerrado).
++      if screen.name.hasPrefix("duo"), screen.orientation == .landscape {
++        XCTAssertGreaterThanOrEqual(try XCTUnwrap(layout.gameRect, screen.name).width, 400, "\(screen.name): el juego acostado, angosto")
++        XCTAssertTrue(layout.items.allSatisfy { min($0.hitFrame.width, $0.hitFrame.height) >= SkinLayout.fingerSize - 0.5 },
++                      "\(screen.name): un toque de menos de 44")
++      }
 +      // Tercera revisión del 14 dic 2026: el juego dentro de las cuatro áreas seguras y cada botón dibujado dentro de las de
 +      // arriba y los lados (abajo, la raya de inicio no se esquiva: los botones van a 16 puntos del borde).
 +      let safeRect = CGRect(origin: .zero, size: screen.canvas).inset(by: screen.safe).insetBy(dx: -0.5, dy: -0.5)

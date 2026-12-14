@@ -108,19 +108,20 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
     for pantalla in pantallas {
         for acostado in [false, true] {
             let tam = acostado ? CGSize(width: pantalla.tam.height, height: pantalla.tam.width) : pantalla.tam
-            let postura = acostado ? "landscape" : "portrait"
-            // iCube y DukeX solo leen el acomodo de iPhone a toda pantalla; Delta escoge el de la pantalla.
-            let tipos = manic ? ["edgeToEdge"] : pantalla.tipos
-            guard let (tipo, rep) = tipos.lazy.compactMap({ t -> (String, [String: Any])? in
-                ((iphone[t] as? [String: Any])?[postura] as? [String: Any]).map { (t, $0) } }).first else { continue }
-            let mapa = rep["mappingSize"] as! [String: Double]
-            let m = CGSize(width: mapa["width"]!, height: mapa["height"]!)
             let normal: (parado: Margen, acostado: Margen) = (pantalla.parado, pantalla.acostado)
             let margenes = sinBarra.contains(consola) ? pantalla.sinBarra ?? normal : normal
             let margen = acostado ? margenes.acostado : margenes.parado
             // iCube y DukeX acomodan entre las áreas seguras de los lados (tercera revisión del 14 dic 2026); Delta, en toda
             // la pantalla.
             let ancho = manic ? tam.width - margen.izq - margen.der : tam.width
+            // iCube y DukeX solo leen el acomodo de iPhone a toda pantalla; Delta escoge el de la pantalla. Acostadas en una
+            // pantalla alta (entre sus lados, menos de 1.5 de ancho por alto: el Duo), la piel alta si la hay (opción B).
+            let tipos = manic ? ["edgeToEdge"] : pantalla.tipos
+            let posturas = acostado ? (manic && ancho / tam.height < 1.5 ? ["landscapeAlto", "landscape"] : ["landscape"]) : ["portrait"]
+            guard let (tipo, rep) = tipos.lazy.flatMap({ t in posturas.lazy.map { (t, $0) } }).compactMap({ t, postura -> (String, [String: Any])? in
+                ((iphone[t] as? [String: Any])?[postura] as? [String: Any]).map { (t, $0) } }).first else { continue }
+            let mapa = rep["mappingSize"] as! [String: Double]
+            let m = CGSize(width: mapa["width"]!, height: mapa["height"]!)
             let centro = manic ? margen.izq + ancho / 2 : tam.width / 2
             // Como la acomoda la app: a su forma, lo más grande que quepa; parado, abajo; acostado, al centro.
             var s = min(ancho / m.width, tam.height / m.height)

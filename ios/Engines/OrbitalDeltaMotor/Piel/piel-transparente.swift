@@ -85,8 +85,13 @@ let colores: [String: [String: UInt32]] = [
 ]
 
 /// El juego: acostado, todo el alto de la pantalla con su forma (4:3), al centro; parado, a lo ancho arriba, donde estaba.
-func pantallaGrande(_ r: CGRect, tam: CGSize, acostado: Bool) -> CGRect {
+func pantallaGrande(_ r: CGRect, tam: CGSize, acostado: Bool, alto: Bool = false) -> CGRect {
     let forma = r.width / r.height
+    if alto {
+        // Opción B (cuarta revisión del 14 dic 2026): la izquierda en una sola columna, la derecha en dos; el juego, lo demás.
+        let ancho = tam.width - franjasAlto.izq - franjasAlto.der
+        return CGRect(x: franjasAlto.izq, y: (tam.height - ancho / forma) / 2, width: ancho, height: ancho / forma)
+    }
     if acostado {
         // Las franjas de los lados guardan al menos `franjaMinima` para los botones (en un iPhone sin muesca el juego encoge).
         let alto = tam.height, ancho = min(tam.width - 2 * franjaMinima, alto * forma)
@@ -99,6 +104,16 @@ func pantallaGrande(_ r: CGRect, tam: CGSize, acostado: Bool) -> CGRect {
 /// Lo mínimo de cada franja a los lados del juego acostado: ahí viven los botones, sin tapar el juego.
 let franjaMinima: CGFloat = 150
 
+/// Acostado en una pantalla alta (el Duo, cerrado y abierto: lo que queda entre sus lados mide menos de `formaAlto` de ancho
+/// por alto), las apps usan la piel `landscapeAlto` (Fer, 14 dic 2026: más ancho para el juego, opción B; antes 364 puntos de
+/// ancho en el Duo cerrado). Mide lo del Duo cerrado entre sus lados (594×466): ahí cada punto de la piel es un punto.
+let tamAlto = CGSize(width: 594, height: 466)
+let formaAlto: CGFloat = 1.5
+/// Izquierda: una columna de un toque de 44 y aire (74); derecha: dos (100). El juego, lo demás: 420 × 315.
+let franjasAlto = (izq: CGFloat(74), der: CGFloat(100))
+/// Las pantallas acostadas que usan la piel alta (entre sus lados): Duo cerrado y Duo abierto.
+let altoEntreLados: [CGSize] = [CGSize(width: 594, height: 466), CGSize(width: 867, height: 669)]
+
 /// Control acostado (Fernando, 4 dic 2026: «no sirve el control cuando lo acuestas… se ve feo»): cada botón va en su lado,
 /// como en el control de verdad, y nada toca el juego (lo revisa `revisarAcostado`). Xbox: izquierda LT·LB, palanca, cruz,
 /// Back·LS y «Orbital»; derecha RB·RT, Y, X·B, A, palanca y RS·Start. GameCube: izquierda L, palanca, cruz y «Orbital»;
@@ -110,7 +125,7 @@ let franjaMinima: CGFloat = 150
 /// casillas no se enciman, así que cada toque llega a su botón.
 let toqueDe = "orbitalToque"
 
-func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, minimo: CGFloat) -> [[String: Any]] {
+func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, minimo: CGFloat, alto: Bool = false) -> [[String: Any]] {
     let orilla: CGFloat = 4, aire: CGFloat = 4, m = ceil(minimo)
     var casilla: [String: CGRect] = [:], dibujo: [String: CGRect] = [:]
     var palancaIzq = CGRect.zero, palancaDer = CGRect.zero, cruzMarco = CGRect.zero
@@ -128,15 +143,43 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
     }
     let izq = CGRect(x: orilla, y: orilla, width: juego.minX - 2 * orilla, height: tam.height - 2 * orilla)
     let der = CGRect(x: juego.maxX + orilla, y: orilla, width: tam.width - juego.maxX - 2 * orilla, height: tam.height - 2 * orilla)
+    /// Una palanca con su botón (LS o RS) al lado, en el mismo renglón.
+    func palancaConBoton(_ franja: CGRect, _ y: inout CGFloat, alto: CGFloat) -> (palanca: CGRect, boton: CGRect) {
+        let lado = min(franja.width - m - aire, 116, alto)
+        let p = CGRect(x: franja.minX, y: y, width: lado, height: lado)
+        let b = CGRect(x: franja.maxX - m, y: y + (lado - m) / 2, width: m, height: m)
+        y += lado + aire
+        return (p, b)
+    }
+    /// La derecha de Xbox: RB·RT, Y, X·B, A y la palanca con RS a su lado.
+    func derechaDeXbox() {
+        var y = der.minY
+        let rr = renglon(der, &y, m, 2)
+        casilla["r1"] = rr[0]; casilla["r2"] = rr[1]
+        let yb = renglon(der, &y, m)[0], xb = renglon(der, &y, m, 2), ab = renglon(der, &y, m)[0]
+        let disco: CGFloat = 46
+        casilla["y"] = yb; dibujo["y"] = cuadro(yb, disco)
+        casilla["x"] = xb[0]; dibujo["x"] = cuadro(xb[0], disco)
+        casilla["b"] = xb[1]; dibujo["b"] = cuadro(xb[1], disco)
+        casilla["a"] = ab; dibujo["a"] = cuadro(ab, disco)
+        let (pDer, rs) = palancaConBoton(der, &y, alto: min(100, der.maxY - y))
+        palancaDer = pDer
+        casilla["r3"] = rs; dibujo["r3"] = cuadro(rs, 36)
+        for n in ["l1", "l2", "r1", "r2"] { if let c = casilla[n] { dibujo[n] = centrado(c, 64, 34) } }
+    }
     if consola == "gamecube" {
         // Izquierda: L, palanca, cruz y «Orbital»; lo que sobra de alto va entre los renglones.
-        let resto = izq.height - 2 * m - 3 * aire
+        // En la piel alta (opción B) Start pasa a la izquierda, arriba de «Orbital»: a la derecha, en media franja, su
+        // cápsula se salía de la pantalla.
+        let filas: CGFloat = alto ? 3 : 2
+        let resto = izq.height - filas * m - (filas + 1) * aire
         let palanca = min(izq.width, 120, resto * 0.55), cruzLado = min(izq.width, 100, resto - palanca)
         let hueco = (resto - palanca - cruzLado) / 3
         var y = izq.minY
         let l = renglon(izq, &y, m)[0]; y += hueco
         palancaIzq = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: palanca), palanca); y += palanca + aire + hueco
         cruzMarco = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: cruzLado), cruzLado); y += cruzLado + aire + hueco
+        let startIzq = alto ? renglon(izq, &y, m)[0] : nil
         let menu = renglon(izq, &y, m)[0]
         casilla["l2"] = l; dibujo["l2"] = centrado(l, 70, 38)
         casilla["menu"] = menu
@@ -150,21 +193,37 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
         let a = CGRect(x: der.minX, y: y, width: der.width - m - aire, height: altoA)
         let x = CGRect(x: a.maxX + aire, y: y, width: m, height: altoA); y += altoA + aire
         casilla["a"] = a; dibujo["a"] = cuadro(a, 60); casilla["x"] = x; dibujo["x"] = cuadro(x, 44)
-        let bs = renglon(der, &y, m, 2)
-        casilla["b"] = bs[0]; dibujo["b"] = cuadro(bs[0], 42); casilla["start"] = bs[1]; dibujo["start"] = centrado(bs[1], 54, 26)
+        if let startIzq {
+            let b = renglon(der, &y, m)[0]
+            casilla["b"] = b; dibujo["b"] = cuadro(b, 42); casilla["start"] = startIzq; dibujo["start"] = centrado(startIzq, 54, 26)
+        } else {
+            let bs = renglon(der, &y, m, 2)
+            casilla["b"] = bs[0]; dibujo["b"] = cuadro(bs[0], 42); casilla["start"] = bs[1]; dibujo["start"] = centrado(bs[1], 54, 26)
+        }
         let c = min(der.width, 90, der.maxY - y)
         palancaDer = cuadro(CGRect(x: der.minX, y: y, width: der.width, height: der.maxY - y), c)
+    } else if alto {
+        // Opción B: la izquierda en una sola columna de arriba abajo (LT, LB, palanca, LS, cruz, Back, Start y «Orbital»);
+        // la derecha como siempre.
+        let resto = izq.height - 6 * m - 7 * aire
+        let palanca = min(izq.width, 116, resto * 0.52), cruzLado = min(izq.width, 104, resto - palanca)
+        let hueco = max(0, (resto - palanca - cruzLado) / 2)
+        var y = izq.minY
+        let lt = renglon(izq, &y, m)[0], lb = renglon(izq, &y, m)[0]; y += hueco
+        palancaIzq = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: palanca), palanca); y += palanca + aire
+        let ls = renglon(izq, &y, m)[0]
+        cruzMarco = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: cruzLado), cruzLado); y += cruzLado + aire + hueco
+        let back = renglon(izq, &y, m)[0], start = renglon(izq, &y, m)[0], menu = renglon(izq, &y, m)[0]
+        casilla["l2"] = lt; casilla["l1"] = lb
+        casilla["l3"] = ls; dibujo["l3"] = cuadro(ls, 36)
+        casilla["select"] = back; dibujo["select"] = centrado(back, 50, 26)
+        casilla["start"] = start; dibujo["start"] = centrado(start, 50, 26)
+        casilla["menu"] = menu
+        derechaDeXbox()
     } else {
         // Izquierda: LT·LB, palanca con LS a su lado, cruz, Back·Start y «Orbital». Derecha: RB·RT, Y, X·B, A y la palanca
         // con RS a su lado. Tercera revisión del 14 dic 2026: entre las áreas seguras de los lados la piel queda más chica
         // (el Duo cerrado), y con RS·Start en su propio renglón la palanca derecha ya no llegaba a 44.
-        func palancaConBoton(_ franja: CGRect, _ y: inout CGFloat, alto: CGFloat) -> (palanca: CGRect, boton: CGRect) {
-            let lado = min(franja.width - m - aire, 116, alto)
-            let p = CGRect(x: franja.minX, y: y, width: lado, height: lado)
-            let b = CGRect(x: franja.maxX - m, y: y + (lado - m) / 2, width: m, height: m)
-            y += lado + aire
-            return (p, b)
-        }
         let resto = izq.height - 3 * m - 4 * aire
         let palanca = min(izq.width - m - aire, 116, resto * 0.53), cruzLado = min(izq.width, 104, resto - palanca)
         let hueco = (resto - palanca - cruzLado) / 2
@@ -179,19 +238,7 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
         casilla["start"] = bs[1]; dibujo["start"] = centrado(bs[1], 50, 26)
         casilla["l3"] = ls; dibujo["l3"] = cuadro(ls, 36)
         casilla["menu"] = menu
-        y = der.minY
-        let rr = renglon(der, &y, m, 2)
-        casilla["r1"] = rr[0]; casilla["r2"] = rr[1]
-        let yb = renglon(der, &y, m)[0], xb = renglon(der, &y, m, 2), ab = renglon(der, &y, m)[0]
-        let disco: CGFloat = 46
-        casilla["y"] = yb; dibujo["y"] = cuadro(yb, disco)
-        casilla["x"] = xb[0]; dibujo["x"] = cuadro(xb[0], disco)
-        casilla["b"] = xb[1]; dibujo["b"] = cuadro(xb[1], disco)
-        casilla["a"] = ab; dibujo["a"] = cuadro(ab, disco)
-        let (pDer, rs) = palancaConBoton(der, &y, alto: min(100, der.maxY - y))
-        palancaDer = pDer
-        casilla["r3"] = rs; dibujo["r3"] = cuadro(rs, 36)
-        for n in ["l1", "l2", "r1", "r2"] { if let c = casilla[n] { dibujo[n] = centrado(c, 64, 34) } }
+        derechaDeXbox()
     }
     // «Orbital» con su ancho de siempre, al centro de su casilla (menuGrande lo corre 4 a la izquierda al crecerlo).
     if let c = casilla["menu"] { dibujo["menu"] = centrado(c, 94, 30).offsetBy(dx: 4, dy: 0) }
@@ -333,20 +380,21 @@ let bolitaEnElAro: CGFloat = 0.72
 let acostadoEntreLados: [CGSize] = [CGSize(width: 724, height: 375), CGSize(width: 594, height: 466), CGSize(width: 750, height: 402),
                                     CGSize(width: 867, height: 669), CGSize(width: 667, height: 375)]
 
-/// El toque más chico, en puntos de la piel, para que en cada una de esas pantallas mida 44.
-func minimoAcostadoEntreLados(tam: CGSize) -> CGFloat {
-    44 / (acostadoEntreLados.map { min($0.width / tam.width, $0.height / tam.height) }.min() ?? 1)
+/// El toque más chico, en puntos de la piel, para que en cada una de esas pantallas mida 44 (`alto`: en las de la piel alta).
+func minimoAcostadoEntreLados(tam: CGSize, alto: Bool = false) -> CGFloat {
+    44 / ((alto ? altoEntreLados : acostadoEntreLados).map { min($0.width / tam.width, $0.height / tam.height) }.min() ?? 1)
 }
 
-func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acostado: Bool, destino: URL, tipo: String) -> ([[String: Any]], [[String: Any]]) {
+func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acostado: Bool, destino: URL, tipo: String,
+             alto: Bool = false) -> ([[String: Any]], [[String: Any]]) {
     let tamD = rep["mappingSize"] as! [String: Double]
     let tam = CGSize(width: tamD["width"]!, height: tamD["height"]!)
     var screens = rep["screens"] as? [[String: Any]] ?? []
-    let pantallas = screens.compactMap { rect($0["outputFrame"]) }.map { pantallaGrande($0, tam: tam, acostado: acostado) }
+    let pantallas = screens.compactMap { rect($0["outputFrame"]) }.map { pantallaGrande($0, tam: tam, acostado: acostado, alto: alto) }
     for i in screens.indices where i < pantallas.count { screens[i]["outputFrame"] = dict(pantallas[i]) }
     var items = rep["items"] as? [[String: Any]] ?? []
     if acostado, ["xbox", "gamecube"].contains(consola), let juego = pantallas.first {
-        items = acomodarAcostado(items, juego: juego, tam: tam, minimo: minimoAcostadoEntreLados(tam: tam))
+        items = acomodarAcostado(items, juego: juego, tam: tam, minimo: minimoAcostadoEntreLados(tam: tam, alto: alto), alto: alto)
         revisarAcostado(items, juego: juego, tam: tam)
     } else if ["xbox", "gamecube"].contains(consola), let juego = pantallas.first {
         items = parado(items, tam: tam)
@@ -437,7 +485,7 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     // Parado, la piel crece hasta el ancho de la pantalla (el Duo) o se encoge a ella: el iPhone más angosto (375) es donde
     // queda más chica, y ahí cada toque mide 44 puntos.
     let minimo = !["xbox", "gamecube"].contains(consola) ? minimoDeToque(tipo: tipo, tam: tam)
-        : acostado ? minimoAcostadoEntreLados(tam: tam) : 44 * tam.width / 375
+        : acostado ? minimoAcostadoEntreLados(tam: tam, alto: alto) : 44 * tam.width / 375
     agrandarToques(&items, tam: tam, minimo: minimo, base: rep["extendedEdges"] as? [String: Double], evitar: pantallas)
     return (items, screens)
 }
@@ -461,6 +509,18 @@ for (pantalla, valor) in iphone {
         rep["assets"] = ["resizable": archivo]
         rep["translucent"] = acostado      // acostado, encima del juego con la transparencia de Ajustes
         posturas[postura] = rep
+    }
+    // La piel alta (opción B, 14 dic 2026): la acostada, rehecha para las pantallas altas del Duo.
+    if ["xbox", "gamecube"].contains(consola), var rep = (valor as! [String: Any])["landscape"] as? [String: Any] {
+        rep["mappingSize"] = ["width": Double(tamAlto.width), "height": Double(tamAlto.height)]
+        let archivo = "\(pantalla)_landscapeAlto.pdf"
+        let (items, screens) = dibujar(rep, en: destino.appendingPathComponent(archivo),
+                                      apretado: destino.appendingPathComponent(archivo.replacingOccurrences(of: ".pdf", with: "_pressed.pdf")),
+                                      acostado: true, destino: destino, tipo: pantalla, alto: true)
+        rep["items"] = items
+        if !screens.isEmpty { rep["screens"] = screens }
+        rep["assets"] = ["resizable": archivo]
+        posturas["landscapeAlto"] = rep
     }
     iphone[pantalla] = posturas
 }

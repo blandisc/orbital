@@ -124,17 +124,30 @@ def test_volver_a_jugar_no_tapa_el_juego_abierto() -> None:
         assert "await" not in parche[hay:quita], f"{motor}: el telón se quita antes de esperar"
 
 
+def archivo_del_parche(motor: str, ruta: str) -> str:
+    """Un archivo nuevo tal como sale del parche (todas sus líneas son «+»)."""
+    texto = (PARCHES / f"{motor}.patch").read_text(encoding="utf-8")
+    inicio = texto.index(f"diff --git a/{ruta} b/{ruta}")
+    fin = texto.find("\ndiff --git ", inicio + 1)
+    bloque = texto[inicio:fin if fin != -1 else len(texto)].splitlines()
+    cuerpo = bloque[next(i for i, l in enumerate(bloque) if l.startswith("@@")) + 1:]
+    assert all(l.startswith("+") for l in cuerpo), f"{ruta} no es un archivo nuevo del parche"
+    return "\n".join(l[1:] for l in cuerpo) + "\n"
+
+
 def test_las_reglas_de_dukex_se_portan_bien() -> None:
-    """Tercera revisión del 14 dic 2026, con pruebas de comportamiento (no de texto): compila `App/OrbitalReglas.swift` de
-    DukeX con `parches/pruebas/dukex-reglas.swift` y lo corre. Cubre: sin depurador pegado no hay JIT aunque CS_DEBUGGED siga
-    marcado; el candado de 30 s no vale si ese arranque terminó; sin Title ID se compara el juego de Orbital o su carpeta (y
-    si no se sabe, se avisa); el disco queda sucio mientras corre, también tras un cierre de iOS, y solo un final con estado 0
-    lo manda (con un OrbitalPartidas falso)."""
+    """Revisiones del 14 dic 2026, con pruebas de comportamiento (no de texto): saca `App/OrbitalReglas.swift` del parche
+    (no de la copia de /var/tmp), lo compila con `parches/pruebas/dukex-reglas.swift` y lo corre. Cubre: con el JIT
+    universal hay JIT con la zona armada aunque el núcleo ya haya soltado al depurador (antes la Xbox no abría nunca) y, sin
+    zona, solo con un depurador pegado ahora, no con CS_DEBUGGED; el segundo juego del mismo proceso no va a StikDebug; el
+    candado de 30 s no vale si ese arranque terminó; sin Title ID se compara el juego de Orbital o su carpeta (y si no se
+    sabe, se avisa); el disco queda sucio desde que se enciende la Xbox, también tras un cierre de iOS, solo un final con
+    estado 0 lo manda, y un fallo antes de encender no lo ensucia ni apaga la sincronización (con un OrbitalPartidas
+    falso); su suite de UserDefaults se borra."""
     con_swift()
-    reglas = DUKEX / "App" / "OrbitalReglas.swift"
-    if not reglas.exists():
-        pytest.skip("DukeX no está en /var/tmp/orbital-motores")
     with tempfile.TemporaryDirectory() as tmp:
+        reglas = Path(tmp) / "OrbitalReglas.swift"
+        reglas.write_text(archivo_del_parche("dukex", "ios/DukeX/DukeX/App/OrbitalReglas.swift"), encoding="utf-8")
         exe = Path(tmp) / "reglas"
         subprocess.run(["xcrun", "swiftc", "-parse-as-library", str(reglas), str(PARCHES / "pruebas" / "dukex-reglas.swift"),
                         "-o", str(exe)], check=True, capture_output=True)
@@ -142,12 +155,19 @@ def test_las_reglas_de_dukex_se_portan_bien() -> None:
     assert corrida.returncode == 0, corrida.stdout
 
 
-def test_el_parche_de_dukex_trae_sus_reglas() -> None:
-    """Lo que corre la prueba de arriba es lo que va en el parche (y lo que usa la app)."""
+def test_el_parche_de_dukex_usa_sus_reglas() -> None:
+    """Las reglas que prueba la de arriba son las que usa la app. P_TRACED se mira una sola vez en el arranque, antes de
+    armar y junto con la zona (después de armar siempre da falso: el núcleo suelta al depurador). El disco se ensucia justo
+    antes de encender la Xbox, no cuando ya corre."""
     dukex = agregado("dukex")
-    assert "enum OrbitalReglas {" in dukex and "struct DiscoDeXbox {" in dukex
     assert "OrbitalReglas.queHay(" in dukex and "OrbitalReglas.bloqueaLanzar(" in dukex
-    assert dukex.count("OrbitalReglas.depuradorPegado()") >= 3, "antes de armar, antes de encender y en OrbitalJIT.activo"
+    assert "OrbitalReglas.vaAStikDebug(" in dukex, "el segundo juego no da otro viaje"
+    assert dukex.count("zonaLista: Self.zonaDeJITLista()") == 1
+    assert "bool xemu_ios_universal_jit_ready(void)" in dukex, "el núcleo dice si su zona sirve sin depurador"
+    parche = (PARCHES / "dukex.patch").read_text(encoding="utf-8")
+    enciende = parche.index("OrbitalJugar.disco.seEnciende()")
+    assert parche.index("let status = Self.invoke(", enciende) - enciende < 400, "justo antes de encender"
+    assert "OrbitalJugar.juegoArranco()" not in dukex
 
 
 def test_lo_de_orbital_se_va_cuando_el_juego_termina_o_no_arranca() -> None:
@@ -197,7 +217,7 @@ def test_acostado_cada_boton_tiene_su_casilla_de_44() -> None:
     Y de GameCube…). Cada botón tiene su casilla en la franja de su lado: es su toque, mide 44 puntos en la pantalla más
     chica, no se encima con otra ni se mete al juego; si no cabe, la piel no se arma."""
     piel = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "piel-transparente.swift").read_text(encoding="utf-8")
-    assert "acomodarAcostado(items, juego: juego, tam: tam, minimo: minimoAcostadoEntreLados(tam: tam))" in piel
+    assert "minimo: minimoAcostadoEntreLados(tam: tam, alto: alto), alto: alto)" in piel
     assert "if min(c.width, c.height) < minimo - 0.5 {" in piel and "if c.intersects(juego) {" in piel
     assert "where c.intersects(d) {" in piel and "Toques acostados de" in piel
     assert "bordesDeCasilla(&items)" in piel, "el toque es la casilla, aunque lo que se ve sea chico"
@@ -221,7 +241,16 @@ def test_el_revisor_compara_contra_las_fallas_conocidas_por_nombre() -> None:
             return subprocess.run(["xcrun", "swift", str(PIEL / "revisar-control.swift"), salida, f"--conocidas={conocidas}",
                                    *pieles], capture_output=True, text=True)
 
-    assert correr(lista).returncode == 0
+    bien = correr(lista)
+    assert bien.returncode == 0
+    # Cuarta revisión del 14 dic 2026 (opción B; Fer: más ancho, no menos): acostado en el Duo, la piel alta da al juego al
+    # menos 400 puntos de ancho (antes 364 en el cerrado), con cada toque de 44 o más.
+    import re
+    for caso in ("xbox-duo-cerrado-acostado", "xbox-duo-abierto-acostado", "gamecube-duo-cerrado-acostado",
+                 "gamecube-duo-abierto-acostado"):
+        m = re.search(rf"\*\*{caso}\*\* \([^;]*; juego (\d+)×\d+, toque más chico ([\d.]+)", bien.stdout)
+        assert m, caso
+        assert int(m.group(1)) >= 400 and float(m.group(2)) >= 44, f"{caso}: juego {m.group(1)}, toque {m.group(2)}"
     renglones = [r for r in lista.read_text(encoding="utf-8").splitlines() if r.strip() and not r.startswith("#")]
     assert not any(r.startswith(("xbox-", "gamecube-")) for r in renglones), "Xbox y GameCube, sin fallas"
     with tempfile.TemporaryDirectory() as tmp:

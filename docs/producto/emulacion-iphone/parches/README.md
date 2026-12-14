@@ -53,8 +53,13 @@ y ahí son 0 (`sinBarra`); iCube no. En el Duo cerrado, los 84 son la cámara y 
 iCube (`SkinLayout.make(…, safe:)`) y DukeX (`ManicSkin`, `lados`) acomodan la piel y el juego entre las áreas de los
 lados, y «a todo lo ancho» es ese ancho; arriba del juego, 24 o el área de arriba. La raya de inicio no se esquiva con los
 botones (van a 16 puntos del borde, XA-B); con el juego, sí. Acostada, la piel de Xbox y la de GameCube toman el toque de
-44 en la pantalla que les deja menos ancho (`acostadoEntreLados`, el Duo cerrado), y en Xbox LS va junto a su palanca, RS
-junto a la suya y Start junto a Back, para que la palanca derecha también llegue a 44. En el SE, ABXY de Xbox va a 49 de
+44 en la pantalla que les deja menos ancho (`acostadoEntreLados`), y en Xbox LS va junto a su palanca, RS junto a la suya
+y Start junto a Back, para que la palanca derecha también llegue a 44. **Acostado en el Duo, la piel alta** (opción B,
+cuarta revisión del 14 dic 2026; Fer: más ancho, no menos): si entre sus lados la pantalla mide menos de 1.5 de ancho por
+alto, iCube (`SkinOverlayInput.representation(…, canvas:, safe:)`), DukeX (`ManicSkin`, `landscapeAlto`) y el revisor usan
+la piel `landscapeAlto` de 594×466: la izquierda en una sola columna (LT, LB, palanca, LS, cruz, Back, Start y «Orbital»; en
+GameCube Start va ahí también) y la derecha como siempre. El juego mide 420×317 en el Duo cerrado (antes 364×274) y 603×455
+en el abierto (antes 531×401), con cada toque de 44 o más. En el SE, ABXY de Xbox va a 49 de
 renglón para que cada toque llegue a 44. El revisor toca todos los botones (también Guardar y Cargar) de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
 caso; en iCube, además, `OrbitalSkinTouchTests` lo hace con el código de la app. Los juegos de dentro de Orbital (GBA,
 GB/GBC y DS con Delta) llevan los botones donde los pone Delta, en cada postura: en el Duo abierto, si la consola no trae
@@ -138,19 +143,27 @@ Qué cambia el parche:
   «Cierra X para abrir Y». Se compara el Title ID (iCube, el disco); si falta, el juego que pidió Orbital antes o su carpeta
   (`Juegos/dukex/<juego>/`); si no se puede saber, o está el tablero de la Xbox, también avisa (tercera revisión, 14 dic).
   Si el juego no se encuentra o no arranca (`launch` dice si arrancó; iCube espera hasta 20 s a que corra), se quitan el
-  telón y el botón de inicio y avisa. El candado de 30 s de «Lanzar» ya no vale si ese arranque terminó o falló.
-- **Sin JIT no se arranca** (tercera revisión del 14 dic 2026; quizá era el «tronó con el de lanzar»): `CS_DEBUGGED` se
-  queda marcado aunque el depurador ya se haya despegado, y con el JIT universal el primer pedido (un `brk`) cerraba la app.
-  Ahora cuenta `P_TRACED` (`sysctl`, `OrbitalReglas.depuradorPegado`): en `OrbitalJIT.activo`, antes de lanzar por el modo
-  rápido, antes de armar la zona y antes de encender la Xbox. Sin él: «Falta el JIT», se quitan el telón y el botón de
-  inicio. Si mientras se esperaba la app se fue a segundo plano, el arranque queda pendiente hasta que vuelvas.
-- **El disco nunca a medio escribir** (revisiones del 14 dic 2026, `DiscoDeXbox` en `OrbitalReglas.swift`): al arrancar la
-  Xbox el disco queda marcado como sucio (también guardado: si iOS cierra la app con el juego abierto, al volver sigue
-  sucio) y sucio no se trae ni se manda, ni al ir a segundo plano. Solo un final con estado 0 quita la marca y lo manda una
-  vez (si vuelves a Orbital, al irte). Pausar y vaciar los discos al ir a segundo plano no se hizo: `bdrv_flush_all` del
+  telón y el botón de inicio y avisa (en iCube el juego y su lugar en Orbital se quedan, por si arranca después; los 20 s
+  no corren con la app atrás ni con una pregunta en pantalla, como «Waiting for JIT»). El candado de 30 s de «Lanzar» ya no vale si ese arranque terminó o falló.
+- **Sin JIT no se arranca** (revisiones del 14 dic 2026; quizá era el «tronó con el de lanzar»): `CS_DEBUGGED` se queda
+  marcado aunque el depurador ya se haya despegado, y con el JIT universal armar la zona sin depurador cerraba la app. Hay
+  JIT si la zona ya está armada (`xemu_ios_universal_jit_ready` del núcleo; con un núcleo de antes,
+  `xemu_ios_universal_jit_early_size` > 0) **o** si hay un depurador pegado ahora (`P_TRACED`, `OrbitalReglas.hayJIT`). Al
+  armarla el núcleo suelta al depurador a propósito (`jit26_detach`), así que `P_TRACED` se mira solo antes de armar y solo
+  si no hay zona (la tercera revisión lo miraba también después, y la Xbox no abría nunca). El segundo juego del mismo
+  proceso reusa la zona y no va a StikDebug (`OrbitalReglas.vaAStikDebug`). Sin JIT: «Falta el JIT», se quitan el telón y
+  el botón de inicio. Si mientras se esperaba la app se fue a segundo plano, el arranque queda pendiente hasta que vuelvas.
+  `xemu_ios_universal_jit_ready` entra con la próxima compilación del núcleo (`build-core-ios.sh`, necesita vcpkg).
+- **El disco nunca a medio escribir** (revisiones del 14 dic 2026, `DiscoDeXbox` en `OrbitalReglas.swift`): justo antes
+  de encender la Xbox (`invoke`) el disco queda marcado como sucio (también guardado: si iOS cierra la app con el juego
+  abierto, al volver sigue sucio) y sucio no se trae ni se manda, ni al ir a segundo plano. Solo un final con estado 0 quita
+  la marca y lo manda una vez (si vuelves a Orbital, al irte). Si falla antes de encender, nada cambia. Al abrir la app con
+  el disco sucio pregunta: «La Xbox se cerró de golpe y tu disco no se juntó con la TV», con «Usar el de la TV» y «Mandar
+  este». Pausar y vaciar los discos al ir a segundo plano no se hizo: `bdrv_flush_all` del
   núcleo solo se puede llamar con el candado de QEMU, y no hay una entrada para eso sin recompilar el núcleo.
 - **Pruebas sin la app**: DukeX no tiene objetivo de pruebas; `parches/pruebas/dukex-reglas.swift` se compila con
-  `App/OrbitalReglas.swift` y lo corre `tests/test_parches_consolas.py` (en una Mac con DukeX en `/var/tmp`).
+  `App/OrbitalReglas.swift` tal como sale del parche y lo corre `tests/test_parches_consolas.py` (en una Mac); borra su
+  suite de UserDefaults al terminar.
 - **Pantalla de adentro del Duo**: el Duo tiene dos pantallas propias; la de adentro ya no se toma por tele externa (antes el
   juego se iba a la de afuera y adentro se veía negro).
 - **Modo rápido de Orbital (JT-3, 2 dic 2026)**: si la abrió el motor OrbitalJIT de Orbital Ultra (`ORBITAL_JUGAR=1`, ya

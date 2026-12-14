@@ -1,6 +1,6 @@
-// Pruebas de `App/OrbitalReglas.swift` de DukeX (tercera revisión del 14 dic 2026). DukeX no tiene objetivo de pruebas:
-// esto se compila junto con ese archivo y se corre (`tests/test_parches_consolas.py`):
-//   xcrun swiftc -parse-as-library <dukex>/ios/DukeX/DukeX/App/OrbitalReglas.swift dukex-reglas.swift -o /tmp/x && /tmp/x
+// Pruebas de `App/OrbitalReglas.swift` de DukeX (revisiones del 14 dic 2026). DukeX no tiene objetivo de pruebas: esto se
+// compila junto con ese archivo TAL COMO SALE DEL PARCHE (`dukex.patch`; lo saca `tests/test_parches_consolas.py`) y se corre:
+//   xcrun swiftc -parse-as-library OrbitalReglas.swift dukex-reglas.swift -o /tmp/x && /tmp/x
 // Sale con 1 si algo falla.
 import Darwin
 import Foundation
@@ -22,12 +22,32 @@ func espera(_ ok: Bool, _ que: String, linea: Int = #line) {
 struct Pruebas {
     @MainActor
     static func main() {
-        // 1. JIT: CS_DEBUGGED marcado sin depurador pegado no es JIT con el universal (así tronaba «lanzar»).
-        espera(!OrbitalReglas.hayJIT(necesitaDepurador: true, pegado: false, csDebugged: true),
-               "con el JIT universal, CS_DEBUGGED sin depurador pegado no cuenta")
-        espera(OrbitalReglas.hayJIT(necesitaDepurador: true, pegado: true, csDebugged: true), "pegado sí cuenta")
-        espera(OrbitalReglas.hayJIT(necesitaDepurador: false, pegado: false, csDebugged: true), "W^X: basta CS_DEBUGGED")
-        espera(!OrbitalReglas.hayJIT(necesitaDepurador: false, pegado: false, csDebugged: false), "W^X sin nada: no")
+        // 1. JIT universal: sin zona, CS_DEBUGGED marcado sin depurador pegado no es JIT (así tronaba «lanzar»); con la zona
+        // armada sí, aunque el depurador ya se haya soltado (el núcleo lo suelta a propósito al armarla: cuarta revisión,
+        // la Xbox no abría nunca).
+        espera(!OrbitalReglas.hayJIT(necesitaDepurador: true, zonaLista: false, pegado: false, csDebugged: true),
+               "sin zona, CS_DEBUGGED sin depurador pegado no cuenta")
+        espera(OrbitalReglas.hayJIT(necesitaDepurador: true, zonaLista: false, pegado: true, csDebugged: true),
+               "sin zona y pegado: se puede armar")
+        espera(OrbitalReglas.hayJIT(necesitaDepurador: true, zonaLista: true, pegado: false, csDebugged: false),
+               "zona lista y depurador suelto: sí hay JIT")
+        espera(OrbitalReglas.hayJIT(necesitaDepurador: false, zonaLista: false, pegado: false, csDebugged: true),
+               "W^X: basta CS_DEBUGGED")
+        espera(!OrbitalReglas.hayJIT(necesitaDepurador: false, zonaLista: false, pegado: false, csDebugged: false),
+               "W^X sin nada: no")
+        // El segundo juego del mismo proceso: la zona ya está y el depurador suelto; no hay otro viaje a StikDebug.
+        espera(!OrbitalReglas.vaAStikDebug(necesitaViaje: true, universal: true, zonaLista: true, modoRapidoLlego: false,
+                                           pegado: false, csDebugged: true), "segundo juego, zona lista: sin viaje")
+        espera(!OrbitalReglas.vaAStikDebug(necesitaViaje: true, universal: true, zonaLista: true, modoRapidoLlego: true,
+                                           pegado: false, csDebugged: true), "modo rápido, segundo juego: sin viaje")
+        espera(OrbitalReglas.vaAStikDebug(necesitaViaje: true, universal: true, zonaLista: false, modoRapidoLlego: false,
+                                          pegado: false, csDebugged: false), "primer juego sin JIT: a StikDebug")
+        espera(!OrbitalReglas.vaAStikDebug(necesitaViaje: true, universal: true, zonaLista: false, modoRapidoLlego: true,
+                                           pegado: true, csDebugged: true), "modo rápido con depurador: sin viaje")
+        espera(OrbitalReglas.vaAStikDebug(necesitaViaje: true, universal: true, zonaLista: false, modoRapidoLlego: true,
+                                          pegado: false, csDebugged: true), "modo rápido ya suelto y sin zona: a StikDebug")
+        espera(!OrbitalReglas.vaAStikDebug(necesitaViaje: false, universal: true, zonaLista: false, modoRapidoLlego: false,
+                                           pegado: false, csDebugged: false), "sin viaje pedido, no")
         // Este proceso corre sin depurador: P_TRACED tiene que salir en falso (y un pid que no existe, también).
         espera(!OrbitalReglas.depuradorPegado(), "este proceso no tiene depurador pegado")
         espera(!OrbitalReglas.depuradorPegado(pid: 999_999), "un pid que no existe no tiene depurador")
@@ -59,31 +79,53 @@ struct Pruebas {
         espera(OrbitalReglas.aviso(.tablero, nombreAbierto: "x", pide: "Fable")?.contains("tablero") == true, "aviso del tablero")
         espera(OrbitalReglas.aviso(.noSeSabe, nombreAbierto: "x", pide: "Fable") != nil, "no se sabe también avisa")
 
-        // 2, 3 y 9. El disco: sucio mientras corre, también tras un cierre de iOS; solo un final con estado 0 lo manda.
-        let defaults = UserDefaults(suiteName: "pruebas-dukex-\(UUID().uuidString)")!
+        // 2, 3 y 9. El disco: sucio desde que se enciende la Xbox, también tras un cierre de iOS; solo un final con estado 0
+        // lo manda; si nunca se encendió, nada cambia.
+        let suite = "pruebas-dukex-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
         let falsas = PartidasFalsas()
         let disco = DiscoDeXbox(defaults: defaults, partidas: falsas)
-        disco.alAbrirLaApp()
+        espera(!disco.alAbrirLaApp(), "limpio: no pregunta")
         espera(falsas.inicios.last! == (true, true), "limpio: al abrir trae y escucha la salida")
-        disco.arranco()
-        espera(disco.sucio, "al arrancar queda sucio")
+        // Un .failed antes de invoke (sin JIT, sin juego): ni ensucia ni apaga la sincronización.
+        disco.termino(bien: false, vuelveAOrbital: false)
+        espera(!disco.sucio && falsas.inicios.count == 1 && falsas.mandados == 0, "falló antes de encender: nada cambia")
+        espera(falsas.inicios.last! == (true, true), "disco limpio: sigue sincronizando")
+        disco.seEnciende()
+        espera(disco.sucio, "al encender queda sucio")
         espera(falsas.inicios.last! == (false, false), "corriendo: ni trae ni manda al ir a segundo plano")
-        // iOS cerró la app con la Xbox corriendo (jetsam): al volver a abrirla, la marca sigue y no se manda nada.
+        // iOS cerró la app con la Xbox corriendo (jetsam): al volver a abrirla, la marca sigue, no se manda y pregunta.
         let otraVez = DiscoDeXbox(defaults: defaults, partidas: falsas)
-        otraVez.alAbrirLaApp()
+        espera(otraVez.alAbrirLaApp(), "tras un cierre de iOS, pregunta")
         espera(otraVez.sucio && falsas.inicios.last! == (false, false), "tras un cierre de iOS, sucio no se manda")
+        otraVez.termino(bien: true, vuelveAOrbital: false)
+        espera(otraVez.sucio && falsas.mandados == 0, "un final de otro proceso no limpia lo que no encendió")
         disco.termino(bien: false, vuelveAOrbital: false)
         espera(disco.sucio && falsas.mandados == 0, "terminó mal: sigue sucio y no se manda")
         espera(falsas.inicios.last! == (false, false), "terminó mal: tampoco al ir a segundo plano")
-        disco.arranco()
+        disco.seEnciende()
         disco.termino(bien: true, vuelveAOrbital: false)
         espera(!disco.sucio && falsas.mandados == 1, "terminó bien: limpio y se manda una vez")
         espera(falsas.inicios.last! == (false, true), "terminó bien: otra vez se manda al ir a segundo plano")
-        disco.arranco()
+        disco.seEnciende()
         disco.termino(bien: true, vuelveAOrbital: true)
         espera(!disco.sucio && falsas.mandados == 1, "si vuelve a Orbital, se manda al irse, no dos veces")
-        defaults.removePersistentDomain(forName: defaults.dictionaryRepresentation().keys.first ?? "")
+        // Las dos respuestas a «La Xbox se cerró de golpe».
+        disco.seEnciende()
+        let alVolver = DiscoDeXbox(defaults: defaults, partidas: falsas)
+        alVolver.usarElDeLaTV()
+        espera(!alVolver.sucio && falsas.inicios.last! == (true, true) && falsas.mandados == 1, "«Usar el de la TV» lo trae")
+        disco.seEnciende()
+        alVolver.mandarEste()
+        espera(!alVolver.sucio && falsas.inicios.last! == (false, true) && falsas.mandados == 2, "«Mandar este» lo manda")
 
+        // Sin dejar nada: la suite y su archivo (removePersistentDomain deja el .plist vacío).
+        defaults.removePersistentDomain(forName: suite)
+        CFPreferencesAppSynchronize(suite as CFString)
+        let archivo = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Preferences/\(suite).plist")
+        try? FileManager.default.removeItem(at: archivo)
+        espera(!FileManager.default.fileExists(atPath: archivo.path), "la suite de prueba se borra")
         print(fallas == 0 ? "dukex-reglas: todo bien" : "dukex-reglas: \(fallas) fallas")
         exit(fallas == 0 ? 0 : 1)
     }
