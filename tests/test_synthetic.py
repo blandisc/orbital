@@ -466,3 +466,22 @@ def test_el_bucle_de_fondo_espera_a_que_cierres_el_juego(monkeypatch, tmp_path):
     monkeypatch.setattr(tv, "scan", lambda limit=40: pytest.fail("no revisa con un juego abierto"))
     tv._scan_loop()
     assert waits == [synthetic.SCAN_DELAY, synthetic.GAME_POLL, synthetic.GAME_POLL]
+
+
+def test_si_abres_un_juego_antes_del_primer_episodio_vuelve_en_un_minuto(tmp_path):
+    """C8 (ronda 2): el juego se abre justo cuando empieza la revisión (scan devuelve 0): no es «todo al día», así que el
+    bucle no duerme 6 h, vuelve a mirar en GAME_POLL."""
+    catalog, _ = fake_catalog({})
+    playing = [False]
+    catalog.launcher.game_open = lambda: playing[0]
+    tv = synthetic.SyntheticTV(catalog, [CHANNEL], directory=tmp_path)
+    waits = []
+
+    def scan(limit=40):
+        playing[0] = True  # abrió el juego antes de revisar el primer episodio
+        return 0
+
+    tv.scan = scan
+    tv._stop = SimpleNamespace(wait=lambda seconds: waits.append(seconds) or len(waits) > 1, is_set=lambda: False)
+    tv._scan_loop()
+    assert waits == [synthetic.SCAN_DELAY, synthetic.GAME_POLL]

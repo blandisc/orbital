@@ -529,15 +529,17 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         return await run_in_threadpool(addons.receive_request, main_app.state.catalog.watch, raw)
 
     remote_bucket = {"tokens": 20.0, "at": time.monotonic()}  # el pad manda ~10 por segundo al mantener
+    remote_bucket_lock = threading.Lock()  # C9 (ronda 2): hasta ocho hilos del carril `@remote` lo leen y escriben a la vez
 
     def remote_allowed() -> bool:
-        now = time.monotonic()
-        remote_bucket["tokens"] = min(20.0, remote_bucket["tokens"] + (now - remote_bucket["at"]) * 15)
-        remote_bucket["at"] = now
-        if remote_bucket["tokens"] < 1:
-            return False
-        remote_bucket["tokens"] -= 1
-        return True
+        with remote_bucket_lock:
+            now = time.monotonic()
+            remote_bucket["tokens"] = min(20.0, remote_bucket["tokens"] + (now - remote_bucket["at"]) * 15)
+            remote_bucket["at"] = now
+            if remote_bucket["tokens"] < 1:
+                return False
+            remote_bucket["tokens"] -= 1
+            return True
 
     @public.post("/api/companion/input")
     @remote
@@ -916,8 +918,7 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         except (ValueError, PermissionError) as exc:
             raise HTTPException(409, str(exc))
 
-    @public.post("/api/companion/game")
-    @remote
+    @public.post("/api/companion/game")  # carril de siempre (C9): cerrar espera al juego hasta 5 s, no ocupa el del control
     def companion_game(body: CompanionGame) -> dict:
         """Volver al juego, ir al Inicio o cerrarlo desde el iPhone."""
         try:

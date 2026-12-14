@@ -592,3 +592,33 @@ def test_con_un_juego_abierto_la_revision_de_canales_espera(monkeypatch):
     # arranque, dos minutos con el juego (sin revisar), luego revisa una vez y espera las 6 h
     assert waits[:3] == [tv.START_DELAY, synthetic.GAME_POLL, synthetic.GAME_POLL]
     assert refreshed == [True] and waits[3] > synthetic.GAME_POLL
+
+
+def test_un_juego_abierto_a_media_revision_la_corta_y_no_baja_logos(monkeypatch):
+    """C1 (ronda 2): abrir un juego mientras se revisan los canales corta lo que falta (no los 180 hasta el final) y no
+    baja los logos; la revisión no cuenta como hecha y el bucle vuelve a mirar en un minuto, no en 6 h."""
+    playing = [False]
+    live = make_tv(load=False)
+    live.services = SimpleNamespace(launcher=SimpleNamespace(game_open=lambda: playing[0]), notify=lambda event: None)
+    checked, warmed = [], []
+    inner = live._fetch_fn
+
+    def fetch(url, headers, *, limit=0):
+        if not url.endswith(".ts"):
+            checked.append(url)
+            playing[0] = True  # abrió Mario Kart justo después del primer canal
+        return inner(url, headers, limit=limit)
+
+    live._fetch_fn = fetch
+    original = tv.iptv_health.check_all
+    monkeypatch.setattr(tv.iptv_health, "check_all", lambda *a, **k: original(*a, **{**k, "workers": 1}))
+    monkeypatch.setattr(live.logos, "warm", lambda urls, **k: warmed.append(urls) or 0)
+    assert live.refresh() is True
+    assert len(checked) == 1 and len(live.visible()) == 8  # un canal revisado; los otros siete esperan
+    assert warmed == [] and not live.updated
+
+    waits = []
+    monkeypatch.setattr(live, "refresh", lambda background=False: None)
+    live._stop = SimpleNamespace(wait=lambda seconds: waits.append(seconds) or len(waits) > 2, is_set=lambda: False)
+    live._loop()
+    assert waits == [tv.START_DELAY, synthetic.GAME_POLL, synthetic.GAME_POLL]

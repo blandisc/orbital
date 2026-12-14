@@ -258,8 +258,13 @@ class LogoCache:
         except LogoError:
             return None
 
-    def warm(self, urls: list[str], workers: int = 3) -> int:
-        """Baja los que falten, de antemano (en segundo plano): la primera visita a la sección ya los tiene. Cuántos hay."""
+    def warm(self, urls: list[str], workers: int = 3, stop: Callable[[], bool] | None = None) -> int:
+        """Baja los que falten, de antemano (en segundo plano): la primera visita a la sección ya los tiene. Cuántos hay.
+        `stop()` en True (abriste un juego, Orbital se cierra): los que faltan ya no se bajan."""
         wanted = sorted({u for u in urls if u})
+
+        def get(url: str) -> Path | None:
+            return None if stop is not None and stop() else self.get(url)
+
         with ThreadPoolExecutor(max_workers=max(1, workers), thread_name_prefix="tv-logos") as pool:
-            return sum(1 for path in pool.map(self.get, wanted) if path is not None)
+            return sum(1 for path in pool.map(get, wanted) if path is not None)

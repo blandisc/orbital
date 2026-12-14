@@ -208,3 +208,5 @@ def test_other_pads_come_from_raw_input_not_winmm(monkeypatch):
     monkeypatch.setattr(gamepad.ctypes, "WinDLL", lambda name: FakeUser32() if name == "user32" else None, raising=False)
     assert gamepad._load_joysticks()() == [(0x054C, 0x0CE6), (0x057E, 0x2009)]
     assert "winmm" not in gamepad._load_joysticks.__code__.co_consts
+    if ctypes.sizeof(ctypes.c_void_p) == 8:  # C14 (ronda 2): el tamaño que Windows espera en 64 bits, o la lista sale vacía
+        assert ctypes.sizeof(gamepad._RawInputDeviceList) == 16 and ctypes.sizeof(gamepad._RawDeviceInfo) == 32

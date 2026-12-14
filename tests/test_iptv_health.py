@@ -149,7 +149,7 @@ def test_revisar_todo_anota_cada_canal_y_olvida_los_que_ya_no_estan():
     store = HealthStore()
     store.record("viejo", False, "x")
     summary = check_all(channels, store, fetch_fn=Server(pages_for("ab")))
-    assert summary == {"ok": 2, "failed": 1, "discarded": False}
+    assert summary == {"ok": 2, "failed": 1, "discarded": False, "stopped": False}
     assert store.verified("a") and store.verified("b") and store.verified("c") is False
     assert store.verified("viejo") is None
 
