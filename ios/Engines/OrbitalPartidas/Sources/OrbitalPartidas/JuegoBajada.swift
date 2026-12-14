@@ -164,8 +164,9 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// Fase 4: ¿el iPhone está con datos ahora? Con «Bajar con wifi», la bajada dice «espera la wifi» y no «bajando».
     public var enDatos: @Sendable () -> Bool = { false }
     var renovados: [String: Int] = [:]
-    /// El último enlace de la nube que caducó, por juego (para que solo el primer trozo que tropieza con él lo cambie).
-    var caducados: [String: URL] = [:]
+    /// Los enlaces de la nube que ya caducaron, por juego: solo el primer trozo que tropieza con cada uno lo cambia (todos,
+    /// no solo el último: un trozo con uno viejo que llega tarde contaba otra renovación; revisión 13 del 14 dic 2026).
+    var caducados: [String: Set<URL>] = [:]
     /// Cuándo se pidieron por última vez pases nuevos de la red de casa tras un tropiezo, por juego (una vez por minuto).
     var reintentosCasa: [String: Date] = [:]
     /// Lo que lleva cada trozo en camino, por juego (para la barra).
@@ -935,6 +936,7 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     public func seguir(_ juego: String, link: TVLink? = TVLink.load()) async {
         guard var pedido = pedido(juego), link != nil || (pedido.cabeEnLaNube && enlaceNube != nil) else { return }
         pedido.pausado = false
+        lock.withLock { renovados[juego] = nil }   // «Seguir» después de «falló»: las renovaciones cuentan desde cero
         await revisarCasa(&pedido, link: link, session: .shared)
         guardar(pedido)
         await arrancar(juego, link: link)
@@ -1097,6 +1099,8 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         let url: URL
         do {
             url = enTrozos ? try await enlaceVigente(pedido, enlaceNube) : try await enlaceNube(pedido.tv, archivo)
+        } catch is EnPausa {
+            return   // lo que dice la ficha («falló» o «pausa») se queda
         } catch {
             if pedido.respaldo == true {
                 // Tampoco llega a la nube: no había red. Se queda como iba (de la TV) y dice «sin red», con «Seguir».
@@ -1138,16 +1142,19 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
     /// Mientras uno pide el enlace nuevo, los demás que lleguen por el mismo archivo esperan ese mismo pedido (14 dic 2026:
     /// dos trozos que tropezaban con el enlace caducado pedían dos enlaces nuevos a la vez).
     var pidiendoEnlace: [String: (archivo: Int, tarea: Task<URL, Error>)] = [:]
+    /// La bajada ya está en pausa (o se rindió): no se pide enlace y no se dice nada más.
+    struct EnPausa: Error {}
 
     func enlaceVigente(_ pedido: Pedido, _ pedir: @escaping @Sendable (String, Pedido.Archivo) async throws -> URL) async throws -> URL {
         let juego = pedido.juego, siguiente = pedido.siguiente
         let tv = pedido.tv, archivo = pedido.archivos[siguiente]
-        enum Que { case listo(URL), esperar(Task<URL, Error>, nueva: Bool) }
+        enum Que { case listo(URL), esperar(Task<URL, Error>, nueva: Bool), rendido }
         let que = lock.withLock { () -> Que in
             if let e = enlacesNube[juego], e.archivo == siguiente, Date().timeIntervalSince(e.desde) < Self.vidaEnlaceNube {
                 return .listo(e.url)
             }
             if let p = pidiendoEnlace[juego], p.archivo == siguiente { return .esperar(p.tarea, nueva: false) }
+            if pedidos[juego]?.pausado == true { return .rendido }   // ya se rindió (o lo pausaste): ningún enlace más
             let tarea = Task<URL, Error> { try await pedir(tv, archivo) }
             pidiendoEnlace[juego] = (siguiente, tarea)
             return .esperar(tarea, nueva: true)
@@ -1155,6 +1162,8 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
         switch que {
         case .listo(let url):
             return url
+        case .rendido:
+            throw EnPausa()
         case .esperar(let tarea, let nueva):
             defer { if nueva { lock.withLock { if pidiendoEnlace[juego]?.tarea == tarea { pidiendoEnlace[juego] = nil } } } }
             let url = try await tarea.value
@@ -1503,11 +1512,15 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             // D4: los trozos de un archivo comparten enlace; solo el primero que tropieza con él lo cuenta y lo cambia.
             let usado = (task.originalRequest ?? task.currentRequest)?.url
             let veces = lock.withLock { () -> Int in
-                if Self.trozoDe(task) != nil, let e = enlacesNube[juego], e.url != usado { return 0 }   // ya se cambió
-                // Ya lo cambia otro trozo que tropezó antes con este mismo enlace (el nuevo aún no llega): no se cuenta ni se
-                // pide otro (14 dic 2026).
-                if Self.trozoDe(task) != nil, let usado, caducados[juego] == usado { return 0 }
-                caducados[juego] = usado
+                // Ya se cambió, o lo cambia otro trozo que tropezó antes con este mismo enlace (el nuevo aún no llega): no se
+                // cuenta ni se pide otro, pero devuelve la cuenta que lleva. Con 0 se reiniciaba sin contar: con un enlace que
+                // no sirve nunca (archivo borrado de OneDrive) volvía a arrancar después de «falló» y pedía enlaces sin parar
+                // (14 dic 2026, revisión 13).
+                if Self.trozoDe(task) != nil, let e = enlacesNube[juego], e.url != usado { return renovados[juego, default: 0] }
+                if Self.trozoDe(task) != nil, let usado, caducados[juego]?.contains(usado) == true {
+                    return renovados[juego, default: 0]
+                }
+                if let usado { caducados[juego, default: []].insert(usado) }
                 enlacesNube[juego] = nil
                 renovados[juego, default: 0] += 1; return renovados[juego]!
             }
@@ -1517,6 +1530,12 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
                 Task { await arrancar(juego, link: nil) }
                 return
             }
+            // Se rinde: queda en pausa con «falló» (se sigue con «Seguir»), como un trozo que la nube manda entero. Así un
+            // trozo viejo que llega tarde no vuelve a arrancar después de «falló» ni pide otro enlace (revisión 13).
+            lock.withLock { pedidos[juego]?.pausado = true; pedidos[juego]?.reanudar = nil }
+            persistir()
+            avisar(juego, nota: "falló \(status)", forzar: true)
+            return
         }
         if Self.fueDeCasa(task, pedido), [401, 403, 404, 405].contains(status) {
             // LN1-A: el pase venció o la TV de casa se reinició: el resto por Funnel (lo a medias se probó antes con

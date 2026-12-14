@@ -48,7 +48,8 @@ final class JuegoBajadaNubeTrozosTests: XCTestCase {
 
     /// OneDrive de mentira. `sinRangos`: contesta todo entero (200). `caducaEn`: el primer enlace deja de servir para los
     /// trozos desde ese byte. `tarda`: cada trozo tarda.
-    func nube(sinRangos: Bool = false, caducaEn: Int? = nil, tarda: TimeInterval? = nil) {
+    /// `siempre403`: ningún enlace sirve nunca (como un archivo que borraron de OneDrive).
+    func nube(sinRangos: Bool = false, caducaEn: Int? = nil, tarda: TimeInterval? = nil, siempre403: Bool = false) {
         let grande = self.grande
         TVPaquetes.responder = { req, _ in
             let url = req.url!
@@ -58,6 +59,7 @@ final class JuegoBajadaNubeTrozosTests: XCTestCase {
             let partes = rango.dropFirst(6).split(separator: "-")
             let desde = Int(partes[0])!, hasta = Int(partes[1])!
             if let caducaEn, desde >= caducaEn, url.query == "vez=1" { return .completa(403, [:], Data()) }
+            if siempre403 { return .completa(403, [:], Data()) }
             let h = ["Content-Range": "bytes \(desde)-\(hasta)/\(grande.count)"]
             let r = TVPaquetes.Respuesta.completa(206, h, grande.subdata(in: desde..<(hasta + 1)))
             return tarda.map { .tarde(r, $0) } ?? r
@@ -93,6 +95,26 @@ final class JuegoBajadaNubeTrozosTests: XCTestCase {
         try await esperar("listo")
         XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("g/g.bin")), grande)
         XCTAssertEqual(enlaces.valor, 2, "un solo enlace nuevo aunque varios trozos tropezaran con el viejo")
+    }
+
+    /// Un enlace que no sirve nunca (403 siempre) con cuatro trozos a la vez: tres enlaces nuevos y «falló 403», sin volver
+    /// a arrancar (14 dic 2026, revisión 13: los trozos que tropezaban con el mismo enlace reiniciaban sin contar, y la ficha
+    /// saltaba entre «falló» y «bajando» pidiendo unos 100 enlaces en 6 s).
+    func testALinkThatNeverWorksFailsWithAFixedNumberOfLinks() async throws {
+        nube(siempre403: true)
+        bajada.guardarLista(lista())
+        try await bajada.bajar(juego: "g", tv: "emu:x:1", link: nil)
+        try await esperar("falló 403")
+        try await Task.sleep(for: .seconds(1.5))   // por si algo volviera a arrancar
+        XCTAssertEqual(notas.last?.nota, "falló 403", "\(notas.all.suffix(6))")
+        XCTAssertEqual(enlaces.valor, 4, "el primero y tres nuevos, nada más")
+        await bajada.seguirLasQueIban()
+        XCTAssertEqual(enlaces.valor, 4, "al abrir la app no vuelve a arrancar sola: queda en pausa con «falló»")
+        // Volvió a servir (lo subiste otra vez): «Seguir» baja, con las renovaciones desde cero.
+        nube()
+        await bajada.seguir("g", link: nil)
+        try await esperar("listo")
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("g/g.bin")), grande)
     }
 
     /// Dos trozos piden el enlace a la vez (los dos tropezaron con el caducado): un solo pedido a OneDrive, el mismo enlace
