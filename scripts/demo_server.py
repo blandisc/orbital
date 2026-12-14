@@ -484,6 +484,9 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8730)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="orbital-demo-") as tmp:
+        # Lo que el puerto del iPhone guarda junto a la configuración (huellas de juegos, pedidos de Switch, avisos) va a la
+        # carpeta temporal: sin config propia caía en %APPDATA%\orbital, la de la consola de verdad (14 dic 2026).
+        os.environ["ORBITAL_CONFIG"] = str(Path(tmp) / "config.yaml")
         # Los diagnósticos del demo (entrada.log, voz.log) en su carpeta temporal, nunca en los de la consola de verdad.
         from orbital import input_log, voice_log
 
