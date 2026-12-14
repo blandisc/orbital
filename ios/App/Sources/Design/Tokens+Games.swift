@@ -205,6 +205,8 @@ extension DS {
         static let launchFlashPeak: Duration = .milliseconds(240)
         /// Al volver de jugar: cada cuánto se revisa si tu avance ya llegó a la TV y hasta cuándo.
         static let returnCheckEvery: Duration = .seconds(2), returnCheckFor: Duration = .seconds(90)
+        /// Al volver a Orbital: lo que se espera por si llegó `orbital-ios://pausa` (la pausa gana al «volviste de jugar»).
+        static let pauseURLGrace: Duration = .milliseconds(400)
         /// Cada cuánto la ficha relee cómo va una bajada (lo escribe quien baja en el llavero).
         static let downloadPoll: Duration = .seconds(1)
         /// Cada cuánto se le pregunta a la TV cómo va lo que tu Mac prepara (Switch, ES-A): la Mac avisa por pasos de minutos.

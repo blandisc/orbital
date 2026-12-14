@@ -87,8 +87,8 @@ struct GameInsideView: View {
         // te saque el menú de pausa». Con mando no hay piel ni botón «Orbital»; este queda abajo a la derecha, apenas visible.
         // Las apps de consola tienen el mismo (`BotonOrbital` de OrbitalPartidas), que vuelve aquí con la pausa abierta.
         .overlay(alignment: .bottomTrailing) {
-            if pads.connected, !paused, !leaving {
-                DSIconButton(symbol: "smallcircle.filled.circle", label: "Pausa", size: .small) { paused = true }   // lo pides tú: un toque
+            if pads.connected, !paused, !leaving, InsideGame.showsQuietPause(console: playing.session.console) {
+                DSIconButton(symbol: "smallcircle.filled.circle", label: "Pausa", size: .small) { askPause() }
                     .opacity(DS.Opacity.faint).padding(DS.Space.s2)
                     .accessibilityIdentifier("game-quiet-pause")
             }
@@ -103,7 +103,7 @@ struct GameInsideView: View {
         .onAppear { Orientation.rotate(allowed: .allButUpsideDown, to: Self.holding) }
         .onDisappear {
             Orientation.rotate(allowed: .portrait, to: .portrait)
-            for pad in GamePads.pads { GamePads.onHome(pad, nil) }   // fuera del juego, el botón vuelve a ser de iOS
+            GamePads.stopHome()   // fuera del juego, el botón vuelve a ser de iOS (aunque el mando ya no esté)
         }
         .onChange(of: paused) { _, now in
             if now {
@@ -145,8 +145,8 @@ struct GameInsideView: View {
             Task { @MainActor in
                 GamePads.assignPlayers()
                 let player = max(1, pad.playerIndex.rawValue + 1)
-                // Con mando no hay botones en la pantalla: su botón de inicio te regresa a Orbital (guardando), y el aviso lo dice.
-                let home = GamePads.onHome(pad) { goBack() }
+                // Con mando no hay botones en la pantalla: su botón de inicio abre la pausa, y el aviso lo dice.
+                let home = GamePads.onHome(pad) { askPause() }
                 notice = .pad(pad.vendorName ?? "Mando", player, home: home)
                 GamePads.rumble(.connected)
                 GamePads.light(nil)
@@ -156,7 +156,7 @@ struct GameInsideView: View {
         .onChange(of: paused) { _, now in GamePads.rumble(now ? .pause : .resume) }
         .task {
             // El mando que ya estaba conectado al abrir también regresa a Orbital con su botón de inicio (y se dice una vez).
-            if let pad = GamePads.playerOne, let home = GamePads.onHome(pad, { goBack() }) {
+            if let pad = GamePads.playerOne, let home = GamePads.onHome(pad, pause: { askPause() }) {
                 notice = .pad(pad.vendorName ?? "Mando", max(1, pad.playerIndex.rawValue + 1), home: home)
             }
             loadMoments()
@@ -212,7 +212,7 @@ struct GameInsideView: View {
         case .gameSaved:
             DSToastPill(text: "Partida guardada", detail: Text("Va a la TV al volver a Orbital"), symbol: "checkmark.circle.fill", dark: true)
         case .pad(let name, let player, let home):
-            let detail = home.map { Text("Jugador \(player) · Para volver a Orbital, pica \(Image(systemName: $0))") } ?? Text("Jugador \(player)")
+            let detail = home.map { Text("Jugador \(player) · Para la pausa, pica \(Image(systemName: $0))") } ?? Text("Jugador \(player)")
             DSToastPill(text: "\(name) conectado", detail: detail, symbol: "gamecontroller.fill", dark: true)
         }
     }
@@ -288,6 +288,12 @@ struct GameInsideView: View {
             DSRow(title: Text("Piel"), detail: skins.chosenName.map { Text(verbatim: $0) } ?? Text(verbatim: "Orbital"),
                   symbol: "rectangle.on.rectangle") { showsSkins = true }
         }
+    }
+
+    /// La pausa que pides tú (el botoncito o el botón de inicio del mando): nunca sola.
+    private func askPause() {
+        guard !leaving else { return }
+        paused = true   // lo pides tú: un toque
     }
 
     private func goBack() {

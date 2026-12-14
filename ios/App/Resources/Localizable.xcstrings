@@ -19629,6 +19629,16 @@
         }
       }
     },
+    "Jugador %lld · Para la pausa, pica %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Player %lld · For the pause menu, press %@"
+          }
+        }
+      }
+    },
     "Jugador %lld · Para volver a Orbital, pica %@": {
       "localizations": {
         "en": {

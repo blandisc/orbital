@@ -563,7 +563,9 @@ struct HomeGamesSection: View {
         let states = GameStates.shared.saves, downloads = GameStates.shared.downloads, now = Date.now
         let picked = ContinuePlaying.pick(library, states: states, downloads: downloads, playedHere: PlayedHere.date,
                                           now: now, withinDays: DS.Games.continueWithin)
-        return GamesCatalog.items(picked, states: states, downloads: downloads, now: now)
+        // La tarjeta dice la fecha que la puso ahí (la de su partida, aunque abrieras la app directo), no otra.
+        return GamesCatalog.items(picked.map(\.game), states: states, downloads: downloads, now: now,
+                                  lastPlayed: Dictionary(picked.map { ($0.game.id, $0.last) }, uniquingKeysWith: { a, _ in a }))
     }
 }
 

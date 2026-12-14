@@ -102,7 +102,7 @@ final class GameSaves {
     /// Ya elegiste para estas dos versiones; se hace al abrir el juego.
     var chosen: Eleccion.Cual? {
         guard let estado, let e = picked ?? (Demo.isOn ? DemoSaves.choice[partida] : Eleccion.pendiente(partida: partida)),
-              e.aqui == estado.aqui, e.tv == tvHash else { return nil }
+              e.vale(aqui: estado.aqui, tv: tvHash, flexible: true) else { return nil }   // la misma regla que la app al abrir
         return e.cual
     }
 

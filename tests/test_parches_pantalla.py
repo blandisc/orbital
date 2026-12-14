@@ -101,9 +101,8 @@ def test_con_mando_el_juego_llena_y_el_boton_de_inicio_regresa() -> None:
     boton = (raiz / "Sources" / "OrbitalPartidas" / "BotonDeInicio.swift").read_text(encoding="utf-8")
     assert ".alwaysReceive" in boton and "abrirOrbital(pausa: true)" in boton, "el botón de inicio se le pide a iOS y regresa a Orbital"
     # 13 dic 2026: el emulador ponía su propio manejador al botón y borraba el de Orbital; ahora se vigila.
-    assert "VigiaDeInicio {" in boton and not any(
-        "pressedChangedHandler" in l for l in boton.splitlines() if not l.lstrip().startswith("//")), \
-        "el botón de inicio se vigila (VigiaDeInicio), no con un manejador que el emulador pisa"
+    assert "VigiaDeInicio {" in boton and "previo?(boton, valor, apretado)" in boton, \
+        "el botón de inicio se vigila (VigiaDeInicio) y su manejador se encadena, nunca se reemplaza"
     assert "BotonOrbital.poner()" in boton, "con mando queda el botoncito casi invisible para volver a Orbital"
     for motor in ("dukex", "icube"):
         agregado = "\n".join(l for l in (PARCHES / f"{motor}.patch").read_text(encoding="utf-8").splitlines() if l.startswith("+"))

@@ -30,4 +30,14 @@ public enum TarjetaGameCube {
             nombre.lowercased().hasSuffix(".gci") && nombre.uppercased().contains("-\(juego)-")
         }
     }
+
+    /// Los lugares que la app recuerda (`[lugar: código del disco]`) con este puesto: un disco tiene un solo lugar y gana el
+    /// último que se recuerda (el que manda Orbital). Antes, si abrías Pikmin directo en iCube y luego desde Orbital, quedaban
+    /// `gc-gpie01` y `pikmin` con los mismos `.gci` y cada salida subía dos veces (revisión del 13 dic 2026).
+    public static func recordar(_ lugar: String, disco: String, en todos: [String: String]) -> [String: String] {
+        let codigo = disco.uppercased()
+        var nuevos = todos.filter { $0.value.uppercased() != codigo }
+        nuevos[lugar] = codigo
+        return nuevos
+    }
 }

@@ -18,7 +18,7 @@ final class ContinuePlayingTests: XCTestCase {
 
     private func pick(_ library: [OrbitalRemote.LibraryGame], states: [String: EngineLink.SaveState] = [:],
                       downloads: [String: EngineLink.DownloadState] = [:], here: [String: Date] = [:]) -> [String] {
-        ContinuePlaying.pick(library, states: states, downloads: downloads, playedHere: { here[$0] }, now: now, withinDays: 14).map(\.id)
+        ContinuePlaying.pick(library, states: states, downloads: downloads, playedHere: { here[$0] }, now: now, withinDays: 14).map(\.game.id)
     }
 
     private let listo = EngineLink.DownloadState(bajado: 1, total: 1, nota: "listo")
@@ -40,11 +40,29 @@ final class ContinuePlayingTests: XCTestCase {
         XCTAssertEqual(pick([pikmin]), [], "sin nada de este iPhone y 30 días sin jugarlo en la TV: no sale")
     }
 
-    func testNewestFirstAndSharedSavesDoNotSayWhichGame() {
-        let bf2 = game("xbox/bf2", "Star Wars Battlefront II", "xbox", played: 10 * 86_400)
-        let halo = game("xbox/halo", "Halo", "xbox", played: 5 * 86_400, partida: "xbox-disco")
+    func testNewestFirst() {
+        let a = game("xbox/bf2", "Star Wars Battlefront II", "xbox", played: 10 * 86_400)
+        let b = game("ns/lm3", "Luigi's Mansion 3", "switch", played: 2 * 86_400)
+        let c = game("ns/mk8", "Mario Kart 8 Deluxe", "switch", played: 5 * 86_400)
+        XCTAssertEqual(pick([a, b, c]), [b.id, c.id, a.id])
+    }
+
+    /// El disco de Xbox es de todos los juegos de Xbox aunque la biblioteca tenga uno solo: su fecha no lo sube.
+    func testTheXboxDiscNeverSaysWhichGame() {
+        let halo = game("xbox/halo", "Halo", "xbox", played: 20 * 86_400, partida: "xbox-disco")
         let disco = EngineLink.SaveState(aqui: "a", acordada: "a", nota: "", fecha: now.timeIntervalSince1970 - 60)
-        let ids = pick([bf2, halo], states: ["xbox-disco": disco], downloads: [PhoneGame.localID(halo.id): listo])
-        XCTAssertEqual(ids, [halo.id, bf2.id], "el disco de Xbox es de los dos: cuenta la fecha de la TV, el más nuevo primero")
+        XCTAssertEqual(pick([halo], states: ["xbox-disco": disco], downloads: [PhoneGame.localID(halo.id): listo]), [],
+                       "20 días sin jugarlo: el disco reciente puede ser de otro juego")
+    }
+
+    /// La tarjeta dice la misma fecha que la ordenó, y una fecha del futuro (hora movida) no cuenta.
+    func testTheCardSaysTheDateThatPutItThereAndNoFuture() {
+        let pikmin = game("gc/pikmin", "Pikmin (USA)", "gc", played: 30 * 86_400)
+        let state = EngineLink.SaveState(aqui: "a", acordada: "a", nota: "", fecha: now.timeIntervalSince1970 - 3 * 86_400)
+        let r = ContinuePlaying.pick([pikmin], states: ["pikmin": state], downloads: [:], playedHere: { _ in nil }, now: now, withinDays: 14)
+        XCTAssertEqual(r.first?.last, Date(timeIntervalSince1970: state.fecha))
+        XCTAssertEqual(ContinuePlaying.days(since: r[0].last, now: now), 3, "«hace 3 días», no la fecha de la TV (30)")
+        let futuro = game("ns/lm3", "Luigi's Mansion 3", "switch", played: -30 * 86_400)
+        XCTAssertEqual(pick([futuro, pikmin], states: ["pikmin": state]), [pikmin.id], "una fecha de dentro de un mes no queda primero")
     }
 }

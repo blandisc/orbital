@@ -26,6 +26,18 @@ import UIKit
     /// Quien vigila el botón de inicio de todos los mandos mientras el juego lo abrió Orbital.
     private static var vigia: VigiaDeInicio?
 
+    /// El juego de Orbital terminó (o falló): se quita el botoncito, el botón de inicio vuelve a ser de iOS y el aviso se va.
+    /// Cada app de consola lo llama al salir del juego (`.exited`/`.failed`); antes el botoncito se quedaba en su lista.
+    public static func terminar() {
+        BotonOrbital.quitar()
+        vigia?.soltar(); vigia = nil
+        if let v = vigilante { NotificationCenter.default.removeObserver(v); vigilante = nil }
+        ventana?.isHidden = true; ventana = nil
+    }
+
+    /// Para las pruebas: si hay alguien mirando el botón.
+    static var mirando: Bool { vigia != nil || vigilante != nil }
+
     /// Le pide a iOS el botón de inicio de ese mando (iOS lo usa para su propio menú de juegos) y avisa cómo volver. Al
     /// apretarlo se vuelve a Orbital con su pausa abierta (`PausaOrbital.abrirOrbital(pausa:)`).
     static func tomar(_ mando: GCController) {
@@ -62,35 +74,49 @@ import UIKit
     public static let cadaCuanto: TimeInterval = 1.0 / 12
     private let alApretar: @MainActor () -> Void
     private var reloj: Timer?
-    private var apretados: Set<ObjectIdentifier> = []
+    private var flancos = Flancos()
+    /// El manejador que tenía cada botón antes del nuestro: el nuestro lo llama primero (no se lo quita a nadie) y al soltar
+    /// se le regresa. Así un toque corto (menos de una vuelta) también cuenta mientras nadie nos lo cambie.
+    private var previos: [ObjectIdentifier: (boton: GCControllerButtonInput, manejador: GCControllerButtonValueChangedHandler?)] = [:]
 
     public init(alApretar: @escaping @MainActor () -> Void) {
         self.alApretar = alApretar
-        reloj = Timer.scheduledTimer(withTimeInterval: Self.cadaCuanto, repeats: true) { [weak self] _ in
+        // En `.common`: también mientras arrastras una lista o un menú (en `.default` el reloj se detenía).
+        let reloj = Timer(timeInterval: Self.cadaCuanto, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.mirar() }
         }
+        RunLoop.main.add(reloj, forMode: .common)
+        self.reloj = reloj
     }
 
     /// Lo que pasa en cada vuelta: solo el momento en que se aprieta cuenta (mantenerlo no repite).
     func mirar(_ mandos: [GCController] = GCController.controllers()) {
-        var ahora: Set<ObjectIdentifier> = []
-        var disparar = false
+        var ahora: [ObjectIdentifier: Bool] = [:]
         for mando in mandos where !mando.isSnapshot {
             guard let inicio = mando.extendedGamepad?.buttonHome else { continue }
             if inicio.preferredSystemGestureState != .alwaysReceive { inicio.preferredSystemGestureState = .alwaysReceive }
             let id = ObjectIdentifier(mando)
-            if inicio.isPressed {
-                ahora.insert(id)
-                if !apretados.contains(id) { disparar = true }
-            }
+            envolver(inicio, id: id)
+            ahora[id] = inicio.isPressed
         }
-        apretados = ahora
-        if disparar { alApretar() }
+        if flancos.vuelta(ahora) { alApretar() }
     }
 
-    /// Deja de mirar y el botón vuelve a ser de iOS.
+    private func envolver(_ inicio: GCControllerButtonInput, id: ObjectIdentifier) {
+        guard previos[id] == nil else { return }
+        let previo = inicio.pressedChangedHandler
+        previos[id] = (inicio, previo)
+        inicio.pressedChangedHandler = { [weak self] boton, valor, apretado in
+            previo?(boton, valor, apretado)
+            DispatchQueue.main.async { MainActor.assumeIsolated { if self?.flancos.cambio(id, apretado) == true { self?.alApretar() } } }
+        }
+    }
+
+    /// Deja de mirar y el botón vuelve a ser de iOS (y de quien lo tenía antes).
     public func soltar() {
         reloj?.invalidate(); reloj = nil
+        for (_, previo) in previos { previo.boton.pressedChangedHandler = previo.manejador }
+        previos = [:]
         for mando in GCController.controllers() where !mando.isSnapshot {
             mando.extendedGamepad?.buttonHome?.preferredSystemGestureState = .enabled
         }
@@ -212,3 +238,24 @@ struct AvisoDeMando: View {
     }
 }
 #endif
+
+/// Cuándo se aprieta el botón de inicio, venga del sondeo o del manejador: una sola vez por apretón (mantenerlo no repite y
+/// los dos caminos no cuentan doble).
+struct Flancos {
+    private(set) var apretados: Set<ObjectIdentifier> = []
+
+    /// Una vuelta del sondeo con cómo está cada mando: true si alguno se acaba de apretar.
+    mutating func vuelta(_ ahora: [ObjectIdentifier: Bool]) -> Bool {
+        var nuevo = false
+        for (id, apretado) in ahora where apretado && !apretados.contains(id) { nuevo = true }
+        apretados = Set(ahora.filter(\.value).keys)
+        return nuevo
+    }
+
+    /// El manejador del botón: true si es un apretón nuevo.
+    mutating func cambio(_ id: ObjectIdentifier, _ apretado: Bool) -> Bool {
+        guard apretado else { apretados.remove(id); return false }
+        return apretados.insert(id).inserted
+    }
+}
+

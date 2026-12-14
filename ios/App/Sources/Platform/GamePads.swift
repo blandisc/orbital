@@ -1,5 +1,6 @@
 import CoreHaptics
 import GameController
+import OrbitalCore
 import OrbitalPartidas
 import SwiftUI
 
@@ -64,20 +65,26 @@ final class GamePads {
         return pads
     }
 
-    /// El botón de inicio del mando (el del logotipo) vuelve a Orbital desde un juego (Fer, 11 dic 2026: «un botón que sea
-    /// como el regresar a Orbital»). iOS lo usa para su propio menú de juegos: se le pide al sistema que nos lo deje. Devuelve
-    /// el dibujo del botón para el aviso («pica ⌂»); nil si el mando no trae ese botón. `nil` en `action` lo suelta.
+    /// El botón de inicio del mando (el del logotipo) abre la pausa del juego, como el botoncito y como en las apps de consola
+    /// (Fer, 13 dic 2026: «que le piques y te saque el menú de pausa»). Devuelve el dibujo del botón para el aviso («pica ⌂»);
+    /// nil si el mando no trae ese botón.
     ///
-    /// Fer, 13 dic 2026: «el atajo del control a Orbital no funciona». Se le ponía su `pressedChangedHandler`, y el motor de
-    /// Delta pone los suyos al tomar el mando (a veces después): el nuestro se borraba. Ahora lo mira `VigiaDeInicio`
-    /// (OrbitalPartidas, el mismo de las apps de consola), que no depende de nadie y le vuelve a pedir el botón a iOS
-    /// (`.alwaysReceive`) en cada vuelta.
-    @discardableResult static func onHome(_ pad: GCController, _ action: (@MainActor () -> Void)?) -> String? {
+    /// Con Xbox, PlayStation o Switch Pro ya es el «menú» de Delta (la pausa; sostenido, acelerar): no se vigila, porque el
+    /// mismo apretón pausaba y salía del juego a la vez (revisión del 13 dic 2026). Con los MFi (GameSir, Backbone…) Delta no
+    /// lo usa: lo mira `VigiaDeInicio` (OrbitalPartidas), que no depende del manejador que el motor pisaba.
+    @discardableResult static func onHome(_ pad: GCController, pause: @escaping @MainActor () -> Void) -> String? {
         guard let home = pad.extendedGamepad?.buttonHome else { return nil }
-        homeWatch?.soltar()
-        homeWatch = action.map { VigiaDeInicio(alApretar: $0) }
-        if action == nil { home.preferredSystemGestureState = .enabled }
+        if !InsideGame.deltaUsesHome(productCategory: pad.productCategory), homeWatch == nil {
+            homeWatch = VigiaDeInicio(alApretar: pause)
+        }
         return home.sfSymbolsName ?? "house.circle"
+    }
+
+    /// Al salir del juego: deja de mirar el botón de inicio y vuelve a ser de iOS, haya o no mandos conectados (antes, si el
+    /// mando se desconectaba antes de salir, el vigía seguía vivo).
+    static func stopHome() {
+        homeWatch?.soltar()
+        homeWatch = nil
     }
 
     /// Quien mira el botón de inicio mientras hay un juego abierto dentro de Orbital (uno solo para todos los mandos).

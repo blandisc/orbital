@@ -84,6 +84,19 @@ import SwiftUI
         return true
     }
 
+    /// Al volver a primer plano, un momento después: si llegó `orbital-ios://pausa`, iOS lo entrega junto con la activación
+    /// y en cualquier orden; esperar un poco deja que la pausa gane y `welcomeBack` no corra.
+    func returned(env: AppEnvironment) async {
+        _ = await Task.nap(for: DS.Games.pauseURLGrace)
+        welcomeBack(env: env)
+    }
+
+    /// «Volver a Orbital» en esa pausa: ahora sí volviste de jugar.
+    func stayHere(env: AppEnvironment) {
+        awayPause = nil
+        welcomeBack(env: env)
+    }
+
     /// «Seguir» en esa pausa: de vuelta a la app de consola, donde el juego sigue abierto. Sin pedido en el buzón, su dirección
     /// solo la despierta.
     func resumeAway(_ game: GameItem) {
@@ -97,7 +110,9 @@ import SwiftUI
     /// Al volver de la app de la consola, en cualquier pestaña: se dice cómo va tu avance, revisando lo que deja la consola
     /// hasta que llegue a la TV (o se rinda: «va a la TV en cuanto la alcance»). VE-A: nunca «ya está» sin prueba.
     func welcomeBack(env: AppEnvironment) {
-        guard let (id, since) = away else { return }
+        // Con la pausa de un juego que sigue en su app (`orbital-ios://pausa`) no se volvió de jugar: ni «subiendo a la TV»
+        // ni se reinicia desde cuándo juegas (revisión del 13 dic 2026). Se dice al quedarte en Orbital (`stayHere`).
+        guard awayPause == nil, let (id, since) = away else { return }
         away = nil
         // VP-4: iOS deja una VPN a la vez; si la de Orbital apagó Tailscale (o la que fuera) al preparar el juego, se dice.
         if LocalTunnel.replacedAnother {
@@ -140,7 +155,7 @@ private struct GameSessionHost: ViewModifier {
             }
             .background {
                 Color.clear.fullScreenCover(item: $session.awayPause) { game in
-                    GameAwayPause(game: game, resume: { session.resumeAway(game) }, stay: { session.awayPause = nil })
+                    GameAwayPause(game: game, resume: { session.resumeAway(game) }, stay: { session.stayHere(env: env) })
                         .environment(env).duoBars()
                 }
             }
@@ -152,7 +167,7 @@ private struct GameSessionHost: ViewModifier {
             .onChange(of: scenePhase) { _, phase in
                 // Al volver de una app de consola (aunque la hayas abierto directo, sin Orbital) la fecha de tu partida cambió:
                 // «Seguir jugando» se vuelve a armar con ella (13 dic 2026).
-                if phase == .active { session.welcomeBack(env: env); Task { await GameStates.shared.refresh(); HomeGamesStore.shared.repick() } }
+                if phase == .active { Task { await session.returned(env: env) }; Task { await GameStates.shared.refresh(); HomeGamesStore.shared.repick() } }
             }
     }
 }

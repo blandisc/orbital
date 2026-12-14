@@ -188,7 +188,7 @@ public final class OrbitalPartidas {
     private var trabajando = false
     /// Hasta cuándo se puede cambiar la partida de aquí: lo pone `antesDeJugar` también para la corrida que ya iba (la de
     /// `start`), porque pasado ese momento el juego pudo arrancar con la de aquí y escribirla encima la rompería.
-    private var plazo: ContinuousClock.Instant?
+    var plazo: ContinuousClock.Instant?
     /// Para quien quiera mostrarlo (y para las pruebas): la última vez que pasó algo.
     public private(set) var ultimo: [String: String] = [:]
     /// Cuando cambiaron las dos: a quién preguntarle. Por omisión, una alerta encima de lo que esté en pantalla.
@@ -260,6 +260,11 @@ public final class OrbitalPartidas {
         while !listo.puesta, ContinuousClock.now < hasta { try? await Task.sleep(for: .milliseconds(50)) }
     }
 
+    /// El juego ya arrancó: desde ahora ninguna traída de la TV escribe la partida de aquí (la que va en curso se corta al
+    /// terminar de bajar; lo que cambie se junta al salir). iCube la llama al arrancar el juego: si no, `alAbrir` podía poner
+    /// los `.gci` de la TV con Dolphin ya corriendo y al salir se mandaba la vieja encima de la nueva (revisión del 13 dic).
+    public func cerrarPlazo() { plazo = .now }
+
     /// Al salir: solo se manda lo que cambió aquí (nunca se escribe mientras el juego puede seguir abierto).
     /// Si ya se estaba juntando (el `alAbrir` de antes de jugar, o el guardado al ir a segundo plano), espera a que
     /// termine, como mucho `espera`; antes se salía sin mandar y la partida no llegaba a la TV.
@@ -291,7 +296,8 @@ public final class OrbitalPartidas {
             var paso = PartidaPaso.decidir(aqui: hashAqui, tv: remota.hash, acordada: acordada(partida.id))
             // Fase 6: ya elegiste en Orbital (con las dos fotos) para estas dos versiones: se hace sin volver a preguntar.
             // Traer la de la TV solo al abrir (al salir el juego podría seguir abierto y pisarla).
-            if paso == .preguntar, let eleccion = Eleccion.para(partida: partida.id, aqui: hashAqui, tv: remota.hash, raiz: raizCompartida) {
+            if paso == .preguntar, let eleccion = Eleccion.para(partida: partida.id, aqui: hashAqui, tv: remota.hash, alAbrir: alAbrir,
+                                                                raiz: raizCompartida) {
                 switch eleccion.cual {
                 case .aqui:
                     let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true)
@@ -300,8 +306,15 @@ public final class OrbitalPartidas {
                     ultimo[partida.id] = "elegiste la de aquí"
                     return
                 case .tv where alAbrir:
-                    let files = try await tv.bajar(partida.id)
-                    guard aTiempo() else { ultimo[partida.id] = "pendiente para la próxima vez que abras"; return }
+                    let files: [String: Data]
+                    do { files = try await tv.bajar(partida.id) } catch {
+                        Eleccion.soloExacta(eleccion, aqui: hashAqui, partida: partida.id, raiz: raizCompartida)
+                        throw error
+                    }
+                    guard aTiempo() else {
+                        Eleccion.soloExacta(eleccion, aqui: hashAqui, partida: partida.id, raiz: raizCompartida)
+                        ultimo[partida.id] = "pendiente para la próxima vez que abras"; return
+                    }
                     try traer(partida, files, respaldo: aqui)
                     Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
                     ultimo[partida.id] = "elegiste la de la TV"
@@ -412,6 +425,13 @@ public final class OrbitalPartidas {
         return latest
     }
 
+    /// Lo más que espera la pregunta de qué partida (después queda pendiente y se pregunta la próxima vez que abras).
+    static let topeDePregunta: Duration = .seconds(120)
+    #if canImport(UIKit)
+    /// Encima del telón (`.alert + 1`) y del botoncito: la pregunta no se va con ellos.
+    @MainActor static let nivelDePregunta = UIWindow.Level.alert + 2
+    #endif
+
     static func alerta(_ partida: Partida, _ tv: Date?, _ aqui: Date?) async -> Bool? {
         #if canImport(UIKit)
         let formato = DateFormatter()
@@ -422,24 +442,57 @@ public final class OrbitalPartidas {
             .compactMap({ ($0 as? UIWindowScene)?.windows.first?.rootViewController }).isEmpty {
             try? await Task.sleep(nanoseconds: 100_000_000)
         }
-        return await withCheckedContinuation { done in
-            let alert = UIAlertController(
-                title: "Tu partida cambió en la TV y aquí",
-                message: "La de la TV es del \(decir(tv)). La de aquí es del \(decir(aqui)). La que no elijas se guarda.",
-                preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "Seguir con la de la TV", style: .default) { _ in done.resume(returning: true) })
-            alert.addAction(UIAlertAction(title: "Quedarme con la de aquí", style: .default) { _ in done.resume(returning: false) })
-            let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-            var top = scene?.windows.first(where: \.isKeyWindow)?.rootViewController ?? scene?.windows.first?.rootViewController
-            while let next = top?.presentedViewController { top = next }
-            // Con el telón de Orbital puesto, la pregunta va encima de él (antes quedaba tapada y el juego abría sin respuesta).
-            if let telon = TelonOrbital.encima { top = telon }
-            guard let top else { done.resume(returning: nil); return }
-            top.present(alert, animated: true)
+        // Fer, 13 dic 2026 (revisión): encima del telón, pero en su propia ventana. Antes iba dentro de la del telón y, al
+        // quitarse el telón (la app ya corre), la pregunta se iba sin contestar: nunca terminaba y la partida no se mandaba.
+        // Y nunca espera para siempre: sin respuesta en `topeDePregunta`, queda pendiente (nil) para la próxima vez.
+        return await Respuesta.conTope(topeDePregunta) { (done: @escaping @Sendable (Bool?) -> Void) in
+            MainActor.assumeIsolated {
+                let alert = UIAlertController(
+                    title: "Tu partida cambió en la TV y aquí",
+                    message: "La de la TV es del \(decir(tv)). La de aquí es del \(decir(aqui)). La que no elijas se guarda.",
+                    preferredStyle: .alert)
+                var ventana: UIWindow?
+                let cerrar = { (r: Bool?) in ventana?.isHidden = true; ventana = nil; done(r) }
+                alert.addAction(UIAlertAction(title: "Seguir con la de la TV", style: .default) { _ in cerrar(true) })
+                alert.addAction(UIAlertAction(title: "Quedarme con la de aquí", style: .default) { _ in cerrar(false) })
+                guard let escena = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+                    done(nil); return
+                }
+                let v = UIWindow(windowScene: escena)
+                v.windowLevel = Self.nivelDePregunta
+                v.rootViewController = UIViewController()
+                v.rootViewController?.view.backgroundColor = .clear
+                v.isHidden = false
+                ventana = v
+                v.rootViewController?.present(alert, animated: true)
+            }
         }
         #else
         return nil
         #endif
+    }
+}
+
+/// Una respuesta que llega una sola vez y nunca se espera para siempre: pasado el tope, nil.
+enum Respuesta {
+    static func conTope<T: Sendable>(_ tope: Duration, _ pedir: @escaping @Sendable (@escaping @Sendable (T?) -> Void) -> Void) async -> T? {
+        let caja = UnaVez<T?>()
+        return await withCheckedContinuation { (fin: CheckedContinuation<T?, Never>) in
+            caja.alTerminar = { fin.resume(returning: $0) }
+            Task { try? await Task.sleep(for: tope); caja.dar(nil) }
+            Task { @MainActor in pedir { caja.dar($0) } }
+        }
+    }
+}
+
+/// Lo primero que llega gana; lo demás se ignora (la respuesta y el tope compiten).
+final class UnaVez<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var listo = false
+    var alTerminar: ((T) -> Void)?
+    func dar(_ valor: T) {
+        let fin: ((T) -> Void)? = lock.withLock { if listo { return nil }; listo = true; return alTerminar }
+        fin?(valor)
     }
 }
 

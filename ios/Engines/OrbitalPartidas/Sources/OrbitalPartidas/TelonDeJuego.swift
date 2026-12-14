@@ -143,14 +143,6 @@ public struct TelonOrbital: View {
     /// Puesto al arrancar y sin pedido tomado: lo que espera antes de quitarse.
     static let topeSinConfirmar: TimeInterval = 15
 
-    /// Encima del telón, para preguntar algo sin que el telón lo tape (la alerta de la partida).
-    @MainActor static var encima: UIViewController? {
-        guard let v = ventana, !v.isHidden else { return nil }
-        var top = v.rootViewController
-        while let next = top?.presentedViewController { top = next }
-        return top
-    }
-
     @MainActor public static func mostrar(nombre: String, motor: String) {
         if ventana != nil {   // ya estaba desde el arranque: ahora sí es de un pedido tomado
             if porConfirmar { porConfirmar = false; programarTope(tope) }

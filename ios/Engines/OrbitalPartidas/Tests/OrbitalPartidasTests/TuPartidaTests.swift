@@ -40,8 +40,7 @@ final class TuPartidaTests: XCTestCase {
     }
 
     func testAChoiceCountsOnlyForThoseTwoVersions() throws {
-        let hace20min = Date().addingTimeInterval(-20 * 60)
-        try Eleccion.dejar(Eleccion(cual: .tv, aqui: "a1", tv: "t1", fecha: hace20min), partida: "pikmin", raiz: raiz)
+        try Eleccion.dejar(Eleccion(cual: .tv, aqui: "a1", tv: "t1"), partida: "pikmin", raiz: raiz)
         XCTAssertEqual(Eleccion.pendiente(partida: "pikmin", raiz: raiz)?.cual, .tv)
         XCTAssertNil(Eleccion.para(partida: "pikmin", aqui: "a2", tv: "t1", raiz: raiz), "jugaste otra vez después: se vuelve a preguntar")
         XCTAssertNil(Eleccion.pendiente(partida: "pikmin", raiz: raiz), "la vieja ya no dice nada")
@@ -56,10 +55,46 @@ final class TuPartidaTests: XCTestCase {
     /// preguntar; con otra TV, nunca.
     func testAChoiceJustMadeInOrbitalIsNotAskedAgain() throws {
         try Eleccion.dejar(Eleccion(cual: .tv, aqui: "disco-que-vio-orbital", tv: "t1"), partida: "xbox-disco", raiz: raiz)
-        XCTAssertEqual(Eleccion.para(partida: "xbox-disco", aqui: "disco-de-ahora", tv: "t1", raiz: raiz)?.cual, .tv,
+        XCTAssertEqual(Eleccion.para(partida: "xbox-disco", aqui: "disco-de-ahora", tv: "t1", alAbrir: true, raiz: raiz)?.cual, .tv,
                        "recién elegido en Orbital: la app no pregunta otra vez")
-        XCTAssertNil(Eleccion.para(partida: "xbox-disco", aqui: "disco-de-ahora", tv: "t2", raiz: raiz),
+        XCTAssertNil(Eleccion.para(partida: "xbox-disco", aqui: "disco-de-ahora", tv: "t2", alAbrir: true, raiz: raiz),
                      "si la TV cambió después, sí se vuelve a preguntar")
+        let hace20min = Date().addingTimeInterval(-20 * 60), en20min = Date().addingTimeInterval(20 * 60)
+        for fecha in [hace20min, en20min] {
+            try Eleccion.dejar(Eleccion(cual: .tv, aqui: "a1", tv: "t1", fecha: fecha), partida: "xbox-disco", raiz: raiz)
+            XCTAssertNil(Eleccion.para(partida: "xbox-disco", aqui: "a2", tv: "t1", alAbrir: true, raiz: raiz),
+                         "una elección vieja (o con la hora del iPhone movida) no tapa lo que cambió aquí")
+        }
+    }
+
+    /// Revisión del 13 dic: elegiste la de la TV, no llegó a tiempo, jugaste 6 min con la de aquí y saliste. Lo jugado no se
+    /// pisa: al salir la elección ya no vale (cambió la de aquí) y al abrir otra vez, antes de 10 min, se pregunta.
+    @MainActor func testAChoiceThatDidNotArriveNeverEatsWhatYouPlayedHere() async throws {
+        let root = raiz.deletingLastPathComponent().appendingPathComponent("app")
+        let partida = Partida(id: "pikmin", root: root, folders: [.init(tv: "", here: "Card A")])
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("Card A"), withIntermediateDirectories: true)
+        try Data("la de aquí".utf8).write(to: root.appendingPathComponent("Card A/save.gci"))
+        TVDePartidas.archivos = ["save.gci": Data("la de la tv".utf8)]
+        let defaults = UserDefaults(suiteName: "vieja-\(UUID().uuidString)")!
+        defaults.set("acordada-vieja", forKey: "OrbitalPartidas.pikmin")
+        let sync = OrbitalPartidas([partida], defaults: defaults)
+        sync.informa = false
+        sync.raizCompartida = raiz
+        var preguntas = 0
+        sync.preguntar = { _, _, _ in preguntas += 1; return nil }
+        // Orbital vio una de aquí un poco distinta (la app la cambió después): recién elegido, vale al abrir…
+        try Eleccion.dejar(Eleccion(cual: .tv, aqui: "la-que-vio-orbital", tv: PartidaHash.of(TVDePartidas.archivos)),
+                           partida: "pikmin", raiz: raiz)
+        await sync.antesDeJugar(espera: .zero, tv: nil)   // …pero no llegó a tiempo: el juego arranca con la de aquí
+        await sync.alAbrir(tv: TVDePartidas.tv())
+        XCTAssertEqual(try partida.read()["save.gci"], Data("la de aquí".utf8))
+        try Data("jugué 6 min aquí".utf8).write(to: root.appendingPathComponent("Card A/save.gci"))
+        await sync.alSalir(tv: TVDePartidas.tv())
+        XCTAssertNil(Eleccion.pendiente(partida: "pikmin", raiz: raiz), "lo jugado aquí anula la elección vieja")
+        sync.plazo = nil
+        await sync.alAbrir(tv: TVDePartidas.tv())
+        XCTAssertEqual(try partida.read()["save.gci"], Data("jugué 6 min aquí".utf8), "la de la TV no pisa lo jugado")
+        XCTAssertEqual(preguntas, 1, "se pregunta, como cuando cambiaron las dos")
     }
 
     func testOrbitalKnowsWhenToAsk() {
