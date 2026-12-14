@@ -207,8 +207,10 @@ def test_el_trabajo_viejo_no_le_habla_al_pedido_nuevo(pr, monkeypatch):
         pr.Tele("https://tv", "llave").avisar("emu:switch:9", "convirtiendo", corrida=100.0)
 
 
-@pytest.mark.parametrize(("capacidades", "estado"), [((), "error"), (("switch_no_convertible",), "no-convertible")])
-def test_un_juego_que_nxnative_no_convierte_dice_que_no_se_puede(pr, monkeypatch, capacidades, estado):
+@pytest.mark.parametrize(("capacidades", "estado", "detalle"), [
+    ((), "error", "Este juego no se puede convertir"),
+    (("switch_no_convertible",), "no-convertible", "Este juego usa algo que tu Mac aún no sabe convertir")])
+def test_un_juego_que_nxnative_no_convierte_dice_que_no_se_puede(pr, monkeypatch, capacidades, estado, detalle):
     """Con una TV que anuncia `switch_no_convertible`, su propio estado final; con una vieja (422), «error» con motivo."""
     monkeypatch.setattr(pr, "herramientas", lambda nxnative: None)
     monkeypatch.setattr(pr, "bajar", lambda tele, pedido, destino: None)
@@ -223,7 +225,7 @@ def test_un_juego_que_nxnative_no_convierte_dice_que_no_se_puede(pr, monkeypatch
     tele = TeleFalsa(pr, [_pedido()], capacidades)
     pr.vuelta(tele, "iphone", True)
     final = _ultimo(tele)
-    assert (final["state"], final["motivo"], final["detail"]) == (estado, "no-convertible", "Este juego no se puede convertir")
+    assert (final["state"], final["motivo"], final["detail"]) == (estado, "no-convertible", detalle)
     assert pr.vuelta(tele, "iphone", True) == 0, "lo que no se puede convertir ya no se vuelve a tomar"
 
 

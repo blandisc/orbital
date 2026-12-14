@@ -76,6 +76,8 @@ TEXTOS = {
     "sin-partidas": "Falta OrbitalPartidas junto al vigilante de tu Mac: vuelve a instalarlo",
     "sin-espacio": "Tu Mac no tiene espacio: libera {gb} GB",
     "no-convertible": "Este juego no se puede convertir",
+    # Con una TV que dice «No se puede convertir» (switch_no_convertible) el detail es el porqué, sin repetir el título.
+    "no-convertible-porque": "Este juego usa algo que tu Mac aún no sabe convertir",
     "sin-iphone": "Tu iPhone no contestó: desbloquéalo y déjalo cerca de tu Mac",
     "intentos": "Tu Mac lo intentó {n} veces y no pudo terminar",
     "sin-nombre": "Este juego no tiene un nombre de app válido",
@@ -540,7 +542,8 @@ def decir_falla(tele: Tele, pedido: dict, texto: str, motivo: str) -> None:
     con `motivo`, que el iPhone también reconoce."""
     if motivo == "no-convertible" and tele.sabe("switch_no_convertible"):
         try:
-            tele.avisar(pedido["id"], "no-convertible", None, texto, motivo=motivo, corrida=pedido.get("asked"))
+            tele.avisar(pedido["id"], "no-convertible", None, TEXTOS["no-convertible-porque"], motivo=motivo,
+                        corrida=pedido.get("asked"))
             return
         except urllib.error.HTTPError as exc:
             if exc.code != 422:

@@ -92,6 +92,11 @@ final class SwitchPrepTests: XCTestCase {
     func testWhatCannotBeConvertedIsNotOfferedAgain() {
         XCTAssertTrue(SwitchPrep(id: "x", title: "", state: "error", detail: "Este juego no se puede convertir").unsupported)
         XCTAssertTrue(SwitchPrep(id: "x", title: "", state: "error", motivo: "no-convertible").unsupported)
+        // Con la TV de hoy (capacidad switch_no_convertible) es su propio estado final, no un fallo de esta vez.
+        XCTAssertEqual(SwitchPrep(id: "x", title: "", state: "no-convertible", detail: "Usa algo que tu Mac aún no sabe convertir").step,
+                       .unconvertible)
+        XCTAssertEqual(SwitchPrep(id: "x", title: "", state: "error", motivo: "no-convertible").step, .unconvertible)
+        XCTAssertEqual(SwitchPrep(id: "x", title: "", state: "error", motivo: "sin-espacio").step, .failed)
         XCTAssertFalse(SwitchPrep(id: "x", title: "", state: "error", detail: "Tu Mac no tiene espacio: libera 4 GB",
                                   motivo: "sin-espacio").unsupported, "lo que se arregla sí se vuelve a pedir")
         XCTAssertEqual(SwitchPrep(id: "x", title: "", state: "error", detail: "Algo falló.").detailSentence, "Algo falló",

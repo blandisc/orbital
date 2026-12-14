@@ -396,6 +396,7 @@ extension GameItem {
             case .waitsMac: return .preparing
             case .mac, .phone: return .downloading((prep.segments.mac + prep.segments.phone) / 2)
             case .failed: return .failed
+            case .unconvertible: return .tvOnly   // «No se puede convertir»: vive en la TV, sin cómo bajarlo
             case .ready: break
             }
         }

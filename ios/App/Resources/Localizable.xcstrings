@@ -1196,6 +1196,17 @@
         }
       }
     },
+    "%@. Se juega en la TV, con tu partida.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. It's played on the TV, with your save."
+          }
+        }
+      }
+    },
     "%@. Tu partida sigue en la TV.": {
       "extractionState": "manual",
       "localizations": {
@@ -16838,17 +16849,6 @@
         }
       }
     },
-    "Este juego no se puede convertir": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This game can't be converted"
-          }
-        }
-      }
-    },
     "Este juego todavía no guarda · hazlo desde su menú": {
       "extractionState": "manual",
       "localizations": {
@@ -16856,6 +16856,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "This game hasn't saved yet · save from its menu"
+          }
+        }
+      }
+    },
+    "Este juego usa algo que tu Mac aún no sabe convertir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This game uses something your Mac can't convert yet"
           }
         }
       }
@@ -19214,143 +19225,35 @@
         }
       }
     },
-    "Instalando en este iPhone · %lld\\u{00A0}%": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this iPad · %lld\\u{00A0}%"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this iPhone · %lld\\u{00A0}%"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this Mac · %lld\\u{00A0}%"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this iPhone · %lld\\u{00A0}%"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalando en este iPad · %lld\\u{00A0}%"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalando en este iPhone · %lld\\u{00A0}%"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalando en esta Mac · %lld\\u{00A0}%"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalando en este iPhone · %lld\\u{00A0}%"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Instalando en este iPhone · %lld %": {
+    "Instalando en tu iPhone": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installing on this iPhone · %lld %"
+            "value": "Installing on your iPhone"
           }
         }
       }
     },
-    "Instalándose en este iPhone": {
+    "Instalando en tu iPhone · %lld\\u{00A0}%": {
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this iPad"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this iPhone"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this Mac"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Installing on this iPhone"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing on your iPhone · %lld\\u{00A0}%"
           }
-        },
-        "es": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalándose en este iPad"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalándose en este iPhone"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalándose en esta Mac"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Instalándose en este iPhone"
-                }
-              }
-            }
+        }
+      }
+    },
+    "Instalando en tu iPhone · %lld %": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing on your iPhone · %lld %"
           }
         }
       }
@@ -28066,6 +27969,17 @@
         }
       }
     },
+    "No se pudo preparar · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't prepare it · %@"
+          }
+        }
+      }
+    },
     "No se pudo reproducir": {
       "extractionState": "manual",
       "localizations": {
@@ -28095,6 +28009,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "The download can't be opened"
+          }
+        }
+      }
+    },
+    "No se puede convertir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't be converted"
+          }
+        }
+      }
+    },
+    "No se puede convertir · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't be converted · %@"
           }
         }
       }
@@ -43053,17 +42989,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your Mac isn't responding · check that it's on"
-          }
-        }
-      }
-    },
-    "Tu Mac no pudo armarlo": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your Mac couldn't build it"
           }
         }
       }
