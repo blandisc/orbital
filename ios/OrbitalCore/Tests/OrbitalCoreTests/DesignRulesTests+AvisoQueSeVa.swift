@@ -78,7 +78,6 @@ extension DesignRulesTests {
                 guard let call = [before.range(of: "DSToastPill(", options: .backwards), before.range(of: "topPill(", options: .backwards)].compactMap({ $0 }).max(by: { $0.lowerBound < $1.lowerBound }),
                       !before[call.upperBound...].contains("\n\n") else { continue }
                 pills += 1
-                if file.name == "GameInsideView.swift" { continue }   // quitar cuando juegos suba noticeInUse («Volviste a ese momento»)
                 XCTAssertTrue(String(rest.prefix(400)).contains(".noticeInUse"),
                               "\(file.name): una píldora con botón que se va sola se detiene con el dedo o el puntero encima (`.noticeInUse`)")
             }
