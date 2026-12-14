@@ -1,5 +1,6 @@
 import SwiftUI
 import OrbitalCore
+import OrbitalModels
 
 /// CT-C (Fer, 14 dic 2026): la línea de arriba del control. Dice siempre qué cree el iPhone que hay en la TV y qué tan al día
 /// está, para no tener que adivinar si «se trabó»:
@@ -110,9 +111,19 @@ struct RemoteLinkLine: View {
     static func down(_ issue: ConnectionIssue?) -> Text { Text(verbatim: downWords(issue)) }
     /// A dónde fue la tecla que la TV no tomó, en palabras.
     /// La línea de una tecla que no llegó: cuál, y lo que dijo la TV (`detail`) o a dónde fue.
-    static func refusedLine(target: String, key: OrbitalRemote.InputAction?, detail: String?) -> String {
-        let why = detail ?? refusedWords(target)
-        guard let name = key.flatMap(keyName) else { return why }
+    /// Primero nuestras palabras (traducidas) para un `target` conocido; lo que dijo la TV solo si no lo es. Con la tecla y
+    /// sin otra razón, solo «Abajo no llegó» (no «Abajo no llegó · La TV no tomó la tecla»).
+    static func refusedLine(_ refusal: TVNowModel.Refusal, key: OrbitalRemote.InputAction?) -> String {
+        let name = key.flatMap(keyName)
+        let why: String? = switch refusal {
+        case .other: refusedWords("other")
+        case .game: refusedWords("game")
+        case .offline: refusedWords("offline")
+        case .said(let detail): detail
+        case .unknown: name == nil ? refusedWords("") : nil
+        }
+        guard let name else { return why ?? refusedWords("") }
+        guard let why else { return String(localized: "\(name) no llegó") }
         return String(localized: "\(name) no llegó · \(why)")
     }
 

@@ -187,17 +187,9 @@ final class ContractFixturesTests: XCTestCase {
         let snapshot = try await remote(now).snapshot(since: -1, wait: 1, home: route)
         XCTAssertEqual(snapshot.rev, 0)
         XCTAssertEqual(snapshot.screen, "home")
-        XCTAssertFalse(snapshot.gone)
         let query = URLComponents(url: try XCTUnwrap(now.sent.first?.url), resolvingAgainstBaseURL: false)?.queryItems ?? []
         XCTAssertEqual(query.first { $0.name == "since" }?.value, "-1")
         XCTAssertNil(now.sent.first?.headers["Authorization"])
-    }
-
-    /// Una espera larga cortada del lado de la TV (`gone`) se lee como «sin cambio».
-    func testAWaitThatWasCutSaysGone() {
-        let snapshot = OrbitalRemote.parseSnapshot(["rev": 4, "gone": true], base: nil)
-        XCTAssertTrue(snapshot.gone)
-        XCTAssertEqual(snapshot.rev, 4)
     }
 
     /// CT-C con lo que anuncia la TV (e451a373): /now trae `rev` y `at` (`remote_rev`), los controles (`players_live`), y el

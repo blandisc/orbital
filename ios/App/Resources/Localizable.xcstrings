@@ -370,6 +370,17 @@
         }
       }
     },
+    "%@ no llegó": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ didn’t get through"
+          }
+        }
+      }
+    },
     "%@ no llegó · %@": {
       "extractionState": "manual",
       "localizations": {

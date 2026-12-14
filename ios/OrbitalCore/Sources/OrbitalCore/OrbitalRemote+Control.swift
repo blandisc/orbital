@@ -48,7 +48,7 @@ extension OrbitalRemote {
                                 "session": .string(String(session.prefix(40)))]).serialized()
         if let home {
             let json = try await sendHome(home, path: home.input, method: "POST", body: body, timeout: Self.homeTimeout)
-            guard InputReceipt.looksReal(json) else { throw HomeFailure() }
+            guard InputReceipt.looksReal(json) else { throw HomeFailure(route: home) }
             return InputReceipt.parse(json)
         }
         return InputReceipt.parse(try await send("api/companion/input", method: "POST", body: body, timeout: 5))
@@ -65,7 +65,7 @@ extension OrbitalRemote {
             // En casa la TV contesta en milisegundos: si no, se pasa a Funnel pronto (no 8 s después).
             let json = try await sendHome(home, path: home.now, method: "GET", query: query, body: nil,
                                           timeout: (query.isEmpty ? 0 : min(wait, Self.waitMax)) + Self.homeTimeout)
-            guard json?["rev"]?.intValue != nil else { throw HomeFailure() }   // de esta TV, no de otra cosa en esa dirección
+            guard json?["rev"]?.intValue != nil else { throw HomeFailure(route: home) }   // de esta TV, no de otra cosa en esa dirección
             return Self.parseSnapshot(json, base: base)
         }
         return Self.parseSnapshot(try await send("api/companion/now", method: "GET", query: query, body: nil, timeout: timeout), base: base)
@@ -112,7 +112,7 @@ extension OrbitalRemote {
     func sendHome(_ route: HomeRoute, path: String, method: String, query: [URLQueryItem] = [], body: Data?, timeout: TimeInterval) async throws -> JSON? {
         var components = URLComponents(url: route.base.appendingPathComponent(path), resolvingAgainstBaseURL: false)
         if !query.isEmpty { components?.queryItems = query }
-        guard let url = components?.url else { throw HomeFailure() }
+        guard let url = components?.url else { throw HomeFailure(route: route) }
         var headers = [route.header: route.pass]
         if body != nil { headers["Content-Type"] = "application/json" }
         let response: HTTPResponse
@@ -120,16 +120,20 @@ extension OrbitalRemote {
         var request = HTTPRequest(url: url, method: method, headers: headers, body: body, timeout: timeout)
         request.followsRedirects = false
         do { response = try await http.send(request) }
-        catch { if Task.isCancelled { throw CancellationError() }; throw HomeFailure() }
+        catch { if Task.isCancelled { throw CancellationError() }; throw HomeFailure(route: route) }
         switch response.status {
         case 200..<300:
-            guard let json = JSON.parse(response.data), json.object != nil else { throw HomeFailure() }   // un objeto JSON o nada
+            guard let json = JSON.parse(response.data), json.object != nil else { throw HomeFailure(route: route) }   // un objeto JSON o nada
             return json
         case 429: throw Failure.refused(Self.waitLine)
-        default: throw HomeFailure()
+        default: throw HomeFailure(route: route)
         }
     }
 
     /// La red de casa no sirvió para esta petición: se repite por Funnel y se deja de usar.
-    public struct HomeFailure: Error {}
+    public struct HomeFailure: Error {
+        /// El camino que falló: quien llama deja de usarlo solo si sigue siendo ese (una comprobación nueva no se pierde).
+        public var route: HomeRoute?
+        public init(route: HomeRoute? = nil) { self.route = route }
+    }
 }

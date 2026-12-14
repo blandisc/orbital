@@ -35,36 +35,56 @@ extension TVNowModel {
                 let snapshot = try await remote.snapshot(since: homeProven ? since : nil, wait: homeProven ? wait : 0, home: home)
                 homeProven = true
                 return snapshot
-            } catch is OrbitalRemote.HomeFailure { dropHome() }
+            } catch let failure as OrbitalRemote.HomeFailure { dropHome(failed: failure.route ?? home) }
         }
         return try await remote.snapshot(since: since, wait: wait)
     }
 
-    /// Si la respuesta vale: en orden (la última pregunta hecha), siempre, y su `rev` pasa a ser el de la TV aunque sea menor
-    /// (otra TV, la misma reiniciada o con el reloj atrás). Fuera de orden (una espera larga que vuelve después de una
-    /// pregunta más nueva), solo si trae un `rev` mayor; y una que contestó sin esperar (`rev` distinto del `since`) también.
+    /// Si la respuesta vale. Se ordena siempre por (`at`, `rev`): `at` es la hora del último cambio en la TV, así que una
+    /// respuesta más vieja nunca se come una nueva, llegue en orden o no. Si dos respuestas en orden seguidas salen «más
+    /// viejas», la TV de verdad volvió atrás (su reloj se atrasó, se reinició, es otra): la segunda manda.
     func takes(_ snapshot: OrbitalRemote.Snapshot, inOrder: Bool, since: Int?) -> Bool {
-        if !inOrder {
-            guard let rev = snapshot.rev, lastRev.map({ rev > $0 }) ?? true || (since != nil && rev != since) else { return false }
+        guard let rev = snapshot.rev else { return inOrder }
+        if let lastRev, Self.older(at: snapshot.at, rev: rev, than: lastAt, lastRev) {
+            guard inOrder else { return false }
+            backwards += 1
+            guard backwards >= Self.backwardsToTrust else { return false }
         }
-        if let rev = snapshot.rev { lastRev = rev; lastAt = snapshot.at ?? lastAt }
+        backwards = 0
+        lastRev = rev; lastAt = snapshot.at ?? lastAt
         return true
+    }
+    /// Cuántas respuestas en orden seguidas «más viejas» hacen falta para creerle a la TV que volvió atrás.
+    static let backwardsToTrust = 2
+
+    /// (`at`, `rev`) antes que (`lastAt`, `lastRev`). Sin `at` en alguno de los dos, solo cuenta `rev`.
+    static func older(at: Double?, rev: Int, than lastAt: Double?, _ lastRev: Int) -> Bool {
+        if let at, let lastAt, at != lastAt { return at < lastAt }
+        return rev < lastRev
     }
 
     /// Otra conexión (otra TV, otra llave): lo que se sabía de la anterior no sirve.
     func forgetTV() {
-        lastRev = nil; lastAt = nil
+        lastRev = nil; lastAt = nil; backwards = 0
         dropHome()
     }
 
     /// La red de casa se vuelve a probar: al activar (volver a la app, abrir el control) y al cambiar de red.
     func recheckHome() {
         dropHome()
-        if remoteOpen { refreshHomeRoute() }
+        if remoteOpen { watchNetwork(); refreshHomeRoute() }
     }
 
+    /// Se deja la red de casa y la comprobación en curso (otra TV, otra red, al activar).
     private func dropHome() {
         homeTask?.cancel(); homeTask = nil
+        home = nil; homeProven = false
+    }
+
+    /// Falló una petición por la red de casa: se deja ese camino, si sigue siendo el de ahora. Una falla que llega tarde (de
+    /// un camino ya reemplazado) no borra el nuevo ni cancela su comprobación.
+    func dropHome(failed route: OrbitalRemote.HomeRoute?) {
+        guard let route, home == route else { return }
         home = nil; homeProven = false
     }
 
@@ -84,22 +104,23 @@ extension TVNowModel {
     /// Cambió la red del iPhone (otra wifi, datos): la red de casa se vuelve a comprobar.
     func networkChanged() { recheckHome() }
 
-    /// Vigila la red mientras el control está abierto (una vez). La primera noticia es la red de ahora, no un cambio.
+    /// Vigila la red mientras el control está abierto (una vez). La primera noticia es la red de ahora, no un cambio. Se apaga
+    /// al cerrar el control y al irse la app (`stopWatchingNetwork`).
     func watchNetwork() {
-        #if canImport(Network)
         guard pathWatch == nil else { return }
         let watch = NetworkWatch()
-        watch.monitor.pathUpdateHandler = { [weak self] path in
-            let key = "\(path.status)·" + path.availableInterfaces.map(\.name).joined(separator: ",")
-            Task { @MainActor in
-                guard let self, let watch = self.pathWatch as? NetworkWatch else { return }
-                defer { watch.seen = key }
-                if let seen = watch.seen, seen != key { self.networkChanged() }
-            }
+        watch.onKey = { [weak self, weak watch] key in
+            guard let self, let watch else { return }
+            defer { watch.seen = key }
+            if let seen = watch.seen, seen != key { self.networkChanged() }
         }
-        watch.monitor.start(queue: .main)
+        watch.start()
         pathWatch = watch
-        #endif
+    }
+
+    func stopWatchingNetwork() {
+        (pathWatch as? NetworkWatch)?.cancel()
+        pathWatch = nil
     }
 
     /// Manda lo que espera en lotes, uno a la vez. Todo o nada: si cualquier tecla de la fila ya es vieja, se tira la fila
@@ -157,8 +178,8 @@ extension TVNowModel {
         let remote = services.orbital
         if let home, remote.announces("remote_lan") {
             do { return try await remote.input(actions, seq: seq, session: session, home: home) }
-            catch is OrbitalRemote.HomeFailure {
-                dropHome()   // la TV comparte el `seq` de los dos caminos: se repite por Funnel con el mismo
+            catch let failure as OrbitalRemote.HomeFailure {
+                dropHome(failed: failure.route ?? home)   // la TV comparte el `seq` de los dos caminos: se repite por Funnel con el mismo
                 guard Date().timeIntervalSince(oldest) < Self.keyFreshness else { throw Stale() }
             }
         }
@@ -178,13 +199,57 @@ extension TVNowModel {
         }
     }
     static let refusalStays: Double = 6
+
+    /// Por qué no llegó, para la línea: a dónde fue si la TV lo dice con un `target` conocido (la app lo dice con sus palabras,
+    /// traducidas); solo si no, lo que dijo la TV (`detail`, en español).
+    public enum Refusal: Equatable, Sendable { case other, game, offline, said(String), unknown }
+    public var refusal: Refusal? {
+        guard let refusedTarget else { return nil }
+        switch refusedTarget {
+        case "other": return .other
+        case "game": return .game
+        case "offline": return .offline
+        default: return refusedDetail.map(Refusal.said) ?? .unknown
+        }
+    }
 }
 
-#if canImport(Network)
-/// La red del iPhone y la última que se vio (para saber si cambió).
+/// La red del iPhone y la última que se vio (para saber si cambió). `onKey` recibe la clave de cada noticia del sistema
+/// (`key`): estado, si va por wifi o por cable, y sus puertas de enlace; el nombre de las interfaces no (cambia solo).
 @MainActor final class NetworkWatch {
-    let monitor = NWPathMonitor()
+    var onKey: ((String) -> Void)?
     var seen: String?
-    deinit { monitor.cancel() }
+    #if canImport(Network)
+    private var monitor: NWPathMonitor?
+    #endif
+
+    func start() {
+        #if canImport(Network)
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { [weak self] path in
+            let key = Self.key(path)
+            Task { @MainActor in self?.onKey?(key) }
+        }
+        monitor.start(queue: .main)
+        self.monitor = monitor
+        #endif
+    }
+
+    func cancel() {
+        #if canImport(Network)
+        monitor?.cancel(); monitor = nil
+        #endif
+        onKey = nil
+    }
+
+    nonisolated static func key(status: String, wifi: Bool, wired: Bool, gateways: [String]) -> String {
+        "\(status)·\(wifi ? "wifi" : "")\(wired ? "cable" : "")·" + gateways.sorted().joined(separator: ",")
+    }
+
+    #if canImport(Network)
+    nonisolated static func key(_ path: NWPath) -> String {
+        key(status: "\(path.status)", wifi: path.usesInterfaceType(.wifi), wired: path.usesInterfaceType(.wiredEthernet),
+            gateways: path.gateways.map { "\($0)" })
+    }
+    #endif
 }
-#endif

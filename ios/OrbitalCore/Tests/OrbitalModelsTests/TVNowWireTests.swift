@@ -86,32 +86,115 @@ final class TVNowWireTests: XCTestCase {
         OrbitalRemote.parseSnapshot(["playing": .null, "rev": rev.map { .int($0) } ?? .null, "ui": ["screen": "home"]], base: nil)
     }
 
-    /// Una respuesta en orden manda aunque su `rev` sea menor (otra TV, la misma reiniciada o con el reloj atrás); fuera de
-    /// orden, solo si es más nueva o si la TV contestó sin esperar (`rev` distinto del `since`).
-    func testARevThatGoesBackIsTheTVTellingTheTruth() throws {
-        let (rig, _) = try rig(["remote_rev"])
-        let model = TVNowModel(rig.services, intervalSeconds: 5)
-        XCTAssertTrue(model.takes(snapshot(rev: 10), inOrder: true, since: nil))
-        XCTAssertTrue(model.takes(snapshot(rev: 3), inOrder: true, since: nil), "en orden, manda")
-        XCTAssertEqual(model.lastRev, 3)
-        XCTAssertFalse(model.takes(snapshot(rev: 2), inOrder: false, since: nil), "atrasada y fuera de orden")
-        XCTAssertTrue(model.takes(snapshot(rev: 1), inOrder: false, since: 3), "contestó sin esperar: es lo de ahora")
+    private func snapshot(rev: Int, at: Double) -> OrbitalRemote.Snapshot {
+        OrbitalRemote.parseSnapshot(["playing": .null, "rev": .int(rev), "at": .double(at), "ui": ["screen": "home"]], base: nil)
     }
 
-    /// Hallazgo 1 (revisión de a1e4f400b): con el `rev` de otra TV, el control se congelaba y preguntaba 10 veces por segundo.
+    /// Hallazgo 1 (revisión de ff81aaaab): se ordena por (`at`, `rev`); una respuesta en orden pero más vieja no se come la
+    /// nueva. Dos seguidas sí: la TV de verdad volvió atrás (reloj, reinicio, otra TV).
+    func testOrderIsAtThenRevAndTwoBackwardsInARowAreTheTruth() throws {
+        let (rig, _) = try rig(["remote_rev"])
+        let model = TVNowModel(rig.services, intervalSeconds: 5)
+        XCTAssertTrue(model.takes(snapshot(rev: 12, at: 2), inOrder: true, since: nil))
+        XCTAssertFalse(model.takes(snapshot(rev: 11, at: 1), inOrder: true, since: nil), "en orden, pero más vieja")
+        XCTAssertEqual(model.lastRev, 12)
+        XCTAssertTrue(model.takes(snapshot(rev: 11, at: 1), inOrder: true, since: nil), "la segunda seguida: la TV volvió atrás")
+        XCTAssertEqual(model.lastRev, 11)
+        XCTAssertTrue(model.takes(snapshot(rev: 0, at: 5), inOrder: true, since: nil), "`at` manda sobre `rev`: reinició con un cambio nuevo")
+        XCTAssertFalse(model.takes(snapshot(rev: 9, at: 4), inOrder: false, since: nil), "fuera de orden y más vieja")
+        XCTAssertTrue(model.takes(snapshot(rev: 1, at: 5), inOrder: false, since: nil), "fuera de orden y más nueva")
+        XCTAssertFalse(model.takes(snapshot(rev: 1, at: 1), inOrder: true, since: nil), "una sola atrás no basta")
+        XCTAssertTrue(model.takes(snapshot(rev: 2, at: 6), inOrder: true, since: nil), "y una nueva reinicia la cuenta")
+    }
+
+    /// Hallazgo 2: fuera de orden, una respuesta más vieja no vale aunque su `rev` sea distinto del `since`.
+    func testOutOfOrderAnOlderAnswerNeverCountsEvenIfItDidNotWait() throws {
+        let (rig, _) = try rig(["remote_rev"])
+        let model = TVNowModel(rig.services, intervalSeconds: 5)
+        XCTAssertTrue(model.takes(snapshot(rev: 3, at: 3), inOrder: true, since: nil))
+        XCTAssertFalse(model.takes(snapshot(rev: 1, at: 1), inOrder: false, since: 3), "rev distinto del since: no por eso manda")
+        XCTAssertEqual(model.lastRev, 3)
+    }
+
+    /// Con el `rev` y la hora de otra TV: la primera respuesta en orden se rechaza (más vieja), la segunda manda, y entre las
+    /// dos se pregunta al ritmo normal, no en ráfaga (antes: 10 por segundo y congelado).
     func testAnotherTVsRevNeitherFreezesNorFloods() async throws {
         let (rig, base) = try rig(["remote_wait", "remote_rev"])
         let now = base + "/api/companion/now"
-        rig.http.prefix[now] = ["playing": Self.movie, "rev": 3, "ui": ["screen": "player"]]
+        rig.http.prefix[now] = ["playing": Self.movie, "rev": 3, "at": .double(1_700_000_000), "ui": ["screen": "player"]]
         let model = TVNowModel(rig.services, intervalSeconds: 5)
-        model.lastRev = 500; model.lastAt = 9_999_999_999   // lo de la TV de antes
+        model.lastRev = 500; model.lastAt = 1_800_000_000   // lo de la TV de antes, con su reloj adelante
         model.setRemoteOpen(true)
         model.setActive(true)
-        try await Task.sleep(nanoseconds: 1_000_000_000)
+        try await Task.sleep(nanoseconds: 500_000_000)
+        XCTAssertNil(model.heardAt, "la primera, más vieja, no se tomó")
+        XCTAssertEqual(model.lastRev, 500)
+        XCTAssertEqual(rig.http.calls.filter { $0.hasPrefix(now) }.count, 1, "sin ráfaga tras el rechazo")
+        try await Task.sleep(nanoseconds: 1_400_000_000)
         model.setActive(false)
-        XCTAssertNotNil(model.heardAt, "la respuesta se tomó")
-        XCTAssertLessThanOrEqual(rig.http.calls.filter { $0.hasPrefix(now) }.count, 2, "no pregunta 10 veces por segundo")
+        XCTAssertNotNil(model.heardAt, "la segunda seguida manda")
         XCTAssertEqual(model.lastRev, 3)
+        XCTAssertLessThanOrEqual(rig.http.calls.filter { $0.hasPrefix(now) }.count, 2)
+    }
+
+    /// Hallazgo 3: la falla de un camino de casa ya reemplazado no borra el nuevo ni cancela su comprobación.
+    func testALateHomeFailureLeavesTheNewRouteAlone() async throws {
+        let (rig, base) = try rig(["remote_lan", "remote_rev"])
+        rig.http.statuses[Self.lan + "/control/now"] = 403
+        rig.http.delays[Self.lan + "/control/now"] = 200
+        rig.http.prefix[base + "/api/companion/now"] = ["playing": Self.movie, "rev": 2, "ui": ["screen": "player"]]
+        let model = TVNowModel(rig.services, intervalSeconds: 5)
+        model.home = Self.route
+        let fetch = Task { try await model.fetchSnapshot(since: nil, wait: 0) }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        var fresh = Self.route; fresh.pass = "pase-nuevo"
+        let checking = Task<Void, Never> { _ = await Task.nap(nanoseconds: 2_000_000_000) }
+        model.home = fresh; model.homeTask = checking
+        _ = try await fetch.value
+        XCTAssertEqual(model.home, fresh, "el camino nuevo se queda")
+        XCTAssertFalse(checking.isCancelled, "y su comprobación sigue")
+        checking.cancel()
+        model.dropHome(failed: fresh)
+        XCTAssertNil(model.home, "la falla del camino de ahora sí lo deja")
+    }
+
+    /// Hallazgo 4: el vigilante de red avisa solo si cambia la red (no la primera noticia), y se apaga al cerrar el control y
+    /// al irse la app.
+    func testTheNetworkWatchOnlyReactsToAChangeAndStops() throws {
+        let (rig, _) = try rig(["remote_lan"])
+        let model = TVNowModel(rig.services, intervalSeconds: 5)
+        model.setRemoteOpen(true)
+        model.setActive(true)
+        let watch = try XCTUnwrap(model.pathWatch as? NetworkWatch)
+        let home = NetworkWatch.key(status: "satisfied", wifi: true, wired: false, gateways: ["192.168.1.1:0"])
+        watch.onKey?(home)
+        model.home = Self.route
+        watch.onKey?(home)
+        XCTAssertEqual(model.home, Self.route, "la misma red: nada")
+        watch.onKey?(NetworkWatch.key(status: "satisfied", wifi: false, wired: false, gateways: []))
+        XCTAssertNil(model.home, "otra red: se vuelve a comprobar")
+        model.setRemoteOpen(false)
+        XCTAssertNil(model.pathWatch, "al cerrar el control")
+        XCTAssertNil(watch.onKey)
+        model.setRemoteOpen(true)
+        XCTAssertNotNil(model.pathWatch)
+        model.setActive(false)
+        XCTAssertNil(model.pathWatch, "al irse la app")
+    }
+
+    /// Hallazgo 5: la razón de la línea es la nuestra (traducida) si la TV dice a dónde fue; lo que dijo la TV, solo si no.
+    func testTheRefusalUsesOurWordsForAKnownTarget() async throws {
+        let (rig, base) = try rig(["remote_batch", "remote_truth"])
+        let input = base + "/api/companion/input"
+        let model = TVNowModel(rig.services, intervalSeconds: 5)
+        rig.http.json[input] = ["ok": false, "target": "offline", "applied_seq": 1, "applied": 1, "detail": "La tecla no llegó: la interfaz no está lista"]
+        model.pendingKeys = [(.down, Date())]
+        _ = await model.sendBatches()
+        XCTAssertEqual(model.refusal, .offline, "con target conocido, no el detail")
+        rig.http.json[input] = ["ok": false, "target": "rara", "applied_seq": 2, "applied": 1, "detail": "Algo nuevo"]
+        model.pendingKeys = [(.up, Date())]
+        _ = await model.sendBatches()
+        XCTAssertEqual(model.refusal, .said("Algo nuevo"))
     }
 
     /// Otra conexión: el `rev`, el reloj y la red de casa de la TV anterior se olvidan.

@@ -163,6 +163,7 @@ public final class TVNowModel: ObservableModel {
         // Al activar (volver a la app, abrir o cerrar el control, «Intentar ya») lo de antes no se da por bueno: «poniéndose al
         // día» hasta que conteste una pregunta hecha desde ahora, y si lo último ya es viejo, «sin noticias» de una vez.
         if active { activatedAt = Date(); catchingUp = heardAt != nil; armStale(); recheckHome() }
+        if !active { stopWatchingNetwork() }
         guard active, !localPlayerOpen else { return }   // con el reproductor del iPhone abierto, en pausa (A11)
         // Al volver de segundo plano se pregunta ya (el primer sondeo va sin espera); lo último que se supo se queda mientras
         // tanto: antes se borraba y el accesorio parpadeaba («de repente desaparece»).
@@ -227,7 +228,7 @@ public final class TVNowModel: ObservableModel {
     public func setRemoteOpen(_ open: Bool) {
         guard remoteOpen != open else { return }
         remoteOpen = open
-        if open { watchNetwork() }
+        if !open { stopWatchingNetwork() }
         if active { setActive(true) }   // y la red de casa se vuelve a comprobar (`recheckHome`)
     }
 
@@ -380,7 +381,7 @@ public final class TVNowModel: ObservableModel {
     static let maxQueuedKeys = 3
     private var sendingKeys = false
     /// `remote_rev` y `remote_lan` (`TVNowModel+Wire`): lo último que dijo la TV de sí misma, el lote que sigue y el camino de casa.
-    var lastRev: Int?, lastAt: Double?, seq = 0, homeTask: Task<Void, Never>?, homeProven = false, pathWatch: AnyObject?, skipWait = false
+    var lastRev: Int?, lastAt: Double?, seq = 0, homeTask: Task<Void, Never>?, homeProven = false, pathWatch: AnyObject?, skipWait = false, backwards = 0
     let session = String(UUID().uuidString.prefix(12))
     public internal(set) var home: OrbitalRemote.HomeRoute? { didSet { if oldValue != home { changed() } } }
     /// A dónde fue la última tecla que la TV no tomó («other», «game», «offline»): la línea lo dice en palabras.
