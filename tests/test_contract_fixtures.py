@@ -85,6 +85,7 @@ def apps(library, monkeypatch, tmp_path):
                         .get("id") == "media:player" else "ui")
     main = create_app(library.config, library)
     main.state.play_stremio = lambda body: {"ok": True}  # «Ver en la TV» sin abrir el reproductor de verdad
+    main.state.bus.subscribe()  # la interfaz de la TV, conectada a los avisos (una tecla para ella llega: "ui", no "offline")
     local = TestClient(main, base_url="http://127.0.0.1:8710", client=("127.0.0.1", 1))
     public = TestClient(create_public_app(library.config, main), base_url="https://legion.ts.net", client=("127.0.0.1", 2))
     with local:

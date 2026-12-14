@@ -114,16 +114,22 @@ def test_system_says_which_players_are_connected(make_client, monkeypatch):
         monkeypatch.setattr(players, "watcher", Watcher())
         monkeypatch.setattr(players, "order", [])
         monkeypatch.setattr(gamepad, "_load_battery", lambda: (lambda slot: {2: "low", 0: "wired"}[slot]))
-        assert c.get("/api/system", headers=auth).json()["players"] == [{"player": 1, "battery": "low"}, {"player": 2, "battery": "wired"}]
+        short = lambda: [{k: p[k] for k in ("player", "battery")} for p in c.get("/api/system", headers=auth).json()["players"]]  # noqa: E731
+        assert short() == [{"player": 1, "battery": "low"}, {"player": 2, "battery": "wired"}]
+        # CC (13 dic 2026: «dice que están conectados y no»): de dónde sale cada uno y si ya mandó algo desde que llegó (un
+        # receptor USB con su control apagado sigue en XInput y nunca manda nada).
+        Watcher.heard = {2: 5.0}
+        got = c.get("/api/system", headers=auth).json()["players"]
+        assert [(p["source"], p["heard"], p["kind"]) for p in got] == [("xinput", True, "xbox"), ("xinput", False, "xbox")]
 
         # Los que XInput no ve (un PlayStation): también cuentan, después, sin batería. La central de la Legion Go (17EF:61ED),
         # que Windows siempre ve aunque no haya controles, no.
         Watcher.others = lambda self: [(0x054C, 0x09CC), (0x17EF, 0x61ED)]
-        assert c.get("/api/system", headers=auth).json()["players"] == [
-            {"player": 1, "battery": "low"}, {"player": 2, "battery": "wired"}, {"player": 3, "battery": None}]
+        assert short() == [{"player": 1, "battery": "low"}, {"player": 2, "battery": "wired"}, {"player": 3, "battery": None}]
+        assert c.get("/api/system", headers=auth).json()["players"][2]["source"] == "windows"
         monkeypatch.setattr(players, "order", [])
         Watcher.devices, Watcher.connected_at = {}, {}
-        assert c.get("/api/system", headers=auth).json()["players"] == [{"player": 1, "battery": None}]
+        assert short() == [{"player": 1, "battery": None}]
         # Y Jugadores lo dice (la barra lo cuenta; la lista de jugadores, no). La central de la Legion, tampoco ahí.
         assert c.get("/api/players", headers=auth).json()["others"] == [{}]
 

@@ -4,8 +4,10 @@
     "path": "/api/companion/now"
   },
   "response": {
+    "at": 1700000000.0,
     "game": null,
     "inbox": [],
+    "players": null,
     "playing": {
       "duration": 1200.0,
       "episode": 1,
@@ -51,6 +53,7 @@
       },
       "video_id": "s1:1:1"
     },
+    "rev": 0,
     "ui": {
       "focus": null,
       "legend": {

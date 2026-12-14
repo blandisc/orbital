@@ -7,8 +7,11 @@
     "path": "/api/companion/input"
   },
   "response": {
+    "applied": 1,
+    "applied_seq": null,
     "ok": true,
-    "target": "ui"
+    "target": "ui",
+    "ui_rev": 0
   },
   "status": 200
 }

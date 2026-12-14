@@ -301,7 +301,8 @@ def test_companion_now_is_null_without_anything_open(library):
     with TestClient(create_public_app(library.config, main)) as c:
         r = c.get("/api/companion/now", headers={"Authorization": "Bearer secreto"})
         assert r.status_code == 200 and r.json() == {"playing": None, "inbox": [], "game": None, "ui": {"screen": "home", "text_field": False},
-                                             "volume": {"level": r.json()["volume"]["level"], "muted": False, "extra_max": 200}}
+                                             "volume": {"level": r.json()["volume"]["level"], "muted": False, "extra_max": 200},
+                                             "players": None, "rev": 0, "at": r.json()["at"]}
 
 
 def test_companion_now_reports_whats_playing(library):
@@ -599,7 +600,8 @@ def test_console_state_and_closing_an_app_never_the_game(library, monkeypatch):
     monkeypatch.setattr(library.launcher, "status", lambda: {"id": "steam:1145360", "title": "Hades", "managed": True, "pid": 4242})
     state = comp.console_state(library)
     assert state["power_mode"] == "balanced" and state["wifi"] == {"ssid": "Casa", "signal": 82}
-    assert state["controllers"] == [{"kind": "legion", "battery": "medium"}, {"kind": "xbox", "battery": "wired"}]
+    # Sin dato de la pila, None (antes «wired»: el iPhone pintaba el enchufe a un control que no dijo nada).
+    assert state["controllers"] == [{"kind": "legion", "battery": "medium", "heard": None}, {"kind": "xbox", "battery": None, "heard": None}]
     assert state["memory"] == {"free_gb": 6.1, "apps": [{"name": "Chrome", "gb": 2.3, "closable": True},
                                                         {"name": "Steam", "gb": 0.9, "closable": False}]}
     assert comp.console_action(library, power_mode="performance")["power_mode"] == "performance"

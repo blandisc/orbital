@@ -10,7 +10,7 @@ import { deviceUpgradeMenu, healthMenu } from "../core/menus.js";
 import { failure, fixWith, OPEN_DIAGNOSTICS, openSettings, retry } from "../core/notices.js";
 import { sound } from "../core/sound.js";
 
-export function createServerEvents({ state, ui, openSearch, openTitle, goToSection, applyStatus, openMenu, findItem, handleAction, padWake, remoteText, applySettings, deferred, openQuick, pollSystem, loadLibrary, pollStatus, runCommand, offerVoiceAction, downloadProgress, loadDownloads, buildCuration, traktFrom, phoneFrom, loadCuration, markPip, boot, warnDebridExpiry, traktLinked, traceInput }) {
+export function createServerEvents({ state, ui, openSearch, openTitle, goToSection, applyStatus, openMenu, findItem, handleAction, padWake, remoteText, applySettings, deferred, openQuick, pollSystem, loadLibrary, pollStatus, runCommand, offerVoiceAction, downloadProgress, loadDownloads, buildCuration, traktFrom, phoneFrom, loadCuration, markPip, boot, warnDebridExpiry, traktLinked, traceInput, reportUiNow }) {
   /** La voz pidió una vista (búsqueda o ficha): se abre aquí mismo, sin recargar la interfaz. */
   function openView(view = {}, message = "") {
     if (message) ui.toast.show(message, { voice: true });
@@ -58,7 +58,9 @@ export function createServerEvents({ state, ui, openSearch, openTitle, goToSecti
     input: (event) => {
       traceInput?.({ src: "action", from: "iphone→interfaz", action: event.action, ms: Date.now(),
         lag: Number.isFinite(event.ms) ? Date.now() - event.ms : null, hidden: document.hidden });
-      return handleAction(event.action);
+      const done = handleAction(event.action);
+      reportUiNow?.(); // CC: el iPhone se entera ya de la pantalla y el foco nuevos (sin esperar 300 ms)
+      return done;
     },
     // un mando que el servidor no lee (PlayStation): la interfaz vuelve a leer el suyo, sin tragarse su primer botón
     "pad-wake": () => padWake(),

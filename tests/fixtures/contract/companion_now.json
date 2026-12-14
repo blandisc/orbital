@@ -4,9 +4,12 @@
     "path": "/api/companion/now"
   },
   "response": {
+    "at": 1700000000.0,
     "game": null,
     "inbox": [],
+    "players": null,
     "playing": null,
+    "rev": 0,
     "ui": {
       "screen": "home",
       "text_field": false
