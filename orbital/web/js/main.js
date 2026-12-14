@@ -512,10 +512,18 @@ let reportedUi = "";
 let shownLegend = [];
 const renderLegend = ui.hints.render;
 ui.hints.render = (list) => { shownLegend = list; return renderLegend(list); };
+// Cada pantalla completa o panel, con su nombre para el iPhone. Antes solo se contaban cinco: con Ajustes, una lista, la página
+// de un juego o «Versión» encima de la ficha, el control decía la sección (o la ficha) de atrás y su tarjeta enseñaba lo
+// enfocado detrás (13 dic 2026: «a veces el control no refleja lo que está en la TV»).
+const SCREEN_OF = new Map([[ui.viewer, "viewer"], [ui.login, "login"], [ui.traktLink, "trakt-link"], [ui.phoneLink, "phone-link"],
+  [ui.artPicker, "art-picker"], [ui.sources, "sources"], [ui.title, "title"], [ui.listScreen, "list"], [ui.match, "match"],
+  [ui.decide, "decide"], [ui.showcase, "showcase"], [ui.filter, "filter"], [ui.gamePage, "game-page"], [ui.calendar, "calendar"],
+  [ui.search, "search"], [ui.settings, "settings"]]);
 function reportUi() {
   const textField = ui.search.isOpen || ui.login.isOpen;
+  const top = topOverlay();
   const screen = ui.login.isOpen ? "login" : ui.search.isOpen ? "search" : ui.sheet.isOpen ? "menu"
-    : ui.title.isOpen ? "title" : ui.sources.isOpen ? "sources" : state.section;
+    : top ? SCREEN_OF.get(top) ?? "overlay" : state.section;
   const body = { screen, text_field: textField, section: SECTIONS.find((s) => s.id === state.section)?.title ?? null,
     legend: legendOf(shownLegend, glyphs()), focus: focusOf(screen) };
   const key = JSON.stringify(body);
@@ -527,7 +535,8 @@ function reportUi() {
 /** Lo enfocado, para la tarjeta del control del iPhone (CT-A, Fernando, 26 nov 2026): nombre, imagen, de qué es y su IMDb.
  *  Con un panel o el menú encima, nada (el control enseña lo de ese panel). */
 function focusOf(screen) {
-  const item = screen === "title" ? ui.title.current : ["menu", "search", "login", "sources"].includes(screen) ? null
+  // Con otra pantalla encima (Ajustes, una lista, «Versión»…), nada: lo enfocado de atrás no es lo que ves.
+  const item = screen === "title" ? ui.title.current : topOverlay() || ui.sheet.isOpen ? null
     : inForYou() ? ui.foryou.current ?? null : current();
   const title = item?.title || item?.name;
   if (!title) return null;
@@ -2561,7 +2570,7 @@ const { tvFocused, tvActivate, handleTv, tvRefresh } = createTvScreen({ state, u
 const { handleEvent, openView } = createServerEvents({ state, ui, openSearch, openTitle, goToSection, applyStatus, openMenu, findItem,
   handleAction, padWake: () => { input.wake({ fresh: true }); stir(); }, remoteText, applySettings, deferred, openQuick, pollSystem,
   loadLibrary, pollStatus, runCommand, offerVoiceAction, downloadProgress, loadDownloads, buildCuration, traktFrom: () => traktFrom,
-  phoneFrom: () => phoneFrom, loadCuration, markPip, boot, warnDebridExpiry, traktLinked });
+  phoneFrom: () => phoneFrom, loadCuration, markPip, boot, warnDebridExpiry, traktLinked, traceInput });
 
 // ---------------------------------------------------------------- arranque
 // Con un video a pantalla completa el mando es del video, aunque Windows le deje el foco a Orbital (detrás): el servidor

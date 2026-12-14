@@ -3,13 +3,14 @@ import io
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from orbital import alexa_setup
+from orbital import alexa_setup, input_log
 from orbital.server import create_app, create_public_app
 
 ROOT = Path(__file__).parent.parent
@@ -382,7 +383,8 @@ def test_iphone_remote_buttons_go_to_whatever_is_in_front(public, monkeypatch):
     monkeypatch.setattr(companion, "_front", lambda catalog, shell: "ui")
     r = client.post("/api/companion/input", json={"action": "down"}, headers=auth)
     assert r.status_code == 200 and r.json() == {"ok": True, "target": "ui"}
-    assert {"type": "input", "action": "down"} in events
+    sent = [e for e in events if e.get("type") == "input"]
+    assert [e["action"] for e in sent] == ["down"] and abs(sent[0]["ms"] / 1000 - time.time()) < 60  # con la hora: entrada.log
     assert client.post("/api/companion/input", json={"action": "borrar-todo"}, headers=auth).status_code == 400
     pressed = []
     monkeypatch.setattr(companion, "_front", lambda catalog, shell: "player")
@@ -391,6 +393,52 @@ def test_iphone_remote_buttons_go_to_whatever_is_in_front(public, monkeypatch):
     assert pressed == ["select"]
     codes = [client.post("/api/companion/input", json={"action": "left"}, headers=auth).status_code for _ in range(40)]
     assert 429 in codes  # mantener el pad no satura la tele
+
+
+@pytest.mark.reloj
+def test_iphone_remote_answers_with_every_ordinary_thread_busy(public, monkeypatch):
+    """13 dic 2026 («me está fallando mucho el control»): las rutas normales usan 40 hilos; con listas lentas ocupándolos,
+    una tecla del iPhone esperaba más de un segundo y el iPhone la tiraba. El control va por su propio carril."""
+    from orbital import companion
+
+    plain, main = public
+    auth = {"Authorization": "Bearer secreto"}
+    monkeypatch.setattr(companion, "_front", lambda catalog, shell: "ui")
+    with plain as client:
+        _remote_with_one_busy_thread(client, auth, monkeypatch)
+    logged = [json.loads(line) for line in input_log.default_path().read_text(encoding="utf-8").splitlines()]
+    assert any(e.get("from") == "iphone" and e["action"] == "down" and e["target"] == "ui" for e in logged)
+
+
+def _remote_with_one_busy_thread(client, auth, monkeypatch):
+    import threading
+
+    import anyio.to_thread
+
+    from orbital import companion
+
+    release, busy = threading.Event(), threading.Event()
+
+    def stuck(catalog):
+        busy.set()
+        release.wait(10)
+        return {}
+    monkeypatch.setattr(companion, "console_state", stuck)
+    limiter = client.portal.call(anyio.to_thread.current_default_thread_limiter)
+    before = limiter.total_tokens
+    client.portal.call(lambda: setattr(limiter, "total_tokens", 1))  # un solo hilo de siempre, y ocupado
+    try:
+        waiting = threading.Thread(target=lambda: client.get("/api/companion/console", headers=auth))
+        waiting.start()
+        assert busy.wait(5)
+        started = time.monotonic()
+        assert client.post("/api/companion/input", json={"action": "down"}, headers=auth).status_code == 200
+        assert client.get("/api/companion/now", headers=auth).status_code == 200
+        assert time.monotonic() - started < 2 and not release.is_set()
+    finally:
+        release.set()
+        waiting.join(10)
+        client.portal.call(lambda: setattr(limiter, "total_tokens", before))
 
 
 def test_iphone_remote_text_and_what_the_tv_shows(public):

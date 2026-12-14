@@ -10,7 +10,7 @@ import { deviceUpgradeMenu, healthMenu } from "../core/menus.js";
 import { failure, fixWith, OPEN_DIAGNOSTICS, openSettings, retry } from "../core/notices.js";
 import { sound } from "../core/sound.js";
 
-export function createServerEvents({ state, ui, openSearch, openTitle, goToSection, applyStatus, openMenu, findItem, handleAction, padWake, remoteText, applySettings, deferred, openQuick, pollSystem, loadLibrary, pollStatus, runCommand, offerVoiceAction, downloadProgress, loadDownloads, buildCuration, traktFrom, phoneFrom, loadCuration, markPip, boot, warnDebridExpiry, traktLinked }) {
+export function createServerEvents({ state, ui, openSearch, openTitle, goToSection, applyStatus, openMenu, findItem, handleAction, padWake, remoteText, applySettings, deferred, openQuick, pollSystem, loadLibrary, pollStatus, runCommand, offerVoiceAction, downloadProgress, loadDownloads, buildCuration, traktFrom, phoneFrom, loadCuration, markPip, boot, warnDebridExpiry, traktLinked, traceInput }) {
   /** La voz pidió una vista (búsqueda o ficha): se abre aquí mismo, sin recargar la interfaz. */
   function openView(view = {}, message = "") {
     if (message) ui.toast.show(message, { voice: true });
@@ -54,7 +54,12 @@ export function createServerEvents({ state, ui, openSearch, openTitle, goToSecti
       ui.launch.show(findItem(event.id) || { title: event.title }, event.detail || "");
       return ui.launch.keep(30_000);
     },
-    input: (event) => handleAction(event.action),  // el control remoto del iPhone, como el mando
+    // el control remoto del iPhone, como el mando; entrada.log anota cuánto tardó en llegar desde el servidor (`lag`, ms)
+    input: (event) => {
+      traceInput?.({ src: "action", from: "iphone→interfaz", action: event.action, ms: Date.now(),
+        lag: Number.isFinite(event.ms) ? Date.now() - event.ms : null, hidden: document.hidden });
+      return handleAction(event.action);
+    },
     // un mando que el servidor no lee (PlayStation): la interfaz vuelve a leer el suyo, sin tragarse su primer botón
     "pad-wake": () => padWake(),
     pads: () => pollSystem(), // IN2-A: llegó o se fue un control: los focos de la barra, ya
