@@ -19,7 +19,10 @@ extension PlayerModel {
     static func realAudio(_ tracks: [MediaTrack], source: Source?) -> [String] {
         let variant = source?.audio.first { $0.base == "es" && $0.code != "es" && $0.evidence.solid }?.code
         var codes: [String] = []
-        for track in tracks where track.kind == .audio {
+        // Los idiomas de la película: el descriptivo y los comentarios no cuentan (si solo hay de esos, sí).
+        let audio = tracks.filter { $0.kind == .audio }
+        let main = audio.filter { !$0.isExtraAudio }
+        for track in main.isEmpty ? audio : main {
             guard var code = TrackChooser.audioCode(track) else { continue }
             if code == "es", let variant { code = variant }
             if !codes.contains(code) { codes.append(code) }
@@ -150,9 +153,12 @@ extension PlayerModel {
             if let exact = tracks.first(where: { $0.language == saved.language && $0.title == saved.title }) { return exact }
             guard let want = TrackChooser.audioCode(MediaTrack(id: -1, kind: .audio, language: saved.language, title: saved.title)) else { return nil }
             let same = tracks.filter { TrackChooser.audioCode($0) == want }
-            if !same.isEmpty { return same.first }
-            guard want == "es", tracks.filter({ TrackChooser.audioCode($0)?.hasPrefix("es") == true }).count == 1 else { return nil }
-            return tracks.first { TrackChooser.audioCode($0)?.hasPrefix("es") == true }
+            // El audio de la película antes que el descriptivo o los comentarios del mismo idioma.
+            if !same.isEmpty { return same.first { !$0.isExtraAudio } ?? same.first }
+            let spanish = tracks.filter { TrackChooser.audioCode($0)?.hasPrefix("es") == true }
+            let main = spanish.filter { !$0.isExtraAudio }
+            guard want == "es", (main.isEmpty ? spanish : main).count == 1 else { return nil }
+            return (main.isEmpty ? spanish : main).first
         }
         // Lo que va a sonar: la pista elegida o, si no dice su idioma, el que pediste (el de la versión o tu regla).
         var nowAudio: String?

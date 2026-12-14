@@ -800,6 +800,56 @@ final class PlayerModelTests: XCTestCase {
         }
     }
 
+    /// Ronda 5 (14 dic 2026): un idioma de verdad sin código de dos letras («yue», cantonés) es extranjero: con tus Ajustes en
+    /// español arranca con los subtítulos completos en español, no solo con los carteles.
+    func testCantoneseAudioGetsSubtitlesInYourLanguage() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        await rig.model.begin(rig.request(fromStart: true))
+        await rig.model.handle(rig.playing(0, audio: [MediaTrack(id: 4, kind: .audio, language: "yue")], subs: [subEn, subEs], selectedAudio: 4))
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "cantonés: subtítulos en español")
+    }
+
+    /// Cambias a mano a una pista sin idioma («und»): suena como tus Ajustes (español), así que no se encienden los completos.
+    func testSwitchingToAudioWithoutLanguageDoesNotTurnOnFullSubtitles() async throws {
+        let und = MediaTrack(id: 4, kind: .audio, language: "und")
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        await rig.model.begin(rig.request(fromStart: true))
+        await rig.model.handle(rig.playing(10, audio: [eng, und], subs: [subEn, subEs], selectedAudio: 1, selectedSubtitle: 11))
+        let mark = rig.engine.calls.count
+        await rig.model.selectAudio(4)
+        XCTAssertEqual(rig.engine.calls.dropFirst(mark).last { $0.hasPrefix("sub ") }, "sub none", "sin idioma = el tuyo: sin completos")
+    }
+
+    /// Los idiomas de la película salen sin el descriptivo ni los comentarios (si solo hay de esos, cuentan).
+    func testRealAudioSkipsCommentaryAndDescriptive() {
+        let commentary = MediaTrack(id: 1, kind: .audio, language: "fra", title: "Commentaire", isCommentary: true)
+        let described = MediaTrack(id: 2, kind: .audio, language: "deu", title: "Audiodescripción")
+        let main = MediaTrack(id: 3, kind: .audio, language: "eng", title: "English")
+        XCTAssertEqual(PlayerModel.realAudio([commentary, described, main], source: nil), ["en"])
+        XCTAssertEqual(PlayerModel.realAudio([commentary], source: nil), ["fr"])
+    }
+
+    /// «Continuar» con tu audio en español: vuelve el de la película, no el descriptivo del mismo idioma que viene primero.
+    func testContinuePicksTheMainAudioNotTheDescriptiveOne() async throws {
+        let described = MediaTrack(id: 5, kind: .audio, language: "spa", title: "Audio descriptivo")
+        let latinoDescribed = MediaTrack(id: 5, kind: .audio, language: "es-419", title: "Audio descriptivo")
+        let latino = MediaTrack(id: 2, kind: .audio, language: "es-419", title: "Latino")
+        // Mismo idioma con la descriptiva primero; y sin un «español» a secas, la única de español que hay sin contar la descriptiva.
+        // Con tus subtítulos guardados, «Continuar» decide el audio (sin ellos la regla lo vuelve a escoger).
+        for (kind, audio) in [("mismo idioma", [eng, described, spa]), ("solo latino", [eng, latinoDescribed, latino])] {
+            let rig = try twoSources()
+            rig.settings.update { $0.audio = "en"; $0.subtitles = "es" }
+            rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:1", audio: .init(language: "spa", title: "Español"),
+                                                                              subtitle: .init(language: "eng", title: nil, chosen: true)), share: false)
+            await rig.model.begin(rig.request())
+            await rig.model.handle(rig.playing(0, audio: audio, subs: [subEn, subEs], selectedAudio: 1))
+            XCTAssertTrue(rig.engine.calls.contains("audio 2"), "\(kind): el de la película: \(rig.engine.calls)")
+            XCTAssertFalse(rig.engine.calls.contains("audio 5"), "\(kind): no el descriptivo")
+        }
+    }
+
     /// «Continuar» del mismo episodio con datos viejos (audio «und», español sin la marca de que lo pusiste tú): no vuelven.
     func testContinueWithAudioWithoutLanguageDoesNotBringBackTheEngineSubtitles() async throws {
         let rig = try twoSources()

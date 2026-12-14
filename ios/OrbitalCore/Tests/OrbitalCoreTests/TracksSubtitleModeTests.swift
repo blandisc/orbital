@@ -51,8 +51,15 @@ final class TracksSubtitleModeTests: XCTestCase {
     /// «und», «zxx», «mul» y «mis» no son un idioma (el sistema los devolvía tal cual).
     func testUndeterminedTagsAreNoLanguage() {
         for tag in ["und", "zxx", "mul", "mis", "UND"] { XCTAssertNil(SubtitleLanguage.code(tag), tag) }
+        // Los de tres letras que traduce el sistema (no los de `aliases`) y los que no tienen de dos.
         XCTAssertEqual(SubtitleLanguage.code("jpn"), "ja")
-        XCTAssertEqual(SubtitleLanguage.code("fre"), "fr")
+        XCTAssertEqual(SubtitleLanguage.code("fra"), "fr")
+        XCTAssertEqual(SubtitleLanguage.code("deu"), "de")
+        XCTAssertEqual(SubtitleLanguage.code("zho"), "zh")
+        for real in ["yue", "fil", "haw", "chr", "grc", "gsw"] { XCTAssertEqual(SubtitleLanguage.code(real), real, "\(real) es un idioma") }
+        XCTAssertEqual(SubtitleLanguage.code("tgl"), "tl")
+        XCTAssertEqual(SubtitleLanguage.code("cmn"), "zh")
+        XCTAssertNil(SubtitleLanguage.code("xyz"))
     }
 
     /// El audio de la película antes que el descriptivo o los comentarios, aunque esos vengan primero o marcados de fábrica.

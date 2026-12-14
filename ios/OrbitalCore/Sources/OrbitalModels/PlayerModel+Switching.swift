@@ -108,7 +108,9 @@ extension PlayerModel {
     /// SA-1 (Fer, 11 dic 2026, igual que la TV): los subtítulos siguen al audio. A tu idioma, solo los carteles (los forzados,
     /// si el video los trae); a otro, los de tu idioma de subtítulos (los del video o, si no trae, los de internet).
     func subtitlesFollow(audio track: MediaTrack) async {
-        let heard = SubtitleLanguage.code(track.language) ?? ""
+        // Una pista sin idioma («und») suena como la pediste o como dicen tus Ajustes, no como idioma extranjero.
+        let heard = SubtitleLanguage.code(track.language) ?? SubtitleLanguage.code(request?.audioLanguage)
+            ?? request.map { titlePrefs.languages(for: $0.metaID, settings: settings.value, onCellular: onCellular()).prefs.audio } ?? settings.value.audio
         let home = settings.value.uiLanguage
         // Los apagaste tú en este título: cambiar el audio no los vuelve a encender (14 dic 2026).
         if let request, titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).subtitles.isEmpty,

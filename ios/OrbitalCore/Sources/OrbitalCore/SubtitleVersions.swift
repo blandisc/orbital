@@ -9,14 +9,20 @@ public enum SubtitleLanguage {
         if let cut = lower.firstIndex(where: { $0 == "-" || $0 == "_" }) { lower = String(lower[..<cut]) }
         if let alias = aliases[lower] { return alias }
         if lower.count == 2, lower.allSatisfy(\.isLetter) { return lower }
-        // De tres letras solo si el sistema la traduce a dos: «und», «zxx», «mul» o «mis» no son un idioma (el sistema los
-        // devolvía tal cual y la regla creía que sonaba un idioma extranjero, 14 dic 2026).
-        if lower.count == 3, let two = Locale.LanguageCode(lower).identifier(.alpha2), two.count == 2 { return two }
+        // «und», «zxx», «mul» y «mis» no son un idioma (el sistema los da por buenos y la regla creía que sonaba un idioma
+        // extranjero, 14 dic 2026). Los demás de tres letras: el de dos si existe; si no, el mismo, si es un idioma de verdad
+        // («yue» cantonés, «fil», «haw»…).
+        if ["und", "zxx", "mul", "mis"].contains(lower) { return nil }
+        if lower.count == 3 {
+            let language = Locale.LanguageCode(lower)
+            if let two = language.identifier(.alpha2) { return two }
+            if language.isISOLanguage { return lower }
+        }
         return nil
     }
     /// Las etiquetas de OpenSubtitles que iOS no traduce (bibliográficas y propias).
     static let aliases: [String: String] = [
-        "pob": "pt", "pb": "pt", "spn": "es", "ea": "es", "ze": "zh", "zht": "zh", "zhe": "zh", "chi": "zh", "fre": "fr", "ger": "de",
+        "pob": "pt", "pb": "pt", "spn": "es", "ea": "es", "ze": "zh", "zht": "zh", "zhe": "zh", "chi": "zh", "fre": "fr", "ger": "de", "tgl": "tl", "cmn": "zh",
         "dut": "nl", "gre": "el", "per": "fa", "rum": "ro", "cze": "cs", "slo": "sk", "alb": "sq", "arm": "hy", "baq": "eu",
         "bur": "my", "geo": "ka", "ice": "is", "mac": "mk", "mao": "mi", "may": "ms", "tib": "bo", "wel": "cy",
         "english": "en", "spanish": "es", "español": "es", "latino": "es",
