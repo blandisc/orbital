@@ -256,7 +256,7 @@ export function createSources({ onPlay, onAsk, onFirstAsk, requests = () => [], 
 
   function play(src) {
     if (!src || !request) return;
-    onPlay({ ...request, source: src.id, remember: isEpisode() && fromHere });
+    onPlay({ ...request, source: src.id, remember: isEpisode() && fromHere, source_chosen: true }); // a mano: SL-1 no la cambia
   }
 
   /** A en una versión: verla o, si hay que pedirla (T8-A), pedir justo esa (o ver cómo va su pedido). */

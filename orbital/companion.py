@@ -500,6 +500,8 @@ def send_to_phone(watch, config, action: str, kind: str, meta_id: str, video_id:
         # …con la misma fuente (su huella, la misma en los dos: streams.Source.key), el mismo audio y los mismos
         # subtítulos ({"off": True} si los tenías quitados). Lo que el iPhone no encuentre, con su regla de siempre.
         item.update({k: v for k, v in (choice or {}).items() if k in ("source", "audio", "subtitle") and v})
+        # …y si esa versión la elegiste tú (no la app): el iPhone la deja como tuya y no la cambia sola por lenta.
+        item["source_chosen"] = bool(item.get("source") and (choice or {}).get("source_chosen") is True)
     return watch.state.inbox_add(item, INBOX_LIMIT)
 
 

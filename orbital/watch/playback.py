@@ -108,7 +108,8 @@ class _Playback(_Progress):
         kind = "series" if meta.get("synthetic") or meta.get("kind") == "channel" else meta.get("kind") or "movie"
         # «Seguir en el iPhone»: el mismo segundo, la misma fuente, el mismo audio y los mismos subtítulos.
         choice = {"source": meta.get("source_key"), "audio": self.player.current_audio(),
-                  "subtitle": self.player.current_subtitle()} if action == "continue" else None
+                  "subtitle": self.player.current_subtitle(),
+                  "source_chosen": bool(meta.get("source_chosen"))} if action == "continue" else None
         sent = companion.send_to_phone(self, self.config, "open" if action == "continue" else action, kind,
                                        meta.get("meta_id") or "", meta.get("video_id"),
                                        position=position if action == "continue" else None, choice=choice)
@@ -161,7 +162,8 @@ class _Playback(_Progress):
         if resume and isinstance(resume.get("audio"), dict):  # el audio con que lo dejaste en la TV
             resume = {**resume, "sub": {**(resume.get("sub") or {}), "audio": resume["audio"]}}
         if handoff:
-            resume = {"video_id": video_id, "source": handoff.get("source"), "sub": pick}
+            resume = {"video_id": video_id, "source": handoff.get("source"), "sub": pick,
+                      "source_chosen": bool(handoff.get("source_chosen"))}
             code = (handoff.get("audio") or {}).get("lang")
             audio = language_code(code)
             if audio:  # el idioma del audio del iPhone (con su variante): también para elegir fuente si la suya no está
@@ -174,8 +176,10 @@ class _Playback(_Progress):
         source = self.choose_source(kind, video_id, prefs, resume)
         if source is None:
             raise LookupError(self.no_sources_message(kind, video_id))
+        # La que elegiste tú (aquí o en otro aparato) sigue siendo tuya al continuar con ella: SL-1 no la cambia sola.
+        chosen = bool(resume and resume.get("source_chosen") is True and resume.get("source") == source.key)
         self.play_source(kind, meta_id, video_id, source.index, title, keep=keep, from_start=from_start,
-                         prefs=prefs, subtitles=subtitles, sub_pick=(resume or {}).get("sub"), start_at=start_at)
+                         prefs=prefs, subtitles=subtitles, sub_pick=(resume or {}).get("sub"), start_at=start_at, chosen=chosen)
         try:  # LN1: arrancó en otro idioma porque el tuyo hay que pedirlo: se dice, con la salida a «Versión»
             notice = None if handoff else self.yours_by_request(kind, video_id, prefs, source)
         except Exception:  # noqa: BLE001 — el aviso nunca tumba lo que ya arrancó
@@ -188,10 +192,11 @@ class _Playback(_Progress):
     def play_source(self, kind: str, meta_id: str, video_id: str, index: int, title: str, keep: bool = False,
                     from_start: bool = False, prefs: streams.Preferences | None = None,
                     subtitles: str | None = None, sub_pick: dict | None = None, start_at: float | None = None,
-                    asked: dict | None = None) -> str:
+                    asked: dict | None = None, chosen: bool = False) -> str:
         """Reproduce la fuente elegida en el reproductor de Orbital (mpv, con el mando).
         `prefs`/`subtitles`: idioma pedido para esta vez ("…en español"); si no, el de Ajustes. `asked`: lo pedido por voz
-        para esta vez (audio, doblaje, subtítulos), que siguen el respaldo, otra versión y el siguiente episodio."""
+        para esta vez (audio, doblaje, subtítulos), que siguen el respaldo, otra versión y el siguiente episodio.
+        `chosen`: la elegiste tú (en «Versión» de la ficha, o «Continuar» con la que habías elegido), no la app."""
         self.sessions.revealing = False
         saved_prefs, saved_subs = self.language_for(meta_id)
         prefs = prefs or saved_prefs
@@ -215,7 +220,7 @@ class _Playback(_Progress):
             raise ValueError("Esa versión no se puede ver aquí; elige otra")
         self.play_native(mpv_exe, url, kind, meta_id, video_id, title, keep=keep, source=source,
                          from_start=from_start, audio=prefs.audio, subtitles=subtitles, sub_pick=sub_pick,
-                         start_at=start_at, asked=asked)
+                         start_at=start_at, asked=asked, chosen=chosen)
         return "orbital"
 
     def download_url(self, job: dict) -> tuple[str, str]:
@@ -290,7 +295,7 @@ class _Playback(_Progress):
     def play_native(self, mpv_exe: str, url: str, kind: str, meta_id: str, video_id: str, title: str,
                     keep: bool = False, source: streams.Source | None = None, from_start: bool = False,
                     audio: str | None = None, subtitles: str | None = None, sub_pick: dict | None = None,
-                    own: bool = False, start_at: float | None = None, asked: dict | None = None) -> None:
+                    own: bool = False, start_at: float | None = None, asked: dict | None = None, chosen: bool = False) -> None:
         """mpv a pantalla completa, desde donde te quedaste (según Trakt); con `start_at`, desde ese segundo (el que
         venía viendo el iPhone)."""
         if not from_start and self.player.starting(video_id, source.key if source else None):
@@ -317,6 +322,8 @@ class _Playback(_Progress):
             meta["own"] = True  # desde Mi media: el siguiente episodio también de tu carpeta
         if asked:
             meta["asked"] = asked  # «pon Los Simpson en latino»: solo para esta vez (el título no lo recuerda)
+        if chosen and source is not None:
+            meta["source_chosen"] = True  # «elegida a mano»: SL-1 no la cambia y «Continuar» en otro aparato lo sabe
         # Lo que estaba abierto se cierra justo antes de abrir el video, no antes de buscar sus datos por
         # internet (si algo fallaba, tu juego ya se había cerrado para nada).
         if self.sessions.before_launch and not keep:
@@ -341,14 +348,19 @@ class _Playback(_Progress):
 
     def _load_in_player(self, kind: str, meta_id: str, video_id: str, title: str, source: streams.Source,
                         start: float = 0, message: str | None = None, tried: list[int] | None = None, own: bool = False,
-                        back_to: int | None = None, asked: dict | None = None) -> bool:
+                        back_to: int | None = None, asked: dict | None = None, chosen: bool = False,
+                        back_chosen: bool = False) -> bool:
         url = self._url_for(source)
         if not url:
             return False
         meta = self._media_meta(kind, meta_id, video_id, title, source)
         meta["tried"] = sorted(set(tried or []) | {source.index})
+        if chosen:
+            meta["source_chosen"] = True
         if back_to is not None and back_to != source.index:
             meta["back_to"] = back_to  # si la que elegiste a mano no abre, de vuelta a esta
+            if back_chosen:
+                meta["back_chosen"] = True  # …y si esa también la habías elegido tú, sigue siendo tuya
         if own:
             meta["own"] = True
         if asked:
@@ -360,8 +372,8 @@ class _Playback(_Progress):
     def _source_slow(self, meta: dict, position: float) -> bool:
         """SL-1 (11 dic 2026): esta versión se traba seguido. Otra en tu mismo idioma (por lenta nunca se cambia de idioma),
         en el mismo segundo; si no hay, se queda la que va y el reproductor lo dice. True si se cambió."""
-        if meta.get("source") is None or meta.get("clip"):
-            return False
+        if meta.get("source") is None or meta.get("clip") or meta.get("source_chosen"):
+            return False  # la que elegiste tú no se cambia sola (como el iPhone: `playingYourPick`)
         tried = set(meta.get("tried") or [meta["source"]])
         prefs = self.asked_language(meta)[0]
         try:
@@ -392,7 +404,8 @@ class _Playback(_Progress):
             if previous is not None:
                 log.info("La versión elegida de %s no abrió: de vuelta a %s", title, source_label(previous))
                 if self._load_in_player(meta["kind"], meta["meta_id"], meta["video_id"], title, previous, start=position,
-                                        message="Esa versión no abrió · sigues con la de antes", tried=meta.get("tried")):
+                                        message="Esa versión no abrió · sigues con la de antes", tried=meta.get("tried"),
+                                        chosen=bool(meta.get("back_chosen"))):
                     return True
         if alive and meta.get("source") is not None:
             tried = set(meta.get("tried") or [meta["source"]])
@@ -589,7 +602,7 @@ class _Playback(_Progress):
         back_to = None if meta.get("own") else meta.get("source")
         ok = self._load_in_player(meta["kind"], meta["meta_id"], meta["video_id"], meta.get("title") or "",
                                   source, start=position, message=f"Cambiando a {source_label(source)}…", back_to=back_to,
-                                  asked=meta.get("asked"))
+                                  asked=meta.get("asked"), chosen=True, back_chosen=bool(meta.get("source_chosen")))
         if ok and len(source.languages) == 1 and source.languages[0] != prefs.audio:
             self._remember_language(meta, "audio", source.languages[0])
         sure = [c for c in ("es-419", "es-ES") if streams.EVIDENCE[source.audio_langs.get(c, "maybe")] >= streams.EVIDENCE["original"]]

@@ -361,7 +361,9 @@ class _Lifecycle(_Pip):
         now = time.monotonic()
         segment.slow_waits.append(now)
         handler = self.on_slow
+        # La que elegiste tú no se cambia sola (como el iPhone, `playingYourPick`): ni se intenta ni se avisa.
         if segment.slow_switched or segment.live or segment.meta.get("clip") or segment.meta.get("synthetic") or handler is None \
+                or segment.meta.get("source_chosen") \
                 or not too_slow(segment.slow_waits, now, mbps):
             return
         segment.slow_switched = True
