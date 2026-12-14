@@ -28,7 +28,8 @@ extension PlayerModel {
         if let request {
             // Lo que ya sabes que quieres, desde el primer cuadro: el audio y los subtítulos con que lo dejaste (o tus idiomas).
             let langs = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular())
-            let choice = request.fromStart ? nil : titlePrefs.lastChoice(metaID: request.metaID)
+            // También desde el principio (el siguiente episodio, «Ver de nuevo»): «desde el segundo 0» no es «olvida tus pistas».
+            let choice = titlePrefs.lastChoice(metaID: request.metaID)
             // Y si no trae ninguno de esos, «Tus idiomas» en su orden (N4-A): «original» es el idioma original de esta versión.
             let order = langs.prefs.order.compactMap { $0 == "original" ? source?.originalLanguage : $0 }
             var audio: [String] = []
@@ -39,7 +40,7 @@ extension PlayerModel {
             for code in [request.audioLanguage, resumed ?? choice?.audio?.language, langs.prefs.audio == "es" && !langs.prefs.spanish.isEmpty ? langs.prefs.spanish : nil, langs.prefs.audio].compactMap({ $0 }) + order
             where !code.isEmpty && !audio.contains(code) { audio.append(code) }
             let subs = choice?.subtitle?.off == true ? [] :
-                TrackChooser.subtitlesAtLoad(resumed: choice?.subtitle?.language, resumedAudio: choice?.audio?.language, setting: langs.subtitles,
+                TrackChooser.subtitlesAtLoad(resumed: choice?.subtitle?.language, resumedAudio: choice?.audio?.language, chosen: choice?.subtitle?.chosen == true, setting: langs.subtitles,
                                              onlyForced: settings.value.onlyForcedSubtitles, audio: audio.first, home: settings.value.uiLanguage)
             await engine.prepare(audioLanguages: audio, subtitleLanguages: subs, externalSubtitles: request.localSubtitles)
             await engine.prepare(titleKey: request.metaID)

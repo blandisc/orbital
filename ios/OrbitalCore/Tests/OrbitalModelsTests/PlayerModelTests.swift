@@ -583,6 +583,67 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(english.engine.preparedSubtitles, ["es"], "audio en inglés: los de Ajustes, desde el primer cuadro")
     }
 
+    /// Revisión del 13 dic 2026: lo que puso el motor se guardaba cada 15 s como «español con español» y «Continuar» lo traía
+    /// como tuyo. Sin la marca de «lo pusiste tú», no vuelve.
+    func testContinueDoesNotBringBackSubtitlesTheEngineChose() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:1", audio: .init(language: "spa", title: nil),
+                                                                          subtitle: .init(language: "spa", title: nil)), share: false)
+        await rig.model.begin(rig.request())
+        XCTAssertEqual(rig.engine.preparedSubtitles, [], "ni se le piden al motor")
+        await rig.model.handle(rig.playing(0, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
+        XCTAssertFalse(rig.engine.calls.contains("sub 11"), "los puso el motor: no vuelven")
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub none", "se le dice al motor que nada")
+    }
+
+    /// La versión que elegiste viendo en inglés no se pone sola en otro episodio en latino (revisión del 13 dic 2026).
+    func testPickedVersionFromAnotherAudioDoesNotComeBackInYourLanguage() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.model.subtitlePicks = SubtitlePicks(rig.kv)
+        rig.model.subtitlePicks?.remember(metaID: "tt0386676", SubtitlePick(language: "es", audio: "eng"))
+        await rig.model.begin(rig.request(fromStart: true))
+        await rig.model.handle(rig.playing(0, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
+        XCTAssertFalse(rig.engine.calls.contains("sub 11"), "suena latino: sin los que elegiste para el inglés")
+
+        let english = try twoSources()
+        english.settings.update { $0.audio = "en"; $0.subtitles = "es" }
+        english.model.subtitlePicks = SubtitlePicks(english.kv)
+        english.model.subtitlePicks?.remember(metaID: "tt0386676", SubtitlePick(language: "es", audio: "eng"))
+        await english.model.begin(english.request(fromStart: true))
+        await english.model.handle(english.playing(0, audio: [eng], subs: [subEn, subEs], selectedAudio: 1))
+        XCTAssertTrue(english.engine.calls.contains("sub 11"), "con el mismo audio, tu versión sí")
+    }
+
+    /// Pusiste a mano subtítulos en español con el audio en español en el primer minuto: siguen al cambiar de versión y en el
+    /// siguiente episodio (revisión del 13 dic 2026: se perdían).
+    func testYourSubtitlesWithYourAudioFollowToAnotherVersionAndTheNextEpisode() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(10, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
+        await rig.model.selectSubtitle(11)
+        await rig.model.handle(rig.playing(12, audio: [spa], subs: [subEn, subEs], selectedAudio: 2, selectedSubtitle: 11))
+        let second = try XCTUnwrap(rig.model.sourceChoices.first { $0.playbackURL?.absoluteString.contains("second") == true })
+        await rig.model.switchSource(to: second.index)
+        let before = rig.engine.calls.count
+        await rig.model.handle(rig.playing(12, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
+        XCTAssertEqual(rig.engine.calls.dropFirst(before).last { $0.hasPrefix("sub ") }, "sub 11", "en la otra versión, los tuyos")
+
+        let next = try nextEpisodeRig()
+        next.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        await next.model.begin(next.request())
+        await next.model.handle(next.playing(10, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
+        await next.model.selectSubtitle(11)
+        await next.model.handle(next.playing(20, audio: [spa], subs: [subEn, subEs], selectedAudio: 2, selectedSubtitle: 11))
+        await next.model.playEpisode("tt0386676:1:2"); await next.model.waitForTransition()
+        XCTAssertEqual(next.engine.preparedSubtitles, ["spa"], "el siguiente episodio los pide desde el primer cuadro")
+        let mark = next.engine.calls.count
+        await next.model.handle(next.playing(0, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
+        XCTAssertEqual(next.engine.calls.dropFirst(mark).last { $0.hasPrefix("sub ") }, "sub 11", "y se ponen")
+    }
+
     /// 11 dic 2026: Los Simpson en latino arrancaban con subtítulos en español. «Continuar» traía los que dejaste con el audio
     /// en inglés; ahora suena español: sobran. Si los pusiste con ese mismo audio, se respetan.
     func testContinueDropsSubtitlesSavedForAnotherAudioWhenTheyMatchWhatYouHear() async throws {
@@ -599,7 +660,7 @@ final class PlayerModelTests: XCTestCase {
         let yours = try twoSources()
         yours.settings.update { $0.audio = "es"; $0.subtitles = "es" }
         yours.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:1", audio: .init(language: "spa", title: nil),
-                                                                            subtitle: .init(language: "spa", title: nil)), share: false)
+                                                                            subtitle: .init(language: "spa", title: nil, chosen: true)), share: false)
         await yours.model.begin(yours.request())
         await yours.model.handle(yours.playing(0, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
         XCTAssertTrue(yours.engine.calls.contains("sub 11"), "los pusiste con el audio en español: se respetan")

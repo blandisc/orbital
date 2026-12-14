@@ -230,8 +230,12 @@ public struct ResumeChoice: Codable, Equatable, Sendable {
         public var title: String?
         /// Subtítulos de un complemento (OpenSubtitles…) que traía la TV: si este archivo no los tiene, se cargan de ahí.
         public var url: String?
-        public init(off: Bool = false, language: String? = nil, title: String? = nil, url: String? = nil) {
-            self.off = off; self.language = language; self.title = title; self.url = url
+        /// Los pusiste tú (los tocaste en el panel), no el motor ni la regla. Solo así vuelven con el audio en su mismo idioma
+        /// o en el tuyo (13 dic 2026: se guardaba cada 15 s lo que hubiera puesto y «español con español» del motor volvía como
+        /// tuyo). nil en lo guardado antes y en lo que manda la TV: no cuenta como tuyo.
+        public var chosen: Bool?
+        public init(off: Bool = false, language: String? = nil, title: String? = nil, url: String? = nil, chosen: Bool? = nil) {
+            self.off = off; self.language = language; self.title = title; self.url = url; self.chosen = chosen
         }
 
         /// Como la manda la TV ({"off", "lang", "title", "url"}); nil si no es una pista.

@@ -43,6 +43,7 @@ extension PlayerModel {
         self.request?.sourceIndex = index
         self.request?.audioLanguage = nil   // lo de «solo esta vez» era de la versión que dejas; manda lo que elijas aquí
         let subtitlesWereOn = snapshot.selectedSubtitle != nil
+        rememberChoice(anyTime: true)   // lo que pusiste en el primer minuto también pasa a la otra versión (13 dic 2026)
         source = choice
         // Suelta lo que el motor estuviera abriendo: si la versión de antes se quedó cargando, la nueva quedaba formada detrás de
         // ella y la pantalla solo enseñaba la carga (el iPhone el 29 oct).
@@ -112,6 +113,7 @@ extension PlayerModel {
         var mode: SubtitleMode = settings.value.onlyForcedSubtitles ? .forced : SubtitleMode(settings: wanted, onlyForced: false)
         mode = TrackChooser.modeFor(mode, audioLanguage: heard, home: home)
         let sub = TrackChooser.subtitle(snapshot.subtitleTracks, mode: mode, audioLanguage: heard)
+        subtitleChosenByYou = false   // los puso la regla, no tú
         Self.note("subtítulos siguen al audio \(heard): \(mode) · \(sub?.language ?? "ninguno")")
         await engine.selectSubtitle(sub?.id)
         if case .language(let language) = mode, sub == nil { await addExternalSubtitleForAudioChange(language: language) }

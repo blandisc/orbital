@@ -18,6 +18,8 @@ public enum SubtitleLanguage {
         "dut": "nl", "gre": "el", "per": "fa", "rum": "ro", "cze": "cs", "slo": "sk", "alb": "sq", "arm": "hy", "baq": "eu",
         "bur": "my", "geo": "ka", "ice": "is", "mac": "mk", "mao": "mi", "may": "ms", "tib": "bo", "wel": "cy",
         "english": "en", "spanish": "es", "español": "es", "latino": "es",
+        // «lat» en una pista de audio es latino, no latín (los archivos lo etiquetan así; latín nunca sale en un video).
+        "lat": "es",
     ]
     /// Todos los idiomas ISO 639-1 que conoce el sistema («Más idiomas…»).
     public static var all: [String] {
@@ -307,10 +309,15 @@ public struct SubtitlePick: Sendable, Equatable, Codable {
     public var language: String
     public var group: String?
     public var name: String?
-    public init(language: String, group: String? = nil, name: String? = nil) { self.language = language; self.group = group; self.name = name }
+    /// El audio que sonaba cuando la elegiste: con otro audio en el idioma de estos subtítulos (o en el tuyo) ya no se ponen
+    /// solos (13 dic 2026). nil en lo guardado antes: cuenta como elegida con otro audio.
+    public var audio: String?
+    public init(language: String, group: String? = nil, name: String? = nil, audio: String? = nil) {
+        self.language = language; self.group = group; self.name = name; self.audio = audio
+    }
 
-    public init(_ version: SubtitleVersion) {
-        self.init(language: version.language, group: version.traits.group, name: version.name)
+    public init(_ version: SubtitleVersion, audio: String? = nil) {
+        self.init(language: version.language, group: version.traits.group, name: version.name, audio: audio)
     }
 
     /// La versión que mejor le va a lo que elegiste: el mismo nombre, el mismo grupo o, si no, la primera de la lista.

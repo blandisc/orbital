@@ -50,6 +50,7 @@ extension PlayerModel {
     /// Pone esa versión: la del video al momento; la de internet se baja, se suma y se activa (sin pausar).
     public func selectVersion(_ version: SubtitleVersion, trying: Bool = false) async {
         userTouched()
+        subtitleChosenByYou = true
         stopBriefSubtitles()
         if let current = selectedVersionID, current != version.id { triedVersionIDs.insert(current) }
         askInSync = true
@@ -65,8 +66,11 @@ extension PlayerModel {
     private func rememberVersion(_ version: SubtitleVersion) {
         guard let request else { return }
         titlePrefs.remember(metaID: request.metaID, subtitleTrack: version.language)
-        subtitlePicks?.remember(metaID: request.metaID, SubtitlePick(version))
+        subtitlePicks?.remember(metaID: request.metaID, SubtitlePick(version, audio: playingAudioLanguage))
     }
+
+    /// El idioma del audio que suena (con él se guarda la versión que elegiste).
+    var playingAudioLanguage: String? { snapshot.audioTracks.first { $0.id == snapshot.selectedAudio }?.language }
 
     func apply(_ version: SubtitleVersion) async {
         stopAutoSync()   // SU-A: lo que oía era del subtítulo anterior
@@ -156,12 +160,19 @@ extension PlayerModel {
         defer { tryingSubtitles = nil }
         guard let request, let language = tryingSubtitles,
               let version = subtitleVersions(language: language).first(where: { $0.id == selectedVersionID }) else { return }
-        subtitlePicks?.remember(metaID: request.metaID, SubtitlePick(version))
+        subtitlePicks?.remember(metaID: request.metaID, SubtitlePick(version, audio: playingAudioLanguage))
     }
 
     /// Al empezar un episodio: lo de «Este va bien» de la serie. true si se puso un subtítulo.
-    func applyRememberedPick(_ s: EngineSnapshot) async -> Bool {
+    /// `heard`: el audio que va a sonar. Si suena en el idioma de esa versión (o en el tuyo) y no la elegiste con ese audio, no
+    /// se pone: decide la regla (13 dic 2026: la elegiste viendo en inglés y el episodio en latino salía con subtítulos).
+    func applyRememberedPick(_ s: EngineSnapshot, heard: String?) async -> Bool {
         guard let request, let pick = subtitlePicks?.pick(metaID: request.metaID) else { return false }
+        guard TrackChooser.keepsResumeSubtitle(subtitle: pick.language, savedAudio: pick.audio, nowAudio: heard, chosen: true,
+                                               home: settings.value.uiLanguage) else {
+            Self.note("subtítulos: la versión que elegiste (\(pick.language)) era para otro audio; suena \(heard ?? "?")")
+            return false
+        }
         knownSubtitleIDs = Set(s.subtitleTracks.map(\.id))
         let embedded = subtitleVersions(language: pick.language)
         // Una pista del video igual a la elegida, o el video no trae ese idioma: se busca también en internet.
@@ -169,6 +180,7 @@ extension PlayerModel {
         if exact == nil && (pick.group != nil || pick.name != nil || embedded.isEmpty) { await ensureSubtitleSearch() }
         guard request.videoID == self.request?.videoID, let best = pick.best(in: subtitleVersions(language: pick.language)) else { return false }
         await apply(best)
+        subtitleChosenByYou = true
         return true
     }
 
@@ -176,6 +188,7 @@ extension PlayerModel {
 
     public func selectSubtitle(_ id: Int?) async {
         userTouched(); stopBriefSubtitles()
+        subtitleChosenByYou = true
         subtitleTicket += 1   // uno de internet que venía en camino ya no se pone encima
         await engine.selectSubtitle(id)
         guard let request else { return }
