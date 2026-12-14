@@ -4,20 +4,25 @@
  * `components/tv.js`; aquí, qué hace cada botón.
  */
 import { api } from "../core/api.js";
+import { onBar } from "../core/bar.js";
 import { mainMenu, mineChannelMenu } from "../core/menus.js";
 import { failure, retry } from "../core/notices.js";
 import { sound } from "../core/sound.js";
 
 export function createTvScreen({ state, ui, glyphs, inTv, renderHints, goToSection, stepSection, openSearch, openMenu, traktLinked, resumeRunning,
-  playChannel }) {
+  playChannel, runCommand }) {
   /** El fondo es el espacio del Inicio; lo único que cambia al enfocar es el pie (Ver / Elegir). */
   function tvFocused() {
     if (inTv()) renderHints();
   }
 
-  /** A: sintoniza el canal enfocado, o aplica la categoría de la píldora enfocada. */
+  /** A: sintoniza el canal enfocado, o aplica la categoría de la píldora enfocada; en la barra de arriba (en la tele, ↑ desde
+   *  las pestañas), lo mismo que en el Inicio: Buscar, Alexa o Jugadores. */
   function tvActivate(target) {
     if (!target) return;
+    if (target.kind === "search") return openSearch();
+    if (target.kind === "alexa") return runCommand({ type: "alexa-menu" });
+    if (target.kind === "pads") return runCommand({ type: "players" });
     if (target.kind === "filter") { // una categoría: ↑↓ ya la eligen; A pasa a sus canales
       sound.play("select");
       if (!ui.tv.setCategory(target.value)) ui.tv.handle(ui.tv.into); // en la tele las pestañas van en renglón: A baja (no cambia de pestaña)
@@ -52,7 +57,8 @@ export function createTvScreen({ state, ui, glyphs, inTv, renderHints, goToSecti
     if (moved === "exit") return goToSection("home", -1);
     switch (action) {
       case "select": return ui.tv.failed ? (sound.play("select"), ui.tv.load({ force: true })) : tvActivate(ui.tv.current); // el error: su botón enfocado
-      case "alt": return ui.tv.failed ? (sound.play("select"), ui.tv.load({ force: true })) : tvRefresh(); // con el error a la vista, X es su «Reintentar»
+      case "alt": if (onBar(ui.tv.focusId)) return sound.play("error"); // en la barra, X no hace nada
+        return ui.tv.failed ? (sound.play("select"), ui.tv.load({ force: true })) : tvRefresh(); // con el error a la vista, X es su «Reintentar»
       case "options": { // Y en uno de «Tus canales»: ver la serie o quitarlo (con Trakt); en los demás, nada
         const channel = ui.tv.current?.channel;
         const mine = channel?.categories?.includes("Tus canales") && String(channel.id).startsWith("mine:") ? channel.id.slice(5) : null;

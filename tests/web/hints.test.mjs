@@ -110,6 +110,29 @@ test("los focos de los controles dicen cuántos hay y quién tiene la batería b
     "3 controles · Jugador 2 apagado o sin usar");
 });
 
+test("TV en vivo en la tele: ↑ desde las pestañas llega a la barra de arriba, como el Inicio (14 dic 2026)", async () => {
+  const { tvHints } = await import("../../orbital/web/js/core/hints.js");
+  const { BAR, barHint, onBar } = await import("../../orbital/web/js/core/bar.js");
+  assert.deepEqual(BAR, ["search", "alexa", "pads"]);
+  assert.ok(onBar("pads") && !onBar("cat:0") && !onBar("channel:3"));
+  const g = GLYPHS.gamepad;
+  // En la barra: A abre lo enfocado (lo mismo que en el Inicio) y B regresa a las categorías.
+  for (const kind of BAR) {
+    const list = tvHints(g, { kind }, { tv: true });
+    assert.deepEqual(list[0], barHint(g, kind), kind);
+    assert.ok(list.some((i) => i.glyph === g.back && i.label === "Atrás"), kind);
+    assert.ok(!list.some((i) => i.label === "Actualizar"), kind); // X no hace nada en la barra
+  }
+  assert.equal(barHint(g, "search").label, "Buscar");
+  assert.equal(barHint(g, "channel"), null);
+  const fs = await import("node:fs");
+  const tv = fs.readFileSync(new URL("../../orbital/web/js/components/tv.js", import.meta.url), "utf8");
+  assert.match(tv, /if \(action === toCats\) \{[\s\S]*?barPieces\(outside\(\)\)/); // ↑ desde las pestañas: a la barra
+  assert.match(tv, /if \(action === "down" \|\| action === "back"\) return toTabs\(\);/); // ↓ o B: de vuelta
+  const home = fs.readFileSync(new URL("../../orbital/web/js/components/home.js", import.meta.url), "utf8");
+  assert.match(home, /barPieces\(outside\(\)\)/); // el Inicio usa las mismas piezas
+});
+
 test("la barra atenúa el foco del control que nunca mandó nada (CF-2, como el iPhone)", async () => {
   const fs = await import("node:fs");
   const bar = fs.readFileSync(new URL("../../orbital/web/js/components/status-bar.js", import.meta.url), "utf8");

@@ -1,4 +1,5 @@
 import { api } from "../core/api.js";
+import { BAR, barPieces, markBar, onBar } from "../core/bar.js";
 import { h, mount, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
 import { reducedMotion, settler } from "../core/motion.js";
@@ -42,9 +43,12 @@ function tokenPx(name) {
  *
  * Callbacks: onFocus(target | null) · onPick(target, id) (dedo, ratón o número) · onRefresh() (el botón «Buscar canales»
  * del vacío, lo mismo que X) · onOptions() (el botón «Opciones» de la tele, lo mismo que Y)
- * target = { kind: "channel", channel } | { kind: "filter", value }
+ * target = { kind: "channel", channel } | { kind: "filter", value } | { kind: "search" | "alexa" | "pads" } (la barra de arriba)
+ *
+ * `outside()`: las piezas de la barra de arriba (Buscar, Alexa, los controles). En la tele, ↑ desde las pestañas sube a ellas
+ * (como desde el destacado del Inicio, core/bar.js); ← → van de una a otra y ↓ o B regresan a la categoría elegida.
  */
-export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
+export function createTv({ onFocus, onPick, onRefresh, onOptions, outside = () => [] }) {
   const cats = h("nav", { class: "tv__cats", "aria-label": "Categorías" });
   const video = h("video", { class: "tv__video", muted: true, playsInline: true, autoplay: true, "aria-hidden": "true" });
   video.muted = true; // el atributo solo no basta para que se pueda reproducir solo
@@ -144,13 +148,16 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
     // Cientos de canales no se arman todos (V4, como Juegos y las listas): cada casilla existe con su lugar y su
     // `data-focus-id`, pero lejos de la vista es un hueco; el foco, la rueda y el dedo la miden igual (browse.js).
     channels.forEach((channel, i) => targets.set(`channel:${i}`, { kind: "channel", channel }));
+    for (const id of BAR) targets.set(id, { kind: id }); // la barra de arriba, con ↑ desde las pestañas (en la tele)
     mount(grid, windowCells(grid, channels.length, (i) => tile(channels[i], i),
       { focusIdOf: (i) => `channel:${i}`, slotClass: ["tv__tile", "tv__tile--slot"] }));
     const empty = emptyState(data, { loading, error });
     mount(notice, empty && emptyPiece(empty));
     main.hidden = cats.hidden = !!empty;
     if (focusId.startsWith("cat:")) focusId = `cat:${list.findIndex((c) => c.id === category)}`;
-    else {
+    else if (onBar(focusId)) {
+      if (empty || !tvLayout()) focusId = `cat:${list.findIndex((c) => c.id === category)}`; // sin pestañas (o en la mano), a ellas
+    } else {
       const again = keptChannel ? channels.findIndex((c) => c.id === keptChannel) : -1;
       const remembered = channels.findIndex((c) => c.id === memory[category]);
       focusId = `channel:${again >= 0 ? again : Math.max(0, remembered)}`;
@@ -179,7 +186,8 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
       if (on) node.setAttribute("aria-current", "true");
       else node.removeAttribute("aria-current");
     }
-    el.dataset.zone = focusId.startsWith("cat:") ? "cats" : "channels";
+    markBar(outside(), onBar(focusId) ? focusId : null);
+    el.dataset.zone = focusId.startsWith("cat:") ? "cats" : onBar(focusId) ? "bar" : "channels";
     // La categoría enfocada (o la elegida), a la vista dentro de su lista; si quedan más abajo, la última se desvanece.
     const cat = cats.querySelector(focusId.startsWith("cat:") ? `[data-focus-id="${focusId}"]` : ".tv__cat--on");
     if (tvLayout()) showTab(cat);
@@ -434,10 +442,31 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
    * Botones. true = se movió · "edge" = nada hacia allá · "exit" = B sin a dónde volver (al Inicio) ·
    * false = no es suyo (LB/RB: cambian de sección, como en toda la app).
    */
+  /** Desde la barra de arriba, de vuelta a la pestaña de la categoría elegida. */
+  function toTabs() {
+    focusId = `cat:${list.findIndex((c) => c.id === category)}`;
+    paint();
+    return true;
+  }
+
   function handle(action) {
     const inCats = focusId.startsWith("cat:");
     // En la mano las categorías van en columna a la izquierda; en la tele, en un renglón arriba de los canales.
     const [back, forward, into, toCats] = tvLayout() ? ["left", "right", "down", "up"] : ["up", "down", "right", "left"];
+    // En la barra de arriba (Buscar, Alexa, los controles): ← → entre ellas; ↓ o B, a las pestañas. A lo hace tv-screen.js.
+    if (onBar(focusId)) {
+      if (action === "left" || action === "right") {
+        const next = nextFocus(barPieces(outside()), focusId, action);
+        if (!next) return "edge";
+        focusId = next;
+        paint();
+        return true;
+      }
+      if (action === "down" || action === "back") return toTabs();
+      if (action === "up") return "edge";
+      if (action === "pageleft" || action === "pageright") { toTabs(); return stepCategory(action === "pageleft" ? -1 : 1); }
+      return false;
+    }
     if (action === "pageleft" || action === "pageright") return stepCategory(action === "pageleft" ? -1 : 1);
     if (inCats) {
       if (action === back || action === forward) return stepCategory(action === back ? -1 : 1);
@@ -448,7 +477,16 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
         paint();
         return true;
       }
-      if (action === toCats) return "edge";
+      if (action === toCats) {
+        // 14 dic 2026 (Fernando: «Arregla todo lo que tienes en modo tele»): en la tele, ↑ desde las pestañas sube a la barra de
+        // arriba, a la pieza más cercana sobre la pestaña (como desde el destacado del Inicio). En la mano, ← no tiene a dónde.
+        const tab = cats.querySelector(`[data-focus-id="${focusId}"]`)?.getBoundingClientRect();
+        const bar = tvLayout() ? barPieces(outside()) : [];
+        if (!bar.length || !tab) return "edge";
+        focusId = nextFocus([{ id: focusId, x: tab.left, y: tab.top, w: tab.width, h: tab.height }, ...bar], focusId, "up") ?? bar[0].id;
+        paint();
+        return true;
+      }
       if (action === "back") return "exit";
       return false;
     }
@@ -519,7 +557,10 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
     },
     focus: (id) => { if (targets.has(id)) { focusId = id; paint(); } },
     show: () => { el.hidden = false; load(); if (data) { paint(); scheduleAiringRefresh(); } },
-    hide: () => { el.hidden = true; stopPreview(); previewing = null; clearTimeout(airingTimer); },
+    hide: () => { // la barra de arriba no se queda marcada al salir de TV en vivo
+      el.hidden = true; stopPreview(); previewing = null; clearTimeout(airingTimer);
+      if (onBar(focusId)) { focusId = `cat:${Math.max(0, list.findIndex((c) => c.id === category))}`; markBar(outside(), null); }
+    },
     get current() { return targets.get(focusId) ?? null; },
     get focusId() { return focusId; },
     get category() { return category === RECENT ? ALL : category ?? ALL; },

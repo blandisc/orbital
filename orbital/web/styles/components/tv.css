@@ -132,8 +132,8 @@
 [data-layout="tv"] .tv__now-airing { color: var(--color-text); text-shadow: var(--shadow-text-strong); }
 [data-layout="tv"] .tv__now-actions { display: flex; margin-top: var(--space-2); transition: opacity var(--duration-base) var(--ease-out); }
 /* Con el foco en las categorías, A cambia de categoría: los botones del canal se apagan para no decir «Ver el canal» (como Juegos). */
-[data-layout="tv"] .tv[data-zone="cats"] .tv__now-actions { opacity: var(--opacity-away); pointer-events: none; } /* I1: apagados, no se tocan */
-[data-layout="tv"] .tv[data-zone="cats"] .tv__now-actions .glyph { display: none; } /* I2 (ronda 2): apagados, sin «Enter»: ahí Enter abre la categoría */
+[data-layout="tv"] .tv:is([data-zone="cats"], [data-zone="bar"]) .tv__now-actions { opacity: var(--opacity-away); pointer-events: none; } /* I1: apagados, no se tocan (también con el foco en la barra de arriba) */
+[data-layout="tv"] .tv:is([data-zone="cats"], [data-zone="bar"]) .tv__now-actions .glyph { display: none; } /* I2 (ronda 2): apagados, sin «Enter»: ahí Enter abre la categoría */
 
 /* Las categorías: un renglón de pestañas de texto, sin íconos ni cuántos; la elegida en blanco con su raya; la enfocada,
    invertida. Si no caben (letra grande), el renglón corre con el foco y la orilla derecha se desvanece. */
