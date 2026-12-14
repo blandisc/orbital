@@ -129,11 +129,22 @@ public struct Eleccion: Codable, Equatable, Sendable {
         try JSONEncoder().encode(eleccion).write(to: url, options: .atomic)
     }
 
+    /// Cuánto vale lo que elegiste en Orbital aunque la de aquí haya cambiado un poco: lo que tarda en abrir la app.
+    public static let vigencia: TimeInterval = 10 * 60
+
     /// Lo elegido para esas dos versiones (sin borrarlo: se borra al cumplirlo con `cumplida`). nil si no hay o es de otras.
-    public static func para(partida: String, aqui: String, tv: String, raiz: URL? = CarpetaCompartida.juegos) -> Eleccion? {
+    ///
+    /// La de la TV tiene que ser la misma que viste. La de aquí puede ser otra si elegiste hace poco (`vigencia`): Orbital
+    /// la conoce por lo último que dejó la app, y algunas la cambian después de avisar (DukeX escribe el disco de la Xbox al
+    /// cerrarse y al encender). Antes eso hacía que la app volviera a preguntar lo que ya elegiste en Orbital (Fer, 13 dic
+    /// 2026: «pregunta dos veces qué partida quieres, si la del teléfono o la de la tele»). Elegir «la de la TV» guarda la de
+    /// aquí aparte, y «la de aquí» manda la de ahora, así que ninguna se pierde.
+    public static func para(partida: String, aqui: String, tv: String, raiz: URL? = CarpetaCompartida.juegos,
+                            ahora: Date = Date()) -> Eleccion? {
         guard let url = lugar(partida, raiz: raiz), let datos = try? Data(contentsOf: url),
               let eleccion = try? JSONDecoder().decode(Eleccion.self, from: datos) else { return nil }
-        guard eleccion.aqui == aqui, eleccion.tv == tv else {
+        let reciente = ahora.timeIntervalSince1970 - eleccion.fecha <= vigencia
+        guard eleccion.tv == tv, eleccion.aqui == aqui || reciente else {
             try? FileManager.default.removeItem(at: url)   // de otras versiones: ya no dice nada
             return nil
         }

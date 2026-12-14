@@ -49,6 +49,8 @@ struct GameInsideView: View {
     /// MO-B: la colección completa, el momento a borrar (pide confirmarlo) y el aviso de lo que acaba de pasar.
     @State private var showsMoments = false
     @State private var notice: MomentNotice?
+    /// Con mando la piel se esconde y no queda botón «Orbital» en la pantalla.
+    @State private var pads = GamePads()
 
     /// Lo que se avisa al guardar (y si se borró el más viejo) y al volver a un momento. Se ve también con la pausa abierta.
     private enum MomentNotice: Hashable { case saved, returned, full, pad(String, Int, home: String?) }
@@ -79,6 +81,16 @@ struct GameInsideView: View {
                     .padding(.top, DS.Space.s16).padding(.trailing, DS.Space.s4)
                     .transition(.opacity)
                     .accessibilityIdentifier("hold-speed")
+            }
+        }
+        // Fer, 13 dic 2026: «dejar un botoncito siempre como que oculto a la derecha o abajo, transparente. Que le piques y
+        // te saque el menú de pausa». Con mando no hay piel ni botón «Orbital»; este queda abajo a la derecha, apenas visible.
+        // Las apps de consola tienen el mismo (`BotonOrbital` de OrbitalPartidas), que vuelve aquí con la pausa abierta.
+        .overlay(alignment: .bottomTrailing) {
+            if pads.connected, !paused, !leaving {
+                DSIconButton(symbol: "smallcircle.filled.circle", label: "Pausa", size: .small) { paused = true }   // lo pides tú: un toque
+                    .opacity(DS.Opacity.faint).padding(DS.Space.s2)
+                    .accessibilityIdentifier("game-quiet-pause")
             }
         }
         .animation(DS.Motion.base(reduceMotion), value: holdRate)

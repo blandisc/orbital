@@ -14,6 +14,7 @@ import UIKit
     private static var ventana: UIWindow?
 
     public static func empezar() {
+        BotonOrbital.poner()
         guard vigilante == nil else { return }
         vigilante = NotificationCenter.default.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { nota in
             MainActor.assumeIsolated { if let mando = nota.object as? GCController { tomar(mando) } }
@@ -22,14 +23,14 @@ import UIKit
         if let mando = GCController.controllers().first(where: { $0.extendedGamepad != nil && !$0.isSnapshot }) { tomar(mando) }
     }
 
-    /// Le pide a iOS el botón de inicio de ese mando (iOS lo usa para su propio menú de juegos) y avisa cómo volver.
+    /// Quien vigila el botón de inicio de todos los mandos mientras el juego lo abrió Orbital.
+    private static var vigia: VigiaDeInicio?
+
+    /// Le pide a iOS el botón de inicio de ese mando (iOS lo usa para su propio menú de juegos) y avisa cómo volver. Al
+    /// apretarlo se vuelve a Orbital con su pausa abierta (`PausaOrbital.abrirOrbital(pausa:)`).
     static func tomar(_ mando: GCController) {
         guard let inicio = mando.extendedGamepad?.buttonHome, !mando.isSnapshot else { return }
-        inicio.preferredSystemGestureState = .alwaysReceive
-        inicio.pressedChangedHandler = { _, _, apretado in
-            guard apretado else { return }
-            Task { @MainActor in PausaOrbital.abrirOrbital() }
-        }
+        if vigia == nil { vigia = VigiaDeInicio { PausaOrbital.abrirOrbital(pausa: true) } }
         avisar(nombre: mando.vendorName ?? "Mando", simbolo: inicio.sfSymbolsName ?? "house.circle")
     }
 
@@ -49,6 +50,135 @@ import UIKit
             UIView.animate(withDuration: 0.25, animations: { v.alpha = 0 }) { _ in v.isHidden = true; if ventana === v { ventana = nil } }
         }
     }
+}
+
+/// El botón de inicio (el del logotipo) de cualquier mando conectado, mirado 12 veces por segundo (Fer, 13 dic 2026: «el
+/// atajo del control a Orbital no funciona»). Antes se le ponía su `pressedChangedHandler`, pero cada botón guarda uno
+/// solo y el emulador (DeltaCore, DukeX, iCube) pone los suyos al tomar el mando, a veces después: el nuestro se borraba y
+/// el botón no hacía nada. Mirar si está apretado no depende de nadie, y de paso se le vuelve a pedir a iOS cada vez (si el
+/// emulador lo regresó al sistema, iOS abría su propio menú de juegos). Lo usan las apps de consola (`BotonDeInicio`) y los
+/// juegos de dentro de Orbital (`GamePads.onHome`).
+@MainActor public final class VigiaDeInicio {
+    public static let cadaCuanto: TimeInterval = 1.0 / 12
+    private let alApretar: @MainActor () -> Void
+    private var reloj: Timer?
+    private var apretados: Set<ObjectIdentifier> = []
+
+    public init(alApretar: @escaping @MainActor () -> Void) {
+        self.alApretar = alApretar
+        reloj = Timer.scheduledTimer(withTimeInterval: Self.cadaCuanto, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.mirar() }
+        }
+    }
+
+    /// Lo que pasa en cada vuelta: solo el momento en que se aprieta cuenta (mantenerlo no repite).
+    func mirar(_ mandos: [GCController] = GCController.controllers()) {
+        var ahora: Set<ObjectIdentifier> = []
+        var disparar = false
+        for mando in mandos where !mando.isSnapshot {
+            guard let inicio = mando.extendedGamepad?.buttonHome else { continue }
+            if inicio.preferredSystemGestureState != .alwaysReceive { inicio.preferredSystemGestureState = .alwaysReceive }
+            let id = ObjectIdentifier(mando)
+            if inicio.isPressed {
+                ahora.insert(id)
+                if !apretados.contains(id) { disparar = true }
+            }
+        }
+        apretados = ahora
+        if disparar { alApretar() }
+    }
+
+    /// Deja de mirar y el botón vuelve a ser de iOS.
+    public func soltar() {
+        reloj?.invalidate(); reloj = nil
+        for mando in GCController.controllers() where !mando.isSnapshot {
+            mando.extendedGamepad?.buttonHome?.preferredSystemGestureState = .enabled
+        }
+    }
+}
+
+/// El botoncito casi invisible para volver a Orbital (Fer, 13 dic 2026: «dejar un botoncito siempre como que oculto a la
+/// derecha o abajo, transparente. Que le piques y te lleva a Orbital y te saque el menú de pausa»). Con mando no hay
+/// botones en la pantalla, y no todos los mandos traen botón de inicio: este siempre está, abajo a la derecha, donde con
+/// mando no hay nada. Sin mando no sale: la piel ya trae su botón «Orbital». Lo pone `BotonDeInicio.empezar()`, que cada
+/// app de consola llama cuando Orbital abrió el juego; dentro de Orbital es `GameInsideView` (abre su pausa).
+@MainActor public enum BotonOrbital {
+    /// Lo que se ve: apenas una marca. Lo que se toca: 44 pt, como cualquier botón.
+    public static let lado: CGFloat = 44
+    public static let visible: CGFloat = 0.28
+    private static var ventana: BotonOrbitalVentana?
+    private static var vigilantes: [NSObjectProtocol] = []
+    private static var alTocar: @MainActor () -> Void = { PausaOrbital.abrirOrbital(pausa: true) }
+
+    public static func poner(alTocar accion: @escaping @MainActor () -> Void = { PausaOrbital.abrirOrbital(pausa: true) }) {
+        alTocar = accion
+        if vigilantes.isEmpty {
+            for nota in [Notification.Name.GCControllerDidConnect, .GCControllerDidDisconnect] {
+                vigilantes.append(NotificationCenter.default.addObserver(forName: nota, object: nil, queue: .main) { _ in
+                    MainActor.assumeIsolated { acomodar() }
+                })
+            }
+        }
+        acomodar()
+    }
+
+    public static func quitar() {
+        vigilantes.forEach(NotificationCenter.default.removeObserver)
+        vigilantes = []
+        ventana?.isHidden = true
+        ventana = nil
+    }
+
+    static var hayMando: Bool { GCController.controllers().contains { $0.extendedGamepad != nil && !$0.isSnapshot } }
+
+    private static func acomodar() {
+        guard hayMando else { ventana?.isHidden = true; return }
+        if let ventana { ventana.isHidden = false; return }
+        guard let escena = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        let v = BotonOrbitalVentana(windowScene: escena)
+        v.windowLevel = .alert   // debajo del telón y del aviso del mando
+        v.rootViewController = BotonOrbitalPantalla { alTocar() }
+        v.isHidden = false
+        ventana = v
+    }
+}
+
+/// Solo el botón recibe toques; el resto de la pantalla es del juego.
+private final class BotonOrbitalVentana: UIWindow {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let vista = super.hitTest(point, with: event)
+        return vista is UIButton ? vista : nil
+    }
+}
+
+private final class BotonOrbitalPantalla: UIViewController {
+    private let accion: () -> Void
+    init(_ accion: @escaping () -> Void) { self.accion = accion; super.init(nibName: nil, bundle: nil) }
+    required init?(coder: NSCoder) { nil }
+
+    override func loadView() {
+        view = UIView()
+        view.backgroundColor = .clear
+        var forma = UIButton.Configuration.plain()
+        forma.image = UIImage(systemName: "smallcircle.filled.circle",
+                              withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold))
+        forma.baseForegroundColor = .white
+        let boton = UIButton(configuration: forma, primaryAction: UIAction { [weak self] _ in self?.accion() })
+        boton.alpha = BotonOrbital.visible
+        boton.accessibilityLabel = Textos.volver
+        boton.accessibilityIdentifier = "boton-orbital"
+        boton.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(boton)
+        NSLayoutConstraint.activate([
+            boton.widthAnchor.constraint(equalToConstant: BotonOrbital.lado),
+            boton.heightAnchor.constraint(equalToConstant: BotonOrbital.lado),
+            boton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -4),
+            boton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -4),
+        ])
+    }
+
+    override var prefersStatusBarHidden: Bool { true }
+    override var prefersHomeIndicatorAutoHidden: Bool { true }
 }
 
 /// Una ventana que no se queda con los toques: el juego sigue debajo.

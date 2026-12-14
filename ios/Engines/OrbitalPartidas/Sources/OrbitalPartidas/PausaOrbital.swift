@@ -142,9 +142,14 @@ public struct PausaOrbital: View {
     @MainActor public static func cerrarAbierta() { abierta?.dismiss(animated: true) }
 
     /// Volver a Orbital desde cualquier app: abre `orbital-ios://`, la dirección de Orbital (la misma que usaban DukeX y MeloNX).
-    @MainActor public static func abrirOrbital() {
-        guard let url = URL(string: "orbital-ios://") else { return }
+    /// Con `pausa`, Orbital te recibe con la pausa del juego que dejaste abierto (`orbital-ios://pausa`): seguir jugando
+    /// está a un toque. Lo usan el botón de inicio del mando y el botón casi invisible (`BotonOrbital`).
+    @MainActor public static func abrirOrbital(pausa: Bool = false) {
+        guard let url = URL(string: pausa ? direccionDePausa : "orbital-ios://") else { return }
         UIApplication.shared.open(url)
     }
+
+    /// La dirección con la que Orbital abre la pausa del juego que está en la app de consola.
+    public static let direccionDePausa = "orbital-ios://pausa"
 }
 #endif

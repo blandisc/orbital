@@ -1,5 +1,6 @@
 import CoreHaptics
 import GameController
+import OrbitalPartidas
 import SwiftUI
 
 /// ¿Hay un mando conectado (tu GameSir por Bluetooth)? Con mando no hay botones en la pantalla; si se desconecta, aparecen
@@ -66,12 +67,21 @@ final class GamePads {
     /// El botón de inicio del mando (el del logotipo) vuelve a Orbital desde un juego (Fer, 11 dic 2026: «un botón que sea
     /// como el regresar a Orbital»). iOS lo usa para su propio menú de juegos: se le pide al sistema que nos lo deje. Devuelve
     /// el dibujo del botón para el aviso («pica ⌂»); nil si el mando no trae ese botón. `nil` en `action` lo suelta.
+    ///
+    /// Fer, 13 dic 2026: «el atajo del control a Orbital no funciona». Se le ponía su `pressedChangedHandler`, y el motor de
+    /// Delta pone los suyos al tomar el mando (a veces después): el nuestro se borraba. Ahora lo mira `VigiaDeInicio`
+    /// (OrbitalPartidas, el mismo de las apps de consola), que no depende de nadie y le vuelve a pedir el botón a iOS
+    /// (`.alwaysReceive`) en cada vuelta.
     @discardableResult static func onHome(_ pad: GCController, _ action: (@MainActor () -> Void)?) -> String? {
         guard let home = pad.extendedGamepad?.buttonHome else { return nil }
-        home.preferredSystemGestureState = action == nil ? .enabled : .alwaysReceive
-        home.pressedChangedHandler = action.map { act in { _, _, pressed in if pressed { Task { @MainActor in act() } } } }
+        homeWatch?.soltar()
+        homeWatch = action.map { VigiaDeInicio(alApretar: $0) }
+        if action == nil { home.preferredSystemGestureState = .enabled }
         return home.sfSymbolsName ?? "house.circle"
     }
+
+    /// Quien mira el botón de inicio mientras hay un juego abierto dentro de Orbital (uno solo para todos los mandos).
+    private static var homeWatch: VigiaDeInicio?
 
     /// El mando del jugador 1 (la vibración y la luz van a él, no al primero que conoce iOS).
     static var playerOne: GCController? { pads.first { $0.playerIndex == .index1 } ?? pads.first }

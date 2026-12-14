@@ -37,13 +37,14 @@ struct InsideSession {
     /// ¿Se juega dentro? (motor en la app y juego bajado). Si no, la app de la consola, como antes.
     static func ready(_ phone: PhoneGame, console: String) -> Bool { rom(phone, console: console) != nil }
 
-    /// Arranca el juntar con la TV de este juego: `<ROM>.sav` en la TV es el mismo archivo junto al ROM aquí (mGBA).
+    /// Arranca el juntar con la TV de este juego: `<ROM>.sav` en la TV es el mismo archivo junto al ROM aquí (mGBA; el DS,
+    /// `.dsv` aquí y `.sav` allá).
     static func session(_ phone: PhoneGame, console: String) -> InsideSession? {
         guard let rom = rom(phone, console: console) else { return nil }
         let console = InsideGame.console(of: rom, fallback: console)   // un .gbc en «Game Boy Advance» se abre como GBC
         let save = InsideGame.save(for: rom, console: console)
         let partida = Partida(id: InsideGame.partidaID(phone), root: rom.deletingLastPathComponent(),
-                              folders: [.init(tv: save.lastPathComponent, here: save.lastPathComponent)])
+                              folders: [.init(tv: InsideGame.tvSave(for: rom), here: save.lastPathComponent)])
         return InsideSession(engine: phone.engine.id, game: phone.id, console: console, rom: rom, save: save,
                              partida: partida,
                              // E1: nada de juntar al abrir ni al ir atrás por su cuenta; «Jugar» trae con plazo y esta pantalla manda

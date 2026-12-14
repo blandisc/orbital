@@ -557,20 +557,13 @@ struct HomeGamesSection: View {
             .sorted { ($0.lastPlayedDays ?? .max) < ($1.lastPlayedDays ?? .max) }
     }
 
+    /// Lo elige `ContinuePlaying` (OrbitalCore, con prueba): cualquier juego de la TV que tenga app aquí y esté en el
+    /// iPhone, no solo los cinco de antes, con la fecha más nueva que se sepa.
     private static func pick(_ library: [OrbitalRemote.LibraryGame]) -> [GameItem] {
-        let states = GameStates.shared.saves
-        let now = Date.now
-        // La última vez: la de la TV o la de su app de consola en este iPhone, la que sea más nueva.
-        func last(_ g: OrbitalRemote.LibraryGame) -> Date? {
-            let here = PhoneGame.matching(tvTitle: g.title)?.partida.flatMap { states[$0] }.map { Date(timeIntervalSince1970: $0.fecha) }
-            return [g.lastPlayed, here, PlayedHere.date(g.id)].compactMap { $0 }.max()   // o la vez que lo abriste aquí
-        }
-        let picked = library.filter { g in
-            guard PhoneGame.matching(tvTitle: g.title) != nil, let when = last(g) else { return false }
-            return now.timeIntervalSince(when) <= Double(DS.Games.continueWithin) * 86_400
-        }
-        .sorted { (last($0) ?? .distantPast) > (last($1) ?? .distantPast) }
-        return GamesCatalog.items(picked, states: states, now: now)
+        let states = GameStates.shared.saves, downloads = GameStates.shared.downloads, now = Date.now
+        let picked = ContinuePlaying.pick(library, states: states, downloads: downloads, playedHere: PlayedHere.date,
+                                          now: now, withinDays: DS.Games.continueWithin)
+        return GamesCatalog.items(picked, states: states, downloads: downloads, now: now)
     }
 }
 

@@ -1309,6 +1309,12 @@ dice qué consolas son las «Otras», y no se arman barras de avance a mano (`DS
 otra parte (JF-B): el modo rápido se avisa junto a «Jugar», OneDrive lo dice su tarjeta solo si sube o falló, y el mando vive
 en Ajustes y en la pausa. Las cuida `DesignRulesTests+GamesPolish.swift`.
 
+Siempre hay camino de regreso a Orbital desde un juego (13 dic 2026, Fer: «el atajo del control a Orbital no funciona»):
+con piel, su botón «Orbital»; con mando, el botón de inicio del mando y un botoncito casi invisible abajo a la derecha que abre
+la pausa (en las apps de consola, `BotonOrbital`, que vuelve a Orbital con la pausa abierta por `orbital-ios://pausa`). El botón
+de inicio se vigila (`VigiaDeInicio`), nunca con su `pressedChangedHandler`: el emulador pone los suyos y lo borraba. Lo cuida
+`HomeButtonRuleTests`.
+
 OneDrive en la ficha (OD-B, 4 dic 2026): la TV guarda sola cada juego, así que la ficha no lo menciona cuando todo está bien y no hay
 tarjeta «OneDrive» en la fila de acciones (parecía un paso por hacer). Su ajuste vive en «Más» («No guardar en OneDrive» / «Guardar en
 OneDrive»). Solo habla, junto a «Jugar» y «Bajar», cuando fuera de casa no se podrá bajar: aún no termina, falló (con su razón y

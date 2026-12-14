@@ -1,4 +1,5 @@
 import OrbitalCore
+import OrbitalPartidas
 import SwiftUI
 
 /// UP-A (Fernando, 7 dic 2026: «que se sienta como una experiencia única»): un juego se abre y se cierra igual venga de
@@ -26,6 +27,10 @@ import SwiftUI
     private(set) var closes = 0
     /// Se fue a la app de consola: qué juego y desde cuándo (para «jugaste 40 min» y revisar la partida al volver).
     private var away: (id: String, since: Date)?
+    /// La pausa del juego que sigue abierto en su app de consola (`orbital-ios://pausa`, 13 dic 2026).
+    var awayPause: GameItem?
+    /// El último juego que se fue a su app de consola: el botón de la app no sabe qué juego es, Orbital sí.
+    private var lastAway: String?
     /// La revisión de «cómo va tu avance» en curso: una a la vez (volver otra vez a la app cancela la anterior).
     @ObservationIgnored private var returnCheck: Task<Void, Never>?
 
@@ -61,12 +66,32 @@ import SwiftUI
         case .crashed: crashed = game
         case .handedOff(let since):
             away = (game.id, since)
+            lastAway = game.id
             if Demo.has("-demo-engines") { welcomeBack(env: env) }   // en el simulador no hay consola: se regresa luego luego
         case .saved(let save):
             GamesCatalog.shared.setSave(game.id, save)
             // AV-A (3 dic 2026): el aviso de la app, el mismo de todas partes.
             if let note = GameNotice.exit(how) { env.notify(note.text, tone: note.tone) }
         }
+    }
+
+    /// `orbital-ios://pausa`: el botoncito de la app de consola o el botón de inicio del mando. Se abre la pausa del juego
+    /// que dejaste allá (sin juego que recordar, Orbital se abre como siempre). true: era esa dirección.
+    @discardableResult func pauseAway(_ url: URL) -> Bool {
+        guard url.absoluteString.hasPrefix(PausaOrbital.direccionDePausa) else { return false }
+        guard open == nil, let id = away?.id ?? lastAway, let game = GamesCatalog.shared.game(id), game.phoneGame != nil else { return true }
+        awayPause = game
+        return true
+    }
+
+    /// «Seguir» en esa pausa: de vuelta a la app de consola, donde el juego sigue abierto. Sin pedido en el buzón, su dirección
+    /// solo la despierta.
+    func resumeAway(_ game: GameItem) {
+        awayPause = nil
+        guard let phone = game.phoneGame else { return }
+        away = (game.id, away?.since ?? .now)
+        lastAway = game.id
+        UIApplication.shared.open(phone.openURL)
     }
 
     /// Al volver de la app de la consola, en cualquier pestaña: se dice cómo va tu avance, revisando lo que deja la consola
@@ -113,12 +138,21 @@ private struct GameSessionHost: ViewModifier {
                 GameLaunchView(game: open.game, inside: open.inside) { how in session.finished(how, game: open.game, env: env) }
                     .environment(env).environment(GamesCatalog.shared).duoBars()
             }
+            .background {
+                Color.clear.fullScreenCover(item: $session.awayPause) { game in
+                    GameAwayPause(game: game, resume: { session.resumeAway(game) }, stay: { session.awayPause = nil })
+                        .environment(env).duoBars()
+                }
+            }
+            .onOpenURL { url in session.pauseAway(url) }
             .appSheet(item: $session.firstTime) { _ in GameFirstTimeGuide { session.firstTimeDone() } }
             .appSheet(item: $session.crashed) { game in
                 GameCrashPrompt(game: game) { again in session.crashed = nil; if again { session.play(game) } }
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { session.welcomeBack(env: env); Task { await GameStates.shared.refresh() } }
+                // Al volver de una app de consola (aunque la hayas abierto directo, sin Orbital) la fecha de tu partida cambió:
+                // «Seguir jugando» se vuelve a armar con ella (13 dic 2026).
+                if phase == .active { session.welcomeBack(env: env); Task { await GameStates.shared.refresh(); HomeGamesStore.shared.repick() } }
             }
     }
 }

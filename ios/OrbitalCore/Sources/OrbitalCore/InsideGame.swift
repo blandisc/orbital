@@ -43,6 +43,11 @@ public enum InsideGame {
         rom.deletingPathExtension().appendingPathExtension(console.lowercased() == "nds" ? "dsv" : "sav")
     }
 
+    /// Cómo se llama esa partida en la TV: `<ROM>.sav` en todas (mGBA y melonDS la dejan así junto al ROM, `phone_games.auto_saves`).
+    /// El DS de aquí la guarda como `.dsv` (los mismos bytes): sin esto la partida de la TV no se podía poner aquí (no
+    /// coincidía con ningún archivo de la partida) y la de aquí nunca era «la misma» que la de la TV (13 dic 2026).
+    public static func tvSave(for rom: URL) -> String { rom.deletingPathExtension().appendingPathExtension("sav").lastPathComponent }
+
     /// Los topes de acelerar, como Delta: GB y GBC ×4, GBA y DS ×3.
     public static func maxSpeed(console: String) -> Double {
         switch console.lowercased() {

@@ -316,3 +316,35 @@ public enum GameSaveNews: Equatable, Sendable {
         return together ? .reachedTV : .waiting
     }
 }
+
+/// «Seguir jugando» en Inicio: los juegos que puedes jugar en este iPhone y jugaste en los últimos días, el más nuevo
+/// primero (Fer, 13 dic 2026: «Seguir jugando… a veces no está jalando»). Antes solo contaban los cinco de `PhoneGame.known`
+/// (por su nombre): Kirby o cualquier GBA, GB o DS que juegas dentro de Orbital nunca salía. Ahora cuenta cualquier juego de
+/// la TV que tenga app aquí (`PhoneGame.forTV`, como la pestaña Juegos) y esté en el iPhone (bajado o de los copiados a mano),
+/// con la última fecha que se sepa: la de la TV, la vez que lo abriste aquí o cuando su app de consola guardó la partida
+/// (también si abriste esa app directo, sin Orbital). Una partida que comparten varios juegos (el disco de Xbox) no dice cuál
+/// se jugó: su fecha no cuenta.
+public enum ContinuePlaying {
+    public static func pick(_ library: [OrbitalRemote.LibraryGame], states: [String: EngineLink.SaveState],
+                            downloads: [String: EngineLink.DownloadState], playedHere: (String) -> Date?,
+                            now: Date = .now, withinDays: Int) -> [OrbitalRemote.LibraryGame] {
+        let phones = library.map { g in
+            PhoneGame.forTV(id: g.id, title: g.title, system: g.system, engine: g.engine, hint: g.launch, partida: g.partida)
+        }
+        var uses: [String: Int] = [:]
+        for partida in phones.compactMap({ $0?.partida }) { uses[partida, default: 0] += 1 }
+        var picked: [(game: OrbitalRemote.LibraryGame, last: Date)] = []
+        for (g, phone) in zip(library, phones) {
+            guard let phone else { continue }
+            let onPhone = phone.known
+                || PhoneGame.placement(file: g.file && phone.canDownload, state: downloads[phone.id], byHand: phone.assumedCopiedByHand) == .phone
+            guard onPhone else { continue }
+            let saved = phone.partida.flatMap { uses[$0] == 1 ? states[$0] : nil }
+                .map { Date(timeIntervalSince1970: $0.jugada ?? $0.fecha) }
+            guard let last = [g.lastPlayed, playedHere(g.id), saved].compactMap({ $0 }).max(),
+                  now.timeIntervalSince(last) <= Double(withinDays) * 86_400 else { continue }
+            picked.append((g, last))
+        }
+        return picked.sorted { $0.last > $1.last }.map(\.game)
+    }
+}

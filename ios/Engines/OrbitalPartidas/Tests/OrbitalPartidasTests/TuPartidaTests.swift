@@ -40,7 +40,8 @@ final class TuPartidaTests: XCTestCase {
     }
 
     func testAChoiceCountsOnlyForThoseTwoVersions() throws {
-        try Eleccion.dejar(Eleccion(cual: .tv, aqui: "a1", tv: "t1"), partida: "pikmin", raiz: raiz)
+        let hace20min = Date().addingTimeInterval(-20 * 60)
+        try Eleccion.dejar(Eleccion(cual: .tv, aqui: "a1", tv: "t1", fecha: hace20min), partida: "pikmin", raiz: raiz)
         XCTAssertEqual(Eleccion.pendiente(partida: "pikmin", raiz: raiz)?.cual, .tv)
         XCTAssertNil(Eleccion.para(partida: "pikmin", aqui: "a2", tv: "t1", raiz: raiz), "jugaste otra vez después: se vuelve a preguntar")
         XCTAssertNil(Eleccion.pendiente(partida: "pikmin", raiz: raiz), "la vieja ya no dice nada")
@@ -48,6 +49,17 @@ final class TuPartidaTests: XCTestCase {
         XCTAssertEqual(Eleccion.para(partida: "pikmin", aqui: "a1", tv: "t1", raiz: raiz)?.cual, .aqui)
         Eleccion.cumplida(partida: "pikmin", raiz: raiz)
         XCTAssertNil(Eleccion.pendiente(partida: "pikmin", raiz: raiz))
+    }
+
+    /// Fer, 13 dic 2026 (Xbox): «pregunta dos veces qué partida quieres, si la del teléfono o la de la tele». Orbital conoce la
+    /// de aquí por lo último que dejó la app; DukeX cambia el disco después. Recién elegido, la app lo cumple sin volver a
+    /// preguntar; con otra TV, nunca.
+    func testAChoiceJustMadeInOrbitalIsNotAskedAgain() throws {
+        try Eleccion.dejar(Eleccion(cual: .tv, aqui: "disco-que-vio-orbital", tv: "t1"), partida: "xbox-disco", raiz: raiz)
+        XCTAssertEqual(Eleccion.para(partida: "xbox-disco", aqui: "disco-de-ahora", tv: "t1", raiz: raiz)?.cual, .tv,
+                       "recién elegido en Orbital: la app no pregunta otra vez")
+        XCTAssertNil(Eleccion.para(partida: "xbox-disco", aqui: "disco-de-ahora", tv: "t2", raiz: raiz),
+                     "si la TV cambió después, sí se vuelve a preguntar")
     }
 
     func testOrbitalKnowsWhenToAsk() {
