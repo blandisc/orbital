@@ -41,18 +41,24 @@ extension DesignRulesTests {
         XCTAssertFalse(modes.contains("nil, Text(\"5 títulos\"), .page"), "una tecla de saltar volvió a ignorar la leyenda de la TV")
         XCTAssertFalse(modes.contains("en la fila\")"), "volvió «−5 / +5 en la fila», que no se entendía")
         // El aviso de una tecla que no entró la nombra igual que el control (la leyenda, o en el reproductor «Episodio anterior»).
-        XCTAssertTrue(modes.contains("key: model.refusedKey, legend: model.legend, player: model.context == .player"), "el aviso nombra la tecla distinto que el control")
+        XCTAssertTrue(modes.contains("key: model.refusedKey, legend: model.legend,"), "el aviso nombra la tecla distinto que el control")
+        XCTAssertTrue(modes.contains("episodes: model.context == .player && model.now?.kind == \"series\""),
+                      "«Episodio anterior» solo viendo una serie: con una película la tecla dice «5 títulos»")
     }
 
     /// Quitar la pausa dice «Seguir viendo» en todas partes (ronda 2, 14 dic 2026; SB-1 prohíbe «Continuar» a secas): la tecla
-    /// del control, su botón grande, la tarjeta de la TV y el reproductor del iPhone.
+    /// del control, su botón grande, la tarjeta de la TV, el reproductor del iPhone y la Actividad en vivo (isla y pantalla
+    /// bloqueada, en Widgets).
     func testResumeAlwaysSaysKeepWatching() throws {
-        let code = try sources(["Design", "Screens"]).map { $0.lines.joined(separator: "\n") }.joined(separator: "\n")
+        let files = try sources(["Design", "Screens", "../Widgets"])
+        XCTAssertTrue(files.contains { $0.path.hasSuffix("TVActivityWidget.swift") }, "la prueba ya no lee los widgets")
+        let code = files.map { $0.lines.joined(separator: "\n") }.joined(separator: "\n")
         for old in ["? \"Continuar\" : \"Pausa\"", "Text(\"Continuar\") : Text(\"Pausa\")", ": Text(\"Continuar\"))", "\"play.fill\": \"Continuar\""] {
             XCTAssertFalse(code.contains(old), "quitar la pausa volvió a decir «Continuar»: \(old)")
         }
         XCTAssertTrue(code.contains("now.paused ? \"Seguir viendo\" : \"Pausa\""), "el botón grande del control")
         XCTAssertTrue(code.contains("playing ? Text(\"Pausa\") : Text(\"Seguir viendo\")"), "el reproductor del iPhone")
+        XCTAssertTrue(code.contains("state.paused ? Text(\"Seguir viendo\") : Text(\"Pausa\")"), "la Actividad en vivo")
     }
 
     /// Arrastrar la línea de tiempo del control no hace brincar la tarjeta (26 nov 2026): el minuto de arriba ya ocupa su

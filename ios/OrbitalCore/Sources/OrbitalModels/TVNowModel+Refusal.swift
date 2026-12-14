@@ -8,11 +8,12 @@ public enum RefusalWords {
     /// Primero nuestras palabras (traducidas) para un `target` conocido; lo que dijo la TV solo si no lo es. Con la tecla y
     /// sin otra razón, solo «Abajo no llegó» (no «Abajo no llegó · La TV no tomó la tecla»).
     /// La tecla se llama como en el control: primero como la nombra la TV en su pie (`legend`), luego como en el reproductor
-    /// (`player`: ahí «Anterior» manda `pageleft` y es «Episodio anterior», no «5 títulos a la izquierda»), y si no, la de siempre.
+    /// viendo una serie (`episodes`: ahí «Episodio anterior» manda `pageleft`, no «5 títulos a la izquierda»; con una película
+    /// en el reproductor las de saltar siguen siendo «5 títulos»), y si no, la de siempre.
     public static func line(_ refusal: TVNowModel.Refusal, key: OrbitalRemote.InputAction?, legend: [String: String] = [:],
-                            player: Bool = false) -> String {
+                            episodes: Bool = false) -> String {
         let name = key.flatMap { key in
-            legendName(key, in: legend).map { String(localized: String.LocalizationValue($0)) } ?? (player ? playerKeyName(key) : nil) ?? keyName(key)
+            legendName(key, in: legend).map { String(localized: String.LocalizationValue($0)) } ?? (episodes ? episodeKeyName(key) : nil) ?? keyName(key)
         }
         let why: String? = switch refusal {
         case .other: words("other")
@@ -32,8 +33,8 @@ public enum RefusalWords {
         legend[key.rawValue] ?? (key == .pageleft || key == .pageright ? legend["page"] : nil)
     }
 
-    /// En el reproductor, las teclas de saltar cambian de episodio (como las del control ahí).
-    static func playerKeyName(_ key: OrbitalRemote.InputAction) -> String? {
+    /// Viendo una serie, las teclas de saltar cambian de episodio (como las del control ahí).
+    static func episodeKeyName(_ key: OrbitalRemote.InputAction) -> String? {
         switch key {
         case .pageleft: String(localized: "Episodio anterior")
         case .pageright: String(localized: "Siguiente episodio")

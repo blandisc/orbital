@@ -123,7 +123,8 @@ extension RemoteSheet {
         case .fresh: .fresh
         case .waiting: .waiting
         case .stale(let since): .stale(since: since)
-        case .refused: .refused(RefusalWords.line(model.refusal ?? .unknown, key: model.refusedKey, legend: model.legend, player: model.context == .player))
+        case .refused: .refused(RefusalWords.line(model.refusal ?? .unknown, key: model.refusedKey, legend: model.legend,
+                                                         episodes: model.context == .player && model.now?.kind == "series"))
         }
     }
 

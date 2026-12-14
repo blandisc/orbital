@@ -137,7 +137,7 @@ private struct TVButtons: View {
     var body: some View {
         HStack(spacing: wide ? DS.Space.s2 : 0) {
             if !state.live { key("gobackward.10", action: "back", label: Text("−10 s")) }
-            key(state.paused ? "play.fill" : "pause.fill", action: "toggle", label: state.paused ? Text("Continuar") : Text("Pausa"), solid: true)
+            key(state.paused ? "play.fill" : "pause.fill", action: "toggle", label: state.paused ? Text("Seguir viendo") : Text("Pausa"), solid: true)
             if !state.live { key("goforward.10", action: "forward", label: Text("+10 s")) }
         }
         .frame(maxWidth: .infinity)

@@ -115,6 +115,11 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         }
         XCTAssertTrue(sheet.exists, "la hoja del control")
         sleep(2)
+        // Que de verdad se deslice: antes de arrastrar, lo último queda debajo de la orilla de la hoja.
+        let hidden = ["remote-type-field", "remote-pageright"].map { any(app, $0) }.filter(\.exists).map(\.frame.maxY).max() ?? 0
+        guard hidden > sheet.frame.maxY else {
+            throw XCTSkip("con AX-L la hoja cabe entera en esta pantalla (\(Int(hidden)) ≤ \(Int(sheet.frame.maxY))): no hay nada que deslizar")
+        }
         // Hasta el final, arrastrando arriba del pad (el pad toma los arrastres como flechas de la TV).
         for _ in 0..<3 {
             sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
@@ -133,8 +138,13 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
 
     /// `DS.Remote.sheetFloatFoot` (DS.Space.s2): las pruebas de interfaz no ven los tokens de la app.
     private static let sheetFloatFoot: CGFloat = 8
-    /// La barrita de inicio de los iPhone con Face ID (el Duo cerrado también la tiene).
-    private static let homeBar: CGFloat = 21
+    /// La barrita de inicio: la tienen los iPhone con Face ID (y el Duo cerrado); el SE, con botón de inicio, no.
+    private static var homeBar: CGFloat {
+        let env = ProcessInfo.processInfo.environment
+        let homeButton = ["iPhone12,8", "iPhone14,6"].contains(env["SIMULATOR_MODEL_IDENTIFIER"] ?? "")
+            || env["SIMULATOR_DEVICE_NAME"]?.contains(" SE") == true
+        return homeButton ? 0 : 21
+    }
     private static var isFersPhone: Bool { ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"]?.contains("iPhone 17 Pro") == true }
 
     private func assertEvenBottom(_ app: XCUIApplication, _ sheet: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {

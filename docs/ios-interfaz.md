@@ -291,9 +291,11 @@ veces se traba» y «los controles aparecen los dos como conectados cuando no lo
 - Con la TV en reposo, la hoja del control del iPhone no repite «Seguir viendo»: ya está en Inicio (Fer, 14 dic 2026: «quítalo
   del control, ya está en Inicio»). El panel del iPad lo conserva arriba (CT2). `testRemoteKeepsTheKeyboardAndCanCloseAGame`.
 - Una tecla del control se llama como la nombra la TV en esa pantalla (las de saltar: «Grupo», «Otra consola»…; sin leyenda,
-  «5 títulos», CF-A), y VoiceOver y el aviso de «no llegó» dicen ese mismo nombre (en el reproductor, «Episodio anterior»).
-  Quitar la pausa siempre es «Seguir viendo», en el control, la tarjeta de la TV y el reproductor del iPhone; nunca
-  «Continuar». `testTheRowJumpKeysSayWhatTheTVSays`, `testResumeAlwaysSaysKeepWatching` y `TVNowRefusalLineTests`.
+  «5 títulos», CF-A), y VoiceOver y el aviso de «no llegó» dicen ese mismo nombre (viendo una serie, «Episodio anterior»).
+  Todo lo que la TV pone en su pie tiene su inglés en el catálogo (`TV_LEGENDS`, `tests/test_leyendas_tv_catalogo.py`).
+  Quitar la pausa siempre es «Seguir viendo», en el control, la tarjeta y la Actividad en vivo de la TV y el reproductor
+  del iPhone; nunca «Continuar». `testTheRowJumpKeysSayWhatTheTVSays`, `testResumeAlwaysSaysKeepWatching` y
+  `TVNowRefusalLineTests`.
 - El control pregunta al ritmo de lo que contesta la TV: sin la espera larga (o si la TV contesta de inmediato), al ritmo
   normal; nunca en ráfaga. Otra conexión olvida el `rev` y la red de casa de la anterior.
 - Una tecla vieja tira la fila entera: no llega una parte, ni tarde.
