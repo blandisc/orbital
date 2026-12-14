@@ -22,6 +22,7 @@ import re
 import struct
 import threading
 import time
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -125,6 +126,8 @@ def match(item: LibraryItem) -> Match | None:
     if item.category != "emulators":
         return None
     sys = system(item)
+    if sys == "nds" and _zip_beside_nds(item):
+        return None  # «X.zip» junto a «X.nds»: el iPhone baja el .nds; el mismo juego no va dos veces (DS-Z)
     known = phone_id(item.title)
     if known is not None:
         return Match(known, GAME_ENGINES[known], sys)
@@ -138,6 +141,7 @@ class GameFile:
     size: int
     mtime: int
     source: Path
+    origin: Path | None = None  # DS-Z: el .zip de la TV del que sale `source` (la copia ya extraída, o por extraer)
 
 
 def _rom(item: LibraryItem) -> Path | None:
@@ -192,6 +196,8 @@ def game_files(item: LibraryItem, prepared: Path | None = None) -> list[GameFile
     if ready is not None and ready.is_dir():
         return _stat(_walk(ready, ""))
     rom = _rom(item)
+    if rom is not None and m.console == "nds" and rom.suffix.lower() == ".zip" and rom.is_file():
+        return _zipped_nds(rom)
     if rom is None or not _raw_ok(m, rom):
         return []
     found: list[tuple[str, Path]]
@@ -414,6 +420,197 @@ def find(files: list[GameFile], path: str) -> GameFile | None:
     """Solo un archivo de la lista: nada de «../» ni rutas de la TV."""
     return next((f for f in files if f.path == path), None)
 
+
+# --- DS-Z: el .nds que viene dentro de un .zip (14 dic 2026) -----------------------------------------------------------
+# melonDS abre en la TV un juego de DS comprimido en .zip; Delta, en el iPhone, quiere el .nds. Se saca una vez a una
+# copia junto al zip (`.orbital-nds/<nombre del zip>.nds`, carpeta oculta: la biblioteca y su vigía no entran a carpetas
+# que empiezan con punto) y se reusa mientras el zip tenga el mismo tamaño y fecha (la copia lleva la fecha del zip). Si el
+# zip cambia, se vuelve a sacar; lo que ya no tiene su zip se borra. Nunca en la petición: la lista del iPhone solo lee el
+# índice del zip; la primera vez que se pide la huella (al bajarlo, en Ajustes o para OneDrive) se saca en un hilo aparte
+# y, mientras, la TV dice «preparando» como con un juego grande. La partida no cambia: junto al zip con su nombre
+# (`<nombre del zip>.sav`, `save_slot_id`, la regla de siempre), y el .nds del iPhone se llama igual que ella.
+
+NDS_CACHE_DIR = ".orbital-nds"
+NDS_ZIP_MAX = 512 * 1024 * 1024  # el cartucho de DS más grande pesa 512 MB: más que eso no es un juego de DS
+
+
+@dataclass(frozen=True)
+class ZippedNds:
+    member: str  # el nombre dentro del zip (solo para leerlo; nunca se usa para escribir)
+    size: int
+
+
+_ZIP_INDEX: dict[str, tuple[tuple[int, int], ZippedNds | None]] = {}
+_extract_lock = threading.Lock()
+_extract_queue: dict[str, Path] = {}  # en orden: el zip sigue aquí mientras se extrae (no se pide dos veces)
+_extract_failed: dict[str, tuple[int, int]] = {}  # zip → (tamaño, fecha) con que falló: no se reintenta igual
+_extract_worker: threading.Thread | None = None
+
+
+def _stamp(path: Path) -> tuple[int, int] | None:
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    return st.st_size, st.st_mtime_ns
+
+
+def nds_in_zip(zip_path: Path) -> ZippedNds | None:
+    """El .nds de un zip (el más grande si trae varios) leyendo solo su índice; None si no trae ninguno o es demasiado."""
+    stamp = _stamp(zip_path)
+    if stamp is None:
+        return None
+    key = str(zip_path)
+    cached = _ZIP_INDEX.get(key)
+    if cached and cached[0] == stamp:
+        return cached[1]
+    found: ZippedNds | None = None
+    try:
+        with zipfile.ZipFile(zip_path) as archive:
+            roms = [i for i in archive.infolist() if not i.is_dir() and i.filename.lower().endswith(".nds")]
+        best = max(roms, key=lambda i: i.file_size, default=None)
+        if best is not None and 0 < best.file_size <= NDS_ZIP_MAX:
+            found = ZippedNds(best.filename, best.file_size)
+    except (OSError, zipfile.BadZipFile, ValueError) as exc:
+        log.info("No pude leer el índice de %s: %s", zip_path.name, exc)
+    _ZIP_INDEX[key] = (stamp, found)
+    return found
+
+
+def nds_cache(zip_path: Path) -> Path:
+    """Dónde vive la copia extraída: el nombre sale del zip, nunca de lo que dice adentro (nada de «../»)."""
+    return zip_path.parent / NDS_CACHE_DIR / f"{zip_path.stem}.nds"
+
+
+def _zip_beside_nds(item: LibraryItem) -> bool:
+    rom = _rom(item)
+    return rom is not None and rom.suffix.lower() == ".zip" and rom.with_suffix(".nds").is_file()
+
+
+def _zipped_nds(zip_path: Path) -> list[GameFile]:
+    """El .nds de un zip como un archivo más del juego, con el tamaño de adentro y la fecha del zip."""
+    found = nds_in_zip(zip_path)
+    stamp = _stamp(zip_path)
+    if found is None or stamp is None or zip_path.with_suffix(".nds").is_file():
+        return []
+    return [GameFile(f"{zip_path.stem}.nds", found.size, stamp[1], nds_cache(zip_path), origin=zip_path)]
+
+
+def nds_extracted(f: GameFile) -> bool:
+    """La copia extraída está y es la del zip de ahora (mismo tamaño que adentro, misma fecha que el zip)."""
+    return _stamp(f.source) == (f.size, f.mtime)
+
+
+def nds_extract_failed(zip_path: Path) -> bool:
+    stamp = _stamp(zip_path)
+    with _extract_lock:
+        return _extract_failed.get(str(zip_path)) == stamp
+
+
+def nds_extract_later(zip_path: Path) -> None:
+    """Lo pide al hilo que extrae (uno a la vez: cien zips no abren cien hilos)."""
+    global _extract_worker
+    with _extract_lock:
+        _extract_queue.setdefault(str(zip_path), zip_path)
+        if _extract_worker is None or not _extract_worker.is_alive():
+            _extract_worker = threading.Thread(target=_extract_work, name="orbital-ds-zip", daemon=True)
+            _extract_worker.start()
+
+
+def _extract_work() -> None:
+    global _extract_worker
+    while True:
+        with _extract_lock:
+            if not _extract_queue:
+                _extract_worker = None
+                return
+            key, zip_path = next(iter(_extract_queue.items()))
+        try:
+            extract_nds(zip_path)
+        except Exception:  # el hilo no se cae: el siguiente zip de la fila también espera
+            log.exception("No pude sacar el .nds de %s", zip_path.name)
+        finally:
+            with _extract_lock:
+                _extract_queue.pop(key, None)
+
+
+def _hide(folder: Path) -> None:
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.kernel32.SetFileAttributesW(str(folder), 0x2)  # type: ignore[attr-defined]  # FILE_ATTRIBUTE_HIDDEN
+    except (OSError, AttributeError):
+        pass
+
+
+def extract_nds(zip_path: Path) -> Path | None:
+    """Saca el .nds del zip a su copia (primero a un «.part» y luego se renombra: nunca queda uno a medias con el nombre
+    bueno). Devuelve la copia, o None si no se pudo (se anota para no reintentar con el mismo zip)."""
+    found = nds_in_zip(zip_path)
+    stamp = _stamp(zip_path)
+    if found is None or stamp is None:
+        return None
+    target = nds_cache(zip_path)
+    if _stamp(target) == (found.size, stamp[1]):
+        return target
+    part = target.with_name(f".{target.name}.part")
+    try:
+        if not target.parent.is_dir():
+            target.parent.mkdir()
+            _hide(target.parent)
+        written = 0
+        with zipfile.ZipFile(zip_path) as archive, archive.open(found.member) as src, part.open("wb") as out:
+            while chunk := src.read(_CHUNK):
+                written += len(chunk)
+                if written > found.size or written > NDS_ZIP_MAX:
+                    raise ValueError("trae más de lo que dice su índice")
+                out.write(chunk)
+        if written != found.size:
+            raise ValueError("trae menos de lo que dice su índice")
+        if _stamp(zip_path) != stamp:
+            raise OSError("el zip cambió mientras se extraía")
+        os.utime(part, ns=(stamp[1], stamp[1]))
+        os.replace(part, target)
+    except (OSError, ValueError, RuntimeError, NotImplementedError, zipfile.BadZipFile, EOFError) as exc:
+        log.warning("No pude sacar el .nds de %s: %s", zip_path.name, exc)
+        part.unlink(missing_ok=True)
+        with _extract_lock:
+            _extract_failed[str(zip_path)] = stamp
+        return None
+    clean_nds_cache(target.parent)
+    return target
+
+
+def clean_nds_cache(cache: Path) -> None:
+    """Borra de `.orbital-nds/` lo que ya no tiene su zip (o ya tiene su .nds suelto al lado) y lo que quedó a medias."""
+    try:
+        beside = [e.name.lower() for e in os.scandir(cache.parent) if e.is_file()]
+        inside = list(os.scandir(cache))
+    except OSError:
+        return
+    zips = {n[:-4] for n in beside if n.endswith(".zip")}
+    loose_nds = {n[:-4] for n in beside if n.endswith(".nds")}
+    with _extract_lock:
+        busy = {Path(z).stem.lower() for z in _extract_queue if Path(z).parent == cache.parent}
+    for entry in inside:
+        name = entry.name.lower()
+        if name.endswith(".nds.part"):
+            stale = name[1:-len(".nds.part")] not in busy
+        elif name.endswith(".nds"):
+            stale = name[:-4] not in zips or name[:-4] in loose_nds
+        else:
+            continue
+        if stale:
+            try:
+                os.remove(entry.path)
+            except OSError:
+                continue
+    try:
+        cache.rmdir()  # solo si quedó vacía
+    except OSError:
+        pass
 
 # --- Paquetes de archivos chicos (fase 4, 1 dic 2026) -------------------------------------------------------------------
 # God of War III trae ~7 800 archivos y una carpeta de PS3 o Xbox 360, miles. Por Funnel cada petición cuesta casi un
@@ -651,6 +848,8 @@ class Fingerprints:
         return str(f.source)
 
     def sha(self, f: GameFile) -> str | None:
+        if f.origin is not None and not nds_extracted(f):
+            return None  # DS-Z: sin su copia extraída al día no hay qué mandar, aunque se sepa la huella de antes
         with self.lock:
             hit = self.known.get(self._key(f))
         if hit and hit.get("size") == f.size and hit.get("mtime") == f.mtime:
@@ -693,6 +892,8 @@ class Fingerprints:
     def retry_failed(self) -> None:
         with self.lock:
             self.failed.clear()
+        with _extract_lock:
+            _extract_failed.clear()
 
     def missing_bytes(self, files: list[GameFile]) -> int:
         return sum(f.size for f in files if self.sha(f) is None and not self._failed(f))
@@ -700,7 +901,15 @@ class Fingerprints:
     def ensure(self, files: list[GameFile], inline_limit: int = INLINE_BYTES) -> tuple[int, int]:
         """Que cada archivo tenga su sha256. Lo chico (hasta `inline_limit`), ya; lo grande, en segundo plano. Devuelve
         (bytes listos, total)."""
-        missing = [f for f in files if self.sha(f) is None and not self._failed(f)]
+        # DS-Z: el .nds de un .zip se extrae en su propio hilo; mientras, el juego está «preparando» como con la huella.
+        waiting = {f.source for f in files if f.origin is not None and not nds_extracted(f)}
+        for f in files:
+            if f.origin is not None and f.source in waiting and not self._failed(f):
+                if nds_extract_failed(f.origin):
+                    self._fail(f, OSError(f"No se pudo sacar el .nds de {f.origin.name}"))
+                else:
+                    nds_extract_later(f.origin)
+        missing = [f for f in files if self.sha(f) is None and not self._failed(f) and f.source not in waiting]
         total = sum(f.size for f in files)
         if not missing:
             return sum(f.size for f in files if self.sha(f) is not None), total
