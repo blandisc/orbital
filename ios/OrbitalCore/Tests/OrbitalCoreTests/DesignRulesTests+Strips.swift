@@ -113,7 +113,7 @@ extension DesignRulesTests {
             }
         }
         let art = try sources(["Design"]).first { $0.name == "Art.swift" }.map { $0.lines.joined(separator: "\n") } ?? ""
-        if !art.contains("HeroTopFade(on:") { problems.append("Art.swift: el marco ya no pone la entrada de arriba (`HeroTopFade`)") }
+        if !art.contains("fadesTop && !fromTop ? .clear") { problems.append("Art.swift: la portada del Duo volvió a desvanecerse arriba, donde no hay nada detrás (13 dic 2026)") }
         check(problems, "La imagen no se desvanece por su cuenta: la orilla la pone su marco, una vez")
     }
 }

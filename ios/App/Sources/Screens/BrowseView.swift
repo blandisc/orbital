@@ -226,9 +226,16 @@ struct BrowseView: View {
         }
         let shown = kind.isEmpty ? model.results : model.results.filter { $0.kind == kind }
         let movieCount = model.results.filter { $0.kind == "movie" }.count, seriesCount = model.results.filter { $0.kind == "series" }.count
-        if model.results.count > 1 || !kind.isEmpty {
-            // Todo · Películas · Series (cuántas de cada una): el filtro de toda la app.
-            DSKindFilter(kind: $kind, counts: (movieCount, seriesCount)).padding(.horizontal, DS.Space.gutter)
+        if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+            // Todo · Películas · Series (cuántas de cada una): el filtro de toda la app. Fijo mientras haya algo escrito: antes
+            // salía y se iba según cuántos resultados llegaban y el «Mejor resultado» subía a su lugar justo cuando lo tocabas
+            // (Fer, 13 dic 2026: «no sirve bien el área de touch y tocas el primer resultado»). Su renglón entero se queda con
+            // el toque: un dedo que cae a un lado o abajo de los íconos no abre el título de abajo.
+            DSKindFilter(kind: $kind, counts: (movieCount, seriesCount))
+                .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget + DS.Space.s4, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture {}   // el renglón del filtro se traga los toques que no caen en un ícono (no pasan al primer resultado)
+                .padding(.horizontal, DS.Space.gutter)
         }
         // El que mejor coincide, en grande (con su arte), como el primer resultado de Apple TV.
         if let top = shown.first, top.metaID.hasPrefix("tt") {

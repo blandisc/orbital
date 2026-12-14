@@ -333,7 +333,8 @@ struct HomeView: View {
     }
 
     /// Cuánto se encima «Seguir viendo» sobre la portada: solo en oscuro (en claro la portada es una tarjeta y no se leería).
-    private var heroOverlap: CGFloat { heroBleeds && !duoStandHome && !HomeBoard.duo ? DS.HomeHero.overlap : 0 }
+    /// Solo si hay fila que se encime (`railRides`): sin nada a medias, ese aire quedaba vacío bajo los puntos (13 dic 2026).
+    private var heroOverlap: CGFloat { heroBleeds && !duoStandHome && !HomeBoard.duo && railRides ? DS.HomeHero.overlap : 0 }
     /// El arte pasa detrás de la barra de arriba y «Seguir viendo» se encima: solo en oscuro y con los puntos encima (iPhone).
     /// Con los puntos en su renglón (el Duo abierto, `roomy`) la barra es sólida: el póster salía cortado arriba y corrido, y
     /// bajo «Ver» quedaba el hueco de lo que ya no se encima (Fer, 11 dic: «no está bien centrado el póster… sobra espacio debajo»).

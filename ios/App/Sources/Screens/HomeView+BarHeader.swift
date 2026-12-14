@@ -15,12 +15,23 @@ extension HomeView {
     /// Sin nada en la TV, el control de tu Orbital vive en el encabezado (con algo reproduciéndose, en el accesorio de abajo).
     var showsRemote: Bool { openRemote != nil && (tvNow.model.now == nil || !Self.hasTabAccessory) }
 
+    /// Hay «Seguir viendo» (del tipo que estás viendo) para encimar en el borde de la portada. Sin él, la portada no le guarda
+    /// lugar: quedaba un hueco vacío bajo los puntos (Fer, 13 dic 2026, en Clayface: «hay mucho espacio vacío entre eso y lo
+    /// más visto esta semana»).
+    var railRides: Bool {
+        let kind = home.model.spotlightKind
+        return home.model.continueWatching.contains { kind == nil || $0.kind == kind }
+    }
+
     var kindBinding: Binding<String> {
         Binding(get: { home.model.spotlightKind ?? "" }, set: { home.model.spotlightKind = $0.isEmpty ? nil : $0 })
     }
 
     @ToolbarContentBuilder var barHeader: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) { AppMark(small: true).fixedSize() }.sharedBackgroundVisibility(.hidden)
+        // Con algo en la TV, su actividad en vivo se come el renglón de la hora: el logo se queda, solo con el planeta.
+        ToolbarItem(placement: .topBarLeading) { AppMark(small: true, markOnly: tvNow.model.now != nil).fixedSize() }
+            .sharedBackgroundVisibility(.hidden)
+            .keepsVisible()
         ToolbarItem(placement: .topBarTrailing) {
             HStack(spacing: DS.Space.s2) {   // con más aire ya no cabe junto a la hora: iOS manda el renglón a «…» (probado)
                 if showsRemote {

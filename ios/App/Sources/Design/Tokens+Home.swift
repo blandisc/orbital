@@ -9,9 +9,6 @@ extension DS {
         /// ancha (iPad, Mac), donde un póster quedaría altísimo.
         /// Cuánto espera el carrusel a que la ventana deje de cambiar de tamaño antes de volver a acomodarse en su portada.
         static let resizeSettle: Duration = .milliseconds(120)
-        /// Con el arte recortado desde arriba (ventana más ancha que la imagen), cuánto baja bajo el velo de la barra: sin ese
-        /// aire las cabezas quedaban pegadas arriba (El Padrino; Fer, 11 dic 2026: «debería estar un poquito más abajo»).
-        static let artDrop: CGFloat = DS.Space.s6
         /// Dónde queda el sujeto (caras o lo que más llama la atención, `FocalPoint`) en la portada recortada: un poco arriba del
         /// centro, porque abajo van el texto y el desvanecido. Si el arte no da para tanto, se queda en la orilla (sin huecos).
         static let subjectAt = CGPoint(x: 0.5, y: 0.4)

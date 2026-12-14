@@ -2,7 +2,7 @@ import SwiftUI
 import OrbitalCore
 import OrbitalModels
 
-/// Una tarjeta de la portada de Inicio: el arte, su porqué en turquesa, su logo, sus datos y «Ver». Aparte de `HomeView` para
+/// Una tarjeta de la portada de Inicio: el arte, su logo, sus datos y «Ver». Aparte de `HomeView` para
 /// que Inicio no pase su tope de líneas (18 nov 2026, con el tablero). En el tablero (MI2) es una tarjeta con esquinas
 /// (`tile`); si no, de orilla a orilla en oscuro.
 struct HomeHeroSlide: View {
@@ -19,10 +19,11 @@ struct HomeHeroSlide: View {
     var body: some View {
         // La portada abre la ficha con su propio toque; «Ver» va aparte (un botón dentro de un NavigationLink puede abrir la
         // ficha en vez de reproducir).
+        // Sin el porqué en turquesa arriba del título («En tendencia esta semana»): en la portada sobraba (Fer, 13 dic 2026:
+        // «podríamos quitar el letrerito… del carrusel principal»). El logo, sus datos y «Ver» bastan.
         BleedArt(url: s.wide, title: titleName(s.title, id: s.imdb, kind: s.kind), aspect: aspect, fallback: s.poster, tall: TallArtKey(imdb: s.imdb, kind: s.kind), tile: tile, footVeil: true) {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    if let reason = Self.reasonText(s.reason) { Eyebrow(text: reason, onArt: true, reason: true) }
                     TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: titleName(s.title, id: s.imdb, kind: s.kind), size: .hero)
                     DataLine(parts: Self.data(s, language: env.services.appSettings.uiLanguage), color: DS.onArtSecondary, trakt: TraktRatings.shown(s.imdb, fallback: s.traktRating))
                 }
@@ -59,16 +60,6 @@ struct HomeHeroSlide: View {
             ConfirmIconButton(symbol: "tv.and.mediabox", prompt: "¿Ver en la TV?", label: "Ver en la TV") {
                 Task { await env.playOnTV(kind: s.kind, metaID: s.imdb, videoID: s.kind == "movie" ? s.imdb : nil, title: s.title) }
             }
-        }
-    }
-
-    /// Por qué está en la portada, en turquesa arriba del título («En tendencia esta semana», «Para ti»…).
-    static func reasonText(_ reason: SuggestionReason) -> Text? {
-        switch reason {
-        case .trending: Text("En tendencia esta semana")
-        case .popular: Text("Lo más popular")
-        case .recommended: Text("Para ti")
-        default: Text(badgeKey(reason))   // el motivo de verdad («Sigues viéndola», «En Mi lista», «En Netflix»), no «Destacado» (V2, 30 nov 2026)
         }
     }
 

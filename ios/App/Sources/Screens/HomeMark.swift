@@ -10,15 +10,19 @@ struct AppMark: View {
     /// Solo el logo de Inicio dice dónde está (ahí termina la entrada de la app). Una segunda copia que también lo dijera (la barra
     /// de la Mac en Explorar) se peleaba con la de Inicio y la app se trababa redibujando (16 nov 2026).
     var reportsFrame = true
+    /// Solo el planeta, sin la palabra: junto a la hora del Duo cerrado, cuando una actividad en vivo (lo que reproduce la TV)
+    /// ocupa el renglón. Antes iOS quitaba el logo entero (Fer, 13 dic 2026: «se oculta el nombre de la aplicación… que
+    /// solamente aparezca el logo o algo, pero que no desaparezca completamente»).
+    var markOnly = false
 
     var body: some View {
         let compact = WindowMetrics.column.width < DS.Size.compactWidth   // el encabezado va en la columna (sin el panel del control)
         let ui = env?.ui
         // La Mac en una ventana angosta: solo el planeta (con la palabra, el logo, «Buscar», las pestañas y tu foto no cabían y
         // la barra se salía por los dos lados; 17 nov 2026).
-        let markOnly = ThisDevice.isMac && WindowMetrics.column.width < DS.Mac.markOnlyBelow
+        let markOnly = self.markOnly || ThisDevice.isMac && WindowMetrics.column.width < DS.Mac.markOnlyBelow
         OrbitalWordmark(size: ThisDevice.isMac ? DS.Size.headerWordmark * DS.Mac.markScale : compact || small ? DS.Size.headerWordmarkCompact : DS.Size.headerWordmark,
-                        animated: true, showsMark: !compact, showsWord: !markOnly)   // la Mac: el logo de la barra crece con la letra (17 nov 2026)
+                        animated: true, showsMark: !compact || markOnly, showsWord: !markOnly)   // la Mac: el logo de la barra crece con la letra (17 nov 2026)
             .foregroundStyle(DS.text).fixedSize()
             // La entrada de la app termina justo aquí (sin el planeta, en un iPhone angosto, ya no calza: ahí se desvanece).
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if reportsFrame, !compact, let ui { ui.homeLogoFrame = $0 } }
