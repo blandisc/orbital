@@ -1197,7 +1197,9 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     hasTarget() && !led() && !onVersion && !buttons[0]?.hint && { glyph: g.options, label: "Versión" },
       led() ? { glyph: g.rows, label: "Episodios" } : panelZone() && { glyph: g.rows, label: PANEL_NAMES[panelZone()] },
       kindOf() === "series" && seasons().length > 1 && { glyph: g.section, label: "Temporada", secondary: true },
-      { glyph: g.back, label: "Atrás", end: true }].filter(Boolean));
+      { glyph: g.back, label: "Atrás", end: true },
+      // I5 (ronda 2): M abre el menú también aquí (main.js · «menu» con la ficha abierta); el pie lo dice, como en las demás.
+      g.menu && { glyph: g.menu, label: "Menú", end: true, collapsible: true }].filter(Boolean));
 
   return { el, open, close, handle, hints, get isOpen() { return !el.hidden && !leaving(); },
     get current() { return item; },

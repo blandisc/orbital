@@ -192,6 +192,14 @@ export function createBackdrop({ settle = 150 } = {}) {
     }, wait());
   }
 
+  /** I8 (ronda 2): al entrar a otra sección, lo de la anterior se va ya (Hades se quedaba ~1,5 s detrás de «Stranger Things»
+   *  mientras llegaba su fondo): neutro al instante; el `show` que sigue trae el nuevo. */
+  function clear() {
+    ++token;
+    applyPalette(paletteFor(null));
+    swap(null, false);
+  }
+
   /** Paralaje: 0 = primer juego de la fila, 1 = último. */
   function parallax(fraction) {
     el.style.setProperty("--parallax", String(Math.min(1, Math.max(0, fraction))));
@@ -203,5 +211,5 @@ export function createBackdrop({ settle = 150 } = {}) {
     el.style.setProperty("--light-y", String(Math.min(1, Math.max(0, y))));
   }
 
-  return { el, show, parallax, light };
+  return { el, show, clear, parallax, light };
 }

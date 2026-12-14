@@ -762,13 +762,23 @@ function applySettings(settings) {
   root.style.setProperty("--safe-area", `${settings.safe_area ?? 4}`);
   root.dataset.motion = settings.reduce_motion ? "reduce" : "full";
   storage.set("orbital.display_mode", settings.display_mode || "auto");
-  applyLayout();
+  applyLayoutSoon();
   sound.enabled = settings.sounds !== false;
   if (state.libraryLoaded) ui.hero.update(current(), glyphs(), { immediate: true, runningId: state.running?.id });
   if (inGames()) renderGames(); // los ajustes pueden cambiar glifos y textos
   ui.settings.update({ settings }); // Ajustes abierto: el valor nuevo se ve en su lugar
   warnDebridExpiry(settings);
   if (rowChanged && state.libraryLoaded) buildCuration();
+}
+
+/** I9 (ronda 2): «Modo de pantalla» se elige pasando por sus opciones con Enter; cada cambio de modo rearma toda la pantalla, así
+ *  que de Tele a Automático se pasaba por «En la mano». Con Ajustes abierto, el modo se aplica cuando dejas de cambiarlo (un
+ *  momento quieto); fuera de Ajustes (al arrancar, desde el iPhone), al instante. */
+let layoutTimer = 0;
+function applyLayoutSoon() {
+  clearTimeout(layoutTimer);
+  if (!ui.settings?.isOpen) return applyLayout();
+  layoutTimer = setTimeout(applyLayout, tokenMs("--duration-layout-settle"));
 }
 
 /** Cuando la pantalla de arranque ya se fue (se desvanece un rato después de boot.finish). */
@@ -815,7 +825,11 @@ function warnDebridExpiry(settings) {
 function offerToastAction({ label, button, duration, run }) {
   const action = { button, run, until: Date.now() + duration };
   state.toastAction = action;
-  const press = () => { if (state.toastAction === action) state.toastAction = null; run(); };
+  // I3 (ronda 2): mientras el aviso tiene ese botón, el «···» de lo de atrás no enseña el mismo glifo (Y haría lo del aviso).
+  const owns = () => { document.body.dataset.toastOwns = state.toastAction === action ? button : ""; };
+  owns();
+  setTimeout(() => { if (state.toastAction === action) state.toastAction = null; owns(); }, duration);
+  const press = () => { if (state.toastAction === action) state.toastAction = null; owns(); run(); };
   return { action: { label, glyph: state.modality === "touch" ? "" : glyphs()[button], onPress: press } };
 }
 
@@ -1041,6 +1055,7 @@ function goToSection(id, direction = 0) {
   state.sectionFocus[state.section] = { rowId: state.rows[state.focus.r]?.id, itemId: current()?.id };
   state.section = id;
   state.rows = sectionRows(state.allRows, id);
+  if (id === "media") ui.backdrop.clear(); // I8 (ronda 2): sin el fondo de la sección anterior mientras llega el suyo
   renderView();
   noteMediaShown(state.rows);
   // Sin internet, al entrar a lo que vive en línea: qué se ve y qué no (una vez por sección hasta que vuelva la conexión).
@@ -2454,6 +2469,7 @@ function handleAction(action, { repeat = false } = {}) {
     && !ui.launch.visible) {
     const { run } = state.toastAction;
     state.toastAction = null;
+    document.body.dataset.toastOwns = "";
     ui.toast.dismiss();
     return run();
   }

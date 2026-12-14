@@ -37,7 +37,7 @@
 .tv__preview-badge { position: absolute; left: var(--inset-poster); top: var(--inset-poster); padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill);
   background: var(--color-badge-bg); box-shadow: var(--shadow-badge); font-size: var(--type-label-large); font-weight: var(--type-label-large-weight); }
 .tv__preview-badge:empty { display: none; }
-.tv__preview--live .tv__preview-badge::before { content: ""; display: inline-block; width: .5em; height: .5em; margin-right: .4em; border-radius: 50%; background: var(--color-live); vertical-align: .1em; } /* «En vivo» siempre del mismo color */
+.tv__preview--live .tv__preview-badge::before { content: ""; display: inline-block; width: var(--live-dot); height: var(--live-dot); margin-right: .4em; border-radius: 50%; background: var(--color-live); vertical-align: .1em; } /* «En vivo» siempre del mismo color */
 .tv__now-text { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; align-self: end; } /* abajo: el aviso de arriba ya no tapa «Tu canal» (30 nov 2026) */
 /* El rótulo solo lleva el color de «en vivo» cuando de verdad está al aire (antes, también en un canal apagado). */
 .tv__now-title { margin: 0; font-family: var(--font-sans); font-size: var(--type-display); font-weight: var(--type-display-weight); letter-spacing: var(--tracking-display);
@@ -119,7 +119,7 @@
 
 [data-layout="tv"] .tv__now-text { align-self: start; max-width: var(--tv-now-width); gap: var(--space-4); }
 /* «En vivo» (la etiqueta de arriba de siempre) con su punto, del color de «en vivo»; el logo grande; sin logo, el nombre. */
-[data-layout="tv"] .tv__now-eyebrow::before { content: ""; flex: none; width: .5em; height: .5em; border-radius: 50%; background: var(--color-live); }
+[data-layout="tv"] .tv__now-eyebrow::before { content: ""; flex: none; width: var(--live-dot); height: var(--live-dot); border-radius: 50%; background: var(--color-live); }
 [data-layout="tv"] .tv__now-logo { display: block; width: var(--tv-now-logo-width); height: var(--tv-now-logo-height); max-width: 100%; object-fit: contain; object-position: left center; filter: var(--shadow-logo); }
 [data-layout="tv"] .tv__now-logo + .tv__now-title { display: none; }
 /* V10 (ronda 1): el logo y el nombre ocupan la misma caja, y el renglón de lo que va se guarda aunque esté vacío: «En vivo», el
@@ -133,6 +133,7 @@
 [data-layout="tv"] .tv__now-actions { display: flex; margin-top: var(--space-2); transition: opacity var(--duration-base) var(--ease-out); }
 /* Con el foco en las categorías, A cambia de categoría: los botones del canal se apagan para no decir «Ver el canal» (como Juegos). */
 [data-layout="tv"] .tv[data-zone="cats"] .tv__now-actions { opacity: var(--opacity-away); pointer-events: none; } /* I1: apagados, no se tocan */
+[data-layout="tv"] .tv[data-zone="cats"] .tv__now-actions .glyph { display: none; } /* I2 (ronda 2): apagados, sin «Enter»: ahí Enter abre la categoría */
 
 /* Las categorías: un renglón de pestañas de texto, sin íconos ni cuántos; la elegida en blanco con su raya; la enfocada,
    invertida. Si no caben (letra grande), el renglón corre con el foco y la orilla derecha se desvanece. */

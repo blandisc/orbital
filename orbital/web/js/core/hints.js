@@ -182,7 +182,8 @@ export function tvHints(glyphs, target, { empty = false, failed = false, categor
   if (empty) list.push(failed ? { glyph: glyphs.alt, label: "Reintentar" } : { glyph: glyphs.alt, label: "Buscar canales", offscreen: true });
   else list.push({ glyph: glyphs.alt, label: "Actualizar", secondary: true });
   if (glyphs.search) list.push({ glyph: glyphs.search, label: "Buscar", offscreen: true });
-  list.push({ glyph: glyphs.back, label: "Atrás", secondary: true }); // de los canales, B vuelve a las categorías; de ahí, al Inicio
+  // I6 (ronda 2): «Atrás» se queda en el pie (como en Juegos); si sobra algo, se va «Actualizar».
+  list.push({ glyph: glyphs.back, label: "Atrás" }); // de los canales, B vuelve a las categorías; de ahí, al Inicio
   // Con un canal al aire, recuerda cómo volver a él (Home solo existe en el mando).
   if (running && glyphs.home) list.push({ glyph: glyphs.home, label: `Volver a ${shortTitle(running.title)}` });
   list.push({ glyph: glyphs.menu, label: "Menú", end: true, collapsible: true });

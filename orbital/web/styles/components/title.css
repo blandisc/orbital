@@ -420,6 +420,9 @@
 /* V2 (ronda 1): con el foco en otro botón de la fila, «Ver» descansa en vidrio: un solo blanco, el del foco. Con el foco abajo
    (episodios, «Más como esto») sigue blanco: es lo que harías al subir. */
 [data-layout="tv"] .title__actions:has(.is-focused) .title__action--primary:not(.is-focused) { background: var(--color-glass); box-shadow: var(--edge-glass-hairline); color: var(--color-text); font-weight: var(--type-section-weight); }
+/* V6 (ronda 2): …y sin su «Enter»/A: ese botón del mando ahora hace lo enfocado (el pie dice «Enter Guardar»). Su ancho
+   mínimo lo sostiene: no se mueve nada. */
+[data-layout="tv"] .title__actions:has(.is-focused) .title__action--primary:not(.is-focused) > .glyph { display: none; }
 /* V3: en la tele la cápsula dice el idioma con su nombre junto a la bandera («🇺🇸 Inglés · 1080p · CC»; title.js), sin punto suelto. */
 [data-layout="tv"] .title__version > .flag + .title__version-text::before { content: none; }
 /* V4: en una serie, el nombre del redondo enfocado cabe en su renglón y las temporadas quedan a un paso, no a 63 px. */

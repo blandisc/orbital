@@ -57,6 +57,8 @@
    nombre ya no va siempre debajo. Con el dedo no hay botones del mando: ahí sí sale el nombre. Sin botón del mando, también. */
 .button--round .button__glyph { position: absolute; right: calc(-1 * var(--space-2)); bottom: calc(-1 * var(--space-1)); display: inline-flex; }
 .button--round:has(.button__glyph) .button__name { display: none; }
+/* I3 (ronda 2): con un aviso a la vista que usa ese mismo botón (main.js · offerToastAction), el redondo no lo enseña. */
+body[data-toast-owns="options"] .button--round .button__glyph:has(.glyph) { visibility: hidden; }
 [data-input="touch"] .button--round .button__glyph { display: none; }
 [data-input="touch"] .button--round .button__name { display: inline-flex; }
 /* Interlineado normal (no tight): con letra muy grande, el renglón apretado dejaba la palabra fuera de su caja y el héroe la recortaba. */

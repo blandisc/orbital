@@ -141,5 +141,10 @@
 /* Con el dedo no hay «pasar por encima»: los nombres siempre a la vista (ronda 1: se tocaba a ciegas). */
 [data-input="touch"] .hero__kinds .pill--tab.pill--named { padding-inline: var(--space-2) var(--space-4); }
 [data-input="touch"] .hero__kinds .pill--tab .pill__name { width: auto; opacity: 1; margin-left: 0; translate: 0 0; }
+/* V18 (ronda 2): en la tele, a 3 m, un ícono de 22 px sin nombre no se adivina: todas dicen su nombre (como con el dedo), y la
+   raya de la elegida va bajo el ícono y el nombre. */
+[data-layout="tv"] .hero__kinds .pill--named { padding-inline: var(--space-2) var(--space-4); }
+[data-layout="tv"] .hero__kinds .pill__name { width: auto; opacity: 1; margin-left: 0; translate: 0 0; }
+[data-layout="tv"] .hero__kinds .pill--tab.pill--on::after { right: var(--space-4); }
 /* Plegada, la raya de la pestaña elegida va bajo su ícono. */
 .hero__kinds .pill--tab.pill--on::after { left: var(--space-2); right: var(--space-2); }

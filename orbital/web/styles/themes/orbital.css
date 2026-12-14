@@ -259,6 +259,15 @@
      del todo. */
   --tv-scrim-overlay: var(--color-backdrop-deep);
   /* La barra de arriba en la tele, sin cápsula: su velo desde la orilla de arriba (D5: antes escrito a mano en status-bar.css). */
+  /* Películas y series en la tele (V11, V12, V19, ronda 2): un arte blanco (Intensa-Mente, Cantando bajo la lluvia, Loki)
+     deslumbraba y dejaba un velo gris sucio a media pantalla; las fechas de «Llega pronto» y la hora caían sobre él sin velo.
+     Encima del velo de siempre (--scrim-hero): todo el arte un paso más apagado, la hora con su velo y, desde media pantalla,
+     las filas sobre oscuro. Es la misma capa del velo (un fondo distinto, no una capa ni un filtro más): no gasta GPU. */
+  --tv-scrim-rows:
+    linear-gradient(180deg, color-mix(in oklab, var(--color-backdrop-deep) 70%, transparent) 0%, transparent 18%),
+    linear-gradient(180deg, transparent 44%, color-mix(in oklab, var(--color-backdrop-deep) 80%, transparent) 58%, var(--color-backdrop-deep) 76%),
+    linear-gradient(color-mix(in oklab, var(--color-backdrop-deep) 22%, transparent), color-mix(in oklab, var(--color-backdrop-deep) 22%, transparent)),
+    var(--scrim-hero);
   --tv-veil-bar: linear-gradient(180deg, color-mix(in oklab, var(--color-bg) 85%, transparent) 0%, color-mix(in oklab, var(--color-bg) 55%, transparent) 55%, transparent 100%);
 }
 

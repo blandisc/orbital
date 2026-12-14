@@ -251,6 +251,7 @@
   --duration-alive: 9s; /* «cobra vida»: quieto en una pieza, su arte se acerca despacio; y lo que flota apenas al abrir un juego */
   --duration-notice: 4s; /* un aviso a la vista (el mismo del iPhone: design/tokens.json) */
   --duration-notice-long: 6.5s; /* un error: se lee de lejos, en el sillón (solo la TV) */
+  --duration-layout-settle: 1.2s; /* I9 (ronda 2): «Modo de pantalla» se aplica cuando dejas de cambiarlo (main.js · applyLayoutSoon) */
   --duration-coach-wait: 1.2s; /* F3: un aviso de la primera vez espera a que veas la pantalla (DS.Coach.wait del iPhone) */
   /* Cómo aparece un aviso (Fernando, 6 nov 2026): primero la alerta (el ícono, con un «pop»), luego la cajita crece desde
      el ícono y rebota un poco, y al final el texto. Lo mismo encima del juego (overlay.py usa estos valores; tests/test_overlay.py lo cuida). */
@@ -402,6 +403,15 @@
   --icon-sm: 1rem;
   --icon-md: 1.25rem;
   --icon-lg: 1.4rem;
+  /* La ancha de un juego sin escena propia (card--stand-in-wide, la tele): el color de su consola (--glow, lo pone card.js)
+     como luz detrás de la foto, arriba a la derecha; su forma, cuánto color lleva y hasta dónde llega (C12, ronda 2: antes a
+     mano en card.css; el color se mezcla en el componente, donde vive --glow). */
+  --stand-in-glow-shape: 90% 110% at 78% 30%;
+  --stand-in-glow-share: 55%;
+  --stand-in-glow-reach: 70%;
+  --live-dot: .5em; /* el punto de «En vivo» (C12, ronda 2: antes .5em a mano en tv.css); en em: sigue a su letra */
+  --console-photo-height: calc(var(--icon-xl) * 1.5); /* la foto de una consola en el selector de Juegos (la tele; C12) */
+  --console-photo-width: calc(var(--icon-xl) * 2);
   --icon-xl: 1.8rem; /* lo grande: el símbolo de un paso de «¿Qué es esto?», la lupa de Buscar, el ícono del riel (OT-8: uno solo; antes otro de 1,75 rem quedaba tapado) */
   /* El ícono de un renglón de lista o menú (Ajustes, Opciones, «¿Qué es esto?»): todos en la misma caja y con el mismo símbolo,
      teñidos o no, para que el texto empiece siempre en el mismo lugar (rowIcon × rowGlyph del iPhone, 3 dic 2026; antes el

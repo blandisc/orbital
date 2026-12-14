@@ -3,7 +3,7 @@ import { h, mount, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
 import { reducedMotion, settler } from "../core/motion.js";
 import { measureFocusables, nextFocus } from "../core/spatial.js";
-import { swipeArea } from "../core/swipe.js";
+import { swipeArea, swipeSteps } from "../core/swipe.js";
 import { clock } from "../core/format.js";
 import { sized } from "../core/images.js";
 import { airingLine, ALL, nextLine, categoriesOf, categoryHue, categoryIcon, channelLabel, channelsIn, emptyState, headMeta, initials, isShaky } from "../core/tv.js";
@@ -82,7 +82,13 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
   // En la tele, el renglón de categorías también se corre con el dedo o la rueda: los fundidos de las orillas lo siguen.
   cats.addEventListener("scroll", () => { if (tvLayout()) showTab(null); }, { passive: true });
   swipeArea(viewport, ({ dx, dy }) => {
-    if (Math.abs(dx) > Math.abs(dy) * 1.5) handle(dx < 0 ? "pageright" : "pageleft");
+    if (Math.abs(dx) > Math.abs(dy) * 1.5) return handle(dx < 0 ? "pageright" : "pageleft");
+    // I1 (ronda 2): de arriba abajo, el dedo recorre las filas de canales (antes solo se llegaba a los que se veían): una fila
+    // por cada alto de casilla que corre el dedo; hacia arriba, las de abajo.
+    if (Math.abs(dy) > Math.abs(dx) * 1.5) {
+      const size = grid.querySelector(".tv__tile")?.offsetHeight || 1;
+      for (let i = swipeSteps(dy, size); i > 0; i--) handle(dy < 0 ? "down" : "up");
+    }
   });
 
   const allChannels = () => channelsIn(data, ALL);

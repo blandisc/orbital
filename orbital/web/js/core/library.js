@@ -128,7 +128,7 @@ export const primaryLabel = (item, runningId = null) => {
   // EN5 «Llega pronto» (3 dic 2026): con su IMDb, A abre su ficha (la campana va con Y); sin él, A pide o quita el aviso.
   if (item?.source === "coming") return item.coming?.imdb ? "Ficha" : remindAction(item);
   // Una tarjeta de colección (plataforma, premio, estudio, año, lista) abre su lista; «Porque viste X», su ficha.
-  if (item?.source === "collection") return item.collection?.type === "seed" ? "Ficha" : item.collection?.type === "decide" ? "Decide por mí" : "Ver la lista";
+  if (item?.source === "collection") return item.collection?.type === "seed" ? "Ficha" : item.collection?.type === "decide" ? "Empezar" : "Ver la lista"; // V15 (ronda 2): el título ya dice «Decide por mí»
   if (item?.category === "apps" || item?.category === "media") return "Abrir"; // YouTube, Stremio: no se «juegan»
   if (item?.extra?.installed === false) return "Instalar"; // de tu cuenta de Steam, sin instalar: abre su instalación
   // X1-B: «Continuar» con su objeto (como DecideView del iPhone). Una serie de Trakt en «A continuación» dice su tipo en `extra.kind`
