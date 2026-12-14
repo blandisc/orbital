@@ -53,7 +53,7 @@ final class ContractFixturesTests: XCTestCase {
         let covered: Set<String> = [
             "addons", "art", "art_missing", "companion", "companion_choices", "companion_console", "companion_game_409", "companion_game_files", "companion_inbox_ack", "companion_input",
             "companion_input_batch", "companion_input_repeated", "companion_lan", "control_input", "control_now",
-            "companion_now", "companion_now_episode", "companion_now_movie", "companion_player_409", "companion_player_toggle",
+            "companion_now", "companion_now_gone", "control_now_gone", "companion_now_episode", "companion_now_movie", "companion_player_409", "companion_player_toggle",
             "companion_resume", "companion_subtitles", "companion_subtitles_409", "companion_subtitles_apply",
             "companion_subtitles_apply_video", "companion_subtitles_delay", "companion_subtitles_notice", "companion_subtitles_offline",
             "companion_subtitles_reject", "companion_subtitles_reject_no_more", "companion_text", "devices", "devices_key_required", "devices_pair", "devices_upgrade",
@@ -61,7 +61,7 @@ final class ContractFixturesTests: XCTestCase {
             "foryou_details", "foryou_dismiss", "foryou_list", "foryou_list_continue", "foryou_platforms", "foryou_platforms_put", "ping", "realdebrid", "realdebrid_requests",
             "stremio_play", "voice", "voice_hints",
         ]
-        XCTAssertEqual(names.count, 52)
+        XCTAssertEqual(names.count, 54)
         XCTAssertEqual(names, covered, "ejemplo nuevo o quitado en tests/fixtures/contract: súmale (o quítale) su prueba")
     }
 
@@ -190,6 +190,20 @@ final class ContractFixturesTests: XCTestCase {
         let query = URLComponents(url: try XCTUnwrap(now.sent.first?.url), resolvingAgainstBaseURL: false)?.queryItems ?? []
         XCTAssertEqual(query.first { $0.name == "since" }?.value, "-1")
         XCTAssertNil(now.sent.first?.headers["Authorization"])
+    }
+
+    /// La espera larga cuyo iPhone ya colgó (664ad4e0): `{"gone": true, "rev": 0}` por Funnel y por la red de casa. Se lee
+    /// como respuesta (no se lanza ninguna falla, ni la de casa que tira el camino) y `gone` queda marcado.
+    func testAWaitThatIsGoneIsAnAnswerNotAFailure() async throws {
+        let funnel = try await remote(try FixtureTV("companion_now_gone")).snapshot(since: -1, wait: 1)
+        XCTAssertTrue(funnel.gone)
+        XCTAssertEqual(funnel.rev, 0)
+        let lan = try await remote(try FixtureTV("companion_lan")).send("api/companion/lan", method: "GET", body: nil)
+        let route = try XCTUnwrap(OrbitalRemote.HomeRoute.parse(lan))
+        let home = try await remote(try FixtureTV("control_now_gone")).snapshot(since: -1, wait: 1, home: route)
+        XCTAssertTrue(home.gone)
+        XCTAssertEqual(home.rev, 0)
+        XCTAssertNil(home.playing)
     }
 
     /// CT-C con lo que anuncia la TV (e451a373): /now trae `rev` y `at` (`remote_rev`), los controles (`players_live`), y el

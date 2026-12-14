@@ -33,7 +33,7 @@ extension TVNowModel {
         if let home, remote.announces("remote_lan") {
             do {
                 let snapshot = try await remote.snapshot(since: homeProven ? since : nil, wait: homeProven ? wait : 0, home: home)
-                homeProven = true
+                if self.home == home { homeProven = true }   // un éxito tardío del camino viejo no prueba el nuevo
                 return snapshot
             } catch let failure as OrbitalRemote.HomeFailure { dropHome(failed: failure.route ?? home) }
         }
@@ -42,16 +42,24 @@ extension TVNowModel {
 
     /// Si la respuesta vale. Se ordena siempre por (`at`, `rev`): `at` es la hora del último cambio en la TV, así que una
     /// respuesta más vieja nunca se come una nueva, llegue en orden o no. Si dos respuestas en orden seguidas salen «más
-    /// viejas», la TV de verdad volvió atrás (su reloj se atrasó, se reinició, es otra): la segunda manda.
-    func takes(_ snapshot: OrbitalRemote.Snapshot, inOrder: Bool, since: Int?) -> Bool {
+    /// viejas», la TV de verdad volvió atrás (su reloj se atrasó, se reinició, es otra): la segunda manda. Solo cuentan las
+    /// preguntadas después de que llegó la última tomada (`takenAt`): una que ya iba en camino no dice nada de cómo está la TV.
+    func takes(_ snapshot: OrbitalRemote.Snapshot, inOrder: Bool, asked: Date, since: Int?) -> Bool {
         guard let rev = snapshot.rev else { return inOrder }
         if let lastRev, Self.older(at: snapshot.at, rev: rev, than: lastAt, lastRev) {
-            guard inOrder else { return false }
+            guard inOrder, asked >= takenAt ?? .distantPast else { return false }
             backwards += 1
             guard backwards >= Self.backwardsToTrust else { return false }
         }
         backwards = 0
-        lastRev = rev; lastAt = snapshot.at ?? lastAt
+        lastRev = rev; lastAt = snapshot.at ?? lastAt; takenAt = Date()
+        return true
+    }
+    /// Una respuesta de /now: primero si vale (`takes`) y solo entonces cuenta su turno (`accept`). Una rechazada no adelanta
+    /// el turno, así que no deja fuera de orden a las que se preguntaron antes.
+    func admit(_ snapshot: OrbitalRemote.Snapshot, ticket: Int, asked: Date, since: Int?) -> Bool {
+        guard takes(snapshot, inOrder: inOrder(ticket), asked: asked, since: since) else { return false }
+        _ = accept(ticket)
         return true
     }
     /// Cuántas respuestas en orden seguidas «más viejas» hacen falta para creerle a la TV que volvió atrás.
@@ -65,7 +73,7 @@ extension TVNowModel {
 
     /// Otra conexión (otra TV, otra llave): lo que se sabía de la anterior no sirve.
     func forgetTV() {
-        lastRev = nil; lastAt = nil; backwards = 0
+        lastRev = nil; lastAt = nil; backwards = 0; takenAt = nil
         dropHome()
     }
 

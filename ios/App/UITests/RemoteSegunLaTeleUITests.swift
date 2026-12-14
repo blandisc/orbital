@@ -7,6 +7,11 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-appearance", "dark"] + extra
         app.launch()
+        // Con `-demo` la guía de la primera vez no sale. Si un día sale, la prueba falla y lo dice: no la salta callada ni
+        // termina probando el control detrás de ella.
+        if app.descendants(matching: .any)["guide-next"].waitForExistence(timeout: 2) {
+            XCTFail("Salió la guía de la primera vez encima del control: con -demo no debe salir (revisa el arranque del modo demo).")
+        }
         return app
     }
 

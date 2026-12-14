@@ -244,7 +244,7 @@ public final class TVNowModel: ObservableModel {
             let snapshot = try await fetchSnapshot(since: since, wait: waited ? longWait : 0)
             // `gone`: la espera se cortó del lado de la TV. Contestó (no es falla) y nada cambió: la siguiente, sin espera.
             if snapshot.gone { failures = 0; skipWait = true; heard(at: asked); return }
-            guard takes(snapshot, inOrder: accept(ticket), since: since) else { return }
+            guard admit(snapshot, ticket: ticket, asked: asked, since: since) else { return }
             answeredSinceActive = true
             setNow(snapshot.playing, immediately: immediately)
             game = snapshot.game
@@ -304,7 +304,7 @@ public final class TVNowModel: ObservableModel {
 
     // MARK: orden de las respuestas
     private var issued = 0, applied = 0
-    private func nextTicket() -> Int { issued += 1; return issued }
+    private func nextTicket() -> Int { issued += 1; return issued }; func inOrder(_ ticket: Int) -> Bool { ticket >= applied }
     func accept(_ ticket: Int) -> Bool {
         guard ticket >= applied else { return false }
         applied = ticket
@@ -381,7 +381,7 @@ public final class TVNowModel: ObservableModel {
     static let maxQueuedKeys = 3
     private var sendingKeys = false
     /// `remote_rev` y `remote_lan` (`TVNowModel+Wire`): lo último que dijo la TV de sí misma, el lote que sigue y el camino de casa.
-    var lastRev: Int?, lastAt: Double?, seq = 0, homeTask: Task<Void, Never>?, homeProven = false, pathWatch: AnyObject?, skipWait = false, backwards = 0
+    var lastRev: Int?, lastAt: Double?, seq = 0, homeTask: Task<Void, Never>?, homeProven = false, pathWatch: AnyObject?, skipWait = false, backwards = 0, takenAt: Date?
     let session = String(UUID().uuidString.prefix(12))
     public internal(set) var home: OrbitalRemote.HomeRoute? { didSet { if oldValue != home { changed() } } }
     /// A dónde fue la última tecla que la TV no tomó («other», «game», «offline»): la línea lo dice en palabras.

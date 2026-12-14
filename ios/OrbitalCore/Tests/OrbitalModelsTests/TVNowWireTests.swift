@@ -95,25 +95,69 @@ final class TVNowWireTests: XCTestCase {
     func testOrderIsAtThenRevAndTwoBackwardsInARowAreTheTruth() throws {
         let (rig, _) = try rig(["remote_rev"])
         let model = TVNowModel(rig.services, intervalSeconds: 5)
-        XCTAssertTrue(model.takes(snapshot(rev: 12, at: 2), inOrder: true, since: nil))
-        XCTAssertFalse(model.takes(snapshot(rev: 11, at: 1), inOrder: true, since: nil), "en orden, pero más vieja")
+        XCTAssertTrue(model.takes(snapshot(rev: 12, at: 2), inOrder: true, asked: Date(), since: nil))
+        XCTAssertFalse(model.takes(snapshot(rev: 11, at: 1), inOrder: true, asked: Date(), since: nil), "en orden, pero más vieja")
         XCTAssertEqual(model.lastRev, 12)
-        XCTAssertTrue(model.takes(snapshot(rev: 11, at: 1), inOrder: true, since: nil), "la segunda seguida: la TV volvió atrás")
+        XCTAssertTrue(model.takes(snapshot(rev: 11, at: 1), inOrder: true, asked: Date(), since: nil), "la segunda seguida: la TV volvió atrás")
         XCTAssertEqual(model.lastRev, 11)
-        XCTAssertTrue(model.takes(snapshot(rev: 0, at: 5), inOrder: true, since: nil), "`at` manda sobre `rev`: reinició con un cambio nuevo")
-        XCTAssertFalse(model.takes(snapshot(rev: 9, at: 4), inOrder: false, since: nil), "fuera de orden y más vieja")
-        XCTAssertTrue(model.takes(snapshot(rev: 1, at: 5), inOrder: false, since: nil), "fuera de orden y más nueva")
-        XCTAssertFalse(model.takes(snapshot(rev: 1, at: 1), inOrder: true, since: nil), "una sola atrás no basta")
-        XCTAssertTrue(model.takes(snapshot(rev: 2, at: 6), inOrder: true, since: nil), "y una nueva reinicia la cuenta")
+        XCTAssertTrue(model.takes(snapshot(rev: 0, at: 5), inOrder: true, asked: Date(), since: nil), "`at` manda sobre `rev`: reinició con un cambio nuevo")
+        XCTAssertFalse(model.takes(snapshot(rev: 9, at: 4), inOrder: false, asked: Date(), since: nil), "fuera de orden y más vieja")
+        XCTAssertTrue(model.takes(snapshot(rev: 1, at: 5), inOrder: false, asked: Date(), since: nil), "fuera de orden y más nueva")
+        XCTAssertFalse(model.takes(snapshot(rev: 1, at: 1), inOrder: true, asked: Date(), since: nil), "una sola atrás no basta")
+        XCTAssertTrue(model.takes(snapshot(rev: 2, at: 6), inOrder: true, asked: Date(), since: nil), "y una nueva reinicia la cuenta")
     }
 
     /// Hallazgo 2: fuera de orden, una respuesta más vieja no vale aunque su `rev` sea distinto del `since`.
     func testOutOfOrderAnOlderAnswerNeverCountsEvenIfItDidNotWait() throws {
         let (rig, _) = try rig(["remote_rev"])
         let model = TVNowModel(rig.services, intervalSeconds: 5)
-        XCTAssertTrue(model.takes(snapshot(rev: 3, at: 3), inOrder: true, since: nil))
-        XCTAssertFalse(model.takes(snapshot(rev: 1, at: 1), inOrder: false, since: 3), "rev distinto del since: no por eso manda")
+        XCTAssertTrue(model.takes(snapshot(rev: 3, at: 3), inOrder: true, asked: Date(), since: nil))
+        XCTAssertFalse(model.takes(snapshot(rev: 1, at: 1), inOrder: false, asked: Date(), since: 3), "rev distinto del since: no por eso manda")
         XCTAssertEqual(model.lastRev, 3)
+    }
+
+    /// Revisión 4 de 7f2d4099b: solo cuentan como «atrás» las preguntadas después de que llegó la última tomada. Dos que ya
+    /// iban en camino (preguntadas antes) no hacen creer que la TV volvió atrás; dos preguntadas después, sí.
+    func testOnlyAnswersAskedAfterTheLastTakenCountAsBackwards() throws {
+        let (rig, _) = try rig(["remote_rev"])
+        let model = TVNowModel(rig.services, intervalSeconds: 5)
+        let before = Date().addingTimeInterval(-2)
+        XCTAssertTrue(model.takes(snapshot(rev: 12, at: 2), inOrder: true, asked: before, since: nil))
+        XCTAssertFalse(model.takes(snapshot(rev: 11, at: 1), inOrder: true, asked: before, since: nil))
+        XCTAssertFalse(model.takes(snapshot(rev: 11, at: 1), inOrder: true, asked: before, since: nil), "ya iban en camino: no cuentan")
+        XCTAssertEqual(model.lastRev, 12)
+        XCTAssertFalse(model.takes(snapshot(rev: 11, at: 1), inOrder: true, asked: Date(), since: nil))
+        XCTAssertTrue(model.takes(snapshot(rev: 11, at: 1), inOrder: true, asked: Date(), since: nil), "preguntadas después: la TV volvió atrás")
+    }
+
+    /// Revisión 4: una respuesta rechazada no adelanta el turno. Si lo adelantara, la que se preguntó antes y llega después
+    /// quedaría «fuera de orden» y nunca contaría para creerle a la TV que volvió atrás.
+    func testARejectedAnswerDoesNotTakeTheTurn() throws {
+        let (rig, _) = try rig(["remote_rev"])
+        let model = TVNowModel(rig.services, intervalSeconds: 5)
+        XCTAssertTrue(model.admit(snapshot(rev: 12, at: 2), ticket: 1, asked: Date(), since: nil))
+        XCTAssertFalse(model.admit(snapshot(rev: 11, at: 1), ticket: 5, asked: Date(), since: nil), "en orden, más vieja: la primera")
+        XCTAssertTrue(model.inOrder(3), "el turno sigue en el de la última tomada")
+        XCTAssertTrue(model.admit(snapshot(rev: 11, at: 1), ticket: 3, asked: Date(), since: nil), "la segunda en orden manda")
+        XCTAssertFalse(model.inOrder(2), "la tomada sí adelanta el turno")
+    }
+
+    /// Revisión 4: un 200 tardío del camino de casa viejo no da por probado el camino nuevo (gemela de la falla tardía).
+    func testALateHomeSuccessDoesNotProveTheNewRoute() async throws {
+        let (rig, _) = try rig(["remote_lan", "remote_rev"])
+        rig.http.json[Self.lan + "/control/now"] = ["playing": Self.movie, "rev": 2, "ui": ["screen": "player"]]
+        rig.http.delays[Self.lan + "/control/now"] = 200
+        let model = TVNowModel(rig.services, intervalSeconds: 5)
+        model.home = Self.route
+        let fetch = Task { try await model.fetchSnapshot(since: nil, wait: 0) }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        var fresh = Self.route; fresh.pass = "pase-nuevo"
+        model.home = fresh; model.homeProven = false
+        _ = try await fetch.value
+        XCTAssertEqual(model.home, fresh)
+        XCTAssertFalse(model.homeProven, "el éxito era del camino viejo")
+        _ = try await model.fetchSnapshot(since: nil, wait: 0)
+        XCTAssertTrue(model.homeProven, "el del camino de ahora sí lo prueba")
     }
 
     /// Con el `rev` y la hora de otra TV: la primera respuesta en orden se rechaza (más vieja), la segunda manda, y entre las
@@ -245,12 +289,13 @@ final class TVNowWireTests: XCTestCase {
         XCTAssertTrue(rig.http.calls.dropFirst(before).contains(now), "después de la tecla, una pregunta sin since ni wait")
     }
 
-    /// La espera larga cortada del lado de la TV (`gone`): no es falla y la siguiente pregunta va sin espera.
+    /// La espera larga cortada del lado de la TV (`gone`, con el ejemplo de la TV: `rev` 0): no es falla, no cuenta como una
+    /// TV que volvió atrás, y la siguiente pregunta va sin espera.
     func testAWaitThatWasCutIsNoChangeAndAsksAgainWithoutWaiting() async throws {
         let (rig, base) = try rig(["remote_wait", "remote_rev"])
         let now = base + "/api/companion/now"
         rig.http.json[now] = ["playing": Self.movie, "rev": 7, "ui": ["screen": "player"]]
-        rig.http.prefix[now + "?since"] = ["rev": 7, "gone": true]
+        rig.http.prefix[now + "?since"] = try XCTUnwrap(Fixtures.json("contract/companion_now_gone.json")["response"])   // el de la TV
         let model = TVNowModel(rig.services, intervalSeconds: 5)
         model.setRemoteOpen(true)
         model.setActive(true)
@@ -261,6 +306,7 @@ final class TVNowWireTests: XCTestCase {
         XCTAssertEqual(calls.dropFirst(cut + 1).first, now, "tras `gone`, sin espera")
         XCTAssertFalse(model.unreachable)
         XCTAssertEqual(model.now?.title, "Interstellar", "`gone` no borra lo que hay")
+        XCTAssertEqual(model.lastRev, 7, "su `rev` 0 no se toma")
     }
 
     static let lan = "http://192.168.1.50:8712"

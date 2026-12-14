@@ -128,7 +128,7 @@ extension RemoteSheet {
         case .fresh: .fresh
         case .waiting: .waiting
         case .stale(let since): .stale(since: since)
-        case .refused: .refused(RemoteLinkLine.refusedLine(model.refusal ?? .unknown, key: model.refusedKey))
+        case .refused: .refused(RefusalWords.line(model.refusal ?? .unknown, key: model.refusedKey))
         }
     }
 
