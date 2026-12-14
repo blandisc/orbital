@@ -70,10 +70,10 @@ index f392d0b..9d6047e 100644
    if (auto* config = Pad::GetConfig())
 diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
 new file mode 100644
-index 0000000..1a8a97a
+index 0000000..580232d
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-@@ -0,0 +1,370 @@
+@@ -0,0 +1,396 @@
 +// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube o Wii.
 +import Foundation
 +import ImageIO
@@ -133,6 +133,12 @@ index 0000000..1a8a97a
 +
 +  /// El juego no arrancó a tiempo: se van el telón y el botón de inicio; el juego y su lugar en Orbital se quedan, por si
 +  /// arranca después (cuarta revisión del 14 dic 2026).
++  /// El juego del pedido arrancó de verdad: Orbital abre su pausa con este id (`Buzon.jugando`, 76f02dde6; tomar el
++  /// pedido ya no lo anota, porque el juego puede no arrancar).
++  static func arranco(juego: String) {
++    Buzon.jugando(juego)
++  }
++
 +  static func noArranco() {
 +    TelonOrbital.quitar()
 +    BotonDeInicio.terminar()
@@ -142,6 +148,7 @@ index 0000000..1a8a97a
 +  /// abra desde la biblioteca de iCube no herede la piel, la pausa ni la foto del anterior (revisión del 14 dic 2026).
 +  static func juegoTermino() {
 +    BotonDeInicio.terminar()
++    Buzon.jugando(nil)
 +    juegoDeOrbital = nil
 +    lugarDeOrbital = nil
 +  }
@@ -196,10 +203,10 @@ index 0000000..1a8a97a
 +      // La biblioteca lo busca unas 10 veces en 3 s y, si no está, no dice nada: aquí se espera lo mismo y se avisa. Y si
 +      // está pero en unos 20 s no arranca, tampoco se quedan el telón ni el botón de inicio (tercera revisión, 14 dic 2026).
 +      let resultado = await esperarArranque(corre: { TVEmulationBridge.isRunning() },
-+                                            enBiblioteca: { titulo(de: disco) != nil }, cuenta: { esperaCuenta() })
++                                            enBiblioteca: { titulo(de: disco) != nil }, cuenta: { esperaYBajaElTelon() })
 +      switch resultado {
 +      case .arranco:
-+        return
++        arranco(juego: pedido.juego)
 +      case .noEsta:
 +        NSLog("[Orbital] %@ (%@) no está en la biblioteca", pedido.nombre, disco)
 +        TelonOrbital.quitar()
@@ -243,15 +250,34 @@ index 0000000..1a8a97a
 +  /// La espera del arranque cuenta con la app al frente y sin ninguna pregunta (alerta) en pantalla.
 +  static func esperaCuenta() -> Bool {
 +    guard UIApplication.shared.applicationState == .active else { return false }
-+    let ventanas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
++    return !hayPregunta(en: UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows))
++  }
++
++  /// El nivel del telón de Orbital (`TelonOrbital`, en OrbitalPartidas): lo que va por debajo, el telón lo tapa.
++  static let nivelDelTelon = UIWindow.Level.alert + 1
++
++  /// Quinta revisión del 14 dic 2026: una pregunta de Dolphin (una alerta en una ventana debajo del telón, como la de la
++  /// tarjeta de memoria) quedaba tapada por el telón y nadie la contestaba. Ahora, en cuanto sale, se baja el telón.
++  static func preguntaDebajoDelTelon() -> Bool {
++    hayPregunta(en: UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
++      .filter { !$0.isHidden && $0.windowLevel < nivelDelTelon })
++  }
++
++  /// Lo que se usa para esperar el arranque: si hay una pregunta debajo del telón, se baja el telón; y cuenta o no.
++  static func esperaYBajaElTelon() -> Bool {
++    if preguntaDebajoDelTelon() { TelonOrbital.quitar() }
++    return esperaCuenta()
++  }
++
++  private static func hayPregunta(en ventanas: [UIWindow]) -> Bool {
 +    for ventana in ventanas {
 +      var vc = ventana.rootViewController
 +      while let actual = vc {
-+        if actual is UIAlertController { return false }
++        if actual is UIAlertController { return true }
 +        vc = actual.presentedViewController
 +      }
 +    }
-+    return true
++    return false
 +  }
 +
 +  enum Abierto: Equatable { case mismo, otro, noSeSabe }
@@ -769,6 +795,43 @@ index cd7cc4a..3f629ae 100644
 +}
 +
  #endif
+diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinInfo.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinInfo.swift
+index 22a42fe..44c1a0f 100644
+--- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinInfo.swift
++++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinInfo.swift
+@@ -130,6 +130,9 @@ struct SkinInfo {
+   let identifier: String
+   let gameType: SkinGameType
+   let representations: [SkinDevice: [SkinDisplayType: [TouchOverlayOrientation: SkinRepresentation]]]
++  /// Orbital (cuarta revisión del 14 dic 2026, opción B): la piel acostada para pantallas altas (`landscapeAlto`, la del Duo),
++  /// si la trae. La escoge `SkinOverlayInput.representation`.
++  var tallLandscape: [SkinDevice: SkinRepresentation] = [:]
+ 
+   /// The representation for a device and orientation; `edgeToEdge` and `standard` stand in for each other.
+   func representation(device: SkinDevice, orientation: TouchOverlayOrientation,
+@@ -154,8 +157,12 @@ struct SkinInfo {
+     }
+ 
+     var parsed: [SkinDevice: [SkinDisplayType: [TouchOverlayOrientation: SkinRepresentation]]] = [:]
++    var tall: [SkinDevice: SkinRepresentation] = [:]
+     for device in SkinDevice.allCases {
+       guard let kitDevice = info.representations[device.kitDevice] else { continue }
++      if let kit = kitDevice.edgeToEdge?["landscapeAlto"] ?? kitDevice.standard?["landscapeAlto"] {
++        tall[device] = SkinRepresentation(kit)
++      }
+       for display in SkinDisplayType.allCases {
+         let orientations = display == .standard ? kitDevice.standard : kitDevice.edgeToEdge
+         for orientation in TouchOverlayOrientation.allCases {
+@@ -167,7 +174,8 @@ struct SkinInfo {
+     // SkinKitCore keeps buckets this app has no use for (iPad models, split view, tvOS, ...); a skin that only has those
+     // has nothing to show here.
+     guard !parsed.isEmpty else { throw SkinInfoError.noUsableRepresentation }
+-    return SkinInfo(name: info.name, identifier: info.identifier, gameType: gameType, representations: parsed)
++    return SkinInfo(name: info.name, identifier: info.identifier, gameType: gameType, representations: parsed,
++                    tallLandscape: tall)
+   }
+ 
+   /// Reads `<directory>/info.json`.
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
 index 70a9880..8763b4e 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinLayout.swift
@@ -957,6 +1020,37 @@ index 8d2d1f8..af9f39e 100644
            rect.width > 0, rect.height > 0 else { return nil }
      return rect
    }
+diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayInput.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayInput.swift
+index 60cdae9..69d41d6 100644
+--- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayInput.swift
++++ b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayInput.swift
+@@ -3,6 +3,7 @@
+ 
+ #if os(iOS)
+ import CoreGraphics
++import UIKit
+ import Foundation
+ 
+ /// The pure half of the skin overlay: given a laid-out skin, turns touch points into the items they
+@@ -152,8 +153,17 @@ struct SkinOverlayInput {
+ 
+   /// An iPad uses the skin's iPad layout when it has one and its iPhone layout otherwise; an iPhone
+   /// only ever uses the iPhone layout.
+-  static func representation(info: SkinInfo, isPad: Bool, orientation: TouchOverlayOrientation) -> SkinRepresentation? {
++  /// Orbital (cuarta revisión del 14 dic 2026, opción B): acostada en una pantalla alta (`canvas` entre las áreas seguras de
++  /// los lados, menos de `tallShape` de ancho por alto: el Duo), la piel alta si la trae. Igual en DukeX y en el revisor.
++  static let tallShape: CGFloat = 1.5
++
++  static func representation(info: SkinInfo, isPad: Bool, orientation: TouchOverlayOrientation, canvas: CGSize? = nil,
++                             safe: UIEdgeInsets = .zero) -> SkinRepresentation? {
+     let devices: [SkinDevice] = isPad ? [.ipad, .iphone] : [.iphone]
++    if orientation == .landscape, let canvas, canvas.height > 0,
++       (canvas.width - safe.left - safe.right) / canvas.height < tallShape {
++      for device in devices { if let tall = info.tallLandscape[device] { return tall } }
++    }
+     for device in devices {
+       if let representation = info.representation(device: device, orientation: orientation) { return representation }
+     }
 diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift b/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift
 index 5a1e9bc..923b7fa 100644
 --- a/Source/iOS/App/DolphiniOS/UI/Emulation/Skins/SkinOverlayView.swift
@@ -1026,15 +1120,16 @@ index 3fffeed..da5de54 100644
    /// Where EmulationScreen draws the game: aspect-fit, top-aligned under the safe area in
 diff --git a/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift b/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift
 new file mode 100644
-index 0000000..93c57c4
+index 0000000..9018c74
 --- /dev/null
 +++ b/Source/iOS/App/DolphiniOSTests/OrbitalGatillosTests.swift
-@@ -0,0 +1,255 @@
+@@ -0,0 +1,296 @@
 +// Orbital (14 dic 2026): los gatillos de GameCube con su clic (Fer, 13 dic 2026: «Luigi's Mansion no detecta cuando dejo
 +// presionado el gatillo derecho»). El archivo de abajo es el `Config/GCPadNew.ini` real del iPhone de Fer: un DUALSHOCK 4 con
 +// solo el recorrido de los gatillos y tres pantallas táctiles.
 +
 +#if os(iOS)
++import UIKit
 +import XCTest
 +@testable import iCube
 +
@@ -1192,6 +1287,46 @@ index 0000000..93c57c4
 +                                                   topeBiblioteca: .milliseconds(10), topeArranque: .milliseconds(100))
 +    XCTAssertEqual(nunca, .noArranco, "cuando vuelve a contar, sí se acaba")
 +    XCTAssertGreaterThan(vueltas, 30)
++  }
++
++  /// Quinta revisión: `esperaCuenta` de verdad, con una ventana y una alerta de verdad en la escena de la app: con la alerta
++  /// no cuenta; sin ella, sí. Y una alerta debajo del telón baja el telón (antes quedaba tapada y nadie la contestaba).
++  @MainActor func testARealAlertStopsTheWaitAndLowersTheCurtain() async throws {
++    let escena = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
++    for _ in 0..<50 where UIApplication.shared.applicationState != .active { try await Task.sleep(for: .milliseconds(100)) }
++    try XCTSkipUnless(UIApplication.shared.applicationState == .active, "la app de pruebas no quedó al frente")
++    XCTAssertTrue(OrbitalJugar.esperaCuenta(), "sin alerta, cuenta")
++    let ventana = UIWindow(windowScene: escena)
++    ventana.windowLevel = .normal
++    ventana.rootViewController = UIViewController()
++    ventana.isHidden = false
++    defer { ventana.isHidden = true }
++    TelonOrbital.mostrar(nombre: "Pikmin", motor: "icube")
++    let telon = { escena.windows.contains { !$0.isHidden && $0.windowLevel == OrbitalJugar.nivelDelTelon } }
++    XCTAssertTrue(telon(), "el telón está puesto")
++    XCTAssertFalse(OrbitalJugar.preguntaDebajoDelTelon())
++    let alerta = UIAlertController(title: "Tarjeta de memoria", message: nil, preferredStyle: .alert)
++    ventana.rootViewController?.present(alerta, animated: false)
++    for _ in 0..<20 where ventana.rootViewController?.presentedViewController == nil { try await Task.sleep(for: .milliseconds(50)) }
++    XCTAssertFalse(OrbitalJugar.esperaCuenta(), "con la alerta, la espera no cuenta")
++    XCTAssertTrue(OrbitalJugar.preguntaDebajoDelTelon())
++    _ = OrbitalJugar.esperaYBajaElTelon()
++    for _ in 0..<30 where telon() { try await Task.sleep(for: .milliseconds(50)) }   // se va con una animación de 0.25 s
++    XCTAssertFalse(telon(), "con una pregunta debajo, el telón se baja")
++    alerta.dismiss(animated: false)
++    for _ in 0..<20 where ventana.rootViewController?.presentedViewController != nil { try await Task.sleep(for: .milliseconds(50)) }
++    XCTAssertTrue(OrbitalJugar.esperaCuenta(), "sin la alerta, cuenta otra vez")
++  }
++
++  /// Buzon.jugando (76f02dde6): el juego del pedido se anota solo cuando arranca, no cuando no arranca, y se borra al cerrar.
++  @MainActor func testOnlyAGameThatStartedIsTheOneBeingPlayed() {
++    Buzon.jugando(nil)
++    OrbitalJugar.noArranco()
++    XCTAssertNil(Buzon.enCurso, "no arrancó: no hay juego en curso")
++    OrbitalJugar.arranco(juego: "gc-pikmin")
++    XCTAssertEqual(Buzon.enCurso, "gc-pikmin")
++    OrbitalJugar.juegoTermino()
++    XCTAssertNil(Buzon.enCurso, "al cerrar, ninguno")
 +  }
 +
 +  /// En «no arrancó» se van el telón y el botón, pero el lugar del juego en Orbital se queda (puede arrancar después).

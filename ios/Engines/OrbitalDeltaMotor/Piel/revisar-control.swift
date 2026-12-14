@@ -216,6 +216,61 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
                     return candidatos
                 }
             }
+            /// Qué direcciones de la cruz aprieta un dedo en `p`, como lo decide cada motor: DukeX, más allá del 28 % del medio
+            /// lado del marco en cada eje (ManicSkinTouchControlsView.directionalPadInputs); iCube, el sector de 45° (90° con
+            /// las diagonales) fuera del 18 % del centro (TouchOverlayHitTester.dpadDirections).
+            func direcciones(_ b: Boton, _ p: CGPoint) -> Set<String> {
+                let m = b.marco
+                if consola == "xbox" {
+                    let h = (p.x - m.midX) / max(m.width / 2, 1), v = (p.y - m.midY) / max(m.height / 2, 1)
+                    var s: Set<String> = []
+                    if v <= -0.28 { s.insert("up") }; if v >= 0.28 { s.insert("down") }
+                    if h <= -0.28 { s.insert("left") }; if h >= 0.28 { s.insert("right") }
+                    return s
+                }
+                let dx = p.x - m.midX, dy = p.y - m.midY
+                guard hypot(dx, dy) >= min(m.width, m.height) * 0.18 else { return [] }
+                var a = atan2(dy, dx) * 180 / .pi
+                if a < 0 { a += 360 }
+                switch a {
+                case 22.5..<67.5: return ["down", "right"]
+                case 67.5..<112.5: return ["down"]
+                case 112.5..<157.5: return ["down", "left"]
+                case 157.5..<202.5: return ["left"]
+                case 202.5..<247.5: return ["up", "left"]
+                case 247.5..<292.5: return ["up"]
+                case 292.5..<337.5: return ["up", "right"]
+                default: return ["right"]
+                }
+            }
+            /// El brazo de una dirección, donde se puede tocar (dentro de la pantalla y fuera del área segura): lo hondo, desde la
+            /// orilla de su lado hacia el centro por la línea del medio, y lo ancho, sobre esa orilla. En cada punto aprieta esa
+            /// dirección (sola o en diagonal, como lo decide cada motor), nunca la contraria, y a ningún otro botón. Lo que mide
+            /// el brazo es lo menor de las dos.
+            func brazo(_ b: Boton, _ d: String, _ i: Int) -> CGFloat {
+                let t = b.toque.intersection(seguro), contraria = ["up": "down", "down": "up", "left": "right", "right": "left"][d]!
+                guard !t.isNull, t.width > 1, t.height > 1 else { return 0 }
+                func sirve(_ p: CGPoint) -> Bool {
+                    let s = direcciones(b, p)
+                    return t.contains(p) && llega(p) == [i] && s.contains(d) && !s.contains(contraria)
+                }
+                let paso: CGFloat = 0.25
+                let (inicio, haciaDentro, aLoAncho): (CGPoint, CGVector, CGVector) = switch d {
+                case "up": (CGPoint(x: t.midX, y: t.minY + 0.1), CGVector(dx: 0, dy: 1), CGVector(dx: 1, dy: 0))
+                case "down": (CGPoint(x: t.midX, y: t.maxY - 0.1), CGVector(dx: 0, dy: -1), CGVector(dx: 1, dy: 0))
+                case "left": (CGPoint(x: t.minX + 0.1, y: t.midY), CGVector(dx: 1, dy: 0), CGVector(dx: 0, dy: 1))
+                default: (CGPoint(x: t.maxX - 0.1, y: t.midY), CGVector(dx: -1, dy: 0), CGVector(dx: 0, dy: 1))
+                }
+                func corrida(_ desde: CGPoint, _ v: CGVector) -> CGFloat {
+                    var n: CGFloat = 0
+                    while sirve(CGPoint(x: desde.x + v.dx * (n + paso), y: desde.y + v.dy * (n + paso))) { n += paso }
+                    return n
+                }
+                guard sirve(inicio) else { return 0 }
+                let hondo = corrida(inicio, haciaDentro)
+                let ancho = corrida(inicio, aLoAncho) + corrida(inicio, CGVector(dx: -aLoAncho.dx, dy: -aLoAncho.dy))
+                return min(hondo, ancho)
+            }
             /// Lo que se ve de un botón: el disco de A B X Y es redondo (92 % de su lado); lo demás, su marco.
             func figura(_ b: Boton) -> CGRect {
                 guard ["A", "B", "X", "Y"].contains(b.nombre), abs(b.marco.width - b.marco.height) < 2 else { return b.marco }
@@ -259,6 +314,15 @@ for par in args.dropFirst(2) where !par.hasPrefix("--") {
                     ? [("↑", CGPoint(x: b.marco.midX, y: b.marco.minY + b.marco.height * 0.15)), ("↓", CGPoint(x: b.marco.midX, y: b.marco.maxY - b.marco.height * 0.15)),
                        ("←", CGPoint(x: b.marco.minX + b.marco.width * 0.15, y: b.marco.midY)), ("→", CGPoint(x: b.marco.maxX - b.marco.width * 0.15, y: b.marco.midY))]
                     : [(b.nombre, CGPoint(x: b.marco.midX, y: b.marco.midY))]
+                // Quinta revisión del 14 dic 2026: en Xbox y GameCube cada dirección de la cruz se toca con un dedo entero: su
+                // brazo (`brazo`) mide `dedo` de hondo y de ancho. Antes, la cruz de Xbox en el Duo cerrado acostado medía 66
+                // puntos: unos 22 por brazo.
+                if manic, b.direccional, b.nombre == "cruz" {
+                    for (flecha, d) in [("↑", "up"), ("↓", "down"), ("←", "left"), ("→", "right")] {
+                        let lado = brazo(b, d, i)
+                        if lado < dedo - 0.5 { problemas.append("\(flecha) de la cruz se toca en \(Int(lado)) pt (menos de \(Int(dedo)))") }
+                    }
+                }
                 for (etiqueta, punto) in puntos {
                     let llegan = llega(punto)
                     let ok = llegan == [i]

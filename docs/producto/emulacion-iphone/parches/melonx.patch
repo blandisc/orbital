@@ -264,7 +264,7 @@ index 2a6204f..f6e6e88 100644
          Button {
              RyujinxBridge.pauseEmulation(pauseEmu)
              pauseEmu.toggle()
-@@ -293,7 +307,9 @@ struct EmulationView: View {
+@@ -293,7 +307,10 @@ struct EmulationView: View {
      }
      
      
@@ -272,6 +272,7 @@ index 2a6204f..f6e6e88 100644
 +    func stop(foto: Bool = true) {
 +        // Orbital (fase 6): al salir a la lista, la foto de dónde te quedaste (con «Volver a Orbital» ya se tomó).
 +        if foto { OrbitalMeloNX.tomarFoto(titleId: gameHandler.currentGame?.titleId) }
++        Buzon.jugando(nil)   // Orbital (76f02dde6): el juego se cerró
          gameHandler.showApp = true
          Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { _ in
              gameHandler.currentGame = nil
@@ -363,7 +364,7 @@ index cbca8ea..142327d 100644
          configureEnvironmentVariables()
          
 +        // Orbital (fase 5, 1 dic 2026): si este juego arrancó con el modo rápido (JIT). Orbital avisa si la última vez no.
-+        OrbitalMeloNX.anotarRapido()
++        OrbitalMeloNX.alArrancar(titleId: currentGame?.titleId)
 +        
 +        RastroMeloNX.anotar("ryujinx.start \(config.gamepath.split(separator: "/").last ?? "")")
          do {
@@ -672,7 +673,7 @@ new file mode 100644
 index 0000000..1123415
 --- /dev/null
 +++ b/src/MeloNX/MeloNX/App/Orbital/OrbitalMeloNX.swift
-@@ -0,0 +1,305 @@
+@@ -0,0 +1,323 @@
 +//
 +//  OrbitalMeloNX.swift
 +//  MeloNX
@@ -756,6 +757,7 @@ index 0000000..1123415
 +        // Fase 7: lo que Orbital acaba de bajar junto al juego entra antes de abrirlo (con la lista ya cargada no se releía).
 +        instalarExtras(titleId: juego.titleId, carpeta: juego.fileURL.deletingLastPathComponent())
 +        recordarPedido(titleId: juego.titleId, juego: pedido.juego)
++        pedidoPorArrancar = (juego.titleId.lowercased(), pedido.juego)
 +        volverAlSalir = true
 +        // Se abre igual que `melonx://game?id=<titleid>` (ContentView.handleDeepLink).
 +        guard let url = URL(string: "melonx://game?id=\(juego.titleId)") else { return }
@@ -893,6 +895,23 @@ index 0000000..1123415
 +    // MARK: - Modo rápido (fase 5)
 +
 +    static func anotarRapido() { MotorInfo.anotarRapido(isJITEnabled(), motor: motor) }
++
++    /// El juego que pidió Orbital, hasta que arranque (`alArrancar`): 76f02dde6, tomar el pedido ya no lo anota.
++    nonisolated(unsafe) static var pedidoPorArrancar: (titleId: String, juego: String)?
++
++    /// Justo antes de `ryujinx.start`: el modo rápido y, si es el juego del pedido, `Buzon.jugando` (Orbital abre su pausa
++    /// con este id). Un juego abierto desde la lista de MeloNX no es el del pedido.
++    static func alArrancar(titleId: String?) {
++        anotarRapido()
++        Buzon.jugando(juegoDelPedido(arranca: titleId, pedido: pedidoPorArrancar))
++        pedidoPorArrancar = nil
++    }
++
++    /// El id de Orbital si lo que arranca es el juego que pidió (por su Title ID); si no, ninguno.
++    static func juegoDelPedido(arranca titleId: String?, pedido: (titleId: String, juego: String)?) -> String? {
++        guard let pedido, let titleId, titleId.lowercased() == pedido.titleId else { return nil }
++        return pedido.juego
++    }
 +
 +    // MARK: - Foto y «Volver a Orbital» (fase 6)
 +

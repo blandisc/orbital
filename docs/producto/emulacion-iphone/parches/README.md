@@ -57,9 +57,14 @@ botones (van a 16 puntos del borde, XA-B); con el juego, sí. Acostada, la piel 
 y Start junto a Back, para que la palanca derecha también llegue a 44. **Acostado en el Duo, la piel alta** (opción B,
 cuarta revisión del 14 dic 2026; Fer: más ancho, no menos): si entre sus lados la pantalla mide menos de 1.5 de ancho por
 alto, iCube (`SkinOverlayInput.representation(…, canvas:, safe:)`), DukeX (`ManicSkin`, `landscapeAlto`) y el revisor usan
-la piel `landscapeAlto` de 594×466: la izquierda en una sola columna (LT, LB, palanca, LS, cruz, Back, Start y «Orbital»; en
-GameCube Start va ahí también) y la derecha como siempre. El juego mide 420×317 en el Duo cerrado (antes 364×274) y 603×455
-en el abierto (antes 531×401), con cada toque de 44 o más. En el SE, ABXY de Xbox va a 49 de
+la piel `landscapeAlto` de 594×466. Quinta revisión del 14 dic 2026: la cruz de Xbox medía 66 (unos 22 puntos por
+brazo); ahora **cada dirección de la cruz mide 44 de hondo y de ancho** (`brazo` en el revisor, como lo decide cada motor:
+DukeX pasado el 28 % del medio lado, iCube fuera del 18 % del centro). La cruz tiene una casilla de 115 que es su toque y
+se dibuja más chica al centro (`ponerCruz`); la izquierda (123) lleva LT·LB, la palanca con LS, la cruz, Back·Start y
+«Orbital» (GameCube: L, palanca, cruz, Start y «Orbital»), y la derecha (71) una sola columna (Xbox: RB, RT, Y, X, B, A, RS
+y la palanca; GameCube: Z, R, Y, X, A, B y la palanca C). El juego mide 400×300 en el Duo cerrado (antes 420×315 con la
+cruz chica, y 364×274 antes de la piel alta) y unos 574×431 en el abierto, con cada toque de 44 o más. Acostado en el
+17 Pro la cruz también llega; faltan la franja parada y la Xbox acostada en el SE (39): están en `fallas-conocidas.txt`. En el SE, ABXY de Xbox va a 49 de
 renglón para que cada toque llegue a 44. El revisor toca todos los botones (también Guardar y Cargar) de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
 caso; en iCube, además, `OrbitalSkinTouchTests` lo hace con el código de la app. Los juegos de dentro de Orbital (GBA,
 GB/GBC y DS con Delta) llevan los botones donde los pone Delta, en cada postura: en el Duo abierto, si la consola no trae
@@ -158,12 +163,19 @@ Qué cambia el parche:
   de encender la Xbox (`invoke`) el disco queda marcado como sucio (también guardado: si iOS cierra la app con el juego
   abierto, al volver sigue sucio) y sucio no se trae ni se manda, ni al ir a segundo plano. Solo un final con estado 0 quita
   la marca y lo manda una vez (si vuelves a Orbital, al irte). Si falla antes de encender, nada cambia. Al abrir la app con
-  el disco sucio pregunta: «La Xbox se cerró de golpe y tu disco no se juntó con la TV», con «Usar el de la TV» y «Mandar
-  este». Pausar y vaciar los discos al ir a segundo plano no se hizo: `bdrv_flush_all` del
+  el disco sucio, cuando la app ya está al frente (`scenePhase == .active`, una vez por proceso; al abrir puede no haber
+  ventana) o antes de lanzar un juego que pide Orbital, pregunta «La Xbox se cerró de golpe», con «Usar el de la TV» y
+  «Mandar este», en su propia ventana encima del telón. Quinta revisión: cada respuesta se fuerza (`DiscoConLaTV`: la de la
+  TV se baja y se pone; la de aquí se manda con `force`), porque `PartidaPaso` mandaba el disco a medias si la TV no había
+  cambiado; una sola pregunta a la vez y nunca con la Xbox encendida; con el disco sucio, el pedido de Orbital no junta
+  antes (`antesDeJugar`) y el juego espera la respuesta. Sin TV, sigue sucio, se avisa arriba y se pregunta la próxima vez.
+- **Un juego por proceso** (quinta revisión): un segundo juego en el mismo proceso no está probado; tras encender y apagar
+  la Xbox, «Lanzar» y los pedidos de Orbital avisan «Cierra y vuelve a abrir DukeX». La zona de JIT exige el tamaño de este
+  arranque (`OrbitalReglas.zona`); sin `xemu_ios_universal_jit_ready`, además que el depurador quedara suelto al armarla. Pausar y vaciar los discos al ir a segundo plano no se hizo: `bdrv_flush_all` del
   núcleo solo se puede llamar con el candado de QEMU, y no hay una entrada para eso sin recompilar el núcleo.
 - **Pruebas sin la app**: DukeX no tiene objetivo de pruebas; `parches/pruebas/dukex-reglas.swift` se compila con
-  `App/OrbitalReglas.swift` tal como sale del parche y lo corre `tests/test_parches_consolas.py` (en una Mac); borra su
-  suite de UserDefaults al terminar.
+  `App/OrbitalReglas.swift` tal como sale del parche y con OrbitalPartidas de verdad (el disco se prueba contra él y una TV
+  de mentiras), y lo corre `tests/test_parches_consolas.py` (en una Mac); borra su suite de UserDefaults al terminar.
 - **Pantalla de adentro del Duo**: el Duo tiene dos pantallas propias; la de adentro ya no se toma por tele externa (antes el
   juego se iba a la de afuera y adentro se veía negro).
 - **Modo rápido de Orbital (JT-3, 2 dic 2026)**: si la abrió el motor OrbitalJIT de Orbital Ultra (`ORBITAL_JUGAR=1`, ya
@@ -252,6 +264,11 @@ Qué cambia el parche:
 - **Sin logo al abrir**: `LaunchScreen.storyboard` es negra, para que entre el telón de Orbital y el de iCube no salga nada.
 
 ## Olympus (PS4: God of War III)
+
+**Qué juego corre (14 dic 2026, 76f02dde6):** `Buzon.tomar` ya no lo anota; las cuatro apps de consola (DukeX, iCube,
+Olympus y MeloNX) llaman `Buzon.jugando(<juego del pedido>)` donde de verdad arranca el juego del pedido y
+`Buzon.jugando(nil)` al cerrarlo, para que Orbital abra la pausa de ese juego. Olympus y MeloNX se cambiaron en el parche
+sin compilar (sus carpetas de trabajo no están); MeloNX, congelado, queda distinto de lo instalado hasta la próxima vez.
 
 Reconstruido el 4 dic 2026 (la carpeta de antes se perdió). `MohinShaikh5689/god-of-war-3-ios` en
 `74c2a4b1abd0449b9b316290623d8413d361f419` (clon con `--depth 1` y submódulos), más `olympus.patch` (`git apply`). Luego:

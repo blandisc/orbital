@@ -756,7 +756,7 @@ new file mode 100644
 index 0000000..ce30498
 --- /dev/null
 +++ b/app/modules/gow3-core/ios/Orbital/OrbitalOlympus.swift
-@@ -0,0 +1,268 @@
+@@ -0,0 +1,271 @@
 +// SPDX-License-Identifier: GPL-3.0-or-later
 +// Orbital (fases 2, 4, 5 y 6; reconstruido el 4 dic 2026 tras perderse la carpeta): Olympus junto a Orbital.
 +// - Al abrir: junta la partida de God of War III con la TV (`OrbitalPartidas`) y dice su versión a Orbital (`MotorInfo`).
@@ -893,6 +893,7 @@ index 0000000..ce30498
 +    // Con el juego ya corriendo, solo se vuelve a enseñar (el cargador corre una vez por arranque).
 +    if Gow3CoreModule.gameStarted {
 +      _ = Gow3GameViewController.showGame()
++      Buzon.jugando(pedido.juego)   // ya corre, y Olympus solo tiene este juego
 +      avisar("")
 +      return
 +    }
@@ -926,6 +927,7 @@ index 0000000..ce30498
 +              TelonOrbital.quitar()
 +              avisar(String(describing: error))
 +            } else {
++              Buzon.jugando(pedido.juego)   // arrancó de verdad (76f02dde6: tomar el pedido ya no lo anota)
 +              avisar("")
 +            }
 +          }
@@ -971,6 +973,7 @@ index 0000000..ce30498
 +        return
 +      }
 +      NSLog("[Orbital] Olympus se cierra (Volver a Orbital)")
++      Buzon.jugando(nil)
 +      exit(0)
 +    }
 +  }

@@ -1,6 +1,8 @@
 // Pruebas de `App/OrbitalReglas.swift` de DukeX (revisiones del 14 dic 2026). DukeX no tiene objetivo de pruebas: esto se
-// compila junto con ese archivo TAL COMO SALE DEL PARCHE (`dukex.patch`; lo saca `tests/test_parches_consolas.py`) y se corre:
-//   xcrun swiftc -parse-as-library OrbitalReglas.swift dukex-reglas.swift -o /tmp/x && /tmp/x
+// compila junto con ese archivo TAL COMO SALE DEL PARCHE (`dukex.patch`; lo saca `tests/test_parches_consolas.py`) y con
+// OrbitalPartidas de verdad (`ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas`, lo mismo que `copiar-a-motor.sh` pone
+// en DukeX), y se corre:
+//   xcrun swiftc -parse-as-library -lz OrbitalReglas.swift <OrbitalPartidas>/*.swift dukex-reglas.swift -o /tmp/x && /tmp/x
 // Sale con 1 si algo falla.
 import Darwin
 import Foundation
@@ -9,8 +11,87 @@ import Foundation
 final class PartidasFalsas: PartidasDelDisco {
     var inicios: [(juntar: Bool, escuchar: Bool)] = []
     var mandados = 0
+    var forzadas: [RespuestaDelDisco] = []
+    var forzarDa = true
     func iniciar(juntarAlAbrir: Bool, escucharSalida: Bool) { inicios.append((juntarAlAbrir, escucharSalida)) }
     func mandarYa() { mandados += 1 }
+    func forzar(_ respuesta: RespuestaDelDisco) async -> Bool { forzadas.append(respuesta); return forzarDa }
+}
+
+/// La TV de mentiras para OrbitalPartidas de verdad: guarda una partida (`archivos`) y contesta como la de Orbital
+/// (`/api/saves/<id>`, `/bundle` GET y PUT; sin `force` y con otra base, 409).
+final class TVFalsa: URLProtocol {
+    nonisolated(unsafe) static var archivos: [String: Data] = [:]
+    nonisolated(unsafe) static var apagada = false
+    static var hash: String { PartidaHash.of(archivos) }
+
+    static func tv() -> PartidasTV {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TVFalsa.self]
+        return PartidasTV(link: TVLink(base: "http://tv.falsa", key: "k"), session: URLSession(configuration: config))
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "tv.falsa" }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let url = request.url!
+        if Self.apagada { client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost)); return }
+        var status = 200, body = Data()
+        if url.path.hasSuffix("/bundle"), request.httpMethod == "PUT" {
+            let datos = request.httpBody ?? request.httpBodyStream.map(Self.leer) ?? Data()
+            let comp = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            let base = comp?.queryItems?.first { $0.name == "base" }?.value ?? ""
+            let forzada = comp?.queryItems?.contains { $0.name == "force" && $0.value == "true" } ?? false
+            if !forzada, base != Self.hash {
+                status = 409
+                body = try! JSONSerialization.data(withJSONObject: ["detail": ["hash": Self.hash]])
+            } else {
+                Self.archivos = (try? StoredZip.read(datos)) ?? [:]
+                body = try! JSONSerialization.data(withJSONObject: ["hash": Self.hash])
+            }
+        } else if url.path.hasSuffix("/bundle") {
+            body = StoredZip.make(Self.archivos)
+        } else {
+            body = try! JSONSerialization.data(withJSONObject: ["hash": Self.hash, "updated": 1.0])
+        }
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!,
+                            cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    static func leer(_ stream: InputStream) -> Data {
+        stream.open(); defer { stream.close() }
+        var out = Data(), buf = [UInt8](repeating: 0, count: 65_536)
+        while stream.hasBytesAvailable { let n = stream.read(&buf, maxLength: buf.count); if n <= 0 { break }; out.append(buf, count: n) }
+        return out
+    }
+}
+
+/// El disco contra OrbitalPartidas de verdad: `forzar` es el de la app (`DiscoConLaTV`) con la TV de mentiras, y `juntar`
+/// hace lo que haría la siguiente vez que la app abre (`alAbrir`), contando las preguntas.
+@MainActor
+final class PartidasReales: PartidasDelDisco {
+    let partida: Partida
+    let op: OrbitalPartidas
+    var preguntas = 0
+    init(partida: Partida, defaults: UserDefaults) {
+        self.partida = partida
+        op = OrbitalPartidas([partida], defaults: defaults)
+        op.raizCompartida = nil
+        op.informa = false
+        op.avisar = { _, _ in }
+        op.preguntar = { [unowned self] _, _, _ in self.preguntas += 1; return nil }
+    }
+    func iniciar(juntarAlAbrir: Bool, escucharSalida: Bool) {}
+    func mandarYa() {}
+    func forzar(_ respuesta: RespuestaDelDisco) async -> Bool {
+        await DiscoConLaTV(partida: partida, tv: TVFalsa.tv()).forzar(respuesta)
+    }
+    func juntar() async { await op.alAbrir(tv: TVFalsa.tv()) }
+    func aqui() -> Data? { try? partida.read()["xbox_hdd.qcow2"] }
 }
 
 var fallas = 0
@@ -21,7 +102,7 @@ func espera(_ ok: Bool, _ que: String, linea: Int = #line) {
 @main
 struct Pruebas {
     @MainActor
-    static func main() {
+    static func main() async {
         // 1. JIT universal: sin zona, CS_DEBUGGED marcado sin depurador pegado no es JIT (así tronaba «lanzar»); con la zona
         // armada sí, aunque el depurador ya se haya soltado (el núcleo lo suelta a propósito al armarla: cuarta revisión,
         // la Xbox no abría nunca).
@@ -48,9 +129,27 @@ struct Pruebas {
                                           pegado: false, csDebugged: true), "modo rápido ya suelto y sin zona: a StikDebug")
         espera(!OrbitalReglas.vaAStikDebug(necesitaViaje: false, universal: true, zonaLista: false, modoRapidoLlego: false,
                                            pegado: false, csDebugged: false), "sin viaje pedido, no")
+        espera(!OrbitalReglas.vaAStikDebug(necesitaViaje: true, universal: true, zonaLista: false, modoRapidoLlego: false,
+                                           pegado: true, csDebugged: true), "quinta: universal y pegado ahora, sin viaje")
+        // 4 y 5 (quinta revisión). La zona: del tamaño de este arranque; sin `ready`, solo si el depurador quedó suelto.
+        let mb64 = 64 << 20
+        espera(OrbitalReglas.zona(ready: true, armada: mb64, pedida: mb64, suelta: false) == .lista, "ready y mismo tamaño")
+        espera(OrbitalReglas.zona(ready: true, armada: mb64, pedida: 128 << 20, suelta: true) == .otroTamano,
+               "armada con otro tamaño: reabrir")
+        espera(OrbitalReglas.zona(ready: nil, armada: mb64, pedida: mb64, suelta: true) == .lista, "copia: con tamaño y suelta")
+        espera(OrbitalReglas.zona(ready: nil, armada: mb64, pedida: mb64, suelta: false) == .ninguna,
+               "copia: con tamaño pero el depurador sigue pegado: no es la universal")
+        espera(OrbitalReglas.zona(ready: nil, armada: 0, pedida: mb64, suelta: true) == .ninguna, "sin zona")
+        espera(OrbitalReglas.zona(ready: false, armada: mb64, pedida: mb64, suelta: true) == .ninguna, "el núcleo dice que no")
+        espera(OrbitalReglas.zona(ready: nil, armada: mb64, pedida: nil, suelta: true) == .lista, "sin tamaño pedido, vale")
         // Este proceso corre sin depurador: P_TRACED tiene que salir en falso (y un pid que no existe, también).
         espera(!OrbitalReglas.depuradorPegado(), "este proceso no tiene depurador pegado")
         espera(!OrbitalReglas.depuradorPegado(pid: 999_999), "un pid que no existe no tiene depurador")
+
+        // El juego en curso (Buzon.jugando, 76f02dde6): solo cuando de verdad arrancó el del pedido.
+        espera(OrbitalReglas.enCurso(arrancoUnJuego: true, pedido: "halo") == "halo", "arrancó el juego del pedido")
+        espera(OrbitalReglas.enCurso(arrancoUnJuego: false, pedido: "halo") == nil, "el tablero no es el juego del pedido")
+        espera(OrbitalReglas.enCurso(arrancoUnJuego: true, pedido: nil) == nil, "un juego de la lista de DukeX: ninguno")
 
         // 4. Lanzar: el candado de 30 s ya no vale si ese arranque terminó o falló.
         espera(!OrbitalReglas.bloqueaLanzar(corriendo: false, terminado: true, segundosDesdeArranque: 3),
@@ -110,14 +209,79 @@ struct Pruebas {
         disco.seEnciende()
         disco.termino(bien: true, vuelveAOrbital: true)
         espera(!disco.sucio && falsas.mandados == 1, "si vuelve a Orbital, se manda al irse, no dos veces")
-        // Las dos respuestas a «La Xbox se cerró de golpe».
+        // 6 (quinta revisión). Tras encender y apagar la Xbox en este proceso, otro juego pide reabrir DukeX.
+        espera(disco.hayQueReabrir, "ya corrió la Xbox: hay que reabrir")
+        let nueva = DiscoDeXbox(defaults: defaults, partidas: falsas)
+        nueva.termino(bien: false, vuelveAOrbital: false)
+        espera(!nueva.hayQueReabrir, "un fallo antes de encender no pide reabrir")
+
+        // 1, 2 y 3 (quinta revisión). La pregunta: una sola a la vez, nunca con la Xbox encendida, al volver al frente una
+        // vez por proceso; la respuesta se fuerza y, si no se pudo, sigue sucio y se avisa.
         disco.seEnciende()
         let alVolver = DiscoDeXbox(defaults: defaults, partidas: falsas)
-        alVolver.usarElDeLaTV()
-        espera(!alVolver.sucio && falsas.inicios.last! == (true, true) && falsas.mandados == 1, "«Usar el de la TV» lo trae")
-        disco.seEnciende()
-        alVolver.mandarEste()
-        espera(!alVolver.sucio && falsas.inicios.last! == (false, true) && falsas.mandados == 2, "«Mandar este» lo manda")
+        var preguntas = 0
+        var respuesta: RespuestaDelDisco? = .aqui
+        alVolver.preguntar = { preguntas += 1; try? await Task.sleep(nanoseconds: 50_000_000); return respuesta }
+        var fallidas: [RespuestaDelDisco] = []
+        alVolver.avisarFalla = { fallidas.append($0) }
+        let t1 = Task { @MainActor in await alVolver.resolver(alVolverAlFrente: true) }
+        let t2 = Task { @MainActor in await alVolver.resolver(alVolverAlFrente: false) }
+        await t1.value; await t2.value
+        espera(preguntas == 1, "dos a la vez (volver al frente y un pedido de Orbital): una sola pregunta")
+        espera(falsas.forzadas == [.aqui] && !alVolver.sucio, "«Mandar este» se fuerza y queda limpio")
+        espera(falsas.inicios.last! == (false, true), "contestada: no se junta al abrir, se manda al salir")
+        let encendida = DiscoDeXbox(defaults: defaults, partidas: falsas)
+        encendida.preguntar = { preguntas += 1; return .tv }
+        encendida.seEnciende()
+        await encendida.resolver(alVolverAlFrente: false)
+        espera(preguntas == 1, "con la Xbox encendida no se pregunta")
+        let sinRespuesta = DiscoDeXbox(defaults: defaults, partidas: falsas)
+        sinRespuesta.preguntar = { preguntas += 1; return nil }
+        await sinRespuesta.resolver(alVolverAlFrente: true)
+        await sinRespuesta.resolver(alVolverAlFrente: true)
+        espera(preguntas == 2 && sinRespuesta.sucio, "sin respuesta: sigue sucio y al volver al frente no se repite")
+        respuesta = .tv
+        falsas.forzarDa = false
+        let sinTV = DiscoDeXbox(defaults: defaults, partidas: falsas)
+        sinTV.preguntar = { .tv }
+        sinTV.avisarFalla = { fallidas.append($0) }
+        await sinTV.resolver(alVolverAlFrente: false)
+        espera(sinTV.sucio && fallidas == [.tv], "sin TV: sigue sucio y se avisa")
+        falsas.forzarDa = true
+        defaults.removeObject(forKey: DiscoDeXbox.clave)
+
+        // 1 y 9 (quinta revisión). Contra OrbitalPartidas de verdad y una TV de mentiras: lo que contestas es lo que queda,
+        // aquí y en la TV, y la siguiente vez que la app junta no cambia nada ni pregunta otra vez.
+        let carpeta = FileManager.default.temporaryDirectory.appendingPathComponent("dukex-disco-\(UUID().uuidString)")
+        let bios = carpeta.appendingPathComponent("BIOS")
+        try? FileManager.default.createDirectory(at: bios, withIntermediateDirectories: true)
+        let partida = Partida(id: "xbox-disco", root: bios, folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
+        let a = Data("disco A".utf8), b = Data("disco B de la TV".utf8), c = Data("disco C a medio escribir".utf8)
+        func escenario(tv: Data, contesta: RespuestaDelDisco) async -> (aqui: Data?, tv: Data?, preguntas: Int, limpio: Bool) {
+            let reales = PartidasReales(partida: partida, defaults: defaults)
+            TVFalsa.archivos = ["xbox_hdd.qcow2": tv]
+            defaults.set(PartidaHash.of(["xbox_hdd.qcow2": a]), forKey: "OrbitalPartidas.xbox-disco")   // juntas en A
+            try? c.write(to: bios.appendingPathComponent("xbox_hdd.qcow2"))
+            defaults.set(true, forKey: DiscoDeXbox.clave)
+            let d = DiscoDeXbox(defaults: defaults, partidas: reales)
+            d.preguntar = { contesta }
+            await d.resolver(alVolverAlFrente: true)
+            await reales.juntar()   // la siguiente vez que abre
+            return (reales.aqui(), TVFalsa.archivos["xbox_hdd.qcow2"], reales.preguntas, !d.sucio)
+        }
+        var r = await escenario(tv: a, contesta: .tv)   // la TV no cambió: antes `PartidaPaso` mandaba el disco a medias
+        espera(r.aqui == a && r.tv == a && r.preguntas == 0 && r.limpio, "TV sin cambios + «Usar el de la TV»: queda el de la TV")
+        r = await escenario(tv: b, contesta: .tv)
+        espera(r.aqui == b && r.tv == b && r.preguntas == 0 && r.limpio, "cambiaron las dos + TV: el de la TV, sin otra pregunta")
+        r = await escenario(tv: b, contesta: .aqui)    // antes quedaba pendiente (o preguntaba otra vez)
+        espera(r.aqui == c && r.tv == c && r.preguntas == 0 && r.limpio, "cambiaron las dos + «Mandar este»: el de aquí en la TV")
+        r = await escenario(tv: a, contesta: .aqui)
+        espera(r.aqui == c && r.tv == c && r.preguntas == 0 && r.limpio, "TV sin cambios + «Mandar este»")
+        TVFalsa.apagada = true
+        r = await escenario(tv: b, contesta: .tv)
+        espera(r.aqui == c && !r.limpio, "sin TV: no se toca el de aquí y sigue sucio")
+        TVFalsa.apagada = false
+        try? FileManager.default.removeItem(at: carpeta)
 
         // Sin dejar nada: la suite y su archivo (removePersistentDomain deja el .plist vacío).
         defaults.removePersistentDomain(forName: suite)

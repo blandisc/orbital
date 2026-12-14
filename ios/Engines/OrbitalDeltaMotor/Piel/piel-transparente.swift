@@ -109,8 +109,10 @@ let franjaMinima: CGFloat = 150
 /// ancho en el Duo cerrado). Mide lo del Duo cerrado entre sus lados (594×466): ahí cada punto de la piel es un punto.
 let tamAlto = CGSize(width: 594, height: 466)
 let formaAlto: CGFloat = 1.5
-/// Izquierda: una columna de un toque de 44 y aire (74); derecha: dos (100). El juego, lo demás: 420 × 315.
-let franjasAlto = (izq: CGFloat(74), der: CGFloat(100))
+/// Quinta revisión del 14 dic 2026: la izquierda lleva la cruz con cada brazo de 44 (su casilla mide 115) y la derecha una
+/// sola columna de toques de 44 y aire (71). El juego, lo demás: 400 × 300 (antes 420 × 315, con la cruz de 66 y brazos de
+/// unos 22 puntos).
+let franjasAlto = (izq: CGFloat(123), der: CGFloat(71))
 /// Las pantallas acostadas que usan la piel alta (entre sus lados): Duo cerrado y Duo abierto.
 let altoEntreLados: [CGSize] = [CGSize(width: 594, height: 466), CGSize(width: 867, height: 669)]
 
@@ -128,13 +130,22 @@ let toqueDe = "orbitalToque"
 func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, minimo: CGFloat, alto: Bool = false) -> [[String: Any]] {
     let orilla: CGFloat = 4, aire: CGFloat = 4, m = ceil(minimo)
     var casilla: [String: CGRect] = [:], dibujo: [String: CGRect] = [:]
-    var palancaIzq = CGRect.zero, palancaDer = CGRect.zero, cruzMarco = CGRect.zero
+    var palancaIzq = CGRect.zero, palancaDer = CGRect.zero, cruzMarco = CGRect.zero, cruzCasilla = CGRect.zero
     /// Lo que se ve, de `w`×`h`, al centro de su casilla (nunca más grande que ella).
     func centrado(_ c: CGRect, _ w: CGFloat, _ h: CGFloat) -> CGRect {
         let w = min(w, c.width), h = min(h, c.height)
         return CGRect(x: c.midX - w / 2, y: c.midY - h / 2, width: w, height: h)
     }
     func cuadro(_ c: CGRect, _ lado: CGFloat) -> CGRect { centrado(c, lado, lado) }
+    /// La cruz (quinta revisión del 14 dic 2026): su casilla es su toque, y lo que se ve va al centro, del tamaño con el que
+    /// cada brazo (una dirección, sola o en diagonal) mide `m` de hondo desde la orilla de la casilla. DukeX cuenta una
+    /// dirección pasado el 28 % del medio lado de lo dibujado (14 % del lado); iCube, fuera del 18 % del lado desde el centro.
+    /// Lo revisa `brazo` en revisar-control.swift.
+    func ponerCruz(_ c: CGRect) {
+        let k: CGFloat = consola == "gamecube" ? 0.18 : 0.14, lado = min(c.width, c.height)
+        cruzCasilla = cuadro(c, lado)
+        cruzMarco = cuadro(c, min(lado, max(48, (lado / 2 - m - 1) / k)))
+    }
     /// Un renglón de la franja, de `alto`, partido en `n` casillas iguales.
     func renglon(_ franja: CGRect, _ y: inout CGFloat, _ alto: CGFloat, _ n: Int = 1) -> [CGRect] {
         let ancho = (franja.width - aire * CGFloat(n - 1)) / CGFloat(n)
@@ -151,13 +162,26 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
         y += lado + aire
         return (p, b)
     }
-    /// La derecha de Xbox: RB·RT, Y, X·B, A y la palanca con RS a su lado.
+    /// La derecha de Xbox: RB·RT, Y, X·B, A y la palanca con RS a su lado. En la piel alta (una columna): RB, RT, Y, X, B, A,
+    /// RS y la palanca.
     func derechaDeXbox() {
         var y = der.minY
+        let disco: CGFloat = 46
+        if alto {
+            let hueco = max(0, (der.height - 7 * (m + aire) - m) / 8)
+            for n in ["r1", "r2", "y", "x", "b", "a", "r3"] {
+                let c = renglon(der, &y, m)[0]; y += hueco
+                casilla[n] = c
+                if ["y", "x", "b", "a"].contains(n) { dibujo[n] = cuadro(c, disco) }
+            }
+            dibujo["r3"] = cuadro(casilla["r3"]!, 36)
+            palancaDer = cuadro(CGRect(x: der.minX, y: y, width: der.width, height: der.maxY - y), min(der.width, 116, der.maxY - y))
+            for n in ["l1", "l2", "r1", "r2"] { if let c = casilla[n] { dibujo[n] = centrado(c, 64, 34) } }
+            return
+        }
         let rr = renglon(der, &y, m, 2)
         casilla["r1"] = rr[0]; casilla["r2"] = rr[1]
         let yb = renglon(der, &y, m)[0], xb = renglon(der, &y, m, 2), ab = renglon(der, &y, m)[0]
-        let disco: CGFloat = 46
         casilla["y"] = yb; dibujo["y"] = cuadro(yb, disco)
         casilla["x"] = xb[0]; dibujo["x"] = cuadro(xb[0], disco)
         casilla["b"] = xb[1]; dibujo["b"] = cuadro(xb[1], disco)
@@ -173,26 +197,33 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
         // cápsula se salía de la pantalla.
         let filas: CGFloat = alto ? 3 : 2
         let resto = izq.height - filas * m - (filas + 1) * aire
-        let palanca = min(izq.width, 120, resto * 0.55), cruzLado = min(izq.width, 100, resto - palanca)
+        // Quinta revisión: primero la cruz (hasta 124, para que sus brazos midan `m`), luego la palanca con lo que queda.
+        let cruzLado = min(izq.width, 124, resto - 80), palanca = min(izq.width, 120, resto - cruzLado)
         let hueco = (resto - palanca - cruzLado) / 3
         var y = izq.minY
         let l = renglon(izq, &y, m)[0]; y += hueco
         palancaIzq = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: palanca), palanca); y += palanca + aire + hueco
-        cruzMarco = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: cruzLado), cruzLado); y += cruzLado + aire + hueco
+        ponerCruz(CGRect(x: izq.minX, y: y, width: izq.width, height: cruzLado)); y += cruzLado + aire + hueco
         let startIzq = alto ? renglon(izq, &y, m)[0] : nil
         let menu = renglon(izq, &y, m)[0]
         casilla["l2"] = l; dibujo["l2"] = centrado(l, 70, 38)
         casilla["menu"] = menu
         // Derecha: Z·R, Y, A con la X, B·Start y la palanca C.
         y = der.minY
-        let zr = renglon(der, &y, m, 2)
+        // En la piel alta, una sola columna: Z, R, Y, X, A y B (quinta revisión: la izquierda creció para la cruz).
+        let zr = alto ? [renglon(der, &y, m)[0], renglon(der, &y, m)[0]] : renglon(der, &y, m, 2)
         casilla["r1"] = zr[0]; dibujo["r1"] = cuadro(zr[0], 40)
         casilla["r2"] = zr[1]; dibujo["r2"] = centrado(zr[1], 66, 34)
         let yb = renglon(der, &y, m)[0]; casilla["y"] = yb; dibujo["y"] = centrado(yb, 70, 36)
         let altoA = m + 10
-        let a = CGRect(x: der.minX, y: y, width: der.width - m - aire, height: altoA)
-        let x = CGRect(x: a.maxX + aire, y: y, width: m, height: altoA); y += altoA + aire
-        casilla["a"] = a; dibujo["a"] = cuadro(a, 60); casilla["x"] = x; dibujo["x"] = cuadro(x, 44)
+        if alto {
+            let x = renglon(der, &y, m)[0], a = CGRect(x: der.minX, y: y, width: der.width, height: altoA); y += altoA + aire
+            casilla["a"] = a; dibujo["a"] = cuadro(a, 60); casilla["x"] = x; dibujo["x"] = cuadro(x, 44)
+        } else {
+            let a = CGRect(x: der.minX, y: y, width: der.width - m - aire, height: altoA)
+            let x = CGRect(x: a.maxX + aire, y: y, width: m, height: altoA); y += altoA + aire
+            casilla["a"] = a; dibujo["a"] = cuadro(a, 60); casilla["x"] = x; dibujo["x"] = cuadro(x, 44)
+        }
         if let startIzq {
             let b = renglon(der, &y, m)[0]
             casilla["b"] = b; dibujo["b"] = cuadro(b, 42); casilla["start"] = startIzq; dibujo["start"] = centrado(startIzq, 54, 26)
@@ -203,21 +234,22 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
         let c = min(der.width, 90, der.maxY - y)
         palancaDer = cuadro(CGRect(x: der.minX, y: y, width: der.width, height: der.maxY - y), c)
     } else if alto {
-        // Opción B: la izquierda en una sola columna de arriba abajo (LT, LB, palanca, LS, cruz, Back, Start y «Orbital»);
-        // la derecha como siempre.
-        let resto = izq.height - 6 * m - 7 * aire
-        let palanca = min(izq.width, 116, resto * 0.52), cruzLado = min(izq.width, 104, resto - palanca)
-        let hueco = max(0, (resto - palanca - cruzLado) / 2)
+        // Opción B, quinta revisión: la izquierda lleva LT·LB, la palanca con LS, la cruz, Back·Start y «Orbital»; la derecha,
+        // una columna (`derechaDeXbox`).
+        let cruzLado = min(izq.width, 124)
+        let resto = izq.height - 3 * m - 5 * aire - cruzLado
+        let palanca = min(izq.width - m - aire, 116, resto)
+        let hueco = max(0, (resto - palanca) / 2)
         var y = izq.minY
-        let lt = renglon(izq, &y, m)[0], lb = renglon(izq, &y, m)[0]; y += hueco
-        palancaIzq = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: palanca), palanca); y += palanca + aire
-        let ls = renglon(izq, &y, m)[0]
-        cruzMarco = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: cruzLado), cruzLado); y += cruzLado + aire + hueco
-        let back = renglon(izq, &y, m)[0], start = renglon(izq, &y, m)[0], menu = renglon(izq, &y, m)[0]
-        casilla["l2"] = lt; casilla["l1"] = lb
+        let hombros = renglon(izq, &y, m, 2); y += hueco
+        let (pIzq, ls) = palancaConBoton(izq, &y, alto: palanca)
+        palancaIzq = pIzq
+        ponerCruz(CGRect(x: izq.minX, y: y, width: izq.width, height: cruzLado)); y += cruzLado + aire + hueco
+        let bs = renglon(izq, &y, m, 2), menu = renglon(izq, &y, m)[0]
+        casilla["l2"] = hombros[0]; casilla["l1"] = hombros[1]
         casilla["l3"] = ls; dibujo["l3"] = cuadro(ls, 36)
-        casilla["select"] = back; dibujo["select"] = centrado(back, 50, 26)
-        casilla["start"] = start; dibujo["start"] = centrado(start, 50, 26)
+        casilla["select"] = bs[0]; dibujo["select"] = centrado(bs[0], 50, 26)
+        casilla["start"] = bs[1]; dibujo["start"] = centrado(bs[1], 50, 26)
         casilla["menu"] = menu
         derechaDeXbox()
     } else {
@@ -225,13 +257,14 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
         // con RS a su lado. Tercera revisión del 14 dic 2026: entre las áreas seguras de los lados la piel queda más chica
         // (el Duo cerrado), y con RS·Start en su propio renglón la palanca derecha ya no llegaba a 44.
         let resto = izq.height - 3 * m - 4 * aire
-        let palanca = min(izq.width - m - aire, 116, resto * 0.53), cruzLado = min(izq.width, 104, resto - palanca)
+        // Quinta revisión: primero la cruz (hasta 124, para que sus brazos midan `m`), luego la palanca con lo que queda.
+        let cruzLado = min(izq.width, 124, resto - 68), palanca = min(izq.width - m - aire, 116, resto - cruzLado)
         let hueco = (resto - palanca - cruzLado) / 2
         var y = izq.minY
         let hombros = renglon(izq, &y, m, 2); y += hueco
         let (pIzq, ls) = palancaConBoton(izq, &y, alto: palanca)
         palancaIzq = pIzq
-        cruzMarco = cuadro(CGRect(x: izq.minX, y: y, width: izq.width, height: cruzLado), cruzLado); y += cruzLado + aire + hueco
+        ponerCruz(CGRect(x: izq.minX, y: y, width: izq.width, height: cruzLado)); y += cruzLado + aire + hueco
         let bs = renglon(izq, &y, m, 2), menu = renglon(izq, &y, m)[0]
         casilla["l2"] = hombros[0]; casilla["l1"] = hombros[1]
         casilla["select"] = bs[0]; dibujo["select"] = centrado(bs[0], 50, 26)
@@ -245,6 +278,7 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
     // Regla (14 dic 2026): acostado, cada casilla mide `minimo` por lado, no se encima con otra ni toca el juego; si no, la
     // piel no se arma.
     var fallas: [String] = []
+    if cruzCasilla != .zero { casilla["cruz"] = cruzCasilla }
     let lista = casilla.sorted { $0.key < $1.key }
     for (i, (n, c)) in lista.enumerated() {
         if min(c.width, c.height) < minimo - 0.5 { fallas.append("\(n) se toca en \(Int(c.width))×\(Int(c.height)), menos de \(Int(minimo))") }
@@ -266,6 +300,7 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
             item["frame"] = dict(dibujo[inputs[0]] ?? c); item[toqueDe] = dict(c)
         } else if let d = item["inputs"] as? [String: String], d["up"] != nil, let f = rect(item["frame"]) {
             item["frame"] = dict(item["thumbstick"] != nil ? (f.midX > tam.width / 2 ? palancaDer : palancaIzq) : cruzMarco)
+            if item["thumbstick"] == nil { item[toqueDe] = dict(cruzCasilla) }   // el toque de la cruz es su casilla
         }
         item["extendedEdges"] = sinBordes
         salida.append(item)

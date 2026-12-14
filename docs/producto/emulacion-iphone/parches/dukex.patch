@@ -41,10 +41,19 @@ index df7e57e7f2..0db30de89b 100644
 +
  #endif /* TCG_IOS_JIT_H */
 diff --git a/ios/DukeX/DukeX/App/ContentView.swift b/ios/DukeX/DukeX/App/ContentView.swift
-index ab0229d271..70da3706c1 100644
+index ab0229d271..8decc38b77 100644
 --- a/ios/DukeX/DukeX/App/ContentView.swift
 +++ b/ios/DukeX/DukeX/App/ContentView.swift
-@@ -272,6 +272,19 @@ struct ContentView: View {
+@@ -262,6 +262,8 @@ struct ContentView: View {
+             .onAppear {
+                 lastObservedRuntimeState = runtime.state
+                 refreshControllerStatus()
++                // Quinta revisión: si la app ya abre al frente no llega un cambio a `.active`; la pregunta del disco va aquí.
++                if scenePhase == .active { OrbitalJugar.preguntarPorElDisco() }
+                 if !environmentRequestsAutoLaunch {
+                     resumePendingAutoJITLaunchIfNeeded()
+                 }
+@@ -272,6 +274,19 @@ struct ContentView: View {
                  startXBLiveRealtimeStatusRefreshIfNeeded()
                  await refreshGamesNow()
                  await pullCloudSavesAutomaticallyIfNeeded(reason: "launch")
@@ -64,7 +73,15 @@ index ab0229d271..70da3706c1 100644
                  if environmentRequestsAutoLaunch && !autoLaunchAttempted {
                      autoJIT.clearPendingForFreshAutomaticLaunch()
                  }
-@@ -743,8 +756,9 @@ struct ContentView: View {
+@@ -283,6 +298,7 @@ struct ContentView: View {
+             .onChange(of: scenePhase) { newPhase in
+                 switch newPhase {
+                 case .active:
++                    OrbitalJugar.preguntarPorElDisco()   // el disco sucio, con la app al frente (una vez por proceso)
+                     autoJIT.markAppReturnedFromStikDebugIfPending()
+                     resumePendingAutoJITLaunchIfNeeded()
+                     startXBLiveRealtimeStatusRefreshIfNeeded()
+@@ -743,8 +759,9 @@ struct ContentView: View {
      }
  
      private func launchGame() {
@@ -75,7 +92,7 @@ index ab0229d271..70da3706c1 100644
          } catch {
              store.message = UserMessage(title: "Launch Blocked", detail: error.localizedDescription)
          }
-@@ -757,18 +771,53 @@ struct ContentView: View {
+@@ -757,18 +774,59 @@ struct ContentView: View {
  
      private func launchDashboard() {
          do {
@@ -101,6 +118,12 @@ index ab0229d271..70da3706c1 100644
 +        if OrbitalReglas.bloqueaLanzar(corriendo: runtime.state.isRunning, terminado: terminado,
 +                                       segundosDesdeArranque: Date().timeIntervalSince(OrbitalArranque.ultimo)) {
 +            OrbitalRastro.anota("lanzar con el juego ya arrancando: se ignora")
++            return false
++        }
++        // Quinta revisión: la Xbox ya corrió en este proceso; otro juego en el mismo proceso no está probado.
++        if OrbitalJugar.disco.hayQueReabrir {
++            OrbitalRastro.anota("la Xbox ya corrió en este proceso: se pide reabrir DukeX")
++            OrbitalJugar.avisar(OrbitalReglas.reabrirTitulo, OrbitalReglas.reabrirTexto)
 +            return false
 +        }
 +        // Orbital (30 nov 2026): de regreso de StikDebug el juego espera unos segundos a que el JIT quede listo; si en ese
@@ -133,7 +156,7 @@ index ab0229d271..70da3706c1 100644
          }
  
          try runtime.prepareBeforeAutoJIT()
-@@ -776,12 +825,31 @@ struct ContentView: View {
+@@ -776,12 +834,33 @@ struct ContentView: View {
              store.message = message
          }
          scheduleAutoJITFallbackIfNeeded()
@@ -149,6 +172,8 @@ index ab0229d271..70da3706c1 100644
 +        case .running where !oldState.isRunning:
 +            TelonOrbital.quitar()
 +            OrbitalJugar.juegoAbierto = activeRuntimeWasGame
++            // Cuarta revisión (76f02dde6): aquí arranca de verdad el juego del pedido; Orbital abre su pausa con este id.
++            Buzon.jugando(OrbitalReglas.enCurso(arrancoUnJuego: activeRuntimeWasGame, pedido: OrbitalJugar.juego))
 +            if activeRuntimeWasGame {
 +                OrbitalJugar.anotarArranque()
 +            }
@@ -165,7 +190,7 @@ index ab0229d271..70da3706c1 100644
          guard activeRuntimeWasGame,
                oldState.isRunning else {
              if activeRuntimeWasGame,
-@@ -875,6 +943,11 @@ struct ContentView: View {
+@@ -875,6 +954,11 @@ struct ContentView: View {
      }
  
      private func handleIncomingURL(_ url: URL) {
@@ -177,7 +202,7 @@ index ab0229d271..70da3706c1 100644
          if let callbackScheme = GameLibraryExportLink.callbackScheme(from: url) {
              handleGameLibraryExportRequest(callbackScheme: callbackScheme)
              return
-@@ -928,10 +1001,94 @@ struct ContentView: View {
+@@ -928,10 +1012,108 @@ struct ContentView: View {
                  return
              }
  
@@ -221,6 +246,13 @@ index ab0229d271..70da3706c1 100644
 +            BotonDeInicio.empezar()
 +            return
 +        }
++        // Quinta revisión: ya corrió la Xbox en este proceso: se avisa antes de poner el telón (no hay otro arranque).
++        if OrbitalJugar.disco.hayQueReabrir {
++            OrbitalRastro.anota("Orbital pide otro juego con la Xbox ya usada en este proceso: se pide reabrir DukeX")
++            TelonOrbital.quitar()
++            OrbitalJugar.avisar(OrbitalReglas.reabrirTitulo, OrbitalReglas.reabrirTexto)
++            return
++        }
 +        OrbitalJugar.juego = pedido.juego   // fase 6: la foto dice de qué juego es
 +        OrbitalJugar.nombre = pedido.nombre
 +        OrbitalJugar.aplicarAjustes()
@@ -230,7 +262,14 @@ index ab0229d271..70da3706c1 100644
 +        BotonDeInicio.empezar()
 +        selectedTab = .games
 +        Task { @MainActor in
-+            await OrbitalPartidas.shared?.antesDeJugar()
++            // Quinta revisión: con el disco sucio no se junta nada antes de contestar (antes `antesDeJugar` lo mandaba con
++            // la pregunta tapada por el telón y el juego se presentaba encima de ella). La pregunta va aquí, encima del
++            // telón, y el juego espera la respuesta; nunca se abre desde la alerta.
++            if OrbitalJugar.disco.sucio {
++                await OrbitalJugar.disco.resolver(alVolverAlFrente: false)
++            } else {
++                await OrbitalPartidas.shared?.antesDeJugar()
++            }
 +            await store.prepareAndRefresh()
 +            let porTitulo = pedido.abrir.flatMap { $0.isEmpty ? nil : store.game(matchingTitleID: $0) }
 +            let carpeta = CarpetaCompartida.de(motor: OrbitalJugar.motor)?
@@ -272,7 +311,7 @@ index ab0229d271..70da3706c1 100644
      private func clearShaderCache(for game: LibraryFile) {
          do {
              try store.clearShaderCache(for: game)
-@@ -1018,6 +1175,8 @@ struct ContentView: View {
+@@ -1018,6 +1200,8 @@ struct ContentView: View {
      }
  
      private func launchWithoutAutoJIT(_ target: AutoJITLaunchTarget) {
@@ -281,7 +320,7 @@ index ab0229d271..70da3706c1 100644
          do {
              let plan = try makePlan(for: target)
              activeRuntimeWasGame = target == .game
-@@ -1101,6 +1260,7 @@ struct ContentView: View {
+@@ -1101,6 +1285,7 @@ struct ContentView: View {
      private func scheduleAutoJITFallbackIfNeeded() {
          Task { @MainActor in
              try? await Task.sleep(nanoseconds: 14_000_000_000)
@@ -289,7 +328,7 @@ index ab0229d271..70da3706c1 100644
              guard autoJIT.hasPendingLaunch,
                    UIApplication.shared.applicationState == .active,
                    runtime.state.canLaunch else {
-@@ -1192,3 +1352,7 @@ private struct ControllerLandscapeButtonGlyph: View {
+@@ -1192,3 +1377,7 @@ private struct ControllerLandscapeButtonGlyph: View {
                          in: Capsule(style: .continuous))
      }
  }
@@ -320,10 +359,10 @@ index ec49667db5..8d1173d9f1 100644
  final class DukeXExternalDisplaySceneDelegate: NSObject, UIWindowSceneDelegate {
 diff --git a/ios/DukeX/DukeX/App/OrbitalJugar.swift b/ios/DukeX/DukeX/App/OrbitalJugar.swift
 new file mode 100644
-index 0000000000..bd2ab81002
+index 0000000000..02239d19e2
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalJugar.swift
-@@ -0,0 +1,353 @@
+@@ -0,0 +1,386 @@
 +import Darwin
 +import Foundation
 +import Metal
@@ -398,26 +437,53 @@ index 0000000000..bd2ab81002
 +    /// (OrbitalReglas.swift, con sus pruebas), que marca el disco como sucio mientras la Xbox corre.
 +    static let disco = DiscoDeXbox(defaults: .standard, partidas: PartidasDeOrbital.una)
 +
-+    /// Al abrir la app: si la Xbox se cerró de golpe, se pregunta qué disco queda (cuarta revisión del 14 dic 2026).
++    /// Al abrir la app: con el disco sucio (la Xbox se cerró de golpe) no se junta nada. La pregunta va cuando la app ya
++    /// está al frente (`preguntarPorElDisco`), no aquí: al abrir puede no haber ventana todavía y se perdía (quinta revisión).
 +    static func revisarDiscoAlAbrir() {
-+        guard disco.alAbrirLaApp() else { return }
-+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-+            let escenas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-+            guard var arriba = escenas.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
-+                ?? escenas.first?.windows.first?.rootViewController else { return }
-+            while let encima = arriba.presentedViewController, !encima.isBeingDismissed { arriba = encima }
++        disco.preguntar = { await preguntaDelDisco() }
++        // Un aviso arriba, no una alerta: en el camino de Orbital el juego arranca después y no debe salir desde una alerta.
++        disco.avisarFalla = { respuesta in
++            AvisoBreve.mostrar(titulo: "No se juntó con la TV", detalle: respuesta == .tv
++                   ? "No se pudo traer el disco de la TV. Se vuelve a preguntar la próxima vez que abras DukeX."
++                   : "No se pudo mandar este disco a la TV. Se vuelve a preguntar la próxima vez que abras DukeX.",
++                   simbolo: "tv")
++        }
++        disco.alAbrirLaApp()
++    }
++
++    /// Con la app al frente (`scenePhase == .active`): si el disco quedó sucio, la pregunta, una vez por proceso.
++    static func preguntarPorElDisco() {
++        Task { @MainActor in await disco.resolver(alVolverAlFrente: true) }
++    }
++
++    /// «La Xbox se cerró de golpe», en su propia ventana encima del telón (el mismo nivel que la pregunta de partidas de
++    /// OrbitalPartidas). Espera a que haya dónde preguntar; sin respuesta en `topeDePregunta`, nil (sigue sucio).
++    static func preguntaDelDisco() async -> RespuestaDelDisco? {
++        for _ in 0..<600 where Escena.actual?.windows.first?.rootViewController == nil {
++            try? await Task.sleep(nanoseconds: 100_000_000)
++        }
++        return await Respuesta.conTope(OrbitalPartidas.topeDePregunta) { (caja: UnaVez<RespuestaDelDisco?>) in
++            guard !caja.terminada, let escena = Escena.actual else { caja.dar(nil); return }
 +            let aviso = UIAlertController(title: "La Xbox se cerró de golpe",
-+                                          message: "La Xbox se cerró de golpe y tu disco no se juntó con la TV.",
++                                          message: "Tu disco no se juntó con la TV. ¿Cuál se queda?",
 +                                          preferredStyle: .alert)
-+            aviso.addAction(UIAlertAction(title: "Usar el de la TV", style: .default) { _ in disco.usarElDeLaTV() })
-+            aviso.addAction(UIAlertAction(title: "Mandar este", style: .default) { _ in disco.mandarEste() })
-+            arriba.present(aviso, animated: true)
++            var ventana: UIWindow? = UIWindow(windowScene: escena)
++            let quitar = { ventana?.isHidden = true; ventana = nil }
++            aviso.addAction(UIAlertAction(title: "Usar el de la TV", style: .default) { _ in quitar(); caja.dar(.tv) })
++            aviso.addAction(UIAlertAction(title: "Mandar este", style: .default) { _ in quitar(); caja.dar(.aqui) })
++            caja.alCortar = { [weak aviso] in aviso?.dismiss(animated: false); quitar() }
++            ventana?.windowLevel = OrbitalPartidas.nivelDePregunta
++            ventana?.rootViewController = UIViewController()
++            ventana?.rootViewController?.view.backgroundColor = .clear
++            ventana?.isHidden = false
++            ventana?.rootViewController?.present(aviso, animated: true)
 +        }
 +    }
 +
 +    /// La Xbox terminó (`bien`: con estado 0). Ya se pidió cerrar el juego: cuando termine, a Orbital.
 +    static func juegoTermino(bien: Bool) {
 +        BotonDeInicio.terminar()   // se van el botoncito y el botón de inicio del mando (.exited / .failed)
++        Buzon.jugando(nil)         // ya no hay juego del pedido abierto
 +        juegoAbierto = false
 +        juego = nil
 +        nombre = nil
@@ -564,15 +630,21 @@ index 0000000000..bd2ab81002
 +    static let una = PartidasDeOrbital()
 +
 +    func iniciar(juntarAlAbrir: Bool, escucharSalida: Bool) {
-+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-+        OrbitalPartidas.start([
-+            Partida(id: OrbitalJugar.partida, root: documents.appendingPathComponent("BIOS"),
-+                    folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
-+        ], juntarAlAbrir: juntarAlAbrir, escucharSalida: escucharSalida)
++        OrbitalPartidas.start([Self.partida], juntarAlAbrir: juntarAlAbrir, escucharSalida: escucharSalida)
 +    }
 +
 +    func mandarYa() {
 +        Task { @MainActor in await OrbitalPartidas.shared?.alSalir() }
++    }
++
++    func forzar(_ respuesta: RespuestaDelDisco) async -> Bool {
++        await DiscoConLaTV(partida: Self.partida, tv: TVLink.load().map { PartidasTV(link: $0) }).forzar(respuesta)
++    }
++
++    static var partida: Partida {
++        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
++        return Partida(id: OrbitalJugar.partida, root: documents.appendingPathComponent("BIOS"),
++                       folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
 +    }
 +}
 +
@@ -679,10 +751,10 @@ index 0000000000..bd2ab81002
 +}
 diff --git a/ios/DukeX/DukeX/App/OrbitalReglas.swift b/ios/DukeX/DukeX/App/OrbitalReglas.swift
 new file mode 100644
-index 0000000000..d9c800ba11
+index 0000000000..4d2d4db396
 --- /dev/null
 +++ b/ios/DukeX/DukeX/App/OrbitalReglas.swift
-@@ -0,0 +1,162 @@
+@@ -0,0 +1,259 @@
 +import Darwin
 +import Foundation
 +
@@ -716,8 +788,44 @@ index 0000000000..d9c800ba11
 +                             csDebugged: Bool) -> Bool {
 +        guard necesitaViaje else { return false }
 +        if universal && zonaLista { return false }
++        // Quinta revisión: con el universal y el depurador pegado ahora se arma aquí mismo; el viaje lo despegaría.
++        if universal && pegado { return false }
 +        return !(modoRapidoLlego && hayJIT(necesitaDepurador: universal, zonaLista: zonaLista, pegado: pegado,
 +                                           csDebugged: csDebugged))
++    }
++
++    /// La zona de JIT del núcleo frente a la que pide este arranque (quinta revisión del 14 dic 2026).
++    enum Zona: Equatable {
++        /// No hay, o no sirve sin depurador: se arma (con el depurador pegado ahora) o no se arranca.
++        case ninguna
++        /// Armada, del tamaño que pide este arranque y usable sin depurador.
++        case lista
++        /// Armada con otro tamaño (`tb-size`) en este proceso: no se puede volver a armar; hay que reabrir DukeX.
++        case otroTamano
++    }
++
++    /// `ready`: lo que dice `xemu_ios_universal_jit_ready` (nil si el núcleo no lo exporta). `armada`: `early_size`.
++    /// `pedida`: `tamanoDeZonaJIT` de este arranque (nil: no se sabe, cualquiera vale). `suelta`: el depurador quedó suelto
++    /// justo después de armarla (el núcleo lo suelta a propósito; si sigue pegado, la zona no es la del JIT universal).
++    /// Sin `ready`, una zona con tamaño solo vale si además quedó suelta: el tamaño solo no dice que sirva sin depurador.
++    static func zona(ready: Bool?, armada: Int, pedida: Int?, suelta: Bool) -> Zona {
++        guard armada > 0 else { return .ninguna }
++        if let pedida, armada != pedida { return .otroTamano }
++        if let ready { return ready ? .lista : .ninguna }
++        return suelta ? .lista : .ninguna
++    }
++
++    /// El aviso cuando la Xbox ya corrió en este proceso (otro juego no se probó en el mismo proceso, y la zona de JIT no se
++    /// vuelve a armar): se cierra DukeX y se vuelve a abrir.
++    static let reabrirTitulo = "Cierra y vuelve a abrir DukeX"
++    static let reabrirTexto = "Para abrir otro juego, cierra DukeX desde el selector de apps y vuelve a pedirlo."
++
++    // MARK: Qué juego se está jugando
++
++    /// Lo que se anota en `Buzon.jugando` cuando la Xbox ya corre (no al tomar el pedido: puede no arrancar): el juego del
++    /// pedido de Orbital si arrancó un juego; con el tablero, o un juego abierto desde la lista de DukeX, ninguno.
++    static func enCurso(arrancoUnJuego: Bool, pedido: String?) -> String? {
++        arrancoUnJuego ? pedido : nil
 +    }
 +
 +    // MARK: Lanzar
@@ -771,20 +879,57 @@ index 0000000000..d9c800ba11
 +
 +// MARK: El disco de la Xbox
 +
-+/// Lo que el disco necesita de OrbitalPartidas (en la app, `OrbitalPartidas.start` y `alSalir`; en las pruebas, uno falso).
++/// Qué contestaste a «La Xbox se cerró de golpe».
++enum RespuestaDelDisco: Sendable, Equatable {
++    /// «Usar el de la TV»: el de aquí se reemplaza por el de la TV.
++    case tv
++    /// «Mandar este»: el de aquí reemplaza al de la TV.
++    case aqui
++}
++
++/// Lo que el disco necesita de OrbitalPartidas (en la app, `OrbitalPartidas.start`, `alSalir` y `DiscoConLaTV`; en las
++/// pruebas, uno falso o el de verdad con una TV falsa).
 +@MainActor
 +protocol PartidasDelDisco: AnyObject {
 +    /// Vuelve a empezar la sincronización: traer al abrir y mandar al ir a segundo plano, o no.
 +    func iniciar(juntarAlAbrir: Bool, escucharSalida: Bool)
 +    /// Manda el disco ya.
 +    func mandarYa()
++    /// Cumple tu respuesta sin pasar por `PartidaPaso`: true si quedó hecha (las dos iguales).
++    func forzar(_ respuesta: RespuestaDelDisco) async -> Bool
++}
++
++/// La respuesta a «La Xbox se cerró de golpe», forzada (quinta revisión del 14 dic 2026). Con el disco sucio, `PartidaPaso`
++/// decidía `.mandar` si la TV no había cambiado: «Usar el de la TV» acababa mandando el disco a medio escribir. Y «Mandar
++/// este» quedaba pendiente (o preguntaba otra vez) si la TV sí había cambiado. Aquí la de la TV se baja y se pone, y la de
++/// aquí se manda con `force`, como la elección `.aqui` de `OrbitalPartidas.juntar`.
++struct DiscoConLaTV {
++    let partida: Partida
++    let tv: PartidasTV?
++
++    func forzar(_ respuesta: RespuestaDelDisco) async -> Bool {
++        guard let tv else { return false }   // sin TV no se puede: sigue sucio y se vuelve a preguntar
++        do {
++            switch respuesta {
++            case .tv:
++                let files = try await tv.bajar(partida.id)
++                guard !files.isEmpty else { return false }
++                try partida.write(files)
++            case .aqui:
++                _ = try await tv.subir(partida.id, try partida.read(), base: nil, force: true)
++            }
++            return true
++        } catch {
++            return false
++        }
++    }
 +}
 +
 +/// `xbox_hdd.qcow2` va y viene con la TV, pero nunca a medio escribir (revisiones del 14 dic 2026). Desde justo antes de
 +/// encender la Xbox (`seEnciende`, antes de `invoke`) queda marcado como «sucio», también en disco: si iOS cierra la app con
-+/// el juego abierto, la marca sigue al volver a abrirla. Sucio no se manda ni se trae; al abrir la app se pregunta cuál
-+/// queda («Usar el de la TV» o «Mandar este»). Solo un juego que terminó bien (estado 0) quita la marca y lo manda. Si la
-+/// Xbox nunca se encendió (falló antes), no cambia nada: ni la marca ni la sincronización.
++/// el juego abierto, la marca sigue al volver a abrirla. Sucio no se manda ni se trae; cuando la app está al frente se
++/// pregunta cuál queda («Usar el de la TV» o «Mandar este»), una sola vez y nunca con la Xbox encendida. Solo un juego que
++/// terminó bien (estado 0) quita la marca y lo manda. Si la Xbox nunca se encendió (falló antes), no cambia nada.
 +@MainActor
 +final class DiscoDeXbox {
 +    static let clave = "orbital.xbox.discoSucio"
@@ -792,6 +937,16 @@ index 0000000000..d9c800ba11
 +    let partidas: PartidasDelDisco
 +    /// Si en este proceso se encendió la Xbox y no ha terminado.
 +    private(set) var encendida = false
++    /// Si en este proceso la Xbox ya se encendió y se apagó: otro juego pide reabrir DukeX (quinta revisión: un segundo
++    /// juego en el mismo proceso no está probado y la zona de JIT no se vuelve a armar).
++    private(set) var hayQueReabrir = false
++    /// Si en este proceso ya se preguntó qué disco queda (al volver al frente no se vuelve a preguntar).
++    private(set) var yaPregunto = false
++    private var preguntaEnCurso: Task<Void, Never>?
++    /// Quien pregunta (en la app, una alerta en su propia ventana, encima del telón). nil: no hubo respuesta.
++    var preguntar: @MainActor () async -> RespuestaDelDisco? = { nil }
++    /// Quien avisa que tu respuesta no se pudo cumplir (sin TV): el disco sigue sucio y se pregunta la próxima vez.
++    var avisarFalla: @MainActor (RespuestaDelDisco) -> Void = { _ in }
 +
 +    init(defaults: UserDefaults, partidas: PartidasDelDisco) {
 +        self.defaults = defaults
@@ -800,7 +955,7 @@ index 0000000000..d9c800ba11
 +
 +    var sucio: Bool { defaults.bool(forKey: Self.clave) }
 +
-+    /// Al abrir la app. Devuelve true si el disco quedó sucio (la Xbox se cerró de golpe): hay que preguntar.
++    /// Al abrir la app: con el disco sucio no se junta nada hasta que contestes. Devuelve true si está sucio.
 +    @discardableResult
 +    func alAbrirLaApp() -> Bool {
 +        if sucio {
@@ -811,17 +966,30 @@ index 0000000000..d9c800ba11
 +        return false
 +    }
 +
-+    /// «Usar el de la TV»: se olvida el de aquí y se trae el de la TV.
-+    func usarElDeLaTV() {
-+        defaults.removeObject(forKey: Self.clave)
-+        partidas.iniciar(juntarAlAbrir: true, escucharSalida: true)
++    /// Si está sucio, pregunta qué disco queda y lo cumple. Una sola pregunta a la vez: quien llega mientras se pregunta
++    /// (la app vuelve al frente y a la vez Orbital pide un juego) espera esa misma, nunca dos seguidas. Con la Xbox encendida
++    /// no se pregunta (está sucio porque corre). `alVolverAlFrente`: solo si en este proceso no se preguntó ya.
++    func resolver(alVolverAlFrente: Bool) async {
++        if let preguntaEnCurso { await preguntaEnCurso.value; return }
++        guard sucio, !encendida, !(alVolverAlFrente && yaPregunto) else { return }
++        yaPregunto = true
++        let tarea = Task { @MainActor in
++            guard let respuesta = await self.preguntar() else { return }   // sin respuesta: sigue sucio
++            if !(await self.responder(respuesta)) { self.avisarFalla(respuesta) }
++        }
++        preguntaEnCurso = tarea
++        await tarea.value
++        preguntaEnCurso = nil
 +    }
 +
-+    /// «Mandar este»: el de aquí va a la TV.
-+    func mandarEste() {
++    /// Cumple tu respuesta. Si no se pudo (sin TV), sigue sucio y sin juntar; si sí, queda limpio y desde ahí se manda al
++    /// salir. Las dos ya son iguales: no queda nada que juntar al abrir (ni una segunda pregunta).
++    @discardableResult
++    func responder(_ respuesta: RespuestaDelDisco) async -> Bool {
++        guard !encendida, await partidas.forzar(respuesta) else { return false }
 +        defaults.removeObject(forKey: Self.clave)
 +        partidas.iniciar(juntarAlAbrir: false, escucharSalida: true)
-+        partidas.mandarYa()
++        return true
 +    }
 +
 +    /// Justo antes de encender la Xbox (un juego o el tablero): desde aquí el disco puede estar a medio escribir.
@@ -835,6 +1003,7 @@ index 0000000000..d9c800ba11
 +    func termino(bien: Bool, vuelveAOrbital: Bool) {
 +        guard encendida else { return }   // falló antes de encender: el disco no se tocó
 +        encendida = false
++        hayQueReabrir = true
 +        guard bien else {
 +            // Puede estar a medias: sigue sucio y no se manda (ni al ir a segundo plano).
 +            partidas.iniciar(juntarAlAbrir: false, escucharSalida: false)
@@ -1388,7 +1557,7 @@ index 50ea038b0d..ea12a3bd97 100644
          }
          if externalDisplayWindow?.screen === screen {
 diff --git a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
-index 90460545f3..6c7238de51 100644
+index 90460545f3..5b915b4614 100644
 --- a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
 +++ b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
 @@ -80,6 +80,7 @@ final class EmulatorCoreRuntime: ObservableObject {
@@ -1399,7 +1568,7 @@ index 90460545f3..6c7238de51 100644
      private typealias XemuSetExternalMetalLayer = @convention(c) (UnsafeMutableRawPointer?) -> Void
      private typealias XemuRequestShutdown = @convention(c) () -> Void
      private typealias QemuSystemResetRequest = @convention(c) (Int32) -> Void
-@@ -176,6 +177,49 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -176,6 +177,62 @@ final class EmulatorCoreRuntime: ObservableObject {
                          XboxCameraFrameSource.shared.stop()
                      }
                  }
@@ -1415,7 +1584,18 @@ index 90460545f3..6c7238de51 100644
 +                // sin un depurador pegado ahora (`P_TRACED`) cierra la app en el primer pedido; `CS_DEBUGGED` se queda marcado
 +                // aunque ya se haya despegado. Se mira solo aquí, antes de armar, y solo si no hay zona: al armarla el núcleo
 +                // suelta al depurador a propósito (`jit26_detach`) y la reusa en el siguiente juego.
-+                if universalJITEnabled, !OrbitalReglas.hayJIT(necesitaDepurador: true, zonaLista: Self.zonaDeJITLista(),
++                // Quinta revisión: la zona tiene que ser del tamaño que pide este arranque; armada con otro, no se vuelve a
++                // armar en este proceso y se pide reabrir DukeX.
++                let zona = Self.zonaDeJIT(pedida: Self.tamanoDeZonaJIT(arguments))
++                if universalJITEnabled, zona == .otroTamano {
++                    OrbitalRastro.anota("la zona de JIT es de otro tamaño: hay que reabrir DukeX")
++                    self.state = .failed(OrbitalReglas.reabrirTitulo)
++                    TelonOrbital.quitar()
++                    BotonDeInicio.terminar()
++                    OrbitalJugar.avisar(OrbitalReglas.reabrirTitulo, OrbitalReglas.reabrirTexto)
++                    return
++                }
++                if universalJITEnabled, !OrbitalReglas.hayJIT(necesitaDepurador: true, zonaLista: zona == .lista,
 +                                                              pegado: OrbitalReglas.depuradorPegado(), csDebugged: false) {
 +                    OrbitalRastro.anota("sin depurador pegado antes de armar el JIT: no se arranca")
 +                    self.state = .failed("Falta el JIT")
@@ -1431,6 +1611,8 @@ index 90460545f3..6c7238de51 100644
 +                        let inicio = Date()
 +                        OrbitalRastro.anota("zona de JIT de \(tamano) bytes: se pide al depurador (\(Self.horaConMilisegundos(inicio)))")
 +                        await Task.detached(priority: .userInitiated) { armar(tamano) }.value
++                        // Quinta revisión: el núcleo suelta al depurador al armar la zona universal; si sigue pegado, no lo es.
++                        Self.zonaSuelta = !OrbitalReglas.depuradorPegado()
 +                        let fin = Date()
 +                        OrbitalRastro.anota("zona de JIT lista (\(Self.horaConMilisegundos(fin)), \(Int(fin.timeIntervalSince(inicio) * 1000)) ms)")
 +                    }
@@ -1449,7 +1631,7 @@ index 90460545f3..6c7238de51 100644
                  let status = Self.invoke(
                      entryPoint,
                      arguments: arguments,
-@@ -209,6 +253,45 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -209,6 +266,49 @@ final class EmulatorCoreRuntime: ObservableObject {
          }
      }
  
@@ -1475,17 +1657,21 @@ index 90460545f3..6c7238de51 100644
 +
 +    /// La zona de JIT del núcleo ya armada y usable sin depurador (cuarta revisión del 14 dic 2026). Con un núcleo que
 +    /// todavía no exporta `xemu_ios_universal_jit_ready`, que haya zona del arranque (`early_size` > 0).
++    /// Quinta revisión: decide `OrbitalReglas.zona` (con sus pruebas); aquí solo se leen los datos del núcleo.
 +    nonisolated(unsafe) static var nucleo: UnsafeMutableRawPointer?
-+    nonisolated static func zonaDeJITLista() -> Bool {
-+        guard let nucleo else { return false }
-+        if let lista = dlsym(nucleo, "xemu_ios_universal_jit_ready") {
-+            return unsafeBitCast(lista, to: (@convention(c) () -> Bool).self)()
++    /// Si el depurador quedó suelto justo después de armar la zona en este proceso.
++    nonisolated(unsafe) static var zonaSuelta = false
++    nonisolated static func zonaDeJIT(pedida: Int?) -> OrbitalReglas.Zona {
++        guard let nucleo else { return .ninguna }
++        let ready = dlsym(nucleo, "xemu_ios_universal_jit_ready").map {
++            unsafeBitCast($0, to: (@convention(c) () -> Bool).self)()
 +        }
-+        if let tamano = dlsym(nucleo, "xemu_ios_universal_jit_early_size") {
-+            return unsafeBitCast(tamano, to: (@convention(c) () -> Int).self)() > 0
-+        }
-+        return false
++        let armada = dlsym(nucleo, "xemu_ios_universal_jit_early_size").map {
++            unsafeBitCast($0, to: (@convention(c) () -> Int).self)()
++        } ?? 0
++        return OrbitalReglas.zona(ready: ready, armada: armada, pedida: pedida, suelta: zonaSuelta)
 +    }
++    nonisolated static func zonaDeJITLista() -> Bool { zonaDeJIT(pedida: nil) == .lista }
 +
 +    private static func loadJITEarlySetup(handle: UnsafeMutableRawPointer?) -> XemuJITEarlySetup? {
 +        guard let handle, let symbol = dlsym(handle, "xemu_ios_universal_jit_early_setup") else { return nil }
@@ -1495,7 +1681,7 @@ index 90460545f3..6c7238de51 100644
      func prepareBeforeAutoJIT(coroutineReserve: CUnsignedInt = 640) throws {
          guard !state.isRunning else {
              return
-@@ -239,6 +322,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -239,6 +339,7 @@ final class EmulatorCoreRuntime: ObservableObject {
          guard let handle = dlopen(coreURL.path, openFlags) else {
              throw RuntimeError.dynamicLoader(Self.dynamicLoaderError())
          }
@@ -1503,7 +1689,7 @@ index 90460545f3..6c7238de51 100644
  
          guard let symbol = dlsym(handle, "xemu_ios_main") else {
              throw RuntimeError.dynamicLoader(Self.dynamicLoaderError())
-@@ -246,6 +330,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -246,6 +347,7 @@ final class EmulatorCoreRuntime: ObservableObject {
  
          NSLog("Resolved xemu_ios_main")
          self.handle = handle
@@ -1511,7 +1697,7 @@ index 90460545f3..6c7238de51 100644
          let entryPoint = unsafeBitCast(symbol, to: XemuMain.self)
          self.entryPoint = entryPoint
          return entryPoint
-@@ -556,7 +641,7 @@ final class EmulatorCoreRuntime: ObservableObject {
+@@ -556,7 +658,7 @@ final class EmulatorCoreRuntime: ObservableObject {
      ) -> Int32 {
          MetalDiagnostics.configurePerformanceHUD()
          let bundleIdentifier = Bundle.main.bundleIdentifier?.lowercased() ?? ""

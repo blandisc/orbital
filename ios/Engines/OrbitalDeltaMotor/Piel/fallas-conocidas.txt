@@ -68,3 +68,38 @@ nds-iphone-17-pro-parado: B se encima con Y
 nds-iphone-17-pro-parado: Y se encima con X
 nds-iphone-se-acostado: A se encima con X
 nds-iphone-se-parado: el juego se mete en el área segura
+# Quinta revisión del 14 dic 2026: cada dirección de la cruz de Xbox y GameCube se mide (su brazo, 44 de hondo y de ancho).
+# Acostado en el Duo y en el 17 Pro ya llegan; faltan la franja parada (todas) y la Xbox acostada en el SE (39): rehacer
+# la franja parada cambia el acomodo que Fer eligió, así que queda para decidir con él. Las quita quien las arregle.
+gamecube-duo-abierto-parado: ← de la cruz se toca en 39 pt (menos de 44)
+gamecube-duo-abierto-parado: ↑ de la cruz se toca en 39 pt (menos de 44)
+gamecube-duo-abierto-parado: → de la cruz se toca en 39 pt (menos de 44)
+gamecube-duo-abierto-parado: ↓ de la cruz se toca en 39 pt (menos de 44)
+gamecube-duo-cerrado-parado: ← de la cruz se toca en 25 pt (menos de 44)
+gamecube-duo-cerrado-parado: ↑ de la cruz se toca en 25 pt (menos de 44)
+gamecube-duo-cerrado-parado: → de la cruz se toca en 25 pt (menos de 44)
+gamecube-duo-cerrado-parado: ↓ de la cruz se toca en 25 pt (menos de 44)
+gamecube-iphone-17-pro-parado: ← de la cruz se toca en 27 pt (menos de 44)
+gamecube-iphone-17-pro-parado: ↑ de la cruz se toca en 27 pt (menos de 44)
+gamecube-iphone-17-pro-parado: → de la cruz se toca en 27 pt (menos de 44)
+gamecube-iphone-17-pro-parado: ↓ de la cruz se toca en 27 pt (menos de 44)
+gamecube-iphone-se-parado: ← de la cruz se toca en 25 pt (menos de 44)
+gamecube-iphone-se-parado: ↑ de la cruz se toca en 25 pt (menos de 44)
+gamecube-iphone-se-parado: → de la cruz se toca en 25 pt (menos de 44)
+gamecube-iphone-se-parado: ↓ de la cruz se toca en 25 pt (menos de 44)
+xbox-duo-cerrado-parado: ← de la cruz se toca en 31 pt (menos de 44)
+xbox-duo-cerrado-parado: ↑ de la cruz se toca en 31 pt (menos de 44)
+xbox-duo-cerrado-parado: → de la cruz se toca en 31 pt (menos de 44)
+xbox-duo-cerrado-parado: ↓ de la cruz se toca en 31 pt (menos de 44)
+xbox-iphone-17-pro-parado: ← de la cruz se toca en 33 pt (menos de 44)
+xbox-iphone-17-pro-parado: ↑ de la cruz se toca en 33 pt (menos de 44)
+xbox-iphone-17-pro-parado: → de la cruz se toca en 33 pt (menos de 44)
+xbox-iphone-17-pro-parado: ↓ de la cruz se toca en 33 pt (menos de 44)
+xbox-iphone-se-acostado: ← de la cruz se toca en 39 pt (menos de 44)
+xbox-iphone-se-acostado: ↑ de la cruz se toca en 39 pt (menos de 44)
+xbox-iphone-se-acostado: → de la cruz se toca en 39 pt (menos de 44)
+xbox-iphone-se-acostado: ↓ de la cruz se toca en 39 pt (menos de 44)
+xbox-iphone-se-parado: ← de la cruz se toca en 31 pt (menos de 44)
+xbox-iphone-se-parado: ↑ de la cruz se toca en 31 pt (menos de 44)
+xbox-iphone-se-parado: → de la cruz se toca en 31 pt (menos de 44)
+xbox-iphone-se-parado: ↓ de la cruz se toca en 31 pt (menos de 44)

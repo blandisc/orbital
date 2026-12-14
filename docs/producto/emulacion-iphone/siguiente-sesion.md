@@ -11,6 +11,18 @@ Por etapas (K1-A, 27 nov): 1) una app por consola y se entra solo por Orbital; 2
 
 Solo en **Orbital Ultra** (la suya). Nunca en la versión de la App Store; iPad y Mac nunca son Ultra.
 
+## Pendiente: nxnative con las partidas de hoy (14 dic 2026, quinta revisión de consolas)
+
+`nxnative.patch` (MK8, Luigi's Mansion 3, Mario Party) trae su propia copia vieja de OrbitalPartidas
+(`dm/ios/Sources/OrbitalPartidas.swift`, `OrbitalPartida.swift`, `OrbitalStoredZip.swift`). Ahí el tiempo de segundo plano
+se sigue pidiendo dentro de un `Task` al salir (`start`: el aviso de `didEnterBackground` lanza `Task { await alSalir() }`,
+y `alSalir` llama `beginBackgroundTask` sin manejador de vencimiento): si iOS vence el tiempo a media salida, la app se
+cierra o la partida no sube. El paquete (`ios/Engines/OrbitalPartidas`, 51ec3074f) ya lo pide dentro del aviso y suelta
+al vencer. Qué hacer: que nxnative use el paquete (`copiar-a-motor.sh` a `dm/ios/Sources/OrbitalPartidas/` y `project.yml`
+que tome la carpeta; `OrbitalPartidasPuente` con `OrbitalPartidas.start([...], juntarAlAbrir:, escucharSalida:)`), quitar
+las tres copias del parche y compilar un juego. No se hizo: armar nxnative necesita `prod.keys` y el juego (NSP) de
+cada app, y sin compilar no se sube. Avisado al coordinador.
+
 ## Lo que ya está (en `main`)
 
 - **La pestaña Juegos** (`ios/App/Sources/Screens/Games/`): lee `/api/companion/games` de la TV con su arte.

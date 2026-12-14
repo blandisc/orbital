@@ -143,14 +143,19 @@ def test_las_reglas_de_dukex_se_portan_bien() -> None:
     candado de 30 s no vale si ese arranque terminó; sin Title ID se compara el juego de Orbital o su carpeta (y si no se
     sabe, se avisa); el disco queda sucio desde que se enciende la Xbox, también tras un cierre de iOS, solo un final con
     estado 0 lo manda, y un fallo antes de encender no lo ensucia ni apaga la sincronización (con un OrbitalPartidas
-    falso); su suite de UserDefaults se borra."""
+    falso); su suite de UserDefaults se borra. Quinta revisión: las dos respuestas del disco sucio se fuerzan, contra
+    OrbitalPartidas de verdad y una TV de mentiras (lo que contestas queda aquí y en la TV, sin otra pregunta), una sola
+    pregunta a la vez y nunca con la Xbox encendida; la zona de JIT exige el tamaño de este arranque y, sin `ready`, que el
+    depurador quedara suelto; tras usar la Xbox, otro juego pide reabrir DukeX."""
     con_swift()
     with tempfile.TemporaryDirectory() as tmp:
         reglas = Path(tmp) / "OrbitalReglas.swift"
         reglas.write_text(archivo_del_parche("dukex", "ios/DukeX/DukeX/App/OrbitalReglas.swift"), encoding="utf-8")
         exe = Path(tmp) / "reglas"
-        subprocess.run(["xcrun", "swiftc", "-parse-as-library", str(reglas), str(PARCHES / "pruebas" / "dukex-reglas.swift"),
-                        "-o", str(exe)], check=True, capture_output=True)
+        # Con OrbitalPartidas de verdad (lo que `copiar-a-motor.sh` pone en DukeX): el disco se prueba contra él.
+        partidas = sorted(str(f) for f in (RAIZ / "ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas").glob("*.swift"))
+        subprocess.run(["xcrun", "swiftc", "-parse-as-library", "-lz", str(reglas), *partidas,
+                        str(PARCHES / "pruebas" / "dukex-reglas.swift"), "-o", str(exe)], check=True, capture_output=True)
         corrida = subprocess.run([str(exe)], capture_output=True, text=True)
     assert corrida.returncode == 0, corrida.stdout
 
@@ -162,12 +167,45 @@ def test_el_parche_de_dukex_usa_sus_reglas() -> None:
     dukex = agregado("dukex")
     assert "OrbitalReglas.queHay(" in dukex and "OrbitalReglas.bloqueaLanzar(" in dukex
     assert "OrbitalReglas.vaAStikDebug(" in dukex, "el segundo juego no da otro viaje"
-    assert dukex.count("zonaLista: Self.zonaDeJITLista()") == 1
+    assert "let zona = Self.zonaDeJIT(pedida: Self.tamanoDeZonaJIT(arguments))" in dukex
+    assert "zonaLista: zona == .lista" in dukex and "Self.zonaSuelta = !OrbitalReglas.depuradorPegado()" in dukex
+    # Quinta revisión: con el disco sucio no se junta antes de contestar; la pregunta va antes de lanzar, con la app al
+    # frente, y la respuesta se fuerza con `DiscoConLaTV`.
+    pedido = dukex[dukex.index("await OrbitalJugar.disco.resolver(alVolverAlFrente: false)") - 200:]
+    assert "if OrbitalJugar.disco.sucio {" in pedido[:250] and "antesDeJugar()" in pedido[:400]
+    assert pedido.index("resolver(alVolverAlFrente: false)") < pedido.index("launch(.game)")
+    assert dukex.count("OrbitalJugar.preguntarPorElDisco()") == 2, "al aparecer al frente y al volver a .active"
+    assert "DiscoConLaTV(partida: Self.partida" in dukex
+    assert dukex.count("OrbitalJugar.disco.hayQueReabrir") == 2, "en «Lanzar» y en el pedido de Orbital"
     assert "bool xemu_ios_universal_jit_ready(void)" in dukex, "el núcleo dice si su zona sirve sin depurador"
     parche = (PARCHES / "dukex.patch").read_text(encoding="utf-8")
     enciende = parche.index("OrbitalJugar.disco.seEnciende()")
     assert parche.index("let status = Self.invoke(", enciende) - enciende < 400, "justo antes de encender"
     assert "OrbitalJugar.juegoArranco()" not in dukex
+
+
+def test_cada_app_dice_que_juego_corre_solo_cuando_arranca() -> None:
+    """76f02dde6 (cuarta revisión de Juegos): `Buzon.tomar` ya no anota el juego en curso (tomar el pedido no es abrirlo).
+    Cada app de consola llama `Buzon.jugando(<juego del pedido>)` donde de verdad arranca y `Buzon.jugando(nil)` al
+    cerrarlo, nunca al tomar el pedido. El comportamiento lo prueban el arnés de DukeX (`OrbitalReglas.enCurso`) y
+    `OrbitalPedidoTests` de iCube; Olympus y MeloNX no se compilan aquí."""
+    for motor, arranca in (("dukex", "Buzon.jugando(OrbitalReglas.enCurso(arrancoUnJuego:"),
+                           ("icube", "Buzon.jugando(juego)"), ("olympus", "Buzon.jugando(pedido.juego)"),
+                           ("melonx", "Buzon.jugando(juegoDelPedido(arranca: titleId")):
+        parche = agregado(motor)
+        assert arranca in parche, motor
+        assert "Buzon.jugando(nil)" in parche, f"{motor}: al cerrar"
+        toma = parche.index("Buzon.tomar(")
+        assert "Buzon.jugando(" not in parche[toma:toma + 200], f"{motor}: no al tomar el pedido"
+    icube = agregado("icube")
+    assert "testOnlyAGameThatStartedIsTheOneBeingPlayed" in icube
+    # Quinta revisión: la piel alta de iCube vive en SkinInfo y SkinOverlayInput; el parche de la cuarta no los llevaba y,
+    # aplicado en limpio, SkinMount no compilaba (`representation(…, canvas:, safe:)`).
+    parche = (PARCHES / "icube.patch").read_text(encoding="utf-8")
+    for archivo in ("Skins/SkinInfo.swift", "Skins/SkinOverlayInput.swift"):
+        assert f"diff --git a/Source/iOS/App/DolphiniOS/UI/Emulation/{archivo}" in parche, archivo
+    assert "canvas: CGSize? = nil" in icube and "tallLandscape" in icube
+    assert "arranco(juego: pedido.juego)" in icube
 
 
 def test_lo_de_orbital_se_va_cuando_el_juego_termina_o_no_arranca() -> None:
@@ -252,7 +290,14 @@ def test_el_revisor_compara_contra_las_fallas_conocidas_por_nombre() -> None:
         assert m, caso
         assert int(m.group(1)) >= 400 and float(m.group(2)) >= 44, f"{caso}: juego {m.group(1)}, toque {m.group(2)}"
     renglones = [r for r in lista.read_text(encoding="utf-8").splitlines() if r.strip() and not r.startswith("#")]
-    assert not any(r.startswith(("xbox-", "gamecube-")) for r in renglones), "Xbox y GameCube, sin fallas"
+    # Quinta revisión: de Xbox y GameCube solo quedan brazos de la cruz por medir (la franja parada y la Xbox acostada en el
+    # SE); acostado en el Duo y en el 17 Pro (el de Fer), ninguna.
+    consolas = [r for r in renglones if r.startswith(("xbox-", "gamecube-"))]
+    assert all("de la cruz se toca en" in r for r in consolas), "Xbox y GameCube, solo brazos de la cruz pendientes"
+    assert not any(c in r for r in consolas for c in ("-duo-cerrado-acostado", "-duo-abierto-acostado", "-iphone-17-pro-acostado"))
+    for caso in ("xbox-duo-cerrado-acostado", "gamecube-duo-cerrado-acostado"):
+        linea = next(l for l in bien.stdout.splitlines() if f"**{caso}**" in l)
+        assert "bien" in linea, linea
     with tempfile.TemporaryDirectory() as tmp:
         de_mas = Path(tmp) / "de-mas.txt"
         de_mas.write_text("xbox-duo-cerrado-parado: A se sale de la pantalla\n", encoding="utf-8")
