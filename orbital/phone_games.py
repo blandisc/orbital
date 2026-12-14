@@ -23,6 +23,8 @@ import struct
 import threading
 import time
 import zipfile
+from collections import OrderedDict
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -423,15 +425,21 @@ def find(files: list[GameFile], path: str) -> GameFile | None:
 
 # --- DS-Z: el .nds que viene dentro de un .zip (14 dic 2026) -----------------------------------------------------------
 # melonDS abre en la TV un juego de DS comprimido en .zip; Delta, en el iPhone, quiere el .nds. Se saca una vez a una
-# copia junto al zip (`.orbital-nds/<nombre del zip>.nds`, carpeta oculta: la biblioteca y su vigía no entran a carpetas
-# que empiezan con punto) y se reusa mientras el zip tenga el mismo tamaño y fecha (la copia lleva la fecha del zip). Si el
-# zip cambia, se vuelve a sacar; lo que ya no tiene su zip se borra. Nunca en la petición: la lista del iPhone solo lee el
-# índice del zip; la primera vez que se pide la huella (al bajarlo, en Ajustes o para OneDrive) se saca en un hilo aparte
-# y, mientras, la TV dice «preparando» como con un juego grande. La partida no cambia: junto al zip con su nombre
+# copia en la caché de Orbital (`%LOCALAPPDATA%\orbital\nds\<huella de la ruta del zip>.nds`; C6: antes iba junto al
+# zip, en `.orbital-nds/`, y una carpeta de ROMs puede sincronizarse con la nube: 512 MB subiendo por una copia) y se
+# reusa mientras el zip tenga el mismo tamaño y fecha (la copia lleva la fecha del zip). Si el zip cambia, se vuelve a
+# sacar; lo que ya no tiene su zip se borra (`indice.json` dice de qué zip es cada copia). Nunca en la petición: la lista
+# del iPhone solo lee el índice del zip; la primera vez que se pide la huella (al bajarlo, en Ajustes o para OneDrive) se
+# saca en un hilo aparte, con prioridad baja (CPU y disco) y nunca con un juego o un video abierto (espera a que se
+# cierre); mientras, la TV dice «preparando» como con un juego grande. La partida no cambia: junto al zip con su nombre
 # (`<nombre del zip>.sav`, `save_slot_id`, la regla de siempre), y el .nds del iPhone se llama igual que ella.
 
-NDS_CACHE_DIR = ".orbital-nds"
+LEGACY_NDS_DIR = ".orbital-nds"  # donde vivía la copia antes (junto al zip): se borra al sacarla de nuevo a la caché
 NDS_ZIP_MAX = 512 * 1024 * 1024  # el cartucho de DS más grande pesa 512 MB: más que eso no es un juego de DS
+NDS_CACHE_ROOT: Path | None = None  # None: %LOCALAPPDATA%\orbital\nds (las pruebas ponen una carpeta suya)
+NDS_INDEX = "indice.json"
+ZIP_INDEX_MAX = 256  # índices de zip recordados (LRU): una biblioteca enorme no crece la memoria sin fin
+BUSY_RECHECK = 15.0  # s: con un juego o video abierto, cada cuánto se vuelve a mirar si ya se cerró
 
 
 @dataclass(frozen=True)
@@ -440,11 +448,55 @@ class ZippedNds:
     size: int
 
 
-_ZIP_INDEX: dict[str, tuple[tuple[int, int], ZippedNds | None]] = {}
+_ZIP_INDEX: OrderedDict[str, tuple[tuple[int, int], ZippedNds | None]] = OrderedDict()  # el último usado, al final
+_zip_index_lock = threading.Lock()
 _extract_lock = threading.Lock()
 _extract_queue: dict[str, Path] = {}  # en orden: el zip sigue aquí mientras se extrae (no se pide dos veces)
 _extract_failed: dict[str, tuple[int, int]] = {}  # zip → (tamaño, fecha) con que falló: no se reintenta igual
 _extract_worker: threading.Thread | None = None
+
+
+def _never_busy() -> bool:
+    return False
+
+
+_busy: Callable[[], bool] = _never_busy  # ¿hay un juego o un video abierto? (`set_busy`)
+
+
+def set_busy(busy: Callable[[], bool]) -> None:
+    """Quién dice si hay un juego o un video abierto (el servidor: `launcher.status() is not None`). Mientras, no se
+    extrae: 512 MB de disco y CPU le quitarían fluidez."""
+    global _busy
+    _busy = busy
+
+
+def _is_busy() -> bool:
+    try:
+        return bool(_busy())
+    except Exception:  # noqa: BLE001 - si no se puede saber, se extrae (como antes)
+        return False
+
+
+def _wait_until_free() -> None:
+    while _is_busy():
+        time.sleep(BUSY_RECHECK)
+
+
+def _background_priority() -> None:
+    """El hilo que extrae, en segundo plano de verdad (Windows): CPU y disco bajos (THREAD_MODE_BACKGROUND_BEGIN); si no
+    se deja, al menos CPU por debajo de lo normal. En otro sistema no hace nada. El hilo es solo de esto y se acaba al
+    vaciarse la fila: no hace falta devolverle la prioridad."""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        me = kernel32.GetCurrentThread()
+        if not kernel32.SetThreadPriority(me, 0x00010000):  # THREAD_MODE_BACKGROUND_BEGIN
+            kernel32.SetThreadPriority(me, -1)  # THREAD_PRIORITY_BELOW_NORMAL
+    except (OSError, AttributeError):
+        pass
 
 
 def _stamp(path: Path) -> tuple[int, int] | None:
@@ -461,9 +513,11 @@ def nds_in_zip(zip_path: Path) -> ZippedNds | None:
     if stamp is None:
         return None
     key = str(zip_path)
-    cached = _ZIP_INDEX.get(key)
-    if cached and cached[0] == stamp:
-        return cached[1]
+    with _zip_index_lock:
+        cached = _ZIP_INDEX.get(key)
+        if cached and cached[0] == stamp:
+            _ZIP_INDEX.move_to_end(key)
+            return cached[1]
     found: ZippedNds | None = None
     try:
         with zipfile.ZipFile(zip_path) as archive:
@@ -473,13 +527,27 @@ def nds_in_zip(zip_path: Path) -> ZippedNds | None:
             found = ZippedNds(best.filename, best.file_size)
     except (OSError, zipfile.BadZipFile, ValueError) as exc:
         log.info("No pude leer el índice de %s: %s", zip_path.name, exc)
-    _ZIP_INDEX[key] = (stamp, found)
+    with _zip_index_lock:
+        _ZIP_INDEX[key] = (stamp, found)
+        _ZIP_INDEX.move_to_end(key)
+        while len(_ZIP_INDEX) > ZIP_INDEX_MAX:
+            _ZIP_INDEX.popitem(last=False)  # el que lleva más sin usarse
     return found
 
 
+def nds_cache_root() -> Path:
+    if NDS_CACHE_ROOT is not None:
+        return NDS_CACHE_ROOT
+    return Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "orbital" / "nds"
+
+
+def _zip_key(zip_path: Path) -> str:
+    return hashlib.sha256(os.path.normcase(os.path.abspath(zip_path)).encode("utf-8")).hexdigest()[:24]
+
+
 def nds_cache(zip_path: Path) -> Path:
-    """Dónde vive la copia extraída: el nombre sale del zip, nunca de lo que dice adentro (nada de «../»)."""
-    return zip_path.parent / NDS_CACHE_DIR / f"{zip_path.stem}.nds"
+    """Dónde vive la copia extraída: el nombre sale de la ruta del zip, nunca de lo que dice adentro (nada de «../»)."""
+    return nds_cache_root() / f"{_zip_key(zip_path)}.nds"
 
 
 def _zip_beside_nds(item: LibraryItem) -> bool:
@@ -519,7 +587,9 @@ def nds_extract_later(zip_path: Path) -> None:
 
 def _extract_work() -> None:
     global _extract_worker
+    _background_priority()
     while True:
+        _wait_until_free()  # C6: con un juego o un video abierto, espera (el iPhone sigue viendo «preparando»)
         with _extract_lock:
             if not _extract_queue:
                 _extract_worker = None
@@ -534,20 +604,57 @@ def _extract_work() -> None:
                 _extract_queue.pop(key, None)
 
 
-def _hide(folder: Path) -> None:
-    if os.name != "nt":
-        return
+def _read_index(root: Path) -> dict[str, str]:
     try:
-        import ctypes
+        got = json.loads((root / NDS_INDEX).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(got, dict):
+        return {}
+    return {k: v for k, v in got.items() if isinstance(k, str) and isinstance(v, str)}
 
-        ctypes.windll.kernel32.SetFileAttributesW(str(folder), 0x2)  # type: ignore[attr-defined]  # FILE_ATTRIBUTE_HIDDEN
-    except (OSError, AttributeError):
+
+def _write_index(root: Path, index: dict[str, str]) -> None:
+    path = root / NDS_INDEX
+    try:
+        if not index:
+            path.unlink(missing_ok=True)
+            return
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(index, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+        tmp.replace(path)
+    except OSError as exc:
+        log.warning("No pude guardar el índice de las copias de DS: %s", exc)
+
+
+def _remember(zip_path: Path) -> None:
+    root = nds_cache_root()
+    with _extract_lock:
+        index = _read_index(root)
+        index[_zip_key(zip_path)] = str(zip_path)
+        _write_index(root, index)
+
+
+def _drop_legacy(zip_path: Path) -> None:
+    """La copia de antes, junto al zip (`.orbital-nds/<nombre>.nds`): ya no hace falta (y la carpeta, si quedó vacía)."""
+    legacy = zip_path.parent / LEGACY_NDS_DIR
+    if not legacy.is_dir():
+        return
+    for name in (f"{zip_path.stem}.nds", f".{zip_path.stem}.nds.part"):
+        try:
+            (legacy / name).unlink(missing_ok=True)
+        except OSError:
+            pass
+    try:
+        legacy.rmdir()  # solo si quedó vacía
+    except OSError:
         pass
 
 
 def extract_nds(zip_path: Path) -> Path | None:
     """Saca el .nds del zip a su copia (primero a un «.part» y luego se renombra: nunca queda uno a medias con el nombre
-    bueno). Devuelve la copia, o None si no se pudo (se anota para no reintentar con el mismo zip)."""
+    bueno). Devuelve la copia, o None si no se pudo (se anota para no reintentar con el mismo zip). Si a medias se abre
+    un juego o un video, se detiene hasta que se cierre."""
     found = nds_in_zip(zip_path)
     stamp = _stamp(zip_path)
     if found is None or stamp is None:
@@ -557,9 +664,7 @@ def extract_nds(zip_path: Path) -> Path | None:
         return target
     part = target.with_name(f".{target.name}.part")
     try:
-        if not target.parent.is_dir():
-            target.parent.mkdir()
-            _hide(target.parent)
+        target.parent.mkdir(parents=True, exist_ok=True)
         written = 0
         with zipfile.ZipFile(zip_path) as archive, archive.open(found.member) as src, part.open("wb") as out:
             while chunk := src.read(_CHUNK):
@@ -567,6 +672,7 @@ def extract_nds(zip_path: Path) -> Path | None:
                 if written > found.size or written > NDS_ZIP_MAX:
                     raise ValueError("trae más de lo que dice su índice")
                 out.write(chunk)
+                _wait_until_free()
         if written != found.size:
             raise ValueError("trae menos de lo que dice su índice")
         if _stamp(zip_path) != stamp:
@@ -579,36 +685,53 @@ def extract_nds(zip_path: Path) -> Path | None:
         with _extract_lock:
             _extract_failed[str(zip_path)] = stamp
         return None
-    clean_nds_cache(target.parent)
+    _remember(zip_path)
+    _drop_legacy(zip_path)
+    clean_nds_cache()
     return target
 
 
-def clean_nds_cache(cache: Path) -> None:
-    """Borra de `.orbital-nds/` lo que ya no tiene su zip (o ya tiene su .nds suelto al lado) y lo que quedó a medias."""
+def _stale_copy(key: str, zip_text: str | None) -> bool:
+    if not zip_text:
+        return True  # no sale en el índice: no se sabe de qué zip es
+    zip_path = Path(zip_text)
+    if zip_path.is_file():
+        return zip_path.with_suffix(".nds").is_file()  # ya tiene su .nds suelto al lado: el iPhone baja ese
+    return zip_path.parent.is_dir()  # la carpeta está y el zip no: se borró (un disco desconectado no cuenta)
+
+
+def clean_nds_cache(root: Path | None = None) -> None:
+    """Borra de la caché lo que ya no tiene su zip (o ya tiene su .nds suelto al lado), lo que no sale en el índice y lo
+    que quedó a medias. Un zip en un disco desconectado (su carpeta no está) no cuenta como borrado: su copia se queda."""
+    root = root or nds_cache_root()
     try:
-        beside = [e.name.lower() for e in os.scandir(cache.parent) if e.is_file()]
-        inside = list(os.scandir(cache))
+        inside = list(os.scandir(root))
     except OSError:
         return
-    zips = {n[:-4] for n in beside if n.endswith(".zip")}
-    loose_nds = {n[:-4] for n in beside if n.endswith(".nds")}
     with _extract_lock:
-        busy = {Path(z).stem.lower() for z in _extract_queue if Path(z).parent == cache.parent}
-    for entry in inside:
-        name = entry.name.lower()
-        if name.endswith(".nds.part"):
-            stale = name[1:-len(".nds.part")] not in busy
-        elif name.endswith(".nds"):
-            stale = name[:-4] not in zips or name[:-4] in loose_nds
-        else:
-            continue
-        if stale:
-            try:
-                os.remove(entry.path)
-            except OSError:
+        busy = {_zip_key(Path(z)) for z in _extract_queue}
+        index = _read_index(root)
+        keep: dict[str, str] = {}
+        for entry in inside:
+            name = entry.name.lower()
+            if name.endswith(".nds.part"):
+                stale = name[1:-len(".nds.part")] not in busy
+            elif name.endswith(".nds"):
+                key = name[:-4]
+                stale = _stale_copy(key, index.get(key))
+                if not stale:
+                    keep[key] = index[key]
+            else:
                 continue
+            if stale:
+                try:
+                    os.remove(entry.path)
+                except OSError:
+                    pass
+        if keep != index:
+            _write_index(root, keep)
     try:
-        cache.rmdir()  # solo si quedó vacía
+        root.rmdir()  # solo si quedó vacía
     except OSError:
         pass
 

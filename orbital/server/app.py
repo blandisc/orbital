@@ -42,6 +42,7 @@ from ..api.ui import SETTINGS  # noqa: F401
 from ..catalog import Catalog
 from ..config import Config
 from ..library_watch import LibraryWatcher
+from ..phone_games import set_busy as ds_zip_busy
 from ..remote_input import RemoteInput
 from ..roku import RokuTv
 from ..shell import ConsoleShell
@@ -106,6 +107,7 @@ def create_app(config: Config, catalog: Catalog | None = None, kiosk=None, short
             catalog.scanning = not catalog.load_snapshot()  # antes de que la interfaz pregunte
             catalog.tv.start()  # revisa los canales de TV con calma (y cada ~6 h)
             catalog.foryou.warm(busy=lambda: catalog.launcher.status() is not None)  # Para ti listo antes de que la TV o el iPhone lo pidan (lo de «Decide por mí», solo sin un juego abierto)
+            ds_zip_busy(lambda: catalog.launcher.status() is not None)  # C6: el .nds de un zip no se saca con un juego o video abierto
             d.extra["emulator_updates"].start()  # versiones nuevas de los emuladores: avisa o instala (según Ajustes)
             catalog.watch.ytdlp.start()  # yt-dlp (los tráilers): se baja solo y se mantiene al día
             # Un solo volumen: el reproductor mueve el de Windows (el de Ajustes rápidos y Alexa). Solo aquí, en la Orbital de
