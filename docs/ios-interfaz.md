@@ -73,6 +73,8 @@ Ajustes en tu foto, en la esquina derecha de Inicio (siempre a la derecha, en to
   las tres y deja las capturas en `/tmp/orbital-bordes`. Lo que no cabe se reacomoda con `ViewThatFits` (de títulos con
   íconos a solo títulos y, al final, solo íconos) o se topa con `dynamicTypeSize` y el visor de contenido grande; nunca
   con un tamaño fijo. Un estado vacío va arriba, donde empezaría la lista, no al centro.
+  En el control (14 dic 2026), con letra muy grande una tecla deja solo su ícono si el nombre ya no cabe (VoiceOver y mantener
+  el dedo lo dicen) y la pista de «Dile a Orbital» pasa a dos renglones; `DesignRulesTests+RemoteKeys` lo vigila.
 - **Capturas con banderas o íconos** (revisión 2 del 11 nov 2026): se toman en un simulador **sin adelgazar** (sin simslim)
   con el sistema más nuevo, que se crea para eso y se borra al terminar. El simulador adelgazado no trae los emojis de color
   ni todas las fuentes de símbolos: las banderas salen como «?» en un cuadro y parecen un error de la app cuando no lo son.

@@ -1,0 +1,21 @@
+import XCTest
+
+/// El control no corta sus nombres (14 dic 2026: con letra xxxl salían «Pa…», «S…», «Ante…» y «Prueba: «siguiente epi…»).
+/// Regla en docs/ios-interfaz.md § Bordes: una tecla del control (`RemoteKey`), con letra muy grande, deja solo el ícono si
+/// su nombre ya no cabe (VoiceOver y mantener el dedo lo dicen); la pista de «Dile a Orbital» pasa a dos renglones.
+extension DesignRulesTests {
+    func testElControlNoCortaSusNombres() throws {
+        let files = try sources(["Design", "Screens"])
+        let remote = try XCTUnwrap(files.first { $0.name == "Remote.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(remote.contains("typeSize >= .xxxLarge") && remote.contains("ViewThatFits(in: .horizontal)")
+                      && remote.contains("keyShape: .icon"),
+                      "RemoteKey, con letra muy grande, pasa a solo el ícono si el nombre no cabe (ViewThatFits)")
+        XCTAssertTrue(remote.contains(".accessibilityShowsLargeContentViewer()"), "solo el ícono: mantener el dedo dice el nombre")
+        // Las teclas del control salen de `RemoteKey`, no de otra etiqueta que se corte por su lado.
+        let keyLabels = files.filter { $0.name.hasPrefix("RemoteSheet") || $0.name == "TVCards.swift" }
+            .flatMap { file in file.lines.filter { $0.contains("ActionTileLabel(style: .key") }.map { "\(file.name): \($0)" } }
+        XCTAssertEqual(keyLabels, [], "una tecla del control es un `RemoteKey` (así hereda cómo se acomoda con letra grande)")
+        let voice = try XCTUnwrap(files.first { $0.name == "VoiceRow.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(voice.contains("typeSize >= .xxxLarge ? 2 : 1"), "la pista de «Dile a Orbital», en dos renglones con letra muy grande")
+    }
+}

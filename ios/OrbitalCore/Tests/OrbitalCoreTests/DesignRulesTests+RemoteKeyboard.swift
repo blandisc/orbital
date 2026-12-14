@@ -57,7 +57,7 @@ extension DesignRulesTests {
         let key = try XCTUnwrap(design.first { $0.name == "Remote.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(tokens.contains("static var tight: Bool { maxHeightFitted < roomyHeight }"), "se aprieta cuando la hoja no da el alto (el Duo cerrado), por el espacio y no por el aparato")
         XCTAssertTrue(tokens.contains("tight ? DS.Size.touchTarget"), "apretadas, las teclas y la voz no bajan de 44 pt")
-        XCTAssertTrue(key.contains("DS.Remote.tight ? (crowded ? .icon : .inline) : .stacked"), "las teclas acuestan su nombre; las de cinco, solo ícono")
+        XCTAssertTrue(key.contains("crowded && (DS.Remote.tight || typeSize >= .xxxLarge) ? .icon : (DS.Remote.tight ? .inline : .stacked)"), "las teclas acuestan su nombre; las de cinco, solo ícono")
         XCTAssertTrue(sheet.contains("if !DS.Remote.tight || model.textField == true { typing("), "el campo de escribir no ocupa lugar si la TV no lo pide")
         XCTAssertTrue(sheet.contains(".animation(DS.Motion.smooth(reduceMotion), value: DS.Remote.tight)"), "abrir o cerrar el Duo se anima")
         XCTAssertGreaterThanOrEqual(sheet.components(separatedBy: "crowded: true").count - 1, 10, "las filas de cinco teclas (navegar y reproducir) van en íconos")

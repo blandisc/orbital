@@ -149,6 +149,8 @@ struct RemoteKey: View {
     /// El dedo encima: la tecla se hunde un poco, como un botón de verdad.
     @GestureState private var pressed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Con letra muy grande, en una fila llena el nombre ya no cabe: solo el ícono (VoiceOver y mantener el dedo lo dicen).
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View { bodyContent.pointerHover(.highlight) }
     @ViewBuilder private var bodyContent: some View {
@@ -159,7 +161,7 @@ struct RemoteKey: View {
             taps += 1; action()
         } label: {
             // La tarjeta de acción del catálogo (aire parejo arriba y abajo, 11 nov 2026).
-            ActionTileLabel(style: .key, keyShape: DS.Remote.tight ? (crowded ? .icon : .inline) : .stacked, title: title, symbol: symbol)
+            keyLabel
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(title)
                 .opacity(idle ? DS.Opacity.disabled : 1)
@@ -177,6 +179,26 @@ struct RemoteKey: View {
         .accessibilityActions { if let longPress { Button("Mantener") { longPress() } } }
         .accessibilityShowsLargeContentViewer()   // la hoja topa la letra: con letra muy grande, mantener el dedo la amplía
         .dsFeedback(.impact(weight: .heavy), trigger: held)
+    }
+}
+
+extension RemoteKey {
+    /// Regla «el control no corta sus nombres» (docs/ios-interfaz.md § Bordes): en una fila llena el Duo cerrado y la letra muy
+    /// grande (xxxl en adelante) dejan solo el ícono; cualquier otra tecla, con letra muy grande, pasa al ícono solo si su
+    /// nombre ya no cabe entero (antes salía «Pa…», «Sigu…»). VoiceOver y mantener el dedo dicen el nombre.
+    private var shape: ActionTileLabel.KeyShape {
+        crowded && (DS.Remote.tight || typeSize >= .xxxLarge) ? .icon : (DS.Remote.tight ? .inline : .stacked)
+    }
+
+    @ViewBuilder var keyLabel: some View {
+        if typeSize >= .xxxLarge, shape != .icon {
+            ViewThatFits(in: .horizontal) {
+                ActionTileLabel(style: .key, keyShape: shape, title: title, symbol: symbol)
+                ActionTileLabel(style: .key, keyShape: .icon, title: title, symbol: symbol)
+            }
+        } else {
+            ActionTileLabel(style: .key, keyShape: shape, title: title, symbol: symbol)
+        }
     }
 }
 
