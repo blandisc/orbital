@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 from test_companion import _play_episode, _play_movie
 from test_foryou import stremio_title
 
@@ -279,6 +280,16 @@ def test_home_network_control_shapes(apps, monkeypatch):
     assert got["ok"] is True and got["applied_seq"] == 1
     now = call(lan, "control_now", "GET", "/control/now", tmp, headers=passed, params={"since": -1, "wait": 1})
     assert "rev" in now and "ui" in now
+
+    # La espera larga cuyo iPhone ya colgó: solo {"rev", "gone": true} (nadie la lee; el iPhone la ignora si le llega).
+    async def hung_up(_request) -> bool:
+        return True
+
+    monkeypatch.setattr(Request, "is_disconnected", hung_up)
+    gone = call(lan, "control_now_gone", "GET", "/control/now", tmp, headers=passed, params={"since": -1, "wait": 1})
+    assert gone["gone"] is True and set(gone) == {"rev", "gone"}
+    gone = call(public, "companion_now_gone", "GET", "/api/companion/now", tmp, headers=key, params={"since": -1, "wait": 1})
+    assert gone["gone"] is True and set(gone) == {"rev", "gone"}
 
 
 def test_sync_shapes(apps):

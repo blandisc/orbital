@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/companion/now",
+    "query": {
+      "since": -1,
+      "wait": 1
+    }
+  },
+  "response": {
+    "gone": true,
+    "rev": 0
+  },
+  "status": 200
+}
