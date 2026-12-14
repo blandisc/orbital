@@ -57,6 +57,10 @@ final class SettingsTests: XCTestCase {
         prefs.remember(metaID: "tt9", audioTrack: "jpn")
         prefs.remember(metaID: "tt9", audioTrack: "haw")
         XCTAssertEqual(prefs.languages(for: "tt9", settings: AppSettings()).prefs.audio, "es")
+        // Una pista sin idioma («und», «mul» o vacía) no toca lo del título.
+        prefs.remember(metaID: "tt8", audioTrack: "jpn")
+        for empty in ["und", "mul", ""] { prefs.remember(metaID: "tt8", audioTrack: empty) }
+        XCTAssertEqual(prefs.languages(for: "tt8", settings: AppSettings()).prefs.audio, "ja")
     }
 
     /// Dos modos: el botón cambia al otro; pellizcar va entre los dos; los modos viejos caen en el más parecido; se recuerda.

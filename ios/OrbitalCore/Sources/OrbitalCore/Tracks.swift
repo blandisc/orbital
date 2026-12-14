@@ -67,14 +67,24 @@ public enum TrackChooser {
         return mine.first ?? audios.first(where: \.isDefault) ?? audios.first
     }
 
-    /// El audio guardado de «Continuar» cuenta si lo pusiste tú (`chosen`), si es este mismo episodio o si es el idioma del
-    /// título (el de «Desde aquí» o el último que tocaste); lo que sonó sin que lo tocaras no se arrastra al siguiente episodio,
-    /// como los subtítulos (revisión 9, 14 dic 2026). Lo guardado antes de la marca y lo que manda la TV no cuenta como tuyo.
-    public static func resumeAudio(_ saved: ResumeChoice.Track?, titleAudio: String, sameEpisode: Bool) -> ResumeChoice.Track? {
+    /// El audio guardado de «Continuar» que vale en este episodio (revisiones 9 y 10, 14 dic 2026):
+    /// - el que pusiste tú (`chosen == true`) y el de este mismo episodio, siempre;
+    /// - sin marca (`nil`: lo guardado antes de la marca y lo que manda la TV), como antes: sí pasa;
+    /// - el que sonó sin que lo tocaras (`chosen == false`) pasa solo si es el idioma del título (el de «Desde aquí» o el último
+    ///   que tocaste) o el idioma original de la obra (B, 14 dic 2026: una serie en inglés que sonó en inglés sigue en inglés);
+    /// - en otro episodio, el español que no elegiste y no es tu variante (castellano y tú latino) no pasa: manda la tuya.
+    public static func resumeAudio(_ saved: ResumeChoice.Track?, titleAudio: String, spanish: String = "", original: String? = nil,
+                                   sameEpisode: Bool) -> ResumeChoice.Track? {
         guard let saved, !saved.off else { return nil }
         if saved.chosen == true || sameEpisode { return saved }
-        guard let language = TitlePreferences.versionLanguage(saved.language) ?? SubtitleLanguage.code(saved.language) else { return nil }
-        return language == (TitlePreferences.versionLanguage(titleAudio) ?? titleAudio) ? saved : nil
+        let language = TitlePreferences.versionLanguage(saved.language) ?? SubtitleLanguage.code(saved.language)
+        if saved.chosen == false {
+            let known = [titleAudio, original].compactMap { $0.flatMap { TitlePreferences.versionLanguage($0) ?? SubtitleLanguage.code($0) } }
+            guard let language, known.contains(language) else { return nil }
+        }
+        let variant = audioCode(MediaTrack(id: -1, kind: .audio, language: saved.language, title: saved.title))
+        if let variant, ["es-419", "es-ES"].contains(variant), !spanish.isEmpty, variant != spanish { return nil }
+        return saved
     }
 
     /// El idioma de una pista como lo usan las versiones: «es-419», «es-ES», «es» (no dice cuál), «en», «ja»…; nil si no dice.

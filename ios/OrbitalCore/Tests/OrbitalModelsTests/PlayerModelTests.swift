@@ -968,22 +968,78 @@ final class PlayerModelTests: XCTestCase {
 
         let old = try twoSources()
         old.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
-        old.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "eng", title: nil)), share: false)
+        old.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "eng", title: nil, chosen: false)), share: false)
         await old.model.begin(old.request())
         await old.model.handle(old.playing(0, audio: [eng, latino], subs: [subEn, subEs], selectedAudio: 1))
-        XCTAssertEqual(old.engine.calls.last { $0.hasPrefix("audio ") }, "audio 8", "lo guardado sin la marca no cuenta: \(old.engine.calls)")
+        XCTAssertEqual(old.engine.calls.last { $0.hasPrefix("audio ") }, "audio 8", "guardado como no elegido: no pasa: \(old.engine.calls)")
 
-        let yours = try nextEpisodeRig()
+        // Tocar el audio lo marca al guardar.
+        let touched = try twoSources()
+        touched.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
+        await touched.model.begin(touched.request())
+        await touched.model.handle(touched.playing(10, audio: [eng, latino], subs: [subEn, subEs], selectedAudio: 8))
+        XCTAssertEqual(touched.model.currentChoice()?.audio?.chosen, false, "sin tocarlo: «no lo tocaste», explícito")
+        await touched.model.selectAudio(1)
+        await touched.model.handle(touched.playing(11, audio: [eng, latino], subs: [subEn, subEs], selectedAudio: 1, selectedSubtitle: 11))
+        XCTAssertEqual(touched.model.currentChoice()?.audio?.chosen, true, "el inglés que tocaste queda marcado")
+
+        // La marca sola (sin el audio del título guardado) basta para que pase.
+        let yours = try twoSources()
         yours.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
+        yours.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "eng", title: nil, chosen: true)), share: false)
         await yours.model.begin(yours.request())
-        await yours.model.handle(yours.playing(10, audio: [eng, latino], subs: [subEn, subEs], selectedAudio: 8))
-        await yours.model.selectAudio(1)
-        await yours.model.handle(yours.playing(11, audio: [eng, latino], subs: [subEn, subEs], selectedAudio: 1, selectedSubtitle: 11))
-        XCTAssertEqual(yours.model.currentChoice()?.audio?.chosen, true, "el inglés que tocaste queda marcado")
-        await yours.model.playEpisode("tt0386676:1:2"); await yours.model.waitForTransition()
-        let start = yours.engine.calls.count
         await yours.model.handle(yours.playing(0, audio: [latino, eng], subs: [subEn, subEs], selectedAudio: 8))
-        XCTAssertEqual(yours.engine.calls.dropFirst(start).last { $0.hasPrefix("audio ") }, "audio 1", "el inglés que pusiste tú pasa")
+        XCTAssertEqual(yours.engine.calls.last { $0.hasPrefix("audio ") }, "audio 1", "el inglés que pusiste tú pasa")
+    }
+
+    /// Revisión 10: lo guardado sin marca (antes de la marca, o lo que manda la TV) cuenta como antes: el japonés de otro
+    /// episodio sigue en japonés.
+    func testAudioWithoutTheMarkStillTravelsLikeBefore() async throws {
+        let jpn = MediaTrack(id: 6, kind: .audio, language: "jpn")
+        let tv = try XCTUnwrap(ResumeChoice.Track.parse(["off": false, "lang": "jpn", "title": "", "url": ""]))
+        XCTAssertNil(tv.chosen, "la TV no manda la marca")
+        for saved in [ResumeChoice.Track(language: "jpn", title: nil), tv] {
+            let rig = try twoSources()
+            rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+            rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: saved), share: false)
+            await rig.model.begin(rig.request())
+            await rig.model.handle(rig.playing(0, audio: [spa, jpn], subs: [subEn, subEs], selectedAudio: 2))
+            XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("audio ") }, "audio 6", "sigue en japonés: \(rig.engine.calls)")
+            XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "con subtítulos en español")
+        }
+    }
+
+    /// B (revisión 10): el audio que no elegiste pasa si es el idioma original de la obra (una serie en inglés que sonó en
+    /// inglés sigue en inglés, con subtítulos en español); en una serie japonesa, el episodio que solo traía inglés no se arrastra.
+    func testAudioYouDidNotChooseTravelsOnlyInTheOriginalLanguage() async throws {
+        let latino = MediaTrack(id: 8, kind: .audio, language: "spa", title: "Latino")
+        let jpn = MediaTrack(id: 6, kind: .audio, language: "jpn")
+        let english = MediaTrack(id: 1, kind: .audio, language: "eng")   // sin «por defecto»: decide la regla, no la marca del archivo
+        for (original, tracks, expected) in [("en", [english, latino], 1), ("ja", [jpn, english], 6)] {
+            let rig = try twoSources()
+            rig.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
+            rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "eng", title: nil, chosen: false)), share: false)
+            await rig.model.begin(rig.request())
+            rig.model.source?.originalLanguage = original
+            await rig.model.handle(rig.playing(0, audio: tracks, subs: [subEn, subEs], selectedAudio: 1))
+            let audio = rig.engine.calls.last { $0.hasPrefix("audio ") } ?? "audio 1"   // sin cambio: el que ya suena
+            XCTAssertEqual(audio, "audio \(expected)", "original \(original): \(rig.engine.calls)")
+            XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 11", "original \(original): subtítulos en español")
+        }
+    }
+
+    /// El episodio 1 solo traía castellano (no lo elegiste); el 2 trae latino y castellano: suena tu latino.
+    func testSpanishVariantYouDidNotChooseDoesNotTravel() async throws {
+        let castellano = MediaTrack(id: 7, kind: .audio, language: "spa", title: "Castellano")
+        let latino = MediaTrack(id: 8, kind: .audio, language: "spa", title: "Latino")
+        for mark in [false, nil] as [Bool?] {
+            let rig = try twoSources()
+            rig.settings.update { $0.audio = "es"; $0.subtitles = "es"; $0.latinSpanish = true }
+            rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:9", audio: .init(language: "spa", title: "Castellano", chosen: mark)), share: false)
+            await rig.model.begin(rig.request())
+            await rig.model.handle(rig.playing(0, audio: [castellano, latino], subs: [subEn, subEs], selectedAudio: 7))
+            XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("audio ") }, "audio 8", "marca \(String(describing: mark)): tu latino: \(rig.engine.calls)")
+        }
     }
 
     /// La órbita del panel nombra el audio como las versiones («yue» → «zh»); el reproductor elige con el de la pista. Y el de

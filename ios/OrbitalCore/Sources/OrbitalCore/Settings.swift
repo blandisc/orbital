@@ -440,7 +440,7 @@ public final class TitlePreferences: @unchecked Sendable {
             if let audioTrack, let lang = Self.versionLanguage(audioTrack) {
                 saved.audio = lang
                 if audioTrack == "es-419" || audioTrack == "es-ES" { saved.spanish = audioTrack } else if lang != "es" { saved.spanish = nil }
-            } else if audioTrack != nil { saved.audio = nil; saved.spanish = nil }
+            } else if SubtitleLanguage.code(audioTrack) != nil { saved.audio = nil; saved.spanish = nil }   // «und», «mul» o vacío: nada
             // Cualquier idioma (antes solo español e inglés: elegir francés no se recordaba). "" = apagados.
             if let subtitleTrack { saved.subtitles = subtitleTrack.isEmpty ? "" : (SubtitleLanguage.code(subtitleTrack) ?? PlaybackRules.languageCode(subtitleTrack) ?? subtitleTrack) }
             let before = all[metaID]
@@ -476,6 +476,11 @@ public final class TitlePreferences: @unchecked Sendable {
     private func queue(_ metaID: String, from before: Saved?, to saved: Saved) {
         var change = sync.pending[metaID] ?? OrbitalRemote.ChoiceChange(base: sync.revs[metaID] ?? 0)
         if saved.audio != before?.audio, let v = saved.audio { change.audio = v; change.forget.removeAll { $0 == "audio" } }
+        // Se borró el audio del título (un idioma que las versiones no conocen): la TV también lo olvida, con su variante.
+        if before?.audio != nil, saved.audio == nil {
+            change.audio = nil; change.spanish = nil
+            for key in ["audio", "spanish"] where !change.forget.contains(key) { change.forget.append(key) }
+        }
         if saved.spanish != before?.spanish, let v = saved.spanish { change.spanish = v; change.forget.removeAll { $0 == "spanish" } }
         if saved.subtitles != before?.subtitles, let v = saved.subtitles { change.subtitles = v; change.forget.removeAll { $0 == "subtitles" } }
         guard change != OrbitalRemote.ChoiceChange(base: change.base) else { return }

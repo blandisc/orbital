@@ -156,8 +156,8 @@ extension PlayerModel {
         let main = all.filter { !$0.isExtraAudio }
         let audio = main.isEmpty ? all : main
         let lastChoice = titlePrefs.lastChoice(metaID: request.metaID)
-        if let last = SubtitleLanguage.code(TrackChooser.resumeAudio(lastChoice?.audio, titleAudio: langs.prefs.audio,
-                                                                     sameEpisode: lastChoice?.videoID == request.videoID)?.language),
+        if let last = SubtitleLanguage.code(TrackChooser.resumeAudio(lastChoice?.audio, titleAudio: langs.prefs.audio, spanish: langs.prefs.spanish,
+                                                                     original: source?.originalLanguage, sameEpisode: lastChoice?.videoID == request.videoID)?.language),
            last != langs.prefs.audio, audio.isEmpty || audio.contains(where: { TrackChooser.matches($0, last) }) {
             langs.prefs.audio = last
             if last != "es" { langs.prefs.spanish = "" }
@@ -214,8 +214,9 @@ extension PlayerModel {
            SubtitleLanguage.code(track.language) == base {
             if track.id != s.selectedAudio { await engine.selectAudio(track.id) }
             nowAudio = sounds(track)
-        } else if let request, let audio = TrackChooser.resumeAudio(choice.audio, titleAudio: titlePrefs.languages(
-                    for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs.audio, sameEpisode: sameEpisode || choice.videoID == request.videoID),
+        } else if let request, case let title = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs,
+                  let audio = TrackChooser.resumeAudio(choice.audio, titleAudio: title.audio, spanish: title.spanish, original: source?.originalLanguage,
+                                                       sameEpisode: sameEpisode || choice.videoID == request.videoID),
                   let track = findAudio(s.audioTracks, audio) {
             if track.id != s.selectedAudio { await engine.selectAudio(track.id) }
             nowAudio = sounds(track); resumed = track
@@ -266,7 +267,7 @@ extension PlayerModel {
         var subtitle = pick(snapshot.subtitleTracks, snapshot.selectedSubtitle)
         if subtitleChosenByYou { subtitle?.chosen = true }
         var audio = pick(snapshot.audioTracks, snapshot.selectedAudio).flatMap { $0.off ? nil : $0 }
-        if audioChosenByYou { audio?.chosen = true }
+        audio?.chosen = audioChosenByYou   // explícito: `false` es «no lo tocaste»; nil queda para lo de antes y lo de la TV
         return ResumeChoice(videoID: request.videoID, source: source?.key, audio: audio,
                             subtitle: subtitle, binge: source?.binge)
     }
