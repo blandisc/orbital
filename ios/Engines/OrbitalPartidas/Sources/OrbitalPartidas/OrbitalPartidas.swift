@@ -420,11 +420,14 @@ public final class OrbitalPartidas {
                 ultimo[partida.id] = "elegiste la de la TV"
             case .aqui:
                 let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true)
-                // Detenida o cancelada mientras subía (la Xbox se encendió): no se acuerda (séptima revisión de consolas).
-                guard !detenida, !Task.isCancelled else { return false }
+                // La TV ya tiene la de aquí: se acuerda siempre, aunque la hayan detenido o cancelado mientras subía (octava
+                // revisión de consolas: sin acordar, la TV quedaba en la nueva y lo acordado en la vieja, y al abrir salía
+                // una pregunta falsa que, eligiendo la TV, perdía lo jugado). Detenida o cancelada: false (la Xbox se
+                // encendió; quien llama no da la respuesta por cumplida).
                 acordar(partida.id, nueva)
                 tvAhora = TVPartida(hash: nueva, updated: Date().timeIntervalSince1970)
                 ultimo[partida.id] = "elegiste la de aquí"
+                guard !detenida, !Task.isCancelled else { informar(partida, tvAhora); return false }
             }
             Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
             informar(partida, tvAhora)

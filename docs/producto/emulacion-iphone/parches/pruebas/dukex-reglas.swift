@@ -25,6 +25,9 @@ final class PartidasFalsas: PartidasDelDisco {
 final class TVFalsa: URLProtocol {
     nonisolated(unsafe) static var archivos: [String: Data] = [:]
     nonisolated(unsafe) static var apagada = false
+    /// Lo que pasa en la TV justo después de guardar una subida y antes de contestar (octava revisión: detener a media
+    /// subida). Corre en el hilo principal.
+    nonisolated(unsafe) static var alSubir: (@MainActor () -> Void)?
     static var hash: String { PartidaHash.of(archivos) }
 
     static func tv() -> PartidasTV {
@@ -52,6 +55,7 @@ final class TVFalsa: URLProtocol {
             } else {
                 Self.archivos = (try? StoredZip.read(datos)) ?? [:]
                 body = try! JSONSerialization.data(withJSONObject: ["hash": Self.hash])
+                if let alSubir = Self.alSubir { DispatchQueue.main.sync { MainActor.assumeIsolated { alSubir() } } }
             }
         } else if url.path.hasSuffix("/bundle") {
             body = StoredZip.make(Self.archivos)
@@ -348,12 +352,17 @@ struct Pruebas {
             try? d2.write(to: carpetaR.appendingPathComponent("xbox_hdd.qcow2"))
             d.termino(bien: true, vuelveAOrbital: false)
             await reales.salir()
-            espera(preguntasDisco == 0 && reales.preguntas == 0, "modo rápido de verdad: ni una pregunta")
+            // Al salir no se pregunta (la app va a segundo plano): queda pendiente. La próxima vez que abra, sí pregunta,
+            // porque cambiaron las dos (B en la TV, D2 aquí): eso es lo correcto y se comprueba abajo.
+            espera(preguntasDisco == 0 && reales.preguntas == 0, "modo rápido de verdad: al salir no pregunta; queda pendiente")
             espera(TVFalsa.archivos["xbox_hdd.qcow2"] == b && reales.aqui() == d2, "modo rápido de verdad: la TV sigue en B")
             espera(reales.op.ultimo[idR]?.contains("pendiente") == true,
                    "modo rápido de verdad: queda pendiente (\(reales.op.ultimo[idR] ?? "nada"))")
             espera(defaults.string(forKey: "OrbitalPartidas.\(idR)") == PartidaHash.of(["xbox_hdd.qcow2": a]),
                    "modo rápido de verdad: lo acordado no se mueve")
+            await reales.juntar()
+            espera(reales.preguntas == 1 && TVFalsa.archivos["xbox_hdd.qcow2"] == b && reales.aqui() == d2,
+                   "modo rápido de verdad: al abrir otra vez pregunta (cambiaron las dos) y no pisa nada")
             try? FileManager.default.removeItem(at: carpetaR)
             try? FileManager.default.removeItem(at: FileManager.default.homeDirectoryForCurrentUser
                 .appendingPathComponent("Library/OrbitalPartidas/\(idR)"))
@@ -372,9 +381,46 @@ struct Pruebas {
         let respondio = await aMedias.responder(.aqui)
         espera(!respondio && aMedias.sucio, "encendida a media subida: sigue sucio")
         espera(!falsas.inicios.contains { $0.escuchar }, "encendida a media subida: no escucha la salida como limpio")
-        aMedias.preguntar = { .aqui }
+        var preguntasMedias = 0
+        aMedias.preguntar = { preguntasMedias += 1; return .aqui }
         await aMedias.resolver(alVolverAlFrente: false)
-        espera(avisosMedias == 0, "encendida: no se pregunta ni se avisa falla")
+        espera(preguntasMedias == 0 && avisosMedias == 0, "encendida: no se pregunta ni se avisa falla")
+
+        // Octava revisión: la detienen justo después de que la TV guardó «Mandar este». Lo acordado ya es lo de la TV, así
+        // que lo que juegues después se manda solo al salir (con el OrbitalPartidas nuevo) y al abrir no hay pregunta falsa.
+        do {
+            let carpetaS = FileManager.default.temporaryDirectory.appendingPathComponent("pruebas-dukex-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: carpetaS, withIntermediateDirectories: true)
+            let idS = "pruebas-dukex-\(UUID().uuidString)"
+            let partidaS = Partida(id: idS, root: carpetaS, folders: [.init(tv: "xbox_hdd.qcow2", here: "xbox_hdd.qcow2")])
+            let a = Data("disco A".utf8), b = Data("disco B de la TV".utf8)
+            let c = Data("disco C a medio escribir".utf8), d2 = Data("disco D2 jugado".utf8)
+            let vieja = PartidasReales(partida: partidaS, defaults: defaults)
+            TVFalsa.archivos = ["xbox_hdd.qcow2": b]
+            defaults.set(PartidaHash.of(["xbox_hdd.qcow2": a]), forKey: "OrbitalPartidas.\(idS)")
+            try? c.write(to: carpetaS.appendingPathComponent("xbox_hdd.qcow2"))
+            defaults.set(true, forKey: DiscoDeXbox.clave)
+            let d = DiscoDeXbox(defaults: defaults, partidas: vieja)
+            TVFalsa.alSubir = { vieja.op.detener() }
+            let cumplida = await d.responder(.aqui)
+            TVFalsa.alSubir = nil
+            espera(!cumplida && TVFalsa.archivos["xbox_hdd.qcow2"] == c, "detenida a media subida: la TV ya tiene la de aquí")
+            espera(defaults.string(forKey: "OrbitalPartidas.\(idS)") == PartidaHash.of(["xbox_hdd.qcow2": c]),
+                   "detenida a media subida: se acuerda igual")
+            d.seEnciende()
+            try? d2.write(to: carpetaS.appendingPathComponent("xbox_hdd.qcow2"))
+            d.termino(bien: true, vuelveAOrbital: false)
+            let nueva = PartidasReales(partida: partidaS, defaults: defaults)   // el `start` que la reemplazó
+            await nueva.salir()
+            espera(TVFalsa.archivos["xbox_hdd.qcow2"] == d2 && nueva.op.ultimo[idS]?.contains("pendiente") != true,
+                   "detenida a media subida: lo jugado llega a la TV (\(nueva.op.ultimo[idS] ?? "nada"))")
+            await nueva.juntar()
+            espera(nueva.preguntas == 0 && vieja.preguntas == 0, "detenida a media subida: al abrir no hay pregunta falsa")
+            try? FileManager.default.removeItem(at: carpetaS)
+            try? FileManager.default.removeItem(at: FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/OrbitalPartidas/\(idS)"))
+            defaults.removeObject(forKey: DiscoDeXbox.clave)
+        }
         falsas.alForzar = {}
         defaults.removeObject(forKey: DiscoDeXbox.clave)
 
