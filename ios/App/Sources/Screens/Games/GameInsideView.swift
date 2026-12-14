@@ -52,8 +52,10 @@ struct GameInsideView: View {
 
     /// Lo que se avisa al guardar (y si se borró el más viejo) y al volver a un momento. Se ve también con la pausa abierta.
     private enum MomentNotice: Hashable { case saved, returned, full, gameSaved, pad(String, Int, home: String?) }
-    /// Cuándo escribió el juego su partida por última vez (la de su menú, la que va a la TV): la pausa lo dice.
+    /// Cuándo guardó el juego su partida por última vez de verdad (la de su menú, la que va a la TV): la pausa lo dice.
     @State private var gameSavedAt: Date?
+    /// Un momento escribiéndose por detrás: Seguir, Guardar y Volver esperan (revisión del 14 dic 2026).
+    @State private var writingMoment = false
 
     var body: some View {
         ZStack {
@@ -98,10 +100,17 @@ struct GameInsideView: View {
         .animation(DS.Motion.base(reduceMotion), value: paused)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
+        // «◉ Orbital» va arriba al centro acostado: el primer jalón desde arriba no abre el Centro de notificaciones.
+        .defersSystemGestures(on: .top)
         // Regla (Fer, 13 dic 2026: «la pantalla bloqueada en modo horizontal cerrado se quede así»): el juego abre en la
         // orientación en que tienes el iPhone; con el giro bloqueado de lado, se queda de lado.
-        .onAppear { Orientation.rotate(allowed: .allButUpsideDown, to: Self.holding) }
+        .onAppear {
+            Orientation.beginDeviceNotifications()
+            Orientation.rotate(allowed: .allButUpsideDown, to: Self.holding)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Orientation.deviceDidRotate)) { _ in Self.noteSide() }
         .onDisappear {
+            Orientation.endDeviceNotifications()
             Orientation.rotate(allowed: .portrait, to: .portrait)
             GamePads.stopHome()   // fuera del juego, el botón vuelve a ser de iOS (aunque el mando ya no esté)
         }
@@ -160,10 +169,12 @@ struct GameInsideView: View {
                 notice = .pad(pad.vendorName ?? "Mando", max(1, pad.playerIndex.rawValue + 1), home: home)
             }
             loadMoments()
-            gameSavedAt = Self.modified(playing.session.save)
-            // Cuando el juego guarda desde su menú (o solo, como Kirby), se dice al momento: «Partida guardada».
+            let partida = playing.session.partida.id, save = playing.session.save
+            gameSavedAt = UltimoGuardado.leer(partida, ahora: try? Data(contentsOf: save))
+            // Cuando el juego guarda algo nuevo desde su menú (o solo, como Kirby), se dice al momento: «Partida guardada».
             playing.open.alGuardarPartida? {
                 gameSavedAt = .now
+                if let datos = try? Data(contentsOf: save) { UltimoGuardado.anotar(partida, datos: datos) }
                 if notice == nil || notice == .gameSaved { notice = .gameSaved }
             }
             if InsideCheatsModel.supported(playing.open) { cheats = InsideCheatsModel(session: playing.session, open: playing.open) }
@@ -220,8 +231,8 @@ struct GameInsideView: View {
     /// La pausa de Orbital (la misma que la del juego de muestra, `GamePause`): seguir, tres teclas, tus momentos, lo de vez
     /// en cuando y salir guardando.
     private var pause: some View {
-        GamePauseStage(frozen: frozen, accent: accent, resume: { if !leaving { paused = false } }) {
-            GamePause(title: game.title, keys: keys, saved: gameSavedLine, leaving: leaving,
+        GamePauseStage(frozen: frozen, accent: accent, resume: { if !leaving && !writingMoment { paused = false } }) {
+            GamePause(title: game.title, keys: keys, saved: gameSavedLine, leaving: leaving, writing: writingMoment,
                       resume: { paused = false }, back: goBack) {
                 GameMomentStrip(moments: gameMoments, total: moments.count, open: loadMoment, delete: deleteMoment,
                                 save: saveMoment, all: { showsMoments = true })
@@ -238,22 +249,37 @@ struct GameInsideView: View {
         return Text("Tu partida se guardó \(gameSavedAt.formatted(.relative(presentation: .named))) · va a la TV")
     }
 
-    private static func modified(_ url: URL) -> Date? {
-        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
-    }
-
-    /// Cómo tienes el iPhone ahora: de lado si la pantalla ya está de lado (giro bloqueado así) o si lo sostienes así.
+    /// Cómo tienes el iPhone ahora (`InsidePosture.opening`): de lado si la pantalla ya está de lado (giro bloqueado así)
+    /// o si lo sostienes así; boca arriba o sin saber, como estuvo de lado la última vez.
     private static var holding: UIInterfaceOrientationMask {
-        switch AppWindows.scene?.effectiveGeometry.interfaceOrientation {
+        let screen: InsidePosture? = switch AppWindows.scene?.effectiveGeometry.interfaceOrientation {
+        case .landscapeLeft: .landscapeLeft
+        case .landscapeRight: .landscapeRight
+        case .portrait: .portrait
+        default: nil
+        }
+        noteSide()
+        switch InsidePosture.opening(screen: screen, device: device, lastKnown: lastKnown) {
         case .landscapeLeft: return .landscapeLeft
         case .landscapeRight: return .landscapeRight
-        default:
-            switch UIDevice.current.orientation {
-            case .landscapeLeft: return .landscapeRight   // el teléfono a la izquierda deja la interfaz a la derecha
-            case .landscapeRight: return .landscapeLeft
-            default: return .portrait
-            }
+        case .portrait: return .portrait
         }
+    }
+
+    /// El teléfono, ya en la orientación de la interfaz que le toca; nil boca arriba, boca abajo o sin saber.
+    private static var device: InsidePosture? {
+        switch UIDevice.current.orientation {
+        case .landscapeLeft: .landscapeRight   // el teléfono a la izquierda deja la interfaz a la derecha
+        case .landscapeRight: .landscapeLeft
+        case .portrait: .portrait
+        default: nil
+        }
+    }
+
+    /// Cómo lo tenías la última vez que se supo (parado o de lado; boca arriba no cuenta).
+    private static var lastKnown: InsidePosture?
+    private static func noteSide() {
+        if let side = device { lastKnown = side }
     }
 
     private var keys: [GamePauseKey] {
@@ -275,7 +301,7 @@ struct GameInsideView: View {
             playing.open.velocidad = fast ? 1 : playing.session.maxSpeed
         })
         // Llena, se avisa antes: guardar borra el más viejo.
-        keys.append(GamePauseKey("save", name: Text("Guardar momento"), symbol: DS.Symbol.saveState,
+        keys.append(GamePauseKey(GamePauseKey.save, name: Text("Guardar momento"), symbol: DS.Symbol.saveState,
                                  hint: InsideStates.full(moments) ? Text("Reemplaza el más viejo") : nil) { saveMoment() })
         return keys
     }
@@ -334,11 +360,13 @@ struct GameInsideView: View {
     /// Guardar un momento no traba nada (Fer, 13 dic 2026: «guardar es lento y se traba»): con la pausa abierta el estado se
     /// escribe por detrás y la foto se comprime aparte; el aviso sale cuando ya quedó.
     private func saveMoment() {
+        guard !writingMoment else { return }
         let wasFull = InsideStates.full(moments)
         let name = InsideStates.name(at: .now)
         let state = playing.session.states.appendingPathComponent(name).appendingPathExtension("state")
         let shot = playing.open.foto()   // la foto es del cuadro de ahora
         let done: @MainActor (Bool) -> Void = { saved in
+            writingMoment = false
             guard saved else { return Self.log.error("Juego dentro: no se guardó el momento") }
             if let shot {
                 let photo = state.deletingPathExtension().appendingPathExtension("jpg")
@@ -354,6 +382,7 @@ struct GameInsideView: View {
             GamePads.rumble(.saved)
             notice = wasFull ? .full : .saved
         }
+        writingMoment = true
         if let behind = playing.open.guardarEstadoPorDetras { behind(state, done) } else { done(playing.open.guardarEstado(en: state)) }
     }
 

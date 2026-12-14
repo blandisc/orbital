@@ -17,6 +17,9 @@ struct GamePauseKey: Identifiable {
     let id: String
     let action: () -> Void
 
+    /// La tecla de guardar un momento: se apaga mientras se escribe otro.
+    static let save = "save"
+
     init(_ id: String, name: Text, symbol: String, active: Bool = false, hint: Text? = nil, action: @escaping () -> Void) {
         self.id = id; self.name = name; self.symbol = symbol; self.active = active; self.hint = hint; self.action = action
     }
@@ -30,15 +33,18 @@ struct GamePause<Moments: View, Extras: View>: View {
     var saved: Text?
     /// Guardando al volver a Orbital: todo queda quieto y se dice.
     var leaving = false
+    /// Un momento escribiéndose por detrás: Seguir, Guardar y Volver esperan a que quede (revisión del 14 dic 2026).
+    var writing = false
     let resume: () -> Void
     let back: () -> Void
     let moments: Moments
     let extras: Extras
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(title: String, keys: [GamePauseKey], saved: Text? = nil, leaving: Bool = false, resume: @escaping () -> Void,
-         back: @escaping () -> Void, @ViewBuilder moments: () -> Moments, @ViewBuilder extras: () -> Extras) {
-        self.title = title; self.keys = keys; self.saved = saved; self.leaving = leaving
+    init(title: String, keys: [GamePauseKey], saved: Text? = nil, leaving: Bool = false, writing: Bool = false,
+         resume: @escaping () -> Void, back: @escaping () -> Void, @ViewBuilder moments: () -> Moments,
+         @ViewBuilder extras: () -> Extras) {
+        self.title = title; self.keys = keys; self.saved = saved; self.leaving = leaving; self.writing = writing
         self.resume = resume; self.back = back; self.moments = moments(); self.extras = extras()
     }
 
@@ -67,6 +73,7 @@ struct GamePause<Moments: View, Extras: View>: View {
                 .frame(maxWidth: .infinity, minHeight: DS.Games.pauseResume)
         }
         .dsPrimaryButton(shape: .capsule)
+        .disabled(writing)
         .accessibilityIdentifier("pause-resume")
     }
 
@@ -79,6 +86,7 @@ struct GamePause<Moments: View, Extras: View>: View {
                     .buttonStyle(.plain)
                     .accessibilityHint(key.hint ?? Text(verbatim: ""))
                     .accessibilityAddTraits(key.active ? .isSelected : [])
+                    .disabled(writing && key.id == GamePauseKey.save)
                     .accessibilityIdentifier("pause-key-\(key.id)")
             }
         }
@@ -88,7 +96,9 @@ struct GamePause<Moments: View, Extras: View>: View {
     @ViewBuilder private var backRow: some View {
         DSRow(title: Text("Volver a Orbital"), detail: Text("Sigues justo aquí al volver. Tu avance va a la TV"),
               symbol: "arrow.uturn.backward", action: back)
+            .disabled(writing)
         if leaving { DSInlineProgress(text: Text("Guardando tu partida…")) }
+        else if writing { DSInlineProgress(text: Text("Guardando el momento…")) }
     }
 }
 

@@ -52,7 +52,7 @@ for (pantalla, valor) in iphone {
     var posturas = valor as! [String: Any]
     for (postura, valor) in posturas {
         var rep = sinIsla(valor as! [String: Any], tipo: pantalla, acostado: postura == "landscape")
-        if postura == "landscape" { rep = orbitalArribaAlCentro(rep) }
+        if postura == "landscape" { rep = orbitalArribaAlCentro(rep, tipo: pantalla) }
         let archivo = "\(pantalla)_\(postura).pdf"
         guard let items = dibujar(rep, en: destino.appendingPathComponent(archivo),
                                   apretado: destino.appendingPathComponent(archivo.replacingOccurrences(of: ".pdf", with: "_pressed.pdf")),

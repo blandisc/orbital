@@ -2616,17 +2616,6 @@
         }
       }
     },
-    "A tu medida": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Customized"
-          }
-        }
-      }
-    },
     "A tus Colecciones": {
       "extractionState": "manual",
       "localizations": {
@@ -3273,17 +3262,6 @@
         }
       }
     },
-    "Acomodar botones": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrange buttons"
-          }
-        }
-      }
-    },
     "Acomodar solo": {
       "extractionState": "manual",
       "localizations": {
@@ -3291,17 +3269,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sync automatically"
-          }
-        }
-      }
-    },
-    "Acomodar: no se guardó (%@)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrange: not saved (%@)"
           }
         }
       }
@@ -3719,17 +3686,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saver"
-          }
-        }
-      }
-    },
-    "Ahí no cabe: el botón Orbital no tendría lugar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It doesn't fit there: the Orbital button would have no room"
           }
         }
       }
@@ -16162,28 +16118,6 @@
         }
       }
     },
-    "Esta piel no se puede acomodar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This skin can't be arranged"
-          }
-        }
-      }
-    },
-    "Esta piel no trae acomodo para esta postura": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This skin has no layout for this orientation"
-          }
-        }
-      }
-    },
     "Esta semana": {
       "extractionState": "manual",
       "localizations": {
@@ -18027,6 +17961,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saving the pairing"
+          }
+        }
+      }
+    },
+    "Guardando el momento…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving the moment…"
           }
         }
       }
@@ -27930,17 +27875,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The download can't be opened"
-          }
-        }
-      }
-    },
-    "No se puede acomodar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Can't arrange"
           }
         }
       }

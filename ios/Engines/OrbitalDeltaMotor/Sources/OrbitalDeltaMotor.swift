@@ -295,8 +295,12 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
 
     var pantalla: UIViewController { vista }
     func pausar() { vista.pauseEmulation() }
-    func seguir() { vista.resumeEmulation() }
-    func guardar() { vista.emulatorCore?.save() }
+    func seguir() { momentos.despues { _ = vista.resumeEmulation() } }
+    func guardar() { momentos.despues { vista.emulatorCore?.save() } }
+
+    /// Los momentos que se escriben por detrás, uno a la vez; seguir, salir, cargar y guardar esperan a lo pendiente
+    /// (revisión del 14 dic 2026: DeltaCore no toma su candado al escribir un estado y chocaba con seguir o salir).
+    private let momentos = FilaDeMomentos()
 
     // MARK: La partida del juego (Fer, 13 dic 2026: «no es claro el guardado», «no funciona con Kirby»)
 
@@ -308,36 +312,31 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
 
     func alGuardarPartida(_ avisar: @escaping @MainActor () -> Void) { avisarPartida = avisar }
 
-    /// Cada vez que el núcleo escribe la partida (el juego guardó, o Orbital la escribe al salir): si cambió, se avisa.
+    /// Cada vez que el núcleo escribe la partida (el juego guardó, o Orbital la escribe al salir): si cambió lo de adentro,
+    /// se avisa (la primera escritura no cuenta). Una EEPROM de 8 KB escrita como de 512 B se completa
+    /// (`PartidaDelMotor.cuidarTamano`); si no se pudo escribir, lo conocido no baja.
     private func vigilarPartida() {
         let url = juego.gameSaveURL
+        let gba = juego.type == .gba
         partidaLock.withLock { partidaConocida = try? Data(contentsOf: url) }
         vista.emulatorCore?.saveHandler = { [weak self] _ in
             guard let self else { return }
-            let nueva = Self.cuidarTamano(url, antes: self.partidaLock.withLock { self.partidaConocida })
+            let antes = self.partidaLock.withLock { self.partidaConocida }
+            guard let nueva = PartidaDelMotor.cuidarTamano(url, antes: antes, gba: gba) else { return }
             let cambio = self.partidaLock.withLock { () -> Bool in
-                defer { if let nueva { self.partidaConocida = nueva } }
-                return nueva != nil && nueva != self.partidaConocida
+                defer { self.partidaConocida = nueva }
+                return PartidaDelMotor.huboCambio(antes: self.partidaConocida, nueva: nueva)
             }
             if cambio { DispatchQueue.main.async { MainActor.assumeIsolated { self.avisarPartida?() } } }
         }
     }
 
-    /// Regla (14 dic 2026): una partida nunca se encoge al guardar. VBA-M sabe que un cartucho trae EEPROM de 8 KB (Kirby y
-    /// la Amazing Mirror, por ejemplo) hasta que el juego la lee; si se escribe antes, salían 512 bytes y se perdía el resto
-    /// de la partida que vino de la TV. Si el núcleo escribió menos, se completa con lo que ya había.
-    nonisolated static func cuidarTamano(_ url: URL, antes: Data?) -> Data? {
-        guard let ahora = try? Data(contentsOf: url) else { return nil }
-        guard let antes, ahora.count < antes.count else { return ahora }
-        let completa = ahora + antes.suffix(from: antes.startIndex + ahora.count)
-        do { try completa.write(to: url, options: .atomic) } catch { return ahora }
-        return completa
-    }
-
     func terminar() {
         guard let core = vista.emulatorCore else { return }
-        core.save()
-        core.stop()
+        momentos.despues {
+            core.save()
+            core.stop()
+        }
     }
 
     /// Guardar un momento sin trabar la pantalla: con el juego en pausa (desde la pausa de Orbital) el estado se escribe por
@@ -345,17 +344,16 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     func guardarEstadoPorDetras(_ url: URL, alTerminar: @escaping @MainActor (Bool) -> Void) {
         guard let core = vista.emulatorCore else { alTerminar(false); return }
         guard core.state == .paused else { alTerminar(guardarEstado(en: url)); return }
-        DispatchQueue.global(qos: .userInitiated).async { [self] in
-            let bien = Self.escribirEstado(core, en: url)
+        momentos.porDetras({ Self.escribirEstado(core, en: url) }, alTerminar: { bien in
             DispatchQueue.main.async { MainActor.assumeIsolated { alTerminar(bien) } }
-        }
+        })
     }
 
     /// E5: se escribe a un temporal y luego se cambia por el de antes de un golpe; si iOS cierra la app a la mitad queda el
     /// instante anterior entero, nunca uno a medias.
     func guardarEstado(en url: URL) -> Bool {
         guard let core = vista.emulatorCore else { return false }
-        return Self.escribirEstado(core, en: url)
+        return momentos.despues { Self.escribirEstado(core, en: url) }
     }
 
     nonisolated private static func escribirEstado(_ core: EmulatorCore, en url: URL) -> Bool {
@@ -381,6 +379,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
 
     func cargarEstado(de url: URL, borrarSiFalla: Bool) -> Bool {
         guard let core = vista.emulatorCore, FileManager.default.fileExists(atPath: url.path) else { return false }
+        momentos.esperar()
         do { try core.load(SaveState(fileURL: url, gameType: juego.type)); return true } catch {
             if borrarSiFalla { try? FileManager.default.removeItem(at: url) }
             return false

@@ -134,6 +134,31 @@ final class BuzonTests: XCTestCase {
         XCTAssertEqual(sync.ultimo["mps"], "mandada a la TV")
     }
 
+    /// Revisión del 14 dic 2026: sales del juego y vuelves a entrar enseguida. La sesión nueva no le pregunta nada a la TV
+    /// mientras la anterior todavía está mandando esa misma partida; espera a que termine.
+    @MainActor func testANewSessionWaitsForTheSameGameStillGoingUp() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("vuelta-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let partida = Partida(id: "mps", root: root, folders: [.init(tv: "0", here: "save")])
+        try partida.write(["0/hs_save_data": Data("jugada".utf8)])
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TVQueTardaEnSubir.self]
+        let tv = PartidasTV(link: TVLink(base: "https://tv.falsa", key: "llave"), session: URLSession(configuration: config))
+        TVQueTardaEnSubir.reiniciar()
+        let defaults = UserDefaults(suiteName: "vuelta-\(UUID().uuidString)")!
+        defaults.set("de antes", forKey: "OrbitalPartidas.mps")   // la TV tenía la de antes y aquí jugaste
+        let vieja = OrbitalPartidas([partida], defaults: defaults)
+        vieja.informa = false
+        let salir = Task { await vieja.alSalir(tv: tv, espera: .seconds(5)) }
+        try await Task.sleep(for: .milliseconds(300))   // ya va subiendo
+        let nueva = OrbitalPartidas([partida], defaults: defaults)
+        nueva.informa = false
+        await nueva.antesDeJugar(espera: .seconds(3), tv: tv)
+        await salir.value
+        XCTAssertFalse(TVQueTardaEnSubir.preguntoMientrasSubia, "la sesión nueva le preguntó a la TV mientras subía la anterior")
+        XCTAssertEqual(vieja.ultimo["mps"], "mandada a la TV")
+    }
+
     /// L4: las copias de una partida no pasan del tope en bytes (la más nueva se queda siempre).
     @MainActor func testBackupsStayUnderTheSizeCap() throws {
         let raiz = FileManager.default.temporaryDirectory.appendingPathComponent("respaldos-\(UUID().uuidString)")
@@ -149,4 +174,31 @@ final class BuzonTests: XCTestCase {
         XCTAssertEqual(copias.count, 2)
         XCTAssertLessThanOrEqual(total, 1_000_000)
     }
+}
+
+/// Una TV que tarda en recibir una partida (contesta por detrás: no traba a las demás peticiones) y anota si alguien le
+/// preguntó algo mientras la recibía.
+final class TVQueTardaEnSubir: URLProtocol, @unchecked Sendable {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var subiendo = false
+    nonisolated(unsafe) private static var pregunto = false
+    static var preguntoMientrasSubia: Bool { lock.withLock { pregunto } }
+    static func reiniciar() { lock.withLock { subiendo = false; pregunto = false } }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let sube = request.httpMethod == "PUT" || request.httpMethod == "POST"
+        Self.lock.withLock { if sube { Self.subiendo = true } else if Self.subiendo { Self.pregunto = true } }
+        let cuerpo = Data(sube ? #"{"hash":"nuevo"}"# .utf8 : #"{"hash":"de antes"}"# .utf8)
+        DispatchQueue.global().asyncAfter(deadline: .now() + (sube ? 0.8 : 0)) { [self] in
+            if sube { Self.lock.withLock { Self.subiendo = false } }
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
+                                           headerFields: ["Content-Type": "application/json", "Content-Length": "\(cuerpo.count)"])!
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: cuerpo)
+            client?.urlProtocolDidFinishLoading(self)
+        }
+    }
+    override func stopLoading() {}
 }

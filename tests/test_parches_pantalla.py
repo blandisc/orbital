@@ -80,7 +80,7 @@ def test_los_botones_de_dentro_van_como_delta() -> None:
     dibujo = DIBUJO.read_text(encoding="utf-8")
     assert 'iphone["inner"] = duoComoDelta(ipad)' in piel, "Duo abierto sin piel propia: la de iPad, como Delta"
     assert "inner[\"portrait\"] = dsParadoMasGrande" in piel, "DS parado en el Duo: la pantalla de arriba a lo ancho"
-    assert 'if postura == "landscape" { rep = orbitalArribaAlCentro(rep) }' in piel, "acostado, «Orbital» arriba al centro"
+    assert 'if postura == "landscape" { rep = orbitalArribaAlCentro(rep, tipo: pantalla) }' in piel, "acostado, «Orbital» arriba al centro"
     assert 'guard consola == "nds" || alCentro else { return rep }' in dibujo, "GB/GBC: se queda en su esquina, como Delta"
     assert "duoParadoDesde" not in dibujo and "duoAcostadoDesde" not in dibujo, "sin el acomodo propio del Duo (no era el de Delta)"
     assert piel.index('duoComoDelta(ipad)') < piel.index('reps.filter { $0.key == "iphone" }'), "el de iPad se toma antes de quitar iPad"
@@ -111,16 +111,13 @@ def test_con_mando_el_juego_llena_y_el_boton_de_inicio_regresa() -> None:
     assert "if OrbitalJugar.abiertoPorOrbital { return false }" in icube, "iCube: sin tele alrededor de un juego de Orbital"
 
 
-def test_la_luz_del_boton_se_apaga_suave_y_la_partida_nunca_se_encoge() -> None:
-    """Fer, 13 dic 2026: «el botón de puntear desaparece muy rápido y de manera muy abrupta»; «guardar es lento y se traba»;
-    «no funciona con Kirby». La luz de un botón se apaga con un fundido (parche de DeltaCore, que el script aplica); una
-    partida del juego nunca se escribe más chica que la que había (VBA-M escribe 512 bytes de EEPROM antes de saber que eran
-    8 KB); y un momento se escribe por detrás con la pausa abierta, sin trabar la pantalla."""
+def test_la_luz_del_boton_se_apaga_suave() -> None:
+    """Fer, 13 dic 2026: «el botón de puntear desaparece muy rápido y de manera muy abrupta». La luz de un botón se apaga con
+    un fundido (parche de DeltaCore, que el script aplica), y sin fundido con «Reducir movimiento». Lo del guardado (la
+    partida y los momentos) lo prueban de verdad `PartidaDelMotorTests` y `BuzonTests` (revisión del 14 dic 2026)."""
     parche = (PARCHES / "deltacore.patch").read_text(encoding="utf-8")
     assert "UIView.transition(with: self.imageView" in parche or "UIView.transition(with: imageView" in parche
-    assert "apagarLuz" in parche, "el fundido tiene su duración con nombre"
+    assert "apagarLuz" in parche and "isReduceMotionEnabled" in parche, "el fundido tiene su duración con nombre"
     script = (PIEL_DELTA.parents[3] / "scripts" / "motor-delta.sh").read_text(encoding="utf-8")
     assert "parches/deltacore.patch" in script and "apply --reverse --check" in script, "el script pone el parche una vez"
-    motor = (PIEL_DELTA.parents[1] / "Sources" / "OrbitalDeltaMotor.swift").read_text(encoding="utf-8")
-    assert "func cuidarTamano(" in motor and "vigilarPartida()" in motor, "una partida nunca se encoge al guardar"
-    assert "func guardarEstadoPorDetras(" in motor and "DispatchQueue.global(" in motor, "el momento se escribe por detrás"
+    assert "PartidaDelMotor.swift" in script, "el motor usa el mismo código de la partida que prueba OrbitalCore"

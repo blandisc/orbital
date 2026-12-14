@@ -672,14 +672,22 @@ Comprobar en el 17 Pro de pie y acostado con GBA y DS (dos pantallas).
 
 - **«Acomodar botones» ya no existe** (Fer: «quitar la pantalla de personalización de posición de los controles»): fuera la
   fila de la pausa, `GameButtonsEditor`, el módulo `OrbitalPiel` y sus pruebas. Si alguien guardó una piel «Tuya», al abrir
-  el juego se borra y vuelve la de Orbital (`InsideSkinsModel.retireArranged`).
+  el juego se borra y vuelve la piel de la que salió (una importada) o la de Orbital (`InsideSkinsModel.retireArranged`).
 - **Botones como Delta**: en el Duo abierto, GBA y GB/GBC usan la piel de iPad de Delta (lo que hace Delta); acostados,
   «Orbital» va arriba al centro y el juego baja lo justo (`orbitalArribaAlCentro`). En GB/GBC acostado se queda en su
   esquina, como Delta. La luz de un botón se apaga con un fundido corto (`parches/deltacore.patch`).
 - **Guardado**: la pausa dice cuándo se guardó la partida del juego y que va a la TV; «Tus momentos · Solo en este iPhone»;
   al guardar desde el menú del juego sale «Partida guardada». Volver a Orbital ya no espera a la TV más de 1.2 s (la subida
-  sigue por detrás). Un momento con la pausa abierta se escribe por detrás. Una partida nunca se escribe más chica que la
-  que había (VBA-M escribía 512 bytes de EEPROM antes de saber que eran 8 KB: el caso de Kirby).
+  sigue por detrás). Un momento con la pausa abierta se escribe por detrás.
+- **Revisión del 14 dic 2026** (`PartidaDelMotor.swift` en OrbitalCore, que `motor-delta.sh` copia al motor; pruebas
+  `PartidaDelMotorTests`): solo una EEPROM de 8 KB escrita como de 512 B se completa (Kirby); cualquier otro encogimiento
+  pasa (el `.sav` de mGBA con reloj, 128 KB + 16, ya no se queda pegado; en GB/GBC Gambatte guarda el reloj en su `.rtc`).
+  Los momentos se escriben en fila y seguir, salir, cargar y guardar esperan a lo pendiente; la pausa apaga Seguir,
+  Guardar y Volver mientras tanto. «Partida guardada» sale solo si cambió el contenido (no en la primera escritura) y la
+  hora de la pausa es la del último cambio de verdad (`UltimoGuardado`). Salir y volver a entrar enseguida: la sesión nueva
+  espera la subida de la anterior (`OrbitalPartidas.saliendo`). Acostado, el toque de «Orbital» mide 44 puntos también en
+  el Duo cerrado y arriba no abre el Centro de notificaciones al primer jalón. El fundido de los botones no corre con
+  «Reducir movimiento». Boca arriba, el juego abre como lo tenías la última vez que se supo.
 - **DS en el iPhone de Fer**: el motor (melonDS) sí está. La TV no manda ningún juego de DS (0 de 45 en su catálogo): falta
   melonDS en la TV (Orbital de la TV › emuladores lo instala) y juegos `.nds` (los `.zip` de DS no viajan al iPhone).
 - **Orientación**: el juego abre en la orientación en que tienes el iPhone (con el giro bloqueado de lado, se queda así).

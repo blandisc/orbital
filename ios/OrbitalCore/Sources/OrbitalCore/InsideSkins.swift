@@ -41,4 +41,30 @@ public enum InsideSkins {
     public static func fits(skinConsoleOfFile: String, console: String) -> Bool {
         skinConsole(skinConsoleOfFile) == skinConsole(console)
     }
+
+    /// Lo que dejó a medias el editor que ya no existe (`.<UUID>.tmp`, si la app se cerraba al guardar): se borra al abrir.
+    public static func leftovers(in files: [URL]) -> [URL] {
+        files.filter { file in
+            let name = file.lastPathComponent
+            guard name.hasPrefix("."), name.hasSuffix(".tmp") else { return false }
+            return UUID(uuidString: String(name.dropFirst().dropLast(4))) != nil
+        }
+    }
+
+    /// De qué piel importada salió una «Tuya» del editor que ya no existe (JC2-A, quitado el 13 dic 2026): el editor copiaba
+    /// la piel de origen entera y solo redibujaba una postura, así que es la importada con la que comparte más dibujos
+    /// iguales. nil: salió de la de Orbital (no comparte ninguno). Al retirarla vuelve esa (revisión del 14 dic 2026).
+    public static func origin(of arranged: URL, among skins: [URL]) -> URL? {
+        func drawings(_ url: URL) -> [String: Data] {
+            guard let data = try? Data(contentsOf: url), let files = try? Zip.entries(data) else { return [:] }
+            return Dictionary(files.filter { $0.0 != "info.json" }, uniquingKeysWith: { a, _ in a })
+        }
+        let mine = drawings(arranged)
+        guard !mine.isEmpty else { return nil }
+        let shared = skins.filter { $0.standardizedFileURL != arranged.standardizedFileURL }.map { skin in
+            (skin, drawings(skin).filter { mine[$0.key] == $0.value }.count)
+        }
+        guard let best = shared.max(by: { $0.1 < $1.1 }), best.1 > 0 else { return nil }
+        return best.0
+    }
 }

@@ -85,15 +85,23 @@ import UniformTypeIdentifiers
 
     // MARK: Sin el editor de botones (Fer, 13 dic 2026: «quitar la pantalla de personalización de posición de los controles»)
 
-    /// La piel que dejaba el editor que ya no existe: si quedó puesta, se quita una vez y vuelven los botones de Orbital,
-    /// acomodados como los de Delta.
+    /// La piel que dejaba el editor que ya no existe: si quedó puesta, se quita una vez y vuelve la piel de la que salió (una
+    /// importada, `InsideSkins.origin`) o, si salió de la de Orbital, los botones de Orbital acomodados como los de Delta.
     static let retiredArrangedFile = "orbital-tuya." + InsideSkins.fileExtension
 
     static func retireArranged(console: String) {
-        guard let file = folder(console)?.appendingPathComponent(retiredArrangedFile),
-              FileManager.default.fileExists(atPath: file.path) else { return }
-        if UserDefaults.standard.string(forKey: InsideSkins.choiceKey(console: console)) == retiredArrangedFile {
-            UserDefaults.standard.removeObject(forKey: InsideSkins.choiceKey(console: console))
+        guard let folder = folder(console) else { return }
+        let all = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for leftover in InsideSkins.leftovers(in: all) { try? FileManager.default.removeItem(at: leftover) }
+        let file = folder.appendingPathComponent(retiredArrangedFile)
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        let key = InsideSkins.choiceKey(console: console)
+        if UserDefaults.standard.string(forKey: key) == retiredArrangedFile {
+            if let origin = InsideSkins.origin(of: file, among: InsideSkins.skins(in: all)) {
+                UserDefaults.standard.set(origin.lastPathComponent, forKey: key)
+            } else {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
         }
         do { try FileManager.default.removeItem(at: file) } catch {
             log.error("Pieles: no se quitó la acomodada (\(error.localizedDescription, privacy: .public))")

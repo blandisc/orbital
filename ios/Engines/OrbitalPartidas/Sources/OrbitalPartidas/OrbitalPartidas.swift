@@ -229,6 +229,12 @@ public final class OrbitalPartidas {
         return me
     }
 
+    /// Las partidas que alguna `OrbitalPartidas` está mandando al salir, por id. Al salir de un juego y volver a entrar
+    /// enseguida, la sesión nueva espera a que suba la de la anterior antes de traer nada de la TV (revisión del 14 dic
+    /// 2026: las dos juntaban a la vez la misma partida).
+    static private(set) var saliendo: [String: Int] = [:]
+    private var otraLaManda: Bool { partidas.contains { Self.saliendo[$0.id] != nil } }
+
     /// Cuánto espera `alSalir` a que termine lo que ya se estaba juntando antes de mandar (así la partida sí sube).
     public static let esperaAlSalir: Duration = .seconds(8)
     /// Cada cuánto se mira si ya terminó lo que se estaba juntando.
@@ -254,7 +260,7 @@ public final class OrbitalPartidas {
         plazo = hasta
         let listo = Bandera()
         Task { @MainActor in
-            while self.trabajando, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
+            while self.trabajando || self.otraLaManda, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
             await self.alAbrir(tv: tv, hasta: hasta)
             listo.poner()
         }
@@ -276,8 +282,17 @@ public final class OrbitalPartidas {
         defer { UIApplication.shared.endBackgroundTask(task) }
         #endif
         let hasta = ContinuousClock.now + espera
+        let ids = partidas.map(\.id)
+        for id in ids { Self.saliendo[id, default: 0] += 1 }
+        defer {
+            for id in ids {
+                Self.saliendo[id, default: 1] -= 1
+                if Self.saliendo[id] == 0 { Self.saliendo[id] = nil }
+            }
+        }
         while trabajando, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
-        guard !trabajando, !detenida else { return }
+        // Si mientras esperaba la reemplazó la sesión nueva (`start`), igual manda: la nueva espera a que termine.
+        guard !trabajando else { return }
         trabajando = true
         defer { trabajando = false }
         for partida in partidas { await juntar(partida, tv, alAbrir: false) }

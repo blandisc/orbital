@@ -75,5 +75,11 @@ extension DesignRulesTests {
             let code = s.lines.joined(separator: "\n")
             XCTAssertFalse(code.contains("Acomodar botones") || code.contains("OrbitalPiel"), "\(s.name): sin el editor de botones")
         }
+        // Sus textos tampoco se quedan en el catálogo (revisión del 14 dic 2026).
+        let catalog = try String(contentsOf: repo.appendingPathComponent("ios/App/Resources/Localizable.xcstrings"), encoding: .utf8)
+        for key in ["A tu medida", "Acomodar botones", "Acomodar: no se guardó (%@)", "Ahí no cabe: el botón Orbital no tendría lugar",
+                    "Esta piel no se puede acomodar", "No se puede acomodar", "Esta piel no trae acomodo para esta postura"] {
+            XCTAssertFalse(catalog.contains("\"\(key)\": {"), "«\(key)» era del editor de botones: fuera de Localizable.xcstrings")
+        }
     }
 }

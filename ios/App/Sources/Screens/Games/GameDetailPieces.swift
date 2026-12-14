@@ -140,5 +140,6 @@ struct GamePinnedTitle: View {
             .opacity(shown ? 1 : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(!shown)
+            .dsChromeType()   // en la barra: con letra muy grande no crece más que ella
     }
 }

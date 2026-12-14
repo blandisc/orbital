@@ -87,3 +87,18 @@ public enum InsideGame {
     /// La partida de un juego con la TV: la que Orbital ya conoce o, si no, el id del juego (como la app Delta).
     public static func partidaID(_ phone: PhoneGame) -> String { phone.partida ?? phone.id }
 }
+
+/// Cómo abre el juego de adentro según cómo tienes el iPhone (Fer, 13 dic 2026: «la pantalla bloqueada en modo horizontal
+/// cerrado se quede así»). Primero cómo está la pantalla; si no está de lado, cómo lo sostienes; boca arriba, boca abajo o
+/// sin saber (revisión del 14 dic 2026), como lo tenías la última vez que se supo; si nunca, parado.
+public enum InsidePosture: Equatable, Sendable {
+    case portrait, landscapeLeft, landscapeRight
+
+    /// `pantalla`: la orientación de la interfaz si está de lado. `teléfono`: la del teléfono si está de lado (ya traducida
+    /// a la de la interfaz), `.portrait` si está parado, nil si está plano o no se sabe.
+    public static func opening(screen: InsidePosture?, device: InsidePosture?, lastKnown: InsidePosture?) -> InsidePosture {
+        if let screen, screen != .portrait { return screen }
+        if let device { return device }
+        return lastKnown ?? .portrait
+    }
+}

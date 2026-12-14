@@ -61,11 +61,6 @@ struct GameDetailView: View {
                         .padding(.bottom, DS.Layout.screenBottom)
                     }
                     .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
-                    .onScrollGeometryChange(for: Bool.self) { g in
-                        g.contentOffset.y + g.contentInsets.top > pinAfter
-                    } action: { _, past in
-                        withAnimation(DS.Motion.base(reduceMotion)) { pinned = past }
-                    }
                 }
             }
             .ignoresSafeArea(edges: twoSides || movieHero ? [] : .top)
@@ -242,11 +237,11 @@ struct GameDetailView: View {
             .overlay(alignment: .bottom) {
                 // QJ-C dentro de la columna: la caja a su izquierda y el logo a su derecha; en el Duo de pie, la columna al
                 // centro (antes cada uno en su orilla, lejos).
-                HStack(alignment: .bottom, spacing: DS.Space.s2) {
+                pinWhenUnderBar(HStack(alignment: .bottom, spacing: DS.Space.s2) {
                     heroBox(game)
                     Spacer(minLength: 0)
                     heroLogo(game)
-                }
+                })
                 .frame(maxWidth: centered ? DS.TitleAction.wideColumn : nil)
                 .padding(.horizontal, DS.Space.gutter)
             }
@@ -255,11 +250,12 @@ struct GameDetailView: View {
             .scaleEffect(celebrating && !reduceMotion ? DS.Games.readyLift : 1)
     }
 
-    /// Cuánto se desliza antes de que la caja pase bajo la barra: lo alto del arte menos la caja.
-    private var pinAfter: CGFloat {
-        let art = movieHero ? WindowMetrics.column.width / DS.TitleAction.heroAspect
-                            : min(WindowMetrics.column.width * DS.Games.heroShare, DS.Games.heroMax)
-        return max(DS.Size.touchTarget, art - DS.Games.fichaBox)
+    /// La caja (o el logo, sin caja) ya pasó bajo la barra: se mide su borde de abajo al deslizar, en cualquier tamaño (el
+    /// Duo cerrado, el abierto, la caja 3:4), en lugar de adivinarlo por el alto del arte (revisión del 14 dic 2026).
+    private func pinWhenUnderBar(_ row: some View) -> some View {
+        row.onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY < topInset + DS.Size.touchTarget } action: { past in
+            withAnimation(DS.Motion.base(reduceMotion)) { pinned = past }
+        }
     }
 
     /// QJ-C: el logo a la derecha del arte (sin logo, el nombre va debajo, en la ficha).
@@ -305,11 +301,11 @@ struct GameDetailView: View {
         return BleedArt(url: (game.art.hero ?? game.art.cover)?.absoluteString, title: game.title, aspect: aspect, collapses: true,
                         fallback: game.art.hero == nil ? nil : game.art.cover?.absoluteString, missingSymbol: "gamecontroller", standInPhoto: game.console.photo,
                         fadesTop: false, raised: extra) {
-            HStack(alignment: .bottom, spacing: DS.Space.s4) {
+            pinWhenUnderBar(HStack(alignment: .bottom, spacing: DS.Space.s4) {
                 heroBox(game)
                 Spacer(minLength: 0)
                 heroLogo(game)
-            }
+            })
         }
         .opacity(game.playable ? 1 : DS.Games.unavailable)
         .overlay { readyMark }

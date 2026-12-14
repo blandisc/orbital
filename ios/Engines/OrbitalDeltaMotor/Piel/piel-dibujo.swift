@@ -1,6 +1,6 @@
-// El dibujo de la piel de Orbital (GBA, GB/GBC y DS dentro de Orbital), sin el armado del zip: lo usan el script de la Mac
-// (`cat vidrio.swift piel-dibujo.swift hacer-piel.swift | xcrun swift - …`) y la app, al acomodar los botones en el iPhone
-// (JC2-A, Fernando, 10 dic 2026: «Acomodar botones» redibuja la postura con los botones donde los dejaste).
+// El dibujo de la piel de Orbital (GBA, GB/GBC y DS dentro de Orbital), sin el armado del zip: lo usa el script de la Mac
+// (`cat vidrio.swift piel-dibujo.swift hacer-piel.swift | xcrun swift - …`, desde `motor-delta.sh`). La app ya no lo usa: el
+// editor de botones (JC2-A) se quitó el 13 dic 2026.
 import CoreGraphics
 import Foundation
 
@@ -304,7 +304,11 @@ func duoComoDelta(_ ipad: [String: Any]) -> [String: Any] { ipad.filter { ["port
 /// «◉ Orbital» va arriba al centro (donde Delta pone su menú en GBA; en el DS, aunque Delta lo ponga abajo) y lo que se ve
 /// del juego baja y se achica lo justo para que el botón no lo tape. La pantalla táctil del DS se mueve con su pantalla. Si
 /// Delta lo pone en una esquina de arriba (GB/GBC), se queda ahí: el juego no se achica.
-func orbitalArribaAlCentro(_ rep: [String: Any]) -> [String: Any] {
+///
+/// Su toque mide al menos 44 puntos en la pantalla más chica de esa postura (`minimoDeToque`, con el Duo cerrado de lado,
+/// 678×466): el botón se ve de su tamaño, centrado en una franja de toque de ese alto, y el juego empieza debajo (revisión
+/// del 14 dic 2026: medía unos 35 y estaba pegado a la orilla de arriba).
+func orbitalArribaAlCentro(_ rep: [String: Any], tipo: String) -> [String: Any] {
     guard let tamD = rep["mappingSize"] as? [String: Double], let w = tamD["width"], let h = tamD["height"], w > h,
           var items = rep["items"] as? [[String: Any]],
           let n = items.firstIndex(where: { ($0["inputs"] as? [String]) == ["menu"] }),
@@ -313,18 +317,21 @@ func orbitalArribaAlCentro(_ rep: [String: Any]) -> [String: Any] {
     let alCentro = abs(delta.midX - tam.width / 2) < tam.width / 6 && delta.minY < tam.height / 3
     guard consola == "nds" || alCentro else { return rep }
     let alto = min(30, tam.height * 0.09), ancho = anchoOrbital(alto: alto)
-    let arriba: CGFloat = 4, aire: CGFloat = 6
+    let toque = max(alto + 8, ceil(minimoDeToque(tipo: tipo, tam: tam)))
+    let arriba = floor((toque - alto) / 2), aire: CGFloat = 2
     let boton = CGRect(x: (tam.width - ancho) / 2, y: arriba, width: ancho, height: alto).integral
+    let lado = max(6, (toque - ancho) / 2)
     items[n]["frame"] = dict(boton)
-    items[n]["extendedEdges"] = ["top": Double(arriba), "bottom": 0, "left": 6, "right": 6]
+    items[n]["extendedEdges"] = ["top": Double(boton.minY), "bottom": Double(toque - boton.maxY), "left": Double(lado), "right": Double(lado)]
     items[n]["orbitalFijo"] = true
     var rep = rep
-    let franja = boton.maxY + aire
+    let franja = toque + aire
+    let zona = CGRect(x: boton.minX - lado, y: 0, width: boton.width + lado * 2, height: franja)   // el toque y su aire
     var pantallas = rep["screens"] as? [[String: Any]] ?? []
     let marcos = pantallas.map { rect($0["outputFrame"]) }
     let juego = marcos.compactMap { $0 }.isEmpty ? pantallaDelJuego(rep, tam: tam, acostado: true) : marcos.compactMap { $0 }
     if let tope = juego.map(\.minY).min(), let fondo = juego.map(\.maxY).max(), tope < franja,
-       juego.contains(where: { $0.intersects(boton.insetBy(dx: -aire, dy: -aire)) }) {
+       juego.contains(where: { $0.intersects(zona) }) {
         let f = (fondo - franja) / (fondo - tope)
         func bajar(_ m: CGRect) -> CGRect {
             CGRect(x: tam.width / 2 + (m.minX - tam.width / 2) * f, y: franja + (m.minY - tope) * f, width: m.width * f, height: m.height * f).integral
