@@ -93,5 +93,8 @@ struct InsideGameTests {
         #expect(InsideGame.saveLine(console: "gba", savedAt: nil) == .pending)
         #expect(InsideGame.saveLine(console: "gba", savedAt: Date()) == .saved)
         #expect(InsideGame.saveLine(console: "nds", savedAt: Date()) == .saved)
+        // PZM-A: hay partida (la trajo la TV) pero sin hora: ✓ sin hora, nunca «aún sin guardar».
+        #expect(InsideGame.saveLine(console: "gba", savedAt: nil, hasSave: true) == .savedUntimed)
+        #expect(InsideGame.saveLine(console: "gb", savedAt: nil, hasSave: true) == .onExit)
     }
 }

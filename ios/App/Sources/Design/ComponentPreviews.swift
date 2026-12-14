@@ -48,7 +48,7 @@ private struct CatalogSample: View {
                 GamePause(title: "Pokémon Esmeralda", keys: [GamePauseKey("save", name: Text("Guardar momento"), symbol: DS.Symbol.saveState) {}],
                           resume: {}, back: {}) {
                     GameMomentStrip(moments: [], total: 0, open: { _ in }, delete: { _ in }, save: {}, all: {})
-                } extras: { EmptyView() }
+                }
                     .environment(\.colorScheme, .dark)
                 HStack(spacing: DS.Space.s2) {
                     DSGestureIndicator(kind: .brightness, value: 0.6)

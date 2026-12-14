@@ -80,4 +80,49 @@ final class PausaOrbitalTests: XCTestCase {
         for _ in 0..<6 { url.deleteLastPathComponent() }
         return url
     }
+
+    /// PZ-C · PZH-1 (Fer, 14 dic 2026): el plan de la pausa. Acostado solo con alto compacto, la barra contraria a la isla;
+    /// lo de vez en cuando se junta en «Más» con letra grande, en el Duo cerrado y de lado; la barra de lado cabe en el SE.
+    func testElPlanDeLaPausa() {
+        XCTAssertEqual(PlanDePausa.forma(altoCompacto: false, islaALaDerecha: true), .abajo, "de pie, el iPad y la Mac: abajo")
+        XCTAssertEqual(PlanDePausa.forma(altoCompacto: true, islaALaDerecha: true), .lado(izquierda: true), "isla a la derecha: barra a la izquierda")
+        XCTAssertEqual(PlanDePausa.forma(altoCompacto: true, islaALaDerecha: false), .lado(izquierda: false))
+        XCTAssertFalse(PlanDePausa.juntaEnMas(letraGrande: false, duoCerrado: false, forma: .abajo), "de pie caben los cinco")
+        XCTAssertTrue(PlanDePausa.juntaEnMas(letraGrande: true, duoCerrado: false, forma: .abajo))
+        XCTAssertTrue(PlanDePausa.juntaEnMas(letraGrande: false, duoCerrado: true, forma: .abajo))
+        XCTAssertTrue(PlanDePausa.juntaEnMas(letraGrande: false, duoCerrado: false, forma: .lado(izquierda: false)))
+        // El SE acostado mide 667 de ancho: el juego se queda con más de la mitad.
+        XCTAssertLessThan(PlanDePausa.anchoDeLado(pantalla: 667), 667 * 0.45)
+        XCTAssertEqual(PlanDePausa.anchoDeLado(pantalla: 932), PlanDePausa.anchoLado)
+        XCTAssertEqual(MarcaOrbital.altoSeguir, PlanDePausa.altoSeguir, "«Seguir» mide lo mismo en las cinco consolas")
+    }
+
+    /// PU-A: las dos pausas (la de Orbital y la de las apps de GameCube y Xbox) siguen el mismo plan: mismas medidas, misma
+    /// forma, sin la ✕ ni el fondo casi negro; y la B del mando la cierra (PM-A) en las tres (dentro, de regreso y en la app).
+    func testLasDosPausasSonDelMismoPlan() throws {
+        let ios = repo.appendingPathComponent("ios")
+        func leer(_ ruta: String) throws -> String { try String(contentsOf: ios.appendingPathComponent(ruta), encoding: .utf8) }
+        let tokens = try leer("App/Sources/Design/Tokens+Games.swift")
+        for (token, plan) in [("pauseWidth", "anchoBarra"), ("pauseSide", "anchoLado"), ("pauseResume", "altoSeguir"),
+                              ("pauseAir", "aire"), ("pauseRadius", "radio")] {
+            XCTAssertTrue(tokens.contains("\(token) = CGFloat(PlanDePausa.\(plan))"), "DS.Games.\(token) es PlanDePausa.\(plan)")
+        }
+        let escenario = try leer("App/Sources/Design/GamePauseStage.swift"), orbital = try leer("App/Sources/Design/GamePause.swift")
+        let consola = try leer("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift")
+        XCTAssertTrue(escenario.contains("PlanDePausa.forma(") && consola.contains("PlanDePausa.forma("), "las dos deciden la forma con el plan")
+        XCTAssertTrue(orbital.contains("PlanDePausa.juntaEnMas("), "«Más» con el plan")
+        XCTAssertTrue(consola.contains("PlanDePausa.altoSeguir") && consola.contains("PlanDePausa.anchoBarra"), "las medidas del plan")
+        XCTAssertFalse(consola.contains("\"xmark\"") || consola.contains("0.94"), "sin la ✕ ni el fondo al 94 %")
+        XCTAssertFalse(orbital.contains("DS.scrim.ignoresSafeArea()") || escenario.contains("DS.scrim.ignoresSafeArea()"), "sin velo: el juego a la vista")
+        for (nombre, texto) in [("PausaOrbital", consola), ("GameInsideView", try leer("App/Sources/Screens/Games/GameInsideView.swift")),
+                                ("GameAwayPause", try leer("App/Sources/Screens/Games/GameAwayPause.swift"))] {
+            XCTAssertTrue(texto.contains("MandoDePausa.tomar") && texto.contains("MandoDePausa.soltar()"), "\(nombre): B cierra la pausa y luego vuelve al juego")
+        }
+    }
+
+    /// PM-A: la B cierra al soltarla (así el juego sigue con la B arriba y nunca la recibe).
+    func testLaBCierraAlSoltarla() {
+        XCTAssertFalse(MandoDePausa.alCambiar(apretada: true))
+        XCTAssertTrue(MandoDePausa.alCambiar(apretada: false))
+    }
 }

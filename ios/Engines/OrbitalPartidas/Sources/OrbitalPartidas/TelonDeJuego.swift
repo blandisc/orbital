@@ -44,7 +44,7 @@ public enum MarcaOrbital {
     public static let papel = (r: 0.961, g: 0.957, b: 0.941)        // paper #f5f4f0
     public static let luna = (r: 0.373, g: 0.839, b: 0.776)         // teal-300 #5fd6c6
     public static let radioTecla: Double = 16
-    public static let altoSeguir: Double = 56
+    public static let altoSeguir: Double = PlanDePausa.altoSeguir
 }
 
 /// Las medidas y tiempos de la pantalla de carga de Orbital (`DS.Games.launch*`, que a su vez son los de la TV,
@@ -327,7 +327,8 @@ enum Textos {
         ingles ? "You're playing this phone's. Close without playing and open it again to bring the TV's; if you play, you'll be asked which to keep"
                : "Estás jugando la del iPhone. Cierra sin jugar y ábrelo otra vez para traerla; si juegas, se te pregunta cuál seguir"
     }
-    static var volverDetalle: String { ingles ? "Your progress goes to the TV" : "Tu avance va a la TV" }
+    /// «Volver» junto a «Seguir» (VoiceOver dice «Volver a Orbital»).
+    static var volverCorto: String { ingles ? "Back" : "Volver" }
     static var guardarMomento: String { ingles ? "Save this moment" : "Guardar este momento" }
     static var botones: String { ingles ? "Buttons" : "Botones" }
     static var sonido: String { ingles ? "Sound" : "Sonido" }

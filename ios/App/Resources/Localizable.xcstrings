@@ -5318,6 +5318,28 @@
         }
       }
     },
+    "Aún sin guardar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved yet"
+          }
+        }
+      }
+    },
+    "Aún sin guardar en el juego": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved in the game yet"
+          }
+        }
+      }
+    },
     "A–Z": {
       "extractionState": "manual",
       "localizations": {
@@ -18287,6 +18309,28 @@
         }
       }
     },
+    "Guardada %@ · va a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved %@ · goes to the TV"
+          }
+        }
+      }
+    },
+    "Guardada · va a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved · goes to the TV"
+          }
+        }
+      }
+    },
     "Guardada en Mi lista": {
       "extractionState": "manual",
       "localizations": {
@@ -18305,6 +18349,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saved to Your perfect match"
+          }
+        }
+      }
+    },
+    "Guardada en el juego %@ · va a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved in the game %@ · goes to the TV"
+          }
+        }
+      }
+    },
+    "Guardada en el juego · va a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved in the game · goes to the TV"
           }
         }
       }
@@ -18709,6 +18775,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save moment"
+          }
+        }
+      }
+    },
+    "Guardar un momento": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a moment"
           }
         }
       }
@@ -37161,13 +37238,13 @@
         }
       }
     },
-    "Sigues justo aquí al volver. Tu avance va a la TV": {
+    "Sigues justo aquí al volver": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You'll pick up right here. Your progress goes to the TV"
+            "value": "You'll pick up right here"
           }
         }
       }
@@ -45912,17 +45989,6 @@
         }
       }
     },
-    "Tu partida se guardó %@ · va a la TV": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your game was saved %@ · goes to the TV"
-          }
-        }
-      }
-    },
     "Tu partida se manda al llegar a casa": {
       "extractionState": "manual",
       "localizations": {
@@ -45974,17 +46040,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your save, in sync with the TV since %@"
-          }
-        }
-      }
-    },
-    "Tu partida: guárdala desde el menú del juego": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your game: save it from the game's menu"
           }
         }
       }
@@ -46367,6 +46422,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your moments"
+          }
+        }
+      }
+    },
+    "Tus momentos · %lld de %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your moments · %lld of %lld"
           }
         }
       }

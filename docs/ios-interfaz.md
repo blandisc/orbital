@@ -652,15 +652,21 @@ juego se cierra y Orbital dice «No se pudo activar el modo rápido; abriendo co
 
 ### Una sola pausa de juego, oscura y con la salida a la vista (2 y 3 dic 2026)
 
-Fer, al probar el juego dentro: «del menú no hay forma de echarte para atrás». Una pausa trae arriba un ✕ que cierra y
-sigue, y su salida dice «Volver a Orbital», siempre a la vista (en el Duo cerrado también; lo de vez en cuando se desliza,
-la salida no se esconde). Tocar el juego también cierra, pero nunca es el único camino. Desde PX-B (3 dic) todas las
-pausas de juego son la misma pieza (`GamePause`): sube desde abajo y deja el juego congelado a la vista; acostado va a la
-derecha y el juego se hace chico a la izquierda (también en el Duo abierto: decide la proporción de la pantalla, no su alto);
-siempre de vidrio oscuro, porque la clara no se leía sobre un juego claro. Lo mismo cada aviso sobre un juego (`DSToastPill`
+Fer, al probar el juego dentro: «del menú no hay forma de echarte para atrás». La salida de una pausa, «Volver» (VoiceOver:
+«Volver a Orbital»), siempre está a la vista junto a «Seguir»; tocar el juego, Esc y B o el botón de inicio del mando
+también cierran, pero nunca son el único camino. Todas las pausas de juego son la misma pieza (`GamePause`, y en las apps de
+GameCube y Xbox `PausaOrbital`, del mismo plan `PlanDePausa`; PU-A). Desde PZ-C (Fer, 14 dic 2026: «Vamos con tu sugerencia,
+solamente pule el que es acostado») el juego queda a la vista, sin tarjeta ni ✕: arriba una franja con el nombre y la línea de
+tu partida; abajo una barra con tus momentos, las teclas como íconos con su nombre (lo de vez en cuando en «Más» si no caben)
+y «Volver» y «Seguir» en el rincón del pulgar; en el Duo abierto, el iPad y la Mac, con ancho máximo y al centro. Acostado
+(PZH-1), una barra angosta del lado contrario a la isla y el juego grande del otro, con aire. La línea de la partida es corta y
+con cuándo (PZM-A). Los avisos del juego se acomodan para no quedar bajo el vidrio. Siempre de vidrio oscuro, porque el claro
+no se leía sobre un juego claro. Lo mismo cada aviso sobre un juego (`DSToastPill`
 con `dark: true`): el claro tomaba el color del juego («×3» verde sobre verde, crítica del 3 dic). Las dos pausas entran
 igual (`gamePauseTransition`). `DesignRulesTests.testGamePausesAreTheSamePause` falla si una pantalla arma su propia pausa,
-si falta el ✕ o la salida, si el vidrio o un aviso dejan de ser oscuros, o si una pausa entra distinto.
+si falta la salida o el cierre con Esc, si el vidrio o un aviso dejan de ser oscuros, o si una pausa entra distinto;
+`testThePauseLeavesTheGameInView` y `PausaOrbitalTests.testLasDosPausasSonDelMismoPlan`, si vuelve la tarjeta, la ✕ o las
+frases de cada vez, o si las dos pausas dejan de seguir el mismo plan.
 La pausa dice solo el nombre del juego, sin «en pausa», en las cinco consolas (PP-1), y «Guardar» un momento vive en el
 encabezado de «Tus momentos», a la vista aunque todavía no haya ninguno; arriba quedan solo Sonido y Acelerar (PP-2B, Fer,
 14 dic 2026). `DesignRulesTests.testThePauseSaysJustTheGameAndSavesWithTheMoments` lo cuida.

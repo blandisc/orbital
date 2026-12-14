@@ -115,13 +115,12 @@ struct GamePlayView: View {
         GamePauseStage(resume: { paused = false }) {
             GamePause(title: game.title, keys: [
                 GamePauseKey("save", name: Text("Guardado rápido"), symbol: DS.Symbol.saveState, hint: Text("Solo este iPhone")) { paused = false },
+            ], more: [
                 // «Botones» esconde o vuelve a poner los de la pantalla; «Ajustes» se quitó: no había nada que ajustar (3 dic).
                 GamePauseKey("pads", name: Text("Botones"), symbol: "circle.grid.cross", active: showPads, hint: padsHint) {
                     hidePads.toggle()
                 },
             ], resume: { paused = false }, back: { exit(.saved(game.save)) }) {
-                EmptyView()
-            } extras: {
                 EmptyView()
             }
         }

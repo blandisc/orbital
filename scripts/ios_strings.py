@@ -87,6 +87,7 @@ TRANSLATIONS = {
     "Se borró el más viejo (caben %@)": "The oldest was deleted (%@ fit)",
     "Sigues justo aquí al volver. Tu avance va a la TV": "You'll pick up right here. Your progress goes to the TV",
     "Todos tus momentos, %@ de %@": "All your moments, %@ of %@", "Tus momentos": "Your moments",
+    "Tus momentos · %@ de %@": "Your moments · %@ of %@",
     "Volver aquí": "Go back here", "Volviste a ese momento": "You went back to that moment",
     "Volviste a ese momento. «Deshacer» está arriba.": "You went back to that moment. “Undo” is at the top.",
     "Vuelve a este momento": "Goes back to this moment", "¿Borrar este momento?": "Delete this moment?",

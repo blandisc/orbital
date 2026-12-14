@@ -58,6 +58,10 @@ struct GameInsideView: View {
     private enum MomentNotice: Hashable { case saved, returned, full, gameSaved, pad(String, Int, home: String?) }
     /// Cuándo guardó el juego su partida por última vez de verdad (la de su menú, la que va a la TV): la pausa lo dice.
     @State private var gameSavedAt: Date?
+    /// Si hay partida del juego aunque no se sepa cuándo se guardó (la que trajo la TV): «Guardada en el juego», sin hora.
+    @State private var gameHasSave = false
+    /// Dónde quedó la pausa: los avisos se acomodan para no quedar debajo de su vidrio.
+    @State private var pauseSpot = GamePauseSpot()
     /// Un momento escribiéndose por detrás: Seguir, Guardar y Volver esperan (revisión del 14 dic 2026).
     @State private var writingMoment = false
 
@@ -72,12 +76,13 @@ struct GameInsideView: View {
             .scaleEffect(reduceMotion ? 1 : closing ? DS.Games.leaveToScale : shown ? 1 : DS.Games.enterFromScale)
         }
         .onAppear { withAnimation(DS.Motion.enter(reduceMotion)) { shown = true } }
-        // Con la pausa abierta, arriba a la izquierda: sobre el juego, nunca sobre el panel (de lado va a la derecha).
-        .overlay(alignment: paused ? .topLeading : .top) {
+        // Con la pausa abierta, sobre el juego y nunca bajo su vidrio: de pie, justo debajo de la franja; de lado, arriba del
+        // lado del juego.
+        .overlay(alignment: noticeSpot) {
             if let notice {
                 // `.id(paused)`: al abrir o cerrar la pausa cambia de esquina sin deslizarse (con «Reducir movimiento» tampoco).
                 noticePill(notice).id(paused)
-                    .padding(.top, DS.Space.s8).padding(.leading, paused ? DS.Space.s4 : 0).transition(.opacity)
+                    .padding(.top, paused ? (pauseSpot.form.deLado ? 0 : pauseSpot.below) : DS.Space.s8).padding(.horizontal, paused ? DS.Space.s4 : 0).transition(.opacity)
             } else if showsHoldHint && !paused {
                 DSToastPill(text: "Mantén «Orbital» para ir más rápido", dark: true).padding(.top, DS.Space.s8).transition(.opacity)
             }
@@ -98,6 +103,7 @@ struct GameInsideView: View {
         .overlay(alignment: .bottomTrailing) {
             if showsOrbitalButton, !paused, !leaving { GameOrbitalButton { askPause() } }
         }
+        .onPreferenceChange(GamePauseFormKey.self) { if let spot = $0 { pauseSpot = spot } }
         .animation(DS.Motion.base(reduceMotion), value: holdRate)
         // Llega como lo demás y se va fundiéndose, también con «Reducir movimiento» (nunca de golpe).
         .animation(notice == nil ? DS.Motion.leave(reduceMotion) : DS.Motion.noticeIn(reduceMotion), value: notice)
@@ -124,6 +130,7 @@ struct GameInsideView: View {
             Orientation.endDeviceNotifications()
             Orientation.rotate(allowed: .portrait, to: .portrait)
             GamePads.stopHome()   // fuera del juego, el botón vuelve a ser de iOS (aunque el mando ya no esté)
+            MandoDePausa.soltar()   // y la B vuelve a ser del juego
         }
         .onChange(of: paused) { _, now in
             if now {
@@ -166,17 +173,21 @@ struct GameInsideView: View {
                 GamePads.assignPlayers()
                 let player = max(1, pad.playerIndex.rawValue + 1)
                 // Con mando no hay botones en la pantalla: su botón de inicio abre la pausa, y el aviso lo dice.
-                let home = GamePads.onHome(pad) { askPause() }
+                let home = GamePads.onHome(pad) { homePressed() }
                 notice = .pad(pad.vendorName ?? "Mando", player, home: home)
                 GamePads.rumble(.connected)
                 GamePads.light(nil)
                 AccessibilityNotification.Announcement("\(pad.vendorName ?? "Mando") conectado, jugador \(player)").post()
             }
         }
-        .onChange(of: paused) { _, now in GamePads.rumble(now ? .pause : .resume) }
+        .onChange(of: paused) { _, now in
+            GamePads.rumble(now ? .pause : .resume)
+            // PM-A (Fer, 14 dic 2026): con la pausa abierta, B la cierra (al soltarla: el juego no la recibe).
+            if now { MandoDePausa.tomar { closePause() } } else { MandoDePausa.soltar() }
+        }
         .task {
             // El mando que ya estaba conectado al abrir también regresa a Orbital con su botón de inicio (y se dice una vez).
-            if let pad = GamePads.playerOne, let home = GamePads.onHome(pad, pause: { askPause() }) {
+            if let pad = GamePads.playerOne, let home = GamePads.onHome(pad, pause: { homePressed() }) {
                 notice = .pad(pad.vendorName ?? "Mando", max(1, pad.playerIndex.rawValue + 1), home: home)
             }
             loadMoments()
@@ -187,6 +198,7 @@ struct GameInsideView: View {
             playing.open.alGuardarPartida?(datos: { datos in
                 UltimoGuardado.anotar(partida, datos: datos)
                 gameSavedAt = .now
+                gameHasSave = true
                 guard announces else { return }   // GB/GBC: sin aviso; la pausa dice «Se guarda al salir»
                 if notice == nil || notice == .gameSaved { notice = .gameSaved }
             })
@@ -204,6 +216,7 @@ struct GameInsideView: View {
             // La hora del último guardado de verdad, leída por detrás; si el juego ya guardó mientras, gana esa.
             let leida = await Self.lastSave(partida, file: playing.session.save)
             if gameSavedAt == nil { gameSavedAt = leida }
+            gameHasSave = gameHasSave || FileManager.default.fileExists(atPath: playing.session.save.path)
             if playing.open.responds(to: #selector(getter: OrbitalJuegoAbierto.acelerarAlSostener)), !holdHintShown {
                 holdHintShown = true
                 withAnimation(DS.Motion.noticeIn(reduceMotion)) { showsHoldHint = true }
@@ -249,38 +262,61 @@ struct GameInsideView: View {
         .noticeInUse { inUse = $0 }
     }
 
-    /// La pausa de Orbital (la misma que la del juego de muestra, `GamePause`): seguir, tres teclas, tus momentos, lo de vez
-    /// en cuando y salir guardando.
+    /// La pausa de Orbital (PZ-C, la misma que la del juego de muestra y la de GameCube y Xbox): el juego a la vista, tu
+    /// partida arriba, tus momentos, las teclas y «Volver» y «Seguir» abajo.
     private var pause: some View {
         GamePauseStage(frozen: frozen, accent: accent, resume: closePause) {
-            GamePause(title: game.title, keys: keys, saved: gameSavedLine, savedMark: gameSavedMark, leaving: leaving, writing: writingMoment,
-                      resume: closePause, back: goBack) {
+            GamePause(title: game.title, keys: keys, more: moreKeys, saved: gameSavedLine, savedShort: gameSavedShort,
+                      savedMark: gameSavedMark, leaving: leaving, writing: writingMoment, resume: closePause, back: goBack) {
                 GameMomentStrip(moments: gameMoments, total: moments.count, open: loadMoment, delete: deleteMoment,
                                 save: saveMoment, all: { showsMoments = true }, full: InsideStates.full(moments))
                     .disabled(!gate.canOpenMoment)
-            } extras: {
-                extraRows
             }
         }
     }
 
-    /// Qué hay guardado de la partida del juego (Fer, 13 dic 2026: «no es claro el guardado»): la del menú del juego va a la
-    /// TV; los momentos de abajo son solo de este iPhone.
+    private var saveLine: InsideGame.SaveLine {
+        InsideGame.saveLine(console: playing.session.console, savedAt: gameSavedAt, hasSave: gameHasSave)
+    }
+
+    /// PZM-A (Fer, 14 dic 2026): la línea de tu partida, corta y con cuándo. La hora es la del último guardado de verdad (puede
+    /// ser de otro día); si no se sabe, sin hora.
     private var gameSavedLine: Text {
-        switch InsideGame.saveLine(console: playing.session.console, savedAt: gameSavedAt) {
-        case .onExit: return Text("Se guarda al salir · va a la TV")
-        case .pending: return Text("Tu partida: guárdala desde el menú del juego")
-        case .saved:
-            return Text("Tu partida se guardó \((gameSavedAt ?? .now).formatted(.relative(presentation: .named))) · va a la TV")
+        switch saveLine {
+        case .onExit: Text("Se guarda al salir · va a la TV")
+        case .pending: Text("Aún sin guardar en el juego")
+        case .savedUntimed: Text("Guardada en el juego · va a la TV")
+        case .saved: Text("Guardada en el juego \(savedAgo) · va a la TV")
         }
     }
 
-    /// La marca de la línea de la partida: ✓ guardada, ⓘ falta guardar, ninguna si se guarda al salir (GB/GBC).
+    /// …y más corta en la barra de lado.
+    private var gameSavedShort: Text {
+        switch saveLine {
+        case .onExit: Text("Se guarda al salir · va a la TV")
+        case .pending: Text("Aún sin guardar")
+        case .savedUntimed: Text("Guardada · va a la TV")
+        case .saved: Text("Guardada \(savedAgo) · va a la TV")
+        }
+    }
+
+    private var savedAgo: String { (gameSavedAt ?? .now).formatted(.relative(presentation: .named, unitsStyle: .abbreviated)) }
+
+    /// La marca de la línea de la partida: ✓ guardada, ⓘ aún sin guardar, ninguna si se guarda al salir (GB/GBC).
     private var gameSavedMark: String? {
-        switch InsideGame.saveLine(console: playing.session.console, savedAt: gameSavedAt) {
-        case .saved: "checkmark.circle.fill"
+        switch saveLine {
+        case .saved, .savedUntimed: "checkmark.circle.fill"
         case .pending: DS.Symbol.info
         case .onExit: nil
+        }
+    }
+
+    /// Dónde van los avisos con la pausa abierta (sin pausa, arriba al centro).
+    private var noticeSpot: Alignment {
+        guard paused else { return .top }
+        return switch pauseSpot.form {
+        case .abajo: .top
+        case .lado(let left): left ? .topTrailing : .topLeading
         }
     }
 
@@ -347,14 +383,18 @@ struct GameInsideView: View {
         return keys
     }
 
-    @ViewBuilder private var extraRows: some View {
+    /// Lo de vez en cuando: sueltas si caben, si no en «Más» (`PlanDePausa.juntaEnMas`).
+    private var moreKeys: [GamePauseKey] {
+        var keys: [GamePauseKey] = []
         if let cheats {
-            DSRow(title: Text("Trucos"), detail: cheatsDetail(cheats), symbol: "wand.and.stars") { showsCheats = true }
+            keys.append(GamePauseKey("cheats", name: Text("Trucos"), symbol: "wand.and.stars", active: cheats.activeCount > 0,
+                                     hint: cheatsDetail(cheats)) { showsCheats = true })
         }
         if let skins {
-            DSRow(title: Text("Piel"), detail: skins.chosenName.map { Text(verbatim: $0) } ?? Text(verbatim: "Orbital"),
-                  symbol: "rectangle.on.rectangle") { showsSkins = true }
+            keys.append(GamePauseKey("skins", name: Text("Piel"), symbol: "rectangle.on.rectangle",
+                                     hint: skins.chosenName.map { Text(verbatim: $0) } ?? Text(verbatim: "Orbital")) { showsSkins = true })
         }
+        return keys
     }
 
     private var gate: InsideGame.PauseGate { .init(leaving: leaving, writing: writingMoment) }
@@ -379,6 +419,11 @@ struct GameInsideView: View {
     private func askPause() {
         guard !leaving else { return }
         paused = true   // lo pides tú: un toque
+    }
+
+    /// PM-A: el botón de inicio del mando abre la pausa y, abierta, la cierra.
+    private func homePressed() {
+        if paused { closePause() } else { askPause() }
     }
 
     private func goBack() {

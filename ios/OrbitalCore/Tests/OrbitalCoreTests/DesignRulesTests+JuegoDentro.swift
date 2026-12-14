@@ -6,9 +6,11 @@ extension DesignRulesTests {
     func testGamePausesAreTheSamePause() throws {
         let all = try sources([""])
         let piece = try XCTUnwrap(all.first { $0.name == "GamePause.swift" }, "¿dónde quedó la pausa de los juegos?").lines.joined(separator: "\n")
-        XCTAssertTrue(piece.contains("\"Cerrar y seguir jugando\""), "la pausa trae el ✕ que cierra y sigue")
+        XCTAssertTrue(piece.contains("\"Cerrar y seguir jugando\""), "la pausa se cierra con Esc (y VoiceOver lo dice)")
         XCTAssertTrue(piece.contains("\"Volver a Orbital\""), "la salida de la pausa se llama «Volver a Orbital» y siempre se ve")
-        for line in piece.components(separatedBy: "\n") where line.contains(".glassEffect(") {
+        let stage = try XCTUnwrap(all.first { $0.name == "GamePauseStage.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(stage.contains(".glassEffect("), "el vidrio de la pausa vive en `gamePauseGlass`")
+        for line in (piece + "\n" + stage).components(separatedBy: "\n") where line.contains(".glassEffect(") {
             XCTAssertTrue(line.contains(".tint(DS.scrimStrong)"), "la pausa es de vidrio oscuro (el claro no se lee sobre un juego claro): \(line)")
         }
         for name in ["GameInsideView.swift", "GamePlayView.swift"] {
@@ -156,5 +158,25 @@ extension DesignRulesTests {
         XCTAssertTrue(code.contains("noticePill(notice).id(paused)"), "al abrir la pausa cambia de esquina sin deslizarse")
         XCTAssertTrue(code.contains("notice == nil ? DS.Motion.leave(reduceMotion)"), "al irse se funde con `DS.Motion.leave`")
         XCTAssertFalse(code.contains(".animation(DS.Motion.base(reduceMotion), value: notice)"), "con «Reducir movimiento» `base` es nil: sale de golpe")
+    }
+
+    /// PZ-C · PZH-1 · PZM-A (Fer, 14 dic 2026: «Vamos con tu sugerencia, solamente pule el que es acostado»): el juego a la
+    /// vista, la franja con tu partida arriba, la barra con «Volver» y «Seguir» (en ese orden: «Seguir» en el rincón del
+    /// pulgar) abajo; lo de vez en cuando como íconos o en «Más»; la línea de la partida corta; los avisos nunca bajo el vidrio.
+    func testThePauseLeavesTheGameInView() throws {
+        let all = try sources([""])
+        func code(_ name: String) throws -> String { try XCTUnwrap(all.first { $0.name == name }, name).lines.joined(separator: "\n") }
+        let piece = try code("GamePause.swift")
+        XCTAssertTrue(piece.contains("gamePauseGlass(from: .top)") && piece.contains("gamePauseGlass(from: .bottom)"), "franja arriba y barra abajo, de vidrio")
+        let actions = try XCTUnwrap(piece.components(separatedBy: "private var actions: some View").last)
+        let back = try XCTUnwrap(actions.range(of: "pause-back")), resume = try XCTUnwrap(actions.range(of: "pause-resume"))
+        XCTAssertLessThan(back.lowerBound, resume.lowerBound, "«Volver» y luego «Seguir», ancho, en el rincón del pulgar")
+        XCTAssertFalse(piece.contains("DSRow("), "lo de vez en cuando va como íconos, no como renglones")
+        XCTAssertFalse(piece.contains("Sigues justo aquí al volver. Tu avance va a la TV") || piece.contains("Solo en este iPhone"), "sin las frases de cada vez")
+        let inside = try code("GameInsideView.swift")
+        XCTAssertFalse(inside.contains("Tu partida: guárdala desde el menú del juego"), "PZM-A: «Aún sin guardar en el juego»")
+        XCTAssertTrue(inside.contains("\"Aún sin guardar en el juego\"") && inside.contains("Guardada en el juego \\(savedAgo) · va a la TV"), "PZM-A")
+        XCTAssertTrue(inside.contains(".overlay(alignment: noticeSpot)") && inside.contains("GamePauseFormKey.self"), "los avisos se acomodan a la pausa")
+        XCTAssertTrue(inside.contains("more: moreKeys"), "Trucos y Piel van como teclas")
     }
 }

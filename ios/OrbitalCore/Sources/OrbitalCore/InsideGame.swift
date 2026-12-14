@@ -64,10 +64,12 @@ public enum InsideGame {
     /// La línea de la partida en la pausa. `saved`: ✓ «se guardó hace…»; `pending`: ⓘ «guárdala desde el menú del juego»;
     /// `onExit`: neutra, sin marca, «Se guarda al salir · va a la TV». En GB y GBC siempre es la neutra: el núcleo reescribe
     /// la partida solo, así que no se puede afirmar que guardaste, ni decir que falta (revisión de 998859c69).
-    public enum SaveLine: Equatable, Sendable { case saved, pending, onExit }
-    public static func saveLine(console: String, savedAt: Date?) -> SaveLine {
+    /// PZM-A (14 dic 2026): `savedUntimed`, ✓ sin hora: hay partida (la que trajo la TV) pero no se sabe cuándo se guardó.
+    public enum SaveLine: Equatable, Sendable { case saved, savedUntimed, pending, onExit }
+    public static func saveLine(console: String, savedAt: Date?, hasSave: Bool = false) -> SaveLine {
         guard announcesSaveAtOnce(console: console) else { return .onExit }
-        return savedAt == nil ? .pending : .saved
+        if savedAt != nil { return .saved }
+        return hasSave ? .savedUntimed : .pending
     }
 
     /// Cuánto se espera la partida de la TV antes de abrir el juego de dentro (Fer, 14 dic 2026: «no funciona muy bien

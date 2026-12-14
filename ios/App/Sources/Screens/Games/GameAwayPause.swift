@@ -21,12 +21,15 @@ struct GameAwayPause: View {
                 GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false).ignoresSafeArea()
             }
             GamePauseStage(frozen: photo, resume: resume) {
-                GamePause(title: game.title, keys: [], resume: resume, back: stay) { EmptyView() } extras: { EmptyView() }
+                GamePause(title: game.title, keys: [], resume: resume, back: stay) { EmptyView() }
             }
         }
         .statusBarHidden()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("game-away-pause")
+        // PM-A: B también sigue jugando (al soltarla).
+        .onAppear { MandoDePausa.tomar { resume() } }
+        .onDisappear { MandoDePausa.soltar() }
         .task {
             // La foto que dejó la app al irse (es de este juego si la partida la comparten varios, como el disco de Xbox).
             guard let phone = game.phoneGame, let partida = phone.partida,

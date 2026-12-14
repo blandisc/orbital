@@ -122,18 +122,16 @@ extension DS {
         static let curtainArtQuality: CGFloat = 0.8
         /// La pausa (PX-B, 3 dic 2026): sube desde abajo hasta este ancho (en el Duo abierto y el iPad no se estira) y,
         /// acostado, va a la derecha con este ancho; el juego se hace chico a la izquierda.
-        static let pauseWidth: CGFloat = 560
-        static let pauseSide: CGFloat = 480
-        /// Entre los grupos de la pausa de un juego (seguir, tus momentos, lo de vez en cuando con la salida).
-        static let pauseGroupGap: CGFloat = DS.Space.s6
+        static let pauseWidth = CGFloat(PlanDePausa.anchoBarra)
+        static let pauseSide = CGFloat(PlanDePausa.anchoLado)
+        /// El aire de adentro del vidrio de la pausa y lo redondo de sus piezas (PZ-C, el mismo plan que `PausaOrbital`).
+        static let pauseAir = CGFloat(PlanDePausa.aire), pauseRadius = CGFloat(PlanDePausa.radio)
+        /// Lo alto hasta donde la pausa junta Trucos, Piel y Botones en «Más» (el Duo cerrado mide 678; el SE, 667).
+        static let pauseShort: CGFloat = 700
         /// El botón de Orbital en un juego: de la orilla de la zona segura a lo que se toca (`BotonOrbitalMedida.aire`).
         static let orbitalButtonInset: CGFloat = BotonOrbitalMedida.aire
-        /// …de lado cuando la pantalla es así de más ancha que alta (el iPhone acostado y el Duo abierto: el juego a la izquierda).
-        static let pauseSideRatio: CGFloat = 1.2
-        /// …y nunca más de esta parte del ancho (el juego necesita su lado).
-        static let pauseSideShare: CGFloat = 0.6
         /// El alto del botón «Seguir» de la pausa: lo que se toca 9 de cada 10 veces, grande.
-        static let pauseResume: CGFloat = 48
+        static let pauseResume = CGFloat(PlanDePausa.altoSeguir)
         /// MO-B: la foto de un momento (la proporción del GBA) y lo mínimo de ancho de cada una en «Tus momentos».
         static let momentAspect: CGFloat = 3.0 / 2.0
         static let momentMin: CGFloat = 76
@@ -204,8 +202,6 @@ extension DS {
         static let pauseGlow = 0.4
         /// Donde se apaga el resplandor: el mismo color, transparente (con `.clear` el degradado se agrisa).
         static let pauseGlowEnd = 0.0
-        /// Cuánto hay que bajar la tarjeta de pausa para cerrarla, y cuánto cede si la subes.
-        static let pauseDismissDrag: CGFloat = 90, pauseRubber: CGFloat = 0.15
         /// El destello llega a lo más en este rato y luego se apaga.
         static let launchFlashPeak: Duration = .milliseconds(240)
         /// Al volver de jugar: cada cuánto se revisa si tu avance ya llegó a la TV y hasta cuándo.
