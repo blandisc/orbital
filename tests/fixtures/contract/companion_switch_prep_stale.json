@@ -1,0 +1,15 @@
+{
+  "request": {
+    "body": {
+      "asked": 1700000000,
+      "id": "emu:switch:<id>",
+      "state": "lista"
+    },
+    "method": "POST",
+    "path": "/api/companion/games/prepare/state"
+  },
+  "response": {
+    "detail": "Ese pedido ya es otro: lo volvieron a pedir"
+  },
+  "status": 409
+}

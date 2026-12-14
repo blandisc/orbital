@@ -3,6 +3,8 @@ La Mac se empareja solo para esto: fuera de bajar juegos y de esta lista, su lla
 
 from __future__ import annotations
 
+import time
+
 from fastapi.testclient import TestClient
 
 from orbital import companion, switch_prep
@@ -295,3 +297,97 @@ def test_the_mac_can_say_a_game_cannot_be_converted(tmp_path, monkeypatch):
         assert (said["state"], said["detail"]) == ("no-convertible", "Usa una función que nxnative no tiene")
         again = local.post("/api/phone-games/prepare", json={"id": lm3}).json()["games"][0]
         assert again["state"] == "pedido"
+
+
+def test_an_old_job_does_not_overwrite_the_new_request(tmp_path, monkeypatch, caplog):
+    """Revisión del iPhone (14 dic 2026): cancelado y pedido otra vez, el trabajo viejo de la Mac (otro `asked`) recibe
+    409 y no toca el pedido nuevo; `motivo` se guarda y se devuelve; una Mac de antes (sin `asked`) sigue entrando."""
+    main, local, public = _apps(tmp_path, monkeypatch)
+    with local:
+        mac = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'Mac', 'mac')['key']}"}
+        phone = {"Authorization": f"Bearer {main.state.devices.pair(main.state.devices.code(), 'iPhone', 'iphone')['key']}"}
+        lm3 = next(i.id for i in main.state.catalog.items() if i.title == "Luigi's Mansion 3")
+        old = public.post("/api/companion/games/prepare", json={"id": lm3}, headers=phone).json()["asked"]
+        public.post("/api/companion/games/prepare/cancel", json={"id": lm3}, headers=phone)
+        new = public.post("/api/companion/games/prepare", json={"id": lm3}, headers=phone).json()
+        assert new["asked"] != old and new["motivo"] is None
+        state = "/api/companion/games/prepare/state"
+        stale = public.post(state, json={"id": lm3, "state": "error", "detail": "x", "motivo": "general", "asked": old},
+                            headers=mac)
+        assert stale.status_code == 409
+        assert public.get("/api/companion/games/prepare", headers=phone).json()["games"][0]["state"] == "pedido"
+        assert public.post(state, json={"id": lm3, "state": "bajando", "asked": "ayer"}, headers=mac).status_code == 422
+
+        said = public.post(state, json={"id": lm3, "state": "error", "detail": "Falta Xcode en tu Mac: instálalo y ábrelo una vez",
+                                        "motivo": "sin-xcode", "asked": new["asked"]}, headers=mac).json()
+        assert (said["state"], said["motivo"]) == ("error", "sin-xcode")
+        listed = public.get("/api/companion/games/prepare", headers=phone).json()
+        assert listed["games"][0]["motivo"] == "sin-xcode"
+        assert abs(listed["now"] - time.time()) < 60  # la hora de la TV, para medir «Tu Mac no contesta»
+
+        # Ya final, un aviso que no es final (un latido atrasado) no lo regresa a «en camino».
+        late = public.post(state, json={"id": lm3, "state": "convirtiendo", "progress": 0.9, "asked": new["asked"]},
+                           headers=mac).json()
+        assert (late["state"], late["motivo"]) == ("error", "sin-xcode")
+
+        # Una Mac de antes no manda `asked`: se acepta sin revisar (y queda en la bitácora una vez).
+        again = public.post("/api/companion/games/prepare", json={"id": lm3}, headers=phone).json()
+        with caplog.at_level("INFO", logger="orbital.switch_prep"):
+            assert public.post(state, json={"id": lm3, "state": "bajando", "progress": 0.1}, headers=mac).status_code == 200
+            public.post(state, json={"id": lm3, "state": "bajando", "progress": 0.2}, headers=mac)
+        assert sum("sin `asked`" in r.message for r in caplog.records) <= 1
+        assert again["state"] == "pedido"
+
+
+def test_the_mac_stops_an_old_job_on_409(tmp_path, monkeypatch):
+    """El vigilante de la Mac (`preparar.py`) toma el 409 como «cancelado», igual que el 404."""
+    import urllib.error
+
+    import pytest
+
+    prep = _preparar()
+
+    def pedir(self, ruta, cuerpo=None, rango=0, tiempo=30):
+        raise urllib.error.HTTPError(ruta, 409, "otro pedido", {}, None)
+
+    monkeypatch.setattr(prep.Tele, "pedir", pedir)
+    with pytest.raises(prep.Cancelado):
+        prep.Tele("https://legion.ts.net", "llave").avisar("emu:switch:1", "convirtiendo", corrida=1.0)
+
+
+def test_a_request_nobody_answers_expires(tmp_path, monkeypatch):
+    """12b: en camino y 2 h sin aviso, o pedido y 7 días sin que la Mac lo tome: «error» con «Tu Mac no contestó» (motivo
+    «sin-respuesta»). Si la Mac vuelve con ese mismo pedido, sigue; pedirlo otra vez empieza de nuevo."""
+    clock = [1_000_000.0]
+    monkeypatch.setattr(switch_prep.time, "time", lambda: clock[0])
+    queue = switch_prep.Queue(tmp_path)
+    working = queue.ask("emu:switch:1", "Mario Kart 8 Deluxe", "mk8")
+    queue.ask("emu:switch:2", "Luigi's Mansion 3", "lm3")
+    queue.report("emu:switch:1", "convirtiendo", 0.3, asked=working["asked"])
+
+    clock[0] += switch_prep.STALE_WORKING - 1
+    assert [e["state"] for e in queue.all()] == ["convirtiendo", "pedido"]
+    clock[0] += 2
+    rows = {e["id"]: e for e in queue.all()}
+    assert (rows["emu:switch:1"]["state"], rows["emu:switch:1"]["detail"], rows["emu:switch:1"]["motivo"]) == (
+        "error", "Tu Mac no contestó", "sin-respuesta")
+    assert rows["emu:switch:2"]["state"] == "pedido"
+    assert switch_prep.Queue(tmp_path).all()[0]["state"] == "error"  # quedó escrito
+
+    # La Mac vuelve (se había dormido) con el mismo pedido: sigue donde iba.
+    back = queue.report("emu:switch:1", "compilando", 0.6, asked=working["asked"])
+    assert back is not None
+    assert (back["state"], back["motivo"], back["detail"]) == ("compilando", None, None)
+
+    clock[0] += switch_prep.STALE_ASKED
+    rows = {e["id"]: e for e in queue.all()}
+    assert rows["emu:switch:2"]["motivo"] == "sin-respuesta"
+    assert queue.ask("emu:switch:2", "Luigi's Mansion 3", "lm3")["state"] == "pedido"
+
+
+def test_a_list_from_before_has_no_motivo_but_says_so(tmp_path):
+    import json
+
+    (tmp_path / switch_prep.FILE).write_text(json.dumps({"emu:switch:1": {
+        "id": "emu:switch:1", "title": "MK8", "state": "lista", "asked": 1.0, "changed": 2.0}}), encoding="utf-8")
+    assert switch_prep.Queue(tmp_path).all()[0]["motivo"] is None

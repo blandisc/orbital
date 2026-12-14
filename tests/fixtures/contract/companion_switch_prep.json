@@ -12,13 +12,15 @@
         "changed": 1700000000,
         "detail": null,
         "id": "emu:switch:<id>",
+        "motivo": null,
         "partida": null,
         "phone": "lm3",
         "progress": null,
         "state": "pedido",
         "title": "Luigi's Mansion 3"
       }
-    ]
+    ],
+    "now": 1700000000
   },
   "status": 200
 }

@@ -1,0 +1,27 @@
+{
+  "request": {
+    "body": {
+      "asked": 1700000000,
+      "id": "emu:switch:<id>",
+      "progress": 0.4,
+      "state": "convirtiendo"
+    },
+    "method": "POST",
+    "path": "/api/companion/games/prepare/state"
+  },
+  "response": {
+    "app": "lm3",
+    "asked": 1700000000,
+    "asked_by": "tv",
+    "changed": 1700000000,
+    "detail": null,
+    "id": "emu:switch:<id>",
+    "motivo": null,
+    "partida": null,
+    "phone": "lm3",
+    "progress": 0.4,
+    "state": "convirtiendo",
+    "title": "Luigi's Mansion 3"
+  },
+  "status": 200
+}
