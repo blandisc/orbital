@@ -26,6 +26,16 @@ extension DesignRulesTests {
         XCTAssertTrue(sheet.contains("if editing, model.context != .typing { editing = false }"), "el control se atora en «escribir» con la TV en otra pantalla")
     }
 
+    /// CF-A (Fer, 14 dic 2026: «Vamos con tus sugerencias»): las teclas que saltan 5 en la fila de la TV dicen «5 títulos» con
+    /// sus flechas, VoiceOver dice hacia dónde, y el aviso de una tecla que no entró las nombra igual. Antes «−5 en la fila».
+    func testTheRowJumpKeysSayFiveTitles() throws {
+        let modes = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "RemoteSheet+Modes.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(modes.contains("DS.Symbol.rowBack, nil, Text(\"5 títulos\"), .pageleft"), "la tecla de la izquierda dice «5 títulos»")
+        XCTAssertTrue(modes.contains("DS.Symbol.rowForward, nil, Text(\"5 títulos\"), .pageright"), "la tecla de la derecha dice «5 títulos»")
+        XCTAssertTrue(modes.contains("Text(\"5 títulos a la izquierda\")") && modes.contains("Text(\"5 títulos a la derecha\")"), "VoiceOver dice hacia dónde")
+        XCTAssertFalse(modes.contains("en la fila\")"), "volvió «−5 / +5 en la fila», que no se entendía")
+    }
+
     /// Arrastrar la línea de tiempo del control no hace brincar la tarjeta (26 nov 2026): el minuto de arriba ya ocupa su
     /// lugar, la barra gana sobre la hoja y, al soltar, el punto espera a la TV en vez de regresar.
     func testScrubbingTheRemoteDoesNotMoveTheCard() throws {

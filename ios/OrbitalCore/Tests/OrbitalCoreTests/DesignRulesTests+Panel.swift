@@ -25,6 +25,6 @@ extension DesignRulesTests {
         let sheetCode = (sheet.lines + modes.lines).joined(separator: "\n")
         XCTAssertTrue(sheetCode.contains("if let close { panel(model, close: close) }"), "El panel (iPad) y la hoja (iPhone) se separan por `close`")
         XCTAssertTrue(sheetCode.contains("maxHeight: growing ? .infinity : DS.Remote.padHeightFitted"), "En la hoja el pad conserva su alto de siempre")
-        XCTAssertTrue(sheetCode.contains("edges: large && DS.Remote.fullUsesHomeBar ? .bottom : []"), "La hoja completa pegada a la orilla (Duo abierto) usa el lugar de la barrita")
+        XCTAssertTrue(sheetCode.contains("edges: large ? .bottom : []"), "La hoja completa usa el lugar de la barrita (iPhone y Duo abierto): sin hueco abajo")
     }
 }

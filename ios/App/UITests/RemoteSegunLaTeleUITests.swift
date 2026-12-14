@@ -42,6 +42,7 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         let pad = any(app, "Pad de la TV")
         XCTAssertTrue(pad.waitForExistence(timeout: 10), "el pad")
         XCTAssertFalse(any(app, "remote-echo").exists, "en reposo no repite lo enfocado (8b755afc)")
+        sleep(2)   // «Seguir viendo» cargaba tarde: se espera antes de afirmar que no está
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "remote-send-")).firstMatch.exists,
                        "«Seguir viendo» ya no va en el control: está en Inicio")
         let start = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
@@ -67,7 +68,41 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         XCTAssertEqual(toggle.label, "Mostrar teclado")
         toggle.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "y lo vuelve a mostrar")
-        XCTAssertFalse(app.buttons["remote-keyboard-down"].exists, "un solo botón para el teclado")
+        let keyboardButtons = app.buttons.matching(NSPredicate(format: "label IN %@", ["Mostrar teclado", "Ocultar teclado", "Bajar el teclado"]))
+        XCTAssertEqual(keyboardButtons.count, 1, "un solo botón para el teclado")
+    }
+
+    /// La hoja del control termina con el aire normal debajo de lo último (el campo o la fila de teclas), no con una franja
+    /// muerta (Fer, 11 dic 2026: «el espacio abajo»; 14 dic: ~68 pt abajo contra 16 a los lados). Teclado cerrado y, tras
+    /// abrirlo y cerrarlo, otra vez.
+    func testTheSheetEndsWithoutDeadSpaceBelow() throws {
+        let app = launch(["-demo-open", "remote-idle"])
+        let sheet = any(app, "remote-sheet")
+        if !sheet.waitForExistence(timeout: 10), app.windows.firstMatch.frame.width > 700 {
+            throw XCTSkip("Duo abierto: el control es el panel de la mitad derecha (lo mide DuoOpenUITests con EvenAir)")
+        }
+        XCTAssertTrue(sheet.exists, "la hoja del control")
+        XCTAssertTrue(line(app, contains: "Nada sonando en la TV"))
+        sleep(2)   // que asiente el alto
+        assertEvenBottom(app, sheet)
+        let toggle = app.buttons["remote-keyboard-toggle"]
+        if toggle.exists {
+            toggle.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+            toggle.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+            sleep(2)
+            assertEvenBottom(app, sheet)
+        }
+    }
+
+    private func assertEvenBottom(_ app: XCUIApplication, _ sheet: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let last = ["remote-type-field", "remote-pageright"].map { any(app, $0) }.filter(\.exists).map(\.frame)
+        guard let lowest = last.max(by: { $0.maxY < $1.maxY }) else { return XCTFail("nada al pie del control", file: file, line: line) }
+        let bottom = sheet.frame.maxY - lowest.maxY, side = sheet.frame.maxX - lowest.maxX   // el campo y la última tecla llegan a la orilla derecha
+        print("AIRE-CONTROL abajo \(bottom) lados \(side) hoja \(sheet.frame) ventana \(app.windows.firstMatch.frame)")
+        XCTAssertGreaterThanOrEqual(bottom, side - 2, "lo último quedó pegado a la orilla: \(Int(bottom)) pt", file: file, line: line)
+        XCTAssertLessThanOrEqual(bottom, side + 16, "hueco abajo del control: \(Int(bottom)) pt contra \(Int(side)) a los lados", file: file, line: line)
     }
 
     /// La TV pide escribir: el campo con el teclado arriba.

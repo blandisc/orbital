@@ -103,13 +103,13 @@ extension DS {
         /// quedaba cortado abajo).
         static var groupGap: CGFloat { isShortScreen ? DS.Space.s2 : DS.Space.s4 }
         static var blockGap: CGFloat { isShortScreen ? DS.Space.s2 : DS.Space.s6 }
-        /// Lo que la hoja flotante de iOS 26 se come abajo (su margen y esquinas): sin esto, la hoja completa medía justo lo
-        /// del contenido y «Escribir en la TV» quedaba cortado contra la orilla. En una pantalla grande (el Duo abierto) la hoja
-        /// no flota, va pegada a la orilla: no se come nada, y se le resta el lugar de la barrita (`fullUsesHomeBar`).
-        static var sheetAllowance: CGFloat { WindowMetrics.large ? -WindowMetrics.homeIndicator : DS.Space.s6 }
-        /// Pegada a la orilla, la hoja completa usa también el lugar de la barrita de inicio: abajo queda solo su margen, como a
-        /// los lados (con el de la barrita sumado quedaban ~50 pt muertos; Fer, 11 dic 2026: «el espacio abajo… el Duo abierto»).
-        static var fullUsesHomeBar: Bool { WindowMetrics.large }
+        /// Lo que se suma al alto del contenido para pedir la hoja completa. La hoja usa también el lugar de la barrita de inicio
+        /// (iOS lo suma por su cuenta), así que se le resta: abajo queda el margen del contenido más `sheetFloatFoot`, cerca del
+        /// de los lados. Antes solo el Duo abierto lo hacía; en el iPhone se sumaban 24 pt más la barrita y quedaban ~68 pt
+        /// muertos abajo contra 16 a los lados (Fer, 11 y 14 dic 2026: el espacio vacío abajo del control).
+        static var sheetAllowance: CGFloat { -WindowMetrics.homeIndicator + (WindowMetrics.large ? 0 : sheetFloatFoot) }
+        /// La hoja flotante (iPhone) tiene esquinas más redondas que la tarjeta de abajo: un poco más de aire para que no se toquen.
+        static let sheetFloatFoot = DS.Space.s2
         /// Lo que la hoja corta suma bajo lo de arriba: el renglón «Estira hacia arriba…», su aire y el pie de la hoja. En la
         /// pantalla grande la hoja no se come nada y sobraba un hueco abajo (Fer, 11 dic 2026).
         static var compactFoot: CGFloat { WindowMetrics.large ? DS.Space.s6 : DS.Space.s12 }

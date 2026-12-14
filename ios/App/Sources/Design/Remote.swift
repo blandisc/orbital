@@ -246,6 +246,8 @@ struct RemoteTextField: View {
         .padding(.trailing, DS.Space.s4)
         .frame(minHeight: DS.Remote.keyHeightFitted)
         .dsCard(translucent: true)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("remote-type-field")
     }
 }
 

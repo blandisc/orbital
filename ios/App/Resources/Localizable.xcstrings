@@ -2156,17 +2156,6 @@
         }
       }
     },
-    "+5 en la fila": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+5 in the row"
-          }
-        }
-      }
-    },
     "1 capítulo": {
       "localizations": {
         "en": {
@@ -2505,6 +2494,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "4K · Latin American · To request"
+          }
+        }
+      }
+    },
+    "5 títulos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 titles"
+          }
+        }
+      }
+    },
+    "5 títulos a la derecha": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 titles to the right"
+          }
+        }
+      }
+    },
+    "5 títulos a la izquierda": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 titles to the left"
           }
         }
       }
@@ -5619,17 +5641,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Download the next episode"
-          }
-        }
-      }
-    },
-    "Bajar el teclado": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hide the keyboard"
           }
         }
       }
@@ -50980,17 +50991,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "— This is how they'll look."
-          }
-        }
-      }
-    },
-    "−5 en la fila": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "−5 in the row"
           }
         }
       }

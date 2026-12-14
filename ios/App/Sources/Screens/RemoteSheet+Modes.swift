@@ -311,11 +311,15 @@ extension RemoteSheet {
         HStack(spacing: DS.Space.s2) {
             // Saltan 5 en la fila de la TV (la leyenda «De 5 en 5» de la TV era igual en las dos, A16). Antes «5 atrás» sin
             // unidad y con los íconos de pista anterior/siguiente, justo bajo «Anterior / Siguiente» (revisión del 11 nov).
-            key(model, DS.Symbol.rowBack, nil, Text("−5 en la fila"), .pageleft, crowded: true)
+            // CF-A (Fer, 14 dic 2026: «Vamos con tus sugerencias»): «5 títulos» con las flechas de siempre; antes «−5 en la fila»,
+            // que no se entendía. La flecha dice hacia dónde; VoiceOver lo dice en palabras.
+            key(model, DS.Symbol.rowBack, nil, Text("5 títulos"), .pageleft, crowded: true)
+                .accessibilityLabel(Text("5 títulos a la izquierda"))
             key(model, "house", nil, Text("Inicio"), .home, crowded: true)
             key(model, "line.3.horizontal", "menu", Text("Menú"), .menu, crowded: true)
             key(model, "magnifyingglass", "search", Text("Buscar"), .search, crowded: true)
-            key(model, DS.Symbol.rowForward, nil, Text("+5 en la fila"), .pageright, crowded: true)
+            key(model, DS.Symbol.rowForward, nil, Text("5 títulos"), .pageright, crowded: true)
+                .accessibilityLabel(Text("5 títulos a la derecha"))
         }
         .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
     }

@@ -10,7 +10,7 @@ extension TVNowModel {
     /// - `menu`: un panel o menú de la TV (pad y teclas).
     /// - `typing`: la TV pide escribir (el teclado).
     /// - `game`: un juego abierto al frente («Cerrar» y la batería de los controles).
-    /// - `idle`: nada sonando y la TV en una de sus secciones (tus «Seguir viendo» para mandarlos).
+    /// - `idle`: nada sonando y la TV en una de sus secciones (en la hoja del iPhone, el pad como en un menú; «Seguir viendo» vive en Inicio y en el panel del iPad).
     public enum Mode: Equatable, Sendable { case video, live, menu, typing, game, idle }
 
     public var mode: Mode {

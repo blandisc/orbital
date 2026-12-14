@@ -100,8 +100,9 @@ struct RemoteSheet: View {
                     .dsSheetContent(top: DS.Remote.sheetTop)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if large { measuredFull = min($0 + DS.Remote.sheetAllowance, DS.Remote.maxHeightFitted); settle() } }
                 }
+                .accessibilityIdentifier("remote-sheet")   // RemoteSegunLaTeleUITests mide el aire de abajo contra el de los lados
                 .scrollDisabled(!large && compactHeight < DS.Remote.maxHeightFitted)   // corta y sin caber (letra grande): se desliza
-                .ignoresSafeArea(.container, edges: large && DS.Remote.fullUsesHomeBar ? .bottom : [])
+                .ignoresSafeArea(.container, edges: large ? .bottom : [])   // la completa llega a la orilla: sin la barrita muerta abajo
             }
         }
         .scrollBounceBehavior(.basedOnSize)
