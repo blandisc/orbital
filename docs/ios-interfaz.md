@@ -812,6 +812,16 @@ tiempo de la hora solo ordenaba.
 - «Mi lista», Favoritos, «Tus series» y tus listas van bajo «Tus listas» en «De qué listas», no bajo «Sugerencias».
 - La hoja lleva ✕; con letra de accesibilidad la cuenta baja bajo el título y la hoja se abre completa si no cabe.
 
+### Un aviso que se va solo te deja tocarlo (14 dic 2026)
+
+Fer, de «¿Qué tal…?» al terminar una película: «desaparece muy rápido y abruptamente».
+
+- **Un aviso que se va solo no se va mientras lo usas**: su tiempo no corre con el dedo encima (o el puntero, en el iPad y la
+  Mac), mientras otro aviso lo tapa, ni con VoiceOver (con VoiceOver se queda hasta que lo cierres, como `Toast`). La pastilla
+  de calificar dura 12 s (`DS.Rating.reminderHold`), más que los 8 s de su aviso en la TV.
+- **Se va con un fundido suave** (`DS.Motion.leave`), nunca de golpe: al irse sola, al calificar o cuando otro aviso toma su
+  lugar (antes se quitaba sin animar y perdía su tiempo). Lo cuida `testAutoHidingNoticesLetYouReachThem`.
+
 ### Lo que quitas se puede deshacer (13 nov 2026)
 
 Mismo pedido (F5): «No me interesa» era para siempre (quita la sugerencia de Para ti y de la TV) y no tenía vuelta; en el mazo
