@@ -330,6 +330,8 @@ const ui = {
     load: async (options) => {
       const [res, saga] = await Promise.all([api.forYouCollections(options), api.saga().catch(() => null)]);
       noteEntries({ saga: saga ?? undefined, collections: res }); // EX-M: lo que trajo también sirve a las filas de Películas y series (a la próxima vuelta)
+      entriesSeenAt.collections = Date.now(); // C7: Películas y series ya no las vuelve a pedir en esta media hora
+      if (saga) entriesSeenAt.saga = Date.now();
       const entry = state.online === false ? null : sagaEntry(saga?.saga);
       return entry ? { ...res, collections: [...(res.collections || []), entry] } : res;
     },
@@ -356,7 +358,7 @@ const ui = {
     onMove: () => { sound.play("move"); renderHints(); },
     onClose: () => { sound.play("back"); renderHints(); },
   }),
-  launch: createLaunchOverlay({ backGlyph: () => glyphs().back, onArt: (shown) => api.launchArt(shown).catch(() => {}) }),
+  launch: createLaunchOverlay({ backGlyph: () => glyphs().back, onArt: (shown) => api.launchArt(shown).catch(() => {}), onVisible: () => syncTvCovered() }),
   viewer: createViewer({
     // B regresa a la lista de Capturas, en la que estabas viendo (antes saltaba hasta Inicio).
     onClose: (at) => {
@@ -565,16 +567,21 @@ function reportUiSoon() {
   reportUiTimer = setTimeout(() => { reportUiTimer = 0; reportUi(); }, REPORT_UI_WAIT);
 }
 
+// P1 (ronda 1): TV en vivo suelta su señal mientras algo la tapa: una pantalla completa (Ajustes, la ficha, Buscar…), y
+// desde la ronda 2 (C2) también un menú (☰, Y) o la pantalla de carga; antes el video seguía decodificándose debajo.
+function syncTvCovered(overlay = topOverlay()) {
+  ui.tv.setCovered(!!overlay || ui.sheet.isOpen || ui.launch.visible);
+}
+
 function renderHints() {
   reportUiSoon(); // después de pintar el pie (con su leyenda) y de que te detengas
   const g = glyphs();
   // Te moviste después de ocultar algo: Y ya no deshace, así que el aviso deja de decirlo.
   if (state.undoHide && !canUndoHide()) { state.undoHide = null; ui.toast.dismiss(); }
-  if (settingsOver && !ui.settings.isOpen) { ui.search.el.before(ui.settings.el); settingsOver = null; } // Ajustes vuelve a su lugar
+  if (settingsOver && !ui.settings.isOpen) { ui.hints.el.after(ui.settings.el); settingsOver = null; } // Ajustes vuelve a su lugar (C6: justo después del pie, como al armar; Buscar puede haberse movido)
   const overlay = topOverlay();
   document.body.dataset.overlay = ui.sheet.isOpen || overlay ? "true" : "false";
-  // P1 (ronda 1): TV en vivo suelta su señal mientras una pantalla completa (Ajustes, la ficha, Buscar…) la tapa.
-  ui.tv.setCovered(!!overlay);
+  syncTvCovered(overlay);
   // Con el dedo, «Menú» también sobre las vistas que lo usan (una lista: Ordenar y filtrar; la ficha y Fuentes: ☰): antes solo
   // salía «Atrás» y «Filtrar» no tenía camino táctil (regla de las cuatro superficies).
   // I9 (ronda 1): «Versión» es un panel encima de la ficha: ahí «Menú» no va (sistema-de-diseno.md § 5: solo sin nada encima).
@@ -1435,23 +1442,31 @@ function decideRow() {
  * ver?», como cualquier otra (A la ficha, Y Opciones, LT/RT e «Ir a…» por su grupo). Se piden cada media hora, como esa fila;
  * lo que traiga Colecciones al abrirse también las pone al día (`noteEntries`). Sin internet o sin lo suyo, no hay fila. */
 const mediaEntries = { tonight: null, saga: null, moment: null };
+const ENTRIES_EVERY = 30 * 60_000;
 let mediaEntriesAt = 0;
+const entriesSeenAt = { saga: 0, collections: 0 }; // C7 (ronda 2): lo que ya trajo Colecciones no se vuelve a pedir
 function noteEntries({ tonight, saga, collections } = {}) {
-  let changed = false;
-  if (tonight !== undefined) { mediaEntries.tonight = (tonight?.items?.length ?? 0) >= 2 ? tonight : null; changed = true; } // como la banda: con menos de dos no sale
-  if (saga !== undefined) { mediaEntries.saga = sagaEntry(saga?.saga) ? saga.saga : null; changed = true; }
-  if (collections !== undefined) { mediaEntries.moment = (collections?.collections || []).find((c) => c.family === "moment" && c.picks?.length) || null; changed = true; }
-  return changed;
+  const before = JSON.stringify(mediaEntries);
+  if (tonight !== undefined) mediaEntries.tonight = (tonight?.items?.length ?? 0) >= 2 ? tonight : null; // como la banda: con menos de dos no sale
+  if (saga !== undefined) mediaEntries.saga = sagaEntry(saga?.saga) ? saga.saga : null;
+  if (collections !== undefined) mediaEntries.moment = (collections?.collections || []).find((c) => c.family === "moment" && c.picks?.length) || null;
+  return JSON.stringify(mediaEntries) !== before; // solo si algo cambió se rearma Películas y series
 }
 function loadMediaEntries() {
-  if (Date.now() - mediaEntriesAt < 30 * 60_000) return;
-  mediaEntriesAt = Date.now();
-  const arrived = (part) => { if (noteEntries(part) && mediaLists.length) buildCuration(); };
-  Promise.allSettled([
-    api.tonight().then((tonight) => arrived({ tonight })),
-    api.saga().then((saga) => arrived({ saga })),
-    api.forYouCollections({ counts: false }).then((collections) => arrived({ collections })),
-  ]).then((all) => { if (all.every((r) => r.status === "rejected")) mediaEntriesAt = 0; }); // ninguna llegó: se vuelve a pedir
+  const now = Date.now();
+  if (now - mediaEntriesAt < ENTRIES_EVERY) return;
+  mediaEntriesAt = now;
+  const fresh = (part) => now - entriesSeenAt[part] < ENTRIES_EVERY;
+  // C7 (ronda 2): las tres juntas y una sola vuelta de buildCuration (antes, una por cada respuesta, tres en ráfaga), y solo
+  // si algo cambió.
+  const parts = { tonight: api.tonight(), saga: fresh("saga") ? null : api.saga(),
+    collections: fresh("collections") ? null : api.forYouCollections({ counts: false }) };
+  const names = Object.keys(parts).filter((k) => parts[k]);
+  Promise.allSettled(names.map((k) => parts[k])).then((all) => {
+    if (all.every((r) => r.status === "rejected")) { mediaEntriesAt = 0; return; } // ninguna llegó: se vuelve a pedir
+    const got = Object.fromEntries(names.map((k, i) => [k, all[i]]).filter(([, r]) => r.status === "fulfilled").map(([k, r]) => [k, r.value]));
+    if (noteEntries(got) && mediaLists.length) buildCuration();
+  });
 }
 function entryRows() {
   if (state.online === false) return [];

@@ -195,13 +195,19 @@ export function createTv({ onFocus, onPick, onRefresh, onOptions }) {
 
   /** I8 (ronda 1): en la tele, la fila que solo asoma bajo el fundido no se toca (el dedo o el mouse sintonizaban un canal
    *  que casi no se ve). Se mide contra donde quedará la cuadrícula (keepInView la corre con una transición). */
+  let peeking = false; // ¿quedó alguna marcada? En la mano se limpian una vez y ya no se mide nada
   function markPeek() {
-    const tv = tvLayout();
-    const shift = Number(grid.dataset.shift || 0);
-    const bottom = viewport.clientHeight - (tv ? tokenPx("--tv-row-fade") : 0);
-    for (const node of grid.querySelectorAll(".tv__tile")) {
-      node.classList.toggle("tv__tile--peek", tv && node.offsetTop - shift + node.offsetHeight > bottom + 1);
+    if (!tvLayout()) {
+      if (peeking) { for (const node of grid.querySelectorAll(".tv__tile--peek")) node.classList.remove("tv__tile--peek"); peeking = false; }
+      return;
     }
+    // C11 (ronda 2): primero se lee todo y luego se escribe (antes se intercalaban: 180 relayouts con «Todos»).
+    const shift = Number(grid.dataset.shift || 0);
+    const bottom = viewport.clientHeight - tokenPx("--tv-row-fade");
+    const nodes = [...grid.querySelectorAll(".tv__tile")];
+    const peek = nodes.map((node) => node.offsetTop - shift + node.offsetHeight > bottom + 1);
+    nodes.forEach((node, i) => node.classList.toggle("tv__tile--peek", peek[i]));
+    peeking = peek.some(Boolean);
   }
 
   /** En la tele las categorías van en un renglón que corre de lado si no caben (letra grande): la pestaña enfocada (o la

@@ -102,7 +102,7 @@ export function posterRatio(img) {
   return Math.max(.55, Math.min(1, ratio));
 }
 
-export function createLaunchOverlay({ timeout = 8000, backGlyph = () => "B", onArt = () => {} } = {}) {
+export function createLaunchOverlay({ timeout = 8000, backGlyph = () => "B", onArt = () => {}, onVisible = () => {} } = {}) {
   const ambient = h("canvas", { class: "launch__ambient", width: AMBIENT.width, height: AMBIENT.height, "aria-hidden": "true" });
   const artSlot = h("div", { class: "launch__art", "aria-hidden": "true" });
   const scrim = h("div", { class: "launch__scrim", "aria-hidden": "true" });
@@ -257,6 +257,7 @@ export function createLaunchOverlay({ timeout = 8000, backGlyph = () => "B", onA
     waiting = false;
     cancelExit();
     el.hidden = false;
+    onVisible(true); // C2 (ronda 2): TV en vivo suelta su señal mientras la pantalla de carga la tapa
     restartSlow();
     if (from?.rect && cover.animate && item.image && !reducedMotion()) {
       const to = cover.getBoundingClientRect();
@@ -332,6 +333,7 @@ export function createLaunchOverlay({ timeout = 8000, backGlyph = () => "B", onA
     holding = false;
     waiting = false;
     cancelExit = hideAfterExit(el, "launch--leaving", 350);
+    onVisible(false);
   }
 
   // Cuando el emulador/juego toma el foco, la ventana de Orbital lo pierde. Con pantalla de carga
