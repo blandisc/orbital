@@ -169,18 +169,47 @@ PARTIDAS_EN_NXNATIVE = {"OrbitalPartidas.swift": "OrbitalPartidas.swift", "Parti
                         "StoredZip.swift": "OrbitalStoredZip.swift"}
 
 
+def piezas_de_partidas(guion: Path) -> tuple[list[str], list[str]]:
+    """Lee de copiar-a-motor.sh qué piezas se suman en OrbitalPartidas.swift (su `cat`) y cuáles van aparte (su `cp`).
+    Una sola lista: si alguien agrega una pieza al guion, cada juego de Switch la lleva también."""
+    suma: list[str] = []
+    aparte: list[str] = []
+    for linea in guion.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        piezas = re.findall(r'"\$src/([^"]+\.swift)"', linea)
+        if linea.startswith("cat "):
+            suma = piezas
+        elif linea.startswith("cp "):
+            aparte = piezas
+    if not suma or not aparte:
+        raise falla("sin-partidas")
+    return suma, aparte
+
+
 def copiar_partidas(nxnative: Path, fuente: Path | None = None) -> None:
     """7e (14 dic 2026): cada juego se arma con el OrbitalPartidas de hoy (la pausa, el botón de inicio, el latido), no con
-    el que traía nxnative.patch cuando se aplicó. Usa copiar-a-motor.sh, la misma lista que las otras apps de consola."""
+    el que traía nxnative.patch cuando se aplicó. Sigue la lista de copiar-a-motor.sh, la misma que las otras apps de
+    consola, pero copia con Python: sin shell, para que también corra (y se pruebe) en Windows."""
     fuente = fuente or partidas_fuente()
     if fuente is None:
         raise falla("sin-partidas")
-    destino = nxnative / "dm/ios/Sources"
+    src = fuente / "Sources/OrbitalPartidas"
+    suma, aparte = piezas_de_partidas(fuente / "copiar-a-motor.sh")
+    faltan = [n for n in suma + aparte if not (src / n).is_file()]
+    if faltan:
+        raise falla("sin-partidas")
     with tempfile.TemporaryDirectory(prefix="orbital-partidas-") as temporal:
-        subprocess.run(["/bin/sh", str(fuente / "copiar-a-motor.sh"), temporal], check=True, capture_output=True)
+        armado = Path(temporal)
+        with open(armado / "OrbitalPartidas.swift", "wb") as salida:
+            for nombre in suma:
+                with open(src / nombre, "rb") as pieza:
+                    shutil.copyfileobj(pieza, salida)
+        for nombre in aparte:
+            shutil.copyfile(src / nombre, armado / nombre)
+        destino = nxnative / "dm/ios/Sources"
         destino.mkdir(parents=True, exist_ok=True)
         for origen, nombre in PARTIDAS_EN_NXNATIVE.items():
-            shutil.copyfile(Path(temporal) / origen, destino / nombre)
+            shutil.copyfile(armado / origen, destino / nombre)
 
 
 def herramientas(nxnative: Path) -> None:
@@ -315,6 +344,13 @@ class Tele:
 
     def pedidos(self) -> list[dict]:
         return self.json("/api/companion/games/prepare").get("games", [])
+
+    def sabe(self, capacidad: str) -> bool:
+        """¿La TV anuncia esta capacidad en /api/ping? Se pregunta cada vez (la TV se actualiza sola); si no contesta, no."""
+        try:
+            return capacidad in (self.json("/api/ping").get("capabilities") or [])
+        except (TeleApagada, urllib.error.HTTPError, ValueError):
+            return False
 
     def avisar(self, juego: str, estado: str, avance: float | None = None, detalle: str | None = None,
                motivo: str | None = None, corrida: float | None = None) -> None:
@@ -494,10 +530,28 @@ def detalle_de(exc: BaseException) -> tuple[str, str]:
     return TEXTOS["general"], "general"
 
 
+# Lo que ya terminó: la Mac no lo vuelve a tomar. «no-convertible» (14 dic 2026) es final, como en orbital/switch_prep.py.
+FINALES = ("lista", "error", "no-convertible")
+
+
+def decir_falla(tele: Tele, pedido: dict, texto: str, motivo: str) -> None:
+    """Un juego que no se puede convertir se dice con su propio estado final («No se puede convertir» en la TV y el
+    iPhone), pero solo si la TV lo entiende (capacidad `switch_no_convertible`): una TV vieja contesta 422. Si no, «error»
+    con `motivo`, que el iPhone también reconoce."""
+    if motivo == "no-convertible" and tele.sabe("switch_no_convertible"):
+        try:
+            tele.avisar(pedido["id"], "no-convertible", None, texto, motivo=motivo, corrida=pedido.get("asked"))
+            return
+        except urllib.error.HTTPError as exc:
+            if exc.code != 422:
+                raise
+    tele.avisar(pedido["id"], "error", None, texto, motivo=motivo, corrida=pedido.get("asked"))
+
+
 def vuelta(tele: Tele, iphone: str, limpiar: bool, intentos: Intentos | None = None) -> int:
     """Atiende los pedidos que no han terminado, uno por uno (convertir pesa: 8–21 min y 8–13 GB). Devuelve cuántos vio."""
     intentos = intentos or Intentos(MOTORES / "preparar-intentos.json")
-    pendientes = [p for p in tele.pedidos() if p.get("state") not in ("lista", "error")]
+    pendientes = [p for p in tele.pedidos() if p.get("state") not in FINALES]
     for pedido in pendientes:
         app_id = pedido.get("app") or pedido.get("phone") or ""
         try:
@@ -526,7 +580,7 @@ def vuelta(tele: Tele, iphone: str, limpiar: bool, intentos: Intentos | None = N
                 print(traceback.format_exc(), flush=True)  # a la bitácora, nunca a Fer
             try:
                 if tele.sigue(pedido):
-                    tele.avisar(pedido["id"], "error", None, texto, motivo=motivo, corrida=pedido.get("asked"))
+                    decir_falla(tele, pedido, texto, motivo)
             except (Cancelado, TeleApagada, urllib.error.HTTPError):
                 pass
             intentos.olvidar(pedido)

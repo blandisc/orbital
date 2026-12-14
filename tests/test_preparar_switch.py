@@ -11,7 +11,9 @@ import importlib.util
 import io
 import json
 import re
+import shutil
 import subprocess
+import sys
 import urllib.error
 from pathlib import Path
 
@@ -41,8 +43,12 @@ def pr(tmp_path, monkeypatch):
 class TeleFalsa:
     """La TV de mentiras: una lista de pedidos y lo que la Mac le fue diciendo."""
 
-    def __init__(self, pr, pedidos):
+    def __init__(self, pr, pedidos, capacidades=()):
         self.pr, self.lista, self.dichos, self.bajadas = pr, {p["id"]: dict(p) for p in pedidos}, [], 0
+        self.capacidades = set(capacidades)
+
+    def sabe(self, capacidad):
+        return capacidad in self.capacidades
 
     def pedidos(self):
         return [dict(p) for p in self.lista.values()]
@@ -63,6 +69,9 @@ class TeleFalsa:
             raise self.pr.Cancelado(juego)
         if corrida is not None and entrada.get("asked") not in (None, corrida):
             raise self.pr.Cancelado(juego)
+        if estado not in self.pr.FINALES + ("pedido", "bajando", "convirtiendo", "compilando", "instalando") or (
+                estado == "no-convertible" and "switch_no_convertible" not in self.capacidades):
+            raise urllib.error.HTTPError("/state", 422, "estado desconocido", None, None)  # una TV vieja
         entrada.update(state=estado, progress=avance, detail=detalle, motivo=motivo)
         self.dichos.append((estado, detalle, motivo))
 
@@ -198,7 +207,9 @@ def test_el_trabajo_viejo_no_le_habla_al_pedido_nuevo(pr, monkeypatch):
         pr.Tele("https://tv", "llave").avisar("emu:switch:9", "convirtiendo", corrida=100.0)
 
 
-def test_un_juego_que_nxnative_no_convierte_dice_que_no_se_puede(pr, monkeypatch):
+@pytest.mark.parametrize(("capacidades", "estado"), [((), "error"), (("switch_no_convertible",), "no-convertible")])
+def test_un_juego_que_nxnative_no_convierte_dice_que_no_se_puede(pr, monkeypatch, capacidades, estado):
+    """Con una TV que anuncia `switch_no_convertible`, su propio estado final; con una vieja (422), «error» con motivo."""
     monkeypatch.setattr(pr, "herramientas", lambda nxnative: None)
     monkeypatch.setattr(pr, "bajar", lambda tele, pedido, destino: None)
     monkeypatch.setattr(pr, "llaves", lambda destino: destino / "prod.keys")
@@ -209,10 +220,33 @@ def test_un_juego_que_nxnative_no_convierte_dice_que_no_se_puede(pr, monkeypatch
         raise subprocess.CalledProcessError(1, cmd[:2])
 
     monkeypatch.setattr(pr, "correr", correr)
-    tele = TeleFalsa(pr, [_pedido()])
+    tele = TeleFalsa(pr, [_pedido()], capacidades)
     pr.vuelta(tele, "iphone", True)
     final = _ultimo(tele)
-    assert (final["state"], final["motivo"], final["detail"]) == ("error", "no-convertible", "Este juego no se puede convertir")
+    assert (final["state"], final["motivo"], final["detail"]) == (estado, "no-convertible", "Este juego no se puede convertir")
+    assert pr.vuelta(tele, "iphone", True) == 0, "lo que no se puede convertir ya no se vuelve a tomar"
+
+
+def test_la_mac_pregunta_a_la_tv_si_sabe_decir_no_convertible(pr, monkeypatch):
+    contrato = json.loads((RAIZ / "tests/fixtures/contract/companion_switch_prep_no_convertible.json").read_text("utf-8"))
+    assert contrato["request"]["body"]["state"] == "no-convertible" and contrato["response"]["detail"]
+    assert "no-convertible" in pr.FINALES
+    respuestas = {"/api/ping": {"ok": True, "capabilities": ["game_alerts", "switch_no_convertible"]}}
+
+    class Respuesta(io.BytesIO):
+        status = 200
+
+    monkeypatch.setattr(pr.urllib.request, "urlopen",
+                        lambda req, timeout: Respuesta(json.dumps(respuestas[req.full_url[len("https://tv"):]]).encode()))
+    assert pr.Tele("https://tv", "llave").sabe("switch_no_convertible")
+    respuestas["/api/ping"] = {"ok": True, "capabilities": ["game_alerts"]}
+    assert not pr.Tele("https://tv", "llave").sabe("switch_no_convertible")
+
+    def apagada(req, timeout):
+        raise pr.urllib.error.HTTPError(req.full_url, 502, "Bad Gateway", None, None)
+
+    monkeypatch.setattr(pr.urllib.request, "urlopen", apagada)
+    assert not pr.Tele("https://tv", "llave").sabe("switch_no_convertible")
 
 
 def test_ningun_texto_para_fer_sale_en_ingles_ni_con_rutas(pr):
@@ -249,6 +283,23 @@ def test_cada_juego_se_arma_con_el_orbitalpartidas_de_hoy(pr, tmp_path):
         if f"$src/{pieza.name}" not in script:
             continue  # pieza que todavía no se sube a las apps (otra sesión); la prueba de OrbitalPartidas la cuida
         assert pieza.read_text(encoding="utf-8") in suma, f"{pieza.name} no llega a nxnative"
+
+
+def test_armar_partidas_no_usa_shell_y_sale_igual_que_el_guion(pr, tmp_path, monkeypatch):
+    """En Windows no hay /bin/sh (ni ComSpec en la prueba): copiar_partidas copia con Python, sin abrir procesos. Y lo que
+    arma es idéntico a lo que deja copiar-a-motor.sh, para que las dos copias no se separen."""
+    def sin_procesos(*_a, **_k):
+        raise AssertionError("copiar_partidas abrió un proceso")
+    monkeypatch.setattr(pr.subprocess, "run", sin_procesos)
+    nxnative = tmp_path / "nxnative"
+    pr.copiar_partidas(nxnative, PARTIDAS)
+    monkeypatch.undo()
+    if shutil.which("sh") is None or sys.platform == "win32":
+        return
+    guion = tmp_path / "guion"
+    subprocess.run(["sh", str(PARTIDAS / "copiar-a-motor.sh"), str(guion)], check=True, capture_output=True)
+    for origen, nombre in pr.PARTIDAS_EN_NXNATIVE.items():
+        assert (nxnative / "dm/ios/Sources" / nombre).read_bytes() == (guion / origen).read_bytes(), origen
 
 
 def test_el_vigilante_no_hereda_llaves_de_api(pr, monkeypatch):
