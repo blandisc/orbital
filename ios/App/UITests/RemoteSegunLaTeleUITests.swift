@@ -34,19 +34,40 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         XCTAssertFalse(any(app, "remote-basic-keys").exists, "al día: sin pad básico")
     }
 
-    /// Nada sonando y la TV en Inicio: «Seguir viendo» para mandar y el pad; al moverte, el eco dice lo que quedó elegido.
+    /// Nada sonando y la TV en Inicio: el pad, sin «Seguir viendo» (Fer, 14 dic 2026: «quítalo del control, ya está en Inicio»); al
+    /// moverte, el eco dice lo que quedó elegido.
     func testIdleSendsAndThePadEchoesWhatGotSelected() {
         let app = launch(["-demo-tv-focus", "-demo-open", "remote-idle"])
         XCTAssertTrue(line(app, contains: "Nada sonando en la TV"), "la línea dice que no suena nada")
         let pad = any(app, "Pad de la TV")
         XCTAssertTrue(pad.waitForExistence(timeout: 10), "el pad")
         XCTAssertFalse(any(app, "remote-echo").exists, "en reposo no repite lo enfocado (8b755afc)")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "remote-send-")).firstMatch.exists,
+                       "«Seguir viendo» ya no va en el control: está en Inicio")
         let start = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         start.press(forDuration: 0.02, thenDragTo: pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         XCTAssertTrue(any(app, "remote-echo").waitForExistence(timeout: 5), "tras deslizar, el eco de lo enfocado en la TV")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Quedó elegido")).firstMatch.exists,
                        "dice que es lo de la TV («En la TV:»), no algo elegido")
         XCTAssertEqual(app.keyboards.count, 0, "en reposo el teclado no sale solo")
+    }
+
+    /// El ícono del teclado lo muestra y lo oculta, y dice cuál hará (Fer, 14 dic 2026: «cuando le piques el iconito del teclado,
+    /// oculte el teclado o lo muestre»): abrir, cerrar, abrir.
+    func testTheKeyboardIconShowsAndHidesTheKeyboard() {
+        let app = launch(["-demo-open", "remote-idle"])
+        let toggle = app.buttons["remote-keyboard-toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "el ícono del teclado en «Escribir en la TV»")
+        XCTAssertEqual(toggle.label, "Mostrar teclado")
+        toggle.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "un toque lo muestra")
+        XCTAssertEqual(toggle.label, "Ocultar teclado")
+        toggle.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "otro toque lo oculta")
+        XCTAssertEqual(toggle.label, "Mostrar teclado")
+        toggle.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "y lo vuelve a mostrar")
+        XCTAssertFalse(app.buttons["remote-keyboard-down"].exists, "un solo botón para el teclado")
     }
 
     /// La TV pide escribir: el campo con el teclado arriba.

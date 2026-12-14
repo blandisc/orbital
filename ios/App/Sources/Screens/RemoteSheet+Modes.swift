@@ -10,7 +10,7 @@ import OrbitalModels
 /// - **En un menú**: el pad y las teclas, con el eco de CT-A (lo que quedó enfocado tras tu tecla aparece en el pad).
 /// - **La TV pide escribir**: el campo con el teclado arriba y, debajo, el pad para los resultados.
 /// - **Un juego** (al frente o en pausa): «Volver al juego», «Cerrar» y el volumen; en pausa, el pad debajo.
-/// - **Nada sonando**: el pad y, debajo (para que el pad no brinque al llegar de un menú), tus «Seguir viendo».
+/// - **Nada sonando**: el pad, como en un menú. Sin «Seguir viendo» (Fer, 14 dic 2026: «quítalo del control, ya está en Inicio»).
 /// Arriba siempre la línea de cómo está la TV (`linkLine`); sin noticias, el pad básico sale abajo (`basicKeys`), sin mover lo
 /// que ya tenías bajo el dedo.
 extension RemoteSheet {
@@ -52,11 +52,6 @@ extension RemoteSheet {
                     navigation(model)
                     // En el Duo cerrado no cabe entero: el campo sale cuando la TV tiene dónde escribir (o con «Buscar»).
                     if !DS.Remote.tight || model.textField == true { typing(model, autoFocus: model.textField == true).transition(Self.reveal) }
-                    // Solo con la TV contestando: caída o sin este iPhone, mandar no serviría.
-                    if mode == .idle, model.answered, !model.unreachable, !model.tokenProblem {
-                        RemotePanelIdle(hints: model.hints, say: { say(model, $0) }, limit: DS.Remote.sheetContinueCount, compact: true)
-                            .transition(Self.reveal)
-                    }
                 }
                 .transition(Self.reveal)
             }

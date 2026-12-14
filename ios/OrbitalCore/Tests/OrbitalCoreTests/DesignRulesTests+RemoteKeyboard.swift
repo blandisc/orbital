@@ -14,7 +14,15 @@ extension DesignRulesTests {
         XCTAssertTrue(sheet.contains("remote-close-game") && sheet.contains("model.game(\"close\")"), "el control cierra un juego")
         XCTAssertTrue(sheet.contains("timeIntervalSince(submittedAt) > 1"), "un «Buscar» repetido al instante no sale")
         // Fer (11 dic 2026): el teclado se baja con un botón, y el control no se queda en «escribir» si la TV deja la búsqueda.
-        XCTAssertTrue(field.contains("remote-keyboard-down") && field.contains("if !now { focused = false }"), "falta el botón para bajar el teclado del control")
+        XCTAssertTrue(field.contains("if !now { focused = false }"), "el teclado del control no baja cuando la TV deja la búsqueda")
+        // Fer (14 dic 2026: «cuando le piques el iconito del teclado, oculte el teclado o lo muestre»): el ícono del campo es un
+        // solo botón que alterna, cambia de ícono con el estado y VoiceOver dice cuál hará; no hay un segundo botón para bajarlo.
+        XCTAssertTrue(field.contains("Button { focused.toggle() }") && field.contains("remote-keyboard-toggle"), "el ícono del teclado del control ya no lo muestra y lo oculta")
+        XCTAssertTrue(field.contains("focused ? DS.Symbol.keyboardHide : DS.Symbol.keyboardShow"), "el ícono del teclado no dice si está arriba o abajo")
+        XCTAssertTrue(field.contains("focused ? Text(\"Ocultar teclado\") : Text(\"Mostrar teclado\")"), "VoiceOver no dice «Mostrar teclado» u «Ocultar teclado»")
+        // Fer (14 dic 2026: «quítalo del control, ya está en Inicio»): la hoja del control no repite «Seguir viendo».
+        XCTAssertFalse(sheet.contains("RemotePanelIdle("), "«Seguir viendo» volvió a la hoja del control; ya está en Inicio")
+        XCTAssertFalse(field.contains("remote-keyboard-down") || field.contains("Image(systemName: \"keyboard"), "dos maneras de bajar el teclado, o un ícono de teclado suelto")
         XCTAssertTrue(sheet.contains("if editing, model.context != .typing { editing = false }"), "el control se atora en «escribir» con la TV en otra pantalla")
     }
 

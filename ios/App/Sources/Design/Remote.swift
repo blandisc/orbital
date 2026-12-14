@@ -214,7 +214,17 @@ struct RemoteTextField: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s2) {
-            Image(systemName: "keyboard").foregroundStyle(DS.textMuted).accessibilityHidden(true)
+            // El ícono del teclado lo sube o lo baja, y dice cómo está (Fer, 14 dic 2026: «cuando le piques el iconito del teclado,
+            // oculte el teclado o lo muestre»). Es la única manera de bajarlo a mano: el ⌄ que salía a la derecha (11 dic) vive aquí.
+            Button { focused.toggle() } label: {
+                Image(systemName: focused ? DS.Symbol.keyboardHide : DS.Symbol.keyboardShow)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(DS.textMuted)
+            .accessibilityLabel(focused ? Text("Ocultar teclado") : Text("Mostrar teclado"))
+            .accessibilityIdentifier("remote-keyboard-toggle")
             TextField(text: $text, prompt: Text("Escribir en la TV").foregroundStyle(DS.textMuted)) { Text("Escribir en la TV") }
                 .submitLabel(.search)
                 .autocorrectionDisabled()
@@ -223,17 +233,6 @@ struct RemoteTextField: View {
                 .onSubmit { onSubmit(); focused = false }
                 .foregroundStyle(DS.text)
                 .focused($focused)
-            // Con el teclado arriba, un botón para bajarlo (Fer, 11 dic 2026: «un botón para descender el teclado, porque luego te va
-            // a estar en modo búsqueda»): antes solo se iba al buscar, y el control se quedaba en «escribir».
-            if focused {
-                Button { focused = false } label: {
-                    Image(systemName: "keyboard.chevron.compact.down")
-                        .frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget).contentShape(Rectangle())
-                }
-                .foregroundStyle(DS.textMuted)
-                .accessibilityLabel(Text("Bajar el teclado"))
-                .accessibilityIdentifier("remote-keyboard-down")
-            }
         }
         // La TV abrió un campo: sale el teclado. Si lo deja (te mueves por los resultados), el teclado se queda: solo se va
         // al buscar o si lo bajas tú (Fernando, 26 nov 2026: «que el teclado no se vaya solo al moverse»).
@@ -242,7 +241,9 @@ struct RemoteTextField: View {
         // Quien muestra el campo puede soltarlo (la TV dejó la búsqueda): se baja el teclado.
         .onChange(of: editing?.wrappedValue ?? false) { _, now in if !now { focused = false } }
         .font(DS.TextRecipe.body.font)
-        .padding(.horizontal, DS.Space.s4)
+        // El ícono-botón trae su propio aire (el alto de un toque): a la izquierda basta s1 para que quede donde estaba.
+        .padding(.leading, DS.Space.s1)
+        .padding(.trailing, DS.Space.s4)
         .frame(minHeight: DS.Remote.keyHeightFitted)
         .dsCard(translucent: true)
     }

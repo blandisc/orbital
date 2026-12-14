@@ -25037,6 +25037,17 @@
         }
       }
     },
+    "Mostrar teclado": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show keyboard"
+          }
+        }
+      }
+    },
     "Mostrarlos al regresar 10 s": {
       "extractionState": "manual",
       "localizations": {
@@ -28346,6 +28357,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hide the scares"
+          }
+        }
+      }
+    },
+    "Ocultar teclado": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide keyboard"
           }
         }
       }
@@ -35182,17 +35204,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continue Watching"
-          }
-        }
-      }
-    },
-    "Seguir viendo en la TV": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep watching on the TV"
           }
         }
       }

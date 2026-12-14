@@ -136,22 +136,17 @@ extension RemoteSheet {
 struct RemotePanelIdle: View {
     let hints: [String]
     let say: (String) -> Void
-    var limit = DS.Remote.panelContinueCount
-    /// En la hoja del iPhone (CT-C, la tele en reposo): el título sin su línea de arriba y sin las frases de la voz (la voz ya
-    /// está arriba), para que el control quepa debajo.
-    var compact = false
     @Environment(AppEnvironment.self) private var env
     @Environment(\.titleName) private var titleName
-    /// Uno solo para el control (hoja y panel): abrirlo no vuelve a cargar «Seguir viendo» desde cero ni lo hace brincar.
+    /// Uno solo para el panel: abrirlo no vuelve a cargar «Seguir viendo» desde cero ni lo hace brincar.
     @State private var home = Self.sharedHome
     @MainActor private static let sharedHome = ModelObserver(HomeModel(AppEnvironment.shared.services))
 
     var body: some View {
-        let items = Array(home.model.continueWatching.prefix(limit))
+        let items = Array(home.model.continueWatching.prefix(DS.Remote.panelContinueCount))
         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             if !items.isEmpty {
-                if compact { DSSectionHead(title: Text("Seguir viendo en la TV")) }
-                else { DSSectionHead(title: Text("Seguir viendo"), eyebrow: Text("Un toque y empieza en la TV")) }
+                DSSectionHead(title: Text("Seguir viendo"), eyebrow: Text("Un toque y empieza en la TV"))
                 ForEach(items) { item in
                     let name = titleName(item.title, id: item.metaID, kind: item.kind)
                     Button { Task { await env.playOnTV(kind: item.kind, metaID: item.metaID, videoID: item.videoID, title: item.title) } } label: {
@@ -163,7 +158,7 @@ struct RemotePanelIdle: View {
                     .accessibilityLabel(Text("Ver en la TV: \(name)"))
                     .accessibilityIdentifier("remote-send-\(item.metaID)")
                 }
-            } else if !hints.isEmpty, !compact {
+            } else if !hints.isEmpty {
                 DSSectionHead(title: Text("Nada en la TV"), eyebrow: Text("Prueba a decirle"))
                 ForEach(hints, id: \.self) { phrase in
                     Button { say(phrase) } label: { DSListRow(lead: .symbol("mic"), title: Text(verbatim: "«\(phrase)»")) }   // una frase para la voz: se toca y va como si la dijeras

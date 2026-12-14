@@ -43,6 +43,8 @@ extension DS {
         static let skipBack = "gobackward.10", skipForward = "goforward.10"
         /// Saltar 5 en la fila de la TV (el control).
         static let rowBack = "arrow.left.square", rowForward = "arrow.right.square"
+        /// El teclado del control: tocarlo lo muestra (`keyboardShow`) y, arriba, lo oculta (`keyboardHide`). Un solo botón (14 dic 2026).
+        static let keyboardShow = "keyboard", keyboardHide = "keyboard.chevron.compact.down"
         /// Hecho (lo que llegó a la TV, lo que ya viste): la palomita, nunca el carácter «✓».
         static let done = "checkmark"
         /// PT10: cancelar un pedido en camino (⊗) y quitar de tu Real-Debrid lo que ya terminó (basura).

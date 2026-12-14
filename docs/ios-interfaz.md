@@ -288,6 +288,8 @@ veces se traba» y «los controles aparecen los dos como conectados cuando no lo
 - El control cambia solo según `TVNowModel.mode`. Con un juego abierto, aunque esté en pausa, siempre está «Cerrar».
 - Lo que no llegó no se amontona (`maxQueuedKeys`).
 - Lo que la TV anuncia (lotes con `seq`, espera larga, `rev`, red de casa) se usa solo si lo anuncia (`TVNowModel+Wire`).
+- Con la TV en reposo, la hoja del control del iPhone no repite «Seguir viendo»: ya está en Inicio (Fer, 14 dic 2026: «quítalo
+  del control, ya está en Inicio»). El panel del iPad lo conserva arriba (CT2). `testRemoteKeepsTheKeyboardAndCanCloseAGame`.
 - El control pregunta al ritmo de lo que contesta la TV: sin la espera larga (o si la TV contesta de inmediato), al ritmo
   normal; nunca en ráfaga. Otra conexión olvida el `rev` y la red de casa de la anterior.
 - Una tecla vieja tira la fila entera: no llega una parte, ni tarde.
@@ -685,6 +687,7 @@ haya caracteres de texto usados como ícono.
 | Lo que la app hace sola | `arrow.triangle.2.circlepath` (`DS.Symbol.automatic`) | Descarga inteligente |
 | Más detalle (ⓘ) | `info.circle` (`DS.Symbol.info`) | Versiones, complementos, reproductor |
 | Saltar segundos | `gobackward.10` / `goforward.10` (`DS.Symbol.skipBack`, `skipForward`) | Reproductor, control |
+| Mostrar u ocultar el teclado del control | `keyboard` / `keyboard.chevron.compact.down` (`DS.Symbol.keyboardShow`, `keyboardHide`) | Control |
 | Saltar 5 en la fila de la TV | `arrow.left.square` / `arrow.right.square` (`DS.Symbol.rowBack`, `rowForward`) | Control |
 | Hecho | `checkmark` (`DS.Symbol.done`) | «En la TV» de la voz |
 | Ordenar | `arrow.up.arrow.down` (`DS.Symbol.sort`) | El orden de cada lista (`DSSortMenu`, `ListSortMenu`) |
@@ -2121,7 +2124,7 @@ imagen en imagen), también desde el botón «En la TV» del widget. Lo cuida `D
 
 ### El control de la TV: el teclado y los juegos (26 nov 2026)
 
-**El teclado del control solo se va cuando buscas, cuando lo bajas tú (su botón ⌄ junto al campo) o cuando la TV deja la búsqueda**: moverte por los resultados no lo esconde, y el control nunca se queda en «escribir» con la TV en otra pantalla (Fer, 11 dic 2026). **Un juego que se
+**El teclado del control solo se va cuando buscas, cuando lo bajas tú o cuando la TV deja la búsqueda**; el ícono del teclado, al inicio del campo, es el único botón para subirlo o bajarlo: dice cómo está (teclado / teclado con ⌄) y VoiceOver dice «Mostrar teclado» u «Ocultar teclado» (Fer, 14 dic 2026): moverte por los resultados no lo esconde, y el control nunca se queda en «escribir» con la TV en otra pantalla (Fer, 11 dic 2026). **Un juego que se
 abre o está abierto en la TV siempre se puede cerrar desde el control** (con confirmación), y un «Buscar» repetido al instante
 no sale dos veces. Lo cuida `DesignRulesTests.testRemoteKeepsTheKeyboardAndCanCloseAGame`. **Arrastrar la línea de tiempo del control no mueve la tarjeta**: el minuto ya ocupa su lugar, la barra gana sobre la hoja y, al soltar, el punto espera a la TV (`testScrubbingTheRemoteDoesNotMoveTheCard`). **La tarjeta corta de «Viendo en la TV» y la isla usan las teclas del control completo** (anchas, mate, pegadas; TC-B e IS-B): `testShortCardAndIslandUseTheRemoteKeys`.
 
