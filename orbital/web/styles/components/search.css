@@ -5,7 +5,7 @@
   /* La enfocada crece (scale) hacia arriba y a los lados: los resultados y cada grupo le dejan ese lugar. */
   --focus-grow: calc(var(--card-height) * (var(--card-focus-scale) - 1));
   /* El tamaño de las portadas de una lista (--card-height del sistema, el foco crece --focus-scale-md): antes eran más chicas y de otro estilo. */
-  --key-height: min(2.75rem, 5vh); --keyboard-width: 24rem;
+  --key-height: min(2.75rem, 5vh); --keyboard-width: var(--search-keyboard-width);
   display: grid; grid-template-columns: min(var(--keyboard-width), 44%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
   column-gap: var(--space-12); row-gap: var(--space-6); overflow: hidden;
   /* El cielo del sistema (P4): la luz del color del arte arriba a la derecha, sobre los resultados, y el fondo hondo (antes
@@ -42,7 +42,10 @@
 .search__query:empty { display: none; }
 .search__query:empty + .search__caret { margin-left: 0; }
 /* Pegado al texto: el campo separa sus piezas (gap) y el cursor parecía un espacio después de lo escrito. */
-.search__caret { flex: none; width: 3px; height: 1.1em; margin-left: calc(var(--gap-caret) - var(--space-2)); border-radius: var(--radius-sm); background: var(--color-text); animation: caret var(--duration-pulse) steps(1) infinite; }
+/* C8 (ronda 3, Orbital ligera): parpadea unas veces después de escribir y se queda encendido (search.js · blink lo vuelve a
+   empezar); con el foco en los resultados no se escribe: no se ve. */
+.search__caret { flex: none; width: 3px; height: 1.1em; margin-left: calc(var(--gap-caret) - var(--space-2)); border-radius: var(--radius-sm); background: var(--color-text); animation: caret var(--duration-pulse) steps(1) 8; }
+.search[data-zone="results"] .search__caret { animation: none; visibility: hidden; }
 @keyframes caret { 50% { opacity: 0; } }
 /* Dictando: la línea respira con el acento del juego. */
 .search__field--listening { border-color: var(--color-accent); animation: listening var(--duration-breathe) var(--ease-float) infinite; }
@@ -63,7 +66,7 @@
   grid-column: 2; grid-row: 1 / -1; min-height: 0;
   display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6);
   /* Abajo: el pie de la enfocada entero (título en dos líneas + su dato en otras dos, escalado como la portada), calculado desde la letra. */
-  --caption-room: calc((.55rem + .2rem + 4 * var(--caption-size) * var(--leading-normal)) * var(--card-focus-scale));
+  --caption-room: calc((var(--gap-card-caption-loose) + var(--space-1) + 2 * (var(--type-card-title) + var(--type-caption)) * var(--leading-normal)) * var(--card-focus-scale));
   /* Alrededor, lo que crece la enfocada y su anillo (crece desde su esquina de abajo a la izquierda). */
   padding: calc(var(--focus-grow) + var(--space-2)) calc(var(--focus-grow) / 2 + var(--space-2)) var(--space-6) var(--space-2);
   /* A la derecha, el aire de lo que crece sale del margen de la pantalla: la última columna termina donde el teclado empieza
@@ -75,16 +78,18 @@
   mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-6)), transparent 100%);
 }
 /* Todas enseñan el título en dos líneas (card.css · .card__caption strong, BL-5: ahora en toda cuadrícula de pósters). */
-/* Sin portada, el nombre va encima del arte como en cualquier lista, entero (P4: antes, en la portada chica de Buscar, se
-   cortaba en dos renglones: «Zelda Tears of the…»): hasta cuatro renglones, que caben bajo el ícono de su consola. */
-.search :is(.card--no-art, .card--named) .card__title { -webkit-line-clamp: 4; }
+/* Un solo formato por fila (ronda 3, B15): sin portada propia también dice su nombre y su dato debajo, como las demás (antes, en
+   la mano, «Cult of the Lamb» con su nombre abajo y Zelda o The Office con el nombre encima). Encima va la portada de respaldo
+   (card.css), con su nombre y sin repetir el dato. */
+.search .card-grid :is(.card--named, .card--no-art) .card__caption { display: grid; grid-template-rows: 2lh auto; align-content: start; }
+.search .card-grid :is(.card--named, .card--no-art) .card__subtitle { display: none; }
 
 /* El teclado es el componente común (keyboard.css): aquí, compacto y debajo del campo. */
 .search .keyboard { grid-column: 1; grid-row: 2; align-self: start; width: 100%; min-height: 0; }
 .search .keyboard__key { font-size: var(--type-heading); font-weight: var(--type-heading-weight); letter-spacing: var(--type-heading-tracking); }
 .search .keyboard__key--wide { font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); letter-spacing: normal; }
 /* Con el dedo: sin pie de controles; teclas más altas (se aciertan sin mirar) y la columna del teclado más ancha. */
-[data-input="touch"] .search { padding-bottom: calc(var(--space-4) + var(--safe-y)); --key-height: min(3.8rem, 7.4vh); --keyboard-width: 30rem; }
+[data-input="touch"] .search { padding-bottom: calc(var(--space-4) + var(--safe-y)); --key-height: min(3.8rem, 7.4vh); --keyboard-width: var(--search-keyboard-width-touch); }
 [data-input="touch"] .search__results { margin-top: var(--space-12); } /* «Atrás» (arriba a la derecha) no tapa el primer grupo */
 
 /* Cada grupo (En tu consola · Películas · Series · Listas): su nombre encima de sus portadas, derecho. No se enfoca. */
@@ -101,14 +106,11 @@
 }
 /* El pie de cada portada cuelga debajo de ella: cada grupo le guarda su lugar (si no, el nombre del grupo siguiente lo tapaba). */
 .search__set:not(.search__set--pills) .search__set-cards { padding-bottom: var(--caption-room); }
-/* Un grupo donde todas llevan el nombre encima (Seguir viendo, Por género) no tiene pie: no le guarda lugar. */
-.search__set-cards:not(:has(.card:not(.card--named, .card--no-art) .card__caption)) { padding-bottom: 0; }
+/* Un grupo sin pies (las píldoras, una tarjeta con su nombre encima) no le guarda lugar. */
+.search__set-cards:not(:has(.card__caption)) { padding-bottom: 0; }
 /* El nombre del grupo es un encabezado de subsección (SectionHead), como el de una fila: blanco y del mismo tamaño (revisión 2,
    punto 6: antes gris y más chico, un tercer estilo de encabezado). */
 .search__group { flex: none; }
-.search__group .section-head__title { overflow: hidden; text-overflow: ellipsis; }
-/* Los títulos de los resultados, legibles desde el sillón (antes en letra de pie de foto). */
-.search { --caption-size: var(--type-secondary); }
 /* Caja vacía, solo búsquedas recientes (sin portadas): las píldoras, sin el lugar de las portadas. */
 .search__results--recent { min-height: 0; padding-bottom: var(--space-4); }
 .search__set--pills { gap: var(--space-2); }
@@ -128,13 +130,15 @@
    manda: detrás de los resultados, la escena de lo enfocado (search.js · paintArt), apagada y fundida hacia el teclado. Cada
    grupo (En tu consola · Películas · Series · Listas) es una fila panorámica de pósters grandes que corre de lado, con su
    título de fila, en vez de una cuadrícula; todos dicen su nombre (y su dato) debajo, con portada o sin ella: un solo formato
-   por fila (antes, en la misma fila, «Cult of the Lamb» con «Steam» debajo y «Zelda» con el nombre encima del arte). El
-   teclado, el campo y lo que hace cada botón, igual que en la mano. */
+   por fila. El teclado, el campo y lo que hace cada botón, igual que en la mano. */
 .search__art { display: none; }
-[data-layout="tv"] .search { --keyboard-width: 27rem; --card-height: var(--card-poster); column-gap: var(--space-16); }
+/* B1 (ronda 3): pósters grandes de verdad, del alto de «A continuación» (--card-landscape: ~207 px de ancho a 1080; antes 160 y
+   «Cult of the / Lamb» se partía). Una fila entera a la vista y la de abajo asoma. Con letra grande, el póster de las filas. */
+[data-layout="tv"] .search { --card-height: var(--card-landscape); column-gap: var(--space-16); }
+:root[data-layout="tv"]:is([data-text-size="large"], [data-text-size="xlarge"]) .search { --card-height: var(--card-poster); }
 [data-layout="tv"] .search__art {
-  display: block; position: absolute; inset: 0 0 0 auto; z-index: var(--z-behind); width: 72%; height: 100%;
-  object-fit: cover; object-position: 50% 25%; pointer-events: none; opacity: 0;
+  display: block; position: absolute; inset: 0 0 0 auto; z-index: var(--z-behind); width: var(--search-art-width); height: 100%;
+  object-fit: cover; object-position: var(--scene-focus); pointer-events: none; opacity: 0;
   transition: opacity var(--duration-slow) var(--ease-out);
   -webkit-mask-image: linear-gradient(90deg, transparent, var(--mask-solid) 45%), linear-gradient(0deg, transparent, var(--mask-solid) 55%);
   -webkit-mask-composite: source-in;
@@ -142,27 +146,24 @@
   mask-composite: intersect;
 }
 [data-layout="tv"] .search__art--on { opacity: var(--opacity-dim); }
-/* Una fila a la vista, grande; la de abajo solo se adivina: se funde desde lo que queda del alto de una fila (nunca un póster
-   cortado a media altura, sin nombre, como «Series» se veía). Al bajar, la fila sube entera (search.js · revealSet). */
+/* Una fila entera a la vista, grande, con su grupo arriba (search.js · keepInView sube cada grupo hasta aquí: lo de arriba sale
+   completo, nunca un póster cortado con su nombre debajo); de la de abajo asoma su título y la franja de arriba de sus pósters,
+   fundida (ronda 3, V1: antes solo su título, con ~400 px vacíos debajo, y parecía «no hay películas»). */
 [data-layout="tv"] .search__results {
-  gap: var(--layout-between-sections);
-  /* El dato, en un renglón (en la tele se dice menos): el pie guarda el nombre en dos y el dato en uno. */
-  --caption-room: calc((.55rem + .2rem + 3 * var(--caption-size) * var(--leading-normal)) * var(--card-focus-scale));
-  -webkit-mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-16) - var(--space-12)), transparent calc(100% - var(--space-4)));
-  mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-16) - var(--space-12)), transparent calc(100% - var(--space-4)));
-  /* La fila enfocada se queda arriba del fundido (y la última puede subir hasta ahí); lo que subió se desvanece arriba
-     (search__results--scrolled, search.js · markRows), no se corta en seco. */
-  padding-bottom: calc(var(--space-16) + var(--space-12));
-  scroll-padding-block: var(--space-8) calc(var(--space-16) + var(--space-12));
+  position: relative; gap: var(--layout-between-sections);
+  /* El nombre en dos renglones y el dato en uno (en la tele se dice menos), con lo que crece la enfocada. */
+  --caption-room: calc((var(--gap-card-caption-loose) + var(--space-1) + (2 * var(--type-card-title) + var(--type-caption)) * var(--leading-normal)) * var(--card-focus-scale));
+  -webkit-mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - 3 * var(--space-16)), transparent 100%);
+  mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - 3 * var(--space-16)), transparent 100%);
+  /* Abajo, el aire para que la última fila también suba hasta arriba (--tail-room, search.js). */
+  padding-bottom: max(calc(var(--space-16) + var(--space-12)), var(--tail-room, 0px));
 }
 [data-layout="tv"] .search__results--scrolled {
-  -webkit-mask-image: linear-gradient(180deg, transparent var(--space-2), var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-16) - var(--space-12)), transparent calc(100% - var(--space-4)));
-  mask-image: linear-gradient(180deg, transparent var(--space-2), var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-16) - var(--space-12)), transparent calc(100% - var(--space-4)));
+  -webkit-mask-image: linear-gradient(180deg, transparent var(--space-2), var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - 3 * var(--space-16)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent var(--space-2), var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - 3 * var(--space-16)), transparent 100%);
 }
-[data-layout="tv"] .search .card-grid .card__caption span { -webkit-line-clamp: 1; }
-/* La fila que no cabe entera abajo solo dice su nombre (search.js · markRows); al bajar a ella, sube y se ve. */
-[data-layout="tv"] .search__set--peek > .search__set-cards { visibility: hidden; }
 [data-layout="tv"] .search__set-cards.card-grid {
+  position: relative; /* search.js · keepInView mide cada portada desde su fila */
   display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: var(--card-gap); overflow-x: auto; scrollbar-width: none;
   /* Arriba y a los lados, el lugar de lo que crece la enfocada (la primera y la última crecen hacia adentro, card.css ·
      data-edge): la fila corre de lado y recorta, así que se lo guarda adentro. */
@@ -170,16 +171,23 @@
   margin: calc(-1 * var(--row-room)) calc(-1 * var(--row-room)) 0; padding-top: var(--row-room); padding-inline: var(--row-room);
 }
 [data-layout="tv"] .search__set-cards.card-grid > .card { flex: none; }
-/* Quedan más fuera de la vista: la orilla derecha se funde (search.js · markRows). */
+/* Quedan más fuera de la vista: esa orilla se funde (search.js · markRows). */
 [data-layout="tv"] .search__set-cards--more {
   -webkit-mask-image: linear-gradient(90deg, var(--mask-solid) calc(100% - var(--space-16)), transparent);
   mask-image: linear-gradient(90deg, var(--mask-solid) calc(100% - var(--space-16)), transparent);
 }
-/* Un solo formato por fila: sin portada (o con el arte de respaldo) también dice su nombre debajo, no encima del arte. */
-[data-layout="tv"] .search .card-grid :is(.card--named, .card--no-art) .card__caption { display: grid; grid-template-rows: 2lh auto; align-content: start; }
-[data-layout="tv"] .search .card-grid :is(.card--named, .card--no-art) .card__meta { display: none; }
-[data-layout="tv"] .search .card-grid .card--named::before { content: none; }
-[data-layout="tv"] .search__set:not(.search__set--pills) .search__set-cards { padding-bottom: var(--caption-room); }
+[data-layout="tv"] .search__set-cards--less {
+  -webkit-mask-image: linear-gradient(90deg, transparent var(--space-2), var(--mask-solid) var(--row-room));
+  mask-image: linear-gradient(90deg, transparent var(--space-2), var(--mask-solid) var(--row-room));
+}
+[data-layout="tv"] .search__set-cards--less.search__set-cards--more {
+  -webkit-mask-image: linear-gradient(90deg, transparent var(--space-2), var(--mask-solid) var(--row-room), var(--mask-solid) calc(100% - var(--space-16)), transparent);
+  mask-image: linear-gradient(90deg, transparent var(--space-2), var(--mask-solid) var(--row-room), var(--mask-solid) calc(100% - var(--space-16)), transparent);
+}
+[data-layout="tv"] .search__clipped:not(.is-focused) .card__caption { visibility: hidden; } /* search.js · markRows */
+/* El dato va justo debajo del nombre (ronda 3, V2: con el renglón guardado, el año de «The Office» quedaba 78 px abajo). Los
+   nombres empiezan a la misma altura en toda la fila. */
+[data-layout="tv"] .search .card-grid .card .card__caption { display: flex; }
 
 @media (max-height: 640px) {
   .search { gap: var(--space-2); }

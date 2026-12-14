@@ -68,7 +68,7 @@
 .title__logo { max-width: min(100%, var(--title-logo-width)); max-height: var(--title-logo-height); width: auto; object-fit: contain; object-position: left bottom; filter: var(--shadow-logo); margin-bottom: var(--space-2); }
 .title--series .title__logo { max-height: var(--title-logo-series-height); }
 .title__name {
-  font-family: var(--font-display); font-size: var(--type-display); font-weight: var(--type-display-weight); letter-spacing: var(--tracking-display); line-height: var(--leading-tight); text-wrap: balance;
+  font-family: var(--font-display); font-size: var(--type-display); font-weight: var(--type-display-weight); letter-spacing: var(--type-display-tracking); line-height: var(--leading-tight); text-wrap: balance;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: clip; overflow-clip-margin: var(--clip-tail); min-width: 0; min-height: 0; }
 
 /* Un renglón: qué es (Película · clasificación · año · géneros · duración) y, a su lado, las calificaciones. */
@@ -273,14 +273,17 @@
 
 /* Lo de abajo, como el iPhone (Reparto y equipo, La saga, Más como esto, Detalles): al bajar, sube desde abajo sobre la ficha.
    Si no cabe todo, la parte enfocada sube a la vista (title.js · paintMore mueve la pista). */
-.title__more {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-raised); max-height: 100%; display: flex; flex-direction: column;
+.title__more { display: flex; flex-direction: column; }
+/* C13 (ronda 3): sin pestañas (en la mano), lo de abajo sube sobre la ficha; con pestañas (la tele) va en su lugar. Antes se
+   escribía para todas y la tele deshacía ocho propiedades después. */
+.title:not(.title--tabs) .title__more {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--z-raised); max-height: 100%;
   padding: calc(var(--space-12) + var(--safe-y)) var(--page-gutter) var(--hints-room);
   transform: translateY(100%); transition: transform var(--duration-slow) var(--ease-out);
 }
 /* T8 (10 nov): abajo sigue el arte de la ficha, desenfocado (antes un tono liso tapaba todo): un vidrio que se funde desde
    arriba, con el tono del arte encima para que el texto se lea. Quieto: no se anima. */
-.title__more::before {
+.title:not(.title--tabs) .title__more::before {
   content: ""; position: absolute; inset: 0; z-index: var(--z-behind); pointer-events: none;
   background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--color-tinted-bg) 72%, transparent) 22%);
   backdrop-filter: var(--filter-glass);
@@ -290,28 +293,29 @@
 /* Llega a las orillas de la pantalla, como las filas de Películas y series (antes cortaba la última tarjeta en el margen). */
 /* Lo que sigue abajo se funde, no se corta en seco (QA 7 dic 2026: con letra muy grande el título «Detalles» asomaba partido a la
    mitad bajo «Más como esto»). Desplazada, también lo de arriba. */
-.title__more-clip { flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0 calc(-1 * var(--page-gutter)); padding: 0 var(--page-gutter);
+.title__more-clip { flex: 1 1 auto; min-height: 0; margin: 0 calc(-1 * var(--page-gutter)); padding: 0 var(--page-gutter); }
+.title:not(.title--tabs) .title__more-clip { overflow: hidden;
   -webkit-mask-image: linear-gradient(0deg, transparent 0, var(--mask-solid) var(--space-8));
   mask-image: linear-gradient(0deg, transparent 0, var(--mask-solid) var(--space-8)); }
-.title__more-clip--scrolled {
+.title:not(.title--tabs) .title__more-clip--scrolled {
   -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-8), var(--mask-solid) calc(100% - var(--space-8)), transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-8), var(--mask-solid) calc(100% - var(--space-8)), transparent 100%);
 }
 /* V4 (ronda 2): en la tele un renglón partido en la orilla se seguía leyendo a medias («Sinopsis The Last of Us…» bajo
    «Detalles», «Reseñas en Letterboxd»): el último tramo es transparente del todo y el fundido es más largo, así lo que se
    corta en la orilla no se ve. */
-[data-layout="tv"] .title__more-clip {
+[data-layout="tv"] .title:not(.title--tabs) .title__more-clip {
   -webkit-mask-image: linear-gradient(0deg, transparent 0, transparent var(--space-6), var(--mask-solid) var(--space-16));
   mask-image: linear-gradient(0deg, transparent 0, transparent var(--space-6), var(--mask-solid) var(--space-16)); }
-[data-layout="tv"] .title__more-clip--scrolled {
+[data-layout="tv"] .title:not(.title--tabs) .title__more-clip--scrolled {
   -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-8), var(--mask-solid) calc(100% - var(--space-16)), transparent calc(100% - var(--space-6)));
   mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-8), var(--mask-solid) calc(100% - var(--space-16)), transparent calc(100% - var(--space-6)));
 }
 .title__more-track { display: grid; gap: var(--layout-between-sections); transition: transform var(--duration-slow) var(--ease-out); }
 .title__more-section { display: grid; gap: var(--layout-title-to-content); min-width: 0; }
-.title:is([data-zone="cast"], [data-zone="saga"], [data-zone="more"], [data-zone="reviews"], [data-zone="details"]) .title__more { transform: none; }
+.title:not(.title--tabs):is([data-zone="cast"], [data-zone="saga"], [data-zone="more"], [data-zone="reviews"], [data-zone="details"]) .title__more { transform: none; }
 /* Lo de arriba se va del todo: a media luz se encimaba con «Reparto y equipo» (el logo y las calificaciones debajo del título). */
-.title:is([data-zone="cast"], [data-zone="saga"], [data-zone="more"], [data-zone="reviews"], [data-zone="details"]) :is(.title__info, .title__browser) {
+.title:not(.title--tabs):is([data-zone="cast"], [data-zone="saga"], [data-zone="more"], [data-zone="reviews"], [data-zone="details"]) :is(.title__info, .title__browser) {
   opacity: 0; transition: opacity var(--duration-base) var(--ease-out);
 }
 /* Aire de sobra para la sombra de la enfocada (se corta donde termina la fila: antes se veía un cuadro oscuro alrededor).
@@ -348,7 +352,7 @@
   font-size: var(--type-secondary); font-weight: var(--type-secondary-weight);
   /* R3-5: enfocada, «Detalles» se marca con una placa de vidrio (la misma que lleva nombres sobre el arte). Su lugar ya está
      guardado (padding con margen negativo): al llegar, el texto no se mueve; solo aparece la placa. */
-  padding: var(--space-2) var(--space-4); margin: 0 0 0 calc(-1 * (var(--space-2) + var(--space-4)));
+  padding: var(--space-2) var(--space-4); margin: 0 0 0 calc(-1 * var(--space-4)); /* V7 (ronda 3): el texto al ras de su título (antes 8 px antes) */
   border-radius: var(--radius-lg); transition: background var(--duration-fast) var(--ease-out);
 }
 .is-focused.title__details { background: var(--color-glass-legible); }
@@ -377,8 +381,8 @@
 /* Con el dedo: «Atrás» no tapa las temporadas, y los redondos dicen su nombre siempre (no hay foco que lo enseñe). */
 [data-input="touch"] .title__tabs { padding-right: var(--touch-back-room); }
 [data-input="touch"] .title__actions { align-items: flex-start; margin-bottom: var(--space-2); }
-[data-input="touch"] .title__action--icon { width: 5.5rem; flex-direction: column; gap: var(--space-1); }
-[data-input="touch"] .title__action-name { position: static; transform: none; opacity: 1; max-width: 100%; white-space: normal; text-align: center; color: var(--color-text-muted); }
+[data-input="touch"] .title__action--icon:not(.title__action--named) { width: 5.5rem; flex-direction: column; gap: var(--space-1); }
+[data-input="touch"] .title__action--icon:not(.title__action--named) .title__action-name { position: static; transform: none; opacity: 1; max-width: 100%; white-space: normal; text-align: center; color: var(--color-text-muted); }
 
 /* Quién la hizo, bajo la sinopsis (el creditLine del iPhone): el nombre en blanco, lo que hizo en gris. */
 .title__credits { display: grid; gap: var(--space-1); max-width: 46rem; font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); color: var(--color-text); text-shadow: var(--shadow-text-strong); }
@@ -423,9 +427,9 @@
    --episode-width; ronda 1, D3). Aquí, solo dónde se usa el alto de los botones. */
 [data-layout="tv"] .title__action--primary { height: var(--title-action-size); padding-inline: calc(var(--title-action-size) / 2); }
 [data-layout="tv"] .title__version { min-height: var(--title-action-size); }
-[data-layout="tv"] body:not([data-input="touch"]) .title__action--icon { width: var(--title-action-size); } /* con el dedo, su nombre debajo (5,5rem) */
+[data-layout="tv"] body:not([data-input="touch"]) .title__action--icon:not(.title__action--named) { width: var(--title-action-size); } /* con el dedo, su nombre debajo (5,5rem) */
 [data-layout="tv"] .title__action--icon { min-height: var(--title-action-size); }
-[data-layout="tv"] .title__action-tile { width: var(--title-action-size); height: var(--title-action-size); }
+[data-layout="tv"] .title__action--icon:not(.title__action--named) .title__action-tile { width: var(--title-action-size); height: var(--title-action-size); }
 [data-layout="tv"] .title__action .icon { width: var(--icon-lg); height: var(--icon-lg); }
 /* V2 (ronda 1): con el foco en otro botón de la fila, «Ver» descansa en vidrio: un solo blanco, el del foco. Con el foco abajo
    (episodios, «Más como esto») sigue blanco: es lo que harías al subir. */
@@ -433,12 +437,25 @@
 /* V6 (ronda 2): …y sin su «Enter»/A: ese botón del mando ahora hace lo enfocado (el pie dice «Enter Guardar»). Su ancho
    mínimo lo sostiene: no se mueve nada. */
 [data-layout="tv"] .title__actions:has(.is-focused) .title__action--primary:not(.is-focused) > .glyph { display: none; }
+/* B9 (ronda 3, la maqueta «Ficha»: «Y Mi lista»): en la tele un secundario es una cápsula de vidrio con su ícono y su nombre
+   (title.js · title__action--named); el enfocado, invertido como los demás. «···» sigue redondo. */
+.title__action--named { width: auto; gap: var(--space-2); padding-inline: var(--space-2) var(--space-6); background: var(--color-glass); box-shadow: var(--edge-glass-hairline); }
+.title__action--named .title__action-tile { background: none; box-shadow: none; width: auto; height: auto; }
+.title__action--named .title__action-name { position: static; transform: none; opacity: 1; text-shadow: none; }
+.title__action--named.title__action--on { box-shadow: var(--edge-glass-selected); } /* prendido («Tu pedido», «Guardada»): su filo, no un fondo más claro que parecía el foco (B9) */
+.title__action--named.title__action--on .title__action-tile { background: none; box-shadow: none; }
+.is-focused.title__action--named { background: var(--inverse-bg); color: var(--inverse-fg); box-shadow: none; }
+.is-focused.title__action--named.title__action .title__action-tile { background: none; color: inherit; }
+.is-focused.title__action--named .title__action-name { color: inherit; }
+.title__action--named:hover { background: var(--color-glass-hover); }
 /* V3: en la tele la cápsula dice el idioma con su nombre junto a la bandera («🇺🇸 Inglés · 1080p · CC»; title.js), sin punto suelto. */
 [data-layout="tv"] .title__version > .flag + .title__version-text::before { content: none; }
 /* V4: en una serie, el nombre del redondo enfocado cabe en su renglón y las temporadas quedan a un paso, no a 63 px. */
 [data-layout="tv"] .title--series .title__actions { margin-bottom: calc(var(--type-label) * var(--leading-title) + var(--space-2)); }
-/* V13: «Detalles» enfocada no sale del margen de la página (su placa empezaba 29 px antes, a x=45 a 1080). */
-[data-layout="tv"] .title__details { margin-left: 0; }
+/* V13 · V7 (ronda 3): en la tele «Detalles» no se entra (title.js · tabsStep): sin placa, su texto al ras de las pestañas
+   (antes 21 px adentro) y con aire bajo la raya de la pestaña (antes la tocaba). */
+[data-layout="tv"] .title__details { margin-left: 0; padding-inline: 0; }
+[data-layout="tv"] .title--tabs .title__more-row--details { margin-top: 0; padding-top: var(--space-4); }
 
 /* Las partes de la ficha en pestañas (14 dic 2026, la maqueta «Ficha»: «Episodios · Reparto · Más como esto · Detalles»).
    En la mano no existen: el bloque de abajo (title__deck) no cuenta para el acomodo y todo queda como arriba. En la tele
@@ -447,22 +464,35 @@
    «Reparto», «Más como esto», «Detalles»… Nada sube sobre la ficha: el nombre, los datos y los botones se quedan arriba. */
 .title__deck { display: contents; }
 .title__sections { display: none; }
-[data-layout="tv"] .title--tabs { grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-2); }
+[data-layout="tv"] .title--tabs { grid-template-rows: minmax(0, 1fr) auto; }
 /* Mide lo mismo con cualquier pestaña (--title-deck-height: la de episodios, la más alta): lo de arriba no brinca al cambiar. */
 [data-layout="tv"] .title--tabs .title__deck { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; min-height: var(--title-deck-height);
   animation: rise-in var(--duration-enter) var(--ease-out) var(--delay-1) backwards; }
 [data-layout="tv"] .title--tabs .title__sections { display: flex; gap: var(--space-6); flex-wrap: wrap; }
+/* V6 (ronda 3): con el dedo las pestañas y las temporadas miden lo que un dedo (--touch-target) y la parte de «Episodios» ya no
+   cabía en el bloque: lo de arriba subía 9 px al elegirla. El bloque guarda ese alto de más. */
+[data-layout="tv"] [data-input="touch"] .title--tabs .title__deck { min-height: calc(var(--title-deck-height) + 2 * (var(--touch-target) - var(--pill-height))); }
 [data-layout="tv"] .title--tabs:not([data-tab="episodes"]) .title__browser { display: none; }
 [data-layout="tv"] .title--tabs .title__browser { animation: none; }
 [data-layout="tv"] .title--tabs[data-tab="episodes"] .title__more { display: none; }
-/* La parte elegida va en su lugar, sin subir ni el vidrio de abajo; su título ya lo dice la pestaña. */
-[data-layout="tv"] .title--tabs .title__more { position: static; transform: none; transition: none; padding: 0; max-height: none; z-index: auto; }
-[data-layout="tv"] .title--tabs .title__more::before { content: none; }
-[data-layout="tv"] .title--tabs .title__more-clip { overflow: visible; -webkit-mask-image: none; mask-image: none; }
-[data-layout="tv"] .title--tabs .title__more-track { transform: none; }
+/* La parte elegida va en su lugar, sin subir ni el vidrio de abajo (las reglas de la mano van con `:not(.title--tabs)`); su
+   título ya lo dice la pestaña. Con el foco abajo, lo de arriba no se va. */
 [data-layout="tv"] .title--tabs .title__more-section:not(.title__more-section--shown) { display: none; }
 [data-layout="tv"] .title--tabs .title__more-head { display: none; }
-/* Con el foco abajo, lo de arriba no se va (en la mano, «Reparto» sube y tapa la ficha). */
-[data-layout="tv"] .title--tabs:is([data-zone="cast"], [data-zone="saga"], [data-zone="more"], [data-zone="reviews"], [data-zone="details"]) .title__info { opacity: 1; }
+/* V5 (ronda 3): en una tele chica (720 de alto) con letra grande el nombre tocaba la orilla de arriba (y≈5; la película, −12):
+   la sinopsis baja a un renglón y lo de arriba se junta un paso. */
+@media (max-height: 820px) {
+  :root[data-layout="tv"]:is([data-text-size="large"], [data-text-size="xlarge"]) .title__info { gap: var(--space-2); }
+  :root[data-layout="tv"]:is([data-text-size="large"], [data-text-size="xlarge"]) .title__description { -webkit-line-clamp: 1; }
+  :root[data-layout="tv"]:is([data-text-size="large"], [data-text-size="xlarge"]) .title--series .title__description { min-height: 1lh; }
+}
+/* V6/M7 (ronda 3): el renglón del episodio («T1 · E3 · Su nombre») guarda su lugar también vacío: con el foco en los botones o
+   en otra pestaña la ficha ya no baja 42 px (antes solo se guardaba en la mano). */
+[data-layout="tv"] .title--tabs .title__episode:empty { min-height: 1lh; }
+/* B9 (ronda 3): con sus nombres ya no hace falta guardar el renglón del nombre bajo el redondo enfocado: «Tu pedido está en cola
+   en la nube» va pegado a los botones y la separación la lleva el bloque de las pestañas. */
+[data-layout="tv"] .title--tabs { gap: var(--space-8); }
+[data-layout="tv"] .title--tabs .title__actions { margin-bottom: var(--space-2); }
+[data-layout="tv"] .title--tabs .title__action[data-id="more-actions"] .title__action-name { display: none; } /* «···»: el pie dice «Más» */
 /* Con el foco en los botones, lo de abajo descansa (como la fila de episodios); en las pestañas ya se ve entero. */
 [data-layout="tv"] .title--tabs[data-zone="actions"] .title__more-row { opacity: var(--opacity-away); transition: opacity var(--duration-base) var(--ease-out); }

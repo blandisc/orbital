@@ -160,7 +160,8 @@ const ui = {
     // Un género (caja vacía, P4): su lista completa, en lugar de la búsqueda.
     onOpen: (result) => (result.source === "genre" ? (ui.search.close(), openGenre(result))
       : isWatchable(result) || result.kind ? openTitle(result) : (ui.search.close(), launch(result))),
-    onAdvanced: () => openFilter(), // PA3-A: la búsqueda avanzada, también desde Buscar
+    onAdvanced: () => openFilter(), // PA3-A: la búsqueda avanzada, también desde Buscar (encima: B regresa a Buscar, M10)
+    onEdge: () => sound.play("edge"), // la orilla de una fila de resultados en la tele (M3, ronda 3)
     // BL-4: Y (o clic derecho, o el dedo sostenido) sobre un resultado: sus Opciones, como en cualquier cuadrícula.
     onMore: (item) => openMenu(gameMenu(item, { running: state.running, phone: state.phone, trakt: traktLinked() })),
     localSearch: (query) => searchLibrary(state.allRows, query),
@@ -524,9 +525,10 @@ const SCREEN_OF = new Map([[ui.viewer, "viewer"], [ui.login, "login"], [ui.trakt
   [ui.decide, "decide"], [ui.showcase, "showcase"], [ui.filter, "filter"], [ui.gamePage, "game-page"], [ui.calendar, "calendar"],
   [ui.search, "search"], [ui.settings, "settings"]]);
 function reportUi() {
-  const textField = ui.search.isOpen || ui.login.isOpen;
+  const searching = ui.search.isOpen && !ui.filter.isOpen; // la búsqueda avanzada abierta desde Buscar va encima (M10)
+  const textField = searching || ui.login.isOpen;
   const top = topOverlay();
-  const screen = ui.login.isOpen ? "login" : ui.search.isOpen ? "search" : ui.sheet.isOpen ? "menu"
+  const screen = ui.login.isOpen ? "login" : searching ? "search" : ui.sheet.isOpen ? "menu"
     : top ? SCREEN_OF.get(top) ?? "overlay" : state.section;
   const body = { screen, text_field: textField, section: SECTIONS.find((s) => s.id === state.section)?.title ?? null,
     legend: legendOf(shownLegend, glyphs()), focus: focusOf(screen) };
@@ -2640,7 +2642,7 @@ const input = createInput({
   // Con un teclado físico, en Buscar se escribe directo (las letras no son atajos ahí).
   // Un formulario no borra por palabras (es una clave o una contraseña): ahí Retroceso mantenido sigue de letra en letra.
   onText: (char) => { if (videoInFront()) return; (ui.login.isOpen ? ui.login.type(char === ERASE_WORD ? "\b" : char) : ui.search.type(char)); renderHints(); }, // Enter salta a resultados: «Abrir»
-  typing: () => !ui.sheet.isOpen && (ui.login.typing || (ui.search.typing && !ui.title.isOpen && !ui.sources.isOpen)),
+  typing: () => !ui.sheet.isOpen && (ui.login.typing || (ui.search.typing && !ui.title.isOpen && !ui.sources.isOpen && !ui.filter.isOpen)),
   onTrace: (entry) => traceInput(entry),
   resting: () => document.body.dataset.still !== undefined,
   // `others`: un mando conectado que el servidor no lee. Edge solo lo enseña tras un botón apretado MIENTRAS lo lee: suelto, nunca

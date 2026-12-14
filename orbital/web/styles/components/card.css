@@ -96,24 +96,26 @@
 /* Pie con título y tipo (búsqueda): dos líneas, recortadas al ancho de la portada. */
 .card__caption {
   position: absolute; left: 0; right: 0; top: calc(100% + var(--gap-card-caption-loose));
-  display: flex; flex-direction: column; gap: 0; font-size: var(--caption-size, var(--type-footnote)); line-height: var(--leading-normal);
+  display: flex; flex-direction: column; gap: 0; font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); line-height: var(--leading-normal);
 }
 /* El nombre solo bajo la enfocada (Card · caption "focus", como el Apple TV): las demás son puro arte. */
 .card--name-on-focus .card__caption { opacity: 0; text-align: center; transition: opacity var(--duration-fast) var(--ease-out); }
 .is-focused.card--name-on-focus.card .card__caption { opacity: 1; }
 .card-grid .is-focused.card--name-on-focus.card .card__caption { right: auto; width: max-content; max-width: calc(var(--card-height) * 1.8); text-align: left; }
 .card-grid .is-focused.card--name-on-focus.card[data-edge="end"] .card__caption { left: auto; right: 0; text-align: right; }
-.card__caption strong { overflow: hidden; color: var(--color-text); font-weight: var(--weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
+/* Ronda 3 (B3, V15): el nombre manda y su dato va un paso abajo. El nombre en la receta card-title, en blanco; el dato en
+   caption, gris. Antes los dos en footnote y el nombre, achicado por fitLines, quedaba más chico que «Película · 1946». */
+.card__caption strong { overflow: hidden; color: var(--color-text); font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); text-overflow: ellipsis; white-space: nowrap; }
 /* BL-5 (25 nov 2026): bajo los pósters de una cuadrícula (Buscar, listas, Guardado, colecciones, la filmografía de una persona)
    el nombre va en dos renglones, como ya iba en Buscar: «Blade Runner…», «Dune: Parte d…» no se distinguían. El nombre solo
    bajo la enfocada (Juegos) sigue en uno, a lo ancho que necesite. */
 .card:not(.card--name-on-focus) .card__caption strong { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: normal; } /* ni «Oppenheime / r»: una palabra no se parte (3 dic 2026) */
 /* El dato, en un renglón que se achica y luego se corta en palabra entera (card.js · fitLines); una cuadrícula le da dos (abajo). */
-.card__caption span { color: var(--color-text-muted); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; white-space: normal; overflow-wrap: normal; }
+.card__caption span { color: var(--color-text-muted); font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; white-space: normal; overflow-wrap: normal; }
 /* En una cuadrícula el nombre guarda sus dos renglones aunque use uno: los datos de una misma fila quedan a la misma altura (QA 7
    dic 2026: en Biblioteca y Buscar los nombres de uno y dos renglones, o achicados, dejaban los datos a distinta altura). El
    renglón lo mide el pie (sin el zoom de fitLines del nombre). */
-.card-grid .card:not(.card--name-on-focus, .card--named, .card--no-art) .card__caption { display: grid; grid-template-rows: 2lh auto; align-content: start; }
+.card-grid .card:not(.card--name-on-focus, .card--named, .card--no-art) .card__caption { display: grid; grid-template-rows: calc(2 * var(--type-card-title) * var(--leading-normal)) auto; align-content: start; }
 .card-grid .card:not(.card--name-on-focus) .card__caption strong { align-self: start; }
 /* Y el dato, hasta dos renglones (QA 7 dic 2026: «Bajando en la…», «Sin gente que…», «Game Boy Adv…» se cortaban justo en lo
    útil). La cuadrícula le guarda su lugar: --caption-room-titled en las listas, --caption-room en Buscar. */
@@ -228,6 +230,21 @@
 .card__placeholder--app { inset: 0 0 40% 0; padding: 16% 22% 6%; }
 .card__app-icon { display: block; width: 100%; height: 100%; object-fit: contain; filter: var(--shadow-drop); }
 
+/* La portada de respaldo (ronda 3, B2: «una tarjeta sin arte se ve rota», un rectángulo con un ícono diminuto): una sola receta
+   para toda portada sin arte propio, en todas las pantallas, como la caja de un juego: el color de su consola (o el tinte de la
+   película o serie), su emblema al centro de la mitad de arriba (la foto de la consola o su ícono) y su nombre centrado abajo,
+   en la letra de los títulos (--font-display: Sora en la tele). Su dato no va encima: lo dice el pie o lo que la rodea. */
+:is(.card--stand-in, .card--no-art):not(.card--wide) .card__meta {
+  inset: 50% 0 0 0; justify-content: center; align-items: center; padding: 0 var(--inset-poster) var(--inset-poster); text-align: center;
+}
+:is(.card--stand-in, .card--no-art):not(.card--wide) .card__title {
+  font-family: var(--font-display); font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking);
+  -webkit-line-clamp: 4; text-wrap: balance; text-shadow: var(--shadow-text-strong);
+}
+.card--no-art:not(.card--wide) .card__placeholder { inset: 0 0 50% 0; padding-top: var(--inset-poster); }
+.card--no-art:not(.card--wide) .card__placeholder:not(.card__placeholder--app) svg { width: 46%; stroke: var(--color-text); opacity: var(--opacity-text); }
+.card--stand-in .card__stand-in { grid-template-rows: 1fr 1fr; align-content: stretch; align-items: center; padding-top: 0; }
+.card--stand-in .card__stand-in-photo { width: 80%; max-height: 70%; }
 /* Sin portada propia, el nombre y la consola ya van sobre el arte: en el pie de Buscar no se repiten. */
 .card--no-art .card__caption, .card--named .card__caption { display: none; }
 /* Sin arte: el color de su consola o de las películas y series (--fill, card.js), no un cuadro gris (unslop, 2 nov 2026). */

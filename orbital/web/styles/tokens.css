@@ -19,7 +19,9 @@
    navegador engrosaba la SemiBold). Solo en la tele (`--font-display`); en la mano, Inter como siempre. */
 @font-face {
   font-family: "Orbital Display"; src: url("../fonts/sora-semibold.woff2") format("woff2");
-  font-weight: 600 800; font-style: normal; font-display: block;
+  /* C2 (ronda 3): swap, no block: si tarda, el título se ve en Inter un instante en vez de esconderse (index.html la pide
+     desde el principio y lo que se ajusta a su caja se vuelve a medir al llegar: ui.js · refitLines, hero.js · fitSoon). */
+  font-weight: 600 800; font-style: normal; font-display: swap;
 }
 @font-face {
   font-family: "Inter"; src: url("../fonts/inter-variable.woff2") format("woff2-variations"), url("../fonts/inter-variable.woff2") format("woff2");
@@ -328,6 +330,10 @@
   --card-landscape: 11.6rem;
   --card-featured: 12.6rem;
   --card-game: 10rem; /* aparte: las portadas de juegos (Juegos y «los demás de su consola»), como las consolas */
+  --search-keyboard-width: 24rem; /* C14: la columna del teclado de Buscar (alfabético de 7 columnas) */
+  --search-keyboard-width-touch: 30rem; /* con el dedo, teclas más anchas */
+  --search-art-width: 72%; /* en la tele, lo que ocupa la escena de atrás (desde la derecha) */
+  --scene-focus: 50% 25%; /* dónde se recorta una escena ancha: un poco arriba del centro, donde van las caras */
   --card-height: var(--card-featured); /* el ancho sale de la proporción de cada portada */
   --card-gap: var(--space-8); /* B1 (24 nov 2026): antes 1,85rem, fuera de la escala */
   /* Cuánto crece lo enfocado, por tamaño de pieza (A5, 6 dic 2026): lo chico crece un poco más y lo ancho un poco menos, para
@@ -391,7 +397,8 @@
   /* BL-5 (25 nov 2026): el pie de un póster de cuadrícula con el nombre en dos renglones y su dato debajo, con lo que crece la
      enfocada: lo deja libre cada renglón de una lista (list-screen.css). Desde el 7 dic 2026 el dato lleva hasta dos renglones
      (cuatro de footnote): «Bajando en la nube · 42 %» se cortaba. */
-  --caption-room-titled: calc((.55rem + 4 * var(--type-footnote) * var(--leading-normal)) * 1.1);
+  /* Ronda 3 (B3): el nombre en card-title y su dato un paso más chico (caption): la cuenta sigue a cada receta. */
+  --caption-room-titled: calc((var(--gap-card-caption-loose) + 2 * (var(--type-card-title) + var(--type-caption)) * var(--leading-normal)) * 1.1);
   --status-room: calc(var(--space-6) + var(--safe-y) + var(--control-height)); /* lo que ocupa la barra de arriba con su margen */
   --control-sm: 2.75rem; /* una pestaña de la barra de arriba, una tecla del riel */
   --bar-height: calc(var(--control-sm) + 2 * var(--space-1)); /* G2: la barra de secciones y la cápsula de Buscar, del mismo alto */
@@ -519,6 +526,7 @@
     --card-poster: 11rem;
     --card-landscape: 14.4rem; /* B-TV: «A continuación» grande (Fernando, 11 dic 2026: «hacer más grande las imágenes»); tres y media a la vista */
     --card-featured: 14rem; /* V15 (ronda 1): tres Destacados caben enteros hasta el margen, también con la primera enfocada (crece 10 %) */
+    --search-keyboard-width: 27rem;
     --card-game: 12rem; /* B-TV: las portadas de Juegos más grandes (la maqueta: 210×315 a 1080); más no cabe con los filtros, el pie y lo que keepInView deja crecer arriba */
     --list-entry-poster: 7.4rem;
     --tile-channel-width: 16.5rem;
@@ -529,6 +537,7 @@
     /* La ficha (title.css): el logo grande, botones de 76 px a 1080 y episodios más anchos (ronda 1, D3: antes eran tokens
        paralelos --title-logo-tv, --title-action-tv…; ahora la tele cambia los de siempre). */
     --font-display: "Orbital Display", var(--font-sans); /* LT-B: los títulos grandes en Sora, como la maqueta y el iPhone */
+    --font-brand: "Orbital Display", "Orbital Wordmark", var(--font-sans); /* C(B3), ronda 3: el logotipo con el mismo archivo (una sola descarga) */
     --title-logo-width: 42rem;
     --title-logo-height: 13rem;
     --title-logo-series-height: 8.5rem;

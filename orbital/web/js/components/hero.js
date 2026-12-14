@@ -158,7 +158,10 @@ export function createHero({ onAction, onKind = null, onTool = null, onLayout = 
     new ResizeObserver(() => fit()).observe(el);
   }
   // La letra cambia (Ajustes › Tamaño del texto, o la fuente que termina de cargar): los nombres se vuelven a medir.
-  globalThis.document?.fonts?.addEventListener?.("loadingdone", () => measureNames());
+  // C2 (ronda 3): también el nombre grande, que se ajusta a su caja (fitText) con la letra que había (Inter antes de Sora), y al
+  // cambiar de modo de pantalla.
+  globalThis.document?.fonts?.addEventListener?.("loadingdone", () => { measureNames(); fitSoon(); });
+  addEventListener("layoutchange", () => fitSoon());
   new MutationObserver(() => measureNames()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-text-size"] });
   // Medir en el siguiente cuadro, una sola vez (V2, 10 nov 2026): fit() lee el layout y, llamado en medio de pintar el
   // título nuevo (y otra vez cuando llega su logo), obligaba al navegador a calcularlo de más. En requestAnimationFrame lee

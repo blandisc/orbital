@@ -1,4 +1,4 @@
-import { wordmark } from "../core/format.js";
+import { oneKind, withoutKind, wordmark } from "../core/format.js";
 import { h, hideAfterExit, markGridEdge, mount, svg } from "../core/dom.js";
 import { ICONS } from "../core/icons.js";
 import { sized } from "../core/images.js";
@@ -428,13 +428,19 @@ export function createListScreen({ onPick, onMore, onSort, onMove, onClose, onBa
     return cards.indexOf(near);
   }
 
+  /** ¿Lo que se ve es todo de un tipo? Se cuenta una vez por lista, no una por portada. */
+  let kindOf = { list: null, one: false };
+  const sameKind = () => (kindOf.list === shown ? kindOf.one : (kindOf = { list: shown, one: oneKind(shown) }).one);
+
   /** Una portada de la lista, con su foco, su nota y, editando, su marca. */
   function cell(item, i) {
     const focusHere = () => { zone = "grid"; index = i; paintFocus(); };
     // Editando, el póster ya no abre la ficha (para no tropezar, como el iPhone): se quita con su «−» (o A).
     const options = { caption: true, onPress: () => { focusHere(); if (editing) toggleChosen(item); else if (!reordering) onPick?.(item); },
       onMore: () => { focusHere(); onMore?.(item); } };
-    const built = ranked() ? RankedCard(item, { ...options, brand: current()?.brand }) : { card: Card(item, options) };
+    // B3 (ronda 3): en una lista de puras películas (o puras series) el pie no repite «Película ·» en cada póster: solo el año.
+    const shownItem = sameKind() ? { ...item, subtitle: withoutKind(item.subtitle) } : item;
+    const built = ranked() ? RankedCard(shownItem, { ...options, brand: current()?.brand }) : { card: Card(shownItem, options) };
     built.card.dataset.focusId = `item:${i}`;
     if (item.day_label === "Nuevo") built.card.append(CornerRibbon()); // como en la fila: el listón, no una placa
     else if (item.award_year || item.day_label) built.card.append(Chip(String(item.award_year || item.day_label), { plate: true, className: "list-screen__note" }));

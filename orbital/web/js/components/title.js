@@ -37,6 +37,27 @@ const tvLayout = () => globalThis.document?.documentElement?.dataset?.layout ===
 // La miniatura de un episodio mide --episode-width (~19rem): se pide de ese tamaño (core/images.js · sized).
 const EPISODE_PX = 360;
 
+/**
+ * Las pestañas de la ficha en la tele (C7, ronda 3: se prueba lo que hace, sin leer el código). `ids`: las pestañas que hay, en
+ * orden; `tab`: la elegida. Devuelve a dónde va el foco: `{ zone: "tabs", tab }` (◀ ▶ otra parte, sin dar la vuelta),
+ * `{ zone: <parte> }` (↓ o A, a su contenido), `{ zone: "actions" }` (↑ a los botones), `{ season: ±1 }` (LB/RB en «Episodios»),
+ * `{ close: true }` (B: de las pestañas se cierra la ficha) o `{ edge: true }` (nada hacia allá). «Detalles» no es una parada:
+ * no tiene nada que enfocar adentro y entrar dejaba el foco en una placa gris sin salida (M(B2), ronda 3).
+ */
+export function tabsStep({ ids = [], tab = null, act }) {
+  const at = Math.max(0, ids.indexOf(tab));
+  const on = ids[at] ?? null;
+  if (act === "left" || act === "right") {
+    const to = ids[at + (act === "right" ? 1 : -1)];
+    return to ? { zone: "tabs", tab: to } : { edge: true };
+  }
+  if (act === "down" || act === "select") return on && on !== "details" ? { zone: on } : { edge: true };
+  if (act === "up") return { zone: "actions" };
+  if (act === "back") return { close: true };
+  if ((act === "prevsection" || act === "nextsection") && on === "episodes") return { season: act === "prevsection" ? -1 : 1 };
+  return null;
+}
+
 export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = () => {}, onPerson = () => {}, onDownload = null, downloadOf = () => null,
   onVersions = () => {}, onFix = () => {}, onMove, onClose, onChange = () => {}, canPrefetch = () => false, canSendPhone = () => false, onSendPhone = () => {}, onNotice = () => {},
   hasTrakt = () => false, onRate = () => {}, onWatched = () => {}, onStatus = () => {}, onSeasonDone = () => {}, onRequest = () => {}, returnTo = () => null }) {
@@ -73,7 +94,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     list.classList.toggle("title__episodes--more-right", list.scrollLeft + list.clientWidth < list.scrollWidth - 2);
   };
   list.addEventListener("scroll", markEpisodeEdges, { passive: true });
-  const browser = h("div", { class: "title__browser" }, tabs, list);
+  const browser = h("div", { class: "title__browser", id: "title-part-episodes", role: "tabpanel" }, tabs, list);
   // Al bajar desde los botones, lo de abajo de la ficha del iPhone y en su orden: Reparto y equipo, La saga, Más como esto
   // y Detalles. Cada parte con el encabezado de toda la app, solo su título (R2-6: sin subtítulo que lo repita; antes «Quién sale y quién la
   // hizo»). El tráiler es un botón de arriba (con el mando no hay tira de clips: distinto a propósito).
@@ -85,7 +106,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     const head = h("div", { class: "title__more-head" });
     const row = h("div", { class: ["title__more-row", `title__more-row--${id}`], role: "group" });
     row.addEventListener("scroll", () => markMoreEdge(row), { passive: true });
-    return [id, { head, row, box: h("section", { class: ["title__more-section", `title__more-section--${id}`], hidden: true }, head, row), items: [], index: 0 }];
+    return [id, { head, row, box: h("section", { class: ["title__more-section", `title__more-section--${id}`], id: `title-part-${id}`, role: "tabpanel", hidden: true }, head, row), items: [], index: 0 }];
   }));
   const track = h("div", { class: "title__more-track" }, PANEL.map((id) => panel[id].box));
   const clip = h("div", { class: "title__more-clip" }, track); // nada pasa debajo del pie; lo que sube se desvanece arriba
@@ -345,24 +366,37 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
   const TAB_NAMES = { episodes: "Episodios", cast: "Reparto", saga: "La saga", more: "Más como esto", reviews: "Reseñas", details: "Detalles" };
   const tabIds = () => (tvLayout() ? [...(kindOf() === "series" && seasons().length ? ["episodes"] : []), ...PANEL.filter((id) => panel[id].items.length)] : []);
   const tabbed = () => tabIds().length > 0;
+  /** El id de lo que enseña una pestaña (aria-controls): la fila de episodios o su parte de abajo. */
+  const partId = (id) => `title-part-${id}`;
   const shownTab = () => { const ids = tabIds(); return ids.includes(tab) ? tab : ids[0] ?? null; };
   /** La pestaña de una zona de contenido (la fila de episodios o una parte de abajo). */
   const tabOfZone = () => (zone === "episodes" ? "episodes" : inPanel() ? zone : null);
 
+  // C11 (ronda 3): las pestañas se arman solo cuando cambia cuáles hay; con cada tecla solo cambia cuál está elegida y enfocada.
+  let mountedTabs = "";
   function renderSections() {
     if (tabOfZone() && tabbed()) tab = tabOfZone(); // el contenido enfocado manda: su pestaña es la elegida
     const ids = tabIds();
     const on = shownTab();
     el.classList.toggle("title--tabs", ids.length > 0);
     el.dataset.tab = on || "";
-    mount(sections, ids.map((id) => Pill(TAB_NAMES[id], { on: id === on, tone: "tab", role: "tab", tabindex: "-1",
-      className: zone === "tabs" && id === on ? "is-focused" : null, onClick: () => pickTab(id) })));
+    if (ids.join() !== mountedTabs) {
+      mountedTabs = ids.join();
+      mount(sections, ids.map((id) => Pill(TAB_NAMES[id], { tone: "tab", role: "tab", tabindex: "-1", "data-tab": id,
+        "aria-controls": partId(id), onClick: () => pickTab(id) })));
+    }
+    for (const node of sections.children) {
+      const mine = node.dataset.tab === on;
+      node.classList.toggle("pill--on", mine);
+      node.classList.toggle("is-focused", mine && zone === "tabs");
+      node.setAttribute("aria-selected", String(mine));
+    }
     for (const id of PANEL) panel[id].box.classList.toggle("title__more-section--shown", ids.length > 0 && id === on);
   }
 
   /** Un clic o un toque en una pestaña: la elige (y el foco va a las pestañas); otra vez, entra a su contenido. */
   function pickTab(id) {
-    if (zone === "tabs" && shownTab() === id) return enterTab();
+    if (zone === "tabs" && shownTab() === id) return id === "details" ? false : enterTab();
     tab = id;
     zone = "tabs";
     render();
@@ -380,22 +414,17 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     return true;
   }
 
-  /** En las pestañas: ◀ ▶ otra parte (sin dar la vuelta), ↓ o A a su contenido, ↑ a los botones; LB/RB, la temporada. */
+  /** En las pestañas: ◀ ▶ otra parte (sin dar la vuelta), ↓ o A a su contenido, ↑ a los botones; LB/RB, la temporada (tabsStep). */
   function tabsKey(act) {
-    const ids = tabIds();
-    const at = ids.indexOf(shownTab());
-    if (act === "left" || act === "right") {
-      const to = ids[at + (act === "right" ? 1 : -1)];
-      if (!to) return false;
-      tab = to;
-      render();
-      onMove?.();
-      return true;
-    }
-    if (act === "down" || act === "select") return enterTab();
-    if (act === "up") { zone = "actions"; render(); onMove?.(); return true; }
-    if ((act === "prevsection" || act === "nextsection") && shownTab() === "episodes") return setSeason(season + (act === "prevsection" ? -1 : 1));
-    return false;
+    const step = tabsStep({ ids: tabIds(), tab: shownTab(), act });
+    if (!step || step.edge) return false;
+    if (step.season) return setSeason(season + step.season);
+    if (step.tab) { tab = step.tab; render(); onMove?.(); return true; }
+    if (step.zone && step.zone !== "actions") return enterTab();
+    zone = "actions";
+    render();
+    onMove?.();
+    return true;
   }
 
   /** ↓ desde los botones (o los episodios): la primera parte de abajo que tenga algo. */
@@ -498,6 +527,9 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
         h("span", { class: "title__action-tile" }, svg(ICONS[b.icon] || ICONS.play)), h("span", { class: "title__action-name" }, b.short || b.label, b.detail && h("small", {}, ` · ${b.detail}`)));
     node.classList.add("title__action");
     if (b.primary) { node.classList.add("title__action--primary"); node.removeAttribute("tabindex"); }
+    // B9 (ronda 3, la maqueta «Ficha»): en la tele un secundario dice su nombre en su cápsula («Guardar», «Al teléfono»); «Más»
+    // sigue redondo (···). Sin versión que ver, la fila ya no son dos círculos mudos.
+    else if (tvLayout() && b.id !== "more-actions") node.classList.add("title__action--named");
     if (zone === "actions" && i === action && !onVersion) node.classList.add("is-focused");
     node.dataset.id = b.id;
     node.title = b.label;
@@ -1262,17 +1294,20 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     return hintsFor(g);
   };
   const hintsFor = (g) => (details?.error ? [{ glyph: g.select, label: "Reintentar" }, { glyph: g.back, label: "Atrás", end: true }]
+    // M(B2)/M(B3) (ronda 3): «Detalles» no se entra (no hay nada que enfocar adentro) y desde las pestañas B cierra la ficha:
+    // el pie dice «Cerrar», no «Atrás».
     : zone === "tabs"
-    ? [{ glyph: g.select, label: TAB_NAMES[shownTab()] || "Entrar" }, tabIds().length > 1 && { glyph: g.sides, label: "Otra parte" },
+    ? [shownTab() !== "details" && { glyph: g.select, label: TAB_NAMES[shownTab()] || "Entrar" }, tabIds().length > 1 && { glyph: g.sides, label: "Otra parte" },
       shownTab() === "episodes" && seasons().length > 1 && { glyph: g.section, label: "Temporada", secondary: true },
-      { glyph: g.back, label: "Atrás", end: true }, g.menu && { glyph: g.menu, label: "Menú", end: true, collapsible: true }].filter(Boolean)
+      { glyph: g.back, label: "Cerrar", end: true }, g.menu && { glyph: g.menu, label: "Menú", end: true, collapsible: true }].filter(Boolean)
     : zone === "about"
     ? [{ glyph: g.select, label: aboutOpen ? "Ver menos" : "Ver más" }, { glyph: g.back, label: "Atrás", end: true }]
     : inPanel()
     ? [zone === "cast" ? { glyph: g.select, label: "Ver a la persona" }
       : zone === "reviews" ? panel.reviews.items[panel.reviews.index]?.spoiler && !revealed.has(panel.reviews.index) && { glyph: g.select, label: "Leer" }
         : zone !== "details" && { glyph: g.select, label: "Ver la ficha" },
-      !tabbed() && panelStep(1) && { glyph: g.rows, label: PANEL_NAMES[panelStep(1)] }, { glyph: g.back, label: "Atrás", end: true }].filter(Boolean)
+      !tabbed() && panelStep(1) && { glyph: g.rows, label: PANEL_NAMES[panelStep(1)] }, { glyph: g.back, label: "Atrás", end: true },
+      g.menu && { glyph: g.menu, label: "Menú", end: true, collapsible: true }].filter(Boolean) // M(B3): como en las pestañas
     : zone === "episodes"
     ? [episode() && { glyph: g.select, label: own && !own.have.has(episode().id) ? "Ver de internet"
       : episode().id === details?.resume?.video_id && details.resume.position > 0 ? "Continuar episodio" : "Ver" },
@@ -1280,7 +1315,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
       episode() && onDownload && { glyph: g.alt, label: downloadOf(episode().id) ? "Descarga" : "Descargar" },
       seasons().length > 1 && { glyph: g.section, label: "Temporada" },
       seasons().length > 5 && { glyph: g.page, label: "Saltar 5", secondary: true },
-      { glyph: g.back, label: "Atrás", end: true }].filter(Boolean)
+      { glyph: g.back, label: "Atrás", end: true }, g.menu && { glyph: g.menu, label: "Menú", end: true, collapsible: true }].filter(Boolean)
     : !details ? [{ glyph: g.back, label: "Atrás", end: true }] // cargando: nada que pulsar todavía
     // R2-8: el pie dice lo mismo que el botón enfocado; FI-2 (24 nov): si ya está prendido, su verbo («Quitar de Mi lista»,
     // «Ver tu pedido», «Borrar la descarga»), no su estado. X siempre abre «¿Cómo vas?» (si A ya lo dice, no se repite).

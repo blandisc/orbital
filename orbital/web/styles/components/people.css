@@ -15,7 +15,8 @@
 .person-chip__name, .person-chip__role {
   max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .1em;
 }
-.person-chip__name { margin-top: var(--space-1); font-size: var(--type-label-large); font-weight: var(--type-label-large-weight); line-height: var(--leading-title); }
+/* B10 (ronda 3): el nombre guarda sus dos renglones: el papel de «Zendaya» queda a la altura de los demás. */
+.person-chip__name { min-height: calc(2lh + .1em); margin-top: var(--space-1); font-size: var(--type-label-large); font-weight: var(--type-label-large-weight); line-height: var(--leading-title); }
 .person-chip__role { color: var(--color-text-muted); font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); line-height: var(--leading-title); }
 
 /* Arriba de su filmografía (list-screen): la foto grande, de dónde es y su biografía (tres líneas; Y la despliega). */

@@ -720,6 +720,10 @@ def test_continue_with_two_digit_season_fits_and_the_focus_ring_holds_still(brow
     # de al lado se lee entera también con letra muy grande.
     assert fit["version"] and not fit["versionCut"], fit
     page.keyboard.press("ArrowDown")  # a los episodios
+    # En la tele (pestañas de la ficha), ↓ llega primero a «Episodios»; otra vez entra a la fila (ronda 3).
+    page.wait_for_timeout(300)
+    if page.evaluate("() => document.querySelector('.title')?.dataset.zone === 'tabs'"):
+        page.keyboard.press("ArrowDown")
     page.locator(".is-focused.episode .orbit").wait_for(timeout=5000)
     ring = page.evaluate("""() => { const o = document.querySelector('.is-focused.episode .orbit');
       return { animations: document.getAnimations().filter((a) => a.effect?.target === o || a.effect?.pseudoElement && a.effect.target === o).length,

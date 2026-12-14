@@ -173,6 +173,13 @@ export function reasonOnly(text) {
 export const RANK_REASON = /^N\.º\s*\d+\s*(·\s*)?en\s/i;
 /** El porqué sin el puesto: «N.º 3 en Netflix» → null; lo demás, tal cual. */
 export const withoutRank = (text) => (RANK_REASON.test(String(text ?? "").trim()) ? null : text);
+/** El dato bajo un póster sin el tipo, cuando ya lo dice su grupo o su lista («Película · 1946» → «1946»; ronda 3, B3). */
+export const withoutKind = (text) => String(text ?? "").replace(/^(Película|Serie)\s*·\s*/, "");
+/** ¿Todos son del mismo tipo (solo películas o solo series)? Entonces el pie no repite «Película ·» en cada póster. */
+export const oneKind = (items = []) => {
+  const kinds = new Set(items.map((item) => item?.kind || item?.extra?.kind || ""));
+  return kinds.size === 1 && (kinds.has("movie") || kinds.has("series"));
+};
 
 // R2-8: de qué idioma es una reseña (Letterboxd no lo dice). Cuenta palabras muy comunes de cada uno; sin las suficientes,
 // null (no se adivina). Las en español van primero; las demás dicen su idioma.
