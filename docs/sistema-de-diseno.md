@@ -1104,6 +1104,15 @@ pieza, se paga de paso.
 
 Cómo estaban las cosas antes de cada regla (la regla, arriba, va en presente). Solo para entender de dónde viene.
 
+- **Ronda 2 de la tele (14 dic 2026):** lo que va encima de todo (menús, Ajustes, «Versión», «¿Cerrar…?») tapaba al 95 % y lo de
+  atrás se leía: ahora `--tv-scrim-overlay` es opaco. Los tokens solo de la tele se llaman `--tv-*` y viven en
+  `:root[data-layout="tv"]` (`--tv-scrim-live`, `--tv-scrim-overlay`, `--tv-veil-bar`, `--tv-scrim-rows`: el velo de Películas y
+  series, que apaga el arte claro y cubre la hora sin otra capa) y ahí también `--row-peek: 0`. Sobre TV en vivo una sola regla
+  por papel: `--filter-glass: none` y `--color-glass` legible. El porqué sobre una tarjeta clara cambia su tinta con
+  `--eyebrow-ink` / `--eyebrow-shade` (la receta sigue siendo `.eyebrow`). Valores que estaban a mano, ahora tokens:
+  `--stand-in-glow-shape/-share/-reach`, `--live-dot`, `--console-photo-height/-width`, `--mosaic-kind-size`,
+  `--duration-layout-settle` («Modo de pantalla» se aplica cuando dejas de cambiarlo).
+
 - **Contraste sobre el arte (R3-6, 11 nov 2026)**, antes → ahora (1280 × 800, arte de Hades): «Con control» 2,8 → 4,9 · «PSP» 3,1 → 5,4 · «Steam» 3,8 → AA · «Juegos» 4,1 → 5,1 · LB/RB 4,7 → 5,5 · «47» 3,9 → 6,5.
 - **Nada enfocado se recorta (P4, 10 nov 2026):** la pieza enfocada de «A continuación» salía cortada 9 px por arriba; desde entonces el aire es de la fila.
 - Recetas · El foco se levanta: la órbita: antes 1,2 en Películas y series.
