@@ -253,6 +253,7 @@ public final class SearchModel: ObservableModel {
         let tmdb = services.tmdb
         // Sin clave de TMDB: el de metahub, ya.
         guard tmdb.configured else { for r in items { decideArt(r.metaID, "") }; return }
+        for r in items where !r.metaID.hasPrefix("tt") { decideArt(r.metaID, "") }   // sin IMDb TMDB no lo busca: el de metahub, ya
         for r in items where r.metaID.hasPrefix("tt") && art[r.metaID] == nil && artAsked.insert(r.metaID).inserted {
             let task = Task { [weak self] in
                 do {

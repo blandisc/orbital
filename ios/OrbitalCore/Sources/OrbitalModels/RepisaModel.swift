@@ -215,16 +215,18 @@ public final class RepisaModel: ObservableModel {
         }
         showToday(recipes, hide)
         guard !pending.isEmpty else { return }
-        await withTaskGroup(of: (String, [CanonCollection.Item]?).self) { group in
+        await withTaskGroup(of: (String, [CanonCollection.Item]?, Bool).self) { group in
             for p in pending {
                 group.addTask {
-                    // Falló: queda lo de la primera vuelta, vencido. Contestó sin nada más: lo que hay es todo (fresco).
-                    guard let more = try? await p.cursor.next(want - p.rows.count, fill: true) else { return (p.id, nil) }
-                    if more.isEmpty { return (p.id, p.items) }
-                    return (p.id, await Self.items(p.rows + more, tmdb: tmdb))
+                    // Falló: queda lo de la primera vuelta, vencido. Fresco solo si quedó completo: llegó a `want` o se acabó
+                    // (vacío o corto porque una búsqueda falló no es «todo»; revisión 6 del 14 dic 2026).
+                    guard let more = try? await p.cursor.next(want - p.rows.count, fill: true) else { return (p.id, nil, false) }
+                    let complete = p.rows.count + more.count >= want || p.cursor.exhausted
+                    if more.isEmpty { return (p.id, complete ? p.items : nil, complete) }
+                    return (p.id, await Self.items(p.rows + more, tmdb: tmdb), complete)
                 }
             }
-            for await (id, items) in group { if let items, !items.isEmpty { save(id, items) } }   // ya completo: fresco un día
+            for await (id, items, complete) in group { if let items, !items.isEmpty { save(id, items, fresh: complete) } }
         }
         showToday(recipes, hide)
     }

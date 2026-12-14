@@ -32,8 +32,10 @@ final class FakeHTTP: HTTPClient, @unchecked Sendable {
     /// Como `delays`, por el principio de la dirección.
     private var _prefixDelays: [String: Int] = [:]
     var prefixDelays: [String: Int] { get { lock.withLock { _prefixDelays } } set { lock.withLock { _prefixDelays = newValue } } }
-    /// Demora (ms) decidida por la dirección entera (las del número de un filtro, por ejemplo).
-    nonisolated(unsafe) var delayFor: (@Sendable (String) -> Int?)?
+    /// Lo que espera una dirección antes de contestar (un cerrojo que suelta la prueba: las del número de un filtro).
+    nonisolated(unsafe) var holdFor: (@Sendable (String) async -> Void)?
+    /// Con qué falla una dirección (nil: contesta normal).
+    nonisolated(unsafe) var statusFor: (@Sendable (String) -> Int?)?
     var calls: [String] { lock.withLock { _calls } }
     private var _requests: [HTTPRequest] = []
     /// Las peticiones tal cual (encabezados, si sigue redirecciones).
@@ -49,14 +51,15 @@ final class FakeHTTP: HTTPClient, @unchecked Sendable {
         let key = request.url.absoluteString
         if offline { throw URLError(.notConnectedToInternet) }
         lock.withLock { _calls.append(key); _requests.append(request); if let b = request.body { _bodies[key, default: []].append(b) } }
-        if let ms = lock.withLock({ _delays[key] ?? _prefixDelays.first { key.hasPrefix($0.key) }?.value }) ?? delayFor?(key) {
+        await holdFor?(key)
+        if let ms = lock.withLock({ _delays[key] ?? _prefixDelays.first { key.hasPrefix($0.key) }?.value }) {
             if honorsTimeout, Double(ms) / 1000 > request.timeout {
                 try? await Task.sleep(nanoseconds: UInt64(request.timeout * 1e9))
                 throw URLError(.timedOut)
             }
             try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000)
         }
-        let forced = lock.withLock { _statuses[key] ?? _statusesContaining.first { key.contains($0.key) }?.value }
+        let forced = lock.withLock { _statuses[key] ?? _statusesContaining.first { key.contains($0.key) }?.value } ?? statusFor?(key)
         if let data = lock.withLock({ _raw[key] }) { return HTTPResponse(status: forced ?? 200, data: data) }
         guard let body = lock.withLock({ _json[key] ?? _prefix.first { key.hasPrefix($0.key) }?.value }) else { return HTTPResponse(status: forced ?? 404, data: Data()) }
         return HTTPResponse(status: forced ?? 200, data: body.serialized())
@@ -260,4 +263,12 @@ final class FakeDownloadTransport: DownloadTransport, @unchecked Sendable {
     func start(id: String, url: URL, resumeFrom: Int64, file: URL) async { lock.withLock { _starts.append(url.absoluteString) } }
     func cancel(id: String) async {}
     func emit(_ e: DownloadEvent) { continuation.yield(e) }
+}
+
+/// Un cerrojo: lo que lo espera sigue hasta que la prueba lo suelta (en lugar de demoras fijas).
+actor Latch {
+    private var opened = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+    func wait() async { if opened { return }; await withCheckedContinuation { waiting.append($0) } }
+    func open() { opened = true; waiting.forEach { $0.resume() }; waiting = [] }
 }

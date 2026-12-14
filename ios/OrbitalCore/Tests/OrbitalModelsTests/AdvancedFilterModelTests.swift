@@ -545,16 +545,44 @@ final class AdvancedFilterModelTests: XCTestCase {
         stockTMDB(rig)
         var f = movies(); f.sort = .rating
         rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1, "vote_average": .double(8.1)], ["id": 2], ["id": 3]], "total_results": 40, "total_pages": 50]
-        rig.http.delayFor = { $0.contains("/discover/") && !$0.contains("vote_count.gte=300") ? 1500 : nil }   // el número, lento
+        let latch = Latch()
+        rig.http.holdFor = { if $0.contains("/discover/"), !$0.contains("vote_count.gte=300") { await latch.wait() } }   // el número espera
         let model = AdvancedFilterModel(rig.services)
         model.filter = f
-        let start = Date()
-        await model.search()
-        XCTAssertLessThan(Date().timeIntervalSince(start), 1, "no esperó al número")
+        let back = expectation(description: "los resultados salieron sin el número")
+        let going = Task { await model.search(); back.fulfill() }
+        await fulfillment(of: [back], timeout: 10)
         XCTAssertEqual(model.results.count, 3)
         XCTAssertNil(model.count)
+        await latch.open()
+        await going.value
         try await until { model.count != nil }
         XCTAssertEqual(model.count?.movies, 40)
+    }
+
+    /// El número de A que llega tarde no se pone si ya cambiaste a B sin buscar (antes salía el de A con el filtro B).
+    func testElNumeroDeOtroFiltroNoSePone() async throws {
+        let delay = AdvancedFilterModel.previewDelay
+        AdvancedFilterModel.previewDelay = .seconds(60)
+        defer { AdvancedFilterModel.previewDelay = delay }
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        var a = movies(); a.sort = .rating
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1, "vote_average": .double(8.1)], ["id": 2], ["id": 3]], "total_results": 40, "total_pages": 50]
+        let latch = Latch()
+        rig.http.holdFor = { if $0.contains("/discover/"), !$0.contains("vote_count.gte=300") { await latch.wait() } }
+        let model = AdvancedFilterModel(rig.services)
+        model.filter = a
+        await model.search()
+        XCTAssertNil(model.count)
+        var b = a; b.years = 1990...1999
+        model.filter = b   // sin buscar
+        await latch.open()
+        try await until { model.previews[AdvancedFilterModel.countKey(a)] != nil }   // llegó el de A
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertNil(model.count, "el número de A no es el de B")
+        model.filter = a
+        XCTAssertEqual(model.count?.movies, 40, "al volver a A, el suyo")
     }
 
     /// Con premios el número es el de los ganadores de verdad: nunca «hasta», aunque se ordene por calificación.

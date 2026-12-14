@@ -218,6 +218,17 @@ final class SearchSpeedTests: XCTestCase {
         }
     }
 
+    /// Un resultado sin IMDb (TMDB no lo busca) lleva el de metahub ya: la portada no se queda esperando.
+    func testSinIMDbElFondoSeDecideYa() async throws {
+        let rig = try rig(tmdbKey: "K")
+        rig.http.json["https://v3-cinemeta.strem.io/catalog/movie/top/search=kit.json"] = ["metas": [["id": "kitsu:1", "name": "Kit", "poster": "https://x/p.jpg"]]]
+        rig.http.json["https://v3-cinemeta.strem.io/catalog/series/top/search=kit.json"] = ["metas": []]
+        let model = SearchModel(rig.services)
+        await model.search("kit")
+        XCTAssertEqual(model.results.first?.metaID, "kitsu:1")
+        XCTAssertEqual(model.art["kitsu:1"], "", "decidido: el de metahub")
+    }
+
     /// «Borrar búsquedas recientes» detiene el «buscando…» de la que iba en camino.
     func testBorrarRecientesYaNoBusca() async throws {
         let rig = try rig()

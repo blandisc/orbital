@@ -26,7 +26,7 @@ final class FilterCursorTests: XCTestCase {
         private var inFlight = 0, _peak = 0
         var peak: Int { lock.withLock { _peak } }
         /// Por dirección: cuánto tarda de más (ms) y, si falla, con qué.
-        nonisolated(unsafe) var delayFor: (@Sendable (String) -> UInt64)?
+        nonisolated(unsafe) var holdFor: (@Sendable (String) async -> Void)?
         nonisolated(unsafe) var statusFor: (@Sendable (String) -> Int?)?
         init(_ catalog: [String: [Title]]) { self.catalog = catalog }
         func send(_ request: HTTPRequest) async throws -> HTTPResponse {
@@ -40,7 +40,7 @@ final class FilterCursorTests: XCTestCase {
             }
             try? await Task.sleep(nanoseconds: isSlow ? 300_000_000 : 3_000_000)
             if isSlow { lock.withLock { slowRunning = false } }
-            if let ms = delayFor?(url), ms > 0 { try? await Task.sleep(nanoseconds: ms * 1_000_000) }
+            await holdFor?(url)
             lock.withLock { inFlight -= 1 }
             if let status = statusFor?(url) { return HTTPResponse(status: status, data: Data()) }
             let c = URLComponents(url: request.url, resolvingAgainstBaseURL: false)!
@@ -299,18 +299,38 @@ final class FilterCursorTests: XCTestCase {
         let http = catalog()
         let f = filter(.rating)
         let isCount = Self.countURLs(f)
-        http.delayFor = { isCount($0) ? 2_000 : 0 }
+        let latch = Latch()
+        http.holdFor = { if isCount($0) { await latch.wait() } }   // el número no contesta hasta que la prueba lo suelte
         let cursor = FilterCursor(f, tmdb: Tmdb(http: http, key: "K"))
         let told = Told()
         cursor.onCount = { told.set($0) }
-        let start = Date()
-        let rows = try await cursor.next()
-        XCTAssertFalse(rows.isEmpty)
-        XCTAssertLessThan(Date().timeIntervalSince(start), 1, "las filas no esperaron al número")
+        let back = expectation(description: "las filas volvieron sin el número")
+        let going = Task { let rows = try await cursor.next(); back.fulfill(); return rows }
+        await fulfillment(of: [back], timeout: 10)
         XCTAssertNil(cursor.count, "aún no llega")
+        await latch.open()
+        let rows = try await going.value
+        XCTAssertFalse(rows.isEmpty)
         let counted = await cursor.settledCount()
         XCTAssertNotNil(counted, "llegó después")
         XCTAssertEqual(told.value, counted, "y avisó")
+    }
+
+    /// Un cursor que ya no se usa suelta su número: no avisa (antes el número de una búsqueda vieja llegaba tarde).
+    func testCancelarSueltaElNumero() async throws {
+        let http = catalog()
+        let f = filter(.rating)
+        let isCount = Self.countURLs(f)
+        let latch = Latch()
+        http.holdFor = { if isCount($0) { await latch.wait() } }
+        let cursor = FilterCursor(f, tmdb: Tmdb(http: http, key: "K"))
+        let told = Told()
+        cursor.onCount = { told.set($0) }
+        _ = try await cursor.next()
+        cursor.cancel()
+        await latch.open()
+        _ = await cursor.settledCount()
+        XCTAssertNil(told.value, "no avisó")
     }
 
     /// Si una búsqueda del número falla, al reintentar solo se pide esa (las que contestaron ya se saben); y si las filas
@@ -397,4 +417,12 @@ final class Told: @unchecked Sendable {
     private var _value: FilterCount?
     var value: FilterCount? { lock.withLock { _value } }
     func set(_ v: FilterCount) { lock.withLock { _value = v } }
+}
+
+/// Un cerrojo: lo que lo espera sigue hasta que la prueba lo suelta (en lugar de demoras fijas).
+actor Latch {
+    private var opened = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+    func wait() async { if opened { return }; await withCheckedContinuation { waiting.append($0) } }
+    func open() { opened = true; waiting.forEach { $0.resume() }; waiting = [] }
 }

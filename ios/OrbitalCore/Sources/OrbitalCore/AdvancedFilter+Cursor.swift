@@ -34,8 +34,12 @@ public final class FilterCursor: @unchecked Sendable {
     private var countTask: Task<FilterCount?, Never>?
     /// El total de cada búsqueda que ya contestó: si otra falla, al reintentar solo se pide la que falta.
     private var countParts: [Int: Int] = [:]
-    /// Avisa cuando llega el número que se contaba aparte (desde otra tarea).
-    public var onCount: (@Sendable (FilterCount) -> Void)?
+    /// Avisa cuando llega el número que se contaba aparte (desde otra tarea; se guarda con el mismo candado).
+    public var onCount: (@Sendable (FilterCount) -> Void)? {
+        get { lock.withLock { _onCount } }
+        set { lock.withLock { _onCount = newValue } }
+    }
+    private var _onCount: (@Sendable (FilterCount) -> Void)?
     /// Las filas que ya se entregaron, por tipo (al acabarse todas, ese es el número de verdad).
     public private(set) var delivered = FilterCount()
     public var exhausted: Bool { lanes.allSatisfy { $0.done && $0.rows.isEmpty } }
@@ -109,6 +113,9 @@ public final class FilterCursor: @unchecked Sendable {
         return c
     }
 
+    /// Ya no se usa este cursor: lo que se contaba aparte se suelta (no avisa ni sigue pidiendo).
+    public func cancel() { lock.withLock { countTask?.cancel(); _onCount = nil } }
+
     /// El número, cuando termine de contarse (si se está contando); si no, el que hay.
     public func settledCount() async -> FilterCount? {
         let running = lock.withLock { countTask }
@@ -128,7 +135,7 @@ public final class FilterCursor: @unchecked Sendable {
                     guard let c, _count == nil else { return false }
                     _count = c; return true
                 }
-                if fresh, let c { onCount?(c) }
+                if fresh, let c, !Task.isCancelled { onCount?(c) }
                 return c
             }
             countTask = task

@@ -67,6 +67,36 @@ final class RepisaWeeklyTests: XCTestCase {
         XCTAssertEqual(rig.http.calls.filter { $0.contains("/discover/") }.count, discover.count, "contestó todo: fresco, no se vuelve a pedir")
     }
 
+    /// Dos búsquedas y la página 2 de una falla: lo que trae la segunda vuelta no es todo (no se acabó ni llegó a lo pedido):
+    /// no queda fresco.
+    func testHoyConUnaQueFallaNoEsTodo() async throws {
+        let rig = try ServicesRig(tmdbKey: "K")
+        var f = AdvancedFilter(); f.years = 2000...2010
+        let mood = ExploreTable(rotate: 4, lists: [], recipes: [ExploreRecipe(id: "\(ExploreTable.moodPrefix)risa", title: "Risa", about: "x", filter: f)])
+        rig.http.json[ExploreTable.url.absoluteString] = try XCTUnwrap(JSON.parse(JSONEncoder().encode(mood)))
+        let tmdb = "https://api.themoviedb.org/3"
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1], ["id": 2], ["id": 3]], "total_results": 6, "total_pages": 2]
+        rig.http.prefix["\(tmdb)/discover/tv"] = ["results": [["id": 11], ["id": 12]], "total_results": 4, "total_pages": 2]
+        for id in 1...3 {
+            rig.http.prefix["\(tmdb)/movie/\(id)?"] = ["id": .int(id), "title": .string("Película \(id)"), "imdb_id": .string("tt000000\(id)"), "release_date": "2005-05-01"]
+        }
+        for id in 11...12 {
+            rig.http.prefix["\(tmdb)/tv/\(id)?"] = ["id": .int(id), "name": .string("Serie \(id)"), "external_ids": ["imdb_id": .string("tt00000\(id)")], "first_air_date": "2005-05-01"]
+        }
+        rig.http.statusFor = { $0.contains("/discover/tv") && $0.contains("page=2") ? 500 : nil }   // las películas se acaban; las series fallan
+        let clock = rig.clock
+        let model = RepisaModel(rig.services, watched: { [] }, clock: { clock.now })
+        await model.loadWeekly()
+        let id = "hoy-\(ExploreTable.moodPrefix)risa"
+        XCTAssertEqual(model.collection(id)?.items.isEmpty, false, "la primera vuelta se enseña")
+        rig.http.statusFor = nil
+        clock.now = clock.now.addingTimeInterval(3600)
+        let asked = rig.http.calls.filter { $0.contains("/discover/") }.count
+        let again = RepisaModel(rig.services, watched: { [] }, clock: { clock.now })
+        await again.loadWeekly()
+        XCTAssertGreaterThan(rig.http.calls.filter { $0.contains("/discover/") }.count, asked, "faltaba una: se vuelve a pedir")
+    }
+
     func testLaTablaLlegaYCadaListaSaleCuandoTieneTitulos() async throws {
         let rig = try ServicesRig()
         try stock(rig)
