@@ -563,6 +563,13 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   mismo dentro de un texto). Nunca la bandera pegada al nombre en un renglón y suelta en otro.
 - Todo está a la vista: tocar un idioma lo pone; tocar el puesto abre sus versiones (no recarga); solo ‹ › cambian de versión.
   En horizontal, en el SE o con letra grande, la lista se desplaza por dentro y «Listo» se queda fijo arriba a la derecha.
+- **Oyes y lees** (SI-A, Fer, 14 dic 2026: «Implementa la nueva tarjeta de acuerdo a tus recomendaciones»): arriba de la
+  tarjeta, dos tarjetas grandes (`SummaryTile`) dicen qué suena y qué lees («🇲🇽 Latino» · «Solo carteles, tu audio ya va en
+  español»), así se entiende de un vistazo por qué no hay subtítulos completos. Tocar una cambia la lista de abajo: «Lees»
+  (Apagados, Solo carteles, los idiomas, Otro idioma) u «Oyes» (las pistas y «En otra versión», sin hoja encima). Los
+  forzados se llaman «Solo carteles», nunca «Español · forzados · 2 de 4», y tocar un idioma pone sus subtítulos completos.
+  Tiempo, Tamaño, Una línea y Versión son botones al pie (`ToolButton`, la tarjeta de acción); Tiempo y Tamaño abren ahí sus
+  «−» «+» (`DesignRulesTests.testSubtitleDockSaysWhatYouHearAndRead`, `SubtitleContinueUITests.testHearAndReadCard`).
 - Al tocar un renglón, su palomita cambia en ese instante. En una lista de Ajustes (`Form`), si la palomita sale un toque
   atrasada es que la fila la leía del modelo: va en los datos de la lista (`DesignRulesTests.testMarkedListsUseOneCheck`, 7 dic 2026).
 - Los botones que van en pareja («−» «+», ‹ ›) usan `DSIconButton(…, steady: true)`: el símbolo va en un marco fijo

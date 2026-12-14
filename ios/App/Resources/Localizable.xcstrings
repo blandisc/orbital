@@ -1938,6 +1938,17 @@
         }
       }
     },
+    "%lld pistas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tracks"
+          }
+        }
+      }
+    },
     "%lld por delante · %lld fuertes": {
       "extractionState": "manual",
       "localizations": {
@@ -8094,6 +8105,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "You completed %@"
+          }
+        }
+      }
+    },
+    "Completos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full"
           }
         }
       }
@@ -15224,6 +15246,17 @@
         }
       }
     },
+    "Enseña sus opciones abajo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows its options below"
+          }
+        }
+      }
+    },
     "Entendido": {
       "extractionState": "manual",
       "localizations": {
@@ -18866,6 +18899,17 @@
         }
       }
     },
+    "Hay otro idioma en otra versión": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another language in another version"
+          }
+        }
+      }
+    },
     "Hay pistas del idioma, pero no seguras. Mantén presionado para ver por qué.": {
       "extractionState": "manual",
       "localizations": {
@@ -21801,6 +21845,17 @@
         }
       }
     },
+    "Lees": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You read"
+          }
+        }
+      }
+    },
     "Letra": {
       "extractionState": "manual",
       "localizations": {
@@ -23284,6 +23339,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "What each title remembers"
+          }
+        }
+      }
+    },
+    "Lo que se dice o se lee en otro idioma": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's said or written in another language"
           }
         }
       }
@@ -29408,6 +29474,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Other languages"
+          }
+        }
+      }
+    },
+    "Oyes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You hear"
           }
         }
       }
@@ -37651,6 +37728,17 @@
         }
       }
     },
+    "Solo carteles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signs only"
+          }
+        }
+      }
+    },
     "Solo con Wi‑Fi": {
       "extractionState": "manual",
       "localizations": {
@@ -44240,6 +44328,17 @@
         }
       }
     },
+    "Tu audio ya va en %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your audio is already in %@"
+          }
+        }
+      }
+    },
     "Tu avance va a la TV": {
       "extractionState": "manual",
       "localizations": {
@@ -46470,6 +46569,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "A list for you"
+          }
+        }
+      }
+    },
+    "Una línea": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One line"
+          }
+        }
+      }
+    },
+    "Una sola pista": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just one track"
           }
         }
       }

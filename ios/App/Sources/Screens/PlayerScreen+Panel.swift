@@ -73,7 +73,6 @@ extension PlayerScreen {
             }
         }
         .appSheet(isPresented: $dockState.dockVersions) { subtitleVersionsSheet(model) }
-        .appSheet(isPresented: $dockState.dockAudio) { audioSheet(model) }
         .task { await model.ensureSubtitleSearch() }
         .onDisappear { dockState.syncLines = nil; dockState.syncResult = nil; dockState.syncPicked = nil }
     }

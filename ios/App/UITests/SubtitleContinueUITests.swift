@@ -14,21 +14,32 @@ final class SubtitleContinueUITests: XCTestCase {
             if subtitles.exists && subtitles.isHittable { subtitles.tap() }
             _ = app.buttons["subtitle-dock-done"].waitForExistence(timeout: 3)
         }
-        return app.buttons["subtitle-dock-versions"]
+        return app.buttons["subtitle-dock-read"]
     }
+
+    /// Una captura para el informe (con `TEST_RUNNER_ORBITAL_SHOTS=<carpeta>`) y como adjunto.
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let screenshot = app.screenshot()
+        let a = XCTAttachment(screenshot: screenshot); a.name = name; a.lifetime = .keepAlways; add(a)
+        if let dir = ProcessInfo.processInfo.environment["ORBITAL_SHOTS"] {
+            try? screenshot.pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        }
+    }
+
+    private func value(_ element: XCUIElement) -> String { (element.value as? String) ?? "" }
 
     func testYourFullSpanishSubtitlesStayAfterContinue() throws {
         let app = XCUIApplication()
         app.launchArguments = args + ["-demo-persist-fresh"]   // de cero: nada guardado de otra corrida
         app.launch()
         sleep(5)
-        let spanish = openDock(app)
-        try XCTSkipUnless(spanish.waitForExistence(timeout: 8), "sin el video de prueba en el simulador")
-        // Con audio latino y nada guardado, la regla pone solo los carteles (la queja de Fer).
-        XCTAssertTrue(spanish.label.contains("forzados"), "arranca solo con los carteles: \(spanish.label)")
-        app.buttons["subtitle-dock-previous"].tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'subtitle-dock-versions' AND NOT (label CONTAINS 'forzados')")).firstMatch
-            .waitForExistence(timeout: 5), "tocar «Subtítulo anterior» pone los completos")
+        let read = openDock(app)
+        try XCTSkipUnless(read.waitForExistence(timeout: 8) && app.buttons["subtitle-dock-signs"].waitForExistence(timeout: 8), "sin el video de prueba en el simulador")
+        // Con audio latino y nada guardado, la regla pone solo los carteles (la queja de Fer), y la tarjeta lo dice con su nombre.
+        XCTAssertTrue(value(read).contains("Solo carteles"), "arranca solo con los carteles: \(value(read))")
+        app.buttons["subtitle-dock-es"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'subtitle-dock-versions'")).firstMatch
+            .waitForExistence(timeout: 5), "tocar «Español» pone los completos")
         app.buttons["subtitle-dock-done"].tap()
         let full = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Subtítulo completo en español'")).firstMatch
         XCTAssertTrue(full.waitForExistence(timeout: 8), "se ven los completos")
@@ -44,5 +55,54 @@ final class SubtitleContinueUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(full.waitForExistence(timeout: 20), "al volver siguen los completos que pusiste")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'CARTEL'")).firstMatch.exists, "no los carteles")
+    }
+
+    /// SI-A «Oyes y lees» (Fer, 14 dic 2026): arriba qué oyes y qué lees; tocar una tarjeta cambia la lista; se cambia el audio,
+    /// los subtítulos, solo carteles y apagados sin salir de la tarjeta; Tiempo y Tamaño abren sus «−» «+».
+    func testHearAndReadCard() throws {
+        let app = XCUIApplication()
+        app.launchArguments = args + ["-demo-persist-fresh"]
+        app.launch()
+        sleep(5)
+        let read = openDock(app), heard = app.buttons["subtitle-dock-heard"]
+        try XCTSkipUnless(read.waitForExistence(timeout: 8) && app.buttons["subtitle-dock-signs"].waitForExistence(timeout: 8), "sin el video de prueba en el simulador")
+        XCTAssertTrue(value(heard).contains("Latino"), "Oyes: latino (\(value(heard)))")
+        XCTAssertTrue(value(read).contains("Solo carteles") && value(read).contains("Tu audio ya va en español"), "Lees: solo carteles y su porqué (\(value(read)))")
+        shot(app, "1-abrir")
+        // El audio, ahí mismo: tocar «Oyes» enseña las pistas.
+        heard.tap()
+        let english = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'subtitle-dock-audio-' AND label CONTAINS 'Inglés'")).firstMatch
+        XCTAssertTrue(english.waitForExistence(timeout: 5), "las pistas de audio en la misma tarjeta")
+        shot(app, "2-oyes")
+        english.tap()
+        XCTAssertTrue(heard.waitForValue(containing: "Inglés"), "Oyes: inglés (\(value(heard)))")
+        shot(app, "3-audio-ingles")
+        let latino = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'subtitle-dock-audio-' AND label CONTAINS 'Latino'")).firstMatch
+        latino.tap()
+        XCTAssertTrue(heard.waitForValue(containing: "Latino"), "de vuelta al latino")
+        // Lo que lees: completos, solo carteles y apagados.
+        read.tap()
+        app.buttons["subtitle-dock-es"].tap()
+        XCTAssertTrue(read.waitForValue(containing: "Español"), "Lees: español completos (\(value(read)))")
+        shot(app, "4-espanol-completos")
+        app.buttons["subtitle-dock-signs"].tap()
+        XCTAssertTrue(read.waitForValue(containing: "Solo carteles"), "Lees: solo carteles")
+        shot(app, "5-solo-carteles")
+        app.buttons["subtitle-dock-size"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-size-steps"].waitForExistence(timeout: 3), "Tamaño abre sus «−» «+»")
+        shot(app, "6-tamano")
+        app.buttons["subtitle-dock-off"].tap()
+        XCTAssertTrue(read.waitForValue(containing: "Apagados"), "Lees: apagados")
+        shot(app, "7-apagados")
+        app.buttons["subtitle-dock-done"].tap()
+        XCTAssertTrue(app.buttons["subtitle-dock-done"].waitForNonExistence(timeout: 5), "«Listo» la cierra")
+    }
+}
+
+private extension XCUIElement {
+    /// Espera a que el valor de VoiceOver diga eso (las tarjetas cambian al poner lo que tocaste).
+    func waitForValue(containing text: String, timeout: TimeInterval = 6) -> Bool {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", text), object: self)
+        return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
     }
 }

@@ -21,8 +21,6 @@ final class PlayerDockState {
     var dockLanguages = false
     /// «Todas las versiones» desde el panel chico: media hoja (el video sigue a la vista arriba).
     var dockVersions = false
-    /// «Audio» desde el panel chico: las pistas de este archivo y los idiomas que solo trae otra versión (media hoja).
-    var dockAudio = false
     /// «Sincronizar con una línea»: las frases congeladas (nil: no está abierto), la que tocaste y el ajuste que quedó.
     var syncLines: [SubtitleLine]?
     var syncPicked: Double?

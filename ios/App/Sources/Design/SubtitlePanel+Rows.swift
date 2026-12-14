@@ -173,3 +173,76 @@ struct SubtitleSteps: View {
         }
     }
 }
+
+/// SI-A «Oyes y lees» (Fer, 14 dic 2026): una de las dos tarjetas grandes de arriba de «Audio y subtítulos». Dice en grande
+/// qué suena o qué lees («🇲🇽 Latino», «Solo carteles») y debajo, en gris, el porqué («Tu audio ya va en español»). La elegida
+/// lleva el anillo de lo elegido y decide qué lista va debajo. Una tarjeta del catálogo (`dsCard`), no una cápsula.
+struct SummaryTile: View {
+    let symbol: String
+    let label: LocalizedStringKey
+    let value: String
+    var detail: String?
+    let selected: Bool
+    var identifier: String?
+    let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                HStack(spacing: DS.Space.s1) {
+                    Image(systemName: symbol).font(DS.TextRecipe.caption.font)
+                    Text(label).recipe(.caption, color: DS.textMuted)
+                }
+                .foregroundStyle(selected ? DS.brandMoon : DS.textMuted)
+                Text.flagged(value).recipe(.cardTitle, color: DS.text)
+                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
+                if let detail {
+                    Text(verbatim: detail).recipe(.footnote, color: DS.textMuted)
+                        .lineLimit(typeSize.isAccessibilitySize ? 4 : 2).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(DS.Space.s2)
+            .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget, maxHeight: .infinity, alignment: .topLeading)
+            .dsCard(translucent: true, fill: selected ? DS.fillStrong : nil)
+            .dsSelectionRing(selected, radius: DSCardLevel.row.radius)
+            .contentShape(RoundedRectangle(cornerRadius: DSCardLevel.row.radius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .pointerHover(.highlight)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(label))
+        .accessibilityValue(Text(verbatim: [LanguageFlags.withoutFlags(value), detail].compactMap { $0 }.joined(separator: ", ")))
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityHint(Text("Enseña sus opciones abajo"))
+        .accessibilityIdentifier(identifier ?? "")
+    }
+}
+
+/// SI-A: un botón del pie de «Audio y subtítulos» (Tiempo, Tamaño, Una línea, Versión): la tarjeta de acción del catálogo
+/// (`ActionTileLabel`, ícono arriba y nombre abajo), del mismo tamaño que sus vecinos. `active`: el que está abierto.
+struct ToolButton: View, Identifiable {
+    let id: String
+    let title: String
+    let symbol: String
+    var active = false
+    /// Lo que VoiceOver dice además del nombre («Normal», la versión del video).
+    var value: String?
+    /// El nombre completo para VoiceOver («Sincronizar con una línea»); nil: el mismo `title`.
+    var spoken: String?
+    let action: (() -> Void)?
+
+    var body: some View {
+        Button { action?() } label: {
+            ActionTileLabel(title: Text(verbatim: title), symbol: symbol, active: active, tint: DS.brandMoon)
+        }
+        .buttonStyle(.plain)
+        .disabled(action == nil)
+        .pointerHover(.lift)
+        .accessibilityLabel(Text(verbatim: spoken ?? title))
+        .accessibilityValue(Text(verbatim: value ?? ""))
+        .accessibilityAddTraits(active ? .isSelected : [])
+        .accessibilityIdentifier(id)
+    }
+}

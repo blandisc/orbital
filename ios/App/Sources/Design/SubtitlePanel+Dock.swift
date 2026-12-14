@@ -3,10 +3,15 @@ import OrbitalCore
 import OrbitalModels
 
 /// «Audio y subtítulos»: un panel chico sobre el video (no una hoja que lo tapa), para arreglarlos sin dejar de ver la escena.
-/// S1 (Fernando, 11 nov 2026): renglones con palomita, todo a la vista, sin cápsulas ni acordeones. Arriba el título (o las
-/// pestañas, en horizontal) y «Listo», fijos; debajo la lista, que se desplaza por dentro si no cabe:
-/// - Subtítulos: Apagados, un renglón por idioma (el elegido con ✓, su versión en gris y ‹ 1 de 2 ›), «Otro idioma».
-/// - Ajustes: Sincronía y Tamaño (con «−» «+»), «Sincronizar con una línea», Audio y la versión del video.
+/// SI-A «Oyes y lees» (Fer, 14 dic 2026: «Implementa la nueva tarjeta de acuerdo a tus recomendaciones»; antes: «se siente como
+/// que no parte del app… más fácil, sencillo, vistoso, pero sin perder ninguna funcionalidad»). Arriba el título (o las
+/// pestañas, en horizontal) y «Listo», fijos; debajo, lo que se desplaza por dentro si no cabe:
+/// - Dos tarjetas grandes: «Oyes» (el audio que suena) y «Lees» (los subtítulos, «Solo carteles» con su nombre). Juntas dicen
+///   por qué no hay subtítulos completos. Tocar una cambia la lista de abajo.
+/// - Lees: Apagados, Solo carteles, un renglón por idioma (el elegido con ✓, su versión en gris y ‹ 1 de 2 ›), «Otro idioma».
+/// - Oyes: las pistas de este archivo con ✓ y, aparte, los idiomas que solo trae otra versión (antes, otra hoja encima).
+/// - Al pie, cuatro botones con ícono: Tiempo y Tamaño (abren sus «−» «+»), Una línea y Versión.
+/// Sigue S1: renglones con palomita, sin cápsulas ni acordeones.
 struct SubtitleDock: View {
     /// Un idioma de subtítulos (o «Apagados», con id vacío).
     struct LanguagePick: Identifiable {
@@ -23,6 +28,16 @@ struct SubtitleDock: View {
     }
     /// La versión puesta del idioma elegido: su nombre, por qué está ahí («Misma versión») y «2 de 9».
     struct Version: Equatable { let title: String; let reason: String?; let index: Int; let count: Int }
+    /// Lo que dice una de las dos tarjetas de arriba: «🇲🇽 Latino» y «2 pistas»; «Solo carteles» y «Tu audio ya va en español».
+    struct Summary: Equatable { let value: String; var detail: String? }
+    /// «Solo carteles» (lo que se dice o se lee en otro idioma): si está puesto, qué dice debajo y cómo se pone.
+    struct Signs { let selected: Bool; let detail: String; let pick: () -> Void }
+    /// Una pista de audio de este archivo, o un idioma que solo trae otra versión (`other`: cambia de archivo).
+    struct AudioPick: Identifiable { let id: String; let title: String; var selected = false; var detail: String?; var other = false }
+    /// Qué enseña la lista de abajo: lo que lees (de entrada) o lo que oyes.
+    enum Side { case read, heard }
+    /// El botón abierto del pie: el tiempo o el tamaño, con sus «−» «+».
+    enum Tool { case time, size }
 
     let choices: [LanguagePick]
     let pick: (String) -> Void
@@ -34,6 +49,12 @@ struct SubtitleDock: View {
     var loading = false
     let step: (Int) -> Void
     let allVersions: () -> Void
+    /// Las dos tarjetas de arriba.
+    var heard = Summary(value: "")
+    var read = Summary(value: "")
+    var signs: Signs?
+    var audio: [AudioPick] = []
+    var pickAudio: (AudioPick) -> Void = { _ in }
     /// El tiempo solo si los subtítulos los dibuja la app (con AVPlayer no se pueden mover); `restored`: lo puso solo, porque
     /// ya lo habías ajustado para esta versión.
     let delay: Double?
@@ -50,9 +71,6 @@ struct SubtitleDock: View {
     let sizeName: String
     let smaller: (() -> Void)?
     let larger: (() -> Void)?
-    /// El audio puesto («Inglés · 5.1»); nil si no hay de dónde elegir (una sola pista y nada en otra versión).
-    var audioValue: String?
-    var openAudio: () -> Void = {}
     /// La versión del video («Inglés · 1080p · 12.3 GB») y abrir su página (nil: no hay otras, p. ej. una descarga sin red).
     var videoVersion = ""
     var openVersion: (() -> Void)?
@@ -68,7 +86,10 @@ struct SubtitleDock: View {
 
     @State private var listHeight: CGFloat = 0
     @State private var headerHeight: CGFloat = 0
+    @State private var side = Side.read
+    @State private var tool: Tool?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
@@ -86,6 +107,8 @@ struct SubtitleDock: View {
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
         .accessibilityElement(children: .contain)
         .onChange(of: need, initial: true) { _, value in onNeed(value) }
+        // Mientras vuelve a oír, «Tiempo» se abre solo: así se ve su avance.
+        .onChange(of: listening != nil, initial: true) { _, on in if on { tool = .time } }
     }
 
     private var need: CGFloat {
@@ -110,18 +133,67 @@ struct SubtitleDock: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            VersionGroup(inset: DSListRow.textInset) {
-                ForEach(choices) { choice in languageRow(choice) }
-                DSListRow(lead: .symbol(DS.Symbol.otherLanguage), title: Text("Otro idioma"), mark: .opens,
-                            identifier: "subtitle-dock-other", action: otherLanguage)
-                if let offlineNote {
-                    DSListRow(lead: .symbol(DS.Symbol.offline), title: Text("Sin conexión"), detail: Text(verbatim: offlineNote),
-                                identifier: "subtitle-dock-offline")
+            summaries
+            if side == .read { readList } else { heardList }
+            if let tool, version != nil { toolPanel(tool) }
+            tools
+        }
+    }
+
+    /// «Oyes» y «Lees», lado a lado; con letra muy grande, una sobre otra.
+    private var summaries: some View {
+        let pair = Group {
+            SummaryTile(symbol: DS.Symbol.audioTrack, label: "Oyes", value: heard.value, detail: heard.detail, selected: side == .heard,
+                        identifier: "subtitle-dock-heard") { choose(.heard) }
+            SummaryTile(symbol: DS.Symbol.subtitleVersion, label: "Lees", value: read.value, detail: read.detail, selected: side == .read,
+                        identifier: "subtitle-dock-read") { choose(.read) }
+        }
+        return Group {
+            if typeSize.isAccessibilitySize { VStack(spacing: DS.Space.s2) { pair } }
+            else { HStack(alignment: .top, spacing: DS.Space.s2) { pair }.fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+
+    private func choose(_ next: Side) {
+        withAnimation(DS.Motion.base(reduceMotion)) { side = next }
+    }
+
+    private var readList: some View {
+        VersionGroup(inset: DSListRow.textInset) {
+            ForEach(choices) { choice in
+                languageRow(choice)
+                // «Solo carteles» justo debajo de «Apagados»: son las dos formas de leer poco.
+                if choice.id.isEmpty, let signs {
+                    DSListRow(lead: .symbol(DS.Symbol.forcedSubtitles), title: Text("Solo carteles"), detail: Text(verbatim: signs.detail),
+                              mark: signs.selected ? .check : .none, identifier: "subtitle-dock-signs", action: signs.pick, selected: signs.selected)
                 }
             }
-            if version != nil || audioValue != nil || !videoVersion.isEmpty {
-                PanelGroupTitle(title: "Ajustes")
-                VersionGroup(inset: DSListRow.textInset) { settings }
+            DSListRow(lead: .symbol(DS.Symbol.otherLanguage), title: Text("Otro idioma"), mark: .opens,
+                        identifier: "subtitle-dock-other", action: otherLanguage)
+            if let offlineNote {
+                DSListRow(lead: .symbol(DS.Symbol.offline), title: Text("Sin conexión"), detail: Text(verbatim: offlineNote),
+                            identifier: "subtitle-dock-offline")
+            }
+        }
+    }
+
+    /// Las pistas de este archivo y, aparte, los idiomas que solo trae otra versión (con el ícono de cambiar de versión).
+    @ViewBuilder private var heardList: some View {
+        let mine = audio.filter { !$0.other }, others = audio.filter(\.other)
+        VersionGroup(inset: DSListRow.textInset) {
+            ForEach(mine) { a in
+                DSListRow(lead: .symbol(DS.Symbol.audioTrack), title: Text.flagged(a.title), mark: a.selected ? .check : .none,
+                          identifier: "subtitle-dock-audio-\(a.id)", action: { pickAudio(a) }, selected: a.selected)
+            }
+        }
+        if !others.isEmpty {
+            PanelGroupTitle(title: "En otra versión")
+            VersionGroup(inset: DSListRow.textInset) {
+                ForEach(others) { o in
+                    DSListRow(lead: .symbol(DS.Symbol.switchVersion), title: Text.flagged(o.title), detail: o.detail.map { Text(verbatim: $0) },
+                              mark: .opens, identifier: "subtitle-dock-audio-other-\(o.id)", action: { pickAudio(o) },
+                              hint: "Abre otra versión del video en el mismo punto")
+                }
             }
         }
     }
@@ -157,24 +229,63 @@ struct SubtitleDock: View {
                            selected: true, spoken: spoken, hint: "Ver todas las versiones", versionStep: several ? step : nil)
     }
 
-    // MARK: ajustes
+    // MARK: el pie
 
-    @ViewBuilder private var settings: some View {
-        if let delay, version != nil { syncRow(delay) }
-        if version != nil, listenAgain != nil || listening != nil { autoSyncRow }
-        if let sync, version != nil {
-            DSListRow(lead: .symbol(DS.Symbol.syncWithLine), title: Text("Sincronizar con una línea"), mark: .opens,
-                        identifier: "subtitle-dock-sync", action: sync)
+    /// Tiempo y Tamaño (solo con subtítulos puestos), Una línea (si la versión trae frases) y Versión (si hay otras): cuatro
+    /// botones con ícono, del mismo tamaño; con letra grande, dos y dos.
+    @ViewBuilder private var tools: some View {
+        let buttons = toolButtons
+        if !buttons.isEmpty {
+            // Con letra de accesibilidad, dos y dos (se sabe por el tamaño de letra: sin probar versiones con `ViewThatFits`).
+            let perRow = typeSize.isAccessibilitySize ? 2 : buttons.count
+            Grid(horizontalSpacing: DS.Space.s2, verticalSpacing: DS.Space.s2) {
+                ForEach(Array(stride(from: 0, to: buttons.count, by: perRow)), id: \.self) { i in
+                    GridRow {
+                        ForEach(buttons[i..<min(i + perRow, buttons.count)]) { $0 }
+                        if perRow == 2, i + 1 >= buttons.count { Color.clear }
+                    }
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        if version != nil { sizeRow }
-        if let audioValue {
-            DSListRow(lead: .symbol(DS.Symbol.audioTrack), title: Text("Audio"), detail: Text.flagged(audioValue), mark: .opens,
-                        identifier: "subtitle-dock-audio", action: openAudio)
+    }
+
+    private var toolButtons: [ToolButton] {
+        var all: [ToolButton] = []
+        if let delay, version != nil {
+            all.append(ToolButton(id: "subtitle-dock-time", title: delay == 0 ? Strings.tr("Tiempo", language: language) : SubtitleSyncWords.amount(delay, language),
+                                  symbol: DS.Symbol.subtitleSync, active: tool == .time, spoken: Strings.tr("Tiempo", language: language)) { toggle(.time) })
+        }
+        if version != nil {
+            all.append(ToolButton(id: "subtitle-dock-size", title: Strings.tr("Tamaño", language: language), symbol: DS.Symbol.subtitleSize,
+                                  active: tool == .size, value: sizeName) { toggle(.size) })
+        }
+        if let sync, version != nil {
+            all.append(ToolButton(id: "subtitle-dock-sync", title: Strings.tr("Una línea", language: language), symbol: DS.Symbol.syncWithLine,
+                                  spoken: Strings.tr("Sincronizar con una línea", language: language), action: sync))
         }
         if !videoVersion.isEmpty {
-            DSListRow(lead: .symbol(DS.Symbol.videoVersion), title: Text("Versión"), detail: Text.flagged(videoVersion),
-                        mark: openVersion == nil ? .none : .opens, identifier: "player-version", action: openVersion)
+            all.append(ToolButton(id: "player-version", title: Strings.tr("Versión", language: language), symbol: DS.Symbol.videoVersion,
+                                  value: LanguageFlags.withoutFlags(videoVersion), action: openVersion))
         }
+        return all
+    }
+
+    private func toggle(_ next: Tool) {
+        withAnimation(DS.Motion.base(reduceMotion)) { tool = tool == next ? nil : next }
+    }
+
+    /// Lo que abre «Tiempo» (sincronía y «Acomodar solo») o «Tamaño», encima de los botones.
+    private func toolPanel(_ open: Tool) -> some View {
+        VersionGroup(inset: DSListRow.textInset) {
+            switch open {
+            case .time:
+                if let delay { syncRow(delay) }
+                if listenAgain != nil || listening != nil { autoSyncRow }
+            case .size: sizeRow
+            }
+        }
+        .transition(.opacity)
     }
 
     /// «Sincronía»: el valor abajo («A tiempo», «+1,0 s», con la coma de `SubtitleSyncWords` en los tres casos: antes «recordado
@@ -188,7 +299,7 @@ struct SubtitleDock: View {
             : Text("\(Text(verbatim: amount + " · "))\(Image(systemName: DS.Symbol.resetDelay)) \(Text("Volver a cero"))")
         let limit = PlayerModel.subtitleMaxDelay
         let nudgeStep = { (d: Int) in nudge(Double(d) * PlayerModel.subtitleStep) }
-        return DSListRow(lead: .symbol(DS.Symbol.subtitleSync), title: Text("Sincronía"), detail: detail, identifier: "subtitle-dock-time",
+        return DSListRow(lead: .symbol(DS.Symbol.subtitleSync), title: Text("Sincronía"), detail: detail, identifier: "subtitle-dock-time-steps",
                            action: value == 0 ? nil : resetDelay,
                            trailing: AnyView(SubtitleSteps(back: "minus", forward: "plus", backLabel: "Subtítulos antes", forwardLabel: "Subtítulos después",
                                                            canBack: value > -limit, canForward: value < limit, repeats: true, step: nudgeStep)),
@@ -207,7 +318,7 @@ struct SubtitleDock: View {
 
     private var sizeRow: some View {
         let change = { (d: Int) in _ = d < 0 ? smaller?() : larger?() }
-        return DSListRow(lead: .symbol(DS.Symbol.subtitleSize), title: Text("Tamaño"), detail: Text(verbatim: sizeName), identifier: "subtitle-dock-size",
+        return DSListRow(lead: .symbol(DS.Symbol.subtitleSize), title: Text("Tamaño"), detail: Text(verbatim: sizeName), identifier: "subtitle-dock-size-steps",
                            trailing: AnyView(SubtitleSteps(back: "minus", forward: "plus", backLabel: "Más chico", forwardLabel: "Más grande",
                                                            canBack: smaller != nil, canForward: larger != nil, step: change)),
                            spoken: sizeName, adjust: change)

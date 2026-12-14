@@ -14,6 +14,12 @@ extension PlayerScreen {
         let name = { (code: String) in locale.localizedString(forLanguageCode: code)?.capitalized(with: locale) ?? code }
         let on = currentSubtitleCode(model).flatMap { $0 == "CC" ? nil : $0 }
         let off = model.snapshot.selectedSubtitle == nil
+        // SI-A: «Solo carteles» con su nombre (antes «Español · forzados · 2 de 4», que confundía). Puestos, ningún idioma lleva ✓.
+        let home = SubtitleLanguage.code(ui) ?? "es"
+        let playing = on.flatMap { code in model.subtitleVersions(language: code).first { $0.id == model.selectedVersionID } }
+        let signsOn = !off && playing.map(isSignsOnly) == true
+        let signs = signsOn ? playing : signsVersion(model, language: home)
+        let full = { (code: String) in model.subtitleVersions(language: code).filter { !isSignsOnly($0) } }
         var codes = ["es", "en"]
         if let on, !codes.contains(on) { codes.append(on) }
         // Sin conexión: también los idiomas que sí hay (los del video y los guardados con la descarga), y los que no, apagados.
@@ -22,18 +28,20 @@ extension PlayerScreen {
         var choices = [SubtitleDock.LanguagePick(id: "", name: tr("Apagados"), selected: off)]
         choices += codes.map { code in
             let unavailable = offline && !model.hasSubtitles(language: code)
-            let count = model.subtitleVersions(language: code).count
+            let count = full(code).count
             let searching = count == 0 && model.searchingSubtitles && !offline
-            // La segunda línea dice cuántas hay o por qué no hay (no solo tachado).
-            let detail = unavailable ? tr("Sin conexión") : count == 1 ? tr("1 versión") : count > 1 ? String(format: tr("%lld versiones"), count)
+            // La segunda línea dice cuántas hay o por qué no hay (no solo tachado). Junto a «Solo carteles», «Completos».
+            var detail = unavailable ? tr("Sin conexión") : count == 1 ? tr("1 versión") : count > 1 ? String(format: tr("%lld versiones"), count)
                 : searching ? tr("Buscando en internet…") : tr("No hay para este video")
-            return SubtitleDock.LanguagePick(id: code, name: name(code), selected: !off && on == code, detail: detail, searching: searching, unavailable: unavailable)
+            if signs?.language == code, count > 0 { detail = "\(tr("Completos")) · \(detail)" }
+            return SubtitleDock.LanguagePick(id: code, name: name(code), selected: !off && !signsOn && on == code, detail: detail, searching: searching, unavailable: unavailable)
         }
-        let versions = on.map { model.subtitleVersions(language: $0) } ?? []
+        let versions = signsOn ? [] : on.map(full) ?? []
         let at = versions.firstIndex { $0.id == model.selectedVersionID }
         // Por qué está ahí, sin prometer de más: «Hecho para tu copia» es por el nombre de la copia (el mismo grupo), no una
         // huella confirmada. «Del video» ya lo dice el nombre.
-        let version: SubtitleDock.Version? = off ? nil : at.map { i in
+        let version: SubtitleDock.Version? = off ? nil : signsOn ? playing.map { _ in SubtitleDock.Version(title: tr("Solo carteles"), reason: nil, index: 0, count: 1) }
+            : at.map { i in
             let v = versions[i]
             let reason: String? = v.match >= 2 ? tr("Hecho para tu copia") : v.match == 1 ? tr("Misma versión") : v.fromVideo ? nil
                 : v.downloads.flatMap { SubtitleVersionRow.downloads($0, language: ui) }
@@ -49,15 +57,35 @@ extension PlayerScreen {
         let sizeNames = ["Pequeño", "Normal", "Grande", "Muy grande"].map(tr)
         func setSize(_ i: Int) { env.services.settings.update { $0.subtitleSize = sizes[i] } }
         let audio = dockAudioTracks(model)
-        let canChooseAudio = audio.tracks.count > 1 || !audio.others.isEmpty
+        let heardTrack = audio.tracks.first { $0.selected } ?? audio.tracks.first
+        let heardCode = model.snapshot.audioTracks.first { $0.id == model.shownAudio }.flatMap(TrackChooser.audioCode)
+        let heard = SubtitleDock.Summary(value: heardTrack?.title ?? tr("Del video"),
+                                         detail: audio.tracks.count == 1 || audio.tracks.isEmpty
+                                            ? (audio.others.isEmpty ? tr("Una sola pista") : tr("Hay otro idioma en otra versión"))
+                                            : String(format: tr("%lld pistas"), audio.tracks.count))
+        // Lo que lees, y por qué: con el audio ya en el idioma de los carteles, lo dice («Tu audio ya va en español»).
+        let read: SubtitleDock.Summary = off ? .init(value: tr("Apagados"), detail: tr("Sin subtítulos"))
+            : signsOn ? .init(value: tr("Solo carteles"), detail: playing.map { v in
+                SubtitleLanguage.code(heardCode) == v.language ? String(format: tr("Tu audio ya va en %@"), name(v.language).lowercased(with: locale)) : name(v.language) })
+            : .init(value: on.map { LanguageFlags.flagged(name($0), $0) } ?? tr("Subtítulos"),
+                    detail: version.map { LanguageFlags.withoutFlags($0.title) } ?? tr("Cargando subtítulos"))
         let close = { model.confirmInSync(); withAnimation(DS.Motion.base(reduceMotion)) { dockState.subtitleDock = false; dockState.dockPage = .media } }
         return SubtitleDock(
             choices: choices,
-            pick: { code in Task { if code.isEmpty { await model.selectSubtitle(nil) } else { await pickSubtitleLanguage(code, model) } } },
+            pick: { code in Task { if code.isEmpty { await model.selectSubtitle(nil) } else { await pickFullSubtitles(code, model, versions: full(code)) } } },
             otherLanguage: { dockState.dockLanguages = true },
             offlineNote: offline ? tr(current.localFile != nil ? "Sin conexión: solo los subtítulos del video y los guardados con la descarga." : "Sin conexión: solo los subtítulos del video.") : nil,
-            version: version, loading: !off && (at == nil || model.loadingSubtitle), step: step,
+            version: version, loading: !off && !signsOn && (at == nil || model.loadingSubtitle), step: step,
             allVersions: { dockState.dockVersions = true },
+            heard: heard, read: read,
+            signs: signs.map { v in SubtitleDock.Signs(selected: signsOn, detail: signsOn || v.language == home ? tr("Lo que se dice o se lee en otro idioma") : name(v.language),
+                                                         pick: { Task { await model.selectVersion(v) } }) },
+            audio: audio.tracks.map { SubtitleDock.AudioPick(id: $0.id, title: $0.title, selected: $0.selected) }
+                + audio.others.map { SubtitleDock.AudioPick(id: $0.id, title: $0.title, detail: $0.detail, other: true) },
+            pickAudio: { a in
+                guard let n = Int(a.id) else { return }
+                if a.other { pickSource(n, model, language: audio.others.first { $0.id == a.id }?.code) } else { Task { await model.selectAudio(n) } }
+            },
             delay: holder.engine.drawsSubtitles ? model.subtitleDelay : nil, restored: model.restoredDelay != nil,
             autoAdjusted: model.autoAdjusted, listenAgain: holder.engine.drawsSubtitles && model.autoSync == .unsure ? { model.listenAgain() } : nil,
             listening: model.autoSyncRetrying ? model.autoSyncProgress : nil,
@@ -66,8 +94,6 @@ extension PlayerScreen {
             sync: holder.engine.drawsSubtitles ? { withAnimation(DS.Motion.base(reduceMotion)) { startSync(model) } } : nil,
             sizeName: sizeNames[sizeAt],
             smaller: sizeAt > 0 ? { setSize(sizeAt - 1) } : nil, larger: sizeAt < sizes.count - 1 ? { setSize(sizeAt + 1) } : nil,
-            audioValue: canChooseAudio ? (audio.tracks.first { $0.selected } ?? audio.tracks.first).map(\.title) : nil,
-            openAudio: { dockState.dockAudio = true },
             videoVersion: videoVersionText(model),
             openVersion: model.sourceChoices.count > 1 ? { withAnimation(DS.Motion.base(reduceMotion)) { dockState.dockPage = .version } } : nil,
             done: close, language: ui,
@@ -77,6 +103,28 @@ extension PlayerScreen {
                 guard !landscape, !dockPinned, dockState.dockPage == .media, dockState.dockNeed != need else { return }
                 withAnimation(DS.Motion.base(reduceMotion)) { dockState.dockNeed = need }
             })
+    }
+
+    /// Tocar un idioma pone sus subtítulos completos (la mejor versión que no sea de solo carteles). Si no hay, como siempre:
+    /// los busca, y si tampoco, lo dice.
+    func pickFullSubtitles(_ code: String, _ model: PlayerModel, versions: [SubtitleVersion]) async {
+        if let best = versions.first { await model.selectVersion(best) } else { await pickSubtitleLanguage(code, model) }
+    }
+
+    /// SI-A: una versión de solo carteles (forzados): lo que se dice o se lee en otro idioma.
+    func isSignsOnly(_ v: SubtitleVersion) -> Bool { versionKind(v)?.symbol == DS.Symbol.forcedSubtitles }
+
+    /// Los carteles de ese idioma que trae el video (o la descarga), aunque la lista de versiones los esconda; nil si no hay.
+    func signsVersion(_ model: PlayerModel, language: String) -> SubtitleVersion? {
+        if let saved = model.subtitleVersions(language: language).first(where: isSignsOnly) { return saved }
+        return model.snapshot.subtitleTracks
+            .first { SubtitleLanguage.code($0.language) == language && Self.isSignsTrack($0) }
+            .map { SubtitleVersion(origin: .embedded($0), language: language, match: 0) }
+    }
+
+    /// Una pista del video de solo carteles: marcada como forzada, o con el nombre que lo dice.
+    static func isSignsTrack(_ track: MediaTrack) -> Bool {
+        track.isForced || (track.title ?? "").range(of: #"forc|forz|sign|song|carteles"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// En horizontal: «Audio y subtítulos · Versión» arriba del panel, en el lugar del título (con «Listo» a la derecha).
@@ -108,41 +156,6 @@ extension PlayerScreen {
 
     /// Una pista de audio, o un idioma que solo trae otra versión (`detail`: a qué va, «1080p · en la nube»).
     struct AudioChoice: Identifiable { let id: String; let title: String; let selected: Bool; var detail: String?; var code: String? }
-
-    /// «Audio»: las pistas con ✓ y, aparte, los idiomas de otra versión (con el ícono de cambiar de versión: cambia de archivo).
-    func audioSheet(_ model: PlayerModel) -> some View {
-        let audio = dockAudioTracks(model)
-        return NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    VersionGroup(inset: DSListRow.textInset) {
-                        ForEach(audio.tracks) { t in
-                            DSListRow(lead: .symbol(DS.Symbol.audioTrack), title: Text.flagged(t.title), mark: t.selected ? .check : .none,
-                                        action: { if let n = Int(t.id) { Task { await model.selectAudio(n) } } }, selected: t.selected)
-                        }
-                    }
-                    if !audio.others.isEmpty {
-                        PanelGroupTitle(title: "En otra versión")
-                        VersionGroup(inset: DSListRow.textInset) {
-                            ForEach(audio.others) { o in
-                                DSListRow(lead: .symbol(DS.Symbol.switchVersion), title: Text.flagged(o.title), detail: o.detail.map { Text(verbatim: $0) },
-                                            mark: .opens, action: {
-                                                dockState.dockAudio = false
-                                                if let n = Int(o.id) { pickSource(n, model, language: o.code) }
-                                            }, hint: "Abre otra versión del video en el mismo punto")
-                            }
-                        }
-                    }
-                }
-                .padding(DS.Space.gutter)
-            }
-            .fittedScrollSheet()   // a la medida de sus pistas; si no caben, se desplaza
-            .dsNavigationTitle("Audio")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirm) { Button("Listo") { dockState.dockAudio = false } } }
-        }
-        .presentationBackgroundInteraction(.enabled)
-    }
 
     /// Todas las versiones del idioma puesto: la recomendada primero, «Del video», las que ya probaste marcadas y la
     /// traducción automática al final (así las ordena `SubtitleVersions.ranked`). Renglones con ✓, como el panel.
@@ -193,8 +206,7 @@ extension PlayerScreen {
         }
         switch v.origin {
         case .embedded(let track) where SubtitleFilter.hides(track):
-            let forced = track.isForced || (track.title ?? "").range(of: #"forc|forz|sign|song|carteles"#, options: [.regularExpression, .caseInsensitive]) != nil
-            return forced ? (DS.Symbol.forcedSubtitles, tr("Forzados")) : (DS.Symbol.hearingImpaired, tr("Para sordos"))
+            return Self.isSignsTrack(track) ? (DS.Symbol.forcedSubtitles, tr("Forzados")) : (DS.Symbol.hearingImpaired, tr("Para sordos"))
         case .internet(let option) where option.hearingImpaired: return (DS.Symbol.hearingImpaired, tr("Para sordos"))
         case .internet(let option) where option.foreignOnly: return (DS.Symbol.forcedSubtitles, tr("Forzados"))
         default: return nil

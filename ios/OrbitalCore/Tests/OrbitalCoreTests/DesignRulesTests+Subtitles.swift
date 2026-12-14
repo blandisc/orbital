@@ -29,6 +29,25 @@ extension DesignRulesTests {
         XCTAssertTrue(buttons.contains("buttonRepeatBehavior"), "Mantener presionado «−»/«+» repite")
     }
 
+    /// SI-A «Oyes y lees» (Fer, 14 dic 2026: «Implementa la nueva tarjeta de acuerdo a tus recomendaciones»): arriba dos
+    /// tarjetas, «Oyes» y «Lees», que dicen en grande qué suena y qué lees; el audio se elige ahí mismo (no en otra hoja
+    /// encima); los carteles se llaman «Solo carteles» (no «Español · forzados»); y los ajustes son botones del catálogo al pie.
+    func testSubtitleDockSaysWhatYouHearAndRead() throws {
+        let files = try sources(["Design", "Screens"])
+        let dock = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Dock.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(dock.contains(#"label: "Oyes""#) && dock.contains(#"label: "Lees""#), "Las dos tarjetas de arriba: «Oyes» y «Lees»")
+        XCTAssertEqual(dock.components(separatedBy: "SummaryTile(").count - 1, 2, "Las dos con la misma pieza del catálogo (SummaryTile)")
+        XCTAssertTrue(dock.contains(#"Text("Solo carteles")"#), "Los carteles con su nombre, como un renglón con palomita")
+        XCTAssertTrue(dock.contains("heardList") && dock.contains("pickAudio"), "El audio se elige dentro de la tarjeta")
+        XCTAssertFalse(dock.contains("PanelGroupTitle(title: \"Ajustes\")"), "Sin el grupo «Ajustes» de diez renglones: botones al pie")
+        XCTAssertTrue(dock.contains("ToolButton("), "Tiempo, Tamaño, Una línea y Versión: botones del catálogo")
+        let data = try XCTUnwrap(files.first { $0.name == "PlayerScreen+DockData.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(data.contains("isSignsOnly"), "Un idioma tocado pone sus subtítulos completos, no los carteles")
+        check(hits(#"dockAudio\b|func audioSheet"#, in: files), "El audio ya no abre otra hoja encima de la tarjeta (SI-A)")
+        let rows = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Rows.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(rows.contains("ActionTileLabel("), "Los botones del pie son la tarjeta de acción del catálogo")
+    }
+
     /// Ningún aviso vibra en el panel: el reproductor no vibra mientras ves.
     func testSubtitlePanelNeverVibrates() throws {
         let panel = try sources(["Design"]).filter { $0.name.hasPrefix("SubtitlePanel+") }
