@@ -166,7 +166,8 @@
   display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: var(--card-gap); overflow-x: auto; scrollbar-width: none;
   /* Arriba y a los lados, el lugar de lo que crece la enfocada (la primera y la última crecen hacia adentro, card.css ·
      data-edge): la fila corre de lado y recorta, así que se lo guarda adentro. */
-  margin: calc(-1 * var(--focus-grow)) calc(-1 * var(--focus-grow)) 0; padding-top: var(--focus-grow); padding-inline: var(--focus-grow);
+  --row-room: calc(var(--focus-grow) + var(--orbit-width) + var(--orbit-gap) + var(--space-1)); /* lo que crece y su órbita */
+  margin: calc(-1 * var(--row-room)) calc(-1 * var(--row-room)) 0; padding-top: var(--row-room); padding-inline: var(--row-room);
 }
 [data-layout="tv"] .search__set-cards.card-grid > .card { flex: none; }
 /* Quedan más fuera de la vista: la orilla derecha se funde (search.js · markRows). */
