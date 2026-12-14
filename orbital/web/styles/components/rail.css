@@ -97,3 +97,5 @@
 .rail__item--current .rail__name { color: var(--color-text); }
 .is-focused.rail__item .rail__name { color: var(--color-text); } /* D2-B: el foco se ve por el color, sin negrita */
 .is-focused.rail__item .rail__meta { color: var(--color-text-muted); }
+/* V4 (ronda 3): la casilla que cruza el fundido de una orilla no se ve (rail.js · edges): o entera o nada. */
+.rail__item--cut { visibility: hidden; }

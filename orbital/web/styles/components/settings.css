@@ -64,10 +64,12 @@ body:has(.sheet:not([hidden])) :is(.settings__lead, .settings__help) { visibilit
 [data-layout="tv"] .settings .rail::before { left: 0; background: var(--color-glass-legible); backdrop-filter: none; } /* el riel abierto empieza en el margen de la página (V7: salía 10 px) */
 [data-layout="tv"] .settings__page {
   display: grid; width: auto; grid-template-columns: minmax(0, var(--settings-where-width)) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr;
-  column-gap: var(--space-16); align-items: start;
+  column-gap: var(--space-8); align-items: start; /* B12 (ronda 3): antes --space-16 */
 }
 [data-layout="tv"] :is(.settings__title, .settings__page-title, .settings__lead) { grid-column: 1; transition: opacity var(--duration-base) var(--ease-out); }
 [data-layout="tv"] .settings__title { grid-row: 2; }
+/* B12 (ronda 3): en la portada (Resumen) el título grande es «Ajustes»; la etiqueta chica de encima sobraría. */
+.settings[data-category="summary"] .settings__title { visibility: hidden; }
 [data-layout="tv"] .settings__page-title { grid-row: 3; text-wrap: balance; }
 [data-layout="tv"] .settings__lead { grid-row: 4; padding-top: var(--space-4); line-height: var(--leading-relaxed); }
 [data-layout="tv"] .settings__list { grid-column: 2; grid-row: 1 / -1; align-self: center; max-height: 100%; gap: var(--space-2); }
@@ -97,7 +99,9 @@ body:has(.sheet:not([hidden])) :is(.settings__lead, .settings__help) { visibilit
 /* V13 (ronda 2): cerrado, el nombre y el dato (invisibles) se apretaban en el ancho de la casilla y su dato se partía palabra
    por palabra: cada casilla medía otra cosa (de 104 a 272 px) y los huecos iban de 132 a 197. Fuera del flujo, todas miden su
    casilla y quedan parejas; al abrir el riel vuelven a su lugar. */
-[data-layout="tv"] .settings .rail:not(.rail--open) .rail__label { position: absolute; left: 100%; }
+/* V4/M8 (ronda 3): también en la mano (ahí el dato se partía palabra por palabra en la casilla cerrada: huecos disparejos y, al
+   pasar de la tele a la mano con Ajustes abierto, casillas de 170 px). */
+.settings .rail:not(.rail--open) .rail__label { position: absolute; left: 100%; }
 [data-layout="tv"] .settings .rail:not(.rail--open) .rail__heading::before { opacity: 0; }
 [data-layout="tv"] .settings .rail__item { border-radius: var(--radius-lg); transition: background var(--duration-fast) var(--ease-out); }
 [data-layout="tv"] .settings .rail--open .is-focused.rail__item { background: var(--color-glass-selected-legible); box-shadow: var(--edge-glass-selected); }

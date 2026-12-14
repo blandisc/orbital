@@ -789,7 +789,10 @@ let layoutTimer = 0;
 function applyLayoutSoon() {
   clearTimeout(layoutTimer);
   if (!ui.settings?.isOpen) return applyLayout();
-  layoutTimer = setTimeout(applyLayout, tokenMs("--duration-layout-settle"));
+  // M·B8 (ronda 3): mientras espera, el renglón de «Modo de pantalla» dice «Se aplica en un momento…».
+  const mode = state.settings?.display_mode || "auto";
+  ui.settings.update({ layoutPending: layoutFor(mode, screen.width, screen.height) !== document.documentElement.dataset.layout });
+  layoutTimer = setTimeout(() => { applyLayout(); ui.settings.update({ layoutPending: false }); }, tokenMs("--duration-layout-settle"));
 }
 
 /** Cuando la pantalla de arranque ya se fue (se desvanece un rato después de boot.finish). */

@@ -71,9 +71,9 @@ function edgeAware(key, value, step, page) {
 
 /** Un ícono por ajuste (antes, todos los de la página con el mismo). */
 const SETTING_ICONS = {
-  audio: "sound", subtitles: "captions", quality: "hd", sub_scale: "text", text_size: "text", safe_area: "wide",
+  audio: "sound", subtitles: "captions", quality: "hd", sub_scale: "captionsSize", text_size: "text", safe_area: "wide",
   reduce_motion: "moon", display_mode: "tv", voice_tips: "assistant", sounds: "sound", game_idle_minutes: "gamepad",
-  video_idle_minutes: "play", close_previous: "swap", screensaver_minutes: "grid", video_home: "wide", rd_auto_request: "cloudDownload", internet_subtitles: "captions", scare_marks: "warning", title_language: "text",
+  video_idle_minutes: "play", close_previous: "swap", screensaver_minutes: "grid", video_home: "wide", rd_auto_request: "cloudDownload", internet_subtitles: "captionsSearch", scare_marks: "warning", title_language: "text",
   game_mode: "memory", game_resolution: "hd", birth_year: "calendar",
 };
 
@@ -282,7 +282,7 @@ export function settingsCategory(id, settings, { voice = null, now = Date.now(),
     case "watch": return { title: "Ver", lead: "En qué idioma oyes y lees las películas y series, y cómo se ven.", options: [
       { heading: true, label: "Idiomas" },
       settingRow("title_language", { title_language: "es", ...settings }, id),  // sin el dato aún: español, como la app
-      { icon: "sound", label: "Tus idiomas", value: languagesLine(settings.languages), help: LANGUAGES_LEAD,
+      { icon: "globe", label: "Tus idiomas", value: languagesLine(settings.languages), help: LANGUAGES_LEAD,
         command: { type: "languages" } },
       row("subtitles"), row("internet_subtitles"), row("sub_scale"),
       { icon: "list", label: "Lo que recuerda cada título", hint: "El idioma y los subtítulos que elegiste viendo", command: { type: "remembered" } },

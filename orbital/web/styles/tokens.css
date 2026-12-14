@@ -553,7 +553,7 @@
     --tv-tab-fade-clear: 1.5rem;
     /* Ajustes: la columna de «dónde estás» (el nombre de la categoría y su entradilla) y lo que le toca al nombre de un renglón
        antes de que su control baje a otro renglón (V5: «Letra de / los / subtítulos» se partía en tres). */
-    --settings-where-width: 24rem;
+    --settings-where-width: 20rem; /* B12 (ronda 3): antes 24rem: con el riel abierto quedaban 350 px vacíos entre el riel y los renglones */
     --settings-name-min: 15rem;
     --row-peek: 0rem; /* Películas y series: la señal de la fila siguiente baja al renglón del pie (shelf.css) */
 }

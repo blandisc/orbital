@@ -72,6 +72,11 @@ export const ICONS = {
   sun: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>',
   captions: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 12.5h4M13.5 12.5H17M7 15.5h7"/></svg>',
   text: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6h10M8.5 6v12M14.5 11h6M17.5 11v7"/></svg>',
+  // B12 (ronda 3): Ajustes, un ícono por renglón: tus idiomas (el globo; antes la bocina de «Sonido»), buscar subtítulos (con su
+  // lupa; antes el mismo que «Subtítulos») y el tamaño de los subtítulos (dos letras dentro; antes la «Tt» del texto).
+  globe: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.6 3.6 5.4 3.6 8.5s-1.2 5.9-3.6 8.5c-2.4-2.6-3.6-5.4-3.6-8.5S9.6 6.1 12 3.5z"/></svg>',
+  captionsSearch: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 19h-6A2.5 2.5 0 0 1 3 16.5v-9A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5V11"/><path d="M7 11.5h4.5M7 14.5h3"/><circle cx="16.5" cy="16" r="2.8"/><path d="m18.6 18.1 2.1 2.1"/></svg>',
+  captionsSize: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m6.5 15.5 1.8-4.5 1.8 4.5M7 14.2h2.6M12.5 15.5l2.6-7 2.6 7M13.3 13.3h3.6"/></svg>',
   hd: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M7 9v6M10.5 9v6M7 12h3.5M14 9v6h1.2a3 3 0 0 0 0-6Z"/></svg>',
   plus: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   minus: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
