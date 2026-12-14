@@ -88,15 +88,20 @@ def _match(rel: str, patterns: list[str]) -> bool:
 
 
 # El reloj del cartucho (Pokémon de GBA y GBC) va al final de la partida y trae la hora aunque la partida esté vacía: 16 bytes
-# en GBA, 44 o 48 en GB/GBC (14 dic 2026, revisión del iPhone; las mismas medidas que `PartidaDeOtraApp.tamanos`).
-SAVE_SIZES = frozenset({512, 2048, 8192, 32768, 65536, 131072})
-CLOCK_TAILS = (16, 44, 48)
+# en GBA, 44 o 48 en GB/GBC, y la cola de 122 bytes de DeSmuME en DS (14 dic 2026, revisión del iPhone; la misma tabla que
+# `PartidaDeOtraApp.tamanos`): cola → tamaños de la partida sin ella.
+_KB = 1024
+_GB_SIZES = frozenset({512, 2 * _KB, 8 * _KB, 32 * _KB, 64 * _KB, 128 * _KB})
+CLOCK_TAILS: dict[int, frozenset[int]] = {
+    16: _GB_SIZES, 44: _GB_SIZES, 48: _GB_SIZES,
+    122: frozenset({512, 8 * _KB, 32 * _KB, 64 * _KB, 256 * _KB, 512 * _KB, 1024 * _KB, 2048 * _KB, 4096 * _KB, 8192 * _KB}),
+}
 
 
 def _without_clock(data: bytes) -> bytes:
     """La partida sin la cola del reloj, si su tamaño es el de una partida con reloj; si no, tal cual."""
-    for tail in CLOCK_TAILS:
-        if len(data) - tail in SAVE_SIZES:
+    for tail, sizes in CLOCK_TAILS.items():
+        if len(data) - tail in sizes:
             return data[:-tail]
     return data
 

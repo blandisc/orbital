@@ -189,10 +189,10 @@ def test_is_blank():
 
 
 def test_a_blank_save_with_the_cartridge_clock_is_still_blank():
-    """Pokémon de GBA y GBC: el reloj del cartucho va al final (16 bytes en GBA, 44 o 48 en GB/GBC) y trae la hora aunque la
+    """Pokémon de GBA y GBC y la DS (DeSmuME): el reloj va al final (16 bytes en GBA, 44 o 48 en GB/GBC, 122 en DS) y trae la hora aunque la
     partida esté vacía. Sin contar esa cola sigue en blanco; con avance antes de la cola, no (14 dic 2026)."""
-    clock = bytes(range(1, 49))
-    for size, tail in ((131072, 16), (32768, 44), (32768, 48), (8192, 16)):
+    clock = bytes(range(1, 123))  # hasta la cola de DeSmuME (DS, 122 bytes)
+    for size, tail in ((131072, 16), (32768, 44), (32768, 48), (8192, 16), (512 * 1024, 122), (8 * 1024 * 1024, 122)):
         assert is_blank({"p.sav": b"\xff" * size + clock[:tail]}), (size, tail)
         assert not is_blank({"p.sav": b"\xff" * (size - 1) + b"\x07" + clock[:tail]}), (size, tail)
     # Un tamaño que no es de partida con reloj: la cola cuenta como datos.
