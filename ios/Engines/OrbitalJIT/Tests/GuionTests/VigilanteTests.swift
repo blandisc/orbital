@@ -140,9 +140,9 @@ final class VigilanteTests: XCTestCase {
         let parche = try Self.fuente("../../../docs/producto/emulacion-iphone/parches/dukex.patch")
         XCTAssertTrue(parche.contains("+    nonisolated static let esperaDelModoRapido: TimeInterval = 5"))
         XCTAssertTrue(parche.contains("if await !OrbitalJugar.esperarModoRapido()"), "sin depurador a tiempo, DukeX sigue con StikDebug")
-        // Tercera revisión de DukeX (165d87161): además se mira que el depurador siga pegado al lanzar.
-        XCTAssertTrue(parche.contains("let modoRapido = OrbitalJugar.modoRapidoLlego && OrbitalJIT.activo")
-                      && parche.contains("&& !modoRapido else {"), "solo se salta StikDebug si el modo rápido sí llegó")
+        // Cuarta revisión de DukeX (cb0b10952): la decisión vive en `vaAStikDebug`, que además mira que el depurador siga pegado.
+        XCTAssertTrue(parche.contains("modoRapidoLlego: OrbitalJugar.modoRapidoLlego, pegado: OrbitalReglas.depuradorPegado()")
+                      && parche.contains("return !(modoRapidoLlego && hayJIT("), "solo se salta StikDebug si el modo rápido sí llegó")
     }
 
     /// Orbital no usa un motor sin vigilante, no espera al motor para siempre y, si algo falla, lo dice y abre como antes.

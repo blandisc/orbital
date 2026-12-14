@@ -95,6 +95,29 @@ final class SoltarTests: XCTestCase {
         XCTAssertEqual(contesta.comandos.last, "?", "se le preguntó otra vez antes de decidir")
     }
 
+    /// Cuarta revisión: el latido «de antes» cuenta solo si es de después de lanzarla (uno de la apertura anterior, aunque
+    /// sea de hace un minuto, no prueba que esta vez sepa latir), y cuando sigue sin latido previo, lo anota.
+    func testOnlyABeatFromThisLaunchCounts() {
+        var reloj = Date(timeIntervalSince1970: 1_000)
+        let ahora = { reloj }, dormir = { (s: TimeInterval) in reloj.addTimeInterval(s) }
+        var notas: [String] = []
+        let antes = Soltar.anotar
+        Soltar.anotar = { notas.append($0) }
+        defer { Soltar.anotar = antes }
+        let anterior = Depurador(detenidaPor: 0)
+        anterior.cerrado = true
+        XCTAssertNil(Soltar.confirmar(anterior, deLaApp: { Date(timeIntervalSince1970: 960) },
+                                      lanzada: Date(timeIntervalSince1970: 980), ahora: ahora, dormir: dormir),
+                     "latió a los 960 y se lanzó a los 980: ese latido era de la vez anterior")
+        XCTAssertEqual(notas.count, 1, "y se anota que siguió sin latido previo")
+        reloj = Date(timeIntervalSince1970: 2_000)
+        let trabada = Depurador(detenidaPor: 0)
+        trabada.cerrado = true
+        XCTAssertEqual(Soltar.confirmar(trabada, deLaApp: { Date(timeIntervalSince1970: 1_990) },
+                                        lanzada: Date(timeIntervalSince1970: 1_980), ahora: ahora, dormir: dormir),
+                       Soltar.problema, "latió después de lanzarla y dejó de latir al soltarla: trabada")
+    }
+
     /// Revisión del 14 dic 2026: al reabrir, antes se avisa (Orbital deja el pedido otra vez en el buzón) y solo una vez.
     func testReopeningLeavesTheRequestFirst() {
         var orden: [String] = []

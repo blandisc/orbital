@@ -64,29 +64,54 @@ public struct GameAway: Codable, Equatable, Sendable {
             return (back.id, true)
         }
         let fresh = playing.flatMap { now.timeIntervalSince($0.since) < Self.forgetAfter ? $0 : nil }
+        let recent = lastAt.flatMap { now.timeIntervalSince($0) < Self.forgetAfter ? last : nil }
+        // Sin un juego que se haya ido a su app hace poco, ninguna pausa: tampoco la que pide una dirección (de un atajo,
+        // de otra app o de hace días). Cuarta revisión del 14 dic 2026.
+        guard fresh != nil || recent != nil else { return nil }
         if let asked {
             if let fresh, fresh.matches(asked) { return (fresh.id, false) }
             return (asked, false)
         }
         if let fresh { return (fresh.id, false) }
-        guard let last, let lastAt, now.timeIntervalSince(lastAt) < Self.forgetAfter else { return nil }
-        return (last, false)
+        return recent.map { ($0, false) }
     }
 
+    /// Lo más que una pausa espera al catálogo: después ya no sale y la vuelta se da por hecha (cuarta revisión).
+    public static let pendingFor: TimeInterval = 3.5
+    public private(set) var pendingSince: Date?
+
     /// La pausa espera al catálogo (no tenía el juego todavía).
-    public mutating func holdPause(_ id: String) { pendingPause = id }
-    /// El catálogo ya cargó: la pausa que esperaba, si ya está (`has`); si no, sigue esperando.
-    public mutating func takePendingPause(has: (String) -> Bool) -> String? {
-        guard let id = pendingPause, has(id) else { return nil }
-        pendingPause = nil
-        return id
+    public mutating func holdPause(_ id: String, now: Date = Date()) { pendingPause = id; pendingSince = now }
+
+    public enum PendingPause: Equatable, Sendable {
+        /// Ya está en el catálogo: se abre su pausa.
+        case show(String)
+        /// Todavía no: sigue esperando.
+        case wait
+        /// Ya no va (pasó el tope o hay un juego abierto en Orbital): la vuelta se da por hecha.
+        case drop
     }
+
+    /// Cada vez que cambia el catálogo (y al vencerse el tope): qué hacer con la pausa que esperaba; nil si no había.
+    /// `busy`: hay un juego abierto en Orbital (la pausa no va encima de él).
+    public mutating func resolvePendingPause(has: (String) -> Bool, busy: Bool, now: Date = Date()) -> PendingPause? {
+        guard let id = pendingPause else { return nil }
+        let result: PendingPause = busy ? .drop : has(id) ? .show(id) : pendingExpired(now) ? .drop : .wait
+        if result != .wait { dropPendingPause() }
+        return result
+    }
+
+    private func pendingExpired(_ now: Date) -> Bool {
+        pendingSince.map { now.timeIntervalSince($0) >= Self.pendingFor } ?? true
+    }
+
     /// La pausa que esperaba ya no va (te quedaste en Orbital, o el juego no está).
-    public mutating func dropPendingPause() { pendingPause = nil }
+    public mutating func dropPendingPause() { pendingPause = nil; pendingSince = nil }
 
     /// Volviste de jugar (y no a la pausa): la visita que termina; nil si no había, o si una pausa está esperando al
     /// catálogo (no volviste: vas a la pausa).
     public mutating func welcome(now: Date = Date()) -> Visit? {
+        if pendingPause != nil, pendingExpired(now) { dropPendingPause() }   // esperó de más: sí volviste
         guard pendingPause == nil, let visit = playing else { return nil }
         playing = nil
         welcomed = visit; welcomedAt = now

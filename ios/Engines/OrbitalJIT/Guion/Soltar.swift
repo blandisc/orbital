@@ -17,12 +17,14 @@ public enum Soltar {
     /// con esto, la app tiene que latir después de soltarla, como mucho `espera` segundos. nil: una app que no late (de
     /// antes); se confía en el depurador como antes.
     public static func confirmar(_ canal: CanalDepurador, intentos: Int = Soltar.intentos, latido: () -> Void = {},
-                                 deLaApp: (() -> Date?)? = nil, espera: TimeInterval = esperaDelLatido,
+                                 deLaApp: (() -> Date?)? = nil, lanzada: Date? = nil, espera: TimeInterval = esperaDelLatido,
                                  ahora: () -> Date = Date.init, dormir: (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) })
         -> String? {
         let soltada = ahora()
-        /// El último latido de antes de soltarla: prueba que esta app sí late (y que es de esta vez, no de otra apertura).
-        let latioAntes = deLaApp?().flatMap { soltada.timeIntervalSince($0) <= latioHace ? $0 : nil }
+        /// El último latido de antes de soltarla: prueba que esta app sí late. Solo si es de esta vez: después de lanzarla
+        /// (`lanzada`; sin ella, de hace menos de `latioHace`). Uno de la apertura anterior no prueba nada (cuarta revisión).
+        let desdeQue = lanzada ?? soltada.addingTimeInterval(-latioHace)
+        let latioAntes = deLaApp?().flatMap { $0 > desdeQue ? $0 : nil }
         /// Tras soltarla: que la app misma lata (si sabe), o nada que esperar.
         func late(desde: Date) -> String? {
             guard let deLaApp else { return nil }
@@ -39,7 +41,11 @@ public enum Soltar {
         /// nunca latió esta vez (todavía arrancando, o el archivo no se pudo escribir) no se reabre por eso: como antes.
         func sinLatido() -> String? {
             if let estado = try? canal.enviar("?") { return detenida(estado) ? problema : nil }
-            return latioAntes == nil ? nil : problema
+            guard latioAntes != nil else {
+                anotar("OrbitalJIT: la app no latió tras soltarla, pero tampoco antes (esta vez): sin latido previo, sigue")
+                return nil
+            }
+            return problema
         }
         for _ in 0..<intentos {
             guard let estado = try? canal.enviar("?"), detenida(estado) else { return late(desde: soltada) }
@@ -53,6 +59,8 @@ public enum Soltar {
 
     /// Lo más que se espera a que la app lata después de soltarla: menos que lo que iOS tarda en matar una app trabada (~10 s).
     public static let esperaDelLatido: TimeInterval = 6
+    /// Lo que se anota en la bitácora del iPhone (las pruebas lo cambian para leerlo).
+    nonisolated(unsafe) static var anotar: (String) -> Void = { NSLog("%@", $0) }
     /// Qué tan viejo puede ser el latido de antes de soltarla para contar como de esta vez (lo que la app late al abrirla:
     /// `LatidoDeApp.dura`).
     public static let latioHace: TimeInterval = 120

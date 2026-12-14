@@ -81,7 +81,7 @@ import SwiftUI
     /// En frío (iOS cerró Orbital mientras jugabas) el catálogo está vacío: primero lo último que se supo, del iPhone; si
     /// tampoco está ahí, la pausa espera a que cargue (`waitingForCatalog`) y la vuelta no se da por hecha (tercera
     /// revisión del 14 dic 2026: antes no salía la pausa y además se gastaba la visita).
-    @discardableResult func pauseAway(_ url: URL) -> Bool {
+    @discardableResult func pauseAway(_ url: URL, env: AppEnvironment) -> Bool {
         guard url.absoluteString.hasPrefix(PausaOrbital.direccionDePausa) else { return false }
         guard open == nil, let (id, undo) = away.pause(asked: DireccionDePausa.juego(de: url)) else { return true }
         // La activación llegó antes que la dirección y la vuelta ya había empezado: se cancela («subiendo a la TV» no va).
@@ -91,24 +91,33 @@ import SwiftUI
         if let game = catalog.find(id) {
             if game.phoneGame != nil { awayPause = game }
         } else {
+            // Espera al catálogo: sale en cuanto llega (`onGames`), o se rinde al tope y la vuelta se da por hecha.
             away.holdPause(id)
+            catalog.onGames = { [weak self] in self?.catalogLoaded(env: env) }
+            pendingGiveUp?.cancel()
+            pendingGiveUp = Task { [weak self] in
+                guard await Task.nap(for: .seconds(GameAway.pendingFor)) else { return }
+                self?.catalogLoaded(env: env)
+            }
         }
         return true
     }
 
+    /// El tope de la pausa que espera al catálogo.
+    @ObservationIgnored private var pendingGiveUp: Task<Void, Never>?
+
     /// La pausa espera a que cargue el catálogo.
     var waitingForCatalog: Bool { away.pendingPause != nil }
 
-    /// El catálogo cargó: la pausa que esperaba sale; si su juego no está, no hay pausa y sí volviste de jugar.
+    /// El catálogo cambió (o pasó el tope): la pausa que esperaba sale si ya está su juego y no hay otro abierto en Orbital;
+    /// si no va, volviste de jugar (cuarta revisión del 14 dic 2026).
     func catalogLoaded(env: AppEnvironment) {
-        guard waitingForCatalog else { return }
         let catalog = GamesCatalog.shared
-        if let id = away.takePendingPause(has: { catalog.find($0)?.phoneGame != nil }), let game = catalog.find(id) {
-            awayPause = game
-        } else {
-            away.dropPendingPause()
-            welcomeBack(env: env)
-        }
+        guard let what = away.resolvePendingPause(has: { catalog.find($0)?.phoneGame != nil }, busy: open != nil),
+              what != .wait else { return }
+        catalog.onGames = nil
+        pendingGiveUp?.cancel(); pendingGiveUp = nil
+        if case .show(let id) = what, let game = catalog.find(id) { awayPause = game } else { welcomeBack(env: env) }
     }
 
     /// Al volver a primer plano, un momento después: si llegó `orbital-ios://pausa`, iOS lo entrega junto con la activación
@@ -188,7 +197,7 @@ private struct GameSessionHost: ViewModifier {
                 }
             }
             .onOpenURL { url in
-                guard session.pauseAway(url), session.waitingForCatalog else { return }
+                guard session.pauseAway(url, env: env), session.waitingForCatalog, !Demo.has("-demo-games") else { return }
                 Task { await GamesCatalog.shared.load(from: env.services.orbital); session.catalogLoaded(env: env) }
             }
             .appSheet(item: $session.firstTime) { _ in GameFirstTimeGuide { session.firstTimeDone() } }

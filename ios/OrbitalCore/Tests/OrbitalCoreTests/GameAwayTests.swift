@@ -50,10 +50,12 @@ final class GameAwayTests: XCTestCase {
         away.left("halo2", phone: "xbox-halo2", since: since, now: since)
         let pausa = away.pause(now: now, asked: "xbox-halo2")
         XCTAssertEqual(pausa?.id, "halo2")
-        away.holdPause("halo2")                                 // el catálogo vacío no lo tiene todavía
+        away.holdPause("halo2", now: now)                       // el catálogo vacío no lo tiene todavía
         XCTAssertNil(away.welcome(now: now), "la activación no da la vuelta por hecha")
-        XCTAssertNil(away.takePendingPause { _ in false }, "sigue esperando mientras no está")
-        XCTAssertEqual(away.takePendingPause { $0 == "halo2" }, "halo2", "ya cargó: se abre la pausa")
+        XCTAssertEqual(away.resolvePendingPause(has: { _ in false }, busy: false, now: now.addingTimeInterval(1)), .wait,
+                       "sigue esperando mientras no está")
+        XCTAssertEqual(away.resolvePendingPause(has: { $0 == "halo2" }, busy: false, now: now.addingTimeInterval(2)), .show("halo2"),
+                       "ya cargó: se abre la pausa")
         XCTAssertEqual(away.playing?.since, since, "y la visita sigue, con su «desde cuándo»")
     }
 
@@ -75,5 +77,41 @@ final class GameAwayTests: XCTestCase {
         var viejo = GameAway()
         viejo.left("halo2", since: since, now: since)
         XCTAssertNil(viejo.pause(now: since.addingTimeInterval(GameAway.forgetAfter + 1)), "tampoco el que nunca volvió")
+    }
+
+    /// Cuarta revisión, punto 1: una dirección `?juego=` sin ningún juego que se haya ido hace poco no abre pausa (un
+    /// atajo, otra app, o lo de hace días).
+    func testAnAskedPauseNeedsARecentVisit() {
+        let since = Date(timeIntervalSince1970: 1_800_000_000)
+        var nunca = GameAway()
+        XCTAssertNil(nunca.pause(now: since, asked: "mk8"), "nunca se fue nada: no hay pausa")
+        var viejo = GameAway()
+        viejo.left("lm3", since: since, now: since)
+        _ = viejo.welcome(now: since.addingTimeInterval(60))
+        XCTAssertNil(viejo.pause(now: since.addingTimeInterval(GameAway.forgetAfter + 60), asked: "mk8"), "de ayer: tampoco")
+        XCTAssertEqual(viejo.pause(now: since.addingTimeInterval(600), asked: "mk8")?.id, "mk8", "de hace poco: la de la app")
+    }
+
+    /// Cuarta revisión, punto 2: la pausa espera al catálogo como mucho `pendingFor`; después, y también con un juego
+    /// abierto en Orbital, no sale y la vuelta sí se da por hecha.
+    func testAWaitingPauseGivesUp() {
+        let since = Date(timeIntervalSince1970: 1_800_000_000), now = since.addingTimeInterval(1200)
+        var away = GameAway()
+        away.left("halo2", since: since, now: since)
+        away.holdPause("halo2", now: now)
+        XCTAssertNil(away.welcome(now: now.addingTimeInterval(1)), "dentro del tope: espera")
+        XCTAssertEqual(away.welcome(now: now.addingTimeInterval(GameAway.pendingFor + 0.5))?.id, "halo2",
+                       "pasado el tope: volviste, y se dice cómo va tu avance")
+        XCTAssertNil(away.pendingPause)
+
+        var otra = GameAway()
+        otra.left("halo2", since: since, now: since)
+        otra.holdPause("halo2", now: now)
+        XCTAssertEqual(otra.resolvePendingPause(has: { _ in false }, busy: false, now: now.addingTimeInterval(GameAway.pendingFor)), .drop)
+        var abierto = GameAway()
+        abierto.left("halo2", since: since, now: since)
+        abierto.holdPause("halo2", now: now)
+        XCTAssertEqual(abierto.resolvePendingPause(has: { _ in true }, busy: true, now: now), .drop,
+                       "con un juego abierto en Orbital, la pausa no va encima")
     }
 }

@@ -1,5 +1,8 @@
 import Foundation
 import XCTest
+#if canImport(GameController)
+import GameController
+#endif
 @testable import OrbitalPartidas
 
 /// Lo que encontró la tercera revisión (14 dic 2026) de 3e118185b: el pedido que vencía, la pausa de qué juego, leer la
@@ -14,11 +17,11 @@ import XCTest
         root = base.appendingPathComponent("app", isDirectory: true)
         try? FileManager.default.createDirectory(at: root.appendingPathComponent("Card A"), withIntermediateDirectories: true)
         TVDePartidas.reset()
-        Buzon.enCurso = nil
+        Buzon.jugando(nil)
     }
     override func tearDown() {
         LatidoDeApp.parar()
-        Buzon.enCurso = nil
+        Buzon.jugando(nil)
         try? FileManager.default.removeItem(at: root.deletingLastPathComponent())
         TVDePartidas.reset()
     }
@@ -51,7 +54,12 @@ import XCTest
         let tomado = Buzon.tomar(motor: "dukex", raiz: raiz)
         XCTAssertEqual(tomado?.juego, "halo2", "vuelto a dejar a los 150 s, todavía se abre")
         XCTAssertEqual(tomado?.abrir, "4D530064")
-        XCTAssertEqual(Buzon.enCurso, "halo2", "la app recuerda de qué juego es (va en la dirección de la pausa)")
+        // Cuarta revisión: tomarlo no es abrirlo. La app lo dice donde de verdad arranca el juego (`Buzon.jugando`).
+        XCTAssertNil(Buzon.enCurso, "tomar el pedido no dice que el juego abrió")
+        Buzon.jugando("halo2")
+        XCTAssertEqual(DireccionDePausa.para(juego: Buzon.enCurso), "orbital-ios://pausa?juego=halo2")
+        Buzon.jugando(nil)
+        XCTAssertEqual(DireccionDePausa.para(juego: Buzon.enCurso), "orbital-ios://pausa", "cerrado el juego, la dirección sola")
     }
 
     /// Punto 5: la pausa dice de qué juego es; sin pedido, la dirección de siempre.
@@ -84,6 +92,11 @@ import XCTest
     /// Puntos 4 y 9: el latido de verdad, con su reloj y su paro: late aunque el hilo principal esté ocupado (arrancando el
     /// juego no es estar trabada) y deja de latir al pasar su tiempo.
     func testTheBeatRunsOnItsOwnAndStops() async throws {
+        // Primero, sin que Orbital lo pida y antes de cualquier otro latido: no late ni escribe nada.
+        LatidoDeApp.empezar(motor: "dukex", raiz: raiz, entorno: [:], cadaCuanto: 0.05, dura: 1.2)
+        XCTAssertFalse(LatidoDeApp.latiendo, "sin que Orbital lo pida, no late")
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertNil(LatidoDeApp.ultimo(motor: "dukex", raiz: raiz), "ni escribe su archivo")
         LatidoDeApp.empezar(motor: "dukex", raiz: raiz, entorno: [LatidoDeApp.variable: "1"], cadaCuanto: 0.05, dura: 1.2)
         XCTAssertTrue(LatidoDeApp.latiendo)
         await esperar { LatidoDeApp.ultimo(motor: "dukex", raiz: raiz) != nil }
@@ -96,8 +109,6 @@ import XCTest
         let ultimo = LatidoDeApp.ultimo(motor: "dukex", raiz: raiz)
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(LatidoDeApp.ultimo(motor: "dukex", raiz: raiz), ultimo, "parado, ya no escribe")
-        LatidoDeApp.empezar(motor: "dukex", raiz: raiz, entorno: [:])
-        XCTAssertFalse(LatidoDeApp.latiendo, "sin que Orbital lo pida, no late")
     }
 
     /// Punto 9: `soltar` con un bloque de verdad, como lo guarda GameController (un bloque de Objective-C: el mismo objeto
@@ -123,6 +134,33 @@ import XCTest
         XCTAssertEqual(llamados, ["el de antes", "el del emulador"], "al primero le vuelve el suyo; al otro no se le quita el del emulador")
     }
 
+    #if canImport(GameController)
+    /// Lo mismo con un botón de GameController de verdad (`GCController.withExtendedGamepad()`, también en la Mac): el
+    /// manejador que se lee es el mismo objeto cada vez, y otro distinto en cuanto alguien pone el suyo. Sin un mando
+    /// conectado: que con uno real (o `GCVirtualController`, solo en iPhone) se guarde igual es un supuesto.
+    func testLettingGoWithAGameControllerButton() throws {
+        let mando = GCController.withExtendedGamepad()
+        let boton = try XCTUnwrap(mando.extendedGamepad?.buttonA)
+        var llamados: [String] = []
+        boton.pressedChangedHandler = { _, _, _ in llamados.append("el de antes") }
+        let antes = boton.pressedChangedHandler
+        boton.pressedChangedHandler = { b, v, a in antes?(b, v, a); llamados.append("el nuestro") }
+        let nuestro = ManejadorDeBoton.actual(boton)
+        XCTAssertNotNil(nuestro)
+        XCTAssertTrue(ManejadorDeBoton.actual(boton) === nuestro, "el mismo objeto en cada lectura")
+        var relevos = Relevos<GCControllerButtonInput, GCControllerButtonValueChangedHandler>()
+        relevos.tomar(ObjectIdentifier(boton), boton: boton, previo: antes, nuestro: nuestro)
+        let suelta = relevos.soltar(actual: ManejadorDeBoton.actual)
+        XCTAssertEqual(suelta.count, 1, "sigue siendo el nuestro: se le regresa el de antes")
+        for (b, previo) in suelta { b.pressedChangedHandler = previo }
+        boton.pressedChangedHandler?(boton, 1, true)
+        XCTAssertEqual(llamados, ["el de antes"])
+        relevos.tomar(ObjectIdentifier(boton), boton: boton, previo: antes, nuestro: ManejadorDeBoton.actual(boton))
+        boton.pressedChangedHandler = { _, _, _ in llamados.append("el del emulador") }
+        XCTAssertTrue(relevos.soltar(actual: ManejadorDeBoton.actual).isEmpty, "uno que llegó después no se toca")
+    }
+    #endif
+
     /// Punto 6: «la de la TV» llegó tarde y luego jugaste: lo jugado no se pisa, al salir no se manda encima de la TV y al
     /// abrir se pregunta otra vez. Lo que se dice en pantalla es eso, no «llega la próxima vez».
     func testALateTVAnswerAndThenYouPlay() async throws {
@@ -146,6 +184,25 @@ import XCTest
         await sync.alAbrir(tv: TVDePartidas.tv())
         XCTAssertEqual(preguntas, 1, "al abrir, se pregunta otra vez")
         XCTAssertEqual(try partida.read()["pikmin.gci"], Data("jugué aquí".utf8))
+    }
+
+    /// Cuarta revisión, punto 4: lo primero de `alSalir` es pedirle tiempo a iOS (antes de leer la partida y fijar la
+    /// elección), y se suelta al final.
+    func testLeavingAsksForTimeFirst() async throws {
+        final class Bitacora: @unchecked Sendable { private let l = NSLock(); private var e: [String] = []
+            func anota(_ x: String) { l.lock(); e.append(x); l.unlock() }; var todo: [String] { l.lock(); defer { l.unlock() }; return e } }
+        let bitacora = Bitacora()
+        try Data("de aquí".utf8).write(to: root.appendingPathComponent("Card A/pikmin.gci"))
+        let partida = Partida(id: "pikmin", root: root, folders: [.init(tv: "", here: "Card A")]) { bitacora.anota("lee"); return $0.hasPrefix("pikmin") }
+        let sync = sync([partida], acordadas: [:])
+        try Eleccion.dejar(Eleccion(cual: .tv, aqui: "otra", tv: "x"), partida: "pikmin", raiz: raiz)   // así sí lee
+        sync.pedirTiempo = { bitacora.anota("pide"); return { bitacora.anota("suelta") } }
+        TVDePartidas.apagada = true
+        await sync.alSalir(tv: TVDePartidas.tv(), espera: .milliseconds(200))
+        let e = bitacora.todo
+        XCTAssertEqual(e.first, "pide", "el tiempo se pide antes de leer nada: \(e)")
+        XCTAssertEqual(e.last, "suelta")
+        XCTAssertTrue(e.contains("lee"))
     }
 
     /// Punto 7: al salir con la pregunta abierta, la vuelta de `alAbrir` se corta: no sigue con la siguiente partida (ni

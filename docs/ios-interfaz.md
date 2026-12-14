@@ -1350,8 +1350,8 @@ salir aunque el mando ya no esté y solo regresa el manejador de antes si nadie 
 juego (la pregunta de qué partida, un aviso, el telón) va en la ventana de la app que está al frente (`Escena.actual`), y una
 pregunta sin respuesta se quita de la pantalla al vencerse o cuando ya no hace falta (revisión del 14 dic 2026). La pausa de
 una app de consola es siempre la del juego que tienes abierto allá: la app lo dice (`orbital-ios://pausa?juego=…`), sale
-aunque iOS haya cerrado Orbital (espera al catálogo sin dar la vuelta por hecha), lo que Orbital recuerda caduca y de una
-visita de horas no se dice «Jugaste…». Lo que llega de la TV toca solo los archivos de ese juego, nunca la tarjeta entera,
+aunque iOS haya cerrado Orbital (espera al catálogo unos segundos sin dar la vuelta por hecha, y nunca encima de otro
+juego), sin un juego que se haya ido hace poco no hay pausa y de una visita de horas no se dice «Jugaste…». Lo que llega de la TV toca solo los archivos de ese juego, nunca la tarjeta entera,
 y un pedido que se vuelve a dejar en el buzón es de ahora (tercera revisión). Lo cuidan `HomeButtonRuleTests`,
 `GameAwayTests`, `RevisionCatorceDicTests` y `RevisionTerceraTests`.
 

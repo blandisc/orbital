@@ -205,6 +205,17 @@ public final class OrbitalPartidas {
         #endif
     }
 
+    /// Pide a iOS tiempo en segundo plano y devuelve con qué soltarlo. Por omisión, `beginBackgroundTask`; las pruebas lo
+    /// cambian para ver cuándo se pide.
+    var pedirTiempo: () -> (() -> Void) = {
+        #if canImport(UIKit)
+        let task = UIApplication.shared.beginBackgroundTask(withName: "Partidas con la TV")
+        return { UIApplication.shared.endBackgroundTask(task) }
+        #else
+        return {}
+        #endif
+    }
+
     /// La pregunta de qué partida que está en pantalla, para quitarla cuando ya no hace falta (`detener`, `alSalir`).
     private var preguntaEnCurso: Task<Bool?, Never>?
     /// Para las pruebas: si hay una pregunta abierta.
@@ -326,15 +337,15 @@ public final class OrbitalPartidas {
     /// Si ya se estaba juntando (el `alAbrir` de antes de jugar, o el guardado al ir a segundo plano), espera a que
     /// termine, como mucho `espera`; antes se salía sin mandar y la partida no llegaba a la TV.
     public func alSalir(tv: PartidasTV? = TVLink.load().map { PartidasTV(link: $0) }, espera: Duration = esperaAlSalir) async {
+        // Lo primero, el tiempo de iOS en segundo plano: antes se pedía después de leer la partida y fijar la elección, y
+        // iOS podía suspender la app en medio (cuarta revisión del 14 dic 2026).
+        let soltarTiempo = pedirTiempo()
+        defer { soltarTiempo() }
         salidas += 1   // la vuelta de `alAbrir` que iba se corta en la siguiente partida
         // Con la pregunta abierta, lo demás no se mandaba (esperaba a que contestaras): se quita y queda para la próxima.
         cerrarPregunta()
         await fijarElecciones(alAbrir: false)   // aunque no haya TV: lo jugado aquí anula la elección vieja
         guard let tv, !detenida else { return }
-        #if canImport(UIKit)
-        let task = UIApplication.shared.beginBackgroundTask(withName: "Partidas con la TV")
-        defer { UIApplication.shared.endBackgroundTask(task) }
-        #endif
         let hasta = ContinuousClock.now + espera
         let ids = partidas.map(\.id)
         for id in ids { Self.saliendo[id, default: 0] += 1 }

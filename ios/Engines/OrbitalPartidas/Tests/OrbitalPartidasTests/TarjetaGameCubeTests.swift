@@ -63,7 +63,12 @@ final class TarjetaGameCubeTests: XCTestCase {
         guard let texto = try? String(contentsOf: parche, encoding: .utf8) else {
             throw XCTSkip("Todavía no hay parches/icube.patch")
         }
-        let agregadas = texto.split(separator: "\n").filter { $0.hasPrefix("+") && !$0.hasPrefix("+++") }
+        // Solo el código de la app: las pruebas del parche (`…Tests/…`) sí usan lugares de ejemplo («gc-zelda»).
+        var archivo = ""
+        let agregadas = texto.split(separator: "\n").filter { linea in
+            if linea.hasPrefix("+++ ") { archivo = String(linea); return false }
+            return linea.hasPrefix("+") && !archivo.contains("Tests/")
+        }
         // La única excepción: el lugar de un juego que arrancó sin Orbital sale de su propio disco, no es fijo.
         let deSuDisco = "+    recordar(\"gc-\" + disco.lowercased(), disco: disco, traer: false)"
         let fijas = agregadas.filter {

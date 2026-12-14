@@ -44,11 +44,15 @@ public enum Buzon {
         try JSONEncoder().encode(pedido.fechado(ahora)).write(to: url, options: .atomic)
     }
 
-    /// La app de consola: el juego del último pedido que tomó (el id del iPhone). Va en `orbital-ios://pausa?juego=…`, así
-    /// Orbital abre la pausa de este juego y no la de otro que recuerde (revisión del 14 dic 2026).
-    public static var enCurso: String? {
-        get { cerrojo.lock(); defer { cerrojo.unlock() }; return _enCurso }
-        set { cerrojo.lock(); _enCurso = newValue; cerrojo.unlock() }
+    /// La app de consola: el juego que tiene abierto ahora (el id del iPhone, `PedidoDeJuego.juego`). Va en
+    /// `orbital-ios://pausa?juego=…`, así Orbital abre la pausa de este juego y no la de otro que recuerde. nil: ninguno
+    /// (o la app no lo dice: Orbital usa lo que recuerda).
+    public static var enCurso: String? { cerrojo.lock(); defer { cerrojo.unlock() }; return _enCurso }
+
+    /// La app de consola lo llama donde de verdad arranca el juego del pedido (no al tomarlo: tomarlo no es abrirlo, y el
+    /// juego puede no arrancar), y con nil al cerrarlo. Cuarta revisión del 14 dic 2026.
+    public static func jugando(_ juego: String?) {
+        cerrojo.lock(); _enCurso = juego; cerrojo.unlock()
     }
     private static let cerrojo = NSLock()
     nonisolated(unsafe) private static var _enCurso: String?
@@ -59,7 +63,6 @@ public enum Buzon {
         try? FileManager.default.removeItem(at: url)
         guard let pedido = try? JSONDecoder().decode(PedidoDeJuego.self, from: datos),
               abs(ahora.timeIntervalSince1970 - pedido.fecha) <= vigencia else { return nil }
-        enCurso = pedido.juego
         return pedido
     }
 }

@@ -143,6 +143,7 @@ final class Dispositivo {
         defer { debug_proxy_free(depurador) }
 
         // En marcha, nunca en pausa: si de aquí en adelante algo se atora, la app sigue viva y el vigilante la cierra.
+        let lanzada = Date()   // un latido de antes de esta hora es de la apertura anterior (cuarta revisión)
         let pid = try yaAbierta ?? lanzar(bundleID, entorno: entorno, suspendida: false, cerrarOtra: true, remoto: remoto)
         paso("abierta")
 
@@ -177,7 +178,7 @@ final class Dispositivo {
         // conexión y «?» ya no dice nada (revisión del 14 dic 2026).
         let deLaApp = entorno[Soltar.variableDelLatido].map { ruta in { Soltar.leerLatido(ruta) } }
         if Soltar.confirmar(CanalReal(dispositivo: self, depurador: depurador, latido: vigilante.latido),
-                            latido: vigilante.latido, deLaApp: deLaApp) != nil {
+                            latido: vigilante.latido, deLaApp: deLaApp, lanzada: lanzada) != nil {
             throw Fallo(clave: "fallo", detalle: Soltar.detalle)   // el defer la cierra; OrbitalJIT la abre otra vez
         }
         soltada = true

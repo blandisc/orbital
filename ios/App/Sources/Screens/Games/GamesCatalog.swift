@@ -186,7 +186,9 @@ enum GameFilter: String, CaseIterable, Hashable {
 
 @MainActor @Observable
 final class GamesCatalog {
-    var games: [GameItem]
+    var games: [GameItem] { didSet { onGames?() } }
+    /// Quien espera a que llegue el catálogo (la pausa de un juego con Orbital recién abierto): se llama cada vez que cambia.
+    @ObservationIgnored var onGames: (@MainActor () -> Void)?
     /// La TV respondió y hay catálogo (sin ella y sin nada bajado: P3).
     var reachable: Bool
 
@@ -203,8 +205,11 @@ final class GamesCatalog {
 
     /// Uno solo para la pestaña y para Ajustes › Juegos (AJ-A): lo que ocupan tus juegos se lee del mismo catálogo, abras
     /// Ajustes desde la pestaña que sea. Con `-demo-games`, la muestra de las pantallas.
-    /// Con `-demo-games-late`, la muestra empieza vacía, como al abrir en frío, y llega con `restoreRemembered`.
-    static let shared = Demo.has("-demo-games") && !Demo.has("-demo-games-late") ? GamesCatalog.demo() : GamesCatalog(games: [])
+    /// Con `-demo-games-late`, la muestra empieza vacía, como al abrir en frío, y llega con `restoreRemembered`; con
+    /// `-demo-games-later`, llega 1.5 s después (como la TV); con `-demo-games-never`, nunca.
+    static let shared = Demo.has("-demo-games") && !demoStartsEmpty ? GamesCatalog.demo() : GamesCatalog(games: [])
+    static var demoStartsEmpty: Bool { ["-demo-games-late", "-demo-games-later", "-demo-games-never"].contains(where: Demo.has) }
+    @ObservationIgnored private var demoArriving = false
 
     var onPhone: [GameItem] { games.filter { $0.place == .phone } }
     /// Lo que va bajando (también en pausa o esperando red), lo más avanzado primero.
@@ -389,6 +394,11 @@ extension GamesCatalog {
     /// recién abierto (tercera revisión del 14 dic 2026), y al abrir Juegos.
     func restoreRemembered() {
         if games.isEmpty, Demo.has("-demo-games-late") { games = GamesCatalog.demo().games; return }
+        if games.isEmpty, Demo.has("-demo-games-later") {
+            if !demoArriving { demoArriving = true; Task { try? await Task.sleep(for: .seconds(1.5)); games = GamesCatalog.demo().games } }
+            return
+        }
+        if Demo.has("-demo-games-never") { return }
         if games.isEmpty {
             let remembered = Self.memory.saved() ?? []
             let known = Set(remembered.map(\.id))
