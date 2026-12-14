@@ -21,17 +21,19 @@ botones. Si cada botón se sigue tocando en 44 puntos, el juego va a todo lo anc
 con el alto que queda; si no, como antes: la piel crece hasta el ancho y el juego guarda al menos su alto (opción XA-B,
 14 dic 2026, mientras Fer decide). Solo con la piel de Orbital, que es transparente arriba de sus botones y negra de ahí
 para abajo; arriba del juego, 24 puntos o el área segura si es mayor (la isla y las esquinas redondas). Igual en iCube
-(`SkinLayout.wideStandingGame`), DukeX (`ManicSkin`) y el revisor. Con las pieles de hoy, en el Duo abierto parado
-GameCube queda en 541.6 de 669 puntos (su franja de botones es alta) y Xbox en 439 (a lo ancho, Select quedaría de 37
-puntos): igual que antes del 13 dic (Fer, 8 dic 2026: «no llena la pantalla»; 13 dic: «no ocupa los extremos de la
-derecha y la izquierda»). Si no, la piel va a su tamaño y el juego en el hueco que ella le deja. Nunca se reparten los botones ni se corta el dibujo en pedazos; ningún
+(`SkinLayout.wideStandingGame`), DukeX (`ManicSkin`) y el revisor. Parados, los botones de la piel de Orbital van en una franja baja al pie (Fer, 13 dic 2026: «no ocupa los extremos de la
+derecha y la izquierda»; 14 dic): a lo más 248 puntos de la piel de Xbox y 220 de la de GameCube (`franjaMaxima`
+en `piel-transparente.swift`; si crece de más, la piel no se arma). Así, en el Duo de pie, abierto y cerrado, el juego va a
+todo lo ancho (669 y 466 puntos) y el botón más chico se toca en 51 puntos o más; lo que se ve puede ser chico, el toque
+crece después (`agrandarToques`, a 44 puntos en el iPhone más angosto). Guardar y cargar rápido, invisibles encima del
+juego, ya no están (como acostado: van en la pausa de Orbital). En las demás pantallas, la piel va a su tamaño y el juego en el hueco que ella le deja. Nunca se reparten los botones ni se corta el dibujo en pedazos; ningún
 botón se sale de la pantalla, la bolita de la palanca cabe en su aro, cada botón se toca en al menos 44 puntos donde haya
 espacio (sin meterse en el área de otro: Delta aprieta todos los que tienen el dedo) y «Orbital» guarda aire de lo que se
 aprieta sin mirar (8 dic 2026: cuadros negros, X y Y cortadas, palanca al doble, sticks que no respondían; «que funcione,
 no que llene»). Los botones llevan el color de la consola de verdad (`colores` en cada piel). Antes de entregar:
-`xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> --tope=32 gba=… gbc=… nds=… gamecube=… xbox=…`
-(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX: 32 fallas
-conocidas el 14 dic 2026; si hay más, sale con 1) toca todos los botones (también Guardar y Cargar) de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
+`xcrun swift ios/Engines/OrbitalDeltaMotor/Piel/revisar-control.swift <salida> --tope=27 gba=… gbc=… nds=… gamecube=… xbox=…`
+(con las pieles de `ios/Vendor/motores/delta/iphoneos/OrbitalDeltaMotor.framework`, la de iCube y la de DukeX: 27 fallas
+conocidas el 14 dic 2026, todas acostadas; si hay más, sale con 1) toca todos los botones (también Guardar y Cargar) de cada consola en el iPhone, el Duo cerrado y el Duo abierto, parado y acostado, y deja una imagen de cada
 caso; en iCube, además, `OrbitalSkinTouchTests` lo hace con el código de la app. Los juegos de dentro de Orbital (GBA,
 GB/GBC y DS con Delta) llevan los botones donde los pone Delta, en cada postura: en el Duo abierto, si la consola no trae
 acomodo, el de iPad de Delta (lo mismo que hace Delta); acostados, «Orbital» va arriba al centro y el juego baja lo justo

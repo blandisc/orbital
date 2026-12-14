@@ -40,10 +40,10 @@ index 0a08898..414b27a 100644
      // No game is running at launch, so a Live Activity still on screen belongs to a run that was
 diff --git a/Source/iOS/App/Common/Orbital/OrbitalJugar.swift b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
 new file mode 100644
-index 0000000..edd4b80
+index 0000000..bbea7da
 --- /dev/null
 +++ b/Source/iOS/App/Common/Orbital/OrbitalJugar.swift
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,231 @@
 +// Orbital (2 dic 2026, reconstruido): «Jugar» desde Orbital en iCube, para cualquier juego de GameCube o Wii.
 +import Foundation
 +import ImageIO
@@ -195,9 +195,10 @@ index 0000000..edd4b80
 +  nonisolated static let vibrarClave = "orbital_vibrar"
 +
 +  private static func recordar(_ lugar: String, disco: String, traer: Bool = true) {
-+    var todos = UserDefaults.standard.dictionary(forKey: recordados) as? [String: String] ?? [:]
-+    guard todos[lugar] != disco.uppercased() else { return }
-+    todos[lugar] = disco.uppercased()
++    let antes = UserDefaults.standard.dictionary(forKey: recordados) as? [String: String] ?? [:]
++    // Un disco, un lugar: el que se recuerda al último quita a los demás con el mismo disco (revisión del 13 dic 2026).
++    let todos = TarjetaGameCube.recordar(lugar, disco: disco, en: antes)
++    guard todos != antes else { return }
 +    UserDefaults.standard.set(todos, forKey: recordados)
 +    empezarPartidas(traer: traer)
 +  }
@@ -903,7 +904,7 @@ index 0000000..a1516dd
 +}
 +#endif
 diff --git a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
-index 8c7098c..04477c7 100644
+index 8c7098c..7232d7a 100644
 --- a/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 +++ b/Source/iOS/App/DolphiniOSTests/SkinLayoutTests.swift
 @@ -24,6 +24,49 @@ final class SkinLayoutTests: XCTestCase {
@@ -956,7 +957,7 @@ index 8c7098c..04477c7 100644
    func testCentresInLandscapeAndHasNoGameRectWithoutScreens() {
      let layout = SkinLayout.make(rep(mapping: CGSize(width: 844, height: 390), items: [], screen: nil),
                                   canvas: CGSize(width: 1000, height: 390))
-@@ -31,4 +74,188 @@ final class SkinLayoutTests: XCTestCase {
+@@ -31,4 +74,194 @@ final class SkinLayoutTests: XCTestCase {
      XCTAssertNil(layout.gameRect)
    }
  }
@@ -1004,6 +1005,12 @@ index 8c7098c..04477c7 100644
 +      let rep = try XCTUnwrap(SkinOverlayInput.representation(info: info, isPad: false, orientation: screen.orientation), screen.name)
 +      let layout = SkinLayout.make(rep, canvas: screen.canvas, wide: true, safeTop: 0)
 +      let input = SkinOverlayInput(layout: layout, padKind: .gameCube)
++      // Con la piel real (14 dic 2026, «no ocupa los extremos»): en el Duo de pie, abierto y cerrado, el juego va a todo lo
++      // ancho, porque la franja de botones de la piel de Orbital es baja.
++      if screen.name.hasPrefix("duo"), screen.canvas.height > screen.canvas.width {
++        XCTAssertEqual(try XCTUnwrap(layout.gameRect, screen.name).width, screen.canvas.width, accuracy: 0.5,
++                       "\(screen.name): el juego no va a todo lo ancho")
++      }
 +      // Con la piel real (14 dic 2026): si el juego va a todo lo ancho, cada botón se toca en 44 puntos.
 +      if let game = layout.gameRect, screen.canvas.height > screen.canvas.width, game.width >= screen.canvas.width - 0.5 {
 +        for entry in layout.items {

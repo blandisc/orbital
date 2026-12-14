@@ -73,6 +73,7 @@ def test_icube_junta_cualquier_juego_de_gamecube() -> None:
     assert "recordarElQueArranco()" in icube
     assert 'recordar("gc-" + disco.lowercased(), disco: disco, traer: false)' in icube
     assert "!TVEmulationBridge.isCurrentSystemWii()" in icube
+    assert "TarjetaGameCube.recordar(lugar, disco: disco, en: antes)" in icube, "un disco, un lugar"
     # Antes que nada al arrancar: lo que llegue tarde de la TV ya no pisa la tarjeta a media partida.
     inicio = icube.index("OrbitalPartidas.shared?.cerrarPlazo()")
     assert inicio < icube.index("MotorInfo.anotarRapido(JitManager")
@@ -99,3 +100,16 @@ def test_volver_a_jugar_no_tapa_el_juego_abierto() -> None:
     assert "if !runtime.state.isRunning { TelonOrbital.mostrar(" in dukex
     icube = agregado("icube")
     assert "if TVEmulationBridge.isRunning() {" in icube and "TelonOrbital.quitar()" in icube
+
+
+def test_la_franja_parada_deja_el_juego_a_lo_ancho_en_el_duo() -> None:
+    """Fer, 13 dic 2026: «no ocupa los extremos de la derecha y la izquierda». Con XA-B había que escoger entre el juego a lo
+    ancho y botones de 44 puntos; la franja parada de la piel de Orbital ahora es baja (Xbox 248, GameCube 220 de la piel) y no
+    hay que escoger. Si alguien la crece, la piel no se arma; la prueba de iCube pide el juego a lo ancho en el Duo de pie,
+    abierto y cerrado, con la piel real, y el revisor baja su tope a 27 (todas acostadas)."""
+    piel = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "piel-transparente.swift").read_text(encoding="utf-8")
+    assert 'let franjaMaxima: [String: CGFloat] = ["xbox": 248, "gamecube": 220]' in piel
+    assert "if franja > franjaMaxima[consola]! + 0.5 {" in piel
+    assert '["xbox", "gamecube"].contains(consola), let juego = pantallas.first {\n        items = parado(' in piel
+    assert 'el juego no va a todo lo ancho' in agregado("icube")
+    assert "--tope=27 " in (PARCHES / "README.md").read_text(encoding="utf-8")

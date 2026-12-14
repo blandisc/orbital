@@ -155,24 +155,70 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize) -> [
     return salida
 }
 
-/// Xbox parado: la piel de DukeX trae LB junto a RB (a la derecha) y RT dos veces. LB va en espejo de RB, a la izquierda, y el
-/// segundo RT se va; nada queda medio fuera de la orilla.
+/// Parado (Fer, 13 y 14 dic 2026: «no ocupa los extremos de la derecha y la izquierda»): los botones van en una franja baja
+/// al pie de la piel, para que en el Duo el juego vaya a todo lo ancho arriba y aun así cada botón se toque en 44 puntos.
+/// La app crece la piel hasta el ancho con el alto que deja el juego (SkinLayout.wideStandingGame de iCube y ManicSkin de
+/// DukeX): con el juego a lo ancho, al Duo cerrado (466×678) le quedan unos 288 puntos y al abierto (669×951) 409, así que la
+/// franja mide a lo más 248 de la piel de Xbox (414 de ancho) y 220 de la de GameCube (375). Como en el control de verdad:
+/// Xbox arriba LT·LB, «Orbital», RB·RT; abajo la palanca y la cruz en diagonal a la izquierda, Back·Start y LS·RS al centro,
+/// A B X Y y la palanca derecha a la derecha. GameCube arriba L, «Orbital», Z y R; abajo la palanca y la cruz a la
+/// izquierda, la Y ancha, la A grande con la B y la X, Start y la palanca C. Guardar y cargar rápido (invisibles encima del
+/// juego) se van, como acostado: están en la pausa de Orbital. Lo que se ve puede ser chico; el toque crece a 44 puntos
+/// después (`agrandarToques`).
+/// Las medidas van en la piel a toda pantalla (414×896 de Xbox, 375×812 de GameCube); la de iPhone con botón (414×736)
+/// las lleva pegadas al pie igual.
 func parado(_ items: [[String: Any]], tam: CGSize) -> [[String: Any]] {
-    let rb = items.first { ($0["inputs"] as? [String]) == ["r1"] }.flatMap { rect($0["frame"]) }
+    let alPie = tam.height - (consola == "gamecube" ? 812 : 896)
+    func r(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x, y: y + alPie, width: w, height: h) }
+    let lugar: [String: CGRect]
+    let palancaIzq: CGRect, palancaDer: CGRect, cruzMarco: CGRect
+    if consola == "gamecube" {
+        lugar = [
+            "l2": r(4, 576, 84, 44), "menu": r(108, 578, 94, 30), "r1": r(216, 576, 48, 44), "r2": r(270, 576, 101, 44),
+            "y": r(239, 626, 66, 40), "a": r(245, 670, 60, 60), "x": r(309, 660, 42, 60), "b": r(192, 712, 44, 44),
+            "start": r(240, 752, 54, 44),
+        ]
+        palancaIzq = r(4, 626, 100, 100); cruzMarco = r(108, 716, 80, 80); palancaDer = r(309, 734, 62, 62)
+    } else {
+        lugar = [
+            "l2": r(4, 614, 68, 46), "l1": r(76, 614, 68, 46), "menu": r(160, 620, 94, 30),
+            "r1": r(270, 614, 68, 46), "r2": r(342, 614, 68, 46),
+            "select": r(110, 668, 54, 46), "start": r(214, 668, 54, 46), "l3": r(110, 718, 46, 46), "r3": r(222, 718, 46, 46),
+            "y": r(318, 666, 46, 46), "x": r(272, 712, 46, 46), "b": r(364, 712, 46, 46), "a": r(318, 758, 46, 46),
+        ]
+        palancaIzq = r(6, 668, 96, 96); cruzMarco = r(106, 766, 96, 96); palancaDer = r(212, 766, 96, 96)
+    }
+    let sinBordes: [String: Double] = ["top": 0, "left": 0, "bottom": 0, "right": 0]
     var vistos: Set<String> = [], salida: [[String: Any]] = []
     for var item in items {
         if let inputs = item["inputs"] as? [String], inputs.count == 1 {
-            if vistos.contains(inputs[0]) { continue }
+            // RT venía dos veces en la de DukeX; guardar y cargar rápido se van.
+            if vistos.contains(inputs[0]) || ["quickSave", "quickLoad"].contains(inputs[0]) { continue }
             vistos.insert(inputs[0])
-            if inputs[0] == "l1", let rb { item["frame"] = dict(CGRect(x: tam.width - rb.maxX, y: rb.minY, width: rb.width, height: rb.height)) }
+            guard let nuevo = lugar[inputs[0]] else { continue }   // un botón que esta consola no usa, fuera
+            item["frame"] = dict(nuevo)
+        } else if let d = item["inputs"] as? [String: String], d["up"] != nil, let f = rect(item["frame"]) {
+            if item["thumbstick"] != nil {
+                item["frame"] = dict(f.midX > tam.width / 2 ? palancaDer : palancaIzq)
+            } else {
+                item["frame"] = dict(cruzMarco)
+            }
         }
-        if let r = rect(item["frame"]) {      // LT y RT venían medio fuera de la orilla: se meten
-            item["frame"] = dict(r.offsetBy(dx: max(0, 4 - r.minX) - max(0, r.maxX - tam.width + 4), dy: 0))
-        }
+        item["extendedEdges"] = sinBordes      // los bordes de la piel original eran para otro acomodo: crecen otra vez
         salida.append(item)
+    }
+    // Regla (14 dic 2026): si la franja crece de más, en el Duo el juego ya no va a todo lo ancho; la piel no se arma.
+    let marcos = salida.compactMap { rect($0["frame"]) }
+    let franja = (marcos.map(\.maxY).max() ?? 0) - (marcos.map(\.minY).min() ?? 0)
+    if franja > franjaMaxima[consola]! + 0.5 {
+        FileHandle.standardError.write("Franja parada de \(consola) de \(franja), más de \(franjaMaxima[consola]!): el juego no iría a lo ancho en el Duo\n".data(using: .utf8)!)
+        exit(1)
     }
     return salida
 }
+
+/// Lo más alta que puede ser la franja parada para que en el Duo, cerrado y abierto, el juego vaya a todo lo ancho.
+let franjaMaxima: [String: CGFloat] = ["xbox": 248, "gamecube": 220]
 
 /// Regla (Fernando, 4 dic 2026): acostado (y Xbox también parado), ningún botón tapa el juego, se sale de la pantalla ni se encima con otro.
 /// Si alguien lo rompe, la piel no se arma.
@@ -208,7 +254,7 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     if acostado, ["xbox", "gamecube"].contains(consola), let juego = pantallas.first {
         items = acomodarAcostado(items, juego: juego, tam: tam)
         revisarAcostado(items, juego: juego, tam: tam)
-    } else if consola == "xbox", let juego = pantallas.first {
+    } else if ["xbox", "gamecube"].contains(consola), let juego = pantallas.first {
         items = parado(items, tam: tam)
         revisarAcostado(items, juego: juego, tam: tam)
     }
@@ -293,7 +339,10 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
             items[n]["thumbstick"] = palanca
         }
     }
-    agrandarToques(&items, tam: tam, minimo: minimoDeToque(tipo: tipo, tam: tam), base: rep["extendedEdges"] as? [String: Double], evitar: pantallas)
+    // Parado, la piel crece hasta el ancho de la pantalla (el Duo) o se encoge a ella: el iPhone más angosto (375) es donde
+    // queda más chica, y ahí cada toque mide 44 puntos.
+    let minimo = !acostado && ["xbox", "gamecube"].contains(consola) ? 44 * tam.width / 375 : minimoDeToque(tipo: tipo, tam: tam)
+    agrandarToques(&items, tam: tam, minimo: minimo, base: rep["extendedEdges"] as? [String: Double], evitar: pantallas)
     return (items, screens)
 }
 
