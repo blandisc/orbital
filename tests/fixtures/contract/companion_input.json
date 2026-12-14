@@ -1,14 +1,16 @@
 {
   "request": {
     "body": {
-      "action": "select"
+      "action": "select",
+      "seq": 1,
+      "session": "s1"
     },
     "method": "POST",
     "path": "/api/companion/input"
   },
   "response": {
     "applied": 1,
-    "applied_seq": null,
+    "applied_seq": 1,
     "ok": true,
     "target": "ui",
     "ui_rev": 0

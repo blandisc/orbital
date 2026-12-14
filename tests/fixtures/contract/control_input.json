@@ -1,0 +1,26 @@
+{
+  "request": {
+    "body": {
+      "actions": [
+        "down",
+        "left"
+      ],
+      "seq": 1,
+      "session": "s1"
+    },
+    "method": "POST",
+    "path": "/control/input"
+  },
+  "response": {
+    "applied": 2,
+    "applied_seq": 1,
+    "ok": true,
+    "target": "ui",
+    "targets": [
+      "ui",
+      "ui"
+    ],
+    "ui_rev": 0
+  },
+  "status": 200
+}

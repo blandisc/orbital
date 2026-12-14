@@ -362,8 +362,11 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         started = time.perf_counter()
         waited = None
         if since is not None and wait > 0:
-            await live.wait(since, wait, lambda: in_lane(now_payload, None))
+            await live.wait(since, wait, lambda: in_lane(now_payload, None), gone=request.is_disconnected)
             waited = round(time.perf_counter() - started, 2)
+            if await request.is_disconnected():  # colgó: nadie leerá la respuesta (ni se arma)
+                input_log.record([{"from": "iphone-now", "via": via, "since": since, "waited_s": waited, "gone": True}])
+                return {"rev": live.rev, "gone": True}
         built = time.perf_counter()
         payload, took = await in_lane(now_payload, request)
         total = round((time.perf_counter() - built) * 1000, 1)
@@ -667,9 +670,13 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
             seen = live.claim(key, body.seq)
             if seen is not None:  # el iPhone reintentó (no le llegó la respuesta) o llegó atrasada: ya se aplicó
                 input_log.record([{"from": "iphone", "action": actions[0], "n": len(actions), "seq": body.seq,
-                                   "repeated": seen[0], "via": via}])
-                return {"ok": True, "target": seen[1] or "ui", "applied_seq": seen[0], "ui_rev": live.rev, "applied": 0,
-                        "repeated": True}
+                                   "repeated": seen.seq, "via": via}])
+                # Lo mismo que la primera vez: si la tecla no llegó (otra ventana, un juego), un reintento no dice «ok».
+                again: dict[str, Any] = {"ok": seen.ok, "target": seen.target or "ui", "applied_seq": seen.seq,
+                                         "ui_rev": live.rev, "applied": 0, "repeated": True}
+                if seen.detail:
+                    again["detail"] = seen.detail
+                return again
         catalog, shell = main_app.state.catalog, main_app.state.shell
         targets, entries, front = [], [], None
         for n, action in enumerate(actions):
@@ -693,8 +700,6 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
                             "front_ms": round((t1 - t0) * 1000, 1), "deliver_ms": round((t2 - t1) * 1000, 1),
                             "ms": round((t2 - started) * 1000, 1)})
         input_log.record(entries)
-        if body.seq is not None:
-            live.applied(key, body.seq, targets[-1])
         ok = all(companion.remote_ok(a, t) for a, t in zip(actions, targets, strict=True))
         out: dict[str, Any] = {"ok": ok, "target": targets[-1], "applied_seq": body.seq, "ui_rev": live.rev,
                                "applied": len(actions)}
@@ -703,6 +708,8 @@ def create_public_app(config: Config, main_app: FastAPI, guard: FailedTokens | N
         if not ok:
             missed = next(t for a, t in zip(actions, targets, strict=True) if not companion.remote_ok(a, t))
             out["detail"] = companion.REMOTE_MISSED.get(missed, "")
+        if body.seq is not None:
+            live.applied(key, body.seq, targets[-1], ok, out.get("detail", ""))
         return out
 
     @public.post("/api/companion/input")

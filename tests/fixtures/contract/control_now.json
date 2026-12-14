@@ -1,0 +1,28 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/control/now",
+    "query": {
+      "since": -1,
+      "wait": 1
+    }
+  },
+  "response": {
+    "at": 1700000000.0,
+    "game": null,
+    "inbox": [],
+    "players": null,
+    "playing": null,
+    "rev": 0,
+    "ui": {
+      "screen": "home",
+      "text_field": false
+    },
+    "volume": {
+      "extra_max": 200,
+      "level": 50,
+      "muted": false
+    }
+  },
+  "status": 200
+}

@@ -1,0 +1,24 @@
+{
+  "request": {
+    "body": {
+      "actions": [
+        "down",
+        "down",
+        "right"
+      ],
+      "seq": 2,
+      "session": "s1"
+    },
+    "method": "POST",
+    "path": "/api/companion/input"
+  },
+  "response": {
+    "applied": 0,
+    "applied_seq": 2,
+    "ok": true,
+    "repeated": true,
+    "target": "ui",
+    "ui_rev": 0
+  },
+  "status": 200
+}

@@ -243,11 +243,42 @@ def test_subtitle_notice_and_no_more_shapes(apps):
 
 def test_remote_and_console_shapes(apps):
     _, public, _, _, tmp = apps
-    call(public, "companion_input", "POST", "/api/companion/input", tmp, body={"action": "select"})
+    one = call(public, "companion_input", "POST", "/api/companion/input", tmp,
+               body={"action": "select", "seq": 1, "session": "s1"})
+    assert one["applied_seq"] == 1 and one["applied"] == 1
+    batch = call(public, "companion_input_batch", "POST", "/api/companion/input", tmp,
+                 body={"actions": ["down", "down", "right"], "seq": 2, "session": "s1"})
+    assert batch["targets"] == ["ui", "ui", "ui"] and batch["applied"] == 3
+    again = call(public, "companion_input_repeated", "POST", "/api/companion/input", tmp,
+                 body={"actions": ["down", "down", "right"], "seq": 2, "session": "s1"})
+    assert again["repeated"] is True and again["applied"] == 0 and again["applied_seq"] == 2
     call(public, "companion_text", "POST", "/api/companion/text", tmp, body={"text": "hola", "submit": False})
     call(public, "companion_console", "GET", "/api/companion/console", tmp)
     call(public, "companion_game_409", "POST", "/api/companion/game", tmp, body={"action": "resume"})
     call(public, "companion_inbox_ack", "POST", "/api/companion/inbox/ack", tmp, body={"ids": ["nada"]})
+
+
+def test_home_network_control_shapes(apps, monkeypatch):
+    """CC · remote_lan: el pase de la red de casa (`/api/companion/lan`) y el control por ella (`/control/input`,
+    `/control/now`)."""
+    from orbital import home_lan
+
+    local, public, main, _, tmp = apps
+    monkeypatch.setattr(home_lan, "private_ipv4", lambda: "192.168.1.9")
+    public.app.state.lan_port = 8712
+    key = {"Authorization": f"Bearer {pair(local, public, main)['key']}"}
+    response = public.get("/api/companion/lan", headers=key)
+    info = response.json()
+    secret = {"pass": "<pass>", "orbital": "<orbital>"}  # al azar en cada corrida
+    check("companion_lan", {"request": {"method": "GET", "path": "/api/companion/lan"}, "status": response.status_code,
+                            "response": normalize({**info, **secret}, tmp)}, tmp)
+    lan = TestClient(home_lan.create_lan_app(public.app), base_url=info["base"], client=("192.168.1.30", 50000))
+    passed = {info["header"]: info["pass"]}
+    got = call(lan, "control_input", "POST", "/control/input", tmp, headers=passed,
+               body={"actions": ["down", "left"], "seq": 1, "session": "s1"})
+    assert got["ok"] is True and got["applied_seq"] == 1
+    now = call(lan, "control_now", "GET", "/control/now", tmp, headers=passed, params={"since": -1, "wait": 1})
+    assert "rev" in now and "ui" in now
 
 
 def test_sync_shapes(apps):

@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/companion/lan"
+  },
+  "response": {
+    "base": "http://192.168.1.9:8712",
+    "expires": 1700000000,
+    "header": "X-Orbital-Pass",
+    "input": "/control/input",
+    "now": "/control/now",
+    "orbital": "<orbital>",
+    "pass": "<pass>"
+  },
+  "status": 200
+}

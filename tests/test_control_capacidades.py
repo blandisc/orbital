@@ -10,12 +10,13 @@ import asyncio
 import threading
 import time
 from types import SimpleNamespace
+from unittest.mock import ANY
 
 import pytest
 from fastapi.testclient import TestClient
 
 from orbital import companion, home_lan
-from orbital.companion_live import Live
+from orbital.companion_live import MAX_WAITERS, SEQ_DEVICES, Live
 from orbital.server import create_app, create_public_app
 
 AUTH = {"Authorization": "Bearer secreto"}
@@ -168,9 +169,9 @@ def test_waiting_does_not_hold_a_thread_from_the_keys(tv):
 
 def test_live_wakes_waiters_from_another_loop_and_remembers_each_device():
     live = Live()
-    assert live.claim("a", 3) is None and live.claim("a", 3) == (3, "") and live.claim("a", 2) == (3, "")
+    assert live.claim("a", 3) is None and live.claim("a", 3) == (3, "", True, "") and live.claim("a", 2) == (3, "", True, "")
     live.applied("a", 3, "ui")
-    assert live.claim("a", 3) == (3, "ui") and live.claim("a", 4) is None and live.claim("b", 1) is None
+    assert live.claim("a", 3) == (3, "ui", True, "") and live.claim("a", 4) is None and live.claim("b", 1) is None
 
     async def wait() -> bool:
         return await live.wait(live.rev, 5)
@@ -185,6 +186,91 @@ def test_live_wakes_waiters_from_another_loop_and_remembers_each_device():
     assert live.observe({"x": 1}) == live.rev, "la primera lectura solo queda de referencia"
     before = live.rev
     assert live.observe({"x": 1}) == before and live.observe({"x": 2}) == before + 1
+
+
+@pytest.mark.reloj
+def test_a_retried_key_that_did_not_arrive_still_says_it_did_not(tv, monkeypatch):
+    """Revisión del 14 dic 2026: si se pierde la respuesta a una tecla que no llegó (otra ventana al frente) y el iPhone
+    reintenta con la misma `seq`, antes contestaba «ok». Ahora contesta lo mismo que la primera vez."""
+    tv.main.state.bus.subscribe()
+    sent = _ui_events(tv)
+    monkeypatch.setattr(companion, "_front", lambda catalog, shell: "other")
+    headers = {**AUTH, "X-Orbital-Device-Id": "CCC-3"}
+    first = tv.public.post("/api/companion/input", json={"action": "down", "seq": 4}, headers=headers).json()
+    again = tv.public.post("/api/companion/input", json={"action": "down", "seq": 4}, headers=headers).json()
+    assert first["ok"] is False and first["target"] == "other"
+    assert again["repeated"] and again["ok"] is False and again["target"] == "other" and again["applied"] == 0
+    assert again["detail"] == first["detail"] and "otra ventana" in again["detail"] and sent == []
+    monkeypatch.setattr(companion, "_front", lambda catalog, shell: "ui")
+    fine = tv.public.post("/api/companion/input", json={"action": "down", "seq": 5}, headers=headers).json()
+    repeat = tv.public.post("/api/companion/input", json={"action": "down", "seq": 5}, headers=headers).json()
+    assert fine["ok"] is True and repeat == {"ok": True, "target": "ui", "applied_seq": 5, "ui_rev": ANY, "applied": 0,
+                                             "repeated": True}
+    assert sent == ["down"]
+
+
+def test_a_device_still_typing_is_never_forgotten_for_newer_ones():
+    """LRU: la memoria de `seq` olvida al que lleva más sin usarse, no al que llegó primero (antes, tras 64 sesiones
+    nuevas se olvidaba una viva y su reintento se aplicaba dos veces)."""
+    live = Live()
+    assert live.claim("vivo", 1) is None
+    for i in range(SEQ_DEVICES - 1):
+        assert live.claim(f"viejo{i}", 1) is None
+    assert live.claim("vivo", 2) is None, "sigue tecleando"
+    for i in range(SEQ_DEVICES - 1):
+        assert live.claim(f"nuevo{i}", 1) is None
+    assert live.claim("vivo", 2) == (2, "", True, ""), "su reintento no se aplica otra vez"
+    assert live.claim("viejo0", 1) is None, "el que no se usó, se olvidó"
+
+
+def test_a_wait_whose_iphone_hung_up_frees_its_place():
+    """Starlette no cancela la espera cuando el iPhone cierra la conexión: quien espera lo mira cada segundo y se va."""
+    live = Live()
+
+    async def hung_up() -> bool:
+        return True
+
+    async def still_there() -> bool:
+        return False
+
+    async def run() -> tuple[list[bool], int, bool]:
+        started = time.monotonic()
+        gone = await asyncio.gather(*(live.wait(live.rev, 20, gone=hung_up) for _ in range(MAX_WAITERS + 8)))
+        assert time.monotonic() - started < 3, "no esperan los 20 s"
+        free = live.waiting
+        asyncio.get_running_loop().call_later(.3, live.bump)
+        return list(gone), free, await live.wait(live.rev, 5, gone=still_there)
+
+    loop = asyncio.new_event_loop()
+    try:
+        gone, free, woke = loop.run_until_complete(run())
+    finally:
+        loop.close()
+    assert gone == [False] * (MAX_WAITERS + 8) and free == 0
+    assert woke is True, "el siguiente sí encuentra lugar y despierta con el cambio"
+
+
+@pytest.mark.reloj
+def test_the_now_route_stops_waiting_when_the_iphone_hangs_up(tv):
+    """La misma espera de `/api/companion/now` y `/control/now` (la de la red de casa): un iPhone que colgó no la sostiene."""
+    rev = tv.public.get("/api/companion/now", headers=AUTH).json()["rev"]
+    live = tv.main.state.companion_live
+
+    class Gone:
+        async def is_disconnected(self) -> bool:
+            return True
+
+    async def run() -> tuple[dict, float, int]:
+        started = time.monotonic()
+        got = await tv.public.app.state.control_now(Gone(), rev, 20, "lan")
+        return got, time.monotonic() - started, live.waiting
+
+    loop = asyncio.new_event_loop()
+    try:
+        got, took, waiting = loop.run_until_complete(run())
+    finally:
+        loop.close()
+    assert got["gone"] is True and took < 3 and waiting == 0
 
 
 def test_the_state_key_ignores_what_changes_by_itself():
