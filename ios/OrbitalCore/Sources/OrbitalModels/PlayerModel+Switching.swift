@@ -70,6 +70,7 @@ extension PlayerModel {
     func goBackAfterSwitch() -> Bool {
         guard let back = switchBack, let url = back.source.playbackURL, !closing else { return false }
         switchBack = nil
+        rememberChoice(anyTime: true)
         if let source, source.index != back.source.index { markFailed(source, "la elegiste y no llegó a sonar: se vuelve a la de antes") }
         generation += 1
         let mine = generation
