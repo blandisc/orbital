@@ -542,6 +542,7 @@
        antes de que su control baje a otro renglón (V5: «Letra de / los / subtítulos» se partía en tres). */
     --settings-where-width: 24rem;
     --settings-name-min: 15rem;
+    --row-peek: 0rem; /* Películas y series: la señal de la fila siguiente baja al renglón del pie (shelf.css) */
 }
 
 /* El color del juego enfocado: registrado para que cambie con transición suave. */

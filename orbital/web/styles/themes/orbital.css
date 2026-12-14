@@ -266,7 +266,7 @@
   --tv-scrim-rows:
     linear-gradient(180deg, color-mix(in oklab, var(--color-backdrop-deep) 70%, transparent) 0%, transparent 18%),
     linear-gradient(180deg, transparent 44%, color-mix(in oklab, var(--color-backdrop-deep) 80%, transparent) 58%, var(--color-backdrop-deep) 76%),
-    linear-gradient(color-mix(in oklab, var(--color-backdrop-deep) 22%, transparent), color-mix(in oklab, var(--color-backdrop-deep) 22%, transparent)),
+    linear-gradient(color-mix(in oklab, var(--color-backdrop-deep) 34%, transparent), color-mix(in oklab, var(--color-backdrop-deep) 34%, transparent)),
     var(--scrim-hero);
   --tv-veil-bar: linear-gradient(180deg, color-mix(in oklab, var(--color-bg) 85%, transparent) 0%, color-mix(in oklab, var(--color-bg) 55%, transparent) 55%, transparent 100%);
 }
