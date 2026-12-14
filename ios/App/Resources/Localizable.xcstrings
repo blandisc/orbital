@@ -9346,6 +9346,17 @@
         }
       }
     },
+    "Continuar episodio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue episode"
+          }
+        }
+      }
+    },
     "Continuar la película": {
       "extractionState": "manual",
       "localizations": {
@@ -11435,6 +11446,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "From any movie or show, one tap: it starts in the living room right where you left off."
+          }
+        }
+      }
+    },
+    "Desde el inicio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the start"
           }
         }
       }
@@ -30650,6 +30672,17 @@
         }
       }
     },
+    "Pedir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request"
+          }
+        }
+      }
+    },
     "Pedir a la nube": {
       "extractionState": "manual",
       "localizations": {
@@ -30723,6 +30756,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Request just the next episode"
+          }
+        }
+      }
+    },
+    "Pedirla": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request it"
           }
         }
       }
@@ -45879,6 +45923,17 @@
         }
       }
     },
+    "Tu pedido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your request"
+          }
+        }
+      }
+    },
     "Tu pedido está en cola en la nube": {
       "extractionState": "manual",
       "localizations": {
@@ -47749,6 +47804,17 @@
         }
       }
     },
+    "Ver de internet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch online"
+          }
+        }
+      }
+    },
     "Ver el anterior": {
       "extractionState": "manual",
       "localizations": {
@@ -48305,6 +48371,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "See all"
+          }
+        }
+      }
+    },
+    "Ver tu pedido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your request"
           }
         }
       }

@@ -2365,6 +2365,14 @@ TV_LEGENDS = {
     'Volver a los idiomas': 'Back to the languages',
     'Volver al canal': 'Back to the channel',
     '¿Cómo vas?': "How's it going?",
+    # Lo que dice A en la ficha: un ternario en dos renglones (title.js) y los verbos cortos de core/watch.js.
+    'Continuar episodio': 'Continue episode',
+    'Desde el inicio': 'From the start',
+    'Pedir': 'Request',
+    'Pedirla': 'Request it',
+    'Tu pedido': 'Your request',
+    'Ver de internet': 'Watch online',
+    'Ver tu pedido': 'See your request',
 }
 RUNTIME_KEYS.update(TV_LEGENDS)
 
