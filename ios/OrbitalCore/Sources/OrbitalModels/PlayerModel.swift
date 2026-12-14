@@ -164,7 +164,7 @@ public final class PlayerModel: ObservableModel {
 
     var consuming: Task<Void, Never>?
     var transition: Task<Void, Never>?
-    var failedSources = Set<Int>()
+    var failedSources = Set<String>()   // por su huella (`Source.key`): con otra lista, el número es otra versión
     /// El último aviso de Torrentio de este video (su «RD error» o su video de «descargando»): por qué falló, en palabras (R5).
     public internal(set) var lastNotice: StreamNotice? { didSet { if oldValue != lastNotice { changed() } } }
     /// Las versiones que ya se le pidieron a Real-Debrid al abrirlas: un reintento no las vuelve a pedir (R6).

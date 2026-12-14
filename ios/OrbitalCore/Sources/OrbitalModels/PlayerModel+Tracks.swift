@@ -33,7 +33,7 @@ extension PlayerModel {
     func offerVersionInYourLanguage(_ s: EngineSnapshot, prefs: Preferences) {
         guard let current = source, let request else { return }
         // La elegiste tú en «Elegir versión»: no se te ofrece otra.
-        if request.sourceIndex == current.index { return }
+        if playingYourPick { return }
         let have = Self.realAudio(s.audioTracks, source: current)
         let want = prefs.wanted
         guard !have.isEmpty, !have.contains(where: { $0 == want || (want.count == 2 && $0.hasPrefix(want)) }) else { return }
@@ -42,7 +42,7 @@ extension PlayerModel {
         if want == "es-419", have.contains("es") { notice = .spanishUnspecified; return }
         // Ni una que ya falló, ni una que ya se comprobó en otro idioma, ni una de cine, un tráiler u otra película.
         let better = sourceChoices.first { choice in
-            guard choice.index != current.index, choice.playbackURL != nil, !failedSources.contains(choice.index),
+            guard choice.index != current.index, choice.playbackURL != nil, !failedSources.contains(choice.key),
                   !choice.tags.contains("CAM"), !choice.tags.contains("Tráiler"), !choice.tags.contains(Streams.otherTitleTag), !choice.tags.contains(Streams.otherEpisodeTag) else { return false }
             if let checked = titlePrefs.checkedAudio(choice.key) { return checked.contains { $0.code == want } }
             return choice.audio.contains { $0.code == want && $0.evidence.solid }

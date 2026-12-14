@@ -227,6 +227,8 @@ extension PlayerModel {
               let url = pick.playbackURL, url != current.playbackURL else { return false }
         sourceChoices = fresh; choicesAt = clock()
         source = pick
+        // La elegiste tú: en la lista nueva tiene otro número (la huella sigue igual).
+        if self.request?.sourceIndex == current.index { self.request?.sourceIndex = pick.index }
         Self.note("al volver: el enlace de antes no abrió, se prueba con uno nuevo")
         do {
             try await loadVideo(url, at: position)

@@ -15,6 +15,14 @@ extension PlayerModel {
     /// `automatic`: la versión que pone el reproductor (SL-1, la de ahora iba lenta), ya elegida de la lista: no cuenta como
     /// tuya, el aviso lo dice y aquí no se vuelve a pedir la lista (con otra lista, el mismo número sería otra versión: otro
     /// idioma, una CAM…). Se busca por su huella (`key`), no por su número.
+    /// La versión que suena es la que elegiste tú (en la ficha o en «Elegir versión»): por su huella; sin ella, por su número.
+    /// Con otra lista (enlaces renovados) el número cambia y la huella no.
+    var playingYourPick: Bool {
+        guard let request, let source else { return false }
+        if let key = request.sourceKey { return key == source.key }
+        return request.sourceIndex != nil && request.sourceIndex == source.index
+    }
+
     public func switchSource(to index: Int, language: String? = nil, automatic: Source? = nil) async {
         guard let request, !closing else { return }
         if automatic == nil { userTouched() }
@@ -44,7 +52,7 @@ extension PlayerModel {
             if wasPlaying { await engine.play() }
             return
         }
-        if automatic == nil { self.request?.sourceIndex = choice.index }
+        if automatic == nil { self.request?.sourceIndex = choice.index; self.request?.sourceKey = choice.key }
         self.request?.audioLanguage = nil   // lo de «solo esta vez» era de la versión que dejas; manda lo que elijas aquí
         let subtitlesWereOn = snapshot.selectedSubtitle != nil
         rememberChoice(anyTime: true, going: choice)   // tus pistas del primer minuto pasan a la otra versión (13 dic 2026)
@@ -75,11 +83,11 @@ extension PlayerModel {
         guard let back = switchBack, let url = back.source.playbackURL, !closing else { return false }
         switchBack = nil
         rememberChoice(anyTime: true, going: back.source)
-        if let source, source.index != back.source.index { markFailed(source, "la elegiste y no llegó a sonar: se vuelve a la de antes") }
+        if let source, source.key != back.source.key { markFailed(source, "la elegiste y no llegó a sonar: se vuelve a la de antes") }
         generation += 1
         let mine = generation
         acceptingSnapshots = false
-        if !slow.automaticSwitch { request?.sourceIndex = back.source.index }   // la de antes no era «tuya» si el cambio fue solo
+        if !slow.automaticSwitch { request?.sourceIndex = back.source.index; request?.sourceKey = back.source.key }   // la de antes no era «tuya» si el cambio fue solo
         source = back.source
         phase = .preparing
         if notice != .notReadyOnRealDebrid { notice = .switchFailedBack }
