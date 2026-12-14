@@ -59,6 +59,7 @@ struct LibraryHome: View {
             }
             .padding(.top, DS.Layout.betweenSubsections)   // aire bajo la barra de la Mac, como el primer estante de Inicio
             .padding(.bottom, DS.Layout.screenBottom)
+            .refreshOrbitHost()   // la luna de tirar para actualizar (sin ella, jalar actualizaba sin que se viera nada)
         }
         .scrollBounceBehavior(.basedOnSize)
         .orbitalRefreshable { [model] in await model.load(list: SavedModel.watchlist) }

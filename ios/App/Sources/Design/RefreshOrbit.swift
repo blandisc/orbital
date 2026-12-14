@@ -3,7 +3,8 @@ import OrbitalCore
 
 /// Tirar para actualizar con la marca de Orbital (en vez de la ruedita del sistema): mientras jalas, el anillo del planeta se
 /// dibuja de una punta a la otra; al soltar pasado el umbral, la luna orbita alrededor del planeta hasta que termina. Con
-/// «Reducir movimiento», la luna no gira: el planeta late con un fundido. VoiceOver tiene la acción «Actualizar».
+/// «Reducir movimiento», la luna no gira: el planeta late despacio con un fundido. Al terminar se va con un fundido. VoiceOver
+/// tiene la acción «Actualizar» y dice «Actualizando» al empezar.
 struct RefreshOrbit: View {
     /// 0…1: cuánto has jalado hacia el umbral.
     let pull: CGFloat
@@ -29,10 +30,13 @@ struct RefreshOrbit: View {
         .foregroundStyle(DS.text)
         .frame(width: size, height: size)
         .opacity(refreshing ? (reduceMotion && turn ? DS.Opacity.dimmed : 1) : min(1, pull * 1.5))
-        .scaleEffect(refreshing ? 1 : DS.Refresh.startScale + (1 - DS.Refresh.startScale) * pull)
+        // Con «Reducir movimiento» no crece ni se encoge: solo aparece y se va con la opacidad.
+        .scaleEffect(refreshing || reduceMotion ? 1 : DS.Refresh.startScale + (1 - DS.Refresh.startScale) * pull)
+        // Encima del arte (la portada de Inicio): una sombra suave para que se lea sobre un cielo claro.
+        .shadow(DS.Elevation.low)
         .onChange(of: refreshing, initial: true) { _, now in
             guard now else { turn = false; return }
-            withAnimation(reduceMotion ? DS.Motion.fade.repeatForever() : .linear(duration: DS.Refresh.lap).repeatForever(autoreverses: false)) { turn = true }   // ds-exception: la luna da vueltas parejas
+            withAnimation(reduceMotion ? .easeInOut(duration: DS.Refresh.pulse).repeatForever() : .linear(duration: DS.Refresh.lap).repeatForever(autoreverses: false)) { turn = true }   // ds-exception: la luna da vueltas parejas
         }
         .accessibilityHidden(true)
     }
@@ -57,6 +61,27 @@ struct RefreshOrbit: View {
     }
     /// Se soltó pasada la puerta: lo que se abre se queda abierto mientras la orilla regresa.
     var entering = false
+    /// El contenido de la lista (`refreshOrbitHost`), para saber si algo es lo primero de arriba.
+    nonisolated static var page: String { "refresh-page" }
+}
+
+/// El arte de orilla a orilla que abre una lista (la portada de Inicio): al jalar para actualizar se estira desde abajo y llena
+/// el hueco que se abre arriba, también mientras la luna gira; entre la barra y el arte nunca se asoma el fondo (Fer, 14 dic
+/// 2026: «rebota el carrusel principal, pero deja un leve espacio entre el carrusel y la barra»). `above`: el aire de la página
+/// sobre el arte, que también cubre (el arte llega a la barra también quieto). Solo si es lo primero de la lista: con una
+/// tarjeta arriba (un aviso) el hueco se abre sobre ella, no sobre el arte. Sigue al dedo, no es una animación: igual con
+/// «Reducir movimiento». El carrusel que lo contiene no debe recortar hacia arriba (`heroClip`).
+private struct PullStretch: ViewModifier {
+    let above: CGFloat
+    @Environment(RefreshPull.self) private var state: RefreshPull?
+
+    func body(content: Content) -> some View {
+        let gap = (state?.distance ?? 0) + (state?.refreshing == true ? DS.Refresh.slot : 0) + above
+        content.visualEffect { [gap, above] view, proxy in
+            let leads = proxy.frame(in: .named(RefreshPull.page)).minY <= above + 1
+            return view.scaleEffect(leads ? 1 + gap / max(1, proxy.size.height) : 1, anchor: .bottom)
+        }
+    }
 }
 
 /// El hueco de la luna, detrás del contenido de la lista (no alrededor de la lista: una capa encima o detrás de ella le impedía
@@ -72,6 +97,7 @@ private struct RefreshOrbitHost: ViewModifier {
         // El hueco mientras actualiza se abre corriendo el contenido, no cambiando su alto: así, al regresar, la página no se
         // vuelve a acomodar entera (en Inicio se trababa el regreso, Fernando, 25 nov 2026).
         content
+            .coordinateSpace(.named(RefreshPull.page))   // `pullStretch`: ¿lo estirable es lo primero de la lista?
             .offset(y: refreshing ? DS.Refresh.slot : 0)
             .background(alignment: .top) { if !front { moon } }
             .overlay(alignment: .top) { if front { moon } }
@@ -152,11 +178,15 @@ private struct OrbitalRefreshable: ViewModifier {
     private func start() {
         guard !state.refreshing else { return }
         withAnimation(DS.Motion.snap(reduceMotion) ?? DS.Motion.fade) { state.refreshing = true }
+        AccessibilityNotification.Announcement(String(localized: "Actualizando")).post()   // la luna no se ve con VoiceOver: se dice
         Task {
             // RF3 (25 nov 2026, «acaba muy rápido el refresh… le das para abajo y se cierra inmediatamente»): la luna da al menos
             // `minimumSpin`, aunque lo de la red llegue antes; si no, parecía que no había pasado nada.
             let started = ContinuousClock.now
             await action()
+            #if DEBUG
+            if Demo.has("-demo-refresh-slow") { _ = await Task.nap(for: DS.Refresh.minimumSpin * 4) }   // una red lenta: la luna sigue girando
+            #endif
             let left = DS.Refresh.minimumSpin - (ContinuousClock.now - started)
             if left > .zero { _ = await Task.nap(for: left) }
             withAnimation(DS.Motion.snap(reduceMotion) ?? DS.Motion.fade) { state.refreshing = false }
@@ -172,6 +202,10 @@ extension View {
     /// `onBeyond` y no actualiza (la portada de Explorar abre el mosaico). `beyond` nil: sin puerta.
     func orbitalRefreshable(beyond: CGFloat?, onBeyond: @escaping () -> Void, _ action: @escaping @Sendable () async -> Void) -> some View {
         modifier(OrbitalRefreshable(action: action, beyond: beyond, onBeyond: onBeyond))
+    }
+    /// El arte que abre la lista se estira al jalar y llena el hueco hasta la barra (`PullStretch`). nil: quieto.
+    @ViewBuilder func pullStretch(above: CGFloat?) -> some View {
+        if let above { modifier(PullStretch(above: above)) } else { self }
     }
     /// Donde se pinta la luna de `orbitalRefreshable`: el contenido de la lista (lo de adentro del `ScrollView`).
     func refreshOrbitHost(front: Bool = false) -> some View { modifier(RefreshOrbitHost(front: front)) }

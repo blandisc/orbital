@@ -33,7 +33,8 @@ public struct HeroCollapse: Equatable, Sendable {
     public var contentScale: Double
 
     /// `minY`: dónde está la parte de arriba del arte en el desplazamiento (negativo al subir, positivo al jalar hacia abajo).
-    /// Con «Reducir movimiento» no hay escala ni desenfoque: solo se desvanece. `card`: el arte es una tarjeta (modo claro) y
+    /// Con «Reducir movimiento» no hay desenfoque ni encogido al subir: solo se desvanece. Al jalar sí se estira (sigue al dedo, no
+    /// es una animación): si no, entre la barra y el arte se asomaba el fondo (14 dic 2026). `card`: el arte es una tarjeta (modo claro) y
     /// sube nítida con el contenido, sin desenfoque ni desvanecido (desenfocada se lavaba a un rectángulo gris).
     public static func at(minY: Double, height: Double, reduceMotion: Bool, card: Bool = false, tuning t: Tuning) -> HeroCollapse {
         let h = max(height, 1)
@@ -42,7 +43,7 @@ public struct HeroCollapse: Equatable, Sendable {
         let fade = card ? 1 : 1 - smoothstep(t.fadeFrom, 1, p)
         let content = 1 - smoothstep(0, t.contentFadeEnd, p)
         if reduceMotion {
-            return HeroCollapse(progress: p, scale: 1, blur: 0, artOpacity: fade, contentOpacity: content, contentScale: 1)
+            return HeroCollapse(progress: p, scale: 1 + pull, blur: 0, artOpacity: fade, contentOpacity: content, contentScale: 1)
         }
         return HeroCollapse(progress: p,
                             scale: 1 + pull,

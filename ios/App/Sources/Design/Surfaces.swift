@@ -259,6 +259,15 @@ enum RowEdge { case bleeds, inCard }
 
 extension View {
     func rowEdge(_ edge: RowEdge) -> some View { modifier(RowEdgeClip(edge: edge)) }
+    /// El recorte de un carrusel de portada (Inicio): a los lados, para que la de al lado no se asome; hacia arriba no, para que
+    /// el arte estirado (`pullStretch`) llegue a la barra al jalar (14 dic 2026). `board`: la tarjeta con esquinas del tablero.
+    @ViewBuilder func heroClip(board: Bool) -> some View {
+        if board {
+            clipShape(RoundedRectangle(cornerRadius: DS.Radius.xxl, style: .continuous))
+        } else {
+            scrollClipDisabled().mask { Rectangle().padding(.top, -DS.HomeHero.stretchRoom) }
+        }
+    }
 }
 
 extension ScrollGeometry {

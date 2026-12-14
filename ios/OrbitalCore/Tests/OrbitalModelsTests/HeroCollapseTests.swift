@@ -54,7 +54,8 @@ final class HeroCollapseTests: XCTestCase {
     func testReduceMotionOnlyFades() {
         for y in [-100.0, -250, -400, 120] {
             let s = HeroCollapse.at(minY: y, height: 400, reduceMotion: true, tuning: tuning)
-            XCTAssertEqual(s.scale, 1); XCTAssertEqual(s.blur, 0); XCTAssertEqual(s.contentScale, 1)
+            // Al jalar (y > 0) se estira igual: sigue al dedo y no deja ver el fondo entre la barra y el arte (14 dic 2026).
+            XCTAssertEqual(s.scale, 1 + max(0, y) / 400); XCTAssertEqual(s.blur, 0); XCTAssertEqual(s.contentScale, 1)
             let moving = HeroCollapse.at(minY: y, height: 400, reduceMotion: false, tuning: tuning)
             XCTAssertEqual(s.artOpacity, moving.artOpacity); XCTAssertEqual(s.contentOpacity, moving.contentOpacity)
         }

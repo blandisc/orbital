@@ -50,6 +50,9 @@ struct BleedArt<Content: View>: View {
     var keepsWide = false
     /// El destacado de Inicio: la franja del texto, más oscura (VH-A, `ArtVeil(kind: .heroFoot)`).
     var footVeil = false
+    /// El arte que abre una lista con la luna: llega a la barra (cubre este aire de arriba) y al jalar se estira hasta ella
+    /// (`pullStretch`). Solo de orilla a orilla: una tarjeta (modo claro) tiene su aire. nil: quieto.
+    var stretch: CGFloat? = nil
     @ViewBuilder var content: Content
     @Environment(\.colorScheme) private var scheme
     @Environment(\.artFromTop) private var fromTop
@@ -89,6 +92,7 @@ struct BleedArt<Content: View>: View {
                 let s = BleedCollapse.state(proxy, on: on, still: still, card: card, raised: raised)
                 return view.scaleEffect(s.scale, anchor: .bottom).blur(radius: s.blur).opacity(s.artOpacity)
             }
+            .pullStretch(above: isCard ? nil : stretch)
             .background { if let zoom { Color.clear.playerZoomSource(zoom) } }   // ds-exception: el marco quieto del zoom, no se ve
             // El logo y la frase se van con el contenido y antes que el arte: no se quedan detrás de los datos.
             content.onArt().padding(.horizontal, DS.Space.gutter).padding(.bottom, isCard ? DS.Space.s6 : DS.Space.s2)

@@ -21,7 +21,7 @@ struct HomeHeroSlide: View {
         // ficha en vez de reproducir).
         // Sin el porqué en turquesa arriba del título («En tendencia esta semana»): en la portada sobraba (Fer, 13 dic 2026:
         // «podríamos quitar el letrerito… del carrusel principal»). El logo, sus datos y «Ver» bastan.
-        BleedArt(url: s.wide, title: titleName(s.title, id: s.imdb, kind: s.kind), aspect: aspect, fallback: s.poster, tall: TallArtKey(imdb: s.imdb, kind: s.kind), tile: tile, footVeil: true) {
+        BleedArt(url: s.wide, title: titleName(s.title, id: s.imdb, kind: s.kind), aspect: aspect, fallback: s.poster, tall: TallArtKey(imdb: s.imdb, kind: s.kind), tile: tile, footVeil: true, stretch: HomeView.pageTop) {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: titleName(s.title, id: s.imdb, kind: s.kind), size: .hero)

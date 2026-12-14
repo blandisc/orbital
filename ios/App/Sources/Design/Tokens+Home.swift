@@ -12,6 +12,8 @@ extension DS {
         /// Dónde queda el sujeto (caras o lo que más llama la atención, `FocalPoint`) en la portada recortada: un poco arriba del
         /// centro, porque abajo van el texto y el desvanecido. Si el arte no da para tanto, se queda en la orilla (sin huecos).
         static let subjectAt = CGPoint(x: 0.5, y: 0.4)
+        /// Cuánto puede subir el arte de la portada sobre su lugar al jalar para actualizar (`heroClip`): más que el jalón más largo.
+        static let stretchRoom: CGFloat = 1000
         static let aspect: CGFloat = 1.1, aspectShort: CGFloat = 1.25, shortScreen: CGFloat = 700, aspectWide: CGFloat = 1.9
         /// Desde qué ancho la ventana es «ancha» (el iPad mini de pie mide 744: antes el umbral era 800 y le tocaba la portada
         /// del iPhone, de casi toda la pantalla). En ventana ancha y de pie (iPad vertical) la portada es menos apaisada que

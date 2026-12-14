@@ -8,6 +8,8 @@ extension HomeView {
     /// del Duo, abierto, de pie o a medio abrir (Fernando, 30 nov 2026: «que estuvieran en el mismo nivel los controles… y hasta
     /// arriba donde está… la señal… y horas, porque si no siento que se desperdicia espacio»).
     static var headerInBar: Bool { WindowMetrics.shortPhone || WindowMetrics.duoInner }
+    /// El aire de arriba de la página (el de Para ti y Buscar). La portada de orilla a orilla lo cubre: llega a la barra.
+    static let pageTop = DS.Space.s2
 
     /// El logo a la izquierda y el control y tu foto a la derecha, como en todo iPhone (Fernando, 1 dic 2026: «mantener el
     /// patrón que la gente sabe de que perfil, ajustes está a la derecha… en cualquier modo»). Antes iban junto al logo porque

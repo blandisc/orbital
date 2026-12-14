@@ -104,6 +104,7 @@ struct GamesHome: View {
                 }
                 .padding(.top, sides ? DS.Layout.screenTop : 0)
                 .padding(.bottom, DS.Layout.screenBottom)
+                .refreshOrbitHost()   // la luna de tirar para actualizar (sin ella, jalar actualizaba sin que se viera nada)
             }
         }
         // Acostado con dos lados no hay vidrio (cortaba la tarjeta de la izquierda): sin esto las filas pasaban por debajo de

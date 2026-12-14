@@ -24,6 +24,12 @@ extension DesignRulesTests {
     func testPullToRefreshIsAlwaysTheOrbit() throws {
         let used = try sources().filter { !$0.path.contains("RefreshOrbit") }.flatMap { f in f.lines.filter { $0.contains(".refreshable {") || $0.contains(".refreshable{") }.map { "\(f.path): \($0)" } }
         XCTAssertEqual(used, [], "Tirar para actualizar con la ruedita del sistema: usa orbitalRefreshable / orbitalRefreshableList")
+        // 14 dic 2026: Juegos y Biblioteca actualizaban sin que se viera nada (sin `refreshOrbitHost` la luna no tiene dónde pintarse).
+        let hostless = try sources().filter { !$0.path.contains("RefreshOrbit") }.filter { f in
+            f.lines.contains { $0.contains(".orbitalRefreshable") && !$0.contains("orbitalRefreshableList") && !$0.contains("func ") }
+                && !f.lines.contains { $0.contains(".refreshOrbitHost(") }
+        }.map(\.path)
+        XCTAssertEqual(hostless, [], "Con orbitalRefreshable, el contenido lleva .refreshOrbitHost(): si no, la luna no se ve")
     }
 
     /// Las pestañas llevan el mismo encabezado (HB1, Fernando, 23 nov 2026: «Explorar es diferente a Biblioteca y Buscar…

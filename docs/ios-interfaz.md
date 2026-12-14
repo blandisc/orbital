@@ -1509,6 +1509,15 @@ funden con máscara o velo hacia el fondo, sin recorte que se mueva. En la TV el
 
 ### «Mejor resultado» es la más conocida de las exactas (16 nov 2026)
 
+- **Ni se asoma el fondo entre la barra y el arte** (14 dic 2026, Fer: «rebota el carrusel principal, pero deja un leve
+  espacio entre el carrusel y la barra»). El arte de orilla a orilla que abre una lista llega a la barra quieto, al jalar
+  para actualizar y mientras la luna gira: se estira desde abajo y llena el hueco (`BleedArt(stretch:)`, `pullStretch`; la
+  ficha, con `collapses`). Su carrusel recorta solo a los lados (`heroClip`). Sigue al dedo, así que vale también con
+  «Reducir movimiento». `testArtThatOpensAListReachesTheBar`.
+- **Jalar para actualizar siempre enseña la luna** (14 dic 2026): el anillo se dibuja con el jalón, la luna gira mientras
+  carga (con «Reducir movimiento» el planeta late despacio), se va con un fundido y VoiceOver dice «Actualizando». Toda
+  pantalla con `orbitalRefreshable` le da su lugar con `refreshOrbitHost` (Juegos y Biblioteca actualizaban sin que se viera
+  nada). `testPullToRefreshIsAlwaysTheOrbit`.
 Al buscar «matrix», lo grande arriba era la serie Matrix de 1993 y The Matrix quedaba abajo: con una película y una serie
 que se llaman igual a lo que escribes, la serie ganaba solo por ir primero (S1-A, Fernando, 16 nov 2026: «también aplica
 para el iPhone»). Cuando hay coincidencias exactas de los dos tipos, la búsqueda pide su ficha a Cinemeta (`popularity`) y

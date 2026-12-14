@@ -141,7 +141,7 @@ struct HomeView: View {
         // Ni `containerRelativeFrame` ni medir el ScrollView: con el control abierto los dos cuentan el panel (docs/ios-interfaz.md).
         .frame(width: WindowMetrics.column.width, alignment: .leading)
         .refreshOrbitHost(front: true)   // la luna de tirar para actualizar, delante de la portada (RF1)
-        .padding(.top, DS.Space.s2)         // el destacado no se pega al saludo (el mismo aire que Para ti y Buscar)
+        .padding(.top, Self.pageTop)   // el aire de Para ti y Buscar; el arte de orilla a orilla lo cubre y llega a la barra (`stretch`)
         // La barra de pestañas de abajo ya deja su espacio: más aquí era aire muerto al final. Con las pestañas arriba (C1, Mac
         // e iPad ancho) no hay barra abajo y la última fila se pegaba a la orilla.
         .padding(.bottom, TopRow.tabsInLogoRow ? DS.Layout.screenBottom : DS.Space.s2)
@@ -404,7 +404,7 @@ struct HomeView: View {
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $heroSlot)
-        .clipShape(RoundedRectangle(cornerRadius: board ? DS.Radius.xxl : 0, style: .continuous))   // el tablero: la tarjeta al pasar de una a otra
+        .heroClip(board: board)   // el tablero: la tarjeta al pasar de una a otra; si no, el arte sube hasta la barra
         .overlay(alignment: .topTrailing) { heroKind }
         .overlay(alignment: .bottom) {
             if !WindowMetrics.roomy {

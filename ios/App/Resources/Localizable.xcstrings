@@ -3438,6 +3438,17 @@
         }
       }
     },
+    "Actualizando": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refreshing"
+          }
+        }
+      }
+    },
     "Actualizar": {
       "extractionState": "manual",
       "localizations": {
