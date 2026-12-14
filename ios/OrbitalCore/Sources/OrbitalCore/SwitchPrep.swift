@@ -13,10 +13,53 @@ public struct SwitchPrep: Sendable, Equatable {
     public var phone: String?
     public var state: String
     public var progress: Double?
+    /// El porqué de una falla, ya en español y para Fer (lo escribe la Mac: «Falta el convertidor en tu Mac: …»).
     public var detail: String?
+    /// Qué tipo de falla (`preparar.py`, `TEXTOS`): «no-convertible», «sin-espacio», «sin-convertidor»… Una TV de antes no lo
+    /// guarda; entonces se reconoce por el texto.
+    public var motivo: String?
+    /// La última vez que la Mac dijo algo de este pedido (la TV lo anota en cada aviso). Es el latido de la Mac.
+    public var changed: Date?
 
-    public init(id: String, title: String, phone: String? = nil, state: String, progress: Double? = nil, detail: String? = nil) {
+    public init(id: String, title: String, phone: String? = nil, state: String, progress: Double? = nil, detail: String? = nil,
+                motivo: String? = nil, changed: Date? = nil) {
         self.id = id; self.title = title; self.phone = phone; self.state = state; self.progress = progress; self.detail = detail
+        self.motivo = motivo; self.changed = changed
+    }
+
+    /// El texto de la Mac para un juego que nxnative no convierte (`preparar.py`, `TEXTOS["no-convertible"]`; la prueba
+    /// `tests/test_preparar_switch.py` cuida que sean iguales).
+    public static let notConvertible = "Este juego no se puede convertir"
+
+    /// Falló y pedirlo otra vez volvería a fallar (6b, 14 dic 2026): no se ofrece «Pedirlo otra vez»; se juega en la TV.
+    public var unsupported: Bool {
+        step == .failed && (motivo == "no-convertible" || detail?.hasPrefix(Self.notConvertible) == true)
+    }
+
+    /// Tu Mac armándolo y sin decir nada en este rato (2a): se apagó o se trabó a la mitad. Mientras convierte, compila o espera
+    /// turno, la Mac avisa cada 30 s; bajando, cada 10 s; esperando al iPhone, cada vuelta (2 min).
+    public static let macSilence: TimeInterval = 10 * 60
+
+    public func macSilent(now: Date = .now) -> Bool {
+        guard step == .mac || step == .phone, let changed else { return false }
+        return now.timeIntervalSince(changed) > Self.macSilence
+    }
+
+    /// El porqué para ponerle punto y seguir con otra frase (sin «..» si ya traía el suyo).
+    public var detailSentence: String? {
+        detail.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ". ")) }.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// A1 (14 dic 2026): los juegos que tu Mac dejó instalados en este iPhone. Cuentan como en el iPhone, igual que lm3, mk8 y
+    /// mps: «Jugar», «Seguir jugando» y «Juegos en tu iPhone».
+    public static func readyIDs(_ preps: [SwitchPrep]) -> Set<String> {
+        Set(preps.filter { $0.step == .ready }.map(\.id))
+    }
+
+    /// Lo que se recuerda de un pedido a otro: lo listo se suma; lo que se volvió a pedir o falló sale; lo que la TV ya no
+    /// tiene en su lista se queda como estaba (una app instalada no se va porque la TV limpie su lista).
+    public static func remember(_ before: Set<String>, _ preps: [SwitchPrep]) -> Set<String> {
+        before.subtracting(preps.filter { $0.step != .ready }.map(\.id)).union(readyIDs(preps))
     }
 
     /// En qué paso va, para la fila y la ficha.
@@ -62,7 +105,9 @@ public struct SwitchPrep: Sendable, Equatable {
         (json?["games"]?.array ?? []).compactMap { entry in
             guard let id = entry["id"]?.nonEmptyString, let state = entry["state"]?.nonEmptyString else { return nil }
             return SwitchPrep(id: id, title: entry["title"]?.string ?? "", phone: entry["phone"]?.nonEmptyString, state: state,
-                              progress: entry["progress"]?.doubleValue, detail: entry["detail"]?.nonEmptyString)
+                              progress: entry["progress"]?.doubleValue, detail: entry["detail"]?.nonEmptyString,
+                              motivo: entry["motivo"]?.nonEmptyString,
+                              changed: entry["changed"]?.doubleValue.map { Date(timeIntervalSince1970: $0) })
         }
     }
 }

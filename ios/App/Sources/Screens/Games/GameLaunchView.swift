@@ -446,6 +446,9 @@ private struct SwitchMissing: View {
                     Button(action: retry) { Label("Abrir otra vez", systemImage: "arrow.clockwise").frame(maxWidth: .infinity) }
                         .dsPrimaryButton().dsControlSize(.large)
                     ask(Text("Volver a pedírselo a tu Mac"), primary: false)
+                case .failed? where game.prep?.unsupported == true:
+                    Button(action: close) { Text("Cerrar").frame(maxWidth: .infinity) }   // 6b: volvería a fallar; no se ofrece
+                        .dsPrimaryButton().dsControlSize(.large)
                 case .failed?:
                     ask(Text("Volver a pedírselo a tu Mac"), primary: true)
                 case nil:
@@ -479,7 +482,9 @@ private struct SwitchMissing: View {
     private var tone: Color { game.prep?.step == .failed ? DS.danger : DS.warning }
 
     private var title: Text {
-        switch game.prep?.step {
+        if game.prep?.macSilent() == true { return Text("Tu Mac no contesta") }
+        if game.prep?.unsupported == true { return Text("Este juego no se puede convertir") }
+        return switch game.prep?.step {
         case .waitsMac?: Text("Esperando a tu Mac")
         case .mac?: Text("Tu Mac lo está armando")
         case .phone?: Text("Instalándose en este iPhone")
@@ -490,11 +495,13 @@ private struct SwitchMissing: View {
     }
 
     private var detail: Text {
-        switch game.prep?.step {
+        if game.prep?.macSilent() == true { return Text("Revisa que esté prendida y con internet: sigue sola donde iba.") }
+        if game.prep?.unsupported == true { return Text("Tu Mac no puede armarlo como app de iPhone. Se juega en la TV, con tu partida.") }
+        return switch game.prep?.step {
         case .waitsMac?: Text("Lo arma en cuanto la prendas, aunque cierres esto. Te avisamos cuando esté.")
         case .mac?, .phone?: Text("Tarda unos minutos. Puedes cerrar esto: te avisamos cuando esté.")
         case .ready?: Text("Búscalo en tu pantalla de inicio como «\(Text(verbatim: game.title))» y ábrelo una vez. Si no está, pídeselo otra vez a tu Mac.")   // no-es-título: el nombre de la app del juego
-        case .failed?: game.prep?.detail.map { Text("\($0). Tu partida sigue en la TV.") } ?? Text("Algo falló al armarlo. Tu partida sigue en la TV.")
+        case .failed?: game.prep?.detailSentence.map { Text("\($0). Tu partida sigue en la TV.") } ?? Text("Algo falló al armarlo. Tu partida sigue en la TV.")
         case nil:
             reachable
                 ? Text("Los juegos de Switch se juegan como su propia app: tu Mac la arma con el juego de la TV y te la instala, con el iPhone cerca. Tu partida se queda en la TV.")

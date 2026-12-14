@@ -485,7 +485,7 @@ extension GamesCatalog {
     /// Los juegos de la TV como los ve el iPhone: los que tienen app de consola aquí se juegan; los demás, por ahora en la TV.
     static func items(_ library: [OrbitalRemote.LibraryGame], states: [String: EngineLink.SaveState],
                       downloads: [String: EngineLink.DownloadState] = [:], now: Date = .now,
-                      lastPlayed: [String: Date] = [:]) -> [GameItem] {
+                      lastPlayed: [String: Date] = [:], byMac: Set<String> = MacPrepared.ids) -> [GameItem] {
         library.enumerated().map { index, g in
             // Fase 1: por consola, no por juego. Los conocidos traen su partida; los demás, la app de su consola.
             let phone = PhoneGame.forTV(id: g.id, title: g.title, system: g.system, engine: g.engine, hint: g.launch, partida: g.partida)   // no-es-título: se busca su app, no se pinta
@@ -503,7 +503,8 @@ extension GamesCatalog {
                             downloadable: false, tvFile: g.file && phone?.canDownload == true, engineGame: phone, tvProblem: g.problem,
                             cloud: g.cloud, cloudOk: g.cloudOk == true, withUpdate: g.update != nil, extras: g.extras ?? 0,
                             about: g.about, genres: g.genres, developer: g.developer, players: g.players)
-                .placed(phone.map { PhoneGame.placement(file: g.file && $0.canDownload, state: downloads[$0.id], byHand: $0.assumedCopiedByHand) },
+                .placed(phone.map { PhoneGame.placement(file: g.file && $0.canDownload, state: downloads[$0.id], byHand: $0.assumedCopiedByHand,
+                                                        byMac: byMac.contains(g.id)) },
                         state: phone.flatMap { downloads[$0.id] })
         }
     }

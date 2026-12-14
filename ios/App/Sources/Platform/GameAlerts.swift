@@ -37,6 +37,17 @@ import UserNotifications
         } catch { return }   // una TV de antes (sin la ruta) o apagada: el aviso sale al abrir Orbital
     }
 
+    /// Los juegos cuyo «ya está en tu iPhone» ya dio Orbital con la app abierta (`applyPreps`).
+    static var announced: Set<String> = []
+
+    /// AV-A: llegó el aviso de la TV con la app abierta. Se lee la lista de tu Mac (eso da el aviso de Orbital si acaba de
+    /// quedar) y, si Orbital ya lo dijo, el de la TV no sale. Un «no se pudo» sí sale: Orbital no tiene otro aviso para eso.
+    static func saidInApp(_ game: String) async -> Bool {
+        let catalog = GamesCatalog.shared
+        await catalog.loadPreps(from: AppEnvironment.shared.services.orbital)
+        return catalog.game(game)?.prep?.step == .ready && announced.contains(game)
+    }
+
     /// Tocar el aviso que mandó la TV: a la ficha del juego. false: no era de un juego.
     static func handle(_ response: UNNotificationResponse) -> Bool {
         guard response.notification.request.trigger is UNPushNotificationTrigger,

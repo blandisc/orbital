@@ -16108,6 +16108,17 @@
         }
       }
     },
+    "Esperando a tu iPhone · desbloquéalo cerca de tu Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for your iPhone · unlock it near your Mac"
+          }
+        }
+      }
+    },
     "Esperando conexión": {
       "extractionState": "manual",
       "localizations": {
@@ -16812,6 +16823,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "This game hasn't saved; save from its menu"
+          }
+        }
+      }
+    },
+    "Este juego no se puede convertir": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This game can't be converted"
           }
         }
       }
@@ -33529,6 +33551,17 @@
         }
       }
     },
+    "Revisa que esté prendida y con internet: sigue sola donde iba.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that it's on and online: it picks up where it left off."
+          }
+        }
+      }
+    },
     "Revisa que esté prendida y pídeselo otra vez, o escanea su código.": {
       "extractionState": "manual",
       "localizations": {
@@ -42980,6 +43013,28 @@
         }
       }
     },
+    "Tu Mac no contesta": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac isn't responding"
+          }
+        }
+      }
+    },
+    "Tu Mac no contesta · revisa que esté prendida": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac isn't responding · check that it's on"
+          }
+        }
+      }
+    },
     "Tu Mac no pudo armarlo": {
       "extractionState": "manual",
       "localizations": {
@@ -42987,6 +43042,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your Mac couldn't build it"
+          }
+        }
+      }
+    },
+    "Tu Mac no puede armarlo como app de iPhone. Se juega en la TV, con tu partida.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac can't build it as an iPhone app. It plays on the TV, with your save."
+          }
+        }
+      }
+    },
+    "Tu Mac no puede armarlo como app de iPhone. Se juega en la TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac can't build it as an iPhone app. It plays on the TV."
           }
         }
       }
