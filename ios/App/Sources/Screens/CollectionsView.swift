@@ -86,9 +86,8 @@ struct CollectionGridView: View {
             }
             .padding(.bottom, DS.Layout.screenBottom)
         }
-        .background(Backdrop())
         .scrollEdgeEffectStyle(.hard, for: .top)   // el título flota: lo de debajo se tapa (en la Mac el borde suave no se nota)
-        .dsInlineTitle(title)
+        .listInside(title: title, art: ListInsideArt.pick(items), tint: tint)   // LI-A: como la TV
         .askingWhenWatched($asking) { s, date in Task { _ = await env.markWatched(s, at: date) } }
         .task {
             // Un estudio se pide aquí; un premio llega con las colecciones. Si al final no hay nada (falló o tardó
@@ -111,20 +110,28 @@ struct CollectionGridView: View {
         }
     }
 
-    /// El premio: su estatuilla grande con su halo y cuántos ganadores hay.
+    /// LI-A: el emblema grande (la estatuilla de un premio, el ícono de una temporada o un género), el nombre en letra de
+    /// título y su renglón; un estudio, un año o Mi lista, solo su nombre.
     @ViewBuilder private var header: some View {
         if route.kind == .award, let award {
-            // PP-A: la misma pieza de encabezado que una consola, la repisa y los rankings.
-            DSPageHeader(title: AwardNames.title(award.id), detail: AwardNames.category(award.id)) { AwardEmblem(id: award.id) }
-                .padding(.horizontal, DS.Space.gutter).padding(.top, DS.Space.s2)
+            DSPageHeader(style: .inside(long: false), title: AwardNames.title(award.id), detail: AwardNames.category(award.id)) { AwardEmblem(id: award.id, height: DS.ListInside.emblem) }
         } else if let heading {
-            // Una temporada o un género: su ícono con el halo de su color, el título de la lista y su renglón.
-            DSPageHeader(title: heading.title, detail: heading.meta) {   // no-es-título: el nombre de la lista
-                CollectionIconEmblem(slug: route.id, name: "", size: DS.Collections.iconHeader, glow: heading.tint)
-                    .padding(DS.Space.s2)
-                    .background(heading.tint, in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+            DSPageHeader(style: .inside(long: false), title: heading.title, detail: heading.meta) {   // no-es-título: el nombre de la lista
+                Image("Collections/" + route.id).resizable().scaledToFit().glow(heading.tint, .strong)
             }
-            .padding(.horizontal, DS.Space.gutter).padding(.top, DS.Space.s2)
+        } else {
+            DSPageHeader(style: .inside(titleText), title: title) { EmptyView() }
+        }
+    }
+
+    /// El color de la lista: el dorado de un premio, el de su temporada o su género; los demás, el de Orbital.
+    private var tint: Color {
+        switch route.kind {
+        case .award: DS.Collections.tint(route.id)
+        case .season: DS.Collections.season(route.id)
+        case .genre: DS.Collections.genre(route.id)
+        case .studio: DS.Collections.studio
+        case .year, .myList: DS.ListInside.orbital
         }
     }
 
@@ -202,11 +209,19 @@ struct CollectionGridView: View {
     private var title: Text {
         switch route.kind {
         case .award: award.map { AwardNames.title($0.id) } ?? Text("Premios")
-        case .year: Text(verbatim: route.id)
         case .myList: Text("Mi lista")
-        case .studio: Text(verbatim: collections.model.studios.first { String($0.id) == route.id }?.name ?? "")
-        case .season: Text(verbatim: Tmdb.seasons.first { $0.slug == route.id }.map { Strings.tr($0.title, language: language) } ?? "")
-        case .genre: Text(verbatim: Tmdb.genres.first { $0.slug == route.id }.map { Strings.tr($0.title, language: language) } ?? "")
+        default: Text(verbatim: titleText)
+        }
+    }
+
+    /// El nombre de un año, un estudio, una temporada o un género, tal cual.
+    private var titleText: String {
+        switch route.kind {
+        case .year: route.id
+        case .studio: collections.model.studios.first { String($0.id) == route.id }?.name ?? ""
+        case .season: Tmdb.seasons.first { $0.slug == route.id }.map { Strings.tr($0.title, language: language) } ?? ""
+        case .genre: Tmdb.genres.first { $0.slug == route.id }.map { Strings.tr($0.title, language: language) } ?? ""
+        case .award, .myList: ""
         }
     }
 

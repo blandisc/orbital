@@ -22,6 +22,12 @@ extension MainTabs {
         // `-demo-open history` / `vistas`: Guardado › Vistas › Historial o Vistas (capturas; la pestaña la elige `LibrarySavedView`).
         if Demo.open == "history" || Demo.open == "vistas" { setTab(AppEnvironment.downloadsTab) }
         if let id = Demo.repisa { setTab(1); paths[1].append(RepisaRoute()); paths[1].append(id) }   // `-demo-repisa oscar`: una colección
+        if let list = Demo.list, let colon = list.firstIndex(of: ":") {   // `-demo-list season:navidad`: una lista por dentro (LI-A)
+            let kind = String(list[..<colon]), id = String(list[list.index(after: colon)...])
+            let kinds: [String: CollectionRoute.Kind] = ["season": .season, "genre": .genre, "award": .award, "year": .year, "studio": .studio]
+            setTab(1)
+            if kind == "weekly" { paths[1].append(WeeklyListRoute(id: id)) } else if let k = kinds[kind] { paths[1].append(CollectionRoute(kind: k, id: id)) }
+        }
         if let title = Demo.title {
             let route = TitleRoute(kind: title.kind, metaID: title.id, title: "", poster: nil)
             if titleAsPanel { titleHost.show(route) } else { paths[currentTab].append(route) }

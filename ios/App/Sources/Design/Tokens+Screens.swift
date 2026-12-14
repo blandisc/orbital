@@ -488,8 +488,8 @@ extension DS {
         static func season(_ slug: String) -> Color {
             switch slug { case "halloween": halloween; case "muertos": muertos; case "navidad": navidad; case "sanvalentin": sanValentin; case "verano": verano; default: studio }
         }
-        /// El ícono blanco de una temporada o un género al pie de su tarjeta (con su nombre debajo) y en grande al abrirla.
-        static let iconEmblem: CGFloat = 40, iconHeader: CGFloat = 56   // antes 22: al pie de la tarjeta se perdía
+        /// El ícono de una temporada o un género al pie de su tarjeta (con su nombre debajo).
+        static let iconEmblem: CGFloat = 40   // antes 22: al pie de la tarjeta se perdía (al abrirla, `DS.ListInside.emblem`)
         /// El resplandor detrás del ícono de una temporada o género (cuánto tapa y de qué tamaño).
         static let iconBackdrop = 0.85, iconBackdropScale: CGFloat = 1.3
         /// El halo de un premio: siempre dorado (Fernando, 2 nov 2026; antes el Emmy en plata y BAFTA y Ariel en bronce).
@@ -523,4 +523,25 @@ extension DS {
 extension DS.TitleAction {
     /// FC-3: el logo sobre el arte arranca en la orilla de los datos (el arte mete su propio margen de ventana).
     @MainActor static var panelArtInset: CGFloat { sidePanelSide - DS.Space.gutter }
+}
+
+extension DS {
+    /// LI-A «Las listas por dentro» (Fer, 11 dic 2026; como `--list-emblem` y `--list-art-filter` de la TV): el emblema grande, el
+    /// arte de fondo (desenfoque, color, cuánto se oscurece en oscuro, hasta dónde llega y a qué tamaño se baja), el velo teñido
+    /// del color de la lista arriba (`--list-tint`), cuándo el nombre pasa a la barra y lo más que se achica el nombre.
+    enum ListInside {
+        static let emblem: CGFloat = 96
+        static let artBlur: CGFloat = 40, artSaturation: Double = 1.2, artDim: Double = -0.3, artScale: CGFloat = 1.3
+        static let artReach: CGFloat = 0.8, artPoints: CGFloat = 480
+        /// El velo de arriba: el fondo con el color de la lista (`tintShare` de color) y cuánto tapa; a media altura, solo el fondo.
+        static let tintShare: Double = 0.35, veilTop: Double = 0.85, veilMid: Double = 0.4, veilMidAt: CGFloat = 0.38
+        /// A la izquierda, donde va el nombre, un poco más de fondo (como el segundo degradado de la TV).
+        static let veilSide: Double = 0.5, veilSideTo: CGFloat = 0.6
+        /// Un nombre de más de estos caracteres baja de `display` a `title` (la TV: `list-screen__title--long`).
+        static let longTitle = 32
+        static let titleMinScale: CGFloat = 0.7
+        static let titleAway: CGFloat = 140
+        /// El color de una lista sin color propio (Trakt, tus listas, un año): el de Orbital, como `--color-orbital`.
+        static let orbital = DS.accent
+    }
 }

@@ -110,8 +110,10 @@ extension AdvancedFilter {
             unwanted += Self.tvFiller
             if !genres.contains("familia"), !genres.contains("animacion") { unwanted.append(Self.tvKids) }
         }
-        // «,» = todos los géneros (cada uno que agregas acota); antes «|» = cualquiera, y cada género sumaba resultados.
-        if !wanted.isEmpty { p.append(("with_genres", Set(wanted).sorted().map(String.init).joined(separator: ","))) }
+        // «Todos»: «,» (cada género que agregas acota). «Cualquiera» (BA-G): «|» (basta uno); en series van solo los que existen
+        // ahí (`compactMap` deja fuera Terror, Romance…), y si ninguno existe ni se piden (`kinds`).
+        let joiner = genreMatch == .any ? "|" : ","
+        if !wanted.isEmpty { p.append(("with_genres", Set(wanted).sorted().map(String.init).joined(separator: joiner))) }
         if !unwanted.isEmpty { p.append(("without_genres", Set(unwanted).sorted().map(String.init).joined(separator: ","))) }
         // Nunca lo que aún no se estrena (antes solo con «Más nuevas»): con o sin años, hasta hoy.
         let field = series ? "first_air_date" : "primary_release_date"

@@ -9,11 +9,18 @@ struct SavedListScreen: View {
     let listID: String
 
     var body: some View {
-        SavedListContent(observer: observer, listID: listID)
+        // LI-A (como la TV): su nombre en letra de título y, detrás, el arte de su primer título con el color de Orbital.
+        SavedListContent(observer: observer, listID: listID, cover: AnyView(DSPageHeader(style: .inside(name), title: title) { EmptyView() }))
             .scrollContentBackground(.hidden)
-            .background(Backdrop())   // el cielo del resto de Guardado (GD2)
             .scrollEdgeEffectStyle(.hard, for: .top)   // el título flota: lo de debajo se tapa (en la Mac el borde suave no se nota)
-            .dsInlineTitle(title)
+            .listInside(title: title, art: observer.model.selected == listID ? ListInsideArt.pick(observer.model.items) : nil)
+    }
+
+    private var name: String {
+        switch listID {
+        case SavedModel.watchlist, SavedModel.favorites: ""
+        default: observer.model.lists.first { $0.id == listID }?.name ?? ""
+        }
     }
 
     private var title: Text {
@@ -38,6 +45,8 @@ struct SavedListContent: View {
     let listID: String
     /// Las pestañas de Guardado, arriba de todo (nil: una lista abierta desde «Listas»).
     var header: AnyView? = nil
+    /// LI-A: el encabezado grande de una lista abierta desde «Listas» (nil en las pestañas de Guardado).
+    var cover: AnyView? = nil
     @State private var collections = ModelObserver(AppEnvironment.shared.collections)
     /// "" es todo, «movie» o «series».
     @State private var ownKind = ""
@@ -59,6 +68,7 @@ struct SavedListContent: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                if let cover { cover }
                 if let header { header }
                 if !showsGrid { bar(nil) }
                 content

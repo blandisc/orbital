@@ -7,6 +7,8 @@ import OrbitalModels
 extension EnvironmentValues {
     /// El nombre bajo cada póster: sí en cuadrículas, no en las tiras de una sección (el póster ya lo dice).
     @Entry var posterCaptions = true
+    /// LI-A: dentro de una lista (`listInside`), el pie bajo el póster va en letra de dato, legible y sin partirse.
+    @Entry var posterCaptionData = false
 }
 
 
@@ -72,6 +74,7 @@ struct TitleLink: View {
     /// Otro póster si el primero no carga (Buscar: el de TMDB).
     var fallbackPoster: String? = nil
     @Environment(\.posterCaptions) private var captions
+    @Environment(\.posterCaptionData) private var captionData
 
     /// El marcador va como botón encima del enlace (dentro del enlace, el toque abriría la ficha).
     private var bookmarkIsControl: Bool { bookmarked && unbookmark != nil && badge == nil && rank == nil && platformRank == nil }
@@ -90,8 +93,17 @@ struct TitleLink: View {
                 // En una tira (Editorial) el póster habla solo; en una cuadrícula (resultados, géneros) el nombre ayuda a distinguir.
                 if captions {
                     Group {
-                        Text(verbatim: titleName(route.title, id: route.metaID, kind: route.kind)).recipe(.footnote).lineLimit(1)
-                        if let detail { detail.recipe(.footnote).lineLimit(detailLines) }
+                        if captionData {
+                            // LI-A (como la TV): el nombre y el año en letra de dato; el dato no se parte (se achica) y siempre
+                            // ocupa su renglón, así el año queda a la misma altura en toda la fila.
+                            Text(verbatim: titleName(route.title, id: route.metaID, kind: route.kind)).recipe(.data, color: DS.text).lineLimit(1)
+                                .dsClamp("el nombre de un póster: el ancho es el del póster")
+                            (detail ?? Text(verbatim: " ")).recipe(.data, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.ListInside.titleMinScale)
+                                .accessibilityHidden(detail == nil)
+                        } else {
+                            Text(verbatim: titleName(route.title, id: route.metaID, kind: route.kind)).recipe(.footnote).lineLimit(1)
+                            if let detail { detail.recipe(.footnote).lineLimit(detailLines) }
+                        }
                     }
                     .clearsFold()   // FD1-B: el nombre no queda en el pliegue del Duo
                     .frame(width: width, alignment: .leading)

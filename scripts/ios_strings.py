@@ -2292,6 +2292,12 @@ TRANSLATIONS.update({
     'Jugador %@ · Para la pausa, pica %@': 'Player %@ · For the pause menu, press %@',
     'Pieles: no se quitó la acomodada (%@)': "Skins: the rearranged one wasn't removed (%@)",
     'Salen solo las que tengan todos estos géneros.': 'Only titles with all of these genres show up.',
+    'Cambiar a «Cualquiera»': 'Switch to “Any”',
+    'Con «Cualquiera» ves %@.': 'With “Any” you see %@.',
+    'Que tenga al menos uno': 'Has at least one',
+    'Que tenga todos a la vez': 'Has all of them at once',
+    'Quita «%@» y ves %@.': 'Remove “%1$@” and you see %2$@.',
+    'Quitar «%@»': 'Remove “%@”',
     'Sin noticias de la TV hace %@ s': 'No word from the TV for %@ s',
     'Sin noticias de la TV hace %@ min': 'No word from the TV for %@ min',
 })

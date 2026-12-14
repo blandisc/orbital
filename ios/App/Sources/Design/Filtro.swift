@@ -108,9 +108,11 @@ enum FilterText {
         let no = Tmdb.filterGenres.filter { f.excluded.contains($0.slug) }.map { FilterCatalog.genreTitle($0.title, language: language) }
         if yes.isEmpty && no.isEmpty { return nil }
         if yes.isEmpty { return Text("Sin \(no.joined(separator: ", "))") }
-        // «Fantasía o Romance»: basta con uno de ellos (con una coma parecía que debía tener todos).
+        // BA-G: «Fantasía y Romance» con «Todos» (deben tener los dos) y «Fantasía o Romance» con «Cualquiera» (basta uno).
+        // Antes decía «o» aunque se pidieran todos.
         guard yes.count > 1, let last = yes.last else { return Text(verbatim: yes.joined(separator: ", ")) }
-        return Text("\(yes.dropLast().joined(separator: ", ")) o \(last)")
+        let first = yes.dropLast().joined(separator: ", ")
+        return f.genreMatch == .any ? Text("\(first) o \(last)") : Text("\(first) y \(last)")
     }
     static func years(_ f: AdvancedFilter, language: String) -> Text? {
         guard let y = f.years else { return f.spread ? Text("Repartido por décadas") : nil }
@@ -467,5 +469,39 @@ struct FilterLogoChoice<Logo: View>: View {
         .buttonStyle(.plain)
         .dsFeedback(.selection, trigger: selected)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// C7 con cero (BA-G, como la TV `rescueTries`): «Con «Cualquiera» ves 1,240.» y su botón «Cambiar a «Cualquiera»», o
+/// «Quita «Terror» y ves 860.» con «Quitar «Terror»». Es la salida que devuelve más; tocarla cambia solo eso.
+struct FilterRescueLine: View {
+    let rescue: AdvancedFilter.Rescue
+    let context: FilterContext
+    let apply: () -> Void
+
+    var body: some View {
+        let total = Strings.count(rescue.total, language: context.language)
+        VStack(alignment: .leading, spacing: DS.Space.s2) {
+            (name.map { Text("Quita «\($0)» y ves \(total).") } ?? Text("Con «Cualquiera» ves \(total)."))
+                .recipe(.secondary, color: DS.textMuted)
+            Button(action: apply) {
+                if let name { Text("Quitar «\(name)»") } else { Text("Cambiar a «Cualquiera»") }
+            }
+            .dsGlassButton().buttonBorderShape(.capsule).dsControlSize(.large)
+            .accessibilityIdentifier("filter-rescue")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Lo que se quita, como lo dice su mosaico («Terror», «Los 90»); nil: pasar a «Cualquiera».
+    private var name: Text? {
+        switch rescue.way {
+        case .anyGenre: return nil
+        case .dropGenre(let slug):
+            return Tmdb.filterGenres.first { $0.slug == slug }.map { Text(verbatim: FilterCatalog.genreTitle($0.title, language: context.language)) }
+                ?? Text(verbatim: slug)
+        case .drop(let id):
+            return FilterPage(rawValue: id).flatMap { FilterText.value($0, context) } ?? FilterPage(rawValue: id)?.title
+        }
     }
 }

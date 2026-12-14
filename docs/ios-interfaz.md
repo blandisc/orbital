@@ -783,7 +783,12 @@ tiempo de la hora solo ordenaba.
   «Cualquier duración» para volver.
   «Nada con…» nombra solo lo que tú pusiste (antes culpaba al «1 h» que no elegiste).
 - **Agregar un filtro nunca agranda lo que sale, y ordenar no cambia cuántos salen.** Varios géneros piden los que los tengan
-  todos, no cualquiera, y un género que no existe en series apaga las series. El piso de votos no baja por elegir un país,
+  todos, no cualquiera, y un género que no existe en series apaga las series. **Salvo que tú digas «Cualquiera»** (BA-G, Fer,
+  14 dic 2026, como la TV): con dos o más géneros marcados, debajo «Todos · Cualquiera» y su línea («Que tenga todos a la
+  vez» o «Que tenga al menos uno»); con «Cualquiera» basta uno (cada uno que agregas suma), y en series se piden solo los que
+  existen ahí (sin series solo si ninguno existe). Lo puesto se dice con «y» o con «o» («Terror, Comedia o Drama»). Con cero,
+  la salida que se ofrece sigue el orden de la TV: «Cambiar a «Cualquiera»», quitar cada género y luego lo demás
+  (`AdvancedFilterGenreMatchTests`, `ListInsideUITests`). El piso de votos no baja por elegir un país,
   «Estrenos» o «De nicho»: lo reciente y los países donde se vota poco van en su propia búsqueda, con su piso, sin tocar el
   de los demás; y el orden no cambia el número. Con «Mejor calificadas», las filas salen solo de lo que mucha gente calificó
   (300 votos en películas, 200 en series) y el número dice «hasta», en el cajón y arriba de los resultados; al llegar al
@@ -882,6 +887,17 @@ En este iPhone, Mi lista, Viendo, Vistas, Tus listas y Mi media, la misma `Libra
 lista completa encima. Los nombres son siempre esos: ni «Guardado» ni «Lo tuyo» como nombre de una parte. La marca de la
 pestaña cuenta solo lo que baja a este aparato (lo de la nube se ve en su fila). Lo cuida
 `ScreensUITests.testBibliotecaEsUnaPantallaDeFilas`.
+
+### Una lista por dentro (LI-A, 14 dic 2026)
+
+Toda lista abierta (un premio, una temporada, un género, un estudio, un año, una de «Descubre», un estante de Para ti, los
+rankings de una plataforma y tus listas) se ve igual, como en la TV (Fer, 11 dic 2026: «Navidad… muy chico, no había un
+fondo… una nueva receta para corregir todos a la vez»): **detrás, su arte borroso y teñido con su color; adelante, su emblema
+grande y el nombre en letra de título; bajo cada póster, el nombre y el año en letra de dato, sin partirse y con el año a la
+misma altura en toda la fila**. El nombre pasa a la barra de arriba cuando el grande sale de la pantalla. Una sola receta:
+`.listInside(title:art:tint:)` (`Design/ListInside.swift`) con el encabezado de siempre en su estilo de lista
+(`DSPageHeader(style: .inside…)`) y sus medidas en `DS.ListInside`. Lo cuidan `DesignRulesTests+ListInside` y
+`ListInsideUITests`.
 
 ### Una pregunta, una puerta (13 nov 2026)
 

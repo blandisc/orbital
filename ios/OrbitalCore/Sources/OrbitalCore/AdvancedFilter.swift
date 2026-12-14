@@ -14,11 +14,15 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
     public enum Length: String, Sendable, CaseIterable, Codable { case any, short, regular, long, before }
     /// «Qué tan conocida»: el cuadro fama × calificación.
     public enum Fame: String, Sendable, CaseIterable, Codable { case any, gems, classics, niche, blockbusters }
+    /// BA-G (Fer, 14 dic 2026): con varios géneros, salen las que los tienen todos (Y, `with_genres` con «,») o las que tienen
+    /// cualquiera de ellos (O, con «|»). Como en la TV.
+    public enum GenreMatch: String, Sendable, CaseIterable, Codable { case all, any }
 
     public var format: Format = .all
     public var seriesStatus: SeriesStatus = .any
-    /// Slugs de `Tmdb.filterGenres`: los que quieres (cualquiera de ellos) y los que no.
+    /// Slugs de `Tmdb.filterGenres`: los que quieres (todos o cualquiera, según `genreMatch`) y los que no.
     public var genres: Set<String> = []
+    public var genreMatch: GenreMatch = .all
     public var excluded: Set<String> = []
     /// Años de estreno, inclusivos (nil: cualquiera).
     public var years: ClosedRange<Int>?
@@ -80,6 +84,17 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
     /// Los géneros elegidos que TMDB no tiene para series (Terror, Romance, Suspenso, Aventura): solo filtran películas.
     public var moviesOnlyGenres: [TmdbGenre] { Tmdb.filterGenres.filter { genres.contains($0.slug) && $0.tv == nil } }
 
+    /// Los géneros apagan las series: con «Todos», si alguno no existe en series (ninguna serie los tiene todos); con
+    /// «Cualquiera», solo si ninguno existe (las series se piden con los que sí existen). BA-G, como en la TV.
+    public var genresRuleOutSeries: Bool {
+        let only = moviesOnlyGenres
+        guard !only.isEmpty else { return false }
+        switch genreMatch {
+        case .all: return true
+        case .any: return Tmdb.filterGenres.filter { genres.contains($0.slug) }.allSatisfy { $0.tv == nil }
+        }
+    }
+
     /// En series, el género que quitaste y el que pediste son uno solo en TMDB (Acción y Aventura, Ciencia ficción y
     /// Fantasía): quitarlo no se puede sin quitar lo que pediste, y el cajón lo dice (revisión del 14 dic 2026).
     public var seriesPairs: [(wanted: String, unwanted: String)] {
@@ -104,7 +119,8 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
         // Los géneros se piden todos a la vez: si alguno no existe en series (Terror, Romance…), ninguna serie los tiene todos
         // y no se buscan series. Antes bastaba uno de series para encenderlas y «Terror + Comedia» pasaba de 3 668 a 13 828
         // (Fer, 13 dic 2026: «pones un filtro más, querían ser menos resultados y te dan más»).
-        let onlyMovieGenres = !moviesOnlyGenres.isEmpty
+        // Con «Cualquiera» (BA-G) basta un género de series para buscarlas: se piden solo con los que existen ahí.
+        let onlyMovieGenres = genresRuleOutSeries
         // «Que acabe antes de las…» con menos de una hora: no cabe ninguna película (antes se pedían películas de 60 minutos
         // o más y de 40 o menos a la vez, y salía «Nada con esos filtros» sin decir por qué).
         // Solo el mínimo de Letterboxd deja solo películas (Letterboxd no califica series); su orden no (ordenar no quita nada).
@@ -118,6 +134,38 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
             // Taquilleras son películas.
             return fame == .blockbusters || onlyMovieGenres ? ["movie"] : ["movie", "series"]
         }
+    }
+
+    /// C7 con cero (BA-G, como la TV `rescueTries`): las salidas que se prueban, en orden. Con varios géneros en «Todos», pasar a
+    /// «Cualquiera»; quitar cada género por separado; y quitar cada uno de los demás filtros puestos. Se prueban las primeras
+    /// `rescueLimit` y se ofrece la que devuelve más.
+    public struct Rescue: Equatable, Sendable {
+        public enum Way: Equatable, Sendable {
+            case anyGenre
+            case dropGenre(String)
+            /// Un filtro del cajón, por su nombre (`FilterPage` en la app: era, length, rating, fame, where, origin, awards, studio).
+            case drop(String)
+        }
+        public let way: Way
+        public let filter: AdvancedFilter
+        public var total = 0
+        /// La misma salida sin su número (para hallarla en `rescueTries`).
+        public var withoutTotal: Rescue { var r = self; r.total = 0; return r }
+    }
+    public static let rescueLimit = 5
+    public var rescueTries: [Rescue] {
+        var tries: [Rescue] = []
+        func add(_ way: Rescue.Way, _ change: (inout AdvancedFilter) -> Void) { var f = self; change(&f); tries.append(Rescue(way: way, filter: f)) }
+        if genres.count > 1, genreMatch == .all { add(.anyGenre) { $0.genreMatch = .any } }
+        for g in Tmdb.filterGenres where genres.contains(g.slug) { add(.dropGenre(g.slug)) { $0.genres.remove(g.slug) } }
+        if years != nil || spread { add(.drop("era")) { $0.years = nil; $0.spread = false } }
+        if length != .any { add(.drop("length")) { $0.length = .any } }
+        if minRating != nil || activeLetterboxd != nil { add(.drop("rating")) { $0.minRating = nil; $0.minLetterboxd = nil } }
+        if fame != .any { add(.drop("fame")) { $0.fame = .any } }
+        if !providers.isEmpty { add(.drop("where")) { $0.providers = [] } }
+        if !countries.isEmpty { add(.drop("origin")) { $0.countries = [] } }
+        if !studios.isEmpty { add(.drop("studio")) { $0.studios = [] } }
+        return Array(tries.prefix(Self.rescueLimit))
     }
 
     /// Con «Que acabe antes de las…», ya no cabe ninguna película (falta menos de una hora).
@@ -198,7 +246,7 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
 
 extension AdvancedFilter {
     private enum Keys: String, CodingKey {
-        case format, seriesStatus, genres, excluded, years, length, endsBy, spread, minRating, minLetterboxd, fame, countries, studios, awards,
+        case format, seriesStatus, genres, genreMatch, excluded, years, length, endsBy, spread, minRating, minLetterboxd, fame, countries, studios, awards,
              providers, region, hideWatched, sort
     }
 
@@ -209,6 +257,7 @@ extension AdvancedFilter {
         format = try c.decodeIfPresent(Format.self, forKey: .format) ?? format
         seriesStatus = try c.decodeIfPresent(SeriesStatus.self, forKey: .seriesStatus) ?? seriesStatus
         genres = try c.decodeIfPresent(Set<String>.self, forKey: .genres) ?? genres
+        genreMatch = (try? c.decodeIfPresent(GenreMatch.self, forKey: .genreMatch)) ?? genreMatch
         excluded = try c.decodeIfPresent(Set<String>.self, forKey: .excluded) ?? excluded
         years = try c.decodeIfPresent(ClosedRange<Int>.self, forKey: .years)
         length = (try? c.decodeIfPresent(Length.self, forKey: .length)) ?? length
@@ -230,7 +279,7 @@ extension AdvancedFilter {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: Keys.self)
         try c.encode(format, forKey: .format); try c.encode(seriesStatus, forKey: .seriesStatus)
-        try c.encode(genres, forKey: .genres); try c.encode(excluded, forKey: .excluded); try c.encodeIfPresent(years, forKey: .years)
+        try c.encode(genres, forKey: .genres); try c.encode(genreMatch, forKey: .genreMatch); try c.encode(excluded, forKey: .excluded); try c.encodeIfPresent(years, forKey: .years)
         try c.encode(length, forKey: .length); try c.encode(endsBy, forKey: .endsBy); try c.encode(spread, forKey: .spread)
         try c.encodeIfPresent(minRating, forKey: .minRating); try c.encodeIfPresent(minLetterboxd, forKey: .minLetterboxd); try c.encode(fame, forKey: .fame)
         try c.encode(countries, forKey: .countries); try c.encode(studios, forKey: .studios); try c.encode(awards, forKey: .awards)

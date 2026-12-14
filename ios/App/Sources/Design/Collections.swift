@@ -35,9 +35,10 @@ struct CollectionCard<Emblem: View>: View {
 /// La estatuilla de un premio, recortada, con el halo de su color (el emblema de su colección).
 struct AwardEmblem: View {
     let id: String
+    var height: CGFloat = DS.Collections.emblem
     var body: some View {
         Image("Awards/" + id).resizable().scaledToFit()
-            .frame(height: DS.Collections.emblem)
+            .frame(height: height)
             .glow(DS.Collections.tint(id), .strong)
             .accessibilityHidden(true)
     }

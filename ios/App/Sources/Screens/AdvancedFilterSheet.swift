@@ -173,6 +173,20 @@ struct AdvancedFilterSheet: View {
     }
 
     private func actions(_ model: AdvancedFilterModel) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s2) {
+            // C7 con cero (BA-G, como la TV): primero «Cambiar a «Cualquiera»», luego quitar un género, luego lo demás.
+            if model.preview?.count.total == 0, let rescue = model.rescue {
+                FilterRescueLine(rescue: rescue, context: FilterContext(filter: model.filter, platforms: model.platforms, language: env.services.appSettings.uiLanguage)) {
+                    withAnimation(DS.Motion.base(reduceMotion)) { model.filter = rescue.filter }
+                }
+            }
+            buttons(model)
+        }
+        .padding(.horizontal, DS.Space.gutter)
+        .padding(.vertical, DS.Space.s2)
+    }
+
+    private func buttons(_ model: AdvancedFilterModel) -> some View {
         HStack(spacing: DS.Space.s2) {
             if !model.filter.isEmpty {
                 Button("Limpiar") { withAnimation(DS.Motion.base(reduceMotion)) { model.clear() } }
@@ -188,7 +202,5 @@ struct AdvancedFilterSheet: View {
             .accessibilityIdentifier("filter-results")
             .task { model.schedulePreview() }
         }
-        .padding(.horizontal, DS.Space.gutter)
-        .padding(.vertical, DS.Space.s2)
     }
 }

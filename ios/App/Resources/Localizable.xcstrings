@@ -7013,6 +7013,17 @@
         }
       }
     },
+    "Cambiar a «Cualquiera»": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch to “Any”"
+          }
+        }
+      }
+    },
     "Cambiar avatar": {
       "extractionState": "manual",
       "localizations": {
@@ -8401,6 +8412,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filmed in the theater: looks and sounds bad"
+          }
+        }
+      }
+    },
+    "Con «Cualquiera» ves %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With “Any” you see %@."
           }
         }
       }
@@ -31764,6 +31786,28 @@
         }
       }
     },
+    "Que tenga al menos uno": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has at least one"
+          }
+        }
+      }
+    },
+    "Que tenga todos a la vez": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has all of them at once"
+          }
+        }
+      }
+    },
     "Quedan %lld min": {
       "extractionState": "manual",
       "localizations": {
@@ -31913,6 +31957,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn off subtitles"
+          }
+        }
+      }
+    },
+    "Quita «%@» y ves %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove “%1$@” and you see %2$@."
           }
         }
       }
@@ -32318,6 +32373,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Quitar «%@»": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove “%@”"
           }
         }
       }

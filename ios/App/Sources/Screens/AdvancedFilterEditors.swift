@@ -40,7 +40,7 @@ struct FilterEditor: View {
     private func clear() {
         edit { f in
             switch page {
-            case .genre: f.genres = []; f.excluded = []
+            case .genre: f.genres = []; f.excluded = []; f.genreMatch = .all
             case .era: f.years = nil; f.spread = false
             case .length: f.length = .any
             case .rating: f.minRating = nil; f.minLetterboxd = nil
@@ -67,6 +67,16 @@ struct FilterEditor: View {
         }
     }
 
+    private var genreMatch: some View {
+        let selector = DSSelector<AdvancedFilter.GenreMatch>(choices: [(.all, "Todos"), (.any, "Cualquiera")],
+                                                             selection: Binding(get: { filter.genreMatch }, set: { m in edit { $0.genreMatch = m } }))
+            .accessibilityIdentifier("filter-genre-match")
+        let hint = (filter.genreMatch == .any ? Text("Que tenga al menos uno") : Text("Que tenga todos a la vez"))
+            .recipe(.footnote, color: DS.textMuted).accessibilityIdentifier("filter-genre-match-hint")
+        // En la TV el texto va a un lado; aquí debajo (el selector ocupa el ancho del iPhone). Sin `ViewThatFits` (congelaba hojas).
+        return VStack(alignment: .leading, spacing: DS.Space.s1) { selector; hint }
+    }
+
     private var genre: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             DSSelector(choices: [(false, "Quiero"), (true, "No quiero")], selection: $excluding)
@@ -86,9 +96,8 @@ struct FilterEditor: View {
                     .accessibilityIdentifier("filter-genre-\(g.slug)")
                 }
             }
-            if !excluding, filter.genres.count > 1 {
-                Text("Salen solo las que tengan todos estos géneros.").recipe(.footnote, color: DS.textMuted)
-            }
+            // BA-G (como la TV, `GENRE_MODES`): con dos o más marcados, debajo «Todos · Cualquiera» y, a un lado, qué quiere decir.
+            if !excluding, filter.genres.count > 1 { genreMatch }
             // TMDB no tiene Terror, Romance, Suspenso ni Aventura para series: lo dice en vez de traer series de otro género.
             let onlyMovies = filter.moviesOnlyGenres
             if filter.format != .movie, !onlyMovies.isEmpty {

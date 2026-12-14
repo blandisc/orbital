@@ -19,32 +19,40 @@ struct WeeklyListView: View {
         // Una receta («hoy-»): su nombre («Para reírte a carcajadas»); una lista, qué es («Las mejores de la historia»).
         let words = model.weeklyList(id)?.words(env.services.appSettings.uiLanguage)
         let name = (id.hasPrefix(RepisaModel.todayPrefix) ? words?.eyebrow : nil) ?? words?.title ?? id
+        // LI-A: su ícono grande con el color de la lista, su nombre en letra de título y de qué trata.
+        let art = model.weeklyList(id).map { DS.Collections.art($0.art, id: id) }
+        let about = words.map(\.about).flatMap { $0.isEmpty ? nil : Text(verbatim: $0) }
         ScrollView {
-            if !items.isEmpty, items.allSatisfy({ ExploreWeekly.still($0) != nil }) {
-                // Como «Todo lo que sigues»: dos por renglón (más a lo ancho y nunca sobre el pliegue del Duo).
-                LazyVGrid(columns: DS.Poster.pairColumns(spacing: DS.Space.s2, wideMin: DS.Poster.stillWideMin), spacing: DS.Space.s4) {
-                    ForEach(items) { item in
-                        TitleNavigationLink(route: RepisaCollectionView.titleRoute(item)) {
-                            StillCard(title: item.title, art: ExploreWeekly.still(item), data: item.year.map { [String($0)] } ?? [], width: nil, fallback: item.poster)   // no-es-título: el nombre de un capítulo de la lista
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                if let art {
+                    DSPageHeader(style: .inside(name), title: Text(verbatim: name), detail: about) {
+                        Image("Collections/" + art).resizable().scaledToFit().glow(DS.Collections.artTint(art), .strong)
+                    }
+                } else {
+                    DSPageHeader(style: .inside(name), title: Text(verbatim: name), detail: about) { EmptyView() }
+                }
+                if !items.isEmpty, items.allSatisfy({ ExploreWeekly.still($0) != nil }) {
+                    // Como «Todo lo que sigues»: dos por renglón (más a lo ancho y nunca sobre el pliegue del Duo).
+                    LazyVGrid(columns: DS.Poster.pairColumns(spacing: DS.Space.s2, wideMin: DS.Poster.stillWideMin), spacing: DS.Space.s4) {
+                        ForEach(items) { item in
+                            TitleNavigationLink(route: RepisaCollectionView.titleRoute(item)) {
+                                StillCard(title: item.title, art: ExploreWeekly.still(item), data: item.year.map { [String($0)] } ?? [], width: nil, fallback: item.poster)   // no-es-título: el nombre de un capítulo de la lista
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, DS.Space.gutter)
+                } else {
+                    SortableGrid(listID: "weekly-\(id)", items: items.map(Self.suggestion), collections: env.collections, loading: items.isEmpty) { s, width in
+                        TitleLink(route: TitleRoute(kind: s.kind, metaID: s.imdb, title: s.title, poster: s.poster), width: width,
+                                  detail: yearAndKind(year: s.year.map(String.init) ?? "", kind: s.kind))
                     }
                 }
-                .padding(.horizontal, DS.Space.gutter)
-                .padding(.top, DS.Space.s2)
-                .padding(.bottom, DS.Layout.screenBottom)
-            } else {
-                SortableGrid(listID: "weekly-\(id)", items: items.map(Self.suggestion), collections: env.collections, loading: items.isEmpty) { s, width in
-                    TitleLink(route: TitleRoute(kind: s.kind, metaID: s.imdb, title: s.title, poster: s.poster), width: width,
-                              detail: yearAndKind(year: s.year.map(String.init) ?? "", kind: s.kind))
-                }
-                .padding(.top, DS.Space.s2)
-                .padding(.bottom, DS.Layout.screenBottom)
             }
+            .padding(.bottom, DS.Layout.screenBottom)
         }
         .scrollEdgeEffectStyle(.hard, for: .top)   // el título no queda encima de los pósters
-        .background(Backdrop())
-        .dsInlineTitle(Text(verbatim: name))
+        .listInside(title: Text(verbatim: name), art: items.first?.poster, tint: art.map(DS.Collections.artTint) ?? DS.ListInside.orbital)
         .task { await model.loadWeekly(); await model.loadList(id) }
     }
 

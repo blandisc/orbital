@@ -87,7 +87,43 @@ public final class AdvancedFilterModel: ObservableModel {
         public var count: FilterCount
         public var upTo: Bool
     }
-    public private(set) var preview: Preview? { didSet { if preview != oldValue { changed() } } }
+    public private(set) var preview: Preview? {
+        didSet {
+            guard preview != oldValue else { return }
+            if preview?.count.total == 0 { scheduleRescue() } else { rescueTask?.cancel(); rescue = nil }
+            changed()
+        }
+    }
+    /// C7 con cero (BA-G, como la TV): la salida que devuelve más de las primeras `AdvancedFilter.rescueLimit` («Cambiar a
+    /// «Cualquiera»», quitar un género, quitar otro filtro), con su número. nil: no hay o aún no se sabe.
+    public private(set) var rescue: AdvancedFilter.Rescue? { didSet { if rescue != oldValue { changed() } } }
+    var rescueTask: Task<Void, Never>?
+
+    func scheduleRescue() {
+        rescueTask?.cancel()
+        rescue = nil
+        let asked = filter, tries = asked.rescueTries
+        guard available, asked.awards.isEmpty, !tries.isEmpty else { return }
+        let tmdb = services.tmdb
+        rescueTask = Task { [weak self] in
+            var counted: [AdvancedFilter.Rescue] = []
+            await withTaskGroup(of: AdvancedFilter.Rescue?.self) { group in
+                for t in tries {
+                    group.addTask {
+                        if t.filter.kinds.isEmpty, t.filter.awards.isEmpty { return nil }
+                        guard let n = try? await FilterCursor(t.filter, tmdb: tmdb).countOnly() else { return nil }
+                        var out = t; out.total = n.total; return out
+                    }
+                }
+                for await r in group { if let r { counted.append(r) } }
+            }
+            guard let self, !Task.isCancelled, asked == self.filter else { return }
+            // La que devuelve más; con empate, la primera en el orden de la TV.
+            self.rescue = counted.filter { $0.total > 0 }.sorted { a, b in
+                a.total != b.total ? a.total > b.total : tries.firstIndex(of: a.withoutTotal) ?? 0 < tries.firstIndex(of: b.withoutTotal) ?? 0
+            }.first
+        }
+    }
     /// Lo ya contado en esta sesión, por filtro sin el orden (ordenar no cambia el número: cambiarlo no pregunta otra vez).
     private(set) var previews: [AdvancedFilter: FilterCount] = [:]
     /// Con «Que acabe antes de las…» la hora sí cuenta (a las 11 caben menos que a las 9).

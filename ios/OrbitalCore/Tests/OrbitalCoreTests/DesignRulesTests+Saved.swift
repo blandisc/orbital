@@ -71,6 +71,6 @@ extension DesignRulesTests {
         XCTAssertTrue(host.contains("max(0, DS.Toast.clearance - below)"),
                       "Aparta toda la distancia a la que flota: en el iPad y la Mac (barra arriba) tapaba la última fila")
         let list = code(try XCTUnwrap(files.first { $0.name == "SavedListScreen.swift" }))
-        XCTAssertTrue(list.contains { $0.contains("Backdrop()") }, "Una lista abierta lleva el cielo de Guardado")
+        XCTAssertTrue(list.contains { $0.contains("Backdrop()") || $0.contains(".listInside(") }, "Una lista abierta lleva el cielo de Guardado (LI-A: `listInside` lo pone bajo su arte)")
     }
 }

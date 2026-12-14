@@ -79,7 +79,12 @@ struct FilterResultsView: View {
                                  message: Text("Busca películas o elige otro género."))
                 }
             } else if model.results.isEmpty, !model.isLoading {
-                DSEmptyState(symbol: DS.Symbol.sortFilter, title: Text("Nada con esos filtros"), message: Text("Quita alguno de arriba para ver más opciones."))
+                DSEmptyState(symbol: DS.Symbol.sortFilter, title: Text("Nada con esos filtros"), message: Text("Quita alguno de arriba para ver más opciones.")) {
+                    // C7 (BA-G, como la TV): la salida que devuelve más, con su número.
+                    if let rescue = model.rescue {
+                        FilterRescueLine(rescue: rescue, context: FilterContext(filter: model.filter, platforms: model.platforms, language: language)) { model.filter = rescue.filter }
+                    }
+                }
             }
         }
         .dsInlineTitle("Resultados")
@@ -177,7 +182,7 @@ struct FilterResultsView: View {
 
     private func remove(_ page: FilterPage) {
         switch page {
-        case .genre: model.filter.genres = []; model.filter.excluded = []
+        case .genre: model.filter.genres = []; model.filter.excluded = []; model.filter.genreMatch = .all
         case .era: model.filter.years = nil; model.filter.spread = false
         case .length: model.filter.length = .any
         case .rating: model.filter.minRating = nil; model.filter.minLetterboxd = nil

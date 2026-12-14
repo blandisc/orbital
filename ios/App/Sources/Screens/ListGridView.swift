@@ -41,12 +41,12 @@ struct ListGridView: View {
         ScrollView {
             if let plan = model.shelves.first(where: { $0.id == shelfID }) {
                 VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                    HStack(spacing: DS.Space.s2) {
-                        if plan.style != .plain, let logo = plan.list.logo { DSPlatformLogo(url: logo) }
-                        if let meta = shelfMeta(plan) { meta.font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textMuted).lineLimit(2) }
-                        Spacer(minLength: 0)
+                    // LI-A: el logo de su plataforma (si lo tiene) grande, su nombre en letra de título y su renglón.
+                    if plan.style != .plain, let logo = plan.list.logo {
+                        DSPageHeader(style: .inside(plan.title), title: shelfTitle(plan), detail: shelfMeta(plan)) { DSPlatformLogo(url: logo) }
+                    } else {
+                        DSPageHeader(style: .inside(plan.title), title: shelfTitle(plan), detail: shelfMeta(plan)) { EmptyView() }
                     }
-                    .padding(.horizontal, DS.Space.gutter)
                     let items = model.items(for: plan)
                     if items.isEmpty && !model.isLoading(shelf: plan) && !env.isOnline {
                         // Sin conexión nunca se ve como vacío (GD2): lo dice y ofrece «Reintentar».
@@ -65,15 +65,15 @@ struct ListGridView: View {
                     }
                 }
                 .padding(.bottom, DS.Layout.screenBottom)
-                .dsInlineTitle(shelfTitle(plan))
                 .toolbar { if editable { ListEditToolbar(editing: $editing) { adding = true } } }
                 .appSheet(isPresented: $adding) { addSheet(plan) }
             }
         }
-        .background(Backdrop())
         .scrollEdgeEffectStyle(.hard, for: .top)   // el título flota: lo de debajo se tapa (en la Mac el borde suave no se nota)
-        .navigationBarTitleDisplayMode(.inline)   // mientras carga, sin hueco de título grande
+        .listInside(title: shelf.map(shelfTitle) ?? Text(verbatim: ""), art: shelf.map { ListInsideArt.pick(model.items(for: $0)) } ?? nil)   // LI-A, como la TV
     }
+
+    private var shelf: ShelfPlan? { model.shelves.first { $0.id == shelfID } }
 }
 
 /// A dónde lleva una tarjeta de «Tus plataformas».
@@ -107,12 +107,11 @@ struct PlatformRankingsView: View {
         let tint = DS.PlatformTint.color(hub.brand)
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                // PP-A: la misma pieza de encabezado que una consola, Colecciones y la repisa.
-                DSPageHeader(eyebrow: current.map { rankingSource($0) }, title: Text(verbatim: hub.name)) {
+                // LI-A: su logo grande con su brillo, su nombre en letra de título y de dónde sale el ranking.
+                DSPageHeader(style: .inside(hub.name), title: Text(verbatim: hub.name), detail: current.map { rankingSource($0) }) {
                     PlatformLogoTile(url: hub.logo, name: hub.name, size: DS.PlatformFan.headerLogo, radius: DS.Radius.lg, tint: tint,
                                      glow: DS.PlatformFan.headerGlow)
                 }
-                .padding(.horizontal, DS.Space.gutter)
                 // Películas · Series: el filtro de toda la app.
                 if kinds.count > 1 {
                     DSKindFilter(kind: Binding(get: { currentKind }, set: { new in withAnimation(DS.Motion.base(reduceMotion)) { kind = new } }), includeAll: false)
@@ -138,12 +137,10 @@ struct PlatformRankingsView: View {
                 }
                 if let current { grid(current, tint: tint) }
             }
-            .padding(.vertical, DS.Space.s4)
             .padding(.bottom, DS.Layout.screenBottom)
         }
-        .background(Backdrop())
         .scrollEdgeEffectStyle(.hard, for: .top)   // el título flota: lo de debajo se tapa (en la Mac el borde suave no se nota)
-        .dsInlineTitle(Text(verbatim: hub.name))
+        .listInside(title: Text(verbatim: hub.name), art: current.flatMap { ListInsideArt.pick(model.items(for: $0)) }, tint: tint)
         .task { await model.loadRankings(hub) }
     }
 

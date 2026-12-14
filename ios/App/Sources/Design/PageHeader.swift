@@ -10,7 +10,9 @@ import SwiftUI
 ///   en el fondo; el texto abajo. En un lugar ancho (el Duo abierto y acostado) se vuelve franja: el texto a la izquierda y la
 ///   foto a la derecha, nada sobre el pliegue.
 struct DSPageHeader<Emblem: View, Action: View>: View {
-    enum Style: Equatable { case row, showcase(Color) }
+    /// `inside`: una lista por dentro (LI-A, `listInside`): el emblema grande arriba, el nombre en letra de título (un nombre
+    /// largo, un paso abajo) y el dato legible, en el margen de la pantalla.
+    enum Style: Equatable { case row, showcase(Color), inside(long: Bool) }
 
     var style: Style = .row
     /// Lo que va arriba del título, en chico («Top 10 de Netflix»).
@@ -29,6 +31,21 @@ struct DSPageHeader<Emblem: View, Action: View>: View {
                 words(titleRecipe: .title)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        case .inside(let long):
+            VStack(alignment: .leading, spacing: DS.Space.s2) {
+                if Emblem.self != EmptyView.self {
+                    emblem.frame(height: DS.ListInside.emblem, alignment: .bottomLeading).accessibilityHidden(true)
+                }
+                title.recipe(long ? .title : .display).lineLimit(2).minimumScaleFactor(DS.ListInside.titleMinScale)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("list-inside-title")
+                if let detail { detail.recipe(.secondary, color: DS.text).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
+                action
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DS.Space.gutter)
+            .padding(.top, DS.Space.s2)
         case .showcase(let tint):
             Group {
                 if WindowMetrics.column.width > WindowMetrics.column.height {
