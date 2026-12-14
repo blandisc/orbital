@@ -124,4 +124,21 @@ struct GamePinnedTitle: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("game-pinned-title")
     }
+
+    /// Arriba, junto a ‹, como el nombre en la ficha de una película (`TitleScrollChrome`: se dibuja encima porque en la barra
+    /// transparente el sistema no lo enseña). Siempre está y solo cambia su opacidad: sin entrar y salir no se duplica.
+    func pinnedInBar(_ shown: Bool) -> some View {
+        frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget, alignment: .leading)
+            .padding(.leading, DS.TitleAction.barTitleLeading + DS.Space.s2)
+            .padding(.trailing, DS.TitleAction.barGroupPadding + DS.TitleAction.barButton * 2 + DS.TitleAction.barLogoGap)
+            // Lo que sube por debajo se apaga detrás de la barra (no se encima con el nombre).
+            .background {
+                LinearGradient(colors: [DS.bg, DS.bg, DS.bg, .clear], startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -DS.Size.touchTarget * 2).padding(.bottom, -DS.Space.s4)
+            }
+            .offset(y: -DS.Size.touchTarget - DS.Space.s2)
+            .opacity(shown ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(!shown)
+    }
 }

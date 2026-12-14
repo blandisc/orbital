@@ -69,13 +69,9 @@ struct GameDetailView: View {
                 }
             }
             .ignoresSafeArea(edges: twoSides || movieHero ? [] : .top)
+            .overlay(alignment: .top) { GamePinnedTitle(game: game).pinnedInBar(pinned && !twoSides) }
             .background(Backdrop())
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    if pinned && !twoSides { GamePinnedTitle(game: game).transition(.opacity) }
-                }
-            }
             .appSheet(item: $problem) { found in
                 GameProblemPrompt(problem: found, game: game, free: catalog.freeGigabytes, act: { solve(found, game) },
                                   other: found == .cellular ? { problem = nil; catalog.perform(.bajarConDatos, game.id) } : nil) { problem = nil }
