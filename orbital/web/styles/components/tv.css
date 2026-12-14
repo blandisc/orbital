@@ -114,13 +114,21 @@
    Mientras conecta (o si no da imagen) no hay nada que enseñar: queda el fondo de ambiente y el logo lo lleva el título. */
 [data-layout="tv"] .tv__preview { position: fixed; inset: 0; z-index: var(--z-behind); aspect-ratio: auto; border-radius: 0; background: none; box-shadow: none; pointer-events: none; }
 [data-layout="tv"] .tv__preview::after { content: ""; position: absolute; inset: 0; background: var(--tv-scrim-live); }
-[data-layout="tv"] .tv__preview:not(.tv__preview--still) .tv__preview-logo,
+[data-layout="tv"] .tv__preview--live .tv__preview-logo,
 [data-layout="tv"] .tv__preview-badge { display: none; }
+/* B4 (ronda 3): sin señal ni imagen del episodio, la mitad derecha quedaba negra: ahí va el logo del canal, grande, apagado y
+   fundido hacia sus orillas, como el arte detrás de Películas y series (una imagen quieta: no gasta GPU). */
+[data-layout="tv"] .tv__preview:not(.tv__preview--still):not(.tv__preview--live) .tv__preview-logo {
+  inset: var(--space-12) var(--page-gutter) 42% 46%; padding: 0; opacity: var(--opacity-dim);
+  -webkit-mask-image: radial-gradient(closest-side, var(--mask-solid) 55%, transparent); mask-image: radial-gradient(closest-side, var(--mask-solid) 55%, transparent); }
+[data-layout="tv"] .tv__preview:not(.tv__preview--still):not(.tv__preview--live) .tv__preview-logo img { max-width: 100%; max-height: 100%; filter: none; }
 
 [data-layout="tv"] .tv__now-text { align-self: start; max-width: var(--tv-now-width); gap: var(--space-4); }
 /* «En vivo» (la etiqueta de arriba de siempre) con su punto, del color de «en vivo»; el logo grande; sin logo, el nombre. */
 [data-layout="tv"] .tv__now-eyebrow::before { content: ""; flex: none; width: var(--live-dot); height: var(--live-dot); border-radius: 50%; background: var(--color-live); }
-[data-layout="tv"] .tv__now-logo { display: block; width: var(--tv-now-logo-width); height: var(--tv-now-logo-height); max-width: 100%; object-fit: contain; object-position: left center; filter: var(--shadow-logo); }
+/* B4 (ronda 3): el logo se apoya abajo en su caja (la caja mide lo mismo con cualquier canal, V10): lo que va queda a su lado y
+   no a 50 px de un logo ancho y bajito. B5: un logo armado de varios (Caricaturas) también arranca en la orilla. */
+[data-layout="tv"] .tv__now-logo { display: block; width: var(--tv-now-logo-width); height: var(--tv-now-logo-height); max-width: 100%; object-fit: contain; object-position: left bottom; filter: var(--shadow-logo); }
 [data-layout="tv"] .tv__now-logo + .tv__now-title { display: none; }
 /* V10 (ronda 1): el logo y el nombre ocupan la misma caja, y el renglón de lo que va se guarda aunque esté vacío: «En vivo», el
    título y «Ver el canal» quedan en su lugar con cualquier canal (antes «En vivo» bajaba 52 px en uno sin «ahora»). */
@@ -132,7 +140,10 @@
 [data-layout="tv"] .tv__now-airing { color: var(--color-text); text-shadow: var(--shadow-text-strong); }
 [data-layout="tv"] .tv__now-actions { display: flex; margin-top: var(--space-2); transition: opacity var(--duration-base) var(--ease-out); }
 /* Con el foco en las categorías, A cambia de categoría: los botones del canal se apagan para no decir «Ver el canal» (como Juegos). */
-[data-layout="tv"] .tv:is([data-zone="cats"], [data-zone="bar"]) .tv__now-actions { opacity: var(--opacity-away); pointer-events: none; } /* I1: apagados, no se tocan (también con el foco en la barra de arriba) */
+/* V9 (ronda 3): sin el foco, «Ver el canal» es un botón secundario de verdad (vidrio y letra blanca), no uno apagado (el blanco al
+   60 % con letra oscura parecía deshabilitado). Con el mouse o el dedo se toca y pone el canal de arriba. */
+[data-layout="tv"] .tv:is([data-zone="cats"], [data-zone="bar"]) .tv__now-actions .button--primary {
+  background: var(--color-glass-legible); box-shadow: var(--edge-glass); color: var(--color-text); }
 [data-layout="tv"] .tv:is([data-zone="cats"], [data-zone="bar"]) .tv__now-actions .glyph { display: none; } /* I2 (ronda 2): apagados, sin «Enter»: ahí Enter abre la categoría */
 
 /* Las categorías: un renglón de pestañas de texto, sin íconos ni cuántos; la elegida en blanco con su raya; la enfocada,
@@ -150,6 +161,8 @@
 [data-layout="tv"] .tv__cat { position: relative; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); text-shadow: var(--shadow-text-strong);
   font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); }
 [data-layout="tv"] .tv__cat-name { flex: none; overflow: visible; }
+/* V4 (ronda 3): una pestaña a medias en una orilla no se ve («ɔs», «O»): o entera o nada (tv.js · showTab). */
+[data-layout="tv"] .tv__cat--cut { visibility: hidden; }
 [data-layout="tv"] .tv__cat .icon, [data-layout="tv"] .tv__cat-count { display: none; }
 [data-layout="tv"] .tv__cat--on { background: none; box-shadow: none; color: var(--color-text); }
 [data-layout="tv"] .tv__cat--on::after {
