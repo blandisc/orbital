@@ -577,13 +577,70 @@ final class AdvancedFilterModelTests: XCTestCase {
         try await until { model.previewCursor != nil }
         let back = expectation(description: "buscó con el cursor del cajón")
         let going = Task { await model.search(); back.fulfill() }
-        await fulfillment(of: [back], timeout: 10)
+        await waitOrOpen(back, latch)
         await going.value
         XCTAssertNil(model.previewCursor, "lo adoptó")
         model.schedulePreview()   // otra vista previa: antes cancelaba la anterior y, con ella, el número del cursor adoptado
         await latch.open()
         try await until { model.count != nil }
         XCTAssertEqual(model.count?.movies, 40)
+    }
+
+    /// Un número guardado de otro filtro (otro día, otra búsqueda) no se queda al buscar mientras llega el suyo.
+    func testElNumeroGuardadoDeOtroFiltroNoSeQueda() async throws {
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        let f = movies()
+        rig.services.kv.set(AdvancedFilterModel.savedKey, data: try JSONEncoder().encode(f))
+        rig.services.kv.set(AdvancedFilterModel.countKey, data: try JSONEncoder().encode(FilterCount(movies: 999, series: 0)))   // sin de qué filtro
+        let latch = Latch()
+        rig.http.holdFor = { if $0.contains("/discover/") { await latch.wait() } }
+        let model = AdvancedFilterModel(rig.services)
+        XCTAssertEqual(model.count?.movies, 999, "al abrir, el último que viste")
+        let going = Task { await model.search() }
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertNil(model.count, "al buscar, no el de otro filtro")
+        await latch.open()
+        await going.value
+        XCTAssertEqual(model.count?.movies, 3, "el suyo")
+        // Y el que sí es de este filtro se queda al volver a buscar (otra sesión).
+        let again = AdvancedFilterModel(rig.services)
+        XCTAssertEqual(again.countFor, AdvancedFilterModel.countKey(f))
+    }
+
+    /// Con el cajón abierto, F → B → F y buscar enseguida: el número del cursor de F llega sin pedir la página 2 (antes,
+    /// cancelar la vista previa de F cancelaba su número aunque ya lo tuviera el modelo).
+    func testElCursorDelCajonEsDelModelo() async throws {
+        let delay = AdvancedFilterModel.previewDelay
+        AdvancedFilterModel.previewDelay = .milliseconds(1)
+        defer { AdvancedFilterModel.previewDelay = delay }
+        let rig = try ServicesRig(tmdbKey: "K")
+        // Una página llena (20 con ficha): buscar no pide más páginas para llenar la pantalla.
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": .array((1...20).map { ["id": .int($0), "vote_average": .double(8)] }), "total_results": 40, "total_pages": 50]
+        for id in 1...20 {
+            rig.http.prefix["\(tmdb)/movie/\(id)?"] = ["id": .int(id), "title": .string("Película \(id)"), "imdb_id": .string(String(format: "tt%07d", id)), "release_date": "2005-05-01"]
+        }
+        var f = movies(); f.sort = .rating; f.hideWatched = false
+        let latch = Latch()
+        rig.http.holdFor = { if $0.contains("/discover/"), $0.contains("vote_count.gte=100&") { await latch.wait() } }   // el número
+        let model = AdvancedFilterModel(rig.services)
+        model.filter = f
+        model.warming = true   // el cajón abierto: la vista previa trae la primera página y su cursor
+        try await until { model.previewCursor != nil }
+        AdvancedFilterModel.previewDelay = .seconds(60)   // las vistas previas de B y de F otra vez no llegan a contar
+        var b = f; b.years = 1990...1999
+        model.filter = b
+        model.filter = f
+        let back = expectation(description: "buscó con el cursor del cajón")
+        let going = Task { await model.search(); back.fulfill() }
+        await waitOrOpen(back, latch)
+        await going.value
+        XCTAssertNil(model.previewCursor, "lo adoptó")
+        XCTAssertFalse(rig.http.calls.contains { $0.contains("page=2") })
+        await latch.open()
+        try await until { model.count != nil }
+        XCTAssertEqual(model.count?.movies, 40)
+        XCTAssertFalse(rig.http.calls.contains { $0.contains("page=2") }, "sin pedir la página 2")
     }
 
     /// El número de A que llega tarde no se pone si ya cambiaste a B sin buscar (antes salía el de A con el filtro B).
@@ -601,7 +658,7 @@ final class AdvancedFilterModelTests: XCTestCase {
         model.filter = a
         let back = expectation(description: "los resultados salieron sin el número")
         let going = Task { await model.search(); back.fulfill() }
-        await fulfillment(of: [back], timeout: 10)
+        await waitOrOpen(back, latch)
         await going.value
         XCTAssertNil(model.count)
         var b = a; b.years = 1990...1999

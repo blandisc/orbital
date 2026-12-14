@@ -10,7 +10,7 @@ public final class AdvancedFilterModel: ObservableModel {
             guard filter != oldValue else { return }
             services.kv.set(Self.savedKey, data: try? JSONEncoder().encode(filter))
             // Ya es otra búsqueda: el número viejo no aplica; si es una que ya se contó (A → B → A), vuelve el suyo.
-            if Self.countKey(filter) != Self.countKey(oldValue) { count = previews[Self.countKey(filter)]; countExact = false }
+            if Self.countKey(filter) != Self.countKey(oldValue) { setCount(previews[Self.countKey(filter)], for: filter); countExact = false }
             schedulePreview()
             changed()
         }
@@ -20,6 +20,7 @@ public final class AdvancedFilterModel: ObservableModel {
     public private(set) var platforms: [Platform] = [] { didSet { changed() } }
     static let savedKey = "advanced-filter"
     static let countKey = "advanced-filter.count"
+    static let countForKey = "advanced-filter.count-for"
     /// Cuántos títulos encontró la última búsqueda con este mismo filtro, películas y series por separado (la puerta de
     /// Buscar y los resultados lo dicen); nil: aún no se busca.
     public private(set) var count: FilterCount? {
@@ -27,6 +28,15 @@ public final class AdvancedFilterModel: ObservableModel {
             services.kv.set(Self.countKey, data: count.flatMap { try? JSONEncoder().encode($0) })
             changed()
         }
+    }
+    /// De qué filtro es `count` (su llave, sin el orden): un número guardado de otro filtro u otro día no se enseña al buscar
+    /// (revisión 8 del 14 dic 2026). También se guarda.
+    private(set) var countFor: AdvancedFilter? {
+        didSet { services.kv.set(Self.countForKey, data: countFor.flatMap { try? JSONEncoder().encode($0) }) }
+    }
+    /// Pone el número y de qué filtro es.
+    private func setCount(_ c: FilterCount?, for f: AdvancedFilter) {
+        count = c; countFor = c == nil ? nil : Self.countKey(f)
     }
     public var total: Int? { count?.total }
     /// El número es un máximo (dice «hasta»): Letterboxd o la duración de las series se quitan después, o las filas son
@@ -64,6 +74,8 @@ public final class AdvancedFilterModel: ObservableModel {
             filter = saved
         }
         count = services.kv.data(Self.countKey).flatMap { try? JSONDecoder().decode(FilterCount.self, from: $0) }
+        // Al leerlo vuelve con la hora de ahora: se normaliza como la llave.
+        countFor = services.kv.data(Self.countForKey).flatMap { try? JSONDecoder().decode(AdvancedFilter.self, from: $0) }.map(Self.countKey)
     }
 
     /// Cuántos saldrían con el filtro de ahora, para el botón «Ver 1 240 resultados» del cajón (Fernando, 2 nov 2026): lo
@@ -85,7 +97,10 @@ public final class AdvancedFilterModel: ObservableModel {
     }
     /// La primera página que trajo la cuenta del cajón, con su cursor: «Ver resultados» la enseña sin volver a pedirla y la
     /// página 2 sigue de donde se quedó.
-    private(set) var previewCursor: (filter: AdvancedFilter, cursor: FilterCursor, rows: [FilterRow])?
+    /// Su dueño es el modelo: el que se reemplaza sin que la búsqueda lo haya adoptado se cancela aquí (revisión 8).
+    private(set) var previewCursor: (filter: AdvancedFilter, cursor: FilterCursor, rows: [FilterRow])? {
+        didSet { if let old = oldValue?.cursor, old !== previewCursor?.cursor, old !== cursor { old.cancel() } }
+    }
     /// Las páginas de la búsqueda de ahora (lo que sobra de cada búsqueda de TMDB se guarda ahí).
     private var cursor: FilterCursor?
     /// La página que Letterboxd no contestó: «Reintentar» la vuelve a usar.
@@ -135,12 +150,16 @@ public final class AdvancedFilterModel: ObservableModel {
             let cursor = FilterCursor(asked, tmdb: tmdb, count: known)
             // Con el cajón cerrado, solo el número; abierto, también la primera página (para «Ver resultados»). Si esta vista
             // previa se cancela (cambiaste el filtro), el número que se contaba aparte se suelta.
+            // Hasta entregarlo a `previewCursor` el cursor es de esta tarea (cancelarla lo cancela); ya entregado, es del modelo.
+            let handed = Handed()
             let (rows, found): ([FilterRow]?, FilterCount?) = await withTaskCancellationHandler {
                 let rows: [FilterRow]?
                 if open { rows = try? await cursor.next() } else { _ = try? await cursor.countOnly(); rows = nil }
-                if let rows, let self, !Task.isCancelled, asked == self.filter { self.previewCursor = (asked.withoutClock, cursor, rows); self.warm(rows) }
+                if let rows, let self, !Task.isCancelled, asked == self.filter {
+                    handed.set(); self.previewCursor = (asked.withoutClock, cursor, rows); self.warm(rows)
+                }
                 return (rows, await cursor.settledCount())   // el número llega después de las filas (los pósters no lo esperan)
-            } onCancel: { cursor.cancel() }
+            } onCancel: { if !handed.value { cursor.cancel() } }
             _ = rows
             guard let self, !Task.isCancelled, asked == self.filter else { return }
             if let found { self.previews[Self.countKey(asked)] = found; if self.previews.count > 40 { self.previews.removeAll() } }
@@ -194,7 +213,9 @@ public final class AdvancedFilterModel: ObservableModel {
         loading?.cancel()
         searched = filter; page = 0; exhausted = false; results = []; failed = false; moreFailed = false; letterboxdDown = false
         cursor?.cancel(); cursor = nil; retryRows = nil; countExact = false; pendingRows = nil
-        if let known = previews[Self.countKey(filter)] { count = known }   // el de esta búsqueda, si ya se contó
+        // El de esta búsqueda, si ya se contó; el de otro filtro (o de otro día) no se queda mientras llega el suyo.
+        let key = Self.countKey(filter)
+        if let known = previews[key] { setCount(known, for: filter) } else if countFor != key { setCount(nil, for: filter) }
         // Lo visto se pide a la vez que la primera página (antes se esperaba a Trakt y luego se pedía TMDB): se usa al llegar.
         if filter.hideWatched, let early = earlyWatched, Date().timeIntervalSince(early.at) < Self.watchedFresh { watchedTask = early.task }
         else { watchedTask = filter.hideWatched ? watchedSource.map { source in Task { await source() } } : nil }
@@ -255,10 +276,10 @@ public final class AdvancedFilterModel: ObservableModel {
                 self.previews[Self.countKey(cursor.filter)] = c
                 // Solo si sigues en este filtro: cambiarlo sin buscar ya puso el número del otro (o ninguno).
                 guard !self.countExact, Self.countKey(cursor.filter) == Self.countKey(self.filter) else { return }
-                self.count = c; self.countExact = false
+                self.setCount(c, for: cursor.filter); self.countExact = false
             }
         }
-        if let c = cursor.count, count == nil, run == generation, Self.countKey(cursor.filter) == Self.countKey(filter) { count = c; previews[Self.countKey(cursor.filter)] = c }
+        if let c = cursor.count, count == nil, run == generation, Self.countKey(cursor.filter) == Self.countKey(filter) { setCount(c, for: cursor.filter); previews[Self.countKey(cursor.filter)] = c }
     }
 
     private func nextPage(_ run: Int) async {
@@ -270,10 +291,10 @@ public final class AdvancedFilterModel: ObservableModel {
             // Premios: sus ganadores, que vienen con la app (una sola «página»).
             if !asked.awards.isEmpty {
                 if asked.hideWatched, let watchedTask { watched = await watchedTask.value }
-                guard run == generation else { return }
+                guard run == generation, asked.withoutClock == filter.withoutClock else { return }
                 let hidden = asked.hideWatched ? watched : []
                 results = asked.awardWinners(hiding: hidden)
-                count = FilterCount(results); page = 1; exhausted = true
+                setCount(FilterCount(results), for: asked); page = 1; exhausted = true
                 return
             }
             let rows: [FilterRow]
@@ -282,7 +303,6 @@ public final class AdvancedFilterModel: ObservableModel {
             else if page == 0, let kept = previewCursor, kept.filter == asked.withoutClock {   // la del cajón, y su cursor
                 if cursor !== kept.cursor { cursor?.cancel() }
                 cursor = kept.cursor; rows = kept.rows; previewCursor = nil
-                previewTask = nil   // adoptado: la próxima vista previa ya no lo cancela (ni mata su número)
                 listen(kept.cursor, run)
             } else {
                 if page == 0 || cursor?.filter.withoutClock != asked.withoutClock {
@@ -296,12 +316,12 @@ public final class AdvancedFilterModel: ObservableModel {
             // Cambiaste el filtro mientras llegaba: se guarda para cuando vuelvas a este (no se brinca la página).
             guard run == generation, asked.withoutClock == filter.withoutClock else { if !rows.isEmpty, page > 0 { pendingRows = (asked.withoutClock, rows) }; return }
             // El número llega con la primera página, o en la que siga si una búsqueda no contestó la primera.
-            if let c = cursor?.count, page == 0 || count == nil { count = c; countExact = false; previews[Self.countKey(asked)] = c }
+            if let c = cursor?.count, page == 0 || count == nil { setCount(c, for: asked); countExact = false; previews[Self.countKey(asked)] = c }
             page += 1
             if let c = cursor, c.exhausted, retryRows == nil {
                 exhausted = true
                 // Ya llegaron todas: el número es el de verdad (antes «1,758» seguía aunque solo salieran 300).
-                if asked.ratedRows, !asked.usesLetterboxd, !(asked.length != .any && asked.kinds.contains("series")) { count = c.delivered; countExact = true }
+                if asked.ratedRows, !asked.usesLetterboxd, !(asked.length != .any && asked.kinds.contains("series")) { setCount(c.delivered, for: asked); countExact = true }
             }
             if rows.isEmpty { exhausted = cursor?.exhausted ?? true; return }   // solo repetidas: la que sigue, en otra vuelta
             prefetchPosters?(rows.prefix(saveData() ? Self.warmCountSaving : Self.warmCount).compactMap(\.poster))
@@ -355,9 +375,17 @@ public final class AdvancedFilterModel: ObservableModel {
         // El orden también, salvo el de Letterboxd: ese deja solo películas y, escondido, parecía que faltaban las series.
         fresh.sort = filter.sort == .letterboxd ? .popular : filter.sort
         generation += 1; loading?.cancel(); loading = nil; isLoading = false   // lo que venía en camino ya no entra
-        filter = fresh; results = []; searched = nil; count = nil
+        filter = fresh; results = []; searched = nil; setCount(nil, for: fresh)
     }
 
     /// La hora de ahora en el filtro (al elegir «Que acabe antes de las…»), para que la cuenta de lo que cabe sea de hoy.
     public func refreshClock() { filter.nowMinute = AdvancedFilter.minuteOfDay(Date()) }
+}
+
+/// Si la vista previa ya entregó su cursor al modelo (desde otra tarea).
+private final class Handed: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _value = false
+    var value: Bool { lock.withLock { _value } }
+    func set() { lock.withLock { _value = true } }
 }

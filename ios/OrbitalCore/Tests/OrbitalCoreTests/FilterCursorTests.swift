@@ -334,7 +334,7 @@ final class FilterCursorTests: XCTestCase {
             _ = await cursor.settledCount()
             back.fulfill()
         }
-        await fulfillment(of: [back], timeout: 10)
+        await waitOrOpen(back, latch)
         _ = try await going.value
         XCTAssertNil(told.value, "no avisó")
     }
@@ -431,4 +431,10 @@ actor Latch {
     private var waiting: [CheckedContinuation<Void, Never>] = []
     func wait() async { if opened { return }; await withCheckedContinuation { waiting.append($0) } }
     func open() { opened = true; waiting.forEach { $0.resume() }; waiting = [] }
+}
+
+/// Espera con tope; si vence, suelta el cerrojo para que la prueba falle en lugar de colgarse.
+func waitOrOpen(_ exp: XCTestExpectation, _ latch: Latch) async {
+    let result = await XCTWaiter.fulfillment(of: [exp], timeout: 10)
+    if result != .completed { XCTFail("se quedó esperando al número"); await latch.open() }
 }
