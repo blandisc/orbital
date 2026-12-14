@@ -1353,7 +1353,7 @@ pregunta sin respuesta se quita de la pantalla al vencerse o cuando ya no hace f
 una app de consola es siempre la del juego que tienes abierto allá: la app lo dice (`orbital-ios://pausa?juego=…`), sale
 aunque iOS haya cerrado Orbital (espera al catálogo hasta unos segundos después de que conteste la TV, 10 s como mucho,
 sin dar la vuelta por hecha; nunca encima de otro juego ni de lo que ya empezaste: cualquier toque en Orbital mientras
-espera la quita (un toque que termina donde empezó; un arrastre o un gesto de iOS no cuentan) y da la vuelta por hecha, igual que una pausa nueva o «Seguir»), sin un juego
+espera la quita (un toque o un desplazamiento; lo que empieza en la franja de abajo, la del gesto de iOS, no cuenta) y da la vuelta por hecha, igual que una pausa nueva o «Seguir»), sin un juego
 que se haya ido hace poco no hay pausa y de una visita de horas no se dice «Jugaste…». Lo que llega de la TV toca solo los
 archivos de ese juego, nunca la tarjeta entera, y un pedido que se vuelve a dejar en el buzón es de ahora (tercera
 revisión). Al irte a segundo plano, el tiempo de iOS se pide en ese instante, y si iOS lo quita antes de terminar, se suelta

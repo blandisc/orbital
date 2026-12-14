@@ -301,22 +301,22 @@ final class AnyTouch: UIGestureRecognizer, UIGestureRecognizerDelegate {
         watcher.view?.removeGestureRecognizer(watcher)
     }
 
-    /// Dónde empezó el toque: solo un toque que termina donde empezó cuenta (séptima revisión del 14 dic 2026: avisar al
-    /// empezar contaba también el arrastre desde el borde de abajo, el de iOS para ir al inicio).
-    private var startedAt: CGPoint?
-    /// Lo más que se mueve un toque para seguir siendo un toque y no un arrastre.
-    static let tapSlop: CGFloat = 20
+    /// El dedo del primer toque y dónde empezó: solo se mide ese (octava revisión del 14 dic 2026). Un toque o un
+    /// desplazamiento en Orbital cuentan; lo que empieza en la franja de abajo (la del gesto de iOS para ir al inicio) no.
+    private weak var finger: UITouch?
+    private var startedInBottomStrip = false
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         // Se queda en `.possible` hasta que termine (nunca se reconoce: no le quita el toque a nadie).
-        if startedAt == nil, let touch = touches.first, let view { startedAt = touch.location(in: view) }
+        guard finger == nil, let touch = touches.first, let view else { return }
+        finger = touch
+        startedInBottomStrip = touch.location(in: view).y > view.bounds.maxY - view.safeAreaInsets.bottom
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-        defer { startedAt = nil; state = .failed }
-        guard let start = startedAt, let touch = touches.first, let view else { return }
-        let end = touch.location(in: view)
-        guard hypot(end.x - start.x, end.y - start.y) <= Self.tapSlop, let touched = onTouch else { return }
+        guard let finger, touches.contains(finger) else { return }   // otro dedo: se sigue esperando al primero
+        defer { self.finger = nil; state = .failed }
+        guard !startedInBottomStrip, let touched = onTouch else { return }
         // Después de que el toque siga su camino, y solo con Orbital al frente (no un toque que llegó al irse).
         DispatchQueue.main.async { [weak self] in
             guard UIApplication.shared.applicationState == .active, let self, self.onTouch != nil else { return }
@@ -326,13 +326,13 @@ final class AnyTouch: UIGestureRecognizer, UIGestureRecognizerDelegate {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-        startedAt = nil
+        finger = nil
         state = .failed   // iOS se llevó el toque (un gesto del sistema): no cuenta
     }
 
     override func reset() {
         super.reset()
-        startedAt = nil
+        finger = nil
     }
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
