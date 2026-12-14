@@ -781,7 +781,9 @@ tiempo de la hora solo ordenaba.
   todos, no cualquiera, y un género que no existe en series apaga las series. El piso de votos no baja por elegir un país,
   «Estrenos» o «De nicho»: lo reciente y los países donde se vota poco van en su propia búsqueda, con su piso, sin tocar el
   de los demás; y el orden no cambia el número. Con «Mejor calificadas», las filas salen solo de lo que mucha gente calificó
-  (300 votos en películas, 200 en series) y el número dice «hasta». Las páginas siguen el orden de punta a punta, y si en
+  (300 votos en películas, 200 en series) y el número dice «hasta», en el cajón y arriba de los resultados; al llegar al
+  final, dice cuántas salieron de verdad. Las páginas siguen el orden de punta a punta, ninguna se pierde al cambiar el
+  filtro y volver, y si en
   series el cajón no puede quitar algo (Acción y Aventura son un solo género), lo dice en una línea (Fer, 13 dic 2026: «pones
   un filtro más… y te dan más resultados»; `AdvancedFilterRuleTests`, que agrega cada filtro y cada orden, y
   `FilterCursorTests`).

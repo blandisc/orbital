@@ -49,6 +49,8 @@ struct BrowseView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Los resultados: todo, solo películas o solo series.
     @State private var kind: String = ""
+    /// Lo último que cambió en el campo fue borrar (lo ya buscado sale sin esperar).
+    @State private var deleting = false
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Los colores del n.º 1 de hoy: el fondo de la pantalla toma su tono (como Inicio).
     @State private var tint: ArtTint
@@ -109,9 +111,11 @@ struct BrowseView: View {
         .scrollEdgeEffectStyle(.hard, for: .top)
         .onScrollPhaseChange { _, phase in
             scroll.byYou = phase == .interacting || phase == .decelerating
+            if phase == .interacting { search.model.touched = true }   // ya moviste los resultados: la fama tardía no los reordena
             scroll.dragging = phase == .interacting
         }
         .onChange(of: searching) { _, open in if open { barHidden = false } }
+        .onChange(of: kind, initial: true) { _, k in search.model.shownKind = k; if !k.isEmpty { search.model.touched = true } }
         .onChange(of: typing) { _, up in
             let hide = !up && scroll.y > DS.Size.barScrollHide   // el teclado se fue al deslizar hacia abajo
             if hide != barHidden { withAnimation(DS.Motion.base(reduceMotion)) { barHidden = hide } }
@@ -150,6 +154,7 @@ struct BrowseView: View {
         .scrollDismissesKeyboard(.immediately)
         .onChange(of: query) { old, new in
             kind = ""   // otra búsqueda empieza con «Todo» (un filtro viejo dejaba la pantalla en blanco)
+            deleting = new.count < old.count
             // Con la primera letra se abren ya las conexiones con Cinemeta y las imágenes: la búsqueda no paga ese saludo.
             if old.isEmpty, !new.isEmpty { ImagePipeline.shared.preconnect(); Task { await env.services.cinemeta.warmUp() } }
         }
@@ -178,9 +183,10 @@ struct BrowseView: View {
         .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }
         .task(id: query) {
             if query.count >= 2 { Perf.begin("search") }
-            // Espera a que termines de escribir, la mitad que antes (Fer, 13 dic 2026: «mejorar el tiempo de carga… muchísimo»);
-            // lo ya buscado sale sin esperar.
-            if !search.model.isRemembered(query) {
+            // Espera a que termines de escribir, la mitad que antes (Fer, 13 dic 2026: «mejorar el tiempo de carga… muchísimo»).
+            // Lo ya buscado sale sin esperar solo al borrar; al escribir, también espera a que el texto quede quieto 0.1 s
+            // (al teclear «batman» sobre búsquedas guardadas, la pantalla cambiaba con cada letra; revisión del 14 dic 2026).
+            if SearchModel.waits(deleting: deleting, remembered: search.model.isRemembered(query)) {
                 _ = await Task.nap(nanoseconds: DS.Timing.searchDebounce / 2)
                 guard !Task.isCancelled else { return }
             }

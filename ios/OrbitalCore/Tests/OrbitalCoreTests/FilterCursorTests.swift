@@ -11,12 +11,29 @@ final class FilterCursorTests: XCTestCase {
         private let lock = NSLock()
         private var _calls: [String] = []
         var calls: [String] { lock.withLock { _calls } }
+        /// «tipo|página» → cuántas veces más contesta 429; «tipo» → siempre ese error.
+        private var _tooMany: [String: Int] = [:], _broken: [String: Int] = [:]
+        var tooMany: [String: Int] { get { lock.withLock { _tooMany } } set { lock.withLock { _tooMany = newValue } } }
+        var broken: [String: Int] { get { lock.withLock { _broken } } set { lock.withLock { _broken = newValue } } }
+        /// Cuántas peticiones hubo a la vez, como mucho.
+        private var inFlight = 0, _peak = 0
+        var peak: Int { lock.withLock { _peak } }
         init(_ catalog: [String: [Title]]) { self.catalog = catalog }
         func send(_ request: HTTPRequest) async throws -> HTTPResponse {
-            lock.withLock { _calls.append(request.url.absoluteString) }
+            lock.withLock { _calls.append(request.url.absoluteString); inFlight += 1; _peak = max(_peak, inFlight) }
+            try? await Task.sleep(nanoseconds: 3_000_000)
+            lock.withLock { inFlight -= 1 }
             let c = URLComponents(url: request.url, resolvingAgainstBaseURL: false)!
             let q = Dictionary((c.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { $1 })
             let kind = c.path.hasSuffix("/tv") ? "series" : "movie"
+            if let status = broken[kind] { return HTTPResponse(status: status, data: Data()) }
+            let refusal: Bool = lock.withLock {
+                let k = "\(kind)|\(q["page"] ?? "1")"
+                guard let left = _tooMany[k], left > 0 else { return false }
+                _tooMany[k] = left - 1
+                return true
+            }
+            if refusal { return HTTPResponse(status: 429, data: Data()) }
             let field = kind == "series" ? "first_air_date" : "primary_release_date"
             var rows = (catalog[kind] ?? []).filter { t in
                 (q["\(field).gte"].map { t.date >= $0 } ?? true) && (q["\(field).lte"].map { t.date <= $0 } ?? true)
@@ -26,7 +43,7 @@ final class FilterCursorTests: XCTestCase {
             }
             switch q["sort_by"] ?? "" {
             case let s where s.hasPrefix("vote_average"): rows.sort { $0.rating > $1.rating }
-            case let s where s.hasPrefix("vote_count"): rows.sort { $0.votes > $1.votes }
+            case let s where s.hasPrefix("vote_count") || s.hasPrefix("revenue"): rows.sort { $0.votes > $1.votes }   // taquilla ≈ votos
             case let s where s.hasSuffix(".desc") && s.contains("date"): rows.sort { $0.date > $1.date }
             case let s where s.hasSuffix(".asc") && s.contains("date"): rows.sort { $0.date < $1.date }
             default: rows.sort { $0.popularity > $1.popularity }
@@ -113,5 +130,84 @@ final class FilterCursorTests: XCTestCase {
         let first = http.calls.count
         _ = try await cursor.next()
         XCTAssertLessThan(http.calls.count - first, first, "la segunda página pide menos que la primera")
+    }
+
+    // MARK: - Segunda revisión (14 dic 2026)
+
+    override func setUp() { FilterCursor.retryDelay = 1_000_000 }
+    override func tearDown() { FilterCursor.retryDelay = 800_000_000 }
+
+    /// TMDB pide calma (429) a la mitad: se espera y se vuelve a pedir; la página sale completa y en orden.
+    func testUnRechazoPorPrisaALaMitadSeReintenta() async throws {
+        let http = catalog()
+        http.tooMany = ["movie|2": 1]
+        let rows = try await pages(filter(.newest), http, 3)
+        XCTAssertGreaterThanOrEqual(rows.count, 60)
+        for (a, b) in zip(rows, rows.dropFirst()) { XCTAssertGreaterThanOrEqual(a.date, b.date) }
+        XCTAssertEqual(http.calls.filter { $0.contains("/movie?") && $0.contains("page=2") }.count, 2, "la página 2 se pidió otra vez")
+    }
+
+    /// Una búsqueda que falla no tira a las demás: las series salen aunque las películas no contesten.
+    func testUnaBusquedaQueFallaNoTiraALasDemas() async throws {
+        let http = catalog()
+        http.broken = ["movie": 500]
+        let cursor = FilterCursor(filter(.popular), tmdb: Tmdb(http: http, key: "K"))
+        let rows = try await cursor.next()
+        XCTAssertFalse(rows.isEmpty, "las series sí")
+        XCTAssertTrue(rows.allSatisfy { $0.row.kind == "series" })
+    }
+
+    /// Si fallan todas, sí se avisa (no se queda en blanco sin decir nada).
+    func testSiFallanTodasSeAvisa() async throws {
+        let http = catalog()
+        http.broken = ["movie": 500, "series": 500]
+        let cursor = FilterCursor(filter(.popular), tmdb: Tmdb(http: http, key: "K"))
+        do { _ = try await cursor.next(); XCTFail("debió avisar") } catch {}
+    }
+
+    /// «Repartido» con países pedía todo a la vez y TMDB contestaba 429: ahora, unas 8 a la vez como mucho.
+    func testNoMasDeOchoALaVez() async throws {
+        let http = catalog()
+        var f = filter(.popular); f.spread = true; f.countries = ["US", "MX"]
+        XCTAssertGreaterThan(f.asks.count, FilterCursor.maxConcurrent, "la prueba necesita más búsquedas que el tope")
+        _ = try await FilterCursor(f, tmdb: Tmdb(http: http, key: "K")).next()
+        XCTAssertLessThanOrEqual(http.peak, FilterCursor.maxConcurrent)
+    }
+
+    /// Los estantes («Hoy») piden 30 y reciben 30, no los 20 de la primera vuelta.
+    func testLosEstantesLlenanLoQuePiden() async throws {
+        let rows = try await Tmdb(http: catalog(), key: "K").discover(filter(.newest), count: 30)
+        XCTAssertEqual(rows.count, 30)
+    }
+
+    /// «Taquilleras»: TMDB no dice cuánto ganó cada una, así que lo de antes y lo reciente se turnan (antes se unían por
+    /// popularidad y lo reciente, más popular, tapaba todo).
+    func testTaquillerasSeTurnan() async throws {
+        let old = (0..<30).map { FakeDiscover.Title(id: $0, date: "2010-05-01", popularity: 10, rating: 7, votes: 9000 - $0, country: "US") }
+        let new = (0..<10).map { FakeDiscover.Title(id: 100 + $0, date: "2026-03-01", popularity: 90, rating: 7, votes: 6000 - $0, country: "US") }
+        var f = filter(.popular); f.fame = .blockbusters
+        let rows = try await FilterCursor(f, tmdb: Tmdb(http: FakeDiscover(["movie": old + new]), key: "K")).next(6)
+        XCTAssertEqual(rows.map { $0.date.hasPrefix("2026") }, [false, true, false, true, false, true], "se turnan")
+    }
+
+    /// «De nicho» con México y «Mejor calificadas»: el piso de votos no pasa el techo de nicho (antes salían solo las de
+    /// exactamente 100 votos, o ninguna).
+    func testDeNichoConMejorCalificadas() async throws {
+        let titles = (0..<60).map { i in FakeDiscover.Title(id: i, date: "2015-01-01", popularity: Double(i), rating: 6.6 + Double(i % 30) / 10, votes: 40 + i * 2, country: "MX") }
+        var f = filter(.rating); f.fame = .niche; f.countries = ["MX"]; f.format = .movie
+        let lte = f.params(f.asks[0], rated: true).first { $0.0 == "vote_count.lte" }.flatMap { Int($0.1) }
+        let gte = f.params(f.asks[0], rated: true).first { $0.0 == "vote_count.gte" }.flatMap { Int($0.1) }
+        XCTAssertNotNil(lte)
+        XCTAssertLessThan(gte ?? 0, lte ?? 0, "hay lugar entre el piso y el techo")
+        let rows = try await FilterCursor(f, tmdb: Tmdb(http: FakeDiscover(["movie": titles]), key: "K")).next()
+        XCTAssertGreaterThan(Set(rows.map(\.votes)).count, 3, "no solo las de un número de votos")
+        for (a, b) in zip(rows, rows.dropFirst()) { XCTAssertGreaterThanOrEqual(a.row.voteAverage, b.row.voteAverage, "por calificación") }
+    }
+
+    /// «Mejor calificadas» dice «hasta»: al acabarse, lo entregado es menos que el número de siempre.
+    func testMejorCalificadasEntregaMenosQueElNumero() async throws {
+        let cursor = FilterCursor(filter(.rating), tmdb: Tmdb(http: catalog(), key: "K"))
+        while !cursor.exhausted { if try await cursor.next().isEmpty { break } }
+        XCTAssertLessThan(cursor.delivered.total, cursor.count?.total ?? 0, "por eso dice «hasta»")
     }
 }

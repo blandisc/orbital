@@ -224,7 +224,8 @@ final class AdvancedFilterModelTests: XCTestCase {
         rig.http.prefix["\(first)?"] = ["results": [], "total_results": 5, "total_pages": 2]
         await model.search()
         // La de las filas (con el piso de «Mejor calificadas»; la del número va sin él).
-        let asked = try XCTUnwrap(rig.http.calls.last { $0.contains("discover/movie") && $0.contains("page=1") })
+        // (el número y las filas se piden a la vez: se distinguen por el piso, no por el orden)
+        let asked = try XCTUnwrap(rig.http.calls.last { $0.contains("discover/movie") && $0.contains("page=1") && $0.contains("vote_count.gte=300") })
         rig.http.json[asked] = ["results": [["id": 1], ["id": 2], ["id": 3]], "total_results": 5, "total_pages": 2]
         rig.http.json[asked.replacingOccurrences(of: "page=1", with: "page=2")] = ["results": [["id": 4], ["id": 5]], "total_results": 5, "total_pages": 2]
         for id in 4...5 { rig.http.statuses["https://letterboxd.com/imdb/tt000000\(id)/"] = 503 }   // Letterboxd no contesta
@@ -412,12 +413,107 @@ final class AdvancedFilterModelTests: XCTestCase {
         rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1], ["id": 2], ["id": 3]], "total_results": 3, "total_pages": 50]
         let model = AdvancedFilterModel(rig.services, watched: { ["tt0000001", "tt0000002", "tt0000003"] })   // todo visto: pediría más
         model.filter = movies()
+        rig.http.prefixDelays["\(tmdb)/discover/"] = 20
         let loading = Task { await model.search() }
-        try await Task.sleep(nanoseconds: 2_000_000)
         let old = { rig.http.calls.filter { $0.contains("discover/movie") && !$0.contains("with_genres") }.count }
+        try await until { old() > 0 }   // la primera página va en camino (sin esperar un tiempo fijo)
         model.filter.genres = ["drama"]   // en el cajón
         let atChange = old()
         await loading.value
         XCTAssertLessThanOrEqual(old() - atChange, 5, "la carga vieja paró: \(old() - atChange) páginas después del cambio")
+    }
+
+    /// Espera a que algo pase, sin un tiempo fijo (con tope de 2 s).
+    func until(_ done: @escaping () -> Bool) async throws {
+        var left = 2000
+        while !done(), left > 0 { left -= 1; try await Task.sleep(nanoseconds: 1_000_000) }
+        let ok = done(); XCTAssertTrue(ok, "no pasó")
+    }
+
+    /// A → B → A con el cajón abierto: la página que llegó mientras estabas en B se guarda para A (antes se tiraba y, al
+    /// volver, se brincaba esa página).
+    func testAbAConElCajonAbiertoNoPierdeUnaPagina() async throws {
+        AdvancedFilterModel.previewDelay = .seconds(30)
+        defer { AdvancedFilterModel.previewDelay = .milliseconds(500) }
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        for id in 4...6 {
+            rig.http.prefix["\(tmdb)/movie/\(id)?"] = ["id": .int(id), "title": .string("Película \(id)"), "imdb_id": .string("tt000000\(id)"), "release_date": "2020-05-01"]
+        }
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1], ["id": 2], ["id": 3]], "total_results": 6, "total_pages": 2]
+        rig.http.prefixDelays["\(tmdb)/discover/"] = 30
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        model.warming = true
+        let a = movies()
+        model.filter = a
+        let loading = Task { await model.search() }
+        try await until { rig.http.calls.contains { $0.contains("/discover/movie") } }
+        let second = rig.http.calls.first { $0.contains("/discover/movie") }!.replacingOccurrences(of: "page=1", with: "page=2")
+        rig.http.json[second] = ["results": [["id": 4], ["id": 5], ["id": 6]], "total_results": 6, "total_pages": 2]
+        try await until { rig.http.calls.contains(second) }   // la página 2 va en camino
+        model.filter.genres = ["drama"]   // B, en el cajón
+        await loading.value
+        model.filter = a                 // de vuelta en A
+        await model.more()
+        XCTAssertEqual(model.results.map(\.imdb), (1...6).map { "tt000000\($0)" }, "la página 2 no se perdió")
+        XCTAssertEqual(rig.http.calls.filter { $0 == second }.count, 1, "sin pedirla otra vez")
+    }
+
+    /// «Mejor calificadas» dice «hasta»; al llegar al final, el número es el de las que salieron de verdad.
+    func testHastaHastaQueSeAcaban() async throws {
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1], ["id": 2], ["id": 3]], "total_results": 1758, "total_pages": 1]
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        var f = movies(); f.sort = .rating
+        model.filter = f
+        XCTAssertTrue(model.countUpTo, "antes de cargar: «hasta»")
+        await model.search()
+        XCTAssertTrue(model.exhausted)
+        XCTAssertEqual(model.total, 3, "el de verdad")
+        XCTAssertFalse(model.countUpTo, "ya no dice «hasta»")
+    }
+
+    /// Con el cajón cerrado, contar pide solo el número (una página de cada búsqueda, para su total), no las filas con el
+    /// piso de «Mejor calificadas» además.
+    func testConElCajonCerradoSoloElNumero() async throws {
+        AdvancedFilterModel.previewDelay = .milliseconds(1)
+        defer { AdvancedFilterModel.previewDelay = .milliseconds(500) }
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        var f = movies(); f.sort = .rating
+        model.filter = f
+        await model.previewTask?.value
+        XCTAssertEqual(model.preview?.count.total, 3)
+        XCTAssertEqual(rig.http.calls.filter { $0.contains("/discover/") }.count, 1, "solo la cuenta: \(rig.http.calls)")
+    }
+
+    /// A → B → A rápido también espera: no se pregunta tres veces.
+    func testAbARapidoEspera() async throws {
+        AdvancedFilterModel.previewDelay = .milliseconds(30)
+        defer { AdvancedFilterModel.previewDelay = .milliseconds(500) }
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        model.warming = true
+        let a = movies()
+        model.filter = a
+        await model.previewTask?.value
+        let asked = rig.http.calls.count
+        var b = a; b.genres = ["drama"]
+        model.filter = b
+        model.filter = a
+        model.filter = b
+        model.filter = a
+        await model.previewTask?.value
+        XCTAssertLessThanOrEqual(rig.http.calls.filter { $0.contains("/discover/") }.count - rig.http.calls.prefix(asked).filter { $0.contains("/discover/") }.count, 1)
+    }
+
+    /// «Que acabe antes de las…»: a otra hora es otro número (antes se guardaba uno solo para todas las horas).
+    func testAntesDeLasCuentaLaHora() {
+        var nine = movies(); nine.length = .before; nine.nowMinute = 21 * 60
+        var eleven = nine; eleven.nowMinute = 23 * 60
+        XCTAssertNotEqual(AdvancedFilterModel.countKey(nine), AdvancedFilterModel.countKey(eleven))
     }
 }
