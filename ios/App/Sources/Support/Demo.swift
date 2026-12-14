@@ -33,7 +33,10 @@ enum Demo {
     static var startMode: String? { value(after: "-start-mode") }
     /// `-demo-no-idle`: el mosaico no se mueve solo (las pruebas de arrastre miden solo lo que hace el dedo).
     /// Lo guardado (Inicio, el mosaico, los colores) sobrevive entre aperturas, como en el iPhone de verdad (para medir).
-    static var persist: Bool { has("-demo-persist") }
+    static var persist: Bool { has("-demo-persist") || persistFresh }
+    /// `-demo-persist-fresh`: como `-demo-persist`, pero empieza sin nada guardado (para pruebas que arrancan de cero y luego
+    /// vuelven a abrir con `-demo-persist`).
+    static var persistFresh: Bool { has("-demo-persist-fresh") }
     static var noIdle: Bool { has("-demo-no-idle") }
     /// `-demo-free-tabs`: en demo se puede cambiar de pestaña (sin esto, la de `-demo-tab` vuelve siempre).
     static var freeTabs: Bool { has("-demo-free-tabs") }

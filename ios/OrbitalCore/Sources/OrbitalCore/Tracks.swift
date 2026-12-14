@@ -11,9 +11,18 @@ public struct MediaTrack: Sendable, Equatable, Identifiable {
     public var channels: String?       // «5.1»
     public var isDefault = false
     public var isForced = false
-    public init(id: Int, kind: Kind, language: String? = nil, title: String? = nil, codec: String? = nil, channels: String? = nil, isDefault: Bool = false, isForced: Bool = false) {
+    /// Comentarios (del director, del reparto): el contenedor lo marca. No se eligen solos.
+    public var isCommentary = false
+    public init(id: Int, kind: Kind, language: String? = nil, title: String? = nil, codec: String? = nil, channels: String? = nil, isDefault: Bool = false, isForced: Bool = false,
+                isCommentary: Bool = false) {
         self.id = id; self.kind = kind; self.language = language; self.title = title; self.codec = codec; self.channels = channels
-        self.isDefault = isDefault; self.isForced = isForced
+        self.isDefault = isDefault; self.isForced = isForced; self.isCommentary = isCommentary
+    }
+    /// Audio descriptivo o de comentarios (por la marca del contenedor o por su nombre): no es el audio de la película.
+    public var isExtraAudio: Bool {
+        if isCommentary { return true }
+        let name = (title ?? "").lowercased()
+        return ["comment", "comentario", "descriptiv", "description", "audiodescrip", "audio descrip"].contains { name.contains($0) }
     }
 }
 
@@ -44,7 +53,10 @@ public enum TrackChooser {
 
     /// El audio en tu idioma; si no hay, el que viene marcado por defecto; si no, el primero.
     public static func audio(_ tracks: [MediaTrack], language: String, latin: Bool = false, castilian: Bool = false) -> MediaTrack? {
-        let audios = tracks.filter { $0.kind == .audio }
+        // El audio de la película antes que el descriptivo o los comentarios (si solo hay de esos, se usan).
+        let all = tracks.filter { $0.kind == .audio }
+        let main = all.filter { !$0.isExtraAudio }
+        let audios = main.isEmpty ? all : main
         let mine = audios.filter { matches($0, language) }
         if castilian, language == "es", let spain = mine.first(where: isCastilian) ?? mine.first(where: { !isLatinSpanish($0) }) { return spain }
         // Español latino: de las de español, la latina (etiqueta es-419/es-MX o «Latino» en su nombre) antes que la de España.

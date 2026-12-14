@@ -515,7 +515,8 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
         }
         hub.send(EngineSnapshot(
             state: state, position: engine.clock.currentTime, duration: engine.duration,
-            audioTracks: engine.audioTracks.map { MediaTrack(id: $0.id, kind: .audio, language: $0.language, title: $0.name, codec: $0.codec, isDefault: $0.isDefault) },
+            audioTracks: engine.audioTracks.map { MediaTrack(id: $0.id, kind: .audio, language: $0.language, title: $0.name, codec: $0.codec, isDefault: $0.isDefault,
+                                                            isCommentary: $0.isCommentary) },
             subtitleTracks: engine.subtitleTracks.map { MediaTrack(id: $0.id, kind: .subtitle, language: $0.language, title: $0.name, isDefault: $0.isDefault, isForced: $0.isForced) },
             selectedAudio: engine.activeAudioTrackIndex, selectedSubtitle: engine.activeSubtitleTrackIndex,
             chapters: engine.mediaChapters.map { Chapter(title: $0.name, time: $0.startSeconds) }))

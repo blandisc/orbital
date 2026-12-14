@@ -164,7 +164,10 @@ extension PlayerModel {
             nowAudio = track.language
         } else if let audio = choice.audio, let track = findAudio(s.audioTracks, audio) {
             if track.id != s.selectedAudio { await engine.selectAudio(track.id) }
-            nowAudio = track.language ?? audio.language
+            // Ni la pista ni lo guardado dicen un idioma («und»): el que pediste, como la regla.
+            nowAudio = SubtitleLanguage.code(track.language) != nil ? track.language
+                : SubtitleLanguage.code(audio.language) != nil ? audio.language
+                : request.flatMap { r in r.audioLanguage ?? titlePrefs.languages(for: r.metaID, settings: settings.value, onCellular: onCellular()).prefs.audio }
         } else if let request {
             let prefs = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs
             let track = TrackChooser.audio(s.audioTracks, language: prefs.audio, latin: prefs.spanish == "es-419", castilian: prefs.spanish == "es-ES")

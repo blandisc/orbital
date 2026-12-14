@@ -9,7 +9,9 @@ public enum SubtitleLanguage {
         if let cut = lower.firstIndex(where: { $0 == "-" || $0 == "_" }) { lower = String(lower[..<cut]) }
         if let alias = aliases[lower] { return alias }
         if lower.count == 2, lower.allSatisfy(\.isLetter) { return lower }
-        if lower.count == 3, let two = Locale.LanguageCode(lower).identifier(.alpha2) { return two }
+        // De tres letras solo si el sistema la traduce a dos: «und», «zxx», «mul» o «mis» no son un idioma (el sistema los
+        // devolvía tal cual y la regla creía que sonaba un idioma extranjero, 14 dic 2026).
+        if lower.count == 3, let two = Locale.LanguageCode(lower).identifier(.alpha2), two.count == 2 { return two }
         return nil
     }
     /// Las etiquetas de OpenSubtitles que iOS no traduce (bibliográficas y propias).

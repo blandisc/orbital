@@ -11,6 +11,9 @@ enum AppComposition {
         // Modo demostración: nada toca tu Keychain, tus ajustes ni tus descargas.
         if Demo.isOn {
             // `-demo-persist`: lo guardado sobrevive entre aperturas (como en tu iPhone), para medir abrir la app de nuevo.
+            if Demo.persistFresh {
+                for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix("orbital-demo.") { UserDefaults.standard.removeObject(forKey: key) }
+            }
             let kv: KeyValueStore = Demo.persist ? UserDefaultsKeyValueStore(prefix: "orbital-demo.") : InMemoryKeyValueStore()
             SettingsStore(kv).update {
                 if let language = Demo.language { $0.uiLanguage = language }

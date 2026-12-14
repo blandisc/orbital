@@ -37,7 +37,8 @@ extension PlayerModel {
             let resumed = choice?.audio.flatMap { TrackChooser.audioCode(MediaTrack(id: -1, kind: .audio, language: $0.language, title: $0.title)) }
                 .map { $0 == "es" && !langs.prefs.spanish.isEmpty ? langs.prefs.spanish : $0 }
             // Luego tu español (latino o castellano, lo de Ajustes o lo que elegiste en este título); nada fijo.
-            for code in [request.audioLanguage, resumed ?? choice?.audio?.language, langs.prefs.audio == "es" && !langs.prefs.spanish.isEmpty ? langs.prefs.spanish : nil, langs.prefs.audio].compactMap({ $0 }) + order
+            // Un audio guardado sin idioma («und») no cuenta: manda tu idioma.
+            for code in [request.audioLanguage, resumed, langs.prefs.audio == "es" && !langs.prefs.spanish.isEmpty ? langs.prefs.spanish : nil, langs.prefs.audio].compactMap({ $0 }) + order
             where !code.isEmpty && !audio.contains(code) { audio.append(code) }
             let subs = choice?.subtitle?.off == true && choice?.subtitle?.chosen == true ? [] :   // «apagados» de la regla no cuentan
                 TrackChooser.subtitlesAtLoad(resumed: choice?.subtitle?.language, resumedAudio: choice?.audio?.language, chosen: choice?.subtitle?.chosen == true, setting: langs.subtitles,

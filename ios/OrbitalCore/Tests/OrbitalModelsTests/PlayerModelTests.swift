@@ -787,6 +787,31 @@ final class PlayerModelTests: XCTestCase {
                                                    onlyForced: false, audio: "es-419", home: "es").contains("spa"), "y se piden al volver")
     }
 
+    /// Cuarta revisión (14 dic 2026): un audio sin idioma («und», «zxx», «mul», «mis») no es un idioma extranjero: con tu
+    /// idioma en Ajustes arranca sin subtítulos completos, como siempre.
+    func testAudioWithoutLanguageStartsWithoutFullSubtitles() async throws {
+        for tag in ["und", "zxx", "mul", "mis"] {
+            let rig = try twoSources()
+            rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+            await rig.model.begin(rig.request(fromStart: true))
+            XCTAssertEqual(rig.engine.preparedSubtitles, [], "\(tag): ni se le piden al motor")
+            await rig.model.handle(rig.playing(0, audio: [MediaTrack(id: 4, kind: .audio, language: tag)], subs: [subEn, subEs], selectedAudio: 4))
+            XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub none", "\(tag): sin subtítulos completos")
+        }
+    }
+
+    /// «Continuar» del mismo episodio con datos viejos (audio «und», español sin la marca de que lo pusiste tú): no vuelven.
+    func testContinueWithAudioWithoutLanguageDoesNotBringBackTheEngineSubtitles() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:1", audio: .init(language: "und", title: nil),
+                                                                          subtitle: .init(language: "spa", title: nil)), share: false)
+        await rig.model.begin(rig.request())
+        XCTAssertEqual(rig.engine.preparedSubtitles, [], "ni se le piden al motor")
+        await rig.model.handle(rig.playing(0, audio: [MediaTrack(id: 4, kind: .audio, language: "und")], subs: [subEn, subEs], selectedAudio: 4))
+        XCTAssertFalse(rig.engine.calls.contains("sub 11"), "los del motor no vuelven")
+    }
+
     /// Apagas los subtítulos a mano y cambias el audio: se quedan apagados.
     func testSubtitlesYouTurnedOffStayOffWhenTheAudioChanges() async throws {
         let rig = try twoSources()

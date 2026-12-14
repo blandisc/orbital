@@ -47,4 +47,23 @@ final class TracksSubtitleModeTests: XCTestCase {
         XCTAssertEqual(SubtitleLanguage.code("lat"), "es")
         XCTAssertEqual(TrackChooser.modeFor(.language("es"), audioLanguage: SubtitleLanguage.code("lat") ?? "", home: "es"), .forced)
     }
+
+    /// «und», «zxx», «mul» y «mis» no son un idioma (el sistema los devolvía tal cual).
+    func testUndeterminedTagsAreNoLanguage() {
+        for tag in ["und", "zxx", "mul", "mis", "UND"] { XCTAssertNil(SubtitleLanguage.code(tag), tag) }
+        XCTAssertEqual(SubtitleLanguage.code("jpn"), "ja")
+        XCTAssertEqual(SubtitleLanguage.code("fre"), "fr")
+    }
+
+    /// El audio de la película antes que el descriptivo o los comentarios, aunque esos vengan primero o marcados de fábrica.
+    func testMainAudioBeforeCommentaryOrDescriptive() {
+        let commentary = MediaTrack(id: 1, kind: .audio, language: "eng", title: "Director", isDefault: true, isCommentary: true)
+        let described = MediaTrack(id: 2, kind: .audio, language: "spa", title: "Audio descriptivo")
+        let main = MediaTrack(id: 3, kind: .audio, language: "eng", title: "English")
+        let latino = MediaTrack(id: 4, kind: .audio, language: "spa", title: "Latino")
+        XCTAssertEqual(TrackChooser.audio([commentary, main], language: "en")?.id, 3)
+        XCTAssertEqual(TrackChooser.audio([described, latino, main], language: "es", latin: true)?.id, 4)
+        XCTAssertEqual(TrackChooser.audio([described, main], language: "fr")?.id, 3, "sin tu idioma: la de la película")
+        XCTAssertEqual(TrackChooser.audio([commentary], language: "en")?.id, 1, "si solo hay esa, esa")
+    }
 }
