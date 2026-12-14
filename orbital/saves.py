@@ -87,9 +87,24 @@ def _match(rel: str, patterns: list[str]) -> bool:
     return False
 
 
+# El reloj del cartucho (Pokémon de GBA y GBC) va al final de la partida y trae la hora aunque la partida esté vacía: 16 bytes
+# en GBA, 44 o 48 en GB/GBC (14 dic 2026, revisión del iPhone; las mismas medidas que `PartidaDeOtraApp.tamanos`).
+SAVE_SIZES = frozenset({512, 2048, 8192, 32768, 65536, 131072})
+CLOCK_TAILS = (16, 44, 48)
+
+
+def _without_clock(data: bytes) -> bytes:
+    """La partida sin la cola del reloj, si su tamaño es el de una partida con reloj; si no, tal cual."""
+    for tail in CLOCK_TAILS:
+        if len(data) - tail in SAVE_SIZES:
+            return data[:-tail]
+    return data
+
+
 def is_blank(items: dict[str, bytes]) -> bool:
-    """Una partida en blanco: todos sus bytes son 0x00 o 0xFF (la memoria de un cartucho recién borrado)."""
-    return all(not data.strip(b"\x00\xff") for data in items.values())
+    """Una partida en blanco: todos sus bytes son 0x00 o 0xFF (la memoria de un cartucho recién borrado), sin contar el reloj
+    del cartucho al final."""
+    return all(not _without_clock(data).strip(b"\x00\xff") for data in items.values())
 
 
 def _game_key(stem: str) -> str:

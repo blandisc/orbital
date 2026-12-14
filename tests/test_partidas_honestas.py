@@ -188,6 +188,17 @@ def test_is_blank():
     assert is_blank({"a": b"\x00\xff\x00", "b": b""}) and not is_blank({"a": b"\x00\x01"})
 
 
+def test_a_blank_save_with_the_cartridge_clock_is_still_blank():
+    """Pokémon de GBA y GBC: el reloj del cartucho va al final (16 bytes en GBA, 44 o 48 en GB/GBC) y trae la hora aunque la
+    partida esté vacía. Sin contar esa cola sigue en blanco; con avance antes de la cola, no (14 dic 2026)."""
+    clock = bytes(range(1, 49))
+    for size, tail in ((131072, 16), (32768, 44), (32768, 48), (8192, 16)):
+        assert is_blank({"p.sav": b"\xff" * size + clock[:tail]}), (size, tail)
+        assert not is_blank({"p.sav": b"\xff" * (size - 1) + b"\x07" + clock[:tail]}), (size, tail)
+    # Un tamaño que no es de partida con reloj: la cola cuenta como datos.
+    assert not is_blank({"p.sav": b"\xff" * 1000 + b"\x07"})
+
+
 # 4 · Huérfanas ---------------------------------------------------------------------------------------------------------
 
 def test_an_orphan_save_of_the_same_game_is_reported_once_and_never_touched(kirby):
