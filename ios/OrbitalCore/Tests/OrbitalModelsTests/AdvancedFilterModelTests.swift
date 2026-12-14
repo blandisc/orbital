@@ -46,6 +46,7 @@ final class AdvancedFilterModelTests: XCTestCase {
     func testSiYaVisteTodaLaPaginaPideLasQueSiguen() async throws {
         let rig = try ServicesRig(tmdbKey: "K")
         stockTMDB(rig)
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1, "vote_average": .double(8.1)], ["id": 2], ["id": 3]], "total_results": 3, "total_pages": 3]
         let model = AdvancedFilterModel(rig.services, watched: { ["tt0000001", "tt0000002", "tt0000003"] })
         model.filter = movies()
         await model.search()
@@ -137,6 +138,7 @@ final class AdvancedFilterModelTests: XCTestCase {
     func testUnaPaginaSiguienteQueNoLlegaSeDiceYSeReintenta() async throws {
         let rig = try ServicesRig(tmdbKey: "K")
         stockTMDB(rig)
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1, "vote_average": .double(8.1)], ["id": 2], ["id": 3]], "total_results": 3, "total_pages": 50]
         let model = AdvancedFilterModel(rig.services)
         model.filter = movies()
         await model.search()
@@ -219,11 +221,12 @@ final class AdvancedFilterModelTests: XCTestCase {
         // La primera página trae 1–3; la segunda, 4 y 5 (sin Letterboxd todavía); después ya no hay.
         let first = try XCTUnwrap(rig.http.prefix.keys.first { $0.hasSuffix("discover/movie") })
         rig.http.prefix[first] = nil
-        rig.http.prefix["\(first)?"] = ["results": [], "total_results": 5]
+        rig.http.prefix["\(first)?"] = ["results": [], "total_results": 5, "total_pages": 2]
         await model.search()
-        let asked = try XCTUnwrap(rig.http.calls.first { $0.contains("discover/movie") && $0.contains("page=1") })
-        rig.http.json[asked] = ["results": [["id": 1], ["id": 2], ["id": 3]], "total_results": 5]
-        rig.http.json[asked.replacingOccurrences(of: "page=1", with: "page=2")] = ["results": [["id": 4], ["id": 5]], "total_results": 5]
+        // La de las filas (con el piso de «Mejor calificadas»; la del número va sin él).
+        let asked = try XCTUnwrap(rig.http.calls.last { $0.contains("discover/movie") && $0.contains("page=1") })
+        rig.http.json[asked] = ["results": [["id": 1], ["id": 2], ["id": 3]], "total_results": 5, "total_pages": 2]
+        rig.http.json[asked.replacingOccurrences(of: "page=1", with: "page=2")] = ["results": [["id": 4], ["id": 5]], "total_results": 5, "total_pages": 2]
         for id in 4...5 { rig.http.statuses["https://letterboxd.com/imdb/tt000000\(id)/"] = 503 }   // Letterboxd no contesta
         model.filter.hideWatched.toggle()   // otra búsqueda con las páginas ya puestas (lo mismo a TMDB)
         await model.search()
@@ -350,6 +353,7 @@ final class AdvancedFilterModelTests: XCTestCase {
         stockTMDB(rig)
         rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1, "poster_path": "/uno.jpg"], ["id": 3]], "total_results": 2]
         let model = AdvancedFilterModel(rig.services, watched: { [] })
+        model.warming = true   // el cajón abierto
         var warmed: [String] = []
         model.prefetchPosters = { warmed += $0 }
         model.filter = movies()
@@ -379,5 +383,41 @@ final class AdvancedFilterModelTests: XCTestCase {
         XCTAssertFalse(model.isLoading)
         let pages = rig.http.calls.filter { $0.contains("vote_average.gte=6.0") && $0.contains("/discover/") }
         XCTAssertEqual(pages.filter { $0.contains("page=1") }.count, 1, "la primera página, una sola vez: \(rig.http.calls.filter { $0.contains("/discover/") })")
+    }
+
+    /// A → B → A: el número de A vuelve (antes se borraba al cambiar y la puerta quedaba sin número; revisión del 14 dic 2026).
+    /// Y ordenar no lo borra: es el mismo número.
+    func testElNumeroVuelveConAbA() async throws {
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        let a = movies()
+        model.filter = a
+        await model.search()
+        XCTAssertEqual(model.total, 3)
+        model.filter.sort = .newest
+        XCTAssertEqual(model.total, 3, "ordenar no cambia el número")
+        var b = a; b.genres = ["drama"]
+        model.filter = b
+        XCTAssertNil(model.total, "otra búsqueda: aún no se sabe")
+        model.filter = a
+        XCTAssertEqual(model.total, 3, "de vuelta en A, su número")
+    }
+
+    /// Con el cajón abierto encima de los resultados, cambiar el filtro detiene la carga vieja: no sigue pidiendo páginas
+    /// del filtro de antes (antes hasta cinco).
+    func testLaCargaViejaNoSigueConElCajonAbierto() async throws {
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        rig.http.prefix["\(tmdb)/discover/movie"] = ["results": [["id": 1], ["id": 2], ["id": 3]], "total_results": 3, "total_pages": 50]
+        let model = AdvancedFilterModel(rig.services, watched: { ["tt0000001", "tt0000002", "tt0000003"] })   // todo visto: pediría más
+        model.filter = movies()
+        let loading = Task { await model.search() }
+        try await Task.sleep(nanoseconds: 2_000_000)
+        let old = { rig.http.calls.filter { $0.contains("discover/movie") && !$0.contains("with_genres") }.count }
+        model.filter.genres = ["drama"]   // en el cajón
+        let atChange = old()
+        await loading.value
+        XCTAssertLessThanOrEqual(old() - atChange, 5, "la carga vieja paró: \(old() - atChange) páginas después del cambio")
     }
 }

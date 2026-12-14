@@ -170,16 +170,8 @@ final class AdvancedFilterTests: XCTestCase {
         XCTAssertEqual(Set(newest.map(\.key)).count, newest.count, "sin repetidos")
     }
 
-    /// «Más nuevas» con «Todo»: películas y series unidas por fecha, no una y una (Fer, 13 dic 2026).
-    func testMasNuevasUnePorFecha() {
-        func row(_ kind: String, _ id: Int, _ date: String) -> FilterRow { FilterRow(row: TmdbRow(kind: kind, id: id), title: "", posterPath: nil, date: date, votes: 0) }
-        var f = AdvancedFilter(); f.sort = .newest
-        let movies = [row("movie", 1, "2026-05-01"), row("movie", 2, "2026-04-01"), row("movie", 3, "2026-03-01")]
-        let series = [row("series", 9, "2025-01-01")]
-        XCTAssertEqual(Tmdb.merged([movies, series], filter: f).map(\.row.id), [1, 2, 3, 9])
-        f.sort = .oldest
-        XCTAssertEqual(Tmdb.merged([movies.reversed(), series], filter: f).map(\.row.id), [9, 3, 2, 1])
-    }
+    /// «Más nuevas» con «Todo»: películas y series unidas por fecha, no una y una (Fer, 13 dic 2026); de una página a otra,
+    /// `FilterCursorTests.testElOrdenNoSeRompeEntrePaginas`.
 
     func testGenerosSoloDePeliculasYLoRecienEstrenado() {
         var f = AdvancedFilter()

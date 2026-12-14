@@ -14373,6 +14373,28 @@
         }
       }
     },
+    "En series, %@ y %@ van juntas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On TV shows, %@ and %@ go together"
+          }
+        }
+      }
+    },
+    "En series, también sale lo infantil": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On TV shows, kids' shows show up too"
+          }
+        }
+      }
+    },
     "En tendencia": {
       "extractionState": "manual",
       "localizations": {

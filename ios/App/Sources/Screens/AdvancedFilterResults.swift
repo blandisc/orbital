@@ -87,8 +87,10 @@ struct FilterResultsView: View {
         // Quitaste un filtro, cambiaste el orden o cerraste el cajón: otra vez desde la primera página (si cambió algo).
         .task(id: SearchKey(filter: model.filter.withoutClock, editing: editing)) {
             guard !editing else { return }
+            Perf.mark("filter.task")
             await model.search()
         }
+        .onChange(of: model.results.isEmpty) { _, empty in if !empty { Perf.mark("filter.rows") } }   // con `-perf`: llegaron las celdas
         .onAppear { Perf.begin("filter"); Perf.mark("filter.shown") }   // con `-perf`: de abrir los resultados a ver los pósters
     }
 

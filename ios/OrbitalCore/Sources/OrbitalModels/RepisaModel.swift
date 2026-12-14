@@ -178,6 +178,8 @@ public final class RepisaModel: ObservableModel {
 
     /// Cuántos títulos lleva una lista de «Hoy».
     public nonisolated static let todayCount = 20
+    /// Cuántas filas de más se piden para «Hoy» (lo que ya viste se quita después).
+    nonisolated static let todayMargin = 10
 
     /// «Hoy» (LD-C y LV-A, Fernando, 25 nov 2026: «no sé qué ver»): las recetas del día, antes de las listas famosas. Sin
     /// «Porque viste…» (Fernando, 26 nov 2026: ya vive en Inicio; aquí van grupos hechos por ánimo, «MOOD» en la tabla). Sin lo que ya viste. Se guardan el día: mañana salen otras.
@@ -195,7 +197,7 @@ public final class RepisaModel: ObservableModel {
             await withTaskGroup(of: (String, [CanonCollection.Item]?).self) { group in
                 for recipe in recipes where cached(recipe.list.id, fresh: true, ttl: 86400) == nil {
                     group.addTask {
-                        guard let rows = try? await tmdb.discover(recipe.filter) else { return (recipe.list.id, nil) }
+                        guard let rows = try? await tmdb.discover(recipe.filter, count: Self.todayCount + Self.todayMargin) else { return (recipe.list.id, nil) }
                         let found = await ForYou.suggestions(rows, reason: .popular, tmdb: tmdb)
                         return (recipe.list.id, found.map { .init(imdb: $0.imdb, kind: $0.kind, title: $0.title, year: $0.year) })
                     }

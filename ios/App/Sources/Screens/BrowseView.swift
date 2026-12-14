@@ -148,7 +148,11 @@ struct BrowseView: View {
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
         .scrollDismissesKeyboard(.immediately)
-        .onChange(of: query) { kind = "" }   // otra búsqueda empieza con «Todo» (un filtro viejo dejaba la pantalla en blanco)
+        .onChange(of: query) { old, new in
+            kind = ""   // otra búsqueda empieza con «Todo» (un filtro viejo dejaba la pantalla en blanco)
+            // Con la primera letra se abren ya las conexiones con Cinemeta y las imágenes: la búsqueda no paga ese saludo.
+            if old.isEmpty, !new.isEmpty { ImagePipeline.shared.preconnect(); Task { await env.services.cinemeta.warmUp() } }
+        }
         // Al tocar el campo, iOS sube el campo bajo la hora y esconde el título (como en las apps de Apple). Antes se pedía
         // `.searchPresentationToolbarBehavior(.avoidHidingContent)` para dejar el título, y en iOS 27 la lupa y el texto
         // brincaban de lugar al abrir el campo.
@@ -156,6 +160,7 @@ struct BrowseView: View {
             ToolbarItem(placement: .topBarTrailing) { HeaderTrailing() }
         }
         .advancedFilter(isPresented: $showFilter, start: filterStart) { showResults = true }
+        .onChange(of: showFilter, initial: true) { _, open in env.advancedFilter.warming = open }   // se adelanta solo con el cajón abierto
         .learnCoach(.advancedSearch, title: "Búsqueda avanzada", detail: "Junta filtros: comedias de los 90, en Netflix, con más de 7.",
                     used: env.advancedFilter.count != nil)
         .onChange(of: env.ui.openAdvancedFilter, initial: true) { _, open in
@@ -173,17 +178,24 @@ struct BrowseView: View {
         .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }
         .task(id: query) {
             if query.count >= 2 { Perf.begin("search") }
-            _ = await Task.nap(nanoseconds: DS.Timing.searchDebounce)    // espera a que termines de escribir
-            guard !Task.isCancelled else { return }
+            // Espera a que termines de escribir, la mitad que antes (Fer, 13 dic 2026: «mejorar el tiempo de carga… muchísimo»);
+            // lo ya buscado sale sin esperar.
+            if !search.model.isRemembered(query) {
+                _ = await Task.nap(nanoseconds: DS.Timing.searchDebounce / 2)
+                guard !Task.isCancelled else { return }
+            }
             await search.model.search(query)
         }
         .task {
             // Los pósters de la primera pantalla de resultados se piden desde el cajón, mientras eliges (Fer, 13 dic 2026).
             env.advancedFilter.prefetchPosters = { ImagePipeline.shared.prefetchPosters($0) }
+            // Con datos caros (celular, «Datos reducidos»), solo la primera pantalla (revisión del 14 dic 2026).
+            env.advancedFilter.saveData = { Connectivity.shared.isExpensive || Connectivity.shared.isConstrained }
             // Y los de la búsqueda, en cuanto contesta Cinemeta (antes de la fama y los nombres): los pósters de la cuadrícula y
             // el fondo de TMDB de los primeros, por si alguno queda como «Mejor resultado».
             search.model.prefetch = { found in
-                ImagePipeline.shared.prefetchPosters(found.prefix(DS.Size.searchPrefetch).compactMap { Artwork.thumbnail($0.poster) })
+                let saving = Connectivity.shared.isExpensive || Connectivity.shared.isConstrained
+                ImagePipeline.shared.prefetchPosters(found.prefix(saving ? AdvancedFilterModel.warmCountSaving : DS.Size.searchPrefetch).compactMap { Artwork.thumbnail($0.poster) })
                 ImagePipeline.shared.prefetchPosters(found.prefix(SearchModel.artLookups).compactMap { Artwork.logoURL(metaID: $0.metaID) }, maxPoints: DS.Image.logo)
             }
             search.model.prefetchArt = { ImagePipeline.shared.prefetchPosters($0, maxPoints: DS.Image.wide) }
@@ -251,7 +263,7 @@ struct BrowseView: View {
         if let top = shown.first, top.metaID.hasPrefix("tt") {
             let route = TitleRoute(kind: top.kind, metaID: top.metaID, title: top.title, poster: top.poster)
             TitleNavigationLink(route: route) {
-                CoverCard(art: model.art[top.metaID].flatMap { $0.isEmpty ? nil : $0 } ?? String(format: ForYou.metahubBackground, top.metaID), logo: titleName.logo(Artwork.logoURL(metaID: top.metaID), for: top.title, id: top.metaID, kind: top.kind), title: titleName(top.title, id: top.metaID, kind: top.kind),
+                CoverCard(art: model.art[top.metaID].map { $0.isEmpty ? String(format: ForYou.metahubBackground, top.metaID) : $0 }, logo: titleName.logo(Artwork.logoURL(metaID: top.metaID), for: top.title, id: top.metaID, kind: top.kind), title: titleName(top.title, id: top.metaID, kind: top.kind),
                           why: Text("Mejor resultado"), detail: yearAndKind(year: top.year, kind: top.kind), height: ThisDevice.isMac ? DS.Mac.searchTopHeight : DS.Size.searchTopHeight)
             }
             .perfTag("search.top")

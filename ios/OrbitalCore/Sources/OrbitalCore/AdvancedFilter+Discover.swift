@@ -76,6 +76,24 @@ extension AdvancedFilter {
         params(asks.first { $0.kind == kind } ?? FilterAsk(kind: kind, from: years?.lowerBound, to: years?.upperBound))
     }
 
+    /// El piso de votos de las filas cuando ordenas por calificación (Fer, 13 dic 2026, revisión de OR-1): con el piso de
+    /// siempre, lo recién estrenado (30 votos) o de un país chico (20) llegaba arriba con un 9.7 que vieron 30 personas. El
+    /// número sigue siendo el de las búsquedas de siempre («hasta»): ordenar no lo cambia.
+    static let ratedFloor = (movie: 300, series: 200), ratedFloorSmall = (movie: 100, series: 70)
+    /// ¿Las filas van por calificación? (entonces salen de búsquedas con `ratedFloor` y el número dice «hasta»)
+    public var ratedRows: Bool { sort == .rating || sort == .letterboxd }
+
+    /// Los parámetros de /discover de una búsqueda (`rated`: la de las filas cuando ordenas por calificación).
+    public func params(_ ask: FilterAsk, rated: Bool) -> [(String, String)] {
+        var p = params(ask)
+        guard rated else { return p }
+        let floor = ask.small ? Self.ratedFloorSmall : Self.ratedFloor
+        let wanted = ask.kind == "series" ? floor.series : floor.movie
+        if let i = p.firstIndex(where: { $0.0 == "vote_count.gte" }), let now = Int(p[i].1) { p[i].1 = String(max(now, wanted)) }
+        else { p.append(("vote_count.gte", String(wanted))) }
+        return p
+    }
+
     /// Los parámetros de /discover de una búsqueda.
     public func params(_ ask: FilterAsk) -> [(String, String)] {
         let series = ask.kind == "series"
@@ -152,85 +170,5 @@ extension AdvancedFilter {
         p.append(("sort_by", order))
         p.append(("include_adult", "false"))
         return p
-    }
-}
-
-/// Una página de resultados del filtro avanzado: las filas en el orden del filtro y cuántos hay.
-public struct FilterResultsPage: Sendable, Equatable {
-    public var rows: [FilterRow]
-    public var count: FilterCount
-    public init(rows: [FilterRow], count: FilterCount) { self.rows = rows; self.count = count }
-}
-
-extension Tmdb {
-    /// Resultados del filtro avanzado: una página de /discover por búsqueda, unidas en el orden del filtro (películas y
-    /// series juntas). Cada fila trae su IMDb después (`ForYou.suggestions`).
-    public func discover(_ filter: AdvancedFilter, page: Int = 1) async throws -> [TmdbRow] {
-        try await discoverPage(filter, page: page).rows.map(\.row)
-    }
-
-    /// Lo mismo, con cuántos títulos hay (la suma de lo que TMDB dice de cada búsqueda), en total y por tipo.
-    public func discoverCounting(_ filter: AdvancedFilter, page: Int = 1) async throws -> (rows: [TmdbRow], total: Int, count: FilterCount) {
-        let found = try await discoverPage(filter, page: page)
-        return (found.rows.map(\.row), found.count.total, found.count)
-    }
-
-    /// Una página del filtro, con lo que /discover ya trae de cada fila (nombre, póster, fecha y votos).
-    public func discoverPage(_ filter: AdvancedFilter, page: Int = 1) async throws -> FilterResultsPage {
-        let asks = filter.asks
-        let lists = try await withThrowingTaskGroup(of: (Int, [FilterRow], Int).self) { group in
-            for (i, ask) in asks.enumerated() {
-                group.addTask {
-                    let data = try await get("/discover/\(Tmdb.kinds[ask.kind] ?? "movie")", filter.params(ask) + [("page", String(page))])
-                    let rows = (data["results"]?.array ?? []).compactMap { r in Self.filterRow(r, kind: ask.kind) }
-                    return (i, rows, data["total_results"]?.intValue ?? rows.count)
-                }
-            }
-            var out = [(rows: [FilterRow], total: Int)](repeating: ([], 0), count: asks.count)
-            for try await (i, rows, total) in group { out[i] = (rows, total) }
-            return out
-        }
-        var count = FilterCount()
-        for (i, list) in lists.enumerated() { if asks[i].kind == "movie" { count.movies += list.total } else { count.series += list.total } }
-        return FilterResultsPage(rows: Self.merged(lists.map(\.rows), filter: filter), count: count)
-    }
-
-    static func filterRow(_ r: JSON, kind: String) -> FilterRow? {
-        guard let id = r["id"]?.intValue else { return nil }
-        return FilterRow(row: TmdbRow(kind: kind, id: id, voteAverage: r["vote_average"]?.doubleValue ?? 0, popularity: r["popularity"]?.doubleValue ?? 0),
-                         title: (r["title"]?.nonEmptyString ?? r["name"]?.nonEmptyString ?? "").trimmingCharacters(in: .whitespaces),
-                         posterPath: r["poster_path"]?.string.flatMap { $0.hasPrefix("/") ? $0 : nil },
-                         date: r["release_date"]?.string ?? r["first_air_date"]?.string ?? "", votes: r["vote_count"]?.intValue ?? 0)
-    }
-
-    /// Las listas de cada búsqueda en una, sin repetir. Cada una ya viene en el orden del filtro: se unen por ese mismo dato
-    /// (antes «Más nuevas» con «Todo» intercalaba una película y una serie aunque la serie fuera de hace diez años). Por
-    /// décadas, o por taquilla (TMDB no manda cuánto ganó cada una), se intercalan: una de cada lista.
-    static func merged(_ lists: [[FilterRow]], filter: AdvancedFilter) -> [FilterRow] {
-        var seen = Set<String>(), out: [FilterRow] = []
-        let before: ((FilterRow, FilterRow) -> Bool)? = {
-            if filter.spread { return nil }
-            switch filter.sort {
-            case .popular: return filter.fame == .blockbusters ? nil : { $0.row.popularity > $1.row.popularity }
-            case .rating, .letterboxd: return { $0.row.voteAverage > $1.row.voteAverage }
-            case .votes: return { $0.votes > $1.votes }
-            case .newest: return { $0.date > $1.date }
-            case .oldest: return { ($0.date.isEmpty ? "9" : $0.date) < ($1.date.isEmpty ? "9" : $1.date) }
-            }
-        }()
-        var heads = [Int](repeating: 0, count: lists.count)
-        while true {
-            let open = lists.indices.filter { heads[$0] < lists[$0].count }
-            guard !open.isEmpty else { break }
-            if let before {
-                // La que va primero entre las cabezas de cada lista (en empate, la de la lista de antes).
-                let pick = open.min { a, b in before(lists[a][heads[a]], lists[b][heads[b]]) || (!before(lists[b][heads[b]], lists[a][heads[a]]) && a < b) }!
-                let row = lists[pick][heads[pick]]; heads[pick] += 1
-                if seen.insert(row.key).inserted { out.append(row) }
-            } else {
-                for i in open { let row = lists[i][heads[i]]; heads[i] += 1; if seen.insert(row.key).inserted { out.append(row) } }
-            }
-        }
-        return out
     }
 }

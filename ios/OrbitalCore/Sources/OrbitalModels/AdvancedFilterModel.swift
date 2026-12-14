@@ -9,7 +9,8 @@ public final class AdvancedFilterModel: ObservableModel {
         didSet {
             guard filter != oldValue else { return }
             services.kv.set(Self.savedKey, data: try? JSONEncoder().encode(filter))
-            if count != nil, filter.withoutClock != oldValue.withoutClock { count = nil }   // ya es otra búsqueda: el número viejo no aplica
+            // Ya es otra búsqueda: el número viejo no aplica; si es una que ya se contó (A → B → A), vuelve el suyo.
+            if filter.withoutClock != oldValue.withoutClock, Self.countKey(filter) != Self.countKey(oldValue) { count = previews[Self.countKey(filter)] }
             schedulePreview()
             changed()
         }
@@ -62,16 +63,27 @@ public final class AdvancedFilterModel: ObservableModel {
         public var upTo: Bool
     }
     public private(set) var preview: Preview? { didSet { if preview != oldValue { changed() } } }
-    /// Lo ya contado en esta sesión, por filtro (volver a uno que ya tenías no pregunta otra vez).
+    /// Lo ya contado en esta sesión, por filtro sin el orden (ordenar no cambia el número: cambiarlo no pregunta otra vez).
     private var previews: [AdvancedFilter: FilterCount] = [:]
-    /// La primera página que trajo la cuenta del cajón: «Ver resultados» la enseña sin volver a pedirla (antes se tiraba y
-    /// se pedía otra vez al tocar).
-    private var previewPage: (filter: AdvancedFilter, page: FilterResultsPage)?
+    static func countKey(_ f: AdvancedFilter) -> AdvancedFilter { var k = f.withoutClock; k.sort = .popular; return k }
+    /// La primera página que trajo la cuenta del cajón, con su cursor: «Ver resultados» la enseña sin volver a pedirla y la
+    /// página 2 sigue de donde se quedó.
+    private var previewCursor: (filter: AdvancedFilter, cursor: FilterCursor, rows: [FilterRow])?
+    /// Las páginas de la búsqueda de ahora (lo que sobra de cada búsqueda de TMDB se guarda ahí).
+    private var cursor: FilterCursor?
+    /// La página que Letterboxd no contestó: «Reintentar» la vuelve a usar.
+    private var retryRows: [FilterRow]?
+    /// El cajón está abierto: solo entonces se piden pósters y fichas de antemano (la app lo pone).
+    public var warming = false { didSet { if warming, !oldValue { schedulePreview() } } }
+    /// Datos caros (celular o «Datos reducidos»): se piden de antemano solo los de la primera pantalla.
+    public var saveData: @MainActor () -> Bool = { false }
     /// Pide de antemano los pósters (la app le pone `ImagePipeline`): los de la primera pantalla ya están en memoria al tocar
     /// «Ver resultados» (Fer, 13 dic 2026: «mejorar el tiempo de carga de los pósters en búsqueda muchísimo»).
     public var prefetchPosters: (@MainActor ([String]) -> Void)?
-    /// Cuántos pósters y fichas se piden de antemano desde el cajón: la primera pantalla y un poco más.
+    /// Cuántos pósters y fichas se piden de antemano desde el cajón: la primera pantalla y un poco más (con datos caros,
+    /// solo la primera pantalla).
     static let warmCount = 18
+    public static let warmCountSaving = 6
     var previewTask: Task<Void, Never>?
     /// Cuánto se espera sin cambios antes de preguntar (mover el deslizador no manda una pregunta por paso).
     static var previewDelay: Duration = .milliseconds(500)
@@ -81,7 +93,9 @@ public final class AdvancedFilterModel: ObservableModel {
     public func schedulePreview() {
         previewTask?.cancel()
         let asked = filter
-        let upTo = asked.activeLetterboxd != nil || asked.length != .any && asked.kinds.contains("series")
+        // «Hasta»: lo de Letterboxd y la duración de las series se quita después; ordenando por calificación, las filas son
+        // solo las que muchos calificaron.
+        let upTo = asked.activeLetterboxd != nil || asked.length != .any && asked.kinds.contains("series") || asked.ratedRows
         if !asked.awards.isEmpty {
             previewTask = Task { [weak self] in
                 guard let self else { return }
@@ -93,31 +107,49 @@ public final class AdvancedFilterModel: ObservableModel {
         }
         guard available else { preview = nil; return }
         if asked.kinds.isEmpty { preview = Preview(count: FilterCount(), upTo: false); return }   // «Series + Terror»: TMDB no tiene
-        if let known = previews[asked] { preview = Preview(count: known, upTo: upTo); return }
+        let known = previews[Self.countKey(asked)]
+        if let known { preview = Preview(count: known, upTo: upTo) }
+        // Ya contado y sin el cajón abierto: no se pide nada (antes se pedía la primera página aunque no la fueras a ver).
+        if known != nil, !warming { return }
         let tmdb = services.tmdb
         previewTask = Task { [weak self] in
-            _ = await Task.nap(for: Self.previewDelay)
+            if known == nil { _ = await Task.nap(for: Self.previewDelay) }
             guard !Task.isCancelled else { return }
-            let page = try? await tmdb.discoverPage(asked)
+            let cursor = FilterCursor(asked, tmdb: tmdb)
+            let rows = try? await cursor.next()
             guard let self, !Task.isCancelled, asked == self.filter else { return }
-            let found = page?.count
-            if let found { self.previews[asked] = found; if self.previews.count > 40 { self.previews.removeAll() } }
-            self.preview = found.map { Preview(count: $0, upTo: upTo) }
-            if let page { self.previewPage = (asked, page); self.warm(page.rows) }
+            let found = cursor.count
+            if let found { self.previews[Self.countKey(asked)] = found; if self.previews.count > 40 { self.previews.removeAll() } }
+            if known == nil { self.preview = found.map { Preview(count: $0, upTo: upTo) } }
+            if let rows { self.previewCursor = (asked.withoutClock, cursor, rows); self.warm(rows) }
         }
     }
 
     /// Los pósters y las fichas de las primeras filas, de antemano (mientras sigues en el cajón).
+    /// Y las celdas ya armadas: al tocar «Ver resultados» salen sin esperar nada (antes ~185 ms entre abrir la pantalla y ver
+    /// la primera celda). Lo visto también se pide aquí, si «Sin vistas» está puesto.
     private func warm(_ rows: [FilterRow]) {
-        let first = Array(rows.prefix(Self.warmCount))
+        guard warming else { return }   // solo con el cajón abierto: es cuando vas a tocar «Ver resultados»
+        let first = Array(rows.prefix(saveData() ? Self.warmCountSaving : Self.warmCount))
         prefetchPosters?(first.compactMap(\.poster))
+        let asked = filter
+        if asked.hideWatched, earlyWatched == nil || Date().timeIntervalSince(earlyWatched!.at) > Self.watchedFresh,
+           let source = watchedSource {
+            earlyWatched = (Date(), Task { await source() })
+        }
         let tmdb = services.tmdb
-        Task.detached(priority: .utility) {
-            await withTaskGroup(of: Void.self) { group in
-                for r in first { group.addTask { _ = try? await tmdb.details(kind: r.row.kind, tmdbID: r.row.id) } }
-            }
+        Task { [weak self] in
+            var built: [Suggestion] = []
+            _ = await ForYou.streamSuggestions(first, reason: .popular, tmdb: tmdb) { batch in built += batch; return true }
+            guard let self, self.filter.withoutClock == asked.withoutClock else { return }
+            self.warmed = (asked.withoutClock, built)
         }
     }
+    /// Las celdas de la primera página, armadas mientras seguías en el cajón (del filtro que dice).
+    private var warmed: (filter: AdvancedFilter, cells: [Suggestion])?
+    /// Lo visto, pedido desde el cajón; sirve un rato.
+    private var earlyWatched: (at: Date, task: Task<Set<String>, Never>)?
+    static let watchedFresh: TimeInterval = 60
 
     /// Las plataformas que hay en tu país (una vez; ForYou las recuerda). También pone tu país en el filtro.
     public func loadPlatforms() async {
@@ -138,8 +170,10 @@ public final class AdvancedFilterModel: ObservableModel {
         generation += 1   // lo que aún llegue de la búsqueda anterior ya no entra (aunque el filtro vuelva a ser el mismo)
         loading?.cancel()
         searched = filter; page = 0; exhausted = false; results = []; failed = false; moreFailed = false; letterboxdDown = false
+        cursor = nil; retryRows = nil
         // Lo visto se pide a la vez que la primera página (antes se esperaba a Trakt y luego se pedía TMDB): se usa al llegar.
-        watchedTask = filter.hideWatched ? watchedSource.map { source in Task { await source() } } : nil
+        if filter.hideWatched, let early = earlyWatched, Date().timeIntervalSince(early.at) < Self.watchedFresh { watchedTask = early.task }
+        else { watchedTask = filter.hideWatched ? watchedSource.map { source in Task { await source() } } : nil }
         await load()
     }
 
@@ -177,6 +211,8 @@ public final class AdvancedFilterModel: ObservableModel {
                 for _ in 0..<5 {
                     await self.nextPage(run)
                     guard run == self.generation, !Task.isCancelled else { return }
+                    // El filtro cambió (el cajón está abierto encima): no se sigue pidiendo lo viejo; al cerrarlo se busca.
+                    guard self.searched?.withoutClock == self.filter.withoutClock else { break }
                     if self.results.count - before >= Self.fillTarget || self.exhausted || self.failed || self.moreFailed { break }
                 }
             } while self.wantsMore && !self.exhausted && !self.failed && !self.moreFailed
@@ -201,14 +237,21 @@ public final class AdvancedFilterModel: ObservableModel {
                 count = FilterCount(results); page = 1; exhausted = true
                 return
             }
-            let found: FilterResultsPage
-            if page == 0, let kept = previewPage, kept.filter.withoutClock == asked.withoutClock { found = kept.page }   // la del cajón
-            else { found = try await services.tmdb.discoverPage(asked, page: page + 1) }
+            let rows: [FilterRow]
+            if let again = retryRows { rows = again; retryRows = nil }   // la que Letterboxd no contestó
+            else if page == 0, let kept = previewCursor, kept.filter == asked.withoutClock {   // la del cajón, y su cursor
+                cursor = kept.cursor; rows = kept.rows; previewCursor = nil
+            } else {
+                if page == 0 || cursor?.filter.withoutClock != asked.withoutClock { cursor = FilterCursor(asked, tmdb: services.tmdb) }
+                rows = try await cursor!.next()
+            }
             guard run == generation, asked.withoutClock == filter.withoutClock else { return }   // cambiaste el filtro mientras llegaba: se descarta
-            if page == 0 { count = found.count }
+            if page == 0, let c = cursor?.count { count = c; previews[Self.countKey(asked)] = c }
             page += 1
-            if found.rows.isEmpty { exhausted = true; return }
-            prefetchPosters?(found.rows.prefix(Self.warmCount).compactMap(\.poster))
+            if cursor?.exhausted ?? true { exhausted = true }
+            if rows.isEmpty { exhausted = cursor?.exhausted ?? true; return }   // solo repetidas: la que sigue, en otra vuelta
+            prefetchPosters?(rows.prefix(saveData() ? Self.warmCountSaving : Self.warmCount).compactMap(\.poster))
+            let found = FilterResultsPage(rows: rows, count: count ?? FilterCount())
             if asked.hideWatched, let watchedTask { watched = await watchedTask.value }
             guard run == generation else { return }
             // Cada título sale en cuanto llega su detalle (en orden), no cuando llegan los veinte (o los cientos de «Repartido
@@ -218,6 +261,11 @@ public final class AdvancedFilterModel: ObservableModel {
             // Con Letterboxd, la página se junta, se pregunta a Letterboxd y entra ya filtrada y en orden (si saliera de a uno,
             // los que no pasan aparecerían y se irían).
             var held: [Suggestion] = []
+            // La primera página con sus celdas ya armadas desde el cajón: salen de una vez, y lo demás sigue llegando.
+            if page == 1, !asked.usesLetterboxd, let ready = warmed, ready.filter == asked.withoutClock {
+                let fresh = ready.cells.filter { !hidden.contains($0.imdb) && asked.fits(kind: $0.kind, runtime: $0.runtime) && have.insert($0.imdb).inserted }
+                if !fresh.isEmpty { results += fresh }
+            }
             _ = await ForYou.streamSuggestions(found.rows, reason: .popular, tmdb: services.tmdb, urgent: page == 1) { [weak self] batch in
                 guard let self, run == self.generation, asked.withoutClock == self.filter.withoutClock else { return false }   // cambiaste el filtro: lo demás ya no sirve
                 let fresh = batch.filter { !hidden.contains($0.imdb) && asked.fits(kind: $0.kind, runtime: $0.runtime) && have.insert($0.imdb).inserted }
@@ -231,7 +279,7 @@ public final class AdvancedFilterModel: ObservableModel {
                 // como si fueran de 0 estrellas y decir «Nada con esos filtros».
                 // Ya con resultados: esa página no se pierde en silencio; «Reintentar» al final la vuelve a pedir (revisión del
                 // 30 nov 2026).
-                if averages.isEmpty { letterboxdDown = true; failed = results.isEmpty; moreFailed = !results.isEmpty; page -= 1; return }
+                if averages.isEmpty { letterboxdDown = true; failed = results.isEmpty; moreFailed = !results.isEmpty; page -= 1; retryRows = rows; exhausted = false; return }
                 let rated = held.map { s in var s = s; s.letterboxdRating = averages[s.imdb]; return s }
                     .filter { s in asked.activeLetterboxd.map { min in (s.letterboxdRating ?? 0) >= min } ?? true }
                 // Cada página en orden de Letterboxd, abajo de lo que ya ves (reordenar todo movería lo que estás viendo).

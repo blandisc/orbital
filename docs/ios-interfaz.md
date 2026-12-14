@@ -770,8 +770,11 @@ tiempo de la hora solo ordenaba.
 - **Agregar un filtro nunca agranda lo que sale, y ordenar no cambia cuántos salen.** Varios géneros piden los que los tengan
   todos, no cualquiera, y un género que no existe en series apaga las series. El piso de votos no baja por elegir un país,
   «Estrenos» o «De nicho»: lo reciente y los países donde se vota poco van en su propia búsqueda, con su piso, sin tocar el
-  de los demás; y el orden no sube ni baja el piso (Fer, 13 dic 2026: «pones un filtro más… y te dan más resultados»;
-  `AdvancedFilterRuleTests`, que agrega cada filtro y cada orden).
+  de los demás; y el orden no cambia el número. Con «Mejor calificadas», las filas salen solo de lo que mucha gente calificó
+  (300 votos en películas, 200 en series) y el número dice «hasta». Las páginas siguen el orden de punta a punta, y si en
+  series el cajón no puede quitar algo (Acción y Aventura son un solo género), lo dice en una línea (Fer, 13 dic 2026: «pones
+  un filtro más… y te dan más resultados»; `AdvancedFilterRuleTests`, que agrega cada filtro y cada orden, y
+  `FilterCursorTests`).
 - **Una opción que no deja nada no se toca** («Documental · 0», «Óscar · 0»): va gris y apagada; si ya estaba puesta, sí se
   puede quitar (`DecideModel.offered`).
 - **Las opciones de un filtro llevan ícono o arte**, no cápsulas de solo texto: géneros y épocas son mosaicos con su imagen

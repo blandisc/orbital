@@ -3,7 +3,7 @@ import OrbitalCore
 
 @MainActor
 public final class SearchModel: ObservableModel {
-    public struct Result: Equatable, Identifiable {
+    public struct Result: Equatable, Identifiable, Codable {
         public var id: String { "\(kind):\(metaID)" }
         public var kind: String, metaID: String, title: String, originalTitle: String, poster: String?, year: String
         /// El póster de TMDB, si metahub no tiene el suyo (uno de cada cuatro resultados salía gris, Fernando 5 nov).
@@ -30,10 +30,16 @@ public final class SearchModel: ObservableModel {
     public var prefetchArt: (@MainActor ([String]) -> Void)?
     /// El fondo de TMDB de los primeros resultados (id de IMDb → URL; vacío: TMDB no lo tiene). El «Mejor resultado» lo usa
     /// en vez del de metahub, que tardaba más de un segundo.
-    public private(set) var art: [String: String] = [:]
+    /// Se elige una vez por título (nil: aún no se sabe y la pantalla no pide ninguno; vacío: el de metahub). Antes salía el de
+    /// metahub y luego cambiaba al de TMDB: parpadeaba.
+    public private(set) var art: [String: String] = [:] { didSet { changed() } }
     private var artAsked = Set<String>()
-    /// De cuántos de los primeros se busca el fondo (el «Mejor resultado» sale de ahí casi siempre).
-    public static let artLookups = 3
+    private var artTasks: [Task<Void, Never>] = []
+    /// De cuántos de los primeros se busca el fondo: uno (el que va arriba al llegar Cinemeta; si la fama pone otro arriba,
+    /// se busca el de ese). Antes tres, y en datos móviles eran tres fondos de 1280 por búsqueda.
+    public static let artLookups = 1
+    /// Cuánto espera el «Mejor resultado» al fondo de TMDB (contesta en 100–300 ms); después, el de metahub.
+    nonisolated static let artWait: UInt64 = 450_000_000
 
     /// Qué enseña la pantalla para lo que está escrito. Vive aquí (no en la vista) para que una búsqueda siempre termine:
     /// con resultados, sin resultados o con un error que se puede reintentar.
@@ -64,6 +70,7 @@ public final class SearchModel: ObservableModel {
         self.services = services
         recent = services.kv.data("recent-searches").flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? []
         super.init()
+        loadSaved()
     }
 
     /// Busca películas y series; la última búsqueda manda (si escribes rápido, las viejas se descartan).
@@ -73,12 +80,13 @@ public final class SearchModel: ObservableModel {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         latest += 1
         let ticket = latest
+        artTasks.forEach { $0.cancel() }; artTasks = []   // los fondos de lo que ya no buscas no se piden
         guard query.count >= 2 else { results = []; error = nil; isSearching = false; searchedQuery = nil; return }
         // Con el idioma de los títulos y si hay clave de TMDB: cambiarlos ya no deja los nombres de antes (revisión del 28 nov
         // 2026).
         let settings = services.appSettings
         let key = "\(settings.metadataLanguage ?? settings.uiLanguage)|\(services.tmdb.configured)|\(query.lowercased())"
-        if let cached = memory[key] { results = cached; error = nil; searchedQuery = query; isSearching = false; return }
+        if let cached = memory[key] ?? saved(key) { results = cached; error = nil; searchedQuery = query; isSearching = false; return }
         isSearching = true
         error = nil   // un error de la búsqueda anterior no tapa lo que está cargando
         defer { if ticket == latest { isSearching = false } }
@@ -91,6 +99,7 @@ public final class SearchModel: ObservableModel {
                 let known = await self.knownNames(partial)
                 guard ticket == self.latest else { return }
                 self.shownPartial = partial
+                if let top = partial.first { self.lookUpArt([top][...]) }   // si la fama puso arriba otro, su fondo
                 self.results = partial.map { Result(kind: $0.kind, metaID: $0.metaID, title: known[$0.metaID] ?? $0.title, originalTitle: $0.title,
                                                     poster: $0.poster, year: $0.year) }
                 self.error = nil
@@ -110,6 +119,7 @@ public final class SearchModel: ObservableModel {
                 return
             }
             let localized = await localize(found)
+            if let late = lateFame.removeValue(forKey: query) { reorderWhenFameArrives(late, query: query, key: key, ticket: ticket) }
             // Solo se recuerda si contestaron todos y la traducción terminó (antes una búsqueda a medias, o vacía porque algo
             // falló, se quedaba guardada toda la sesión; cancelada por otra letra, se habrían guardado los nombres en inglés).
             if complete, !Task.isCancelled { remember(results: localized, for: key) }
@@ -190,9 +200,16 @@ public final class SearchModel: ObservableModel {
                 // Qué tan conocidas son las primeras de cada tipo (Trakt, en su ficha): se pregunta una vez, a la vez y con
                 // tope (`fameLimit`). Ordena por parecido × fama (antes: solo entre exactas, S1-A, y esperando hasta 1.5 s).
                 // Si tarda, se queda el orden de Cinemeta.
+                // La fama ya sabida de otras búsquedas no se pregunta; la que falta se espera poco (`fameQuick`) y lo que llegue
+                // después reordena solo lo que aún no ves (`reorderWhenFameArrives`).
                 if cinemetaSettled, popularity == nil {
                     let candidates = CinemetaParsing.fameCandidates(movies: parts["movie"] ?? [], series: parts["series"] ?? [])
-                    popularity = candidates.isEmpty ? [:] : await Self.fame(of: candidates, cinemeta: cinemeta)
+                    let missing = candidates.filter { fameMemo[$0.id] == nil }
+                    let got = missing.isEmpty ? [:] : await Self.fame(of: missing, cinemeta: cinemeta, limit: Self.fameQuick)
+                    rememberFame(got)
+                    popularity = Dictionary(uniqueKeysWithValues: candidates.compactMap { c in fameMemo[c.id].map { (c.id, $0) } })
+                    let late = missing.filter { got[$0.id] == nil }
+                    lateFame[query] = late.isEmpty ? nil : LateFame(missing: late, movies: parts["movie"] ?? [], series: parts["series"] ?? [])
                 }
                 // Nada se enseña a medias (Fer, 27 nov 2026: «el Chavo del 8» ponía un resultado y luego otro): ni las
                 // películas antes que las series ni el orden antes de la fama; todo junto en cuanto contesta Cinemeta, o lo
@@ -213,29 +230,39 @@ public final class SearchModel: ObservableModel {
         return (shown, failed.isEmpty && (trakt == nil || fromTrakt != nil))
     }
 
+    /// El fondo de un título se decide una vez: lo que llega después de enseñarlo con otro no lo cambia.
+    private func decideArt(_ id: String, _ url: String) { if art[id] == nil { art[id] = url } }
+
     /// El fondo de TMDB de cada uno, a la vez y una sola vez por título (sin clave de TMDB, se queda el de metahub).
     private func lookUpArt(_ items: ArraySlice<SearchResult>) {
         let tmdb = services.tmdb
         guard tmdb.configured else { return }
-        for r in items where r.metaID.hasPrefix("tt") && artAsked.insert(r.metaID).inserted {
-            Task { [weak self] in
+        for r in items where r.metaID.hasPrefix("tt") && art[r.metaID] == nil && artAsked.insert(r.metaID).inserted {
+            let task = Task { [weak self] in
                 do {
-                    guard let path = try await tmdb.backdropPath(imdb: r.metaID, kind: r.kind) else { self?.art[r.metaID] = ""; return }
+                    guard let path = try await tmdb.backdropPath(imdb: r.metaID, kind: r.kind) else { self?.decideArt(r.metaID, ""); return }
+                    guard !Task.isCancelled else { self?.artAsked.remove(r.metaID); return }
                     let url = "\(Tmdb.images)/w1280\(path)"
-                    self?.art[r.metaID] = url
                     self?.prefetchArt?([url])
-                } catch { self?.artAsked.remove(r.metaID) }   // sin red: se vuelve a preguntar la próxima vez
+                    self?.decideArt(r.metaID, url)
+                } catch { self?.artAsked.remove(r.metaID) }   // sin red o cancelado: se vuelve a preguntar la próxima vez
             }
+            artTasks.append(task)
+            // Si TMDB tarda más que `artWait`, se queda el de metahub (y ya no cambia).
+            artTasks.append(Task { [weak self] in
+                _ = await Task.nap(nanoseconds: Self.artWait)
+                if !Task.isCancelled { self?.decideArt(r.metaID, "") }
+            })
         }
     }
 
     /// Qué tan conocida es cada una (id → fama), pidiendo sus fichas a la vez; lo que no llega en `fameLimit`, sin dato.
-    nonisolated static func fame(of items: [(kind: String, id: String)], cinemeta: Cinemeta) async -> [String: Double] {
+    nonisolated static func fame(of items: [(kind: String, id: String)], cinemeta: Cinemeta, limit: UInt64 = fameLimit) async -> [String: Double] {
         await withTaskGroup(of: (String, Double?).self) { group in
             for item in items {
                 group.addTask { (item.id, (try? await cinemeta.meta(kind: item.kind, id: item.id)).flatMap(CinemetaParsing.fame)) }
             }
-            group.addTask { _ = await Task.nap(nanoseconds: fameLimit); return ("", nil) }
+            group.addTask { _ = await Task.nap(nanoseconds: limit); return ("", nil) }
             var found: [String: Double] = [:], answered = 0
             for await (id, value) in group {
                 if id.isEmpty { group.cancelAll(); break }
@@ -295,8 +322,102 @@ public final class SearchModel: ObservableModel {
     static let traktLimit = 50
     /// Si Cinemeta no ha contestado en este tiempo, se enseña lo de Trakt solo (y Cinemeta, al llegar, pone su orden).
     static let hedgeDelay: UInt64 = 1_200_000_000
-    /// Cuánto se espera a saber qué tan conocidas son antes de enseñar el orden (antes 1.5 s, y solo para las empatadas).
-    static let fameLimit: UInt64 = 800_000_000
+    /// Cuánto se espera, como mucho, a saber qué tan conocidas son (antes 1.5 s, y solo para las empatadas).
+    nonisolated static let fameLimit: UInt64 = 800_000_000
+    /// Cuánto se espera antes de enseñar los resultados (Fer, 13 dic 2026: «mejorar el tiempo de carga… muchísimo»): casi
+    /// todas las fichas contestan en 100–200 ms; la que tarda más (hasta 0.8 s) ya no detiene la pantalla.
+    nonisolated static let fameQuick: UInt64 = 350_000_000
+    /// Lo que ya se ve arriba (el «Mejor resultado» y el primer renglón): la fama que llega tarde no lo mueve.
+    static let stableHead = 4
+
+    /// La fama que no llegó a tiempo: se sigue esperando y, al llegar, reordena lo de abajo.
+    struct LateFame { var missing: [(kind: String, id: String)]; var movies: [JSON], series: [JSON] }
+    private var lateFame: [String: LateFame] = [:]
+
+    private func reorderWhenFameArrives(_ late: LateFame, query: String, key: String, ticket: Int) {
+        let cinemeta = services.cinemeta
+        Task { [weak self] in
+            let got = await Self.fame(of: late.missing, cinemeta: cinemeta, limit: Self.fameLimit - Self.fameQuick)
+            guard let self, !got.isEmpty else { return }
+            self.rememberFame(got)
+            guard ticket == self.latest else { return }
+            let candidates = CinemetaParsing.fameCandidates(movies: late.movies, series: late.series)
+            let fame = Dictionary(uniqueKeysWithValues: candidates.compactMap { c in self.fameMemo[c.id].map { (c.id, $0) } })
+            let order = CinemetaParsing.searchResults(query: query, movies: late.movies, series: late.series, limit: Self.resultLimit, fame: fame).map(\.metaID)
+            let now = Self.reordered(self.results, by: order, keepingFirst: Self.stableHead)
+            if now != self.results { self.results = now; if self.memory[key] != nil { self.remember(results: now, for: key) } }
+        }
+    }
+
+    /// Los primeros `keepingFirst` se quedan donde están; los demás, en el orden de `order` (lo que no está ahí, al final y
+    /// en su orden).
+    nonisolated static func reordered(_ results: [Result], by order: [String], keepingFirst head: Int) -> [Result] {
+        guard results.count > head else { return results }
+        let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+        let tail = results.dropFirst(head).enumerated().sorted { a, b in
+            (rank[a.element.metaID] ?? Int.max, a.offset) < (rank[b.element.metaID] ?? Int.max, b.offset)
+        }.map(\.element)
+        return Array(results.prefix(head)) + tail
+    }
+
+    /// Qué tan conocido es cada título (id de IMDb → fama), de todas las búsquedas: no se vuelve a preguntar (dura 7 días).
+    private var fameMemo: [String: Double] = [:]
+    private var fameDates: [String: Date] = [:]
+    static let fameTTL: TimeInterval = 7 * 86400, fameMax = 3000
+    private func rememberFame(_ found: [String: Double]) {
+        guard !found.isEmpty else { return }
+        let now = Date()
+        for (id, value) in found { fameMemo[id] = value; fameDates[id] = now }
+        if fameMemo.count > Self.fameMax {
+            for id in fameDates.sorted(by: { $0.value < $1.value }).prefix(fameMemo.count - Self.fameMax).map(\.key) { fameMemo[id] = nil; fameDates[id] = nil }
+        }
+        persistSoon()
+    }
+
+    /// Lo buscado se guarda en el teléfono (las últimas `memoryLimit` búsquedas, un día): al volver a abrir la app, «batman»
+    /// sale al instante y sin red. Antes solo duraba la sesión.
+    private struct Saved: Codable { var results: [String: [Result]]; var dates: [String: Date]; var fame: [String: Double]; var fameDates: [String: Date] }
+    static let savedKey = "search-cache", savedTTL: TimeInterval = 86400
+    private var savedDates: [String: Date] = [:]
+    private var persistScheduled = false
+    /// Se escribe un rato después y de una vez (las pruebas lo acortan).
+    static var persistDelay: UInt64 = 2_000_000_000
+
+    private func loadSaved() {
+        guard let data = services.kv.data(Self.savedKey), let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return }
+        let now = Date()
+        for (key, date) in saved.dates where now.timeIntervalSince(date) < Self.savedTTL {
+            if let r = saved.results[key] { memory[key] = r; savedDates[key] = date; memoryOrder.append(key) }
+        }
+        memoryOrder.sort { (savedDates[$0] ?? now) < (savedDates[$1] ?? now) }
+        for (id, date) in saved.fameDates where now.timeIntervalSince(date) < Self.fameTTL { fameMemo[id] = saved.fame[id]; fameDates[id] = date }
+    }
+
+    /// Lo guardado en disco que aún sirve (la memoria ya lo trae; esto es por si el reloj lo venció en la sesión).
+    private func saved(_ key: String) -> [Result]? {
+        guard let date = savedDates[key], Date().timeIntervalSince(date) < Self.savedTTL else { return nil }
+        return memory[key]
+    }
+
+    private func persistSoon() {
+        guard !persistScheduled else { return }
+        persistScheduled = true
+        Task { [weak self] in
+            _ = await Task.nap(nanoseconds: Self.persistDelay)
+            guard let self else { return }
+            self.persistScheduled = false
+            let keep = Dictionary(uniqueKeysWithValues: self.memoryOrder.compactMap { k in self.memory[k].map { (k, $0) } })
+            let saved = Saved(results: keep, dates: self.savedDates.filter { keep[$0.key] != nil }, fame: self.fameMemo, fameDates: self.fameDates)
+            self.services.kv.set(Self.savedKey, data: try? JSONEncoder().encode(saved))
+        }
+    }
+
+    /// ¿Esto ya se buscó y se tiene a la mano? (la pantalla no espera a que termines de escribir para enseñarlo)
+    public func isRemembered(_ text: String) -> Bool {
+        let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let settings = services.appSettings
+        return memory["\(settings.metadataLanguage ?? settings.uiLanguage)|\(services.tmdb.configured)|\(query.lowercased())"] != nil
+    }
 
     /// Lo buscado en esta sesión (las últimas `memoryLimit` búsquedas), por texto en minúsculas.
     private var memory: [String: [Result]] = [:]
@@ -305,9 +426,11 @@ public final class SearchModel: ObservableModel {
 
     private func remember(results: [Result], for key: String) {
         memory[key] = results
+        if savedDates[key] == nil || memoryOrder.last != key { savedDates[key] = Date() }
         memoryOrder.removeAll { $0 == key }
         memoryOrder.append(key)
-        if memoryOrder.count > Self.memoryLimit { memory[memoryOrder.removeFirst()] = nil }
+        if memoryOrder.count > Self.memoryLimit { let old = memoryOrder.removeFirst(); memory[old] = nil; savedDates[old] = nil }
+        persistSoon()
     }
 
     /// Los nombres en tu idioma y, de reserva, los pósters de TMDB (la misma consulta).

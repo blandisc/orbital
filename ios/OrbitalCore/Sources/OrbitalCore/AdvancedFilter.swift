@@ -80,6 +80,18 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
     /// Los géneros elegidos que TMDB no tiene para series (Terror, Romance, Suspenso, Aventura): solo filtran películas.
     public var moviesOnlyGenres: [TmdbGenre] { Tmdb.filterGenres.filter { genres.contains($0.slug) && $0.tv == nil } }
 
+    /// En series, el género que quitaste y el que pediste son uno solo en TMDB (Acción y Aventura, Ciencia ficción y
+    /// Fantasía): quitarlo no se puede sin quitar lo que pediste, y el cajón lo dice (revisión del 14 dic 2026).
+    public var seriesPairs: [(wanted: String, unwanted: String)] {
+        guard format != .movie else { return [] }
+        let chosen = Tmdb.filterGenres.filter { genres.contains($0.slug) }
+        return Tmdb.filterGenres.filter { excluded.contains($0.slug) }.compactMap { out in
+            chosen.first { $0.tv != nil && $0.tv == out.tv }.map { ($0.title, out.title) }
+        }
+    }
+    /// En series, con Familia o Animación entra también lo infantil (que de entrada se quita).
+    public var seriesKidsBack: Bool { format != .movie && (genres.contains("familia") || genres.contains("animacion")) }
+
     /// Cuántos filtros están puestos (el «Ver resultados · 3» y el punto en la puerta).
     public var activeCount: Int {
         [format != .all, seriesStatus != .any && format == .series, !genres.isEmpty || !excluded.isEmpty, years != nil || spread,

@@ -14,7 +14,8 @@ final class AdvancedFilterRuleTests: XCTestCase {
         var movies = empty; movies.format = .movie
         var drama = empty; drama.genres = ["drama"]; drama.years = 1990...2026
         var us = empty; us.countries = ["US"]
-        return [empty, movies, drama, us]
+        var action = empty; action.genres = ["accion"]
+        return [empty, movies, drama, us, action]
     }
 
     /// Cada filtro, agregado (un cambio que acota).
@@ -25,6 +26,11 @@ final class AdvancedFilterRuleTests: XCTestCase {
         ("Comedia", { $0.genres.insert("comedia") }),
         ("Terror", { $0.genres.insert("terror") }),
         ("sin Animación", { $0.excluded.insert("animacion") }),
+        ("Familia", { $0.genres.insert("familia") }),
+        ("Animación", { $0.genres.insert("animacion") }),
+        // La pareja de series: con Acción ya puesto, «sin Aventura» (en series son el mismo género) no puede agrandar.
+        ("sin Aventura", { $0.excluded.insert("aventura"); $0.genres.remove("aventura") }),
+        ("sin Fantasía", { $0.excluded.insert("fantasia"); $0.genres.remove("fantasia") }),
         ("los 90", { $0.years = 1990...1999 }),
         ("Estrenos", { $0.years = $0.releases }),
         ("desde 2024", { $0.years = 2024...2026 }),
@@ -64,6 +70,26 @@ final class AdvancedFilterRuleTests: XCTestCase {
         let usFloors = Set(us.asks.map { dict(us.params($0))["vote_count.gte"] })
         let bothUS = both.asks.filter { $0.countries == ["US"] }.map { dict(both.params($0))["vote_count.gte"] }
         XCTAssertEqual(Set(bothUS), usFloors)
+        // Y el país chico lleva el suyo, más bajo, solo en su búsqueda.
+        let mx = both.asks.filter { $0.countries == ["MX"] }
+        XCTAssertFalse(mx.isEmpty)
+        for ask in mx {
+            XCTAssertTrue(ask.small)
+            let floor = Int(dict(both.params(ask))["vote_count.gte"] ?? "") ?? 0
+            let usFloor = both.asks.first { $0.countries == ["US"] && $0.kind == ask.kind && $0.from == ask.from }.flatMap { Int(dict(both.params($0))["vote_count.gte"] ?? "") } ?? 0
+            XCTAssertLessThan(floor, usFloor, "México con su piso, más bajo que el de Estados Unidos")
+        }
+    }
+
+    /// En series, la pareja que TMDB junta (Acción y Aventura) se dice en el cajón, y Familia avisa que entra lo infantil.
+    func testLaParejaDeSeriesSeDice() {
+        var f = AdvancedFilter(); f.genres = ["accion"]; f.excluded = ["aventura"]
+        XCTAssertEqual(f.seriesPairs.map(\.wanted), ["Acción"])
+        XCTAssertEqual(f.seriesPairs.map(\.unwanted), ["Aventura"])
+        f.format = .movie
+        XCTAssertTrue(f.seriesPairs.isEmpty, "en películas son dos géneros")
+        f.format = .all; f.genres = ["familia"]; f.excluded = []
+        XCTAssertTrue(f.seriesKidsBack)
     }
 
     /// Ordenar nunca cambia qué sale: lo pedido es igual salvo el orden, con cualquier filtro.
@@ -102,7 +128,13 @@ final class AdvancedFilterRuleTests: XCTestCase {
         if addsCountry, ask.countries.isDisjoint(with: base.countries) { return same(w, n, except: ["with_origin_country", "vote_count.gte", "vote_count.lte"]) }
         // Un país donde se vota poco, elegido por primera vez, tiene su piso propio: lo que cuenta es lo demás.
         let ownFloor = ask.small && !wide.small && wide.countries.isEmpty
-        return stricter(w, n, ownFloor: ownFloor)
+        // En series, con Familia o Animación entra lo infantil (decisión del 25 nov, el cajón lo dice: «En series, también sale
+        // lo infantil»): se acepta solo si la búsqueda ya pide ese género.
+        var n2 = n
+        if narrow.seriesKidsBack, ask.kind == "series", !base.seriesKidsBack {
+            n2["without_genres"] = ((n["without_genres"].map { [$0] } ?? []) + [String(AdvancedFilter.tvKids)]).joined(separator: ",")
+        }
+        return stricter(w, n2, ownFloor: ownFloor)
     }
 
     /// Todo igual salvo esos parámetros.

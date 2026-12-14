@@ -94,6 +94,13 @@ struct FilterEditor: View {
             if filter.format != .movie, !onlyMovies.isEmpty {
                 Text("\(onlyMovies.map(\.title).joined(separator: ", ")) solo filtra películas").recipe(.footnote, color: DS.textMuted)
             }
+            // En series, Acción y Aventura son un solo género: «Acción» sin «Aventura» no quita nada (revisión del 14 dic 2026).
+            ForEach(filter.seriesPairs, id: \.unwanted) { pair in
+                Text("En series, \(pair.wanted) y \(pair.unwanted) van juntas").recipe(.footnote, color: DS.textMuted)
+            }
+            if filter.seriesKidsBack {
+                Text("En series, también sale lo infantil").recipe(.footnote, color: DS.textMuted)
+            }
         }
     }
 
