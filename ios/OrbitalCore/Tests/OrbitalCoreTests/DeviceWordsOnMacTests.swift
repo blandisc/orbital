@@ -85,6 +85,7 @@ final class DeviceWordsOnMacTests: XCTestCase {
         "%@ en tu iPhone", "%@ ya está en tu iPhone", "%@, en tu iPhone", "%lld en tu iPhone", "%lld juegos ya están en tu iPhone",
         "Actualiza Orbital en este iPhone para usar esto.", "Bajar al iPhone",
         "En este aparato, Orbital no controla la TV. Usa tu iPhone.", "En este iPhone",
+        "Esperando a tu iPhone · desbloquéalo cerca de tu Mac",   // Switch: tu Mac lo instala en tu iPhone, también desde el iPad
         "En la TV, «Juegos en tu iPhone» dice cómo juntarlos.", "En la TV, «Juegos en tu iPhone» dice cómo.",
         "En su ficha, «Bajar al iPhone»: tu Mac lo arma y te lo instala. Tu partida se queda en la TV.",
         "Falta %@ en tu iPhone", "Falta StikDebug en tu iPhone", "Juegos en tu iPhone",
@@ -102,7 +103,7 @@ final class DeviceWordsOnMacTests: XCTestCase {
         let strings = try XCTUnwrap((try JSONSerialization.jsonObject(with: data) as? [String: Any])?["strings"] as? [String: Any])
         let mentions = try NSRegularExpression(pattern: "(este|tu|al|del|el|mi) iPhone")
         var missing: [String] = []
-        for (key, entry) in strings where !Self.onlyOnThePhone.contains(key) && !key.hasPrefix("Instalando en este iPhone") {   // juegos (su clave trae un espacio fijo escrito)
+        for (key, entry) in strings where !Self.onlyOnThePhone.contains(key) && !key.hasPrefix("Instalando en tu iPhone") {   // juegos: lo instala tu Mac en tu iPhone, también desde el iPad o la Mac
             guard mentions.firstMatch(in: key, range: NSRange(key.startIndex..., in: key)) != nil else { continue }
             let es = ((entry as? [String: Any])?["localizations"] as? [String: Any])?["es"] as? [String: Any]
             let device = (es?["variations"] as? [String: Any])?["device"] as? [String: Any]
