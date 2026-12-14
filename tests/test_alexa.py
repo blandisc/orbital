@@ -10,7 +10,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from orbital import alexa_setup, input_log
+from orbital import alexa_setup, companion, input_log
 from orbital.server import create_app, create_public_app
 
 ROOT = Path(__file__).parent.parent
@@ -443,7 +443,9 @@ def _remote_with_one_busy_thread(client, auth, monkeypatch):
         client.portal.call(lambda: setattr(limiter, "total_tokens", before))
 
 
-def test_iphone_remote_text_and_what_the_tv_shows(public):
+def test_iphone_remote_text_and_what_the_tv_shows(public, monkeypatch):
+    # Orbital al frente: en la CI de Windows la ventana de enfrente es otra y contaría como "other" (CC, f51c956).
+    monkeypatch.setattr(companion, "_front", lambda catalog, shell: "ui")
     client, main = public
     auth = {"Authorization": "Bearer secreto"}
     events = []
@@ -453,7 +455,9 @@ def test_iphone_remote_text_and_what_the_tv_shows(public):
     assert client.get("/api/companion/now", headers=auth).json()["ui"] == {"screen": "home", "text_field": False}
 
 
-def test_the_tv_reports_its_screen_for_the_iphone(public):
+def test_the_tv_reports_its_screen_for_the_iphone(public, monkeypatch):
+    # Orbital al frente: en la CI de Windows la ventana de enfrente es otra y contaría como "other" (CC, f51c956).
+    monkeypatch.setattr(companion, "_front", lambda catalog, shell: "ui")
     client, main = public
     local = TestClient(main, base_url="http://127.0.0.1:8710", client=("127.0.0.1", 1))
     legend = {"select": "Ver", "back": "Atrás", "alt": "Mi lista", "section": "Sección"}

@@ -21,7 +21,8 @@ struct RemoteLinkLine: View {
     /// Teclas tiradas por no amontonarse (`TVNowModel.droppedKeys`): el punto se pone ámbar un momento, sin vibrar.
     var dropped = 0
     let retry: () -> Void
-    @State private var flashing = false
+    // `SwiftUI.State` con su módulo: el `State` de arriba (la enum de la línea) lo tapa y el Xcode de la CI no compila.
+    @SwiftUI.State private var flashing = false
 
     var body: some View {
         // Si el estado y lo de la derecha no caben en un renglón (Duo cerrado, letra grande), lo de la derecha baja: el estado
