@@ -27,13 +27,13 @@ final class EnBlancoTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
-    private func tv(_ tiene: Data) -> PartidasTV {
+    private func tv(_ tiene: Data, blank: Bool = false) -> PartidasTV {
         let files = [nombre: tiene]
         let contador = contador
         TVFalsa.responder = { req in
             if req.httpMethod == "PUT" { contador.sumar(); return (200, [:], Data(#"{"hash":"x"}"#.utf8)) }
             if req.url?.path.hasSuffix("/bundle") == true { return (200, [:], StoredZip.make(files)) }
-            return (200, [:], Data(#"{"hash":"\#(PartidaHash.of(files))","updated":1}"#.utf8))
+            return (200, [:], Data(#"{"hash":"\#(PartidaHash.of(files))","updated":1,"blank":\#(blank)}"#.utf8))
         }
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [TVFalsa.self]
@@ -119,6 +119,56 @@ final class EnBlancoTests: XCTestCase {
         XCTAssertEqual(Set(tv.map(\.cola)).count, colasEnLaTV, "se leyó cada cola de la TV")
         let aqui = Set(PartidaHash.colasDelReloj.flatMap { cola, tamanos in tamanos.map { Par(tamano: $0, cola: cola) } })
         XCTAssertEqual(aqui, tv, "la tabla del iPhone es la de la TV, ni un par más ni uno menos")
+    }
+
+    /// Ronda 5: juego nuevo (las dos en blanco) abierto sin TV. Al jugar y salir se manda lo jugado, sin preguntar: lo de la
+    /// TV en blanco no tiene nada que cuidar.
+    func testANewGameOpenedWithoutTVIsSentWithoutAsking() async throws {
+        let blancoTV = Data(repeating: 0xFF, count: 8 * 1024)
+        try enBlanco.write(to: root.appendingPathComponent(nombre))
+        let s = sync(acordada: blancoTV)
+        var preguntas = 0
+        s.preguntar = { _, _, _ in preguntas += 1; return nil }
+        await s.alAbrir(tv: nil)
+        try conDatos.write(to: root.appendingPathComponent(nombre))
+        await s.alSalir(tv: tv(blancoTV, blank: true))
+        XCTAssertEqual(puts, 1, "se manda")
+        XCTAssertEqual(preguntas, 0)
+    }
+
+    /// Ronda 5: una partida que no se pudo leer (protegida, a medio escribir) no cuenta como vacía: lo acordado se queda.
+    func testAnUnreadableSaveIsNotTakenAsEmpty() async throws {
+        let archivo = root.appendingPathComponent(nombre)
+        try conDatos.write(to: archivo)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: archivo.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: archivo.path) }
+        let s = sync(acordada: conDatos)
+        await s.alAbrir(tv: nil)
+        XCTAssertEqual(s.acordada(partida.id), PartidaHash.of([nombre: conDatos]))
+    }
+
+    /// Ronda 5: abrir no lee la partida entera de más (las de Switch o GameCube pesan decenas de MB): con la TV, `juntar` ya
+    /// la lee; sin nada acordado no hay qué olvidar.
+    func testOpeningDoesNotReadTheSaveTwice() async throws {
+        try conDatos.write(to: root.appendingPathComponent(nombre))
+        let conTV = sync(acordada: conDatos)
+        await conTV.alAbrir(tv: tv(conDatos))
+        XCTAssertEqual(conTV.lecturasParaOlvidar, 0, "con la TV la lee solo `juntar`")
+        let sinAcuerdo = OrbitalPartidas([partida], defaults: UserDefaults(suiteName: "blanco-\(UUID().uuidString)")!)
+        sinAcuerdo.informa = false
+        await sinAcuerdo.alAbrir(tv: nil)
+        XCTAssertEqual(sinAcuerdo.lecturasParaOlvidar, 0, "sin nada acordado no se lee")
+        conTV.detener(); sinAcuerdo.detener()
+    }
+
+    /// Ronda 5: las dos en blanco están juntas (Juegos decía «por traer»).
+    func testTwoBlankSavesAreReportedTogether() async throws {
+        try enBlanco.write(to: root.appendingPathComponent(nombre))
+        let blancoTV = Data(repeating: 0x00, count: 8 * 1024)
+        let s = sync(acordada: blancoTV)
+        await s.alSalir(tv: tv(blancoTV, blank: true))
+        XCTAssertEqual(s.informado[partida.id]?.aqui, PartidaHash.of([nombre: blancoTV]))
+        XCTAssertEqual(s.informado[partida.id]?.tv, PartidaHash.of([nombre: blancoTV]))
     }
 
     /// Ronda 4: en blanco cuenta como sin partida en lo que ve Orbital (`aqui` vacío → «por traer»), no como otra partida

@@ -16,4 +16,12 @@ struct PartidasPantallaTests {
         #expect(texto.contains(rama), "en la rama de cuando sí hay anteriores")
         #expect(texto.components(separatedBy: "La TV guarda las últimas 10").count == 2, "una sola vez")
     }
+
+    /// Ronda 5: las anteriores se toman de `anteriores` (sin la de ahora), nunca de `history` a secas.
+    @Test func theEarlierSavesNeverIncludeTheCurrentOne() throws {
+        let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let texto = try String(contentsOf: ios.appendingPathComponent("App/Sources/Screens/Games/GameSavesView.swift"), encoding: .utf8)
+        #expect(!texto.contains("history?.first") && !texto.contains("history ?? []"))
+    }
 }

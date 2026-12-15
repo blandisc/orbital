@@ -104,11 +104,13 @@ final class ImportarTests: XCTestCase {
         XCTAssertEqual(subidas.map(\.datos), [deAqui, deDelta], "la de antes no se pierde")
     }
 
-    /// Ronda 4: la del iPhone de antes en blanco (Kirby) no sube: no hay nada que cuidar.
-    func testABlankEarlierSaveIsNotSent() async throws {
+    /// Ronda 4 (y 5, que pidió que dijera lo que cuida): la del iPhone de antes en blanco (Kirby) nunca sube, aunque la TV
+    /// tenga otra: no hay nada que cuidar. Solo sube la que llega.
+    func testABlankEarlierSaveIsNeverUploaded() async throws {
         try Data(count: 8 * 1024).write(to: root.appendingPathComponent("juego/\(nombre)"))
-        _ = try await importar(tv: tv(actual: deDelta))
-        XCTAssertTrue(subidas.isEmpty)
+        _ = try await importar(tv: tv(actual: deAqui))
+        XCTAssertFalse(subidas.contains { PartidaHash.enBlanco([nombre: $0.datos]) }, "ningún PUT lleva una en blanco")
+        XCTAssertEqual(subidas.map(\.datos), [deDelta], "solo la que llega")
     }
 
     /// Ronda 3, M2: si no hay nada que subir, se acuerda con la cuenta (como al mandarla), no escribiendo a un lado.

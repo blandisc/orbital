@@ -66,7 +66,7 @@ struct GameSavesView: View {
                 saves = model
                 await model.load()
                 if Demo.has("-demo-game-conflict"), model.mustChoose { choosing = true }
-                if Demo.has("-demo-game-restore") { restoring = model.tv?.history?.first }
+                if Demo.has("-demo-game-restore") { restoring = model.tv?.anteriores.first }
             }
         }
     }

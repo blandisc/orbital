@@ -24,8 +24,14 @@ public struct TVLink: Codable, Sendable, Equatable {
     /// lee ni se escribe (ronda 3 de la revisión del 14 dic 2026: la demo escribía ahí y, sin su TV de mentira, usaba la tuya).
     nonisolated(unsafe) public static var soloEnMemoria = false
     nonisolated(unsafe) public static var enMemoria: TVLink?
-    /// Con `soloEnMemoria`, lo que iría al llavero compartido (`estado.<id>`, `bajada.<juego>`), por cuenta.
-    nonisolated(unsafe) public static var memoria: [String: Data] = [:]
+    /// Con `soloEnMemoria`, lo que iría al llavero compartido (`estado.<id>`, `bajada.<juego>`), por cuenta. Se toca desde
+    /// el hilo principal, la cola de las bajadas y la lectura de Orbital: con candado y siempre en copias (ronda 5).
+    public static var memoria: [String: Data] {
+        get { candado.withLock { _memoria } }
+        set { candado.withLock { _memoria = newValue } }
+    }
+    private static let candado = NSLock()
+    nonisolated(unsafe) private static var _memoria: [String: Data] = [:]
     /// Con `soloEnMemoria`, en lugar de la carpeta compartida (`Juegos/`): sus hermanas (`Elecciones/`) caen al lado.
     public static var carpetaDeLaDemo: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("orbital-demo/Juegos", isDirectory: true)
@@ -33,7 +39,7 @@ public struct TVLink: Codable, Sendable, Equatable {
 
     /// Una cuenta del llavero compartido (o de la memoria, en la demo).
     static func leer(cuenta: String) -> Data? {
-        if soloEnMemoria { return memoria[cuenta] }
+        if soloEnMemoria { return candado.withLock { _memoria[cuenta] } }
         var q = query
         q[kSecAttrAccount as String] = cuenta
         q[kSecReturnData as String] = true
@@ -44,7 +50,7 @@ public struct TVLink: Codable, Sendable, Equatable {
     }
 
     static func guardar(cuenta: String, _ data: Data) {
-        if soloEnMemoria { memoria[cuenta] = data; return }
+        if soloEnMemoria { candado.withLock { _memoria[cuenta] = data }; return }
         var q = query
         q[kSecAttrAccount as String] = cuenta
         if SecItemUpdate(q as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecItemNotFound {
@@ -384,7 +390,7 @@ public final class OrbitalPartidas {
     /// Cada cuánto se mira si ya terminó lo que se estaba juntando.
     static let sondeo: Duration = .milliseconds(100)
 
-    private func acordada(_ id: String) -> String? { defaults.string(forKey: "OrbitalPartidas.\(id)") }
+    func acordada(_ id: String) -> String? { defaults.string(forKey: "OrbitalPartidas.\(id)") }
     private func acordar(_ id: String, _ hash: String) {
         defaults.set(hash, forKey: "OrbitalPartidas.\(id)")
         Self.acuerdos[id, default: 0] += 1
@@ -404,15 +410,23 @@ public final class OrbitalPartidas {
     /// Al abrir, cada partida vacía o en blanco aquí olvida lo acordado, antes de hablar con la TV (y aunque no se hable):
     /// si la de la TV no llega por el camino que sea, al salir se pregunta en vez de mandar encima de la buena (Kirby; rondas
     /// 3 y 4 de la revisión del 14 dic 2026). Si llega, `juntar` vuelve a acordar.
-    func olvidarLasEnBlanco() async {
-        for partida in partidas {
-            let enBlanco = await Task.detached(priority: .userInitiated) {
-                let aqui = (try? partida.read()) ?? [:]
+    ///
+    /// Solo las que no van a `juntar` (que olvida con la lectura que ya hace: las de Switch o GameCube pesan decenas de MB y
+    /// leerlas dos veces salía de la espera de 1,4 s; ronda 5), solo con algo acordado, y una que no se pudo leer (protegida
+    /// o a medio escribir) no cuenta como vacía.
+    func olvidarLasEnBlanco(_ cuales: [Partida]) async {
+        for partida in cuales where acordada(partida.id) != nil {
+            lecturasParaOlvidar += 1
+            let enBlanco = await Task.detached(priority: .userInitiated) { () -> Bool? in
+                guard let aqui = try? partida.read() else { return nil }
                 return aqui.isEmpty || PartidaHash.enBlanco(aqui)
             }.value
-            if enBlanco { olvidar(partida.id) }
+            if enBlanco == true { olvidar(partida.id) }
         }
     }
+
+    /// Para las pruebas: cuántas veces `olvidarLasEnBlanco` leyó una partida entera.
+    private(set) var lecturasParaOlvidar = 0
 
     private func olvidar(_ id: String) { defaults.removeObject(forKey: "OrbitalPartidas.\(id)") }
 
@@ -422,12 +436,14 @@ public final class OrbitalPartidas {
         guard !detenida else { return }
         let salida = salidas
         await fijarElecciones(alAbrir: true)   // antes de hablar con la TV: aunque no conteste
-        await olvidarLasEnBlanco()   // también: si la TV no está o ya se está juntando, lo jugado desde cero no sube callado
-        guard let tv, !trabajando, !detenida, salida == salidas else { return }
+        // Si la TV no está o ya se está juntando, igual: lo jugado desde cero no sube callado (rondas 4 y 5).
+        guard let tv, !trabajando, !detenida, salida == salidas else { await olvidarLasEnBlanco(partidas); return }
         trabajando = true
         defer { trabajando = false }
-        for partida in partidas {
-            guard salida == salidas, !detenida else { break }   // empezó `alSalir`: lo demás lo junta él
+        for (i, partida) in partidas.enumerated() {
+            guard salida == salidas, !detenida else {   // empezó `alSalir`: lo demás lo junta él
+                await olvidarLasEnBlanco(Array(partidas[i...])); break
+            }
             await juntar(partida, tv, alAbrir: true, hasta: hasta)
         }
     }
@@ -627,6 +643,11 @@ public final class OrbitalPartidas {
             remota = try await tv.info(partida.id)
             guard let remota else { return }
             var paso = PartidaPaso.decidir(aqui: hashAqui, tv: remota.hash, acordada: acordada(partida.id))
+            // La de la TV en blanco y la de aquí con avance: no hay nada que cuidar allá, se manda (sin preguntar). Pasa con un
+            // juego nuevo abierto sin TV: lo acordado, la en blanco, se olvidó al abrir (ronda 5).
+            if remota.blank == true, !enBlancoAqui, paso == .preguntar {
+                acordar(partida.id, remota.hash); paso = .mandar
+            }
             // La de aquí en blanco (el núcleo la creó al abrir sin partida, o la de la TV no llegó a tiempo) nunca sube encima
             // de la de la TV: al abrir se trae la de la TV; al salir no se manda nada. Así pasó con Kirby: abrir no esperó,
             // el juego creó una en blanco y al salir `.mandar` la subió (2–12 dic 2026).
@@ -761,7 +782,13 @@ public final class OrbitalPartidas {
     private func informar(_ partida: Partida, _ remota: TVPartida?) {
         // En blanco cuenta como sin partida: así Orbital dice «por traer» y no pregunta cuál seguir (ronda 4: preguntaba, y
         // elegir «la del iPhone» no se cumplía porque la en blanco nunca sube).
-        let aqui = (try? partida.read()).flatMap { $0.isEmpty || PartidaHash.enBlanco($0) ? nil : PartidaHash.of($0) } ?? ""
+        // Las dos en blanco sí están juntas (ronda 5: decía «por traer»).
+        let aqui = (try? partida.read()).map { aqui -> String in
+            let hash = PartidaHash.of(aqui)
+            guard aqui.isEmpty || PartidaHash.enBlanco(aqui) else { return hash }
+            if remota?.blank == true, let tv = remota?.hash { return tv }
+            return hash == remota?.hash ? hash : ""
+        } ?? ""
         let antes = informa ? PartidaEstado.leer(partida.id) : informado[partida.id]
         let estado = PartidaEstado(aqui: aqui, acordada: acordada(partida.id) ?? "", nota: ultimo[partida.id] ?? "",
                                    fecha: Date().timeIntervalSince1970, tv: remota?.hash ?? antes?.tv,

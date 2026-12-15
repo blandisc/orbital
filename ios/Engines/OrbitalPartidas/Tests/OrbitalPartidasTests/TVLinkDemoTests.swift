@@ -18,6 +18,19 @@ final class TVLinkDemoTests: XCTestCase {
         XCTAssertNil(TVLink.enMemoria)
     }
 
+    /// Ronda 5: la memoria de la demo se toca desde varios hilos a la vez (bajadas, Orbital, el hilo principal).
+    func testTheDemoMemoryTakesManyThreadsAtOnce() {
+        TVLink.soloEnMemoria = true
+        TVLink.memoria = [:]
+        DispatchQueue.concurrentPerform(iterations: 20_000) { i in
+            TVLink.guardar(cuenta: "c\(i % 64)", Data([UInt8(i % 256)]))
+            _ = TVLink.leer(cuenta: "c\((i + 7) % 64)")
+            if i % 100 == 0 { _ = TVLink.memoria.count }
+        }
+        XCTAssertEqual(TVLink.memoria.count, 64)
+        TVLink.memoria = [:]
+    }
+
     /// Ronda 4: tampoco el estado de las partidas ni el de las bajadas (el llavero), ni `Elecciones/` (la carpeta compartida).
     func testTheDemoLeavesNothingShared() throws {
         TVLink.soloEnMemoria = true
