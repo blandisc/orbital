@@ -18,4 +18,15 @@ extension DesignRulesTests {
         let voice = try XCTUnwrap(files.first { $0.name == "VoiceRow.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(voice.contains("typeSize >= .xxxLarge ? 2 : 1"), "la pista de «Dile a Orbital», en dos renglones con letra muy grande")
     }
+
+    /// Al día, la línea del control no lleva puntito (Fer, 15 dic 2026: «no me encanta el puntito»): sale solo para avisar, y
+    /// después del texto, así el texto no brinca cuando aparece.
+    func testLaLineaDelControlSinPuntitoAlDia() throws {
+        let files = try sources(["Design"])
+        let line = try XCTUnwrap(files.first { $0.name == "RemoteLinkLine.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(line.contains("case .fresh, .connecting, .catchingUp: return nil"), "al día no hay puntito")
+        let label = try XCTUnwrap(line.range(of: "label.font(DS.TextRecipe.footnote.font)"))
+        let dot = try XCTUnwrap(line.range(of: "if let dot { Circle()"))
+        XCTAssertLessThan(label.lowerBound, dot.lowerBound, "el puntito va después del texto")
+    }
 }

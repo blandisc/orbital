@@ -4,7 +4,7 @@ import OrbitalModels
 
 /// CT-C (Fer, 14 dic 2026): la línea de arriba del control. Dice siempre qué cree el iPhone que hay en la TV y qué tan al día
 /// está, para no tener que adivinar si «se trabó»:
-/// - **al día**: punto turquesa, «Al día · Reproduciendo en la TV» (el estado primero; «Poniéndose al día…» al volver);
+/// - **al día**: sin punto (15 dic 2026), «Al día · Reproduciendo en la TV» (el estado primero; «Poniéndose al día…» al volver);
 /// - **esperando**: una orden sin «recibido» pasado medio segundo, solo el punto ámbar;
 /// - **no la tomó**: la TV recibió la tecla pero otra cosa está al frente («El juego está al frente: solo Inicio llega»);
 /// - **sin noticias**: «Sin noticias de la TV hace 9 s», punto ámbar (el control saca su pad básico);
@@ -54,10 +54,12 @@ struct RemoteLinkLine: View {
     }
 
     private func stateLabel(lines: Int) -> some View {
+        // Sin puntito cuando todo va bien (Fer, 15 dic 2026: «no me encanta el puntito»): sale solo si hay algo que ver
+        // (esperando, sin noticias, se cayó), después del texto, así el texto no se mueve cuando aparece.
         HStack(spacing: DS.Space.s2) {
-            Circle().fill(dot).frame(width: DS.Remote.linkDot, height: DS.Remote.linkDot).accessibilityHidden(true)
             label.font(DS.TextRecipe.footnote.font).foregroundStyle(calm ? DS.textMuted : DS.text)
                 .lineLimit(lines).minimumScaleFactor(DS.Size.statScale)
+            if let dot { Circle().fill(dot).frame(width: DS.Remote.linkDot, height: DS.Remote.linkDot).transition(.opacity).accessibilityHidden(true) }
         }
     }
 
@@ -80,11 +82,10 @@ struct RemoteLinkLine: View {
         switch state { case .connecting: 0; case .catchingUp: 1; case .fresh: 2; case .waiting: 3; case .stale: 4; case .down: 5; case .refused: 6 }
     }
 
-    private var dot: Color {
+    private var dot: Color? {
         if flashing { return DS.warning }
         switch state {
-        case .fresh: return DS.fresh   // el turquesa del puntito del logo
-        case .connecting, .catchingUp: return DS.textFaint
+        case .fresh, .connecting, .catchingUp: return nil   // todo bien o ya con su ruedita: nada que avisar
         case .waiting, .stale, .refused: return DS.warning   // esperando el «recibido»: solo cambia el punto, el texto se queda
         case .down: return DS.danger
         }
