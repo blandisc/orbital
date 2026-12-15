@@ -1193,6 +1193,28 @@ Fernando, de «Decide por mí»: «tiene como que doble fondo». El resplandor d
 dentro de la hoja. Un resplandor que flota detrás de algo es `DSGlow` (se desvanece antes de su orilla), en todas las pantallas;
 lo cuida `DesignRulesTests+Glow`.
 
+### La entrada posa entera y aterriza sobre un Inicio quieto (EN-A, 14 dic 2026)
+
+Fer: «quiero que me ayudes a pulir la animación de entrada». Medido cuadro a cuadro el 14 dic: Inicio se armaba a la par y
+se comía la primera mitad (el logotipo salía ya volando, con las letras a medias y la luna suelta), aterrizaba ~40 pt abajo
+del de Inicio y saltaba, Inicio se veía a medio cargar y se reacomodaba después, y el logotipo de Inicio repetía su luna
+justo al aparecer. La regla: **el logotipo se ve quieto y completo antes de volar, cae exacto encima del de Inicio y, al
+abrirse el fondo, Inicio ya no se mueve.**
+
+- `LaunchSplash` (`Design/BrandSplash.swift`) arranca su reloj cuando Inicio ya está armado (su logotipo dijo dónde está y
+  llegó lo suyo: `AppUI.homeLogoFrame`, `AppUI.homeReady`) y la app está desocupada (tres cuadros seguidos a tiempo), con
+  tope de 1.2 s (`DS.Splash.waitMax`): si Inicio pinta lo suyo a media entrada, la marca se mueve a tirones. Antes de volar
+  vuelve a esperar a Inicio (tope `contentWait`), lee el destino en ese momento y, si Inicio se mueve en el vuelo, lo sigue
+  con el mismo resorte. El vuelo dura 0.8 s (`leaveSeconds`: con 0.62 el resorte aún iba ~6 pt antes de llegar) y al llegar el de
+  Inicio aparece debajo y el que voló se desvanece encima (`handoff`, 120 ms).
+- La luna cae a los 250 ms con resorte 0.5 s y rebote 0.3: se asienta antes del vuelo (850 ms).
+- `AppMark` no repite su entrada si ya hubo una en este arranque (`AppUI.brandEntered`).
+- En un iPhone angosto (< 400 pt, sin el planeta en Inicio) aterriza la palabra y el planeta se desvanece en el vuelo
+  (`AppUI.homeLogoParts`); con algo en la TV junto a la hora (solo el planeta), aterriza el planeta.
+- Con «Reducir movimiento»: el logotipo quieto desde el primer cuadro, 500 ms y un fundido de 300 ms a Inicio ya cargado.
+- Prueba: `DesignRulesTests+Entrada` (el orden de los tiempos, las compuertas y su tope, el destino al despegar, `AppMark`
+  sin repetir la entrada). Para medir los ms reales en Release: `-perf` deja `splash.pose`, `splash.leave` y `splash.done`.
+
 ### Lo que cambia se ve al momento (27 nov 2026)
 
 Una vista que recibe un modelo suelto (`let model: SavedModel`) lo sigue con `let _ = model.track()` al empezar `body`, o

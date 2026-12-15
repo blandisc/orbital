@@ -21,11 +21,18 @@ struct AppMark: View {
         // La Mac en una ventana angosta: solo el planeta (con la palabra, el logo, «Buscar», las pestañas y tu foto no cabían y
         // la barra se salía por los dos lados; 17 nov 2026).
         let markOnly = self.markOnly || ThisDevice.isMac && WindowMetrics.column.width < DS.Mac.markOnlyBelow
+        // Sin repetir la entrada: si la de la app ya se vio, el anillo y la luna llegan puestos (EN-A, 14 dic 2026; antes su
+        // luna caía escondida y a medio camino justo cuando el logotipo se volvía visible).
         OrbitalWordmark(size: ThisDevice.isMac ? DS.Size.headerWordmark * DS.Mac.markScale : compact || small ? DS.Size.headerWordmarkCompact : DS.Size.headerWordmark,
-                        animated: true, showsMark: !compact || markOnly, showsWord: !markOnly)   // la Mac: el logo de la barra crece con la letra (17 nov 2026)
+                        animated: ui?.brandEntered != true, showsMark: !compact || markOnly, showsWord: !markOnly)   // la Mac: el logo de la barra crece con la letra (17 nov 2026)
             .foregroundStyle(DS.text).fixedSize()
-            // La entrada de la app termina justo aquí (sin el planeta, en un iPhone angosto, ya no calza: ahí se desvanece).
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if reportsFrame, !compact, let ui { ui.homeLogoFrame = $0 } }
+            // La entrada de la app termina justo aquí, también sin el planeta (iPhone angosto) o solo con él: dice qué partes lleva.
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                guard reportsFrame, let ui else { return }
+                let parts: LogoParts = markOnly ? .mark : compact ? .word : .full
+                if ui.homeLogoParts != parts { ui.homeLogoParts = parts }
+                ui.homeLogoFrame = $0
+            }
             .onDisappear { if reportsFrame { ui?.homeLogoFrame = nil } }
             .opacity(ui?.splashing == true ? 0 : 1)
     }

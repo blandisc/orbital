@@ -98,6 +98,12 @@ final class AppUI {
     var splashing = false
     /// Dónde está el logotipo de Inicio en la pantalla, si se ve: ahí termina la entrada.
     var homeLogoFrame: CGRect?
+    /// Qué partes lleva ese logotipo (sin el planeta en un iPhone angosto): la entrada aterriza esas y las demás se desvanecen.
+    var homeLogoParts = LogoParts.full
+    /// Inicio ya pidió lo suyo una vez (con o sin contenido): la entrada abre el fondo solo entonces.
+    var homeReady = false
+    /// La entrada ya se vio en este arranque: el logotipo de Inicio no repite la suya (anillo y luna) al aparecer.
+    var brandEntered = false
 }
 
 /// La vista recién marcada que pasa a otro día (gestor ola 3).

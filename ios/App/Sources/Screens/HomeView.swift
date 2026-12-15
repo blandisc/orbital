@@ -326,7 +326,7 @@ struct HomeView: View {
         if ifStale, !home.model.isStale() { await games; return }
         async let related: Void = because.model.load()   // a la par (Trakt lo guarda: volver a pedirlo es barato)
         if ifStale { await home.model.refreshIfStale() } else { await home.model.refresh() }
-        Perf.mark("home.done")
+        Perf.mark("home.done"); if !env.ui.homeReady { env.ui.homeReady = true }   // la entrada de la app abre el fondo hasta aquí (EN-A)
         await tint.load(currentHero?.wide)
         await related
         await games

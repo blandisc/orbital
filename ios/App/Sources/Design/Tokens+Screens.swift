@@ -126,16 +126,33 @@ extension DS {
         static let wordSize: CGFloat = 52
         /// Pulida el 11 dic 2026 (Fer: «pule muchísimo más la animación de entrada»): planeta, anillo y letras en una sola entrada,
         /// la luna con su rebote, un respiro y el vuelo sin rebote; el fondo se abre cuando el logotipo ya va llegando.
-        static let start = 0.05, ring = 0.45, moonAt = 0.34, leaveAt = 0.46, leaveSeconds = 0.62
+        /// EN-A (Fer, 14 dic 2026: «quiero que me ayudes a pulir la animación de entrada»): los mismos pasos, pero amarrados.
+        /// Los tiempos cuentan desde que el reloj arranca, no desde que abre la app: antes Inicio se armaba a la par y se comía
+        /// la primera mitad (el logotipo salía ya volando, con las letras a medias).
+        /// `start`, `moonAt` y `leaveAt`: cuándo entra el planeta con su anillo y sus letras, cuándo cae la luna y cuándo vuela.
+        static let start = 0.05, ring = 0.45, moonAt = 0.25, leaveAt = 0.85, leaveSeconds = 0.8
         static let letterStagger = 0.035, letterRise: CGFloat = 0.22
-        static let letter = Animation.spring(duration: 0.45, bounce: 0.12).delay(0.04)
+        static let letterDelay = 0.04, letterSeconds = 0.45
+        static let letter = Animation.spring(duration: letterSeconds, bounce: 0.12).delay(letterDelay)
         static let markFrom: CGFloat = 0.82
         static let markIn = Animation.spring(duration: 0.5, bounce: 0.18)
-        static let moon = Animation.spring(duration: 0.55, bounce: 0.45)
+        /// La luna se asienta antes del vuelo (antes rebotaba 0.45 y seguía rebotando al despegar).
+        static let moonSeconds = 0.5
+        static let moon = Animation.spring(duration: moonSeconds, bounce: 0.3)
         static let leave = Animation.spring(duration: 0.6, bounce: 0)
         /// El fondo se abre (y el logotipo que vuela cede su lugar al de Inicio) un poco después de arrancar el vuelo.
         static let reveal = Animation.easeInOut(duration: 0.4).delay(0.2)
-        /// Con «Reducir movimiento»: quieto un momento y un fundido.
+        /// Al llegar, el de Inicio ya está debajo, en el mismo lugar, y el que voló se desvanece encima (antes, un cambio seco).
+        static let handoff = 0.12
+        /// `leaveSeconds`: lo que dura el vuelo hasta el cruce; con 0.62 el resorte aún iba ~6 pt antes de llegar y el cruce brincaba.
+        /// Las dos compuertas: el reloj espera a que Inicio esté armado (su logotipo dijo dónde está y llegó lo suyo) y la app
+        /// desocupada, y el vuelo, otra vez a Inicio con lo suyo; cada una con su tope, para que una red lenta no deje la marca.
+        static let waitMax = 1.2, contentWait = 0.6
+        /// Cada cuánto se revisa una compuerta (un cuadro), y cuándo la app está desocupada: tantos cuadros seguidos que llegan
+        /// a tiempo (en menos de `onTime` segundos).
+        static let poll: Duration = .milliseconds(16)
+        static let onTime = 0.034, quietFrames = 3
+        /// Con «Reducir movimiento»: quieto desde el primer cuadro, un momento y un fundido a Inicio ya cargado.
         static let still = 0.5, fade = 0.3
     }
 
