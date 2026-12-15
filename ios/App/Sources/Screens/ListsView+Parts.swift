@@ -16,6 +16,8 @@ struct ShelfStack<Content: View>: View {
 /// Qué sección cruza la parte de arriba de Explorar (la escribe `SectionSpy`, la lee solo `SectionMenu`).
 @Observable @MainActor final class SectionTracker {
     var active: CollectionSection = .forYou
+    /// Las que de verdad están en pantalla (las anota cada sección; `active` también lo pone el índice).
+    var onScreen: Set<CollectionSection> = []
 }
 
 /// Ir a una sección: cada una con su ícono; la que ves, con la palomita (`DS.Symbol.current`) al lado.
@@ -56,10 +58,12 @@ struct SectionMenu: View {
 /// grupo que aún no se arma; la posición del `ScrollView` sí.
 struct JumpingScroll<Content: View>: View {
     let jump: ScrollJump
+    /// Dónde quedó cada salto (lo anotan las secciones, `SectionSpy`).
+    let tracker: SectionTracker
     @ViewBuilder let content: Content
     @State private var position = ScrollPosition()
-    /// La posición quedó más allá del final (lo que se ve está en blanco).
-    @State private var pastEnd = false
+    /// El último salto ya revisado: al regresar de una ficha la tarea vuelve a correr y no debe brincar otra vez.
+    @State private var checked = 0
 
     var body: some View {
         ScrollView {
@@ -70,18 +74,20 @@ struct JumpingScroll<Content: View>: View {
             guard let target = jump.target else { return }
             withAnimation(jump.animation) { position.scrollTo(id: target, anchor: .top) }
         }
-        // La lista perezosa calcula lo que no ha armado con altos estimados: un salto largo («Temporadas» desde arriba) caía más
-        // allá del final y la pantalla quedaba en blanco hasta deslizar (15 dic 2026). Si pasó, baja al final real (ahí se arma lo
-        // de abajo con su alto de verdad) y vuelve a apuntar.
-        .onScrollGeometryChange(for: Bool.self) { g in
-            g.contentOffset.y > g.contentSize.height + g.contentInsets.bottom - g.containerSize.height + DS.Size.touchTarget
-        } action: { _, past in pastEnd = past }
+        // La lista perezosa calcula lo que no ha armado con altos estimados: un salto largo caía en otra sección o en blanco
+        // (15 dic 2026). Ya armado, se revisa: si la sección está en pantalla, se vuelve a apuntar en el mismo lugar (ya con su
+        // alto de verdad no se mueve, o se acomoda unos puntos); si no, al final real (ahí se arma lo de abajo de verdad) y de ahí
+        // a la sección, sin animación, con tope.
         .task(id: jump.count) {
-            guard let target = jump.target, (try? await Task.sleep(for: DS.Explore.jumpSettle)) != nil else { return }
-            guard pastEnd else { return }
-            position.scrollTo(edge: .bottom)
-            guard (try? await Task.sleep(for: DS.Explore.jumpSettle)) != nil else { return }
-            position.scrollTo(id: target, anchor: .top)
+            guard jump.count != checked, let target = jump.target else { return }
+            checked = jump.count
+            for _ in 0..<DS.Explore.jumpTries {
+                guard (try? await Task.sleep(for: DS.Explore.jumpSettle)) != nil else { return }
+                if tracker.onScreen.contains(target) { position.scrollTo(id: target, anchor: .top); return }
+                position.scrollTo(edge: .bottom)
+                guard (try? await Task.sleep(for: DS.Explore.jumpSettle)) != nil else { return }
+                position.scrollTo(id: target, anchor: .top)
+            }
         }
     }
 }

@@ -16745,6 +16745,17 @@
         }
       }
     },
+    "Esta temporada": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This season"
+          }
+        }
+      }
+    },
     "Esta versión de Orbital es para ver aquí mismo.": {
       "extractionState": "manual",
       "localizations": {
@@ -40293,17 +40304,6 @@
         }
       }
     },
-    "Temporada": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Season"
-          }
-        }
-      }
-    },
     "Temporada %@": {
       "extractionState": "manual",
       "localizations": {
@@ -48426,17 +48426,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Also show what can be requested"
-          }
-        }
-      }
-    },
-    "Ver todas": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See all"
           }
         }
       }

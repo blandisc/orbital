@@ -19,8 +19,10 @@ extension Text {
     /// «Ver todo»: la flecha al final del título, dentro del mismo texto (un carácter más, unida a la última palabra), así
     /// queda centrada con las letras de su renglón y, si el título se parte, va al final del último renglón (Fernando, 2 nov
     /// 2026: «que todas las flechitas de los títulos estén bien centradas respecto al renglón»). En el gris de los datos.
-    func withTitleChevron() -> Text {
-        Text("\(self)\(Text(verbatim: "\u{00A0}"))\(Text(Image(systemName: "chevron.forward")).foregroundStyle(DS.textMuted))")
+    /// `tint`: sobre un fondo propio (la portada amarilla), la tinta de ese fondo; el gris ahí no se ve (~1.3:1, 15 dic 2026).
+    /// VoiceOver no lee la flecha («Adelante»): quien la usa dice «Ver todo» en su pista (`ListOpenLink`) o es un botón.
+    func withTitleChevron(tint: Color = DS.textMuted) -> Text {
+        Text("\(self)\(Text(verbatim: "\u{00A0}"))\(Text(Image(systemName: "chevron.forward")).foregroundStyle(tint).accessibilityLabel(Text(verbatim: "")))")
     }
 }
 

@@ -107,8 +107,9 @@ Fernando: «"Guardar / Viendo" como que tiene muy poco espacio abajo… establec
   (`DS.Collections.ambientBleed`) en vez de sumar relleno al hueco; una fila que va más cerca de la de arriba (en Inicio,
   «Seguir viendo» bajo la portada) va con ella en un bloque sin aire propio y usa su token directo, nunca restando el del
   stack. Una pieza que puede quedar vacía (la saga, «Retoma tus series», «Llega pronto») vacía no existe: un bloque vacío
-  también recibe su aire y el hueco sale doble (Fer, 14 dic 2026: «encima de "Para hoy" hay mucho espacio»); su carga la pide
-  la pantalla. `DesignRulesTests.testEverySectionStackUsesTheLayoutRhythm`.
+  también recibe su aire y el hueco sale doble (Fer, 14 dic 2026: «encima de "Para hoy" hay mucho espacio»), y un `Group`
+  vacío no existe, así que su `.task` no corre (el momento de Explorar). Su carga la pide la pantalla, una vez por turno, y
+  «Retoma» abre con su copia guardada (15 dic 2026). `DesignRulesTests.testEverySectionStackUsesTheLayoutRhythm`.
 - **Si el contenido puede tener un renglón más** (un nombre que parte en dos), el contenedor lo contempla: crece con su aire
   intacto (alto *mínimo*, no fijo).
 - **Tarjeta de acción** (ícono + nombre, **en un solo renglón**): una sola pieza, `ActionTileLabel` (`Design/TitleActions.swift`),
@@ -2371,7 +2372,7 @@ el final del gesto no cuenta como otro gesto. Tocar una carta abre lo que muestr
   Descubre (dos famosas por turno), el momento y Colecciones (el único lugar con avance). «Ver todas las listas» salió del
   iPhone (Fer, 14 dic 2026); la TV la conserva (pendiente en `docs/producto/paridad-registro.md`). Desde el 15 dic 2026 (EX-1, EX-2) la Temporada lleva
   su rótulo «Temporada» y «Para hoy» se llama «Según tu ánimo» en el iPhone.
-- Cada lista entra con `ListEntry`: porqué, qué es, fuente, ~6 sin ver y «Ver la lista completa ›» con cuántas tiene.
+- Cada lista entra con `ListEntry`: porqué, qué es con la flecha de «Ver todo» (el encabezado abre la lista), fuente con cuántas tiene (si no cabe, la cuenta baja a su renglón) y ~6 sin ver (EX-5, 15 dic 2026).
 
 ## Una sola manera de armar una fila (3 dic 2026)
 

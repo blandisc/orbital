@@ -154,7 +154,7 @@ struct ListsView: View {
     private func scroller(_ proxy: ScrollViewProxy) -> some View {
         // La posición vive en `JumpingScroll` (Mac, 9 dic 2026): atada aquí, cambiaba con cada grupo que pasaba y volvía a armar
         // toda Explorar mientras deslizabas (22–133 tirones por segundo).
-        JumpingScroll(jump: jump) {
+        JumpingScroll(jump: jump, tracker: activeSection) {
             // Perezoso (Fernando, 1 nov 2026: «Explorar cambia lento»): al volver a la pestaña solo se acomoda lo que se ve;
             // antes un `VStack` volvía a acomodar todos los grupos (plataformas, colecciones, años, listas) en cada cambio.
             // El índice de arriba sigue saltando a cualquiera (cada grupo tiene su `id`).
@@ -290,7 +290,7 @@ struct ListsView: View {
         }
         .navigationDestination(for: PopularRoute.self) { _ in PopularGridView(model: catalog.model) }
         .task { if catalog.model.popular.isEmpty, !catalog.model.isLoading { await catalog.model.load() } }   // casi siempre ya llegó
-        .task { await ExploreEntradas.load() }   // la saga, «Retoma» y «Llega pronto»: vacías no existen en la pila
+        .modifier(ExploreEntradas.Loads())   // la saga, «Retoma», «Llega pronto» y el momento: vacíos no existen en la pila
         .navigationDestination(for: WeeklyListRoute.self) { route in WeeklyListView(id: route.id) }
         .navigationDestination(for: ShelfRoute.self) { route in
             ListGridView(observer: observer, collections: collections, shelfID: route.id)
@@ -331,7 +331,7 @@ struct ListsView: View {
                     HomeMoment(onShown: { model.noteShown("moment", ids: $0) })   // el momento, después de «Descubre»: lejos de la saga (entre ellas, filas normales)
                     if collections.model.traktLinked {
                         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                            DSChapterHead(label: Text("Colecciones"), symbol: "books.vertical")
+                            NavigationLink(value: RepisaRoute()) { DSChapterHead(label: Text("Colecciones").withTitleChevron(), symbol: "books.vertical") }.buttonStyle(.plain).accessibilityHint(Text("Ver todo")).accessibilityIdentifier("showcase-all")   // «Ver todo»: la flecha del título
                             CollectionsCardLoader()   // su fila trae su margen: con otro aquí, empezaba más adentro que todo lo demás (22 nov 2026)
                         }
                     }

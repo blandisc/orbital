@@ -9,8 +9,21 @@ extension DesignRulesTests {
         let files = try sources()
         check(hits(#"DSCapsuleLabel\(title: Text\("Ver "#, in: files), "«Ver …» va como flecha del título (DSTitleChevron), no en cápsula")
         check(hits(#"struct SeeAllLabel"#, in: files), "SeeAllLabel ya no existe: usa DSTitleChevron")
-        // Ni un renglón aparte al pie («Ver la lista completa ›», «Ver todas las listas ›»): abre el encabezado (EX-5, Fer, 15 dic 2026).
-        check(hits(#"Text\("Ver (la lista completa|todas las listas)"#, in: files), "«Ver …» al pie: que el encabezado con su flecha abra la lista")
+        // Ni un renglón aparte al pie («Ver la lista completa ›») ni una tarjeta al final («Ver todas»): abre el encabezado con su
+        // flecha (EX-5 y revisión final, 15 dic 2026). Cualquier variante de «Ver todo/todos/todas/más/la lista…» cuenta; VoiceOver
+        // sí dice «Ver todo» (es el nombre de la flecha). Los de abajo hacen otra cosa, no abren «todo» de una sección.
+        let otherAction: Set<String> = [
+            "HistoryScreen.swift",          // «Ver más»: carga la página siguiente del historial
+            "GamesView.swift",              // «Ver todos»: quita el filtro en el vacío
+            "Feedback.swift",               // «Ver todo»: el mismo vacío de un filtro, en toda la app
+            "SourcesSheet.swift",           // «Ver todas las versiones»: cambia la vista de la misma hoja
+            "SubtitlePanel+Dock.swift",     // pista de VoiceOver de la misma hoja de versiones
+            "Letterboxd.swift",             // «Ver más en Letterboxd»: enlace afuera de la app
+            "AdvancedFilterSheet.swift",    // «Ver más de N resultados»: el botón que aplica el filtro
+        ]
+        check(hits(#""Ver (todo|todos|todas|más|(la )?lista)\b"#, in: files, skip: { otherAction.contains($0.name) },
+                   unless: #"accessibility(Hint|Label)\(.*Text\("Ver todo"\)"#),
+              "«Ver …» como renglón, tarjeta o botón: que el encabezado con su flecha abra la sección")
     }
 
     /// Sin reflejos bajo pósters ni tarjetas, en ningún lado.

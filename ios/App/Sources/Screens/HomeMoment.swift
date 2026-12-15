@@ -251,12 +251,6 @@ struct HomeMoment: View {
                 }
             }
         }
-        .task { await moments.load() }
-        // El turno cambia con la pantalla abierta (a las 12:00 y a las 19:00): el momento del turno nuevo sin salir.
-        .task(id: moments.turn?.number) {
-            guard moments.turn != nil else { return }
-            do { try await Task.sleep(for: .seconds(moments.secondsToTurnEnd + 1)) } catch { return }
-            await moments.turnOver()
-        }
+        // Su carga y el cambio de turno, en la pantalla (`ExploreEntradas.Loads`): un `Group` vacío no existe y su `.task` no corría.
     }
 }

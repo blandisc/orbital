@@ -21,7 +21,7 @@ struct ExploreWeekly: View {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 switch section {
                 // EX-1 (Fer, 15 dic 2026): con su rótulo, como las demás partes; sin él se leía como otra fila de «Lo que se ve hoy».
-                case .season: DSChapterHead(label: Text("Temporada"), symbol: CollectionSection.seasons.symbol)
+                case .season: DSChapterHead(label: Text("Esta temporada"), symbol: "calendar.badge.clock")   // no es «Temporadas» de abajo (otro nombre y otro ícono)
                 // EX-2 (Fer, 15 dic 2026): «Para hoy» repetía el «hoy» de «Lo que se ve hoy»; sus listas son por ánimo. La salida
                 // «Para hoy» del mazo (MazoMatch) no cambia.
                 case .today: DSChapterHead(label: Text("Según tu ánimo"), symbol: CollectionSection.weekly.symbol)
@@ -50,16 +50,23 @@ struct ExploreWeekly: View {
     static func header(_ words: ExploreList.Words?, list: ExploreList?, fallback: String, count: Text? = nil) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let eyebrow = words?.eyebrow, !eyebrow.isEmpty { Text(verbatim: eyebrow).recipe(.eyebrow, color: DS.eyebrow).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink) }
-            Text(verbatim: words?.title ?? fallback).withTitleChevron().recipe(.cardTitle, color: DS.text).lineLimit(2).multilineTextAlignment(.leading)
-            if let source = list?.source, !source.isEmpty { Self.withCount(Text(verbatim: source), count).recipe(.data, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink) }
-            else if let about = words?.about, !about.isEmpty { Self.withCount(Text(verbatim: about), count).recipe(.footnote, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink) }
-            else if let count { count.recipe(.data, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink) }
+            // Nunca se corta (con letra grande baja a otro renglón): la flecha va al final y sería lo primero que se pierde.
+            Text(verbatim: words?.title ?? fallback).withTitleChevron().recipe(.cardTitle, color: DS.text).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+            if let source = list?.source, !source.isEmpty { detail(Text(verbatim: source), count, recipe: .data) }
+            else if let about = words?.about, !about.isEmpty { detail(Text(verbatim: about), count, recipe: .footnote) }
+            else if let count { count.recipe(.data, color: DS.textMuted).fixedSize(horizontal: false, vertical: true) }
         }
     }
 
-    private static func withCount(_ text: Text, _ count: Text?) -> Text {
-        guard let count else { return text }
-        return Text("\(text)\(Text(verbatim: " · "))\(count)")
+    /// El dato gris y cuántas tiene: en un renglón si caben; si no, la cuenta baja entera a su propio renglón (nunca se corta).
+    private static func detail(_ text: Text, _ count: Text?, recipe: DS.TextRecipe) -> some View {
+        ViewThatFits(in: .horizontal) {
+            Text("\(text)\(Text(verbatim: count == nil ? "" : " · "))\(count ?? Text(verbatim: ""))").recipe(recipe, color: DS.textMuted).lineLimit(1).fixedSize()
+            VStack(alignment: .leading, spacing: 0) {
+                text.recipe(recipe, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink)
+                if let count { count.recipe(recipe, color: DS.textMuted).fixedSize(horizontal: false, vertical: true) }
+            }
+        }
     }
 
     /// «20 películas», «14 capítulos».

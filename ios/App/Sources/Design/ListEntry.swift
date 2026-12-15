@@ -84,7 +84,8 @@ struct SeasonCover: View {
             ListOpenLink(id: entry.list.id, opened: opened) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     if let eyebrow = words.eyebrow { Text(verbatim: eyebrow).recipe(.eyebrow, color: DS.Simpsons.coverInk) }
-                    Text(verbatim: words.title).withTitleChevron().recipe(.section, color: DS.Simpsons.coverInk).lineLimit(2).multilineTextAlignment(.leading)
+                    Text(verbatim: words.title).withTitleChevron(tint: DS.Simpsons.coverInk).recipe(.section, color: DS.Simpsons.coverInk).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+                    ExploreWeekly.count(entry.total, episodes: true).recipe(.data, color: DS.Simpsons.coverInk).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

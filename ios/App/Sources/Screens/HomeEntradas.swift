@@ -64,10 +64,32 @@ struct HomeSaga: View {
 /// contenido no existen en la pila (si existieran vacías, la pila les daría su aire y el hueco saldría doble), así que su carga
 /// la pide la pantalla, no la pieza.
 @MainActor enum ExploreEntradas {
+    /// El turno para el que ya se cargaron: una vez por turno, no en cada regreso de una ficha (cada carga tardía empujaba lo
+    /// que veías, 15 dic 2026). «Retoma» abre con su copia guardada.
+    private static var loadedTurn: Int?
+
     static func load() async {
+        let turn = AppEnvironment.shared.repisa.turn?.number ?? 0
+        guard loadedTurn != turn else { return }
+        loadedTurn = turn
         async let saga: Void = HomeSaga.shared.model.load()
         async let retoma: Void = HomeRetoma.shared.model.load()
         async let soon: Void = ComingSoonShelf.load()
-        _ = await (saga, retoma, soon)
+        async let moment: Void = AppEnvironment.shared.moments.load()
+        _ = await (saga, retoma, soon, moment)
+    }
+
+    /// Lo pone la pantalla: la carga (una vez por turno) y, con la pantalla abierta, el momento del turno nuevo (12:00 y 19:00).
+    struct Loads: ViewModifier {
+        @Environment(AppEnvironment.self) private var env
+        func body(content: Content) -> some View {
+            content
+                .task { await ExploreEntradas.load() }
+                .task(id: env.moments.turn?.number) {
+                    guard env.moments.turn != nil else { return }
+                    do { try await Task.sleep(for: .seconds(env.moments.secondsToTurnEnd + 1)) } catch { return }
+                    await env.moments.turnOver()
+                }
+        }
     }
 }

@@ -9,16 +9,16 @@ struct RepisaRoute: Hashable {}
 struct RepisaCollectionRoute: Hashable { let id: String }
 
 /// La vitrina de Colecciones para Para ti, ya conectada (Fernando, 31 oct 2026, decisión 5A): cada objeto con cuánto llevas;
-/// tocar uno abre su colección y «Ver todas», la repisa completa. Debajo, la que estás más cerca de completar.
+/// tocar uno abre su colección; la repisa completa, la flecha del título «Colecciones». Debajo, la que estás más cerca de completar.
 struct CollectionsCardLoader: View {
     @Environment(AppEnvironment.self) private var env
     var body: some View {
         let model = env.repisa
         let _ = model.track()
         let entries = model.collections.map { c in
-            CollectionsShowcase<RepisaCollectionRoute, RepisaRoute>.Entry(id: c.id, name: CanonNames.title(c.id), seen: c.seen(model.watched), total: max(c.total, c.items.count))
+            CollectionsShowcase<RepisaCollectionRoute>.Entry(id: c.id, name: CanonNames.title(c.id), seen: c.seen(model.watched), total: max(c.total, c.items.count))
         }
-        CollectionsShowcase(entries: entries, hint: nil, route: { RepisaCollectionRoute(id: $0) }, all: RepisaRoute())
+        CollectionsShowcase(entries: entries, hint: nil, route: { RepisaCollectionRoute(id: $0) })
         .task { if !model.loaded { await model.load() } }
     }
 }

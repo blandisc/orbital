@@ -43,13 +43,20 @@ public final class RetomaModel: ObservableModel {
     public private(set) var series: [DroppedSeries] = [] { didSet { if series != oldValue { changed() } } }
     private let services: Services
     static let dismissedKey = "retoma:dismissed"
+    /// La última tira, para abrir con ella (llegar tarde empujaba lo de abajo, 15 dic 2026).
+    static let lastKey = "retoma:last"
 
-    public init(_ services: Services) { self.services = services; super.init() }
+    public init(_ services: Services) {
+        self.services = services
+        super.init()
+        series = services.kv.decoded([DroppedSeries].self, Self.lastKey) ?? []
+    }
 
     public func load(now: Date = Date()) async {
         let library = await services.watch.library()
         let dismissed = Set(services.kv.decoded([String].self, Self.dismissedKey) ?? [])
         series = DroppedRule.pick(library, dismissed: dismissed, now: now.timeIntervalSince1970)
+        services.kv.setEncoded(Self.lastKey, series)
     }
 
     /// «No me interesa»: no vuelve.
@@ -58,5 +65,6 @@ public final class RetomaModel: ObservableModel {
         all.append(id)
         services.kv.setEncoded(Self.dismissedKey, all)
         series.removeAll { $0.id == id }
+        services.kv.setEncoded(Self.lastKey, series)
     }
 }

@@ -148,11 +148,11 @@ extension DesignRulesTests {
         // EN-6A (7 dic 2026): el puesto oficial de Netflix (por tipo) no se renumera; uno mezclado se cuenta (HomeModel.officialRanks).
         XCTAssertTrue(try code("HomeTopTen.swift").contains("RankedPosterCard(rank: ranks[i],"), "El Top 10 lleva el puesto de HomeModel.officialRanks")
         XCTAssertTrue(try code("DecideDoor.swift").contains("struct DecideStrip: View"), "La entrada de «Decide por mí» se asoma en la Mac")
-        // «Ver todas» solo cuando ya no caben (Fernando, 22 nov 2026: «hay más espacio y todavía sale ver todas»): la repisa de
-        // Colecciones cuenta los lugares a lo ancho y no se desliza.
+        // La repisa de Colecciones cuenta los lugares a lo ancho y no se desliza (Fernando, 22 nov 2026); las demás, con la flecha
+        // del título «Colecciones» (sin tarjeta «Ver todas» desde el 15 dic 2026).
         let repisa = try code("Repisa.swift")
         let showcase = try XCTUnwrap(repisa.range(of: "struct CollectionsShowcase<")).upperBound
-        XCTAssertTrue(repisa[showcase...].prefix(2000).contains("if shown.count < entries.count {"), "«Ver todas» solo si sobran colecciones")
+        XCTAssertTrue(repisa[showcase...].prefix(2000).contains("entries.prefix(slots)"), "La repisa de Colecciones enseña las que caben")
         XCTAssertFalse(repisa[showcase...].prefix(2000).contains("ScrollView(.horizontal"), "La repisa de Colecciones no se desliza: caben las que caben")
         // Un solo «+» de crear algo en toda la app (`DSAddTile`): nadie más dibuja su círculo con el +.
         let plusCircles = files.filter { $0.name != "Buttons.swift" }.filter { f in

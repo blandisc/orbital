@@ -37,6 +37,9 @@ struct SectionSpy: ViewModifier {
                 let frame = proxy.frame(in: .scrollView)
                 return frame.minY <= DS.Collections.spyLine && frame.maxY > DS.Collections.spyLine
             } action: { inside in if inside, tracker.active != section { tracker.active = section } }
+            .onScrollVisibilityChange(threshold: DS.Explore.seenShare) { seen in
+                if seen { tracker.onScreen.insert(section) } else { tracker.onScreen.remove(section) }
+            }
             .id(section)   // por fuera de todo: una lista perezosa solo encuentra (para saltar) el `id` de afuera
     }
 }
