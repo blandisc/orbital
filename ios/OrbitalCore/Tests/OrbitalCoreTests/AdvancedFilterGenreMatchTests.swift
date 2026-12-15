@@ -114,15 +114,23 @@ final class AdvancedFilterGenreMatchTests: XCTestCase {
         XCTAssertEqual(f.withCatalogOrder, g.withCatalogOrder, "para contar y buscar, el orden no cuenta")
     }
 
-    /// Los pares de series (Acción y Aventura, Ciencia ficción y Fantasía) también en el orden en que los marcaste: dos pares
-    /// marcados al revés del catálogo.
+    /// Los pares de series (Acción y Aventura, Ciencia ficción y Fantasía) también en el orden en que los marcaste: los dos
+    /// géneros que pediste, al revés del catálogo (Ciencia ficción antes que Acción), y lo que quitaste en los dos órdenes.
     func testLosParesDeSeriesVanEnElOrdenEnQueLosMarcaste() {
         var f = AdvancedFilter()
         f.format = .series
         f.genres.insert("ciencia-ficcion"); f.genres.insert("accion")
+        XCTAssertEqual(f.chosenGenres.map(\.title), ["Ciencia ficción", "Acción"], "lo pedido, como lo marcaste")
         f.excluded.insert("fantasia"); f.excluded.insert("aventura")
-        XCTAssertEqual(f.seriesPairs.map(\.wanted), ["Ciencia ficción", "Acción"], "Fantasía se quitó primero: su par va primero")
+        XCTAssertEqual(f.seriesPairs.map(\.wanted), ["Ciencia ficción", "Acción"])
         XCTAssertEqual(f.seriesPairs.map(\.unwanted), ["Fantasía", "Aventura"])
+        // Quitando primero Aventura (el orden del catálogo) y pidiendo al revés: manda lo que quitaste, cada uno con su par.
+        var g = AdvancedFilter()
+        g.format = .series
+        g.genres.insert("ciencia-ficcion"); g.genres.insert("accion")
+        g.excluded.insert("aventura"); g.excluded.insert("fantasia")
+        XCTAssertEqual(g.seriesPairs.map(\.wanted), ["Acción", "Ciencia ficción"])
+        XCTAssertEqual(g.seriesPairs.map(\.unwanted), ["Aventura", "Fantasía"])
     }
 
     /// Una salida que se queda (solo cambió el orden) se lleva el reloj de ahora: la hora de «Que acabe antes de…», el día y

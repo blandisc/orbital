@@ -176,7 +176,7 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
         public let filter: AdvancedFilter
         /// Cuántos salen con esta salida (contado con TMDB): topado, se dice «más de 20,000».
         public var count = FilterCount()
-        /// Es un máximo: después se quitan las que no llegan a Letterboxd, las series que no caben o las que ya viste («hasta»).
+        /// Es un máximo: después se quitan las que no llegan a Letterboxd, las series que no caben o lo que ya viste («hasta»).
         public var upTo = false
         public var total: Int { count.total }
         /// La misma salida sobre `current` cuando solo cambió el orden de los resultados o de los géneros: se queda con los

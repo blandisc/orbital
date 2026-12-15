@@ -12,14 +12,20 @@ final class ListInsideUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
     }
 
-    /// Marca un género y espera a que quede marcado. Un toque mientras el cajón aún sube se pierde (en el 17 Pro, 14 dic 2026:
-    /// solo quedaba Drama y no salía el selector); se reintenta una vez.
+    /// Marca un género con un solo toque, ya con el cajón quieto (un toque mientras la hoja aún sube se perdía: en el 17 Pro,
+    /// 14 dic 2026, solo quedaba Drama y no salía el selector), y comprueba que quedó marcado.
     private func mark(_ tile: XCUIElement) -> Bool {
-        let on = { XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: tile)], timeout: 3) == .completed }
+        final class Last { var frame = CGRect.null }
+        let last = Last()
+        let still = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let now = tile.frame
+            defer { last.frame = now }
+            return tile.isHittable && now == last.frame   // el mismo lugar en dos lecturas seguidas
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [still], timeout: 10), .completed, "el cajón se quedó quieto")
         tile.tap()
-        if on() { return true }
-        tile.tap()
-        return on()
+        let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: tile)
+        return XCTWaiter().wait(for: [on], timeout: 3) == .completed
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {

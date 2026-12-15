@@ -143,6 +143,27 @@ final class AdvancedFilterRescueTests: XCTestCase {
         XCTAssertEqual(model.rescue?.filter.genreOrder, ["terror", "comedia"])
         XCTAssertEqual(rig.http.calls.count, asked, "ni la cuenta ni las salidas se volvieron a pedir")
     }
+
+    /// Si TMDB falla un momento con una de las salidas, no se guarda nada: la siguiente vista previa en cero la vuelve a pedir
+    /// y sale la buena (antes se quedaba la de las que sí contestaron, o ninguna, toda la sesión).
+    func testSiTMDBFallaUnMomentoLaSalidaSeVuelveAPedir() async throws {
+        let rig = try rig(big: true)
+        let down = Release()
+        rig.http.statusFor = { url in
+            guard !down.value, url.removingPercentEncoding?.contains("with_genres=27|35") == true else { return nil }
+            return 500
+        }
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        model.filter = scary()
+        await settle(model)
+        XCTAssertEqual(model.preview?.count.total, 0)
+        XCTAssertNil(model.rescue, "con una cuenta sin contestar no se enseña una salida a medias")
+        down.value = true   // TMDB vuelve
+        model.schedulePreview()
+        await settle(model)
+        XCTAssertEqual(model.rescue?.way, .anyGenre, "se volvió a pedir y gana «Cualquiera»")
+        XCTAssertEqual(model.rescue?.total, 25_000)
+    }
 }
 
 private final class Release: @unchecked Sendable {

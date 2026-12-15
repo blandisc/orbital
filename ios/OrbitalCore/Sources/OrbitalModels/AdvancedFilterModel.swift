@@ -122,8 +122,9 @@ public final class AdvancedFilterModel: ObservableModel {
             _ = await Task.nap(for: Self.previewDelay)   // cambiar el filtro enseguida no lanza cinco cuentas
             guard !Task.isCancelled else { return }
             var counted: [AdvancedFilter.Rescue] = []
+            let asking = tries.filter { !($0.filter.kinds.isEmpty && $0.filter.awards.isEmpty) }   // «Series + Terror»: no se pregunta
             await withTaskGroup(of: AdvancedFilter.Rescue?.self) { group in
-                for t in tries where !(t.filter.kinds.isEmpty && t.filter.awards.isEmpty) {
+                for t in asking {
                     group.addTask {
                         // Cancelar la salida suelta las cuentas que van (como la vista previa): no se sigue pidiendo a TMDB.
                         let cursor = FilterCursor(t.filter, tmdb: tmdb)
@@ -135,6 +136,9 @@ public final class AdvancedFilterModel: ObservableModel {
                 for await r in group { if let r { counted.append(r) } }
             }
             guard let self, !Task.isCancelled, Self.countKey(asked) == Self.countKey(self.filter) else { return }
+            // Si TMDB no contestó alguna, no se guarda nada: la próxima vista previa en cero la vuelve a pedir (antes se guardaba
+            // «sin salida» o la de las que sí contestaron, y ya no se volvía a pedir en toda la sesión).
+            guard counted.count == asking.count else { self.rescueTask = nil; return }
             // La que devuelve más; con empate, la primera en el orden de la TV.
             let order = { (r: AdvancedFilter.Rescue) in tries.firstIndex { $0.way == r.way } ?? tries.count }
             self.found = (asked, counted.filter { $0.total > 0 }.min { a, b in a.total != b.total ? a.total > b.total : order(a) < order(b) })
@@ -223,7 +227,7 @@ public final class AdvancedFilterModel: ObservableModel {
 
     /// Los pósters y las fichas de las primeras filas, de antemano (mientras sigues en el cajón).
     /// Y las celdas ya armadas: al tocar «Ver resultados» salen sin esperar nada (antes ~185 ms entre abrir la pantalla y ver
-    /// la primera celda). Lo visto también se pide aquí, si «Sin vistas» está puesto.
+    /// la primera celda). Lo visto también se pide aquí, si «Sin lo que ya viste» está puesto.
     private func warm(_ rows: [FilterRow]) {
         guard warming else { return }   // solo con el cajón abierto: es cuando vas a tocar «Ver resultados»
         let first = Array(rows.prefix(saveData() ? Self.warmCountSaving : Self.warmCount))

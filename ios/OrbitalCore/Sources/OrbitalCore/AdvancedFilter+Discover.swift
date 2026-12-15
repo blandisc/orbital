@@ -101,8 +101,8 @@ extension AdvancedFilter {
     public func params(_ ask: FilterAsk) -> [(String, String)] {
         let series = ask.kind == "series"
         var p: [(String, String)] = []
-        let wanted = Tmdb.filterGenres.filter { genres.contains($0.slug) }.compactMap { series ? $0.tv : $0.movie }
-        var unwanted = Tmdb.filterGenres.filter { excluded.contains($0.slug) }.compactMap { series ? $0.tv : $0.movie }
+        let wanted = Tmdb.filterGenres.filter { genres.contains($0.slug) }.compactMap { series ? $0.tv : $0.movie }   // genre-order: consulta
+        var unwanted = Tmdb.filterGenres.filter { excluded.contains($0.slug) }.compactMap { series ? $0.tv : $0.movie }   // genre-order: consulta
         if series {
             // En series Acción y Aventura son un solo género (10759), y Ciencia ficción y Fantasía otro (10765): quitar uno de la
             // pareja quitaba también el que pediste y salían cero series.
