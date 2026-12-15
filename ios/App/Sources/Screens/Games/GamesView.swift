@@ -365,9 +365,9 @@ struct GameBox: View {
             .aspectRatio(game.console.boxAspect, contentMode: .fit)
             .clipShape(.rect(cornerRadius: DS.Radius.md, style: .continuous))
             .fixedSize(horizontal: false, vertical: true)   // la portada toma su alto del ancho: un nombre de dos renglones ya no la encoge
-            // PE-A (Fernando, 3 dic 2026: «Vamos con PEA»): un solo estado, el mismo disco en la misma esquina. Lo que no corre en
-            // el iPhone dice «Solo en la TV» con la tele, sin apagar la caja (apagada parecía que no cargó).
-            .overlay(alignment: .bottomTrailing) { GamePlaceGlyph(game: game).padding(DS.Space.s1) }
+            // CI-B (Fer, 15 dic 2026): solo en la TV, sin marca y un poco apagado; así la flecha ↓ es la única señal de «se baja».
+            .opacity(game.shelf.onlyOnTV ? DS.Opacity.dimmed : 1)
+            .overlay(alignment: .bottomTrailing) { if !game.shelf.onlyOnTV { GamePlaceGlyph(game: game).padding(DS.Space.s1) } }
     }
 }
 

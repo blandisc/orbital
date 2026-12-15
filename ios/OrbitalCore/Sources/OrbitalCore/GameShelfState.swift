@@ -66,4 +66,7 @@ public enum GameShelfState: Equatable, Sendable {
     public var halted: Bool {
         switch self { case .paused, .waitsWifi, .offline: true; default: false }
     }
+
+    /// Se juega solo en la TV (sin bajada posible): en las cajas va sin marca y un poco apagado (CI-B, Fer, 15 dic 2026).
+    public var onlyOnTV: Bool { self == .tvOnly || self == .notYet }
 }

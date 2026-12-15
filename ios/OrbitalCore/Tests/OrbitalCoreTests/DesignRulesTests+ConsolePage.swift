@@ -24,13 +24,17 @@ extension DesignRulesTests {
         XCTAssertTrue(text.contains("shown: console == nil || scrolled"), "con la vitrina a la vista, el nombre no se repite en la barra")
     }
 
-    /// PE-A: el estado de una caja se lee igual siempre: el disco de la esquina. Nada de ⊘ arriba ni la caja apagada.
+    /// PE-A con CI-B (Fer, 15 dic 2026): el estado de una caja se lee igual siempre, en el disco de la esquina; nada de ⊘
+    /// arriba. Lo único sin disco es lo que solo se juega en la TV: va sin marca y un poco apagado, así la flecha ↓ es la
+    /// única señal de «lo puedes bajar».
     func testEveryGameBoxSaysItsStateInTheSameDisc() throws {
         let files = try sources(["Screens"])
         let view = try XCTUnwrap(files.first { $0.name == "GamesView.swift" }).lines.joined(separator: "\n")
         let box = view.components(separatedBy: "struct GameBox: View").last?.components(separatedBy: "extension GameBox").first ?? ""
         XCTAssertFalse(box.contains("\"nosign\""), "sin ⊘ suelto en la caja")
-        XCTAssertFalse(box.contains(".opacity(game.playable"), "la caja no se apaga: dice «Solo en la TV» en su disco")
+        XCTAssertFalse(box.contains(".opacity(game.playable"), "la caja no se apaga por no correr aquí")
+        XCTAssertTrue(box.contains(".opacity(game.shelf.onlyOnTV ? DS.Opacity.dimmed : 1)"), "CI-B: solo en la TV, un poco apagada")
+        XCTAssertTrue(box.contains("if !game.shelf.onlyOnTV { GamePlaceGlyph(game: game)"), "CI-B: solo en la TV, sin marca")
         let home = try XCTUnwrap(files.first { $0.name == "GamesHome.swift" }).lines.joined(separator: "\n")
         XCTAssertFalse(home.contains("if state != .notYet"), "el disco sale en todos los estados")
     }
