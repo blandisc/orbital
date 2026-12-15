@@ -1540,7 +1540,7 @@ index 43cfffde60..5f185eed67 100644
                  cgContext.restoreGState()
              }
 diff --git a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinTouchControlsView.swift b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinTouchControlsView.swift
-index 7b58201082..ce66d141bb 100644
+index 7b58201082..732e1bbd67 100644
 --- a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinTouchControlsView.swift
 +++ b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinTouchControlsView.swift
 @@ -31,6 +31,8 @@ final class ManicSkinTouchControlsView: UIView {
@@ -1585,7 +1585,7 @@ index 7b58201082..ce66d141bb 100644
          switch interfaceOrientation {
          case .landscapeLeft, .landscapeRight:
              return landscapeSkin ?? skin
-@@ -545,9 +564,23 @@ final class ManicSkinTouchControlsView: UIView {
+@@ -545,9 +564,25 @@ final class ManicSkinTouchControlsView: UIView {
              activeTouches[key] = activeTouch
              updateDirectionalPad(item: item, key: key, point: point)
          case .thumbstick(let element):
@@ -1605,13 +1605,15 @@ index 7b58201082..ce66d141bb 100644
 +                lastStickTap[element] = now
 +            }
 +            activeTouches[key] = stick
++            // Bitácora ligera del stick (15 dic 2026): solo tocar y soltar, para ver dónde se pierde si vuelve a pegarse.
++            OrbitalRastro.anota("stick \(element) toca en \(Int(point.x)),\(Int(point.y))\(stick.clickInput.map { " " + $0 } ?? "")")
              playTouchHaptic()
 -            updateThumbstick(item: item, element: element, point: point)
 +            updateThumbstick(item: item, element: element, point: point, origin: stick.origin)
          }
          return true
      }
-@@ -571,7 +604,7 @@ final class ManicSkinTouchControlsView: UIView {
+@@ -571,7 +606,7 @@ final class ManicSkinTouchControlsView: UIView {
          case .directionalPad:
              updateDirectionalPad(item: activeTouch.item, key: key, point: point)
          case .thumbstick(let element):
@@ -1620,15 +1622,16 @@ index 7b58201082..ce66d141bb 100644
          }
          return true
      }
-@@ -639,6 +672,7 @@ final class ManicSkinTouchControlsView: UIView {
+@@ -639,6 +674,8 @@ final class ManicSkinTouchControlsView: UIView {
                  setItemPressed(activeTouch.item.id, pressed: false)
              }
          case .thumbstick(let element):
 +            if let click = activeTouch.clickInput { controllerBridge.setButtonInput(click, pressed: false) }
++            OrbitalRastro.anota("stick \(element) suelta\(cancelled ? " (cancelado)" : "")")
              if isThumbstickElementStillActive(element) {
                  NativeMetalDiagnostics.log(
                      "SKIN_THUMBSTICK_RELEASE_DEFER",
-@@ -659,6 +693,20 @@ final class ManicSkinTouchControlsView: UIView {
+@@ -659,6 +696,21 @@ final class ManicSkinTouchControlsView: UIView {
          return true
      }
  
@@ -1642,6 +1645,7 @@ index 7b58201082..ce66d141bb 100644
 +        }
 +        for key in lost {
 +            NativeMetalDiagnostics.log("SKIN_LOST_TOUCH_RELEASE", "activeTouches=\(activeTouches.count)")
++            OrbitalRastro.anota("toque perdido: se suelta solo (\(activeTouches[key].map { describeItem($0.item) } ?? "?"))")
 +            endTracking(key: key, cancelled: true)
 +        }
 +    }
@@ -1649,7 +1653,7 @@ index 7b58201082..ce66d141bb 100644
      private func releaseAllTouches() {
          if activeTouches.isEmpty == false {
              NativeMetalDiagnostics.log("SKIN_RELEASE_ALL", "count=\(activeTouches.count)")
-@@ -733,8 +781,8 @@ final class ManicSkinTouchControlsView: UIView {
+@@ -733,8 +785,8 @@ final class ManicSkinTouchControlsView: UIView {
          hapticFeedbackPerformer.play()
      }
  
@@ -1660,7 +1664,7 @@ index 7b58201082..ce66d141bb 100644
          let radius = max(min(item.frame.width, item.frame.height) * 0.5, 1)
          var x = (point.x - center.x) / radius
          var y = -(point.y - center.y) / radius
-@@ -800,7 +848,7 @@ final class ManicSkinTouchControlsView: UIView {
+@@ -800,7 +852,7 @@ final class ManicSkinTouchControlsView: UIView {
          case .buttons, .directionalPad:
              return item.hitFrame
          case .thumbstick:
@@ -1669,7 +1673,7 @@ index 7b58201082..ce66d141bb 100644
          }
      }
  
-@@ -878,6 +926,11 @@ final class ManicSkinTouchControlsView: UIView {
+@@ -878,6 +930,11 @@ final class ManicSkinTouchControlsView: UIView {
  private struct ActiveTouch {
      let item: ManicSkinResolvedItem
      var directionalInputs = Set<String>()
