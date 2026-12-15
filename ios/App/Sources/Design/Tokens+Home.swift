@@ -97,6 +97,9 @@ extension DS {
         /// La temporada de ahora: un nombre de una palabra en `display` se achica hasta aquí antes de cortarse («Navid…» en el
         /// iPhone 17 Pro, 11 dic 2026).
         static let seasonNameShrink: CGFloat = 0.6
+        /// Con menos ancho que esto (adentro de la tarjeta, con letra normal; crece con la letra) la tarjeta de la temporada va en
+        /// dos pisos: ícono y abanico arriba, el texto a todo lo ancho. El SE (311) va en dos; el 17 Pro (338), en uno.
+        static let seasonRowMin: CGFloat = 325
         /// UX1-B (Fer, 11 dic 2026): alto de la sombra arriba del muro de Explorar, para que el título y los botones se lean
         /// sobre pósters claros.
         static let topScrim: CGFloat = 230

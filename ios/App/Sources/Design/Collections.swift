@@ -489,30 +489,38 @@ struct SeasonFeature: View {
     let posters: [String]
     let tint: Color
 
+    /// El ancho mínimo para ir en un renglón (ícono, texto y abanico): crece con la letra.
+    @ScaledMetric(relativeTo: .largeTitle) private var rowMin = DS.ParaTiB.seasonRowMin
+    @State private var stacked = false
+
     var body: some View {
         // Regla de las puertas (18 nov 2026, la de «Decide por mí»): el nombre no se parte ni se corta. El abanico va junto
-        // (`doorPoster`) y el aire es de 16, para dejarle al texto lo que necesita.
-        HStack(alignment: .center, spacing: DS.Space.s4) {
-            Image("Collections/" + slug).resizable().scaledToFit()
-                .frame(width: DS.ParaTiB.seasonIcon, height: DS.ParaTiB.seasonIcon)
-                .glow(tint, .strong)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
-                Eyebrow(text: when, reason: true).minimumScaleFactor(DS.Size.statScale)   // antes «La tempo…»
-                // Toda la tarjeta abre la colección, sin cápsula «Ver la colección» (H3) y sin flecha: la temporada de ahora es la
-                // portada de la sección, no una fila (Fernando, 2 nov 2026).
-                // Un nombre de una palabra va en un renglón y se achica (antes «Navi-dad», partido con guion); de varias, hasta dos.
-                Text(verbatim: name).recipe(.display).lineLimit(name.contains(" ") ? 2 : 1).minimumScaleFactor(DS.ParaTiB.seasonNameShrink)
-                Text(verbatim: blurb).recipe(.secondary, color: DS.textMuted).lineLimit(2)
+        // (`doorPoster`) y el aire es de 16, para dejarle al texto lo que necesita. Con letra muy grande el abanico sube al renglón
+        // del ícono y el texto toma todo el ancho (15 dic 2026: en el SE salía «Navid…» y, con letra grande, «Navi…» y «en fa…»).
+        Group {
+            if stacked {
+                VStack(alignment: .leading, spacing: DS.Space.s4) {
+                    HStack(alignment: .center, spacing: DS.Space.s4) {
+                        icon
+                        Spacer(minLength: 0)
+                        if !posters.isEmpty { PosterFan(posters: posters, width: DS.ParaTiB.doorPoster, shift: DS.ParaTiB.doorShift) }
+                    }
+                    words
+                }
+            } else {
+                HStack(alignment: .center, spacing: DS.Space.s4) {
+                    icon
+                    words.layoutPriority(1)
+                    Spacer(minLength: 0)
+                    if posters.count > DS.ParaTiB.matchFan, WindowMetrics.roomy {
+                        DecideStrip(posters: Array(posters.dropFirst(DS.ParaTiB.matchFan).prefix(DS.ParaTiB.seasonStrip)))
+                    }
+                    if !posters.isEmpty { PosterFan(posters: posters, width: DS.ParaTiB.doorPoster, shift: DS.ParaTiB.doorShift) }
+                }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .layoutPriority(1)
-            Spacer(minLength: 0)
-            if posters.count > DS.ParaTiB.matchFan, WindowMetrics.roomy {
-                DecideStrip(posters: Array(posters.dropFirst(DS.ParaTiB.matchFan).prefix(DS.ParaTiB.seasonStrip)))
-            }
-            if !posters.isEmpty { PosterFan(posters: posters, width: DS.ParaTiB.doorPoster, shift: DS.ParaTiB.doorShift) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: Bool.self) { $0.size.width < rowMin } action: { stacked = $0 }
         .padding(DS.Space.s4)
         .frame(minHeight: DS.ParaTiB.seasonHeight)
         .background {
@@ -525,6 +533,25 @@ struct SeasonFeature: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private var icon: some View {
+        Image("Collections/" + slug).resizable().scaledToFit()
+            .frame(width: DS.ParaTiB.seasonIcon, height: DS.ParaTiB.seasonIcon)
+            .glow(tint, .strong)
+            .accessibilityHidden(true)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s2) {
+            Eyebrow(text: when, reason: true).minimumScaleFactor(DS.Size.statScale)   // antes «La tempo…»
+            // Toda la tarjeta abre la colección, sin cápsula «Ver la colección» (H3) y sin flecha: la temporada de ahora es la
+            // portada de la sección, no una fila (Fernando, 2 nov 2026).
+            // Un nombre de una palabra va en un renglón y se achica (antes «Navi-dad», partido con guion); de varias, hasta dos.
+            Text(verbatim: name).recipe(.display).lineLimit(name.contains(" ") ? 2 : 1).minimumScaleFactor(DS.ParaTiB.seasonNameShrink)
+            Text(verbatim: blurb).recipe(.secondary, color: DS.textMuted)   // la frase nunca se corta: baja de renglón
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// «La temporada · ahora», «… · mañana» o «… · en 12 días».
