@@ -91,13 +91,13 @@ VARIANTS = {"latino", "latinoamérica", "latinoamericano", "castellano", "españ
 
 
 def track_label(track: dict) -> str:
-    """'Inglés · 5.1 · Dolby Digital Plus' / 'Español latino · Estéreo' / 'Español · Forzados' / 'Pista 3'."""
+    """'Inglés · 5.1 · Dolby Digital Plus' / 'Español latino · Estéreo' / 'Español · Solo carteles' / 'Pista 3'."""
     parts = [language(track.get("lang"))]
     title = (track.get("title") or "").strip()
     lowered = title.lower()
     kind = sub_kind(track)
     if kind == "forced":
-        parts.append("Forzados")
+        parts.append("Solo carteles")  # SI-A: lo que se lee en otro idioma (antes «Forzados», que confundía)
     elif kind == "sdh":
         parts.append("Para sordos")
     elif title and lowered in VARIANTS and parts[0]:

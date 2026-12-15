@@ -314,21 +314,26 @@ def test_panels_subtitle_size_and_more():
     p.on_switch_source = lambda meta, sid, pos: switched.append((sid, pos))
     p.press("x")
     p.press("right")
+    p.press("right")  # de «Subtítulos» a «Aa»: Cómo se ven (SI-A / PF-B), en la misma tarjeta
+    assert p.menu.column.key == "look" and "Cómo se ven" in mpv.overlays[2]
+    assert p.menu.column.chosen["label"] == "Normal"  # empieza en el tamaño puesto
     p.press("right")
-    assert p.menu.column.key == "size"
-    p.press("down")
     p.press("a")  # Tamaño: Normal -> Grande (se queda en el panel)
     assert p.sub_scale == 1.25 and p.menu is not None and ("set_property", "sub-scale", 1.25) in mpv.sent
-    p.press("right")  # Sincronía (como el iPhone): Antes · A tiempo · Después, de medio segundo
-    assert p.menu.column.key == "sync"
-    p.press("up")
-    p.press("a")  # Antes: −0,5 s (se queda en el panel)
+    assert [c["current"] for c in p.menu.column.options[0]["cells"]] == [False, False, True, False]
+    p.press("down")  # Tiempo (como el iPhone): Antes · A tiempo · Después, de medio segundo
+    p.press("left")
+    p.press("left")
+    assert p.menu.column.chosen["label"] == "Antes"
+    p.press("a")  # Antes: −0,5 s (se queda en el panel, en la misma casilla)
     assert p.sub_delay == -0.5 and ("set_property", "sub-delay", -0.5) in mpv.sent and p.menu is not None
-    p.press("down")
+    assert p.menu.column.chosen["label"] == "Antes" and p.menu.column.options[1]["cells"][1]["label"] == "−0,5 s"
+    p.press("right")
     p.press("a")  # la de en medio vuelve a cero
     assert p.sub_delay == 0.0
-    p.press("right")  # ya es la última columna: no se sale
-    assert p.menu.column.key == "sync"
+    p.press("right")
+    p.press("right")  # ya es la última opción: no se sale
+    assert p.menu.column.key == "look"
     p.press("y")  # dentro de un panel, X y Y lo cierran (no saltan al otro)
     assert p.menu is None
     p.press("y")  # Y: Versión (y Reproducción)

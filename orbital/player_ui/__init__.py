@@ -17,6 +17,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from . import canvas as canvas
+from . import tint as tint
 from .canvas import EDGE_TOKENS as EDGE_TOKENS
 from .canvas import FLAG_GAP as FLAG_GAP
 from .canvas import FLAG_H as FLAG_H
@@ -175,13 +176,17 @@ from .panels import delay_label as delay_label
 from .panels import episodes_column as episodes_column
 from .panels import legend_items as legend_items
 from .panels import legend_width as legend_width
+from .panels import look_column as look_column
+from .panels import look_options as look_options
 from .panels import more_panel as more_panel
 from .panels import panel_ass as panel_ass
 from .panels import states_legend as states_legend
 from .panels import sub_scale_label as sub_scale_label
 from .panels import sync_options as sync_options
+from .panels import tab_detail as tab_detail
 from .panels import track_options as track_options
 from .panels import tracks_panel as tracks_panel
+from .panels import tracks_rows as tracks_rows
 
 _LIVE = ("W", "TOUCH", "KEYBOARD", "_text_scale", "REDUCE_MOTION")  # cambian mientras corre: viven en canvas.py
 if TYPE_CHECKING:  # para los tipos (en ejecución los da __getattr__)

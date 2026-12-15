@@ -159,6 +159,7 @@ class OrbitalPlayer(_Tracks):
         self.next_provider = None  # (meta) -> {"label", "title", "play"} | None
         self.sources_provider = None  # (meta) -> [{"id", "label", "current"}]
         self.logo_provider = None  # (meta) -> PNG del logo del título (en pausa, el título estilizado) | None
+        self.tone_provider = None  # (meta) -> el tono de su arte (`art_tone`: {"hue", "saturation"} | {"neutral"}) | None (CL-C)
         self.still_provider = None  # (url, ancho en px) -> la imagen del cuadro del episodio («Siguiente episodio») | None
         self.on_tracks = None  # (meta, track-list) -> aviso si no trae tu idioma (y lo recuerda: «Comprobado»)
         self.scares_provider = None  # (meta) -> [(segundo, fuerte, qué pasa)]: los sustos de la película (PA7-B); None: apagado

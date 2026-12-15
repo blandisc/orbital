@@ -97,11 +97,13 @@ def glass_fill(kind: str = "glass") -> tuple[str, str]:
     return ass_color(hex_color), _alpha(opacity)
 
 
-def glass(x: float, y: float, w: float, h: float, r: float, kind: str = "glass", edge: str | None = "glass") -> str:
+def glass(x: float, y: float, w: float, h: float, r: float, kind: str = "glass", edge: str | None = "glass",
+          fill: tuple[str, str] | None = None) -> str:
     """Una pieza de vidrio (receta «Vidrio»): «glass» para lo que se toca o se enfoca (botones, píldoras, casillas),
     «glass-strong» para lo que flota encima de todo (paneles, tarjetas, avisos), «glass-selected» para lo elegido. Su filo
-    (`edge`): «glass» si flota sobre el video, «glass-hairline» dentro de un panel, None sin filo (una franja de orilla a orilla)."""
-    color, alpha = glass_fill(kind)
+    (`edge`): «glass» si flota sobre el video, «glass-hairline» dentro de un panel, None sin filo (una franja de orilla a orilla).
+    `fill`: el color y la transparencia ASS de un vidrio teñido (CL-C: los paneles con el color de lo que ves, `tint.sheet_fill`)."""
+    color, alpha = fill or glass_fill(kind)
     if not edge:
         return rrect(x, y, w, h, r, color, alpha)
     top, ring_opacity = EDGE_TOKENS[edge]

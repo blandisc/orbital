@@ -251,10 +251,7 @@ class SubtitleChoices(SubtitleTrial):
         value = 0.0 if not delta else max(-DELAY_LIMIT, min(DELAY_LIMIT, self.sub_delay + float(delta)))
         self._set_sub_delay(value)
         self._remember_subtitle("")
-        column = self.menu.find("sync") if self.menu is not None and self.menu.kind == "tracks" else None
-        if column is not None:
-            column.options = player_ui.sync_options(self.sub_delay)
-            self._draw_panel()
+        self._refresh_look()
         self.toast(f"Subtítulos: {player_ui.delay_label(self.sub_delay).lower()}", 2)
         return {"delay": self.sub_delay, "delay_label": player_ui.delay_label(self.sub_delay)}
 

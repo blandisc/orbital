@@ -127,6 +127,33 @@ class _Art(_Facts):
         self.notify({"type": "library-changed"})
 
 
+    def player_tone(self, meta: dict) -> dict | None:
+        """CL-C: el tono del fondo de lo que ves, para teñir los paneles del reproductor (el mismo que tiñe su ficha:
+        `art_tone`, sobre la copia de 160 px). El fondo que elegiste o el de metahub; si no hay, el póster. Solo de verdad
+        (con `tones`): en pruebas no sale a internet. None si no se pudo (el vidrio de siempre)."""
+        import re
+
+        from .. import remote_art
+        from ..art_tone import SOURCE_WIDTH
+        from ..foryou.base import METAHUB
+
+        if self.tones is None:
+            return None
+        imdb = str(meta.get("meta_id") or "")
+        urls = []
+        if re.fullmatch(r"tt[0-9]{1,12}", imdb):
+            chosen = self.watch.art_for(imdb).get("background")
+            urls += [chosen] if chosen else []
+            urls.append(METAHUB.format(kind="background", imdb=imdb))
+        poster = meta.get("poster")
+        if isinstance(poster, str) and poster.startswith("https://"):
+            urls.append(poster)
+        for url in urls:
+            path = remote_art.sized(url, SOURCE_WIDTH)
+            if path is not None and (tone := self.tones.measure(path)):
+                return tone
+        return None
+
     def warm_tones(self) -> None:
         """Mide en segundo plano el tono del fondo de toda la biblioteca (V3); lo ya medido no se repite."""
         if self.tones is None:
