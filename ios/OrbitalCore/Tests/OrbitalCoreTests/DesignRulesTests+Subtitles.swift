@@ -29,14 +29,16 @@ extension DesignRulesTests {
         XCTAssertTrue(buttons.contains("buttonRepeatBehavior"), "Mantener presionado «−»/«+» repite")
     }
 
-    /// SI-A «Oyes y lees» (Fer, 14 dic 2026: «Implementa la nueva tarjeta de acuerdo a tus recomendaciones»): arriba dos
-    /// tarjetas, «Oyes» y «Lees», que dicen en grande qué suena y qué lees; el audio se elige ahí mismo (no en otra hoja
-    /// encima); los carteles se llaman «Solo carteles» (no «Español · forzados»); y los ajustes son botones del catálogo al pie.
+    /// SI-A (Fer, 14 dic 2026: «Implementa la nueva tarjeta de acuerdo a tus recomendaciones») con el estilo OL-A (Fer, 14 dic
+    /// 2026: «se ve cruda»): arriba las pestañas «Audio» y «Subtítulos» con lo que tienes puesto debajo; el audio se elige ahí
+    /// mismo (no en otra hoja encima); los carteles se llaman «Solo carteles» (no «Español · forzados»); y los ajustes son
+    /// círculos de vidrio del reproductor al pie.
     func testSubtitleDockSaysWhatYouHearAndRead() throws {
         let files = try sources(["Design", "Screens"])
         let dock = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Dock.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(dock.contains(#"label: "Oyes""#) && dock.contains(#"label: "Lees""#), "Las dos tarjetas de arriba: «Oyes» y «Lees»")
-        XCTAssertEqual(dock.components(separatedBy: "SummaryTile(").count - 1, 2, "Las dos con la misma pieza del catálogo (SummaryTile)")
+        XCTAssertTrue(dock.contains(#"label: "Audio", detail: heard.value"#) && dock.contains(#"label: "Subtítulos", detail: read.value"#),
+                      "Las pestañas «Audio» y «Subtítulos», con lo que tienes puesto debajo")
+        XCTAssertEqual(dock.components(separatedBy: "DockTabs(").count - 1, 1, "Las pestañas, con la pieza del catálogo (DockTabs)")
         XCTAssertTrue(dock.contains(#"Text("Solo carteles")"#), "Los carteles con su nombre, como un renglón con palomita")
         XCTAssertTrue(dock.contains("heardList") && dock.contains("pickAudio"), "El audio se elige dentro de la tarjeta")
         XCTAssertFalse(dock.contains("PanelGroupTitle(title: \"Ajustes\")"), "Sin el grupo «Ajustes» de diez renglones: botones al pie")
@@ -44,7 +46,7 @@ extension DesignRulesTests {
         // SI-D1 + SI-D3 (Fer, 14 dic 2026): si no cabe (el Duo cerrado), sin título y con las tarjetas más bajitas.
         // La cuenta es la pura de `PlayerLayout` (probada en PlayerLayoutTests), con la letra de quien la ve y congelada al abrir;
         // el reproductor le pasa la pantalla (revisión de f4d32c4c7, puntos 2, 3 y 8).
-        XCTAssertTrue(dock.contains("PlayerLayout.app.compactSubtitleDock(") && dock.contains("compact: compact"), "Compacta solo cuando no cabe")
+        XCTAssertTrue(dock.contains("PlayerLayout.app.compactSubtitleDock(") && dock.contains("if !compact, tabs == nil, let why = read.detail"), "Compacta solo cuando no cabe")
         XCTAssertTrue(dock.contains("@ScaledMetric(relativeTo: .body) private var fullHeight = DS.PlayerPanel.dockCompactBelow"),
                       "El alto de la tarjeta completa crece con la letra")
         XCTAssertTrue(dock.contains("openedCompact"), "El modo no cambia con la tarjeta abierta")
@@ -64,7 +66,63 @@ extension DesignRulesTests {
         XCTAssertTrue(data.contains("SubtitleLanguage.nameInSentence(") && !data.contains(#"hasPrefix("es")"#), "«Tu audio ya va en …» sin adivinar por el prefijo")
         check(hits(#"dockAudio\b|func audioSheet"#, in: files), "El audio ya no abre otra hoja encima de la tarjeta (SI-A)")
         let rows = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Rows.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(rows.contains("ActionTileLabel("), "Los botones del pie son la tarjeta de acción del catálogo")
+        XCTAssertTrue(rows.contains("PlayerCircleGlyph(symbol: symbol)"), "Los botones del pie son el círculo de vidrio del reproductor")
+        // Acostado, una sola barra de tres pestañas (sin pestañas dentro de pestañas).
+        XCTAssertTrue(data.contains(#"label: "Versión", identifier: "subtitle-dock-version-tab""#) && !data.contains("DSTextTabs("),
+                      "Acostado: «Audio | Subtítulos | Versión» en una barra")
+    }
+
+    /// OL-A (Fer, 14 dic 2026: «se ve cruda»): «Audio y subtítulos» es una sola superficie. Sin fichas ni cajas por dentro
+    /// (la lista va sobre la tarjeta, con una raya fina entre renglones), sin contorno blanco de lo elegido, y turquesa solo
+    /// la palomita y la raya de la pestaña.
+    func testSubtitleDockIsOneSurface() throws {
+        let files = try sources(["Design"])
+        let dock = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Dock.swift" }).lines.joined(separator: "\n")
+        let rows = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Rows.swift" }).lines.joined(separator: "\n")
+        let tabs = rows.components(separatedBy: "struct DockTabs").last ?? ""
+        XCTAssertTrue(rows.contains("struct DockTabs") && tabs.contains("struct ToolButton"), "Las pestañas y los botones del pie viven ahí")
+        XCTAssertEqual(Self.oneSurfaceProblems(dock: dock, tabs: tabs), [])
+    }
+
+    /// La regla de OL-A sabe ver una caja, un contorno y un turquesa de más (autoprueba: si no los viera, la de arriba pasaría
+    /// siempre).
+    func testSubtitleDockOneSurfaceCheckSeesABox() {
+        let clean = "VersionGroup(inset: DSListRow.textInset, boxed: false) { rows }"
+        let tab = "if on { RoundedRectangle(cornerRadius: 1).fill(DS.brandMoon) }"
+        XCTAssertEqual(Self.oneSurfaceProblems(dock: clean, tabs: tab), [], "lo limpio pasa")
+        let broken: [(dock: String, tabs: String, why: String)] = [
+            (clean + " .dsCard(translucent: true)", tab, "una tarjeta dentro de la tarjeta"),
+            (clean, tab + " .dsSelectionRing(on, radius: 12)", "el anillo de lo elegido"),
+            (clean, tab + " RoundedRectangle(cornerRadius: 8).strokeBorder(.white)", "un contorno"),
+            (clean, tab + " Circle().stroke(DS.text, lineWidth: 1)", "un trazo"),
+            (clean + " .border(.white)", tab, "un borde"),
+            (clean, tab + " .background(DS.fillStrong)", "una ficha teñida"),
+            ("VersionGroup(inset: DSListRow.textInset) { rows }", tab, "una lista con su caja"),
+            (clean + " SummaryTile(", tab, "las fichas de antes"),
+            (clean, tab + " ActionTileLabel(", "un botón en caja"),
+            (clean + " .foregroundStyle(DS.brandMoon)", tab, "turquesa fuera de la palomita y la raya"),
+            (clean, tab + " Text(x).foregroundStyle(DS.brandMoon)", "una pestaña pintada de turquesa"),
+        ]
+        for c in broken {
+            XCTAssertFalse(Self.oneSurfaceProblems(dock: c.dock, tabs: c.tabs).isEmpty, "la regla ve \(c.why)")
+        }
+    }
+
+    /// Lo que rompe la superficie única de «Audio y subtítulos» en el código de la tarjeta (`dock`) y de sus pestañas y
+    /// botones (`tabs`).
+    static func oneSurfaceProblems(dock: String, tabs: String) -> [String] {
+        var found: [String] = []
+        for (name, text) in [("tarjeta", dock), ("pestañas y botones", tabs)] {
+            for box in ["dsCard(", "dsSelectionRing(", "fillStrong", "ActionTileLabel(", "SummaryTile(", "strokeBorder(", ".stroke(", ".border("]
+            where text.contains(box) { found.append("\(name): \(box)") }
+        }
+        let groups = dock.components(separatedBy: "VersionGroup(").count - 1
+        let open = dock.components(separatedBy: "VersionGroup(inset: DSListRow.textInset, boxed: false)").count - 1
+        if groups != open { found.append("tarjeta: una lista con caja propia") }
+        if dock.contains("DS.brandMoon") || tabs.replacingOccurrences(of: #"\).fill\(DS\.brandMoon\)\.matchedGeometryEffect|\).fill\(DS\.brandMoon\) \}"#, with: "", options: .regularExpression).contains("DS.brandMoon") {
+            found.append("turquesa fuera de la palomita y la raya")
+        }
+        return found
     }
 
     /// Ningún aviso vibra en el panel: el reproductor no vibra mientras ves.

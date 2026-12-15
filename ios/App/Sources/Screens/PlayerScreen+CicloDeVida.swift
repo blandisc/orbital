@@ -212,7 +212,7 @@ extension PlayerScreen {
     /// Abre «Audio y subtítulos» (todo a la vista: ya no hay renglones que se abren), o directo en «Versión».
     func openDock(version: Bool = false) {
         withAnimation(DS.Motion.base(reduceMotion)) {
-            moreOpen = false; controlsVisible = false; dockState.dockPage = version ? .version : .media; dockState.subtitleDock = true
+            moreOpen = false; controlsVisible = false; dockState.dockPage = version ? .version : .media; dockState.dockSide = .read; dockState.subtitleDock = true
         }
     }
 

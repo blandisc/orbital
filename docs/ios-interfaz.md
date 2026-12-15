@@ -565,21 +565,28 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   mismo dentro de un texto). Nunca la bandera pegada al nombre en un renglón y suelta en otro.
 - Todo está a la vista: tocar un idioma lo pone; tocar el puesto abre sus versiones (no recarga); solo ‹ › cambian de versión.
   En horizontal, en el SE o con letra grande, la lista se desplaza por dentro y «Listo» se queda fijo arriba a la derecha.
-- **Oyes y lees** (SI-A, Fer, 14 dic 2026: «Implementa la nueva tarjeta de acuerdo a tus recomendaciones»): arriba de la
-  tarjeta, dos tarjetas grandes (`SummaryTile`) dicen qué suena y qué lees («🇲🇽 Latino» · «Solo carteles, tu audio ya va en
-  español»), así se entiende de un vistazo por qué no hay subtítulos completos. Tocar una cambia la lista de abajo: «Lees»
-  (Apagados, Solo carteles, los idiomas, Otro idioma) u «Oyes» (las pistas y «En otra versión», sin hoja encima). Los
-  forzados se llaman «Solo carteles», nunca «Español · forzados · 2 de 4», y tocar un idioma pone sus subtítulos completos.
-  Tiempo, Tamaño, Una línea y Versión son botones al pie (`ToolButton`, la tarjeta de acción); Tiempo y Tamaño abren ahí sus
-  «−» «+» (`DesignRulesTests.testSubtitleDockSaysWhatYouHearAndRead`, `SubtitleContinueUITests.testHearAndReadCard`).
-  Si no cabe bajo el video (SI-D1 + SI-D3, Fer, 14 dic 2026: el Duo cerrado, el SE), va sin el título, con «?» y «Listo» a la
-  derecha de las tarjetas, y las tarjetas más bajitas: el ícono junto al idioma y sin su porqué (VoiceOver sigue diciendo los
-  dos); «Solo carteles» va sin su explicación. Se decide con la banda 16:9 y tu letra, no con el video puesto, y no cambia con
-  la tarjeta abierta (`PlayerLayout.compactSubtitleDock`, `PlayerLayoutTests`); con letra de accesibilidad también. Elegir
-  «Solo carteles» se recuerda como carteles para el siguiente episodio, pero solo con el mismo audio (`SubtitlePick.signs`,
-  `SubtitleFilter.signsFit`); tocar un idioma sin completos lo dice y no toca nada; la lista de versiones y «Probar otra» solo
-  cuentan los completos (`SubtitleFilter.full`, `PlayerModelTests+SoloCarteles`). «Tiempo» se abre solo mientras oye, no cada
-  vez que abres la tarjeta, y si lo cierras se queda cerrado.
+- **Audio y subtítulos, una sola superficie** (SI-A, Fer, 14 dic 2026: «Implementa la nueva tarjeta de acuerdo a tus
+  recomendaciones»; con el estilo OL-A, Fer, 14 dic 2026: «se ve cruda»). Arriba, las pestañas «Audio» y «Subtítulos»
+  (`DockTabs`) con lo que tienes puesto debajo, en gris y en una línea («🇲🇽 Latino», «Solo carteles»); la elegida lleva la
+  raya turquesa, y a la derecha van «?» y «Listo» (con letra muy grande, arriba). Acostado, una sola barra «Audio | Subtítulos
+  | Versión», sin pestañas dentro de pestañas. Tocar una pestaña cambia la lista de abajo: «Subtítulos» (Apagados, Solo
+  carteles, los idiomas, Otro idioma y, en gris al final, por qué no hay completos: «Tu audio ya va en español») o «Audio» (las
+  pistas y «En otra versión», sin hoja encima). Todo va sobre la misma tarjeta de vidrio: sin fichas ni cajas por dentro
+  (`VersionGroup(boxed: false)`, renglones divididos por una raya fina), sin anillo blanco, y turquesa solo la palomita y la
+  raya de la pestaña. Las banderas y los íconos van del mismo tamaño en una columna. Tiempo, Tamaño, Una línea y Versión son
+  círculos de vidrio con su nombre debajo, los mismos del reproductor y de la pausa (`PlayerCircleGlyph`); sin acción, apagados.
+  Tiempo y Tamaño abren ahí sus «−» «+» (`DesignRulesTests.testSubtitleDockSaysWhatYouHearAndRead` y
+  `testSubtitleDockIsOneSurface`, que falla si vuelve una caja, un contorno o un turquesa de más, con su autoprueba
+  `testSubtitleDockOneSurfaceCheckSeesABox`; `SubtitleContinueUITests.testHearAndReadCard`). Los forzados se llaman «Solo carteles», nunca
+  «Español · forzados · 2 de 4», y tocar un idioma pone sus subtítulos completos.
+  Si no cabe bajo el video (SI-D1 + SI-D3, Fer, 14 dic 2026: el Duo cerrado, el SE), es la misma tarjeta más bajita: sin el
+  porqué al final y «Solo carteles» sin su explicación (VoiceOver sigue diciendo lo puesto en la pestaña). Se decide con la
+  banda 16:9 y tu letra, no con el video puesto, y no cambia con la tarjeta abierta (`PlayerLayout.compactSubtitleDock`,
+  `PlayerLayoutTests`); con letra de accesibilidad también. Elegir «Solo carteles» se recuerda como carteles para el siguiente
+  episodio, pero solo con el mismo audio (`SubtitlePick.signs`, `SubtitleFilter.signsFit`); tocar un idioma sin completos lo
+  dice y no toca nada; la lista de versiones y «Probar otra» solo cuentan los completos (`SubtitleFilter.full`,
+  `PlayerModelTests+SoloCarteles`). «Tiempo» se abre solo mientras oye, no cada vez que abres la tarjeta, y si lo cierras se
+  queda cerrado.
 - Al tocar un renglón, su palomita cambia en ese instante. En una lista de Ajustes (`Form`), si la palomita sale un toque
   atrasada es que la fila la leía del modelo: va en los datos de la lista (`DesignRulesTests.testMarkedListsUseOneCheck`, 7 dic 2026).
 - Los botones que van en pareja («−» «+», ‹ ›) usan `DSIconButton(…, steady: true)`: el símbolo va en un marco fijo
