@@ -79,12 +79,24 @@ public enum PlanDePausa {
         junta && total > siempre + 1 ? siempre : total
     }
 
-    /// Las teclas en columnas iguales: cuántas caben por renglón con la más ancha (`mayor`) y lo ancho de cada una, repartiendo
-    /// el ancho parejo (los centros quedan parejos aunque un nombre sea más largo). Sin ancho, una por tecla.
-    public static func columnas(ancho: Double?, mayor: Double, cuantas: Int, espacio: Double) -> (cuantas: Int, celda: Double) {
-        guard let ancho, ancho.isFinite, cuantas > 0 else { return (max(cuantas, 1), mayor) }
-        let n = max(1, min(cuantas, Int((ancho + espacio) / (mayor + espacio))))
-        return (n, (ancho - espacio * Double(n - 1)) / Double(n))
+    /// Hasta dónde se achica «Volver» o «Seguir» antes de cortarse (el `DS.Size.statScale` de Orbital).
+    public static let achicar: Double = 0.6
+
+    /// Lo menos que mide la celda de una tecla: su círculo y un poco de aire para el nombre (que se parte en dos renglones).
+    public static let celdaMinima: Double = circulo + 16
+
+    /// Las teclas en columnas iguales, como en Orbital: todas en un renglón mientras cada celda mida al menos `minimo` (el
+    /// nombre largo se parte en dos renglones, no manda una tecla por renglón), y lo ancho de cada una repartido parejo (los
+    /// centros quedan parejos aunque un nombre sea más largo). Sin ancho, todas en un renglón de celdas mínimas.
+    public static func columnas(ancho: Double?, cuantas: Int, espacio: Double, minimo: Double = celdaMinima) -> (cuantas: Int, celda: Double) {
+        guard let ancho, ancho.isFinite, cuantas > 0 else { return (max(cuantas, 1), minimo) }
+        let n = max(1, min(cuantas, Int((ancho + espacio) / (minimo + espacio))))
+        return (n, max((ancho - espacio * Double(n - 1)) / Double(n), 0))
+    }
+
+    /// El centro de cada columna, desde la orilla: la tecla va centrada en su celda.
+    public static func centros(cuantas: Int, celda: Double, espacio: Double) -> [Double] {
+        (0 ..< max(cuantas, 0)).map { Double($0) * (celda + espacio) + celda / 2 }
     }
 
     /// Lo ancho de la columna de lado en una pantalla de este ancho.

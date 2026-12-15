@@ -1,3 +1,4 @@
+import OrbitalCore
 import OrbitalPartidas
 import SwiftUI
 
@@ -71,7 +72,7 @@ struct GamePauseStage<Panel: View>: View {
         .onReceive(NotificationCenter.default.publisher(for: Orientation.deviceDidRotate)) { _ in
             Task { @MainActor in
                 islandRight = GamePauseLayout.islandRight()
-                try? await Task.sleep(for: DS.Games.pauseRotateSettle)   // la pantalla termina de girar después del aviso
+                guard await Task.nap(for: DS.Games.pauseRotateSettle) else { return }   // la pantalla termina de girar después del aviso
                 islandRight = GamePauseLayout.islandRight()
             }
         }

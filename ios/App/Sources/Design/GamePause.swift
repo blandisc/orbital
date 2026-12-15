@@ -50,6 +50,10 @@ struct GamePause<Moments: View>: View {
     @Environment(\.gamePauseLayout) private var layout
     /// El alto de «Volver» y «Seguir», que crece con la letra: con letra muy grande las dos siguen midiendo igual.
     @ScaledMetric(relativeTo: .subheadline) private var resumeHeight = DS.Games.pauseResume
+    /// Con letra muy grande, «Volver» encima de «Seguir», los dos a todo lo ancho: lado a lado no cabía «Seguir» (en el SE
+    /// acostado le quedaban ~70 pt) y su alto escalado (~157 pt) se comía la pantalla.
+    private var actionsStacked: Bool { typeSize.isAccessibilitySize }
+    private var actionHeight: CGFloat { actionsStacked ? DS.Games.pauseResume : resumeHeight }
     /// De pie: hasta dónde baja la franja de arriba (los avisos del juego van debajo).
     @State private var headBottom: CGFloat = 0
     /// De pie, en la pausa (`GamePauseVeil.space`): dónde acaba el nombre y dónde empiezan los controles (el velo va pegado a
@@ -204,9 +208,10 @@ struct GamePause<Moments: View>: View {
     /// «Seguir», ancho, de vidrio teñido de turquesa hasta su orilla. De lado, «Volver» es solo su círculo, del alto de
     /// «Seguir». Las dos con la misma letra (la jerarquía la da el turquesa) y el mismo vidrio recortado: responden igual.
     private var actions: some View {
-        HStack(spacing: DS.Space.s2) {
+        let order = actionsStacked ? AnyLayout(VStackLayout(spacing: DS.Space.s2)) : AnyLayout(HStackLayout(spacing: DS.Space.s2))
+        return order {
             Button(action: back) {
-                if layout.form.deLado {
+                if layout.form.deLado && !actionsStacked {
                     // Un círculo de vidrio del alto de «Seguir», con su misma letra (`labelLarge`).
                     Image(systemName: "arrow.uturn.backward").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text)
                         .frame(width: resumeHeight, height: resumeHeight)
@@ -218,8 +223,10 @@ struct GamePause<Moments: View>: View {
                         .contentShape(Circle())
                 } else {
                     Label("Volver", systemImage: "arrow.uturn.backward").recipe(.labelLarge, color: DS.text)
-                        .padding(.horizontal, DS.Space.s4)
-                        .frame(minHeight: resumeHeight)
+                        .lineLimit(1).minimumScaleFactor(DS.Size.statScale)   // con letra muy grande, un renglón que se achica
+                        .labelStyle(GamePauseActionLabel(wordOnly: actionsStacked))
+                        .padding(.horizontal, DS.Space.s4).padding(.vertical, actionsStacked ? DS.Space.s2 : 0)
+                        .frame(maxWidth: actionsStacked ? .infinity : nil, minHeight: actionHeight)
                         .background {
                             Capsule().fill(.clear)
                                 .glassEffect(.regular.interactive(), in: Capsule())   // sobre el juego, como el reproductor
@@ -235,7 +242,10 @@ struct GamePause<Moments: View>: View {
             .accessibilityIdentifier("pause-back")
             Button(action: resume) {
                 Label("Seguir", systemImage: "play.fill").recipe(.labelLarge, color: DS.text)
-                    .frame(maxWidth: .infinity, minHeight: resumeHeight)
+                    .lineLimit(1).minimumScaleFactor(DS.Size.statScale)   // acostado con letra muy grande se partía letra por letra
+                    .labelStyle(GamePauseActionLabel(wordOnly: actionsStacked))
+                    .padding(.vertical, actionsStacked ? DS.Space.s2 : 0)
+                    .frame(maxWidth: .infinity, minHeight: actionHeight)
                     .background {
                         // Recortado a su cápsula: el turquesa llega a la orilla, sin el contorno oscuro del vidrio (la regla del ×2).
                         Capsule().fill(.clear)
@@ -381,6 +391,14 @@ private struct GamePauseKeyLabel: View {
 /// El velo de la pausa (PV-A, como arriba en el reproductor), pegado a lo que deja leer: de pie, suave bajo el nombre y
 /// firme desde `pauseVeilLead` antes de los controles hasta abajo (el juego no queda apagado); acostado, del ancho de la
 /// columna y su margen. El juego se sigue viendo y tocarlo sigue jugando.
+/// «Volver» y «Seguir»: con letra muy grande, solo la palabra (el ícono, del tamaño de la letra, no dejaba lugar y la cortaba).
+private struct GamePauseActionLabel: LabelStyle {
+    let wordOnly: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        if wordOnly { configuration.title } else { Label { configuration.title } icon: { configuration.icon } }
+    }
+}
+
 private struct GamePauseVeil: View {
     /// Donde se miden el nombre, los controles y el velo.
     nonisolated static let space = "game-pause"

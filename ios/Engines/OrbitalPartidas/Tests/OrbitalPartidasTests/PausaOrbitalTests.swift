@@ -140,15 +140,42 @@ final class PausaOrbitalTests: XCTestCase {
         XCTAssertEqual(t.a, (PlanDePausa.veloAbajo + 1) / 2, accuracy: 0.001, "casi opaco, no a media luz")
     }
 
-    /// Revisión de PV-A: las teclas van en columnas iguales (los centros parejos aunque «Acelerar ×3» sea más ancho).
+    /// Revisión de PV-A: las teclas van en columnas iguales (los centros parejos aunque «Acelerar ×3» sea más ancho), y como en
+    /// Orbital todas en un renglón con el nombre largo partido (revisión de 4613064fb: «Guardar este momento» de iCube mandaba
+    /// una tecla por renglón porque se medía en una sola línea).
     func testLasTeclasVanEnColumnasIguales() {
-        let tres = PlanDePausa.columnas(ancho: 300, mayor: 80, cuantas: 3, espacio: 8)
-        XCTAssertEqual(tres.cuantas, 3)
-        XCTAssertEqual(tres.celda, (300 - 16) / 3, accuracy: 0.001, "el ancho se reparte parejo")
-        let angosta = PlanDePausa.columnas(ancho: 200, mayor: 80, cuantas: 4, espacio: 8)
-        XCTAssertEqual(angosta.cuantas, 2, "las que caben con la más ancha; el resto abajo")
-        XCTAssertEqual(angosta.celda, 96, accuracy: 0.001)
-        XCTAssertEqual(PlanDePausa.columnas(ancho: nil, mayor: 80, cuantas: 3, espacio: 8).cuantas, 3)
+        let icube = PlanDePausa.columnas(ancho: 204, cuantas: 3, espacio: 8)
+        XCTAssertEqual(icube.cuantas, 3, "las tres de iCube en un renglón, en la columna acostada")
+        XCTAssertEqual(icube.celda, (204 - 16) / 3, accuracy: 0.001, "el ancho se reparte parejo")
+        XCTAssertGreaterThanOrEqual(icube.celda, PlanDePausa.circulo, "cada celda cabe su círculo")
+        let angosta = PlanDePausa.columnas(ancho: 140, cuantas: 4, espacio: 8)
+        XCTAssertEqual(angosta.cuantas, 2, "las que caben con la celda mínima; el resto abajo")
+        XCTAssertEqual(angosta.celda, 66, accuracy: 0.001)
+        XCTAssertEqual(PlanDePausa.columnas(ancho: nil, cuantas: 3, espacio: 8).cuantas, 3)
+        XCTAssertEqual(PlanDePausa.columnas(ancho: 10, cuantas: 3, espacio: 8).cuantas, 1, "nunca cero columnas")
+        // Cada tecla va centrada en su celda: los centros a pasos iguales, a media celda de la orilla.
+        XCTAssertEqual(PlanDePausa.centros(cuantas: 3, celda: 60, espacio: 8), [30, 98, 166])
+        XCTAssertEqual(PlanDePausa.centros(cuantas: 0, celda: 60, espacio: 8), [])
+    }
+
+    /// FlowDePausa reparte con el plan, mide cada renglón en el ancho de su celda (el nombre partido, sin encimarse) y la pausa
+    /// enciende sus propios avisos de giro.
+    func testLaFilaDeConsolaUsaElPlan() throws {
+        let consola = try String(contentsOf: repo.appendingPathComponent("ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
+        XCTAssertTrue(consola.contains("let x = bounds.minX + CGFloat(centros[c])")
+                      && consola.contains("PlanDePausa.centros(cuantas: n, celda: Double(celda), espacio: Double(espacio))"), "los centros, del plan")
+        XCTAssertTrue(consola.contains("$0.sizeThatFits(ProposedViewSize(width: celda, height: nil)).height")
+                      && !consola.contains("sizeThatFits(.unspecified)"), "el alto de un renglón, en el ancho de su celda")
+        XCTAssertTrue(consola.contains(".onAppear { UIDevice.current.beginGeneratingDeviceOrientationNotifications() }")
+                      && consola.contains(".onDisappear { UIDevice.current.endGeneratingDeviceOrientationNotifications() }"),
+                      "la pausa enciende sus propios avisos de giro")
+        XCTAssertTrue(consola.contains("let apiladas = letra.isAccessibilitySize, alto = apiladas ? PlanDePausa.altoSeguir : altoSeguir")
+                      && consola.contains("let orden = apiladas ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))")
+                      && consola.contains("if deLado && !apiladas {"),
+                      "con letra muy grande, «Volver» encima de «Seguir» (lado a lado «Seguir» se cortaba)")
+        XCTAssertFalse(consola.contains("try?"), "sin tragarse errores a ciegas (trinquete de concurrencia)")
+        XCTAssertEqual(consola.components(separatedBy: ".lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: apiladas))").count - 1, 2,
+                       "«Volver» y «Seguir» en un renglón que se achica (con letra muy grande se partían letra por letra)")
     }
 
     /// «Más» como en Orbital: con lo de vez en cuando junto, solo las primeras sueltas; un «Más» de una sola no se hace.
@@ -170,7 +197,7 @@ final class PausaOrbitalTests: XCTestCase {
         XCTAssertTrue(consola.contains("deLado ? .subheadline.weight(.semibold) : .headline"), "el nombre con la letra de Orbital (de lado, más chica)")
         XCTAssertTrue(consola.contains("@ScaledMetric(relativeTo: .subheadline) private var altoSeguir = PlanDePausa.altoSeguir")
                       && consola.contains(".frame(width: altoSeguir, height: altoSeguir).vidrioDePausa(Circle())")
-                      && consola.contains(".frame(maxWidth: .infinity, minHeight: altoSeguir)"),
+                      && consola.contains(".frame(maxWidth: .infinity, minHeight: alto)"),
                       "de lado, «Volver» del alto de «Seguir», también con letra muy grande")
         XCTAssertTrue(consola.contains("Image(systemName: \"arrow.uturn.backward\").font(.subheadline.weight(.semibold))"),
                       "de lado, el ícono de «Volver» con la letra de «Seguir» (labelLarge en Orbital)")

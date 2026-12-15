@@ -90,7 +90,7 @@ public struct PausaOrbital: View {
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
             Task { @MainActor in
                 islaALaDerecha = Self.leerIsla()
-                try? await Task.sleep(for: PlanDePausa.asentarGiro)   // la pantalla termina de girar después del aviso
+                do { try await Task.sleep(for: PlanDePausa.asentarGiro) } catch { return }   // la pantalla termina de girar después del aviso
                 islaALaDerecha = Self.leerIsla()
             }
         }
@@ -254,15 +254,20 @@ public struct PausaOrbital: View {
     /// «Volver» (sale directo; de lado, solo su círculo, del alto de «Seguir») y «Seguir», ancho, de vidrio con el turquesa de
     /// `PlanDePausa.tinteSeguir`, en el rincón del pulgar. Las dos con la misma letra: la jerarquía la da el turquesa.
     private func acciones(deLado: Bool) -> some View {
-        HStack(spacing: 8) {
+        // Con letra muy grande, «Volver» encima de «Seguir», los dos a todo lo ancho (como en Orbital): lado a lado no cabía.
+        let apiladas = letra.isAccessibilitySize, alto = apiladas ? PlanDePausa.altoSeguir : altoSeguir
+        let orden = apiladas ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return orden {
             Button(action: volver) {
                 Group {
-                    if deLado {
+                    if deLado && !apiladas {
                         Image(systemName: "arrow.uturn.backward").font(.subheadline.weight(.semibold))
                             .frame(width: altoSeguir, height: altoSeguir).vidrioDePausa(Circle())
                     } else {
                         Label(Textos.volverCorto, systemImage: "arrow.uturn.backward").font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 16).frame(minHeight: altoSeguir).vidrioDePausa(Capsule())
+                            .lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: apiladas))
+                            .padding(.horizontal, 16).padding(.vertical, apiladas ? 8 : 0)
+                            .frame(maxWidth: apiladas ? .infinity : nil, minHeight: alto).vidrioDePausa(Capsule())
                     }
                 }
                 .contentShape(Capsule())
@@ -272,7 +277,9 @@ public struct PausaOrbital: View {
             Button(action: seguir) {
                 let t = PlanDePausa.tinteSeguir
                 Label(Textos.seguir, systemImage: "play.fill").font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: altoSeguir)
+                    .lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: apiladas))   // con letra muy grande se partía letra por letra
+                    .padding(.vertical, apiladas ? 8 : 0)
+                    .frame(maxWidth: .infinity, minHeight: alto)
                     .vidrioDePausa(Capsule(), tinte: Color(.sRGB, red: t.r, green: t.g, blue: t.b, opacity: t.a))
                     .contentShape(Capsule())
             }
@@ -338,41 +345,50 @@ extension View {
     }
 }
 
-/// Las teclas en columnas iguales (los centros quedan parejos aunque un nombre sea más largo, como en Orbital): tantas por
-/// renglón como quepan con la más ancha, y el resto abajo.
+/// «Volver» y «Seguir»: con letra muy grande, solo la palabra (el ícono, del tamaño de la letra, no dejaba lugar y la cortaba).
+struct EtiquetaDeAccion: LabelStyle {
+    let soloPalabra: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        if soloPalabra { configuration.title } else { Label { configuration.title } icon: { configuration.icon } }
+    }
+}
+
+/// Las teclas en columnas iguales (los centros quedan parejos aunque un nombre sea más largo, como en Orbital): todas en un
+/// renglón mientras quepan con su celda mínima, el nombre partido en dos dentro de su celda, y el resto abajo.
 struct FlowDePausa: Layout {
     var espacio: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let (n, celda) = columnas(ancho: proposal.width, subviews: subviews)
-        let altos = renglones(n: n, subviews: subviews)
+        let altos = renglones(n: n, celda: celda, subviews: subviews)
         return CGSize(width: proposal.width ?? (celda * CGFloat(n) + espacio * CGFloat(max(n - 1, 0))),
                       height: altos.reduce(0, +) + espacio * CGFloat(max(altos.count - 1, 0)))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let (n, celda) = columnas(ancho: bounds.width, subviews: subviews)
-        let altos = renglones(n: n, subviews: subviews)
+        let altos = renglones(n: n, celda: celda, subviews: subviews)
+        let centros = PlanDePausa.centros(cuantas: n, celda: Double(celda), espacio: Double(espacio))
         var y = bounds.minY
         for (r, alto) in altos.enumerated() {
             for c in 0 ..< n where r * n + c < subviews.count {
-                let x = bounds.minX + CGFloat(c) * (celda + espacio) + celda / 2
+                let x = bounds.minX + CGFloat(centros[c])
                 subviews[r * n + c].place(at: CGPoint(x: x, y: y), anchor: .top, proposal: ProposedViewSize(width: celda, height: nil))
             }
             y += alto + espacio
         }
     }
 
-    /// Cuántas columnas caben con la tecla más ancha y lo ancho de cada una (el ancho se reparte parejo).
+    /// Cuántas columnas caben con la celda mínima y lo ancho de cada una (el ancho se reparte parejo).
     func columnas(ancho: CGFloat?, subviews: Subviews) -> (Int, CGFloat) {
-        let mayor = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
-        let c = PlanDePausa.columnas(ancho: ancho.map(Double.init), mayor: Double(mayor), cuantas: subviews.count, espacio: Double(espacio))
+        let c = PlanDePausa.columnas(ancho: ancho.map(Double.init), cuantas: subviews.count, espacio: Double(espacio))
         return (c.cuantas, CGFloat(c.celda))
     }
 
-    private func renglones(n: Int, subviews: Subviews) -> [CGFloat] {
+    /// El alto de cada renglón, medido en el ancho de su celda (con el nombre partido, no en una línea: si no, se encimaba).
+    private func renglones(n: Int, celda: CGFloat, subviews: Subviews) -> [CGFloat] {
         stride(from: 0, to: subviews.count, by: n).map { inicio in
-            subviews[inicio ..< min(inicio + n, subviews.count)].map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
+            subviews[inicio ..< min(inicio + n, subviews.count)].map { $0.sizeThatFits(ProposedViewSize(width: celda, height: nil)).height }.max() ?? 0
         }
     }
 }

@@ -211,7 +211,26 @@ extension DesignRulesTests {
                        "las teclas (y «Más») en columnas iguales: los centros parejos")
         XCTAssertTrue(piece.contains("Spacer(minLength: 0)   // «Guardar» en la orilla"), "«Guardar» en la orilla derecha")
         XCTAssertTrue(piece.contains("@ScaledMetric(relativeTo: .subheadline) private var resumeHeight = DS.Games.pauseResume")
-                      && piece.contains(".frame(width: resumeHeight, height: resumeHeight)") && piece.contains(".frame(maxWidth: .infinity, minHeight: resumeHeight)"), "de lado, «Volver» del alto de «Seguir»")
+                      && piece.contains(".frame(width: resumeHeight, height: resumeHeight)") && piece.contains(".frame(maxWidth: .infinity, minHeight: actionHeight)"), "de lado, «Volver» del alto de «Seguir»")
+        // Revisión de 4613064fb: con letra muy grande, una encima de la otra (lado a lado «Seguir» se cortaba).
+        XCTAssertTrue(piece.contains("private var actionsStacked: Bool { typeSize.isAccessibilitySize }")
+                      && piece.contains("let order = actionsStacked ? AnyLayout(VStackLayout(spacing: DS.Space.s2)) : AnyLayout(HStackLayout(spacing: DS.Space.s2))")
+                      && piece.contains("if layout.form.deLado && !actionsStacked {")
+                      && piece.contains("private var actionHeight: CGFloat { actionsStacked ? DS.Games.pauseResume : resumeHeight }"),
+                      "con letra muy grande, «Volver» encima de «Seguir», sin el alto escalado")
+        XCTAssertTrue(piece.contains("recipe(.labelLarge, color: DS.text)\n                    .lineLimit(1).minimumScaleFactor(DS.Size.statScale)")
+                      && piece.contains("recipe(.labelLarge, color: DS.text)\n                        .lineLimit(1).minimumScaleFactor(DS.Size.statScale)"),
+                      "«Seguir» y «Volver» en un renglón que se achica (acostado con letra muy grande se partían letra por letra)")
+        XCTAssertEqual(piece.components(separatedBy: ".labelStyle(GamePauseActionLabel(wordOnly: actionsStacked))").count - 1, 2,
+                       "con letra muy grande, «Volver» y «Seguir» solo con la palabra (el ícono la cortaba)")
+        // El velo acostado va del lado del juego y se voltea con la columna; los avisos de giro los enciende la pausa misma.
+        XCTAssertTrue(piece.contains(".background { GamePauseVeil(form: layout.form).padding(left ? .trailing : .leading, -DS.Games.pauseSideVeil) }"),
+                      "acostado, el velo se alarga hacia el juego (no hacia la orilla de la pantalla)")
+        XCTAssertTrue(piece.contains(".scaleEffect(x: left ? 1 : -1)"), "acostado con la columna a la derecha, el velo se voltea")
+        XCTAssertTrue(stage.contains(".onAppear { Orientation.beginDeviceNotifications() }")
+                      && stage.contains(".onDisappear { Orientation.endDeviceNotifications() }"),
+                      "la pausa enciende sus propios avisos de giro (la de regreso de una consola se abre sin el juego)")
+        XCTAssertTrue(stage.contains("guard await Task.nap(for: DS.Games.pauseRotateSettle) else { return }"), "vuelve a ver la isla cuando termina de girar")
         XCTAssertTrue(piece.contains("Label(\"Volver\", systemImage: \"arrow.uturn.backward\").recipe(.labelLarge, color: DS.text)")
                       && piece.contains("Label(\"Seguir\", systemImage: \"play.fill\").recipe(.labelLarge, color: DS.text)"),
                       "«Volver» y «Seguir» con la misma letra: la jerarquía la da el turquesa")
