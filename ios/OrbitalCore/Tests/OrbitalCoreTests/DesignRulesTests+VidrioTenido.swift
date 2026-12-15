@@ -74,9 +74,7 @@ extension DesignRulesTests {
                                             ".background { Capsule().fill(.clear).glassEffect(.regular, in: Capsule()) }", "Text(a)", ".glassEffect(.regular, in: Capsule())"]), [])
 
         // Heredados, con su motivo. Cada uno existe y de verdad rompe la regla: así la lista solo baja.
-        let inherited: [String: String] = [
-            "GamePauseStage.swift": "el brillo de color de la pausa va dentro del vidrio; se rehace con PV-A",
-        ]
+        let inherited: [String: String] = [:]   // la pausa de los juegos salió con PV-A (14 dic 2026)
         let files = try sources(["Design", "Screens"])
         var offenders: [String] = []
         for file in files {

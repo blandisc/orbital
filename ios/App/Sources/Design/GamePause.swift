@@ -4,10 +4,12 @@ import SwiftUI
 
 // PZ-C · PZH-1 · PZM-A (Fer, 14 dic 2026: «Vamos con tu sugerencia, solamente pule el que es acostado»). La pausa de los
 // juegos, una sola para los que se juegan dentro (GameInsideView), el de muestra (GamePlayView) y la de regreso de una app de
-// consola (GameAwayPause). El juego se queda a la vista: arriba, una franja de vidrio con el nombre y la línea de tu partida;
-// abajo, una barra con tus momentos, las teclas con su nombre y, en el rincón del pulgar, «Volver» y «Seguir». Acostado, una
-// barra angosta a un lado. Siempre de vidrio oscuro (`DesignRulesTests.testGamePausesAreTheSamePause`); dónde va lo decide
-// `GamePauseStage` con `PlanDePausa`, el mismo plan que sigue `PausaOrbital` en GameCube y Xbox.
+// consola (GameAwayPause). El juego se queda a la vista: arriba, el nombre y la línea de tu partida;
+// abajo, tus momentos, las teclas con su nombre y, en el rincón del pulgar, «Volver» y «Seguir». Acostado, una columna
+// angosta a un lado. PV-A (Fer, 14 dic 2026: «Como el reproductor»): sin franja ni barra; cada control flota solo en un
+// círculo o cápsula de vidrio oscuro como los del reproductor, sobre un velo (`ArtVeil`) que deja leer sobre un juego claro
+// (`DesignRulesTests.testThePauseLooksLikeThePlayerControls`). Dónde va lo decide `GamePauseStage` con `PlanDePausa`, el
+// mismo plan que sigue `PausaOrbital` en GameCube y Xbox.
 
 /// Una tecla de la pausa (Sonido, Acelerar, Trucos, Piel, Botones): un ícono con su nombre.
 struct GamePauseKey: Identifiable {
@@ -70,34 +72,25 @@ struct GamePause<Moments: View>: View {
         .background { Button("Cerrar y seguir jugando", action: resume).shownKeyboardShortcut(.cancelAction).hidden().disabled(writing) }
     }
 
-    /// De pie (y en el Duo abierto, el iPad y la Mac): franja arriba, barra abajo, las dos con su ancho máximo y al centro.
+    /// De pie (y en el Duo abierto, el iPad y la Mac): el nombre arriba sobre el velo y, abajo, los controles sueltos; con
+    /// ancho máximo y al centro.
     private var standing: some View {
-        VStack(spacing: 0) {
-            head.padding(DS.Games.pauseAir).frame(maxWidth: .infinity, alignment: .leading).gamePauseGlass(from: .top)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headBottom = $0 + DS.Space.s2 * 2 }
-            Spacer(minLength: DS.Space.s4)
-            ViewThatFits(in: .vertical) {
-                bar
-                ScrollView { bar }.scrollBounceBehavior(.basedOnSize)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .gamePauseGlass(from: .bottom)
-        }
-        .frame(maxWidth: DS.Games.pauseWidth, maxHeight: .infinity)
-        .padding(DS.Space.s2)
-    }
-
-    private var bar: some View {
         VStack(alignment: .leading, spacing: DS.Space.s4) {
+            head.frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headBottom = $0 + DS.Games.pauseAir * 2 }
+            Spacer(minLength: 0)
             moments
             keyRow
             status
             actions
         }
         .padding(DS.Games.pauseAir)
+        .frame(maxWidth: DS.Games.pauseWidth, maxHeight: .infinity)
+        .frame(maxWidth: .infinity)
+        .background { GamePauseVeil(form: layout.form) }
     }
 
-    /// PZH-1: acostado, una barra angosta del lado contrario a la isla; el juego grande del otro lado. Todo cabe sin deslizar
+    /// PZH-1: acostado, una columna angosta del lado contrario a la isla; el juego grande del otro lado. Todo cabe sin deslizar
     /// en el SE de lado (si la letra es muy grande, se desliza).
     private func lying(left: Bool) -> some View {
         HStack(spacing: 0) {
@@ -108,10 +101,9 @@ struct GamePause<Moments: View>: View {
             }
             .frame(width: layout.sideWidth)
             .frame(maxHeight: .infinity)
-            .gamePauseGlass(from: left ? .trailing : .leading)
-            .padding(.vertical, DS.Space.s2)
             if left { Spacer(minLength: 0) }
         }
+        .background { GamePauseVeil(form: layout.form) }
     }
 
     private var sideBar: some View {
@@ -123,7 +115,7 @@ struct GamePause<Moments: View>: View {
             status
             actions
         }
-        .padding(DS.Space.s4)
+        .padding(DS.Games.pauseAir)
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
@@ -131,7 +123,7 @@ struct GamePause<Moments: View>: View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
             // PP-1: solo el nombre del juego.
             Text(verbatim: title).recipe(layout.form.deLado ? .labelLarge : .cardTitle).lineLimit(2)
-            // PZM-A: corta y con cuándo; de lado, aún más corta.
+            // PZM-A: corta y con cuándo; de lado, aún más corta (siempre dice adónde va).
             if let line = layout.form.deLado ? savedShort ?? saved : saved {
                 Group {
                     if let savedMark { Label { line } icon: { Image(systemName: savedMark) }.recipe(.footnote, color: DS.textMuted) }
@@ -144,32 +136,40 @@ struct GamePause<Moments: View>: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// Sonido y Acelerar siempre; Trucos, Piel y Botones sueltos si caben y si no en «Más» (`PlanDePausa.juntaEnMas`). Con
-    /// letra muy grande, en lista con el nombre al lado (se lee completo).
+    /// Sonido y Acelerar siempre; Trucos, Piel y Botones sueltos si caben y si no en «Más» (`PlanDePausa.juntaEnMas`). Cada
+    /// tecla es un círculo de vidrio como los botones del reproductor, con su nombre debajo. Con letra muy grande, en lista con
+    /// el nombre al lado (se lee completo).
     private var keyRow: some View {
         let big = typeSize.isAccessibilitySize
         let gather = PlanDePausa.juntaEnMas(letraGrande: big, duoCerrado: layout.tight, forma: layout.form)
         let shown = gather ? keys : keys + more
-        let shape: ActionTileLabel.KeyShape = big ? .inline : .stacked
-        let row = big ? AnyLayout(VStackLayout(spacing: DS.Space.s2)) : AnyLayout(HStackLayout(spacing: DS.Space.s2))
+        let row = big ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s2)) : AnyLayout(HStackLayout(alignment: .center, spacing: DS.Space.s2))   // al centro: «Más» (un Menu) trae aire alrededor
         return row {
             ForEach(shown) { key in
-                Button(action: key.action) { ActionTileLabel(style: .key, keyShape: shape, title: key.name, symbol: key.symbol, active: key.active, tint: DS.switchOn) }   // no-es-título: el nombre de una tecla
+                Button(action: key.action) { GamePauseKeyLabel(name: key.name, symbol: key.symbol, active: key.active, inline: big) }
                     .buttonStyle(.plain)
                     .accessibilityHint(key.hint ?? Text(verbatim: ""))
                     .accessibilityAddTraits(key.active ? .isSelected : [])
                     .accessibilityIdentifier("pause-key-\(key.id)")
             }
             if gather, !more.isEmpty {
-                Menu {
-                    ForEach(more) { key in
-                        Button(action: key.action) { Label { key.name } icon: { Image(systemName: key.symbol) } }
+                // El Menu va encima de la tecla dibujada: como etiqueta de un Menu, la tecla perdía el aire entre el círculo y su nombre.
+                // Dibujada como botón (sin acción ni toque) para que se apague igual que las demás mientras se guarda.
+                Button {} label: { GamePauseKeyLabel(name: Text("Más"), symbol: "ellipsis", inline: big) }
+                    .buttonStyle(.plain)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .overlay {
+                        Menu {
+                            ForEach(more) { key in
+                                Button(action: key.action) { Label { key.name } icon: { Image(systemName: key.symbol) } }
+                            }
+                        } label: {
+                            Color.clear.contentShape(Rectangle())
+                        }
+                        .accessibilityLabel(Text("Más"))
+                        .accessibilityIdentifier("pause-key-more")
                     }
-                } label: {
-                    ActionTileLabel(style: .key, keyShape: shape, title: Text("Más"), symbol: "ellipsis")   // no-es-título: el nombre de una tecla
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("pause-key-more")
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -181,24 +181,37 @@ struct GamePause<Moments: View>: View {
     }
 
     /// En el rincón del pulgar, donde está el botoncito que abrió la pausa: «Volver» (sale directo, guardando dónde ibas) y
-    /// «Seguir», ancho.
+    /// «Seguir», ancho, de vidrio teñido de turquesa hasta su orilla. De lado, «Volver» es solo su círculo.
     private var actions: some View {
         HStack(spacing: DS.Space.s2) {
             Button(action: back) {
-                Label("Volver", systemImage: "arrow.uturn.backward")
-                    .labelStyle(.titleAndIcon)
-                    .frame(minHeight: DS.Games.pauseResume)
+                if layout.form.deLado {
+                    PlayerCircleGlyph(symbol: "arrow.uturn.backward")
+                } else {
+                    Label("Volver", systemImage: "arrow.uturn.backward").recipe(.labelLarge)
+                        .padding(.horizontal, DS.Space.s4)
+                        .frame(minHeight: DS.Games.pauseResume)
+                        .background { Capsule().fill(.clear).glassEffect(.regular.interactive(), in: Capsule()) }
+                        .contentShape(Capsule())
+                }
             }
-            .dsSecondaryButton()
+            .buttonStyle(.plain)
             .disabled(writing)
             .accessibilityLabel(Text("Volver a Orbital"))
             .accessibilityHint(Text("Sigues justo aquí al volver"))
             .accessibilityIdentifier("pause-back")
             Button(action: resume) {
-                Label("Seguir", systemImage: "play.fill").font(DS.TextRecipe.cardTitle.font)
+                Label("Seguir", systemImage: "play.fill").recipe(.cardTitle)
                     .frame(maxWidth: .infinity, minHeight: DS.Games.pauseResume)
+                    .background {
+                        Capsule().fill(.clear)
+                            .glassEffect(.regular.tint(DS.scrimStrong.mix(with: DS.switchOn, by: DS.Games.pauseResumeTint)).interactive(), in: Capsule())
+                            // Recortado a su cápsula: el turquesa llega a la orilla, sin el contorno oscuro del vidrio (la regla del ×2).
+                            .clipShape(Capsule())
+                    }
+                    .contentShape(Capsule())
             }
-            .dsPrimaryButton(shape: .capsule)
+            .buttonStyle(.plain)
             .disabled(writing)
             .accessibilityIdentifier("pause-resume")
         }
@@ -226,8 +239,9 @@ struct GameMoment: Identifiable {
     let date: Date
 }
 
-/// «Tus momentos» en la pausa: los últimos tres como fotos y «Todos» (la colección). Tocar una foto vuelve a ese instante;
-/// mantenerla abre «Volver aquí» y «Borrar». Un juego nuevo invita a guardar el primero.
+/// «Tus momentos» en la pausa (PV-A): una cápsula de vidrio con la última foto y la cuenta; al tocarla se abren los últimos
+/// tres y «Todos» (la colección). Junto a ella, «Guardar» en su círculo. Tocar una foto vuelve a ese instante; mantenerla abre
+/// «Volver aquí» y «Borrar». Un juego nuevo invita a guardar el primero.
 struct GameMomentStrip: View {
     let moments: [GameMoment]
     let total: Int
@@ -238,54 +252,74 @@ struct GameMomentStrip: View {
     /// Ya hay 12: guardar reemplaza el más viejo (se avisa antes).
     var full = false
     @Environment(\.gamePauseLayout) private var layout
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var expanded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            // Fer, 13 dic 2026: «no es claro el guardado». Los momentos son guardados rápidos de este iPhone; la partida del
-            // juego (arriba) es la que va a la TV.
-            // PP-2B (Fer, 14 dic 2026): «Guardar» vive con tus momentos, en su encabezado, aunque todavía no haya ninguno;
-            // arriba quedan solo Sonido y Acelerar.
-            // PZ-C: «Tus momentos · 3 de 12» (sin la frase de cada vez); de lado, «Guardar» es solo su ícono.
+            if expanded { opened.transition(.opacity) }
+            // PP-2B: «Guardar» vive con tus momentos, también sin ninguno.
             HStack(alignment: .center, spacing: DS.Space.s2) {
-                Text("Tus momentos · \(total) de \(InsideStates.keep)").recipe(layout.form.deLado ? .footnote : .labelLarge).monospacedDigit()
-                Spacer(minLength: 0)
-                Button(action: save) {
-                    Label("Guardar", systemImage: DS.Symbol.saveState)
-                        .labelStyle(GamePauseSaveLabel(iconOnly: layout.form.deLado))
-                }
-                    .dsSecondaryButton().dsControlSize(.regular)
+                Button { withAnimation(DS.Motion.base(reduceMotion)) { expanded.toggle() } } label: { capsule }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Tus momentos, \(total) de \(InsideStates.keep)"))
+                    .accessibilityHint(expanded ? Text("Esconde tus momentos") : Text("Muestra tus momentos"))
+                    .accessibilityIdentifier("pause-moments")
+                Button(action: save) { PlayerCircleGlyph(symbol: DS.Symbol.saveState) }
+                    .buttonStyle(.plain)
                     .accessibilityLabel(Text("Guardar un momento"))
                     .accessibilityHint(full ? Text("Reemplaza el más viejo") : Text(verbatim: ""))
                     .accessibilityIdentifier("pause-moments-save")
             }
-            if moments.isEmpty {
-                // Sin lugar punteado: «Guardar» ya está en el encabezado (revisión del 14 dic 2026).
-                Text("Guarda un momento y vuelve a él cuando quieras.").recipe(.footnote, color: DS.textMuted)
-                    .multilineTextAlignment(.leading)
-            } else {
-                HStack(alignment: .top, spacing: DS.Space.s2) {
-                    ForEach(moments.prefix(InsideStates.inPause)) { moment in
-                        GameMomentButton(moment: moment, open: open, delete: delete)
-                    }
-                    // Con 4 o más, sin huecos (antes el rango quedaba al revés y la app se cerraba al guardar el cuarto).
-                    ForEach(0 ..< InsideStates.pauseGaps(moments.count), id: \.self) { _ in Spacer(minLength: 0).frame(maxWidth: .infinity) }
-                    Button(action: all) {
-                        VStack(alignment: .leading, spacing: DS.Space.s1) {
-                            RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous).fill(DS.fill)
-                                .aspectRatio(DS.Games.momentAspect, contentMode: .fit)
-                                .overlay { Text("Todos").recipe(.labelLarge) }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityLabel(Text("Todos tus momentos, \(total) de \(InsideStates.keep)"))
-                    .accessibilityIdentifier("pause-moments-all")
-                }
+        }
+    }
+
+    /// Abierta: los últimos tres y «Todos»; sin ninguno, la invitación a guardar el primero.
+    @ViewBuilder private var opened: some View {
+        if moments.isEmpty {
+            Text("Guarda un momento y vuelve a él cuando quieras.").recipe(.footnote, color: DS.textMuted)
+                .multilineTextAlignment(.leading)
+        } else {
+            row
+        }
+    }
+
+    /// La cápsula: la última foto y «Tus momentos · 4 de 12» (de lado, «Momentos · 4»).
+    private var capsule: some View {
+        HStack(spacing: DS.Space.s2) {
+            GameMomentPhoto(photo: moments.first?.photo).frame(width: DS.Games.momentChip * DS.Games.momentAspect, height: DS.Games.momentChip)
+            (layout.form.deLado ? Text("Momentos · \(total)") : Text("Tus momentos · \(total) de \(InsideStates.keep)"))
+                .recipe(.labelLarge).monospacedDigit().lineLimit(1).minimumScaleFactor(DS.Size.statScale)
+            Image(systemName: expanded ? "chevron.down" : "chevron.up").font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textMuted)
+        }
+        .padding(.leading, DS.Space.s1).padding(.trailing, DS.Space.s4)
+        .frame(minHeight: DS.PlayerPanel.circle)
+        .background { Capsule().fill(.clear).glassEffect(.regular.interactive(), in: Capsule()) }
+        .contentShape(Capsule())
+    }
+
+    /// Los últimos tres y «Todos».
+    private var row: some View {
+        HStack(alignment: .top, spacing: DS.Space.s2) {
+            ForEach(moments.prefix(InsideStates.inPause)) { moment in
+                GameMomentButton(moment: moment, open: open, delete: delete)
             }
+            // Con 4 o más, sin huecos (antes el rango quedaba al revés y la app se cerraba al guardar el cuarto).
+            ForEach(0 ..< InsideStates.pauseGaps(moments.count), id: \.self) { _ in Spacer(minLength: 0).frame(maxWidth: .infinity) }
+            Button(action: all) {
+                // Del tamaño de una foto, de vidrio como el resto de la pausa.
+                Color.clear.aspectRatio(DS.Games.momentAspect, contentMode: .fit)
+                    .overlay { Text("Todos").recipe(.labelLarge).lineLimit(1).minimumScaleFactor(DS.Size.statScale) }
+                    .background { RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous).fill(.clear).glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous)) }
+                    .contentShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
+            .accessibilityLabel(Text("Todos tus momentos, \(total) de \(InsideStates.keep)"))
+            .accessibilityIdentifier("pause-moments-all")
         }
     }
 }
-
 /// «Todos»: la colección de un juego (hasta 12), la más nueva primero, con su fecha; «Guardar ahora» al final si cabe.
 struct GameMomentsGallery: View {
     let title: String
@@ -378,10 +412,47 @@ private struct GameMomentPhoto: View {
     }
 }
 
-/// «Guardar» con su nombre o, en la barra de lado, solo el ícono.
-private struct GamePauseSaveLabel: LabelStyle {
-    let iconOnly: Bool
-    func makeBody(configuration: Configuration) -> some View {
-        if iconOnly { configuration.icon } else { Label(configuration) }
+/// PV-A: una tecla de la pausa como los botones del reproductor (`PlayerCircleGlyph`), con su nombre debajo; prendida, en
+/// turquesa. Con letra muy grande, el nombre al lado.
+private struct GamePauseKeyLabel: View {
+    let name: Text
+    let symbol: String
+    var active = false
+    var inline = false
+
+    var body: some View {
+        let glyph = PlayerCircleGlyph(symbol: symbol, tint: active ? DS.switchOn : DS.text)
+        if inline {
+            HStack(spacing: DS.Space.s2) { glyph; name.recipe(.labelLarge) }
+        } else {
+            VStack(spacing: DS.Space.s1) {
+                glyph
+                name.recipe(.caption).lineLimit(2).multilineTextAlignment(.center)
+            }
+            .frame(minWidth: DS.PlayerPanel.circle)
+        }
+    }
+}
+
+/// El velo de la pausa (PV-A, como arriba en el reproductor): oscurece suave donde van el nombre y los controles para que se
+/// lean sobre un juego claro; el juego se sigue viendo y tocarlo sigue jugando.
+private struct GamePauseVeil: View {
+    let form: PlanDePausa.Forma
+
+    var body: some View {
+        Group {
+            switch form {
+            case .abajo:
+                // Arriba suave (el nombre); abajo firme desde un tercio, para que los controles se lean sobre un juego claro.
+                ZStack {
+                    ArtVeil(kind: .top, at: DS.Games.pauseVeilTop, strength: .soft)
+                    ArtVeil(kind: .bottom, at: DS.Games.pauseVeilFrom, until: DS.Games.pauseVeilFull)
+                }
+            case .lado(let left): ArtVeil(kind: .leading).scaleEffect(x: left ? 1 : -1)
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

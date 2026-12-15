@@ -15979,6 +15979,17 @@
         }
       }
     },
+    "Esconde tus momentos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hides your moments"
+          }
+        }
+      }
+    },
     "Esconder": {
       "extractionState": "manual",
       "localizations": {
@@ -25688,6 +25699,17 @@
         }
       }
     },
+    "Momentos · %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moments · %lld"
+          }
+        }
+      }
+    },
     "Mosaico": {
       "extractionState": "manual",
       "localizations": {
@@ -25871,6 +25893,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Too many active downloads · I'll request it again when a slot frees up"
+          }
+        }
+      }
+    },
+    "Muestra tus momentos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows your moments"
           }
         }
       }
@@ -46433,6 +46466,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your moments · %lld of %lld"
+          }
+        }
+      }
+    },
+    "Tus momentos, %lld de %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your moments, %lld of %lld"
           }
         }
       }

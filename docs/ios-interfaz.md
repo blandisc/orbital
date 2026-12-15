@@ -675,6 +675,13 @@ frases de cada vez, o si las dos pausas dejan de seguir el mismo plan.
 La pausa dice solo el nombre del juego, sin «en pausa», en las cinco consolas (PP-1), y «Guardar» un momento vive en el
 encabezado de «Tus momentos», a la vista aunque todavía no haya ninguno; arriba quedan solo Sonido y Acelerar (PP-2B, Fer,
 14 dic 2026). `DesignRulesTests.testThePauseSaysJustTheGameAndSavesWithTheMoments` lo cuida.
+**La pausa de un juego se ve como los controles del reproductor: controles sueltos en vidrio oscuro, sin paneles** (PV-A,
+Fer, 14 dic 2026: «Como el reproductor»). Sin franja ni barra ni brillos: el nombre y la línea de tu partida arriba sobre el
+velo del reproductor (`ArtVeil`); cada tecla en el círculo de los botones del reproductor (`PlayerCircleGlyph`) con su nombre
+debajo, prendida en turquesa; tus momentos, una cápsula con la última foto y la cuenta que se abre en los tres últimos y
+«Todos», con «Guardar» en su círculo al lado; «Volver» en cápsula (de lado, solo el círculo) y «Seguir» ancho, de vidrio
+teñido de turquesa hasta su orilla (la regla del ×2). La pausa respeta la zona segura (en el Duo cerrado el nombre quedaba
+bajo la cámara). `DesignRulesTests.testThePauseLooksLikeThePlayerControls` falla si vuelve un panel.
 
 Lo que se juega dentro de Orbital es de Orbital: ni la piel, ni la ficha, ni la cortina, ni la lista dicen «con Delta»
 (Fer, 2 dic 2026: «que diga Orbital en vez de Delta»). La piel estándar se llama «Orbital». La misma prueba falla si alguien

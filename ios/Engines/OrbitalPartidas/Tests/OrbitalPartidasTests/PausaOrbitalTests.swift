@@ -104,7 +104,7 @@ final class PausaOrbitalTests: XCTestCase {
         func leer(_ ruta: String) throws -> String { try String(contentsOf: ios.appendingPathComponent(ruta), encoding: .utf8) }
         let tokens = try leer("App/Sources/Design/Tokens+Games.swift")
         for (token, plan) in [("pauseWidth", "anchoBarra"), ("pauseSide", "anchoLado"), ("pauseResume", "altoSeguir"),
-                              ("pauseAir", "aire"), ("pauseRadius", "radio")] {
+                              ("pauseAir", "aire")] {
             XCTAssertTrue(tokens.contains("\(token) = CGFloat(PlanDePausa.\(plan))"), "DS.Games.\(token) es PlanDePausa.\(plan)")
         }
         let escenario = try leer("App/Sources/Design/GamePauseStage.swift"), orbital = try leer("App/Sources/Design/GamePause.swift")
@@ -114,6 +114,10 @@ final class PausaOrbitalTests: XCTestCase {
         XCTAssertTrue(consola.contains("PlanDePausa.altoSeguir") && consola.contains("PlanDePausa.anchoBarra"), "las medidas del plan")
         XCTAssertFalse(consola.contains("\"xmark\"") || consola.contains("0.94"), "sin la ✕ ni el fondo al 94 %")
         XCTAssertFalse(orbital.contains("DS.scrim.ignoresSafeArea()") || escenario.contains("DS.scrim.ignoresSafeArea()"), "sin velo: el juego a la vista")
+        // PV-A: «Seguir» toma el mismo turquesa y las teclas son círculos del mismo tamaño en las dos.
+        XCTAssertTrue(tokens.contains("pauseResumeTint = PlanDePausa.turquesa") && consola.contains("PlanDePausa.turquesa"), "el turquesa de «Seguir», del plan")
+        XCTAssertTrue(consola.contains("PlanDePausa.circulo") && consola.contains("vidrioDePausa(Circle())"), "las teclas, círculos de vidrio")
+        XCTAssertFalse(consola.contains("vidrioDePausa(forma)") || consola.contains("RoundedRectangle(cornerRadius: PlanDePausa"), "sin paneles: ni franja ni barra")
         for (nombre, texto) in [("PausaOrbital", consola), ("GameInsideView", try leer("App/Sources/Screens/Games/GameInsideView.swift")),
                                 ("GameAwayPause", try leer("App/Sources/Screens/Games/GameAwayPause.swift"))] {
             XCTAssertTrue(texto.contains("MandoDePausa.tomar") && texto.contains("MandoDePausa.soltar()"), "\(nombre): B cierra la pausa y luego vuelve al juego")

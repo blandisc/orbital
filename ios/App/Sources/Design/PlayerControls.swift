@@ -22,8 +22,10 @@ struct PlayerCircleButton: View {
 /// El círculo de vidrio con su glifo (los botones de la barra de arriba).
 struct PlayerCircleGlyph: View {
     let symbol: String
+    /// El color del glifo: el de siempre o, prendido, turquesa (las teclas de la pausa de los juegos).
+    var tint: Color = DS.text
     var body: some View {
-        Image(systemName: symbol).font(DS.TextRecipe.secondary.font.weight(DS.Weight.strong)).foregroundStyle(DS.text)
+        Image(systemName: symbol).font(DS.TextRecipe.secondary.font.weight(DS.Weight.strong)).foregroundStyle(tint)
             .frame(width: DS.PlayerPanel.circle, height: DS.PlayerPanel.circle)
             .glassEffect(.regular.interactive(), in: Circle())
             .contentShape(Circle())

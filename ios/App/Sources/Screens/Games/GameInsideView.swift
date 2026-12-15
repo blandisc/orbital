@@ -265,7 +265,7 @@ struct GameInsideView: View {
     /// La pausa de Orbital (PZ-C, la misma que la del juego de muestra y la de GameCube y Xbox): el juego a la vista, tu
     /// partida arriba, tus momentos, las teclas y «Volver» y «Seguir» abajo.
     private var pause: some View {
-        GamePauseStage(frozen: frozen, accent: accent, resume: closePause) {
+        GamePauseStage(frozen: frozen, resume: closePause) {
             GamePause(title: game.title, keys: keys, more: moreKeys, saved: gameSavedLine, savedShort: gameSavedShort,
                       savedMark: gameSavedMark, leaving: leaving, writing: writingMoment, resume: closePause, back: goBack) {
                 GameMomentStrip(moments: gameMoments, total: moments.count, open: loadMoment, delete: deleteMoment,

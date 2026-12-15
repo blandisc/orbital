@@ -124,17 +124,24 @@ extension DS {
         /// acostado, va a la derecha con este ancho; el juego se hace chico a la izquierda.
         static let pauseWidth = CGFloat(PlanDePausa.anchoBarra)
         static let pauseSide = CGFloat(PlanDePausa.anchoLado)
-        /// El aire de adentro del vidrio de la pausa y lo redondo de sus piezas (PZ-C, el mismo plan que `PausaOrbital`).
-        static let pauseAir = CGFloat(PlanDePausa.aire), pauseRadius = CGFloat(PlanDePausa.radio)
+        /// El aire de la pausa alrededor de sus controles (PZ-C, el mismo plan que `PausaOrbital`).
+        static let pauseAir = CGFloat(PlanDePausa.aire)
         /// Lo alto hasta donde la pausa junta Trucos, Piel y Botones en «Más» (el Duo cerrado mide 678; el SE, 667).
         static let pauseShort: CGFloat = 700
         /// El botón de Orbital en un juego: de la orilla de la zona segura a lo que se toca (`BotonOrbitalMedida.aire`).
         static let orbitalButtonInset: CGFloat = BotonOrbitalMedida.aire
         /// El alto del botón «Seguir» de la pausa: lo que se toca 9 de cada 10 veces, grande.
         static let pauseResume = CGFloat(PlanDePausa.altoSeguir)
+        /// PV-A: cuánto turquesa toma el vidrio de «Seguir» (el mismo `PlanDePausa.turquesa` de `PausaOrbital`).
+        static let pauseResumeTint = PlanDePausa.turquesa
         /// MO-B: la foto de un momento (la proporción del GBA) y lo mínimo de ancho de cada una en «Tus momentos».
         static let momentAspect: CGFloat = 3.0 / 2.0
         static let momentMin: CGFloat = 76
+        /// PV-A: el velo de la pausa de pie: suave arriba hasta aquí (el nombre) y, abajo, firme desde `pauseVeilFrom` hasta
+        /// `pauseVeilFull` (los controles se leen sobre un juego claro; con el velo suave, el vidrio tomaba el color del juego).
+        static let pauseVeilTop = PlanDePausa.veloHasta, pauseVeilFrom = PlanDePausa.veloDesde, pauseVeilFull = PlanDePausa.veloPleno
+        /// PV-A: lo alto de la última foto dentro de la cápsula «Tus momentos».
+        static let momentChip: CGFloat = 28
         /// Cuánto se queda «Volviste a un momento · Deshacer» y el aviso de que se borró el más viejo.
         static let undoFor: Duration = .seconds(6)
         static let momentNoticeFor: Duration = .seconds(3)
@@ -198,10 +205,6 @@ extension DS {
         /// La entrada al juego (11 dic 2026, Fer: «superpule las animaciones de entrada y salida»): el juego aparece en el
         /// negro del telón y se asienta desde un poco más grande; al volver a Orbital, se aleja un poco y se funde a negro.
         static let enterFromScale: CGFloat = 1.04, leaveToScale: CGFloat = 0.94
-        /// El color de la pausa: un resplandor del color del juego arriba de la tarjeta, sin tapar la lectura.
-        static let pauseGlow = 0.4
-        /// Donde se apaga el resplandor: el mismo color, transparente (con `.clear` el degradado se agrisa).
-        static let pauseGlowEnd = 0.0
         /// El destello llega a lo más en este rato y luego se apaga.
         static let launchFlashPeak: Duration = .milliseconds(240)
         /// Al volver de jugar: cada cuánto se revisa si tu avance ya llegó a la TV y hasta cuándo.

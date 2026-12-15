@@ -2,8 +2,9 @@ import OrbitalPartidas
 import SwiftUI
 
 // PZ-C · PZH-1 (Fer, 14 dic 2026: «Vamos con tu sugerencia, solamente pule el que es acostado»): dónde va la pausa de un
-// juego. El juego se queda a la vista (sin la tarjeta que lo tapaba): la pausa son dos piezas de vidrio oscuro, la franja de
-// arriba y la barra de abajo; acostado, una barra angosta a un lado, contrario a la isla, y el juego grande del otro. Las
+// juego. El juego se queda a la vista (sin la tarjeta que lo tapaba): de pie, el nombre arriba y los controles abajo;
+// acostado, una columna angosta a un lado, contrario a la isla, y el juego grande del otro. Desde PV-A, sin paneles: cada
+// control es su propio vidrio, como en el reproductor. Las
 // medidas y las decisiones son las de `PlanDePausa` (OrbitalPartidas), las mismas que sigue `PausaOrbital` en las apps de
 // GameCube y Xbox (PU-A).
 
@@ -18,12 +19,10 @@ struct GamePauseLayout: Equatable {
 
 extension EnvironmentValues {
     @Entry var gamePauseLayout = GamePauseLayout()
-    /// El color del juego (su arte): tiñe el vidrio desde la orilla de adentro (11 dic 2026, Fer: «un poquito más de color»).
-    @Entry var gamePauseAccent: Color = DS.brandMoon
 }
 
-/// Dónde quedó la pausa (abajo, a la izquierda o a la derecha) y, de pie, hasta dónde baja su franja de arriba: los avisos
-/// del juego van debajo de la franja y arriba de la barra, nunca bajo el vidrio.
+/// Dónde quedó la pausa (abajo, a la izquierda o a la derecha) y, de pie, hasta dónde baja el nombre de arriba: los avisos
+/// del juego van debajo del nombre y arriba de los controles, nunca encima de ellos.
 struct GamePauseSpot: Equatable {
     var form: PlanDePausa.Forma = .abajo
     var below: CGFloat = 0
@@ -39,13 +38,12 @@ struct GamePauseFormKey: PreferenceKey {
 struct GamePauseStage<Panel: View>: View {
     /// El cuadro donde se quedó el juego; sin él (el de muestra y la de regreso), se ve lo que hay atrás.
     var frozen: Image?
-    var accent: Color = DS.brandMoon
     let resume: () -> Void
     let panel: Panel
     @Environment(\.verticalSizeClass) private var vertical
 
-    init(frozen: Image? = nil, accent: Color = DS.brandMoon, resume: @escaping () -> Void, @ViewBuilder panel: () -> Panel) {
-        self.frozen = frozen; self.accent = accent; self.resume = resume; self.panel = panel()
+    init(frozen: Image? = nil, resume: @escaping () -> Void, @ViewBuilder panel: () -> Panel) {
+        self.frozen = frozen; self.resume = resume; self.panel = panel()
     }
 
     /// La isla queda del lado de arriba del aparato: con la pantalla girada a la izquierda, a la derecha.
@@ -62,7 +60,6 @@ struct GamePauseStage<Panel: View>: View {
                 panel
             }
             .environment(\.gamePauseLayout, GamePauseLayout(form: form, sideWidth: side, tight: box.size.height <= DS.Games.pauseShort))
-            .environment(\.gamePauseAccent, accent)
         }
         .environment(\.colorScheme, .dark)
     }
@@ -82,34 +79,6 @@ struct GamePauseStage<Panel: View>: View {
         .background(DS.video)
         .ignoresSafeArea()
     }
-}
-
-/// El vidrio de la pausa: oscuro siempre (el claro no se leía sobre un juego claro) y con el color del juego desde la orilla
-/// que da al juego.
-private struct GamePauseGlass: ViewModifier {
-    let from: UnitPoint
-    @Environment(\.gamePauseAccent) private var accent
-
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: DS.Games.pauseRadius, style: .continuous)
-        content
-            .background {
-                ZStack {
-                    // El turquesa de la marca siempre (un arte gris no deja la pausa sin color) y encima el color del juego.
-                    RadialGradient(colors: [DS.brandMoon.opacity(DS.Games.pauseGlow), DS.brandMoon.opacity(DS.Games.pauseGlowEnd)],
-                                   center: from, startRadius: 0, endRadius: DS.Games.pauseWidth * 0.8)
-                    LinearGradient(colors: [accent.opacity(DS.Games.pauseGlow), accent.opacity(DS.Games.pauseGlowEnd)], startPoint: from, endPoint: .center)
-                }
-                .clipShape(shape)
-                .allowsHitTesting(false).accessibilityHidden(true)
-            }
-            .glassEffect(.regular.tint(DS.scrimStrong), in: shape)
-    }
-}
-
-extension View {
-    /// El vidrio de una pieza de la pausa (la franja, la barra), con el color del juego desde `from`.
-    func gamePauseGlass(from: UnitPoint) -> some View { modifier(GamePauseGlass(from: from)) }
 }
 
 /// PX-B: la pausa aparece con un fundido (ya no sube una tarjeta: el juego se queda donde está); la barra de abajo sube un

@@ -29,7 +29,6 @@ struct GamePlayView: View {
                 } else {
                     upright(box.size)
                 }
-                if paused { pause.gamePauseTransition() }
             }
             // De lado, arriba al centro (en las esquinas van los gatillos); parado, arriba a la derecha (al centro, la isla).
             .overlay(alignment: landscape ? .top : .topTrailing) {
@@ -44,6 +43,9 @@ struct GamePlayView: View {
         }
         .animation(DS.Motion.base(reduceMotion), value: paused)
         .ignoresSafeArea()
+        // La pausa, por fuera de lo que ignora la zona segura: su nombre no queda bajo la cámara (Duo cerrado, 14 dic 2026).
+        .overlay { if paused { pause.gamePauseTransition() } }
+        .animation(DS.Motion.base(reduceMotion), value: paused)
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .tracksDuoHalfOpen($halfOpen)

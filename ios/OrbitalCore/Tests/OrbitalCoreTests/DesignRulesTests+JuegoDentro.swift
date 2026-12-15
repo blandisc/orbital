@@ -8,11 +8,9 @@ extension DesignRulesTests {
         let piece = try XCTUnwrap(all.first { $0.name == "GamePause.swift" }, "¿dónde quedó la pausa de los juegos?").lines.joined(separator: "\n")
         XCTAssertTrue(piece.contains("\"Cerrar y seguir jugando\""), "la pausa se cierra con Esc (y VoiceOver lo dice)")
         XCTAssertTrue(piece.contains("\"Volver a Orbital\""), "la salida de la pausa se llama «Volver a Orbital» y siempre se ve")
+        // De vidrio oscuro: la pausa se pinta en modo oscuro (`GamePauseStage`) y lee sobre su velo (PV-A).
         let stage = try XCTUnwrap(all.first { $0.name == "GamePauseStage.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(stage.contains(".glassEffect("), "el vidrio de la pausa vive en `gamePauseGlass`")
-        for line in (piece + "\n" + stage).components(separatedBy: "\n") where line.contains(".glassEffect(") {
-            XCTAssertTrue(line.contains(".tint(DS.scrimStrong)"), "la pausa es de vidrio oscuro (el claro no se lee sobre un juego claro): \(line)")
-        }
+        XCTAssertTrue(stage.contains(".environment(\\.colorScheme, .dark)"), "la pausa es de vidrio oscuro (el claro no se lee sobre un juego claro)")
         for name in ["GameInsideView.swift", "GamePlayView.swift"] {
             let text = try XCTUnwrap(all.first { $0.name == name }).lines.joined(separator: "\n")
             XCTAssertTrue(text.contains("GamePauseStage(") && text.contains("GamePause("), "\(name): su pausa es `GamePause`")
@@ -167,7 +165,6 @@ extension DesignRulesTests {
         let all = try sources([""])
         func code(_ name: String) throws -> String { try XCTUnwrap(all.first { $0.name == name }, name).lines.joined(separator: "\n") }
         let piece = try code("GamePause.swift")
-        XCTAssertTrue(piece.contains("gamePauseGlass(from: .top)") && piece.contains("gamePauseGlass(from: .bottom)"), "franja arriba y barra abajo, de vidrio")
         let actions = try XCTUnwrap(piece.components(separatedBy: "private var actions: some View").last)
         let back = try XCTUnwrap(actions.range(of: "pause-back")), resume = try XCTUnwrap(actions.range(of: "pause-resume"))
         XCTAssertLessThan(back.lowerBound, resume.lowerBound, "«Volver» y luego «Seguir», ancho, en el rincón del pulgar")
@@ -178,5 +175,32 @@ extension DesignRulesTests {
         XCTAssertTrue(inside.contains("\"Aún sin guardar en el juego\"") && inside.contains("Guardada en el juego \\(savedAgo) · va a la TV"), "PZM-A")
         XCTAssertTrue(inside.contains(".overlay(alignment: noticeSpot)") && inside.contains("GamePauseFormKey.self"), "los avisos se acomodan a la pausa")
         XCTAssertTrue(inside.contains("more: moreKeys"), "Trucos y Piel van como teclas")
+    }
+
+    /// PV-A (Fer, 14 dic 2026: «Como el reproductor»): la pausa de un juego se ve como los controles del reproductor, controles
+    /// sueltos en vidrio oscuro, sin paneles. Falla si vuelve una franja, una barra o una tarjeta de vidrio detrás de varios
+    /// controles, o si una tecla deja de ser el círculo del reproductor.
+    func testThePauseLooksLikeThePlayerControls() throws {
+        let all = try sources([""])
+        func code(_ name: String) throws -> String { try XCTUnwrap(all.first { $0.name == name }, name).lines.joined(separator: "\n") }
+        let piece = try code("GamePause.swift"), stage = try code("GamePauseStage.swift")
+        let consola = try String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
+        for (name, text) in [("GamePause", piece), ("GamePauseStage", stage), ("PausaOrbital", consola)] {
+            XCTAssertFalse(text.contains("gamePauseGlass") || text.contains("GamePauseGlass") || text.contains("vidrioDePausa(forma)"),
+                           "\(name): sin franja ni barra de vidrio (PV-A)")
+            // Un panel es un vidrio en un rectángulo redondeado; en la pausa el vidrio va en círculos y cápsulas (y en «Todos»).
+            let panels = text.components(separatedBy: "\n").filter { $0.contains("glassEffect(") && $0.contains("RoundedRectangle") && !$0.contains("DS.Radius.sm") }
+            XCTAssertTrue(panels.isEmpty, "\(name): sin paneles de vidrio detrás de varios controles: \(panels)")
+            XCTAssertFalse(text.contains("RadialGradient(") || text.contains("dsSecondaryButton"), "\(name): sin brillos ni cajitas")
+        }
+        XCTAssertTrue(piece.contains("PlayerCircleGlyph(symbol: symbol, tint:"), "cada tecla es el círculo de los botones del reproductor")
+        XCTAssertTrue(piece.contains("ArtVeil(kind:"), "el nombre y los controles se leen sobre el velo del reproductor (`ArtVeil`), nunca un degradado a mano")
+        XCTAssertFalse(piece.contains("LinearGradient("), "el velo es `ArtVeil`")
+        XCTAssertTrue(piece.contains("Tus momentos · \\(total) de \\(InsideStates.keep)") && piece.contains("Momentos · \\(total)"),
+                      "tus momentos son una cápsula con la cuenta (de lado, corta)")
+        XCTAssertTrue(piece.contains("DS.scrimStrong.mix(with: DS.switchOn, by: DS.Games.pauseResumeTint)"), "«Seguir» es vidrio teñido de turquesa")
+        let play = try code("GamePlayView.swift")
+        XCTAssertTrue(play.contains(".overlay { if paused { pause.gamePauseTransition() } }"),
+                      "la pausa de muestra respeta la zona segura (en el Duo cerrado el nombre quedaba bajo la cámara)")
     }
 }
