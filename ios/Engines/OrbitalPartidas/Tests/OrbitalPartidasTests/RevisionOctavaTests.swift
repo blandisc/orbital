@@ -177,4 +177,24 @@ final class RevisionOctavaTests: XCTestCase {
         XCTAssertNotNil(s.acordada(partida.id), "aquí hay datos: lo acordado se queda")
         s.detener()
     }
+
+    /// Ronda 10: una escritura que falla a medias también deja vieja una lectura anterior (`Partida.write` cuenta aunque
+    /// lance): parte de lo nuevo ya pudo quedar en el disco. La fecha se deja igual para que solo la cuenta lo note.
+    func testAWriteThatFailsHalfwayStillMakesEarlierReadingsStale() async throws {
+        let carpeta = root.appendingPathComponent("tarjeta", isDirectory: true)
+        let sub = carpeta.appendingPathComponent("sub", isDirectory: true)
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        try a.write(to: carpeta.appendingPathComponent("a.sav"))
+        try a.write(to: sub.appendingPathComponent("b.sav"))
+        let tarjeta = Partida(id: "tarjeta-octava", root: carpeta, folders: [.init(tv: "", here: "")])
+        tarjeta.fechar(vieja)
+        let leida = await OrbitalPartidas.leerAparte(tarjeta)
+        let lectura = try XCTUnwrap(leida)
+        XCTAssertTrue(lectura.vigente(tarjeta))
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: sub.path)   // `sub` no se puede escribir
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: sub.path) }
+        XCTAssertThrowsError(try tarjeta.write(["a.sav": b, "sub/b.sav": b]))
+        tarjeta.fechar(vieja)
+        XCTAssertFalse(lectura.vigente(tarjeta), "lo leído antes ya no vale aunque la escritura fallara")
+    }
 }

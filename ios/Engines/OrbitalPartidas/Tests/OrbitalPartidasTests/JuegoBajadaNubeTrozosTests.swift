@@ -154,6 +154,28 @@ final class JuegoBajadaNubeTrozosTests: XCTestCase {
         XCTAssertEqual(enlaces.valor, alPausar + 3, "tres enlaces nuevos después de «Seguir»")
     }
 
+    /// Un trozo que termina con 403 cuando la bajada ya está en pausa (llegó entre «Pausar» y la cancelación) no cuenta otra
+    /// renovación ni borra el enlace: «Seguir» sigue con el mismo y no pide uno de más (14 dic 2026: la prueba de arriba
+    /// fallaba a veces con 6 en vez de 5). La pausa se pone a mano, con los trozos todavía en camino, para que sea determinista.
+    func testASliceFailingAfterPausingNeitherCountsNorDropsTheLink() async throws {
+        nube(tarda: 0.5, siempre403: true)
+        bajada.guardarLista(lista())
+        try await bajada.bajar(juego: "g", tv: "emu:x:1", link: nil)
+        let hasta = Date().addingTimeInterval(5)
+        while rangos.isEmpty, Date() < hasta { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(rangos.isEmpty, "los trozos van en camino")
+        bajada.lock.withLock { bajada.pedidos["g"]?.pausado = true }   // «Pausar» ya marcó; aún no cancela
+        try await Task.sleep(for: .milliseconds(900))   // los trozos terminan con 403, ya en pausa
+        XCTAssertEqual(enlaces.valor, 1)
+        XCTAssertNil(bajada.lock.withLock { bajada.renovados["g"] }, "no cuenta otra renovación")
+        XCTAssertNotNil(bajada.lock.withLock { bajada.enlacesNube["g"] }, "no borra el enlace")
+        await bajada.pausar("g")
+        nube()   // el enlace sirve otra vez
+        await bajada.seguir("g", link: nil)
+        try await esperar("listo")
+        XCTAssertEqual(enlaces.valor, 1, "«Seguir» sigue con el mismo enlace: ninguno de más")
+    }
+
     /// Dos trozos piden el enlace a la vez (los dos tropezaron con el caducado): un solo pedido a OneDrive, el mismo enlace
     /// para los dos (14 dic 2026: se pedían dos y la prueba de arriba fallaba a veces con 3 enlaces).
     func testTwoSlicesAskingAtOnceShareOneNewLink() async throws {

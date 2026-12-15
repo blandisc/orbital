@@ -40,7 +40,7 @@ struct PartidasPantallaTests {
             if textos.count > interpolaciones.count {   // dentro de un texto
                 let n = textos[textos.count - 1], marcas = String(repeating: "#", count: n)
                 if hay("\\" + marcas + "(", i) { interpolaciones.append(0); out += " "; i += n + 2; continue }
-                if n == 0, c == "\\" { i += 2; continue }
+                if hay("\\" + marcas, i) { i += n + 2; continue }   // un escape entero: `\"` o, en `#"…"#`, `\#"`
                 if hay("\"" + marcas, i) { textos.removeLast(); out += "\"\""; i += n + 1; continue }
                 i += 1; continue
             }
@@ -69,14 +69,15 @@ struct PartidasPantallaTests {
                      "x = cond ? tv.history : nil", "if let h = model.tv?.history {",
                      "Text(\"La de antes: \\(tv.history!.first!.name)\")", "Text(\"a \\(f(\"x\", g(tv.history)))\")",
                      "let u = URL(string: \"https://x\")!; let h = tv.history", "x = c ? tv.history: nil",
-                     "Text(#\"La de antes: \\#(tv.history!.first!.name) \\(no)\"#)", "f(##\"a \\##(g(\"x\", tv.history))\"##)"] {
+                     "Text(#\"La de antes: \\#(tv.history!.first!.name) \\(no)\"#)", "f(##\"a \\##(g(\"x\", tv.history))\"##)",
+                     "Text(#\"a \\#\"#\"#); let h = tv.history"] {
             #expect(Self.codigo(malo[...]).contains(Self.usoDeHistory), "debe atrapar \(malo)")
         }
         for bueno in ["if tv.history == nil {", "if tv.history != nil {", "tv.anteriores.first", "TVPartida(hash: h, history: lista)",
                       "Text(\"history\")", "// la history de antes", "myhistory.first", "historyLink",
                       "    history: previas)", "f(a, history: x)", "Text(\"https://history\") // tv.history",
                       "Text(\"\\(n) history\")",
-                      "Text(#\"\\(tv.history) y \"history\"\"#)", "#if DEBUG"] {
+                      "Text(#\"\\(tv.history) y \"history\"\"#)", "#if DEBUG", "Text(#\"a \\#\"# tv.history\"#)"] {
             #expect(!Self.codigo(bueno[...]).contains(Self.usoDeHistory), "no debe atrapar \(bueno)")
         }
     }
