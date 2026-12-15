@@ -56,6 +56,21 @@ final class AdvancedFilterModelTests: XCTestCase {
         XCTAssertFalse(model.isLoading)
     }
 
+    /// «Sin lo que ya vi» con todo visto: TMDB sí tiene títulos, así que el vacío no pide la salida (sus cinco cuentas darían
+    /// una salida que vuelve a quedar vacía; revisión 5 del 14 dic 2026).
+    func testTodoVistoNoPideLaSalida() async throws {
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        let model = AdvancedFilterModel(rig.services, watched: { ["tt0000001", "tt0000002", "tt0000003"] })
+        var f = movies(); f.hideWatched = true; f.genres = ["terror"]
+        model.filter = f
+        await model.search()
+        XCTAssertTrue(model.results.isEmpty)
+        XCTAssertFalse(model.failed)
+        XCTAssertEqual(model.total, 3)
+        XCTAssertNil(model.rescueTask, "ninguna cuenta de la salida")
+    }
+
     /// Los resultados salen de a poco y en orden (cada uno en cuanto llega su ficha); el que no tiene IMDb se salta, y si
     /// quien recibe dice «basta» (cambió el filtro), no se entrega nada más.
     func testLosResultadosLleganEnOrdenYSePuedenCortar() async throws {
@@ -279,6 +294,7 @@ final class AdvancedFilterModelTests: XCTestCase {
         XCTAssertTrue(model.letterboxdDown)
         XCTAssertTrue(model.failed)
         XCTAssertTrue(model.results.isEmpty)
+        XCTAssertNil(model.rescueTask, "Letterboxd caído no pide las cuentas de la salida")
     }
 
     // MARK: el número del botón «Ver resultados»

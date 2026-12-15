@@ -415,6 +415,19 @@ final class FilterCursorTests: XCTestCase {
         XCTAssertEqual(rest.count, 30 - first.count)
         XCTAssertTrue(Set(first.map(\.key)).isDisjoint(with: rest.map(\.key)))
     }
+
+    /// Soltado antes de empezar a contar (cancelar justo tras crear la tarea que lo usa): ya no pide nada (antes la cuenta
+    /// arrancaba después, sin dueño, y hacía todas sus búsquedas; revisión 5 del 14 dic 2026).
+    func testUnCursorSoltadoAntesDeContarNoPideNada() async throws {
+        let http = catalog()
+        var f = filter(.popular); f.years = 1900...2019; f.spread = true
+        let cursor = FilterCursor(f, tmdb: Tmdb(http: http, key: "K"))
+        cursor.cancel()
+        _ = try? await cursor.countOnly()
+        XCTAssertEqual(http.calls, [], "ni una búsqueda")
+        let settled = await cursor.settledCount()
+        XCTAssertNil(settled)
+    }
 }
 
 /// Lo que avisó `onCount` (desde otra tarea).

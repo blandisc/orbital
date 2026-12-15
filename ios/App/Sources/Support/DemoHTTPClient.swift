@@ -22,8 +22,6 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
 
     /// `-net-latency`: las respuestas de mentira tardan 80–150 ms, como un servidor de verdad.
     private static let netLatency = Demo.has("-net-latency")
-    /// Cuándo arrancó la demo (para `-demo-rescue-down`).
-    private static let started = Date()
     /// `-net-latency-ms 1500`: cada respuesta tarda eso (una red de verdad, lenta), para ver lo que pasa mientras llega.
     private static let slowMs = Demo.value(after: "-net-latency-ms").flatMap(Int.init)
 
@@ -106,13 +104,7 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
             let user: JSON = url.path == "/users/settings" ? ["user": ["username": "demo"]] : [:]
             return HTTPResponse(status: url.path == "/users/settings" ? 200 : 404, data: user.serialized())
         }
-        // `-demo-rescue-down`: los primeros segundos TMDB falla con lo que no da cero (la salida de «Nada con esos filtros» no
-        // llega en el cajón); al abrir otra vez los resultados se vuelve a pedir (revisión 4 del 14 dic 2026).
-        if url.host == "api.themoviedb.org", Demo.tmdb, Demo.has("-demo-rescue-down"), url.path.contains("/discover/"),
-           url.query?.contains("vote_average.gte=9.9") != true, Date().timeIntervalSince(Self.started) < 6 {
-            return HTTPResponse(status: 500, data: Data())
-        }
-        if url.host == "api.themoviedb.org", Demo.tmdb { return tmdbDemo(url) }
+        if url.host == "api.themoviedb.org", Demo.tmdb { return Self.rescueDown(url) ?? tmdbDemo(url) }   // con `-demo-rescue-down`, la salida falla
         if url.host == "apis.justwatch.com", Demo.topGap { return HTTPResponse(status: 200, data: Self.topGapDemo().serialized()) }
         if Demo.oneDrive != nil, url.host == "login.microsoftonline.com" || url.host == "graph.microsoft.com" { return Self.oneDriveDemo(url) }
         if let found = try await DemoTVAddons.shared.respond(request) { return found }   // `-demo-tv-addons`: tu lista y la de la TV

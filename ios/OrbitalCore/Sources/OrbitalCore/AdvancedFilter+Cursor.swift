@@ -47,14 +47,18 @@ public final class FilterCursor: @unchecked Sendable {
     static let maxPages = 500, maxRounds = 5
     public static let pageSize = 20
     /// Cuántas peticiones a TMDB a la vez, como mucho («Repartido» con países llegaba a 30 juntas y TMDB contestaba 429).
-    public static let maxConcurrent = 8
+    static let maxConcurrent = 8
     /// Cuánto se espera antes de volver a pedir lo que TMDB rechazó por prisa (429), y cuántas veces.
     nonisolated(unsafe) static var retryDelay: UInt64 = 800_000_000   // las pruebas lo acortan
     static let retries = 2
 
+    public convenience init(_ filter: AdvancedFilter, tmdb: Tmdb, count: FilterCount? = nil) {
+        self.init(filter, tmdb: tmdb, count: count, gate: RequestGate(Self.maxConcurrent))
+    }
+
     /// `gate`: un tope compartido con otros cursores (las cuentas de la salida con cero van juntas bajo uno solo).
-    public init(_ filter: AdvancedFilter, tmdb: Tmdb, count: FilterCount? = nil, gate: RequestGate? = nil) {
-        self.filter = filter; self.tmdb = tmdb; self._count = count; self.gate = gate ?? RequestGate()
+    package init(_ filter: AdvancedFilter, tmdb: Tmdb, count: FilterCount? = nil, gate: RequestGate) {
+        self.filter = filter; self.tmdb = tmdb; self._count = count; self.gate = gate
         let asks = filter.asks
         // «Repartido»: una cuota por década (lo reciente y los países, dentro, por su orden). «Taquilleras»: TMDB no dice
         // cuánto ganó cada una, así que cada búsqueda lleva su cuota y se turnan (unirlas por popularidad mezclaba lo popular
@@ -115,7 +119,11 @@ public final class FilterCursor: @unchecked Sendable {
     }
 
     /// Ya no se usa este cursor: lo que se contaba aparte se suelta (no avisa ni sigue pidiendo).
-    public func cancel() { lock.withLock { countTask?.cancel(); _onCount = nil } }
+    /// También si aún no empezaba: `cancelled` hace que ya no arranque (cancelar justo tras crear la tarea que lo usa corría
+    /// antes de que existiera `countTask`, y luego se contaba entero sin que nadie lo esperara; revisión 5).
+    public func cancel() { lock.withLock { cancelled = true; countTask?.cancel(); _onCount = nil } }
+    private var cancelled = false
+    var isCancelled: Bool { lock.withLock { cancelled } }
 
     /// El número, cuando termine de contarse (si se está contando); si no, el que hay.
     public func settledCount() async -> FilterCount? {
@@ -129,6 +137,7 @@ public final class FilterCursor: @unchecked Sendable {
     private func startCount() -> Task<FilterCount?, Never> {
         lock.withLock {
             if let countTask { return countTask }
+            if cancelled { return Task { nil } }   // ya soltado: no se pide nada
             let task = Task { [self] () -> FilterCount? in
                 let c = await firstCount()
                 let fresh: Bool = lock.withLock {
@@ -290,14 +299,15 @@ extension Tmdb {
 /// Un tope de peticiones a la vez: entra una en cuanto sale otra (ventana deslizante, no tandas). Las filas tienen prioridad
 /// sobre el número: los pósters no esperan a que se cuente (revisión 4 del 14 dic 2026). Varios cursores pueden compartir uno
 /// (las cuentas de la salida con cero: entre todas, `maxConcurrent`).
-public actor RequestGate {
+package actor RequestGate {
     private let limit: Int
     private var inside = 0
     /// Filas que ya se sabe que vienen (aún no llegan al tope): el número espera a que entren.
     private var expected = 0
     private var rowsWaiting: [CheckedContinuation<Void, Never>] = []
     private var countWaiting: [CheckedContinuation<Void, Never>] = []
-    public init(_ limit: Int = FilterCursor.maxConcurrent) { self.limit = limit }
+    package init() { self.limit = FilterCursor.maxConcurrent }
+    init(_ limit: Int) { self.limit = limit }
 
     func expect(_ n: Int) { expected += n }
     /// Ya no vienen más filas de las esperadas.

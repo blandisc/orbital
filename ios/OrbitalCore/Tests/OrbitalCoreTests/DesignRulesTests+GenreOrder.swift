@@ -67,7 +67,7 @@ extension DesignRulesTests {
     }
 
     /// Lo que recorre o acomoda una lista (y por eso sale en el orden de un `Set`, el del hash).
-    static let genreOrderWalks = "sorted|map|compactMap|flatMap|first|forEach|filter|joined|reduce|enumerated|prefix|dropFirst|lazy"
+    static let genreOrderWalks = "sorted|map|compactMap|flatMap|first|forEach|filter|joined|reduce|enumerated|prefix|dropFirst|lazy|union|intersection|subtracting|symmetricDifference"
 
     /// Los renglones de una regla de orden que se encuentran en `code` (sin comentarios; los marcados como consulta no cuentan).
     static func genreOrderProblems(in source: String, file: String) -> [String] {
@@ -75,18 +75,18 @@ extension DesignRulesTests {
         let walks = genreOrderWalks
         var patterns = [
             // El catálogo filtrado por lo marcado, en uno o varios renglones: `filter {`, `filter({`, `compactMap {`,
-            // `.lazy.filter`, `for … where` o `for … { if … }`.
-            #"filterGenres\s*(?:\.\s*lazy\s*)?\.\s*\w+\s*\(?\s*\{[^}]*\b(?:genres|excluded)\s*\.\s*contains"#,
+            // `.lazy.filter`, una cadena antes (`.map(\.slug).filter {`), `for … where` o `for … { if … }`.
+            #"filterGenres(?:\s*\.\s*\w+\s*(?:\([^(){}\n]*\))?)*\s*\.\s*\w+\s*\(?\s*\{[^}]*\b(?:genres|excluded)\s*\.\s*contains"#,
             #"\bin\s+(?:Tmdb\s*\.\s*)?filterGenres\s*(?:where[^{]*|\{[^}]*)\b(?:genres|excluded)\s*\.\s*contains"#,
             // Lo marcado del filtro, ordenado o recorrido como conjunto.
             owner + #"\.(?:genres|excluded)\s*\.\s*(?:"# + walks + #")\b"#,
-            #"Array\(\s*"# + owner + #"\.(?:genres|excluded)\s*\)"#,
+            #"(?:Array|\[\s*\w+\s*\])\s*\(\s*"# + owner + #"\.(?:genres|excluded)\s*\)"#,
             #"\bfor\s+[^{]*?\bin\s+"# + owner + #"\.(?:genres|excluded)\b(?!\s*\.)"#,
         ]
         // Dentro del filtro mismo, sin dueño.
         if file.hasPrefix("AdvancedFilter") {
             patterns.append(#"(?<![\w.])(?:genres|excluded)\s*\.\s*(?:"# + walks + #")\b"#)
-            patterns.append(#"Array\(\s*(?:genres|excluded)\s*\)"#)
+            patterns.append(#"(?:Array|\[\s*\w+\s*\])\s*\(\s*(?:genres|excluded)\s*\)"#)
             patterns.append(#"\bfor\s+[^{]*?\bin\s+(?:genres|excluded)\b(?!\s*\.)"#)
         }
         let lines = source.components(separatedBy: "\n")
@@ -147,6 +147,12 @@ extension DesignRulesTests {
             "let j = genres.reduce(\"\") { $0 + $1 }",
             "for (n, g) in genres.enumerated() { add(n, g) }",
             "let k = Array(genres.prefix(2))",
+            // Revisión 5: una cadena antes del `{`, `[String](…)` y las operaciones de conjunto.
+            "let l = Tmdb.filterGenres.map(\\.slug).filter { genres.contains($0) }",
+            "let m = [String](f.genres)",
+            "let n = Array(f.genres.union(x))",
+            "for g in f.genres.union(x) { add(g) }",
+            "let o = excluded.subtracting(x).sorted()",
             // Un texto no tapa lo que sigue: varios renglones con `/*`, una interpolación con `//` y uno crudo con `\`.
             "let s = \"\"\"\n  /* no es comentario\n  \"\"\"\nlet b = f.genres.sorted()",
             "let s = \"\\(x ? \"//\" : \"y\")\"; let b = f.genres.sorted()",
@@ -164,6 +170,8 @@ extension DesignRulesTests {
             "let s = \"\\(a(\"x\"))\" // f.genres.sorted()",
             "let r = #\"a\\\"# // f.genres.sorted()",
             "if genres.contains(\"terror\") || excluded.isEmpty { for g in chosenGenres { add(g) } }",
+            // La cuadrícula de géneros del editor va en el orden del catálogo a propósito (es el catálogo, no lo marcado).
+            "ForEach(Tmdb.filterGenres, id: \\.slug) { g in\n  let on = filter.excluded.contains(g.slug) }",
         ]
         for code in fine { XCTAssertEqual(Self.genreOrderProblems(in: code, file: "AdvancedFilter.swift"), [], code) }
         XCTAssertEqual(Self.withoutComments("let s = \"a // b\" // c\n/* d\n e */x"), "let s = \"a // b\" \n\nx")

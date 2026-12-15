@@ -294,7 +294,10 @@ public final class AdvancedFilterModel: ObservableModel {
         await load()
         // «Nada con esos filtros»: si su salida no está (TMDB falló con ella en el cajón), se vuelve a pedir aquí. Antes el estado
         // vacío esperaba una vista previa en cero que ya no llegaba (revisión 4 del 14 dic 2026).
-        if results.isEmpty, !failed, !isLoading, !rescueIsCurrent, rescueTask == nil, Self.countKey(searched ?? filter) == Self.countKey(filter) { scheduleRescue() }
+        // Solo si TMDB dice cero (o no lo dijo): con «Sin lo que ya vi» y todo visto, o con Letterboxd o la duración quitándolo
+        // todo, TMDB sí tiene títulos y una salida volvería a dar vacío (como el cajón, que solo la pide con cero).
+        if results.isEmpty, !failed, !letterboxdDown, !isLoading, (count?.total ?? 0) == 0, !rescueIsCurrent, rescueTask == nil,
+           Self.countKey(searched ?? filter) == Self.countKey(filter) { scheduleRescue() }
     }
 
     /// Cuántos títulos nuevos trae cada «más» como mínimo: una pantalla llena.
