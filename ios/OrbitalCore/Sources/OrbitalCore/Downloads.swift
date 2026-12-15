@@ -524,12 +524,21 @@ public enum DownloadPlan {
     /// (y a menos de `slowCeiling` B/s), se suelta y se vuelve a pedir desde lo que trae en otra conexión. En el iPhone de Fer
     /// los últimos pedazos se quedaban a 0,1 MB/s cuando los demás habían ido a 40 (15 dic 2026); con 1/20 no saltó cuando, al
     /// reabrir la app, lo mejor por conexión era ~2 MB/s y uno se quedó 25 s a 0,1. Con toda la red lenta, nada.
+    ///
+    /// Se compara contra sus compañeros que bajan en ese momento (`siblings`), no contra lo mejor de antes: al salir de la app
+    /// iOS frena todas las conexiones a la vez y el vigilante cortaba y volvía a pedir los 8 pedazos cada 6 s, y la descarga se
+    /// quedaba a la mitad (Fer, 15 dic 2026: «se trabó la mitad»). Contra lo mejor de antes (`peak`) solo cuando va solo (el
+    /// último pedazo).
     public static let slowWindow: TimeInterval = 6
     public static let slowFactor: Double = 8
     public static let slowCeiling: Double = 1_000_000
-    /// ¿Se vuelve a pedir un pedazo que en la última ventana bajó a `rate` B/s, si lo mejor de su descarga fue `peak`?
-    public static func isDripping(rate: Double, peak: Double) -> Bool {
-        rate < slowCeiling && rate * slowFactor < peak
+    /// ¿Se vuelve a pedir un pedazo que en la última ventana bajó a `rate` B/s? `siblings`: cómo van ahora los otros pedazos de
+    /// la misma descarga; `peak`: lo mejor que dio esa descarga.
+    public static func isDripping(rate: Double, siblings: [Double], peak: Double) -> Bool {
+        guard rate < slowCeiling else { return false }
+        if siblings.isEmpty { return rate * slowFactor < peak }
+        let sorted = siblings.sorted()
+        return rate * slowFactor < sorted[sorted.count / 2]   // contra el de en medio: uno rápido no arrastra a los demás
     }
     /// En segundo plano lo pendiente se agrupa en pocos rangos (iOS relanza la app por cada tarea que termina).
     public static let backgroundGroups = 4

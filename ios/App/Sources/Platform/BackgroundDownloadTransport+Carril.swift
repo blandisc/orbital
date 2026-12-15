@@ -83,10 +83,17 @@ extension BackgroundDownloadTransport {
             let elapsed = Date().timeIntervalSince(stream.windowStart)
             guard part >= 0, elapsed >= DownloadPlan.slowWindow else { return false }
             let rate = Double(stream.got - stream.windowGot) / elapsed
-            stream.windowStart = Date(); stream.windowGot = stream.got
+            let now = Date()
+            stream.windowStart = now; stream.windowGot = stream.got
+            stream.lastRate = rate; stream.rateAt = now
             let peak = max(peakRate[id] ?? 0, rate)
             peakRate[id] = peak
-            return DownloadPlan.isDripping(rate: rate, peak: peak)
+            // Los compañeros que bajan ahora (medidos hace poco); los que acaban de empezar todavía no cuentan.
+            let siblings = (streams[id] ?? [:]).compactMap { key, other -> Double? in
+                guard key != part, key >= 0, now.timeIntervalSince(other.rateAt) < DownloadPlan.slowWindow * 2 else { return nil }
+                return other.lastRate
+            }
+            return DownloadPlan.isDripping(rate: rate, siblings: siblings, peak: peak)
         }
         if dripping { return restartDripping(id, part: part, task: dataTask, context: context) }
         if part == -1 {

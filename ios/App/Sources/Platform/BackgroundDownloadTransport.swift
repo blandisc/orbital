@@ -70,6 +70,9 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         /// La ventana con que se mide si gotea (`DownloadPlan.isDripping`).
         var windowStart = Date()
         var windowGot: Int64
+        /// Cómo fue en su última ventana (B/s) y cuándo: con eso se compara a sus compañeros.
+        var lastRate: Double?
+        var rateAt = Date.distantPast
         init(task: URLSessionDataTask, handle: FileHandle, got: Int64) { self.task = task; self.handle = handle; self.got = got; windowGot = got }
     }
     var streams: [String: [Int: Stream]] = [:]

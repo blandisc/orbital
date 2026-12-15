@@ -69,10 +69,14 @@ extension DesignRulesTests {
         XCTAssertTrue(transport.contains("fast.timeoutIntervalForRequest = DownloadPlan.stallSeconds"), "el carril rápido usa esa medida")
         XCTAssertTrue(finish.contains("message: DownloadMessages.stalled, now: true)"), "un pedazo atorado no espera para reintentar")
         // Un pedazo que gotea (0,1 MB/s cuando la descarga fue a 40) se vuelve a pedir; con toda la red lenta, no.
-        XCTAssertTrue(DownloadPlan.isDripping(rate: 100_000, peak: 40_000_000))
-        XCTAssertTrue(DownloadPlan.isDripping(rate: 100_000, peak: 2_000_000), "al reabrir la app: 0,1 contra 2 MB/s por conexión")
-        XCTAssertFalse(DownloadPlan.isDripping(rate: 300_000, peak: 400_000), "red lenta pareja: no se toca")
-        XCTAssertFalse(DownloadPlan.isDripping(rate: 3_000_000, peak: 80_000_000), "rápido aunque menos que el mejor: no se toca")
+        XCTAssertTrue(DownloadPlan.isDripping(rate: 100_000, siblings: [], peak: 40_000_000), "el último pedazo, solo")
+        XCTAssertTrue(DownloadPlan.isDripping(rate: 100_000, siblings: [], peak: 2_000_000), "al reabrir la app: 0,1 contra 2 MB/s por conexión")
+        XCTAssertTrue(DownloadPlan.isDripping(rate: 100_000, siblings: [5_000_000, 4_000_000, 90_000], peak: 6_000_000), "uno lento entre rápidos")
+        XCTAssertFalse(DownloadPlan.isDripping(rate: 300_000, siblings: [], peak: 400_000), "red lenta pareja: no se toca")
+        XCTAssertFalse(DownloadPlan.isDripping(rate: 3_000_000, siblings: [], peak: 80_000_000), "rápido aunque menos que el mejor: no se toca")
+        // Al salir de la app iOS frena todos a la vez: antes se cortaban los 8 cada 6 s y la descarga se quedaba a la mitad.
+        XCTAssertFalse(DownloadPlan.isDripping(rate: 90_000, siblings: [100_000, 120_000, 80_000, 150_000], peak: 5_000_000),
+                       "todos lentos a la vez: no se toca")
         XCTAssertTrue(lane.contains("if dripping { return restartDripping("), "el carril rápido mide cada pedazo")
     }
 

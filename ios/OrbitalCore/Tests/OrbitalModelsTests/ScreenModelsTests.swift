@@ -471,6 +471,34 @@ final class ScreenModelsTests: XCTestCase {
         XCTAssertEqual(title.rows.first { $0.id == "tt0386676:1:3" }?.download, .downloading)
     }
 
+    /// Con la ficha abierta, una descarga que termina se ve «Lista» sin salir y volver a entrar (Fer, 15 dic 2026).
+    func testAFinishedDownloadShowsOnTheOpenTitle() async throws {
+        let rig = try titleRig()
+        rig.http.json["https://a.example/stream/series/tt0386676%3A1%3A3.json"] = ["streams": [
+            ["name": "T\n1080p [RD+]", "title": "Show S01E03 1080p WEB-DL\n💾 0.5 GB", "url": "https://rd.example/one.mkv"]]]
+        let title = TitleModel(rig.services, kind: "series", metaID: "tt0386676")
+        await title.load()
+        await rig.services.downloads.start()   // como la app al abrir: la cola escucha al transporte
+        let following = Task { await title.followDownloads() }
+        defer { following.cancel() }
+        _ = await title.download(["tt0386676:1:3"])
+        var item: DownloadItem?
+        for _ in 0..<50 where item == nil { item = await rig.services.downloads.all.first; try await Task.sleep(nanoseconds: 20_000_000) }
+        let id = try XCTUnwrap(item?.id)
+        for _ in 0..<50 where title.downloadState("tt0386676:1:3") != .downloading { try await Task.sleep(nanoseconds: 20_000_000) }
+        let file = await rig.services.downloads.fileURL(try XCTUnwrap(item))
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: file.path, contents: nil)
+        let handle = try FileHandle(forWritingTo: file); try handle.truncate(atOffset: 500_000_000); try handle.close()   // del tamaño anunciado, sin ocupar disco
+        defer { try? FileManager.default.removeItem(at: file) }
+        rig.transport.emit(.finished(id: id))
+        for _ in 0..<100 where title.downloadState("tt0386676:1:3") != .done { try await Task.sleep(nanoseconds: 20_000_000) }
+        let stored = await rig.services.downloads.all.first?.state
+        XCTAssertEqual(stored, .done, "la cola")
+        XCTAssertEqual(title.downloadState("tt0386676:1:3"), .done)
+        XCTAssertEqual(title.rows.first { $0.id == "tt0386676:1:3" }?.download, .done)
+    }
+
     /// «Bajar también esta»: dos versiones del mismo episodio. La ficha que las sigue no se cierra (antes armaba un
     /// diccionario con claves únicas por video y la app tronaba).
     func testTwoVersionsOfTheSameVideoDoNotCrashTheTitle() async throws {
