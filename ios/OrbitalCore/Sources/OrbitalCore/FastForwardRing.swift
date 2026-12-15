@@ -29,9 +29,10 @@ public enum FastForwardRing {
 
     /// Lo que se ve lleno mientras lo quitas: se vacía solo con el tiempo (`unlockAfter`) y el dedo lo vacía más rápido.
     /// Nunca sube: lo que ya se vació por tiempo no vuelve por el dedo. Devuelve el nivel y si el dedo ya va adelante
-    /// (entonces el dedo manda y el tiempo deja de contar).
-    public static func draining(finger: Double, full: Double, elapsed: Double, unlockAfter: Double) -> (level: Double, fingerLeads: Bool) {
-        let timed = full * max(0, 1 - elapsed / max(unlockAfter, .ulpOfOne))
+    /// (entonces el dedo manda y el tiempo deja de contar). Con «Reducir movimiento» el aviso ya se ve vacío desde el
+    /// principio (sin animación): el dedo no lo vuelve a llenar ni cancela el tiempo (revisión de 502c9b37c).
+    public static func draining(finger: Double, full: Double, elapsed: Double, unlockAfter: Double, reduceMotion: Bool = false) -> (level: Double, fingerLeads: Bool) {
+        let timed = reduceMotion ? 0 : full * max(0, 1 - elapsed / max(unlockAfter, .ulpOfOne))
         return (min(finger, timed), finger < timed)
     }
 

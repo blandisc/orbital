@@ -178,7 +178,7 @@ extension PlayerScreen {
                 let since = ContinuousClock.now - start
                 let elapsed = Double(since.components.seconds) + Double(since.components.attoseconds) / 1e18
                 let drain = FastForwardRing.draining(finger: share, full: DS.PlayerPanel.speedLiquidFullAt, elapsed: elapsed,
-                                                     unlockAfter: DS.Timing.fastForwardUnlockAfter)
+                                                     unlockAfter: DS.Timing.fastForwardUnlockAfter, reduceMotion: reduceMotion)
                 guard drain.fingerLeads else { break }
                 drag.fastForwardDrainStart = nil
                 drag.fastForwardLockTask?.cancel()

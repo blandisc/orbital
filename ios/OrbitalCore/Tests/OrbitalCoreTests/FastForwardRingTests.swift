@@ -53,6 +53,10 @@ final class FastForwardRingTests: XCTestCase {
         XCTAssertTrue(fast.fingerLeads, "el dedo va adelante: manda el dedo")
         XCTAssertEqual(FastForwardRing.draining(finger: 0.9, full: 0.9, elapsed: 0, unlockAfter: 0.4).level, 0.9, accuracy: 0.001)
         XCTAssertEqual(FastForwardRing.draining(finger: 0.9, full: 0.9, elapsed: 1, unlockAfter: 0.4).level, 0)
+        // Con «Reducir movimiento» el aviso ya se ve vacío: 45 pt a los 0.25 s no lo vuelven a un tercio ni cancelan el tiempo.
+        let still = FastForwardRing.draining(finger: 0.28, full: 0.9, elapsed: 0.25, unlockAfter: 0.4, reduceMotion: true)
+        XCTAssertEqual(still.level, 0)
+        XCTAssertFalse(still.fingerLeads, "sin animación el tiempo sigue y lo suelta a los 0.4 s")
     }
 
     /// El aviso que nace mientras lo quitas va lleno; si no, enseña lo que lleva (revisión de 40610ebf4).

@@ -65,7 +65,7 @@ extension DesignRulesTests {
         if c.hasPrefix("Color.clear") || c.range(of: #"^(Rectangle|Capsule|Circle|Ellipse|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape)\("#, options: .regularExpression) != nil,
            !paintsColor(c), c.range(of: #"(DS|Color)\.(?!clear\b)[a-z]"#, options: .regularExpression) == nil,
            !paintsOver(c) { return false }
-        if c.contains("Material") && !paintsColor(c) { return false }
+        if c.contains("Material") && !paintsColor(c) && !paintsOver(c) { return false }   // un material con aro o color encima sí pinta
         // Un contenedor pinta si algo suyo pinta, o si un aro o un color van encima de algo suyo
         // (`ZStack { Capsule().fill(.clear); Capsule().strokeBorder(DS.live) }`); un ícono de color adentro no es relleno.
         if c.range(of: #"^(ZStack|HStack|VStack|Group)\b"#, options: .regularExpression) != nil { return paintsColor(c) || paintsOver(c) }
@@ -175,6 +175,11 @@ extension DesignRulesTests {
             ["Text(a)", ".background { Group { Circle().stroke(DS.live, lineWidth: 2) } }", ".glassEffect(.regular, in: Capsule())"],
             ["Text(a)", ".background(Capsule().fill(.clear).overlay(.teal))", ".glassEffect(.regular, in: Capsule())"],
             ["Text(a)", ".background(Color.clear.border(.teal))", ".glassEffect(.regular, in: Capsule())"],
+            // Revisión de 502c9b37c: un material con un aro o un color encima.
+            ["Text(a)", ".background(Capsule().fill(.ultraThinMaterial).overlay(DS.live))", ".glassEffect(.regular, in: Capsule())"],
+            ["Text(a)", ".background(Capsule().fill(.ultraThinMaterial).overlay(.teal))", ".glassEffect(.regular, in: Capsule())"],
+            ["Text(a)", ".background { ZStack { Capsule().fill(.thinMaterial); Capsule().strokeBorder(DS.live, lineWidth: 2) } }", ".glassEffect(.regular, in: Capsule())"],
+            ["Text(a)", ".background(Capsule().fill(.ultraThinMaterial).overlay(Capsule().stroke(DS.live)))", ".glassEffect(.regular, in: Capsule())"],
         ]
         for (n, sample) in bad.enumerated() {
             XCTAssertEqual(Self.glassOverPaint(sample).count, 1, "el detector ve la forma \(n + 1): \(sample)")
@@ -293,7 +298,7 @@ extension DesignRulesTests {
         let rapido = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Rapido.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(rapido.contains("full: DS.PlayerPanel.speedLiquidFullAt, deadZone:"), "el candado cae en el mismo umbral en que se ve lleno")
         // Al quitarlo, el dedo y el tiempo lo vacían a la vez: el dedo solo cancela el tiempo cuando ya va adelante.
-        XCTAssertTrue(rapido.contains("FastForwardRing.draining(") && rapido.contains("guard drain.fingerLeads else { break }"), "mover el dedo poco no cancela el candado ni lo vuelve a llenar")
+        XCTAssertTrue(rapido.contains("FastForwardRing.draining(") && rapido.contains("guard drain.fingerLeads else { break }") && rapido.contains("reduceMotion: reduceMotion)"), "mover el dedo poco no cancela el candado ni lo vuelve a llenar")
         // Quitarlo no depende del orden en que dibuja SwiftUI: la pantalla solo dice «vacío», y el aviso se vacía solo desde
         // lleno (revisión de 6cd5cd2d3).
         let empty = try XCTUnwrap(rapido.range(of: "func emptyLockRing").map { String(rapido[$0.lowerBound...].prefix(700)) })
