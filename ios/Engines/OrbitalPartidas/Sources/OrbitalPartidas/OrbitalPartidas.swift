@@ -137,7 +137,7 @@ public final class OrbitalPartidas {
                                                    queue: .main) { _ in
                 // El tiempo se pide aquí mismo, dentro del aviso (antes, en una tarea que corría después: iOS podía
                 // suspender la app antes de pedirlo). Quinta revisión del 14 dic 2026.
-                MainActor.assumeIsolated { me.alIrAFondo() }
+                MainActor.assumeIsolated { _ = me.alIrAFondo() }   // `_ =`: el Xcode de la CI no deduce el tipo si regresa una tarea
             })
         }
         #endif
