@@ -30,6 +30,9 @@ extension EnvironmentValues {
 struct GamePauseSpot: Equatable {
     var form: PlanDePausa.Forma = .abajo
     var below: CGFloat = 0
+    /// De pie, si lo de arriba se desliza (letra muy grande): cuánto ocupan desde abajo «Volver | Seguir». Los avisos van
+    /// justo encima de ellos: debajo del nombre quedaban fuera de la pantalla o sobre lo que se desliza.
+    var above: CGFloat?
 }
 
 struct GamePauseFormKey: PreferenceKey {

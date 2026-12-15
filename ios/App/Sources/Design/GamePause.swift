@@ -54,12 +54,23 @@ struct GamePause<Moments: View>: View {
     /// acostado le quedaban ~70 pt) y su alto escalado (~157 pt) se comía la pantalla.
     private var actionsStacked: Bool { typeSize.isAccessibilitySize }
     private var actionHeight: CGFloat { actionsStacked ? DS.Games.pauseResume : resumeHeight }
-    /// De pie: hasta dónde baja la franja de arriba (los avisos del juego van debajo).
-    @State private var headBottom: CGFloat = 0
-    /// De pie, en la pausa (`GamePauseVeil.space`): dónde acaba el nombre y dónde empiezan los controles (el velo va pegado a
-    /// ellos). Medido en la pausa y no en la ventana: no se vuelve a leer en cada cuadro.
-    @State private var veilHead: CGFloat = 0
-    @State private var veilControls: CGFloat = 0
+    /// De pie, lo que se mide una vez (no en cada cuadro al deslizar): el marco de lo que se desliza en la pausa
+    /// (`GamePauseVeil.space`), el alto de su contenido, el del nombre y dónde empiezan los controles dentro del contenido.
+    @State private var scrollFrame: CGRect = .zero
+    @State private var contentHeight: CGFloat = 0
+    @State private var headHeight: CGFloat = 0
+    @State private var controlsOffset: CGFloat = 0
+    @State private var paneHeight: CGFloat = 0
+    /// De pie, lo de arriba no cabe y se desliza (letra muy grande).
+    private var scrolls: Bool { contentHeight > scrollFrame.height + 1 }
+    /// De pie: hasta dónde baja la franja de arriba (los avisos del juego van debajo), también cuando lo de arriba se desliza.
+    private var headBottom: CGFloat { headHeight + DS.Games.pauseAir * 2 }
+    /// De pie, en la pausa: dónde acaba el nombre y dónde empiezan los controles (el velo va pegado a ellos). Si no cabe y se
+    /// desliza, el velo va firme desde donde empieza lo que se desliza.
+    private var veilHead: CGFloat { scrollFrame.minY + headHeight }
+    private var veilControls: CGFloat {
+        scrolls ? scrollFrame.minY : scrollFrame.minY + controlsOffset
+    }
 
     init(title: String, keys: [GamePauseKey], more: [GamePauseKey] = [], saved: Text? = nil, savedShort: Text? = nil,
          savedMark: String? = nil, leaving: Bool = false, writing: Bool = false, resume: @escaping () -> Void,
@@ -77,7 +88,7 @@ struct GamePause<Moments: View>: View {
             }
         }
         .disabled(leaving)
-        .preference(key: GamePauseFormKey.self, value: GamePauseSpot(form: layout.form, below: headBottom))
+        .preference(key: GamePauseFormKey.self, value: GamePauseSpot(form: layout.form, below: headBottom, above: scrolls ? paneHeight - scrollFrame.maxY : nil))
         // Sin ✕ (Fer, 11 dic 2026): se cierra con «Seguir», tocando el juego, con Esc o con B o inicio en el mando (PM-A).
         .background { Button("Cerrar y seguir jugando", action: resume).shownKeyboardShortcut(.cancelAction).hidden().disabled(writing) }
     }
@@ -87,25 +98,24 @@ struct GamePause<Moments: View>: View {
     private var standing: some View {
         VStack(alignment: .leading, spacing: DS.Space.s4) {
             // Lo que tocas nunca queda fuera: si no cabe (letra muy grande), lo de arriba se desliza y «Volver | Seguir» se
-            // quedan fijos abajo (el velo, firme desde donde empieza lo que se desliza).
-            ViewThatFits(in: .vertical) {
+            // quedan fijos abajo (el velo, firme desde donde empieza lo que se desliza). Un solo `ScrollView`, que solo se
+            // desliza si no cabe, y no dos copias con `ViewThatFits`: cada copia de «Tus momentos» tenía su estado y, al
+            // abrirlo o al salir «Guardando el momento…», saltaba a la otra y se cerraba sola.
+            ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.s4) {
                     head.frame(maxWidth: .infinity, alignment: .leading)
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(GamePauseVeil.space)) } action: {
-                            headBottom = $0.height + DS.Games.pauseAir * 2
-                            veilHead = $0.maxY
-                        }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headHeight = $0 }
                     Spacer(minLength: 0)
                     VStack(alignment: .leading, spacing: DS.Space.s4) { moments; keyRow }
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(GamePauseVeil.space)).minY } action: { veilControls = $0 }
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(GamePauseVeil.content)).minY } action: { controlsOffset = $0 }
                 }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: DS.Space.s4) { head.frame(maxWidth: .infinity, alignment: .leading); moments; keyRow }
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(GamePauseVeil.space)).minY } action: { veilControls = $0 }
+                .frame(minHeight: scrollFrame.height, alignment: .top)
+                .coordinateSpace(.named(GamePauseVeil.content))
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(GamePauseVeil.space)) } action: { scrollFrame = $0 }
             status
             actions
         }
@@ -114,6 +124,7 @@ struct GamePause<Moments: View>: View {
         .frame(maxWidth: .infinity)
         .background { GamePauseVeil(form: layout.form, headBottom: veilHead, controlsTop: veilControls) }
         .coordinateSpace(.named(GamePauseVeil.space))
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
     }
 
     /// PZH-1: acostado, una columna angosta del lado contrario a la isla; el juego grande del otro lado. Todo cabe sin deslizar
@@ -132,12 +143,9 @@ struct GamePause<Moments: View>: View {
 
     private var sideBar: some View {
         VStack(alignment: .leading, spacing: DS.Space.s4) {
-            // Lo que tocas nunca queda fuera: si no cabe, solo lo de arriba se desliza.
-            ViewThatFits(in: .vertical) {
-                VStack(alignment: .leading, spacing: DS.Space.s4) { head; moments; keyRow; Spacer(minLength: 0) }
-                ScrollView { VStack(alignment: .leading, spacing: DS.Space.s4) { head; moments; keyRow }.frame(maxWidth: .infinity, alignment: .leading) }
-                    .scrollBounceBehavior(.basedOnSize).contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego
-            }
+            // Lo que tocas nunca queda fuera: si no cabe, solo lo de arriba se desliza (un solo `ScrollView`, ver `standing`).
+            ScrollView { VStack(alignment: .leading, spacing: DS.Space.s4) { head; moments; keyRow }.frame(maxWidth: .infinity, alignment: .leading) }
+                .scrollBounceBehavior(.basedOnSize).contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego
             status
             actions
         }
@@ -410,6 +418,8 @@ private struct GamePauseActionLabel: LabelStyle {
 private struct GamePauseVeil: View {
     /// Donde se miden el nombre, los controles y el velo.
     nonisolated static let space = "game-pause"
+    /// De pie, el contenido de lo que se desliza: ahí se mide dónde empiezan los controles sin releerlo al deslizar.
+    nonisolated static let content = "game-pause-content"
     let form: PlanDePausa.Forma
     /// De pie, en la pausa: dónde acaba el nombre y dónde empiezan los controles.
     var headBottom: CGFloat = 0

@@ -188,12 +188,42 @@ extension DesignRulesTests {
         for (name, text, fixed) in [("GamePause", pausa, ["actions", "status"]), ("PausaOrbital", consola, ["acciones("])] {
             let scrolls = Self.scrollBodies(text)
             XCTAssertGreaterThanOrEqual(scrolls.count, 2, "\(name): de pie y acostada, lo de arriba se desliza si no cabe")
-            for body in scrolls { for word in fixed { XCTAssertFalse(body.contains(word), "\(name): «\(word)» va fijo abajo, fuera de lo que se desliza") } }
+            // Un solo ScrollView, no dos copias que se turnan: cada copia guarda lo suyo («Tus momentos» se cerraba solo).
+            XCTAssertFalse(text.contains("ViewThatFits("), "\(name): un solo ScrollView que se desliza solo si no cabe")
+            // Ve a través de los nombres: `ScrollView { sideBar }` se lleva los botones aunque no los nombre.
+            for body in scrolls.map({ Self.inlined($0, in: text) }) {
+                for word in fixed { XCTAssertFalse(body.contains(word), "\(name): «\(word)» va fijo abajo, fuera de lo que se desliza") }
+            }
             // Sobre el juego, todo lo que se desliza recibe el dedo: deslizar en el hueco junto al texto reanudaba el juego.
             XCTAssertEqual(text.components(separatedBy: ".contentShape(Rectangle())   // atrapa el dedo en todo su ancho").count - 1, scrolls.count,
                            "\(name): cada parte que se desliza atrapa el dedo en todo su ancho")
         }
         XCTAssertEqual(Self.scrollBodies("ScrollView { VStack { head; actions } }"), [" VStack { head; actions } "], "la regla ve lo de adentro")
+        let named = "var sideBar: some View { VStack { head; actions } }\nScrollView { sideBar }"
+        XCTAssertTrue(Self.inlined(" sideBar ", in: named).contains("actions"), "la regla ve a través de un nombre")
+        let local = "let columna = VStack { arriba; acciones(deLado: true) }\nScrollView { columna }"
+        XCTAssertTrue(Self.inlined(" columna ", in: local).contains("acciones("), "y de un `let` local")
+    }
+
+    /// `body` con cada nombre que se define en `text` (`var x: some View {`, `let x = …{`, `func x(`) cambiado por lo que define,
+    /// para ver qué se lleva de verdad lo que se desliza.
+    static func inlined(_ body: String, in text: String, seen: Set<String> = []) -> String {
+        var out = body
+        let names = Set(body.split { !($0.isLetter || $0.isNumber || $0 == "_") }.map(String.init)).subtracting(seen)
+        for name in names.sorted() {
+            for opener in ["var \(name):", "let \(name) =", "func \(name)("] {
+                // La llave, en el mismo renglón (`@Environment var letra: …` no define una vista).
+                guard let start = text.range(of: opener), let brace = text[start.upperBound...].prefix { $0 != "\n" }.firstIndex(of: "{")
+                else { continue }
+                var depth = 0, i = brace
+                repeat {
+                    if text[i] == "{" { depth += 1 } else if text[i] == "}" { depth -= 1 }
+                    i = text.index(after: i)
+                } while i < text.endIndex && depth > 0
+                out += "\n" + inlined(String(text[brace ..< i]), in: text, seen: seen.union(names))
+            }
+        }
+        return out
     }
 
     /// Lo que va dentro de cada `ScrollView { … }` (hasta su llave de cierre).

@@ -176,6 +176,16 @@ extension DesignRulesTests {
         XCTAssertTrue(inside.contains("\"Aún sin guardar en el juego\"") && inside.contains("Guardada en el juego \\(savedAgo) · va a la TV"), "PZM-A")
         XCTAssertTrue(inside.contains(".overlay(alignment: noticeSpot)") && inside.contains("GamePauseFormKey.self"), "los avisos se acomodan a la pausa")
         XCTAssertTrue(inside.contains("more: moreKeys"), "Trucos y Piel van como teclas")
+        // Revisión de 3cb2b184a (14 dic 2026): con `ViewThatFits`, «Tus momentos» iba dos veces y cada copia tenía su estado;
+        // al abrirlo (o al salir «Guardando el momento…») dejaba de caber, saltaba a la otra copia y se cerraba solo. Y los
+        // avisos se medían solo en la copia que cabía: en la que se desliza, «Momento guardado» caía encima del nombre.
+        XCTAssertFalse(piece.contains("ViewThatFits("), "un solo ScrollView que se desliza solo si no cabe, sin copias")
+        XCTAssertEqual(piece.components(separatedBy: "moments;").count - 1, 2, "«Tus momentos» va una vez de pie y una acostada")
+        XCTAssertTrue(piece.contains("private var headBottom: CGFloat { headHeight + DS.Games.pauseAir * 2 }"),
+                      "los avisos van bajo el nombre también cuando lo de arriba se desliza")
+        XCTAssertTrue(piece.contains(".onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headHeight = $0 }"), "el nombre se mide en la única versión")
+        XCTAssertTrue(piece.contains("above: scrolls ? paneHeight - scrollFrame.maxY : nil") && inside.contains("case .abajo: pauseSpot.above == nil ? .top : .bottom"),
+                      "si lo de arriba se desliza, los avisos van justo encima de «Volver | Seguir» (debajo del nombre quedaban fuera)")
     }
 
     /// PV-A (Fer, 14 dic 2026: «Como el reproductor»): la pausa de un juego se ve como los controles del reproductor, controles

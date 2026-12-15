@@ -82,7 +82,9 @@ struct GameInsideView: View {
             if let notice {
                 // `.id(paused)`: al abrir o cerrar la pausa cambia de esquina sin deslizarse (con «Reducir movimiento» tampoco).
                 noticePill(notice).id(paused)
-                    .padding(.top, paused ? (pauseSpot.form.deLado ? 0 : pauseSpot.below) : DS.Space.s8).padding(.horizontal, paused ? DS.Space.s4 : 0).transition(.opacity)
+                    .padding(.top, paused ? (pauseSpot.form.deLado || pauseSpot.above != nil ? 0 : pauseSpot.below) : DS.Space.s8)
+                    .padding(.bottom, paused && !pauseSpot.form.deLado ? (pauseSpot.above ?? 0) : 0)
+                    .padding(.horizontal, paused ? DS.Space.s4 : 0).transition(.opacity)
             } else if showsHoldHint && !paused {
                 DSToastPill(text: "Mantén «Orbital» para ir más rápido", dark: true).padding(.top, DS.Space.s8).transition(.opacity)
             }
@@ -315,7 +317,7 @@ struct GameInsideView: View {
     private var noticeSpot: Alignment {
         guard paused else { return .top }
         return switch pauseSpot.form {
-        case .abajo: .top
+        case .abajo: pauseSpot.above == nil ? .top : .bottom   // si lo de arriba se desliza, justo encima de «Volver | Seguir»
         case .lado(let left): left ? .topTrailing : .topLeading
         }
     }

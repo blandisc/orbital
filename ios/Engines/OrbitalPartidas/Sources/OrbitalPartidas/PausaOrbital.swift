@@ -46,9 +46,18 @@ public struct PausaOrbital: View {
     let congela: Bool
     /// Las teclas que se alternaron desde que se abrió la pausa.
     @State private var cambiadas: Set<String> = []
-    /// De pie, en la pausa (`espacio`): dónde acaba el nombre y dónde empiezan los controles (el velo va pegado a ellos).
-    @State private var finCabeza: CGFloat = 0
-    @State private var inicioControles: CGFloat = 0
+    /// De pie, lo que se mide una vez (no en cada cuadro al deslizar): el marco de lo que se desliza en la pausa (`espacio`),
+    /// el alto de su contenido, el del nombre y dónde empiezan los controles dentro del contenido.
+    @State private var marcoDeslizable: CGRect = .zero
+    @State private var altoContenido: CGFloat = 0
+    @State private var altoCabeza: CGFloat = 0
+    @State private var desdeControles: CGFloat = 0
+    /// De pie, en la pausa: dónde acaba el nombre y dónde empiezan los controles (el velo va pegado a ellos). Si no cabe y se
+    /// desliza, el velo va firme desde donde empieza lo que se desliza.
+    private var finCabeza: CGFloat { marcoDeslizable.minY + altoCabeza }
+    private var inicioControles: CGFloat {
+        altoContenido > marcoDeslizable.height + 1 ? marcoDeslizable.minY : marcoDeslizable.minY + desdeControles
+    }
     @Environment(\.verticalSizeClass) private var alto
     /// De qué lado quedó la isla; se vuelve a leer al girar (de un lado al otro el tamaño no cambia: la columna se quedaba
     /// junto a la isla, como en Orbital).
@@ -98,6 +107,8 @@ public struct PausaOrbital: View {
 
     /// Donde se miden el nombre, los controles y el velo (no la ventana: no se relee en cada cuadro, como en Orbital).
     nonisolated private static let espacio = "pausa-orbital"
+    /// De pie, el contenido de lo que se desliza: ahí se mide dónde empiezan los controles sin releerlo al deslizar.
+    nonisolated private static let contenido = "pausa-orbital-contenido"
     private static func leerIsla() -> Bool { Escena.actual?.interfaceOrientation == .landscapeLeft }
     private var aire: CGFloat { CGFloat(PlanDePausa.aire) }
     private var antes: CGFloat { CGFloat(PlanDePausa.veloAntes) }
@@ -142,23 +153,22 @@ public struct PausaOrbital: View {
         VStack(alignment: .leading, spacing: aire) {
             // Lo que tocas nunca queda fuera: si no cabe (letra muy grande), lo de arriba se desliza y «Volver | Seguir» se
             // quedan fijos abajo, como en Orbital.
-            ViewThatFits(in: .vertical) {
+            // Un solo `ScrollView`, que solo se desliza si no cabe (no dos copias que se turnan, como en Orbital).
+            ScrollView {
                 VStack(alignment: .leading, spacing: aire) {
                     cabeza(deLado: false).frame(maxWidth: .infinity, alignment: .leading)
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.espacio)).maxY } action: { finCabeza = $0 }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { altoCabeza = $0 }
                     Spacer(minLength: 0)
                     fila(lista: letra.isAccessibilitySize, sueltas: sueltas)
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.espacio)).minY } action: { inicioControles = $0 }
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.contenido)).minY } action: { desdeControles = $0 }
                 }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: aire) {
-                        cabeza(deLado: false).frame(maxWidth: .infinity, alignment: .leading)
-                        fila(lista: letra.isAccessibilitySize, sueltas: sueltas)
-                    }
-                }
-                .contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.espacio)).minY } action: { inicioControles = $0 }
+                .frame(minHeight: marcoDeslizable.height, alignment: .top)
+                .coordinateSpace(name: Self.contenido)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { altoContenido = $0 }
             }
+            .rebotaSoloSiNoCabe()
+            .contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.espacio)) } action: { marcoDeslizable = $0 }
             acciones(deLado: false)
         }
         .padding(aire)
@@ -176,10 +186,8 @@ public struct PausaOrbital: View {
             fila(lista: letra.isAccessibilitySize, sueltas: sueltas)
         }
         let columna = VStack(alignment: .leading, spacing: aire) {
-            ViewThatFits(in: .vertical) {
-                VStack(alignment: .leading, spacing: aire) { arriba; Spacer(minLength: 0) }
-                ScrollView { arriba.frame(maxWidth: .infinity, alignment: .leading) }.contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego
-            }
+            ScrollView { arriba.frame(maxWidth: .infinity, alignment: .leading) }
+                .rebotaSoloSiNoCabe().contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego
             acciones(deLado: true)
         }
         .padding(aire)
@@ -344,6 +352,11 @@ public struct PausaOrbital: View {
 }
 
 extension View {
+    /// Lo de arriba de la pausa solo se mueve si no cabe (en iOS 16.0–16.3 siempre rebota un poco).
+    @ViewBuilder func rebotaSoloSiNoCabe() -> some View {
+        if #available(iOS 16.4, *) { scrollBounceBehavior(.basedOnSize) } else { self }
+    }
+
     /// El vidrio de un control de la pausa (PV-A: el de los botones del reproductor de Orbital, oscuro por la escena), detrás
     /// del control y recortado a su forma: un tinte llega hasta la orilla, sin aro oscuro (la regla del ×2).
     @ViewBuilder func vidrioDePausa<Forma: Shape>(_ forma: Forma, tinte: Color? = nil) -> some View {

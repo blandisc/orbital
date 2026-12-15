@@ -191,7 +191,7 @@ final class PausaOrbitalTests: XCTestCase {
         let consola = try String(contentsOf: repo.appendingPathComponent("ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
         // PZ-C: acostada, «Volver | Seguir» abajo, en el rincón del pulgar (columna de alto completo); con letra grande solo
         // lo de arriba se desliza y ellas se quedan fijas.
-        XCTAssertTrue(consola.contains("VStack(alignment: .leading, spacing: aire) { arriba; Spacer(minLength: 0) }\n                ScrollView { arriba.frame(maxWidth: .infinity, alignment: .leading) }.contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego\n            }\n            acciones(deLado: true)"),
+        XCTAssertTrue(consola.contains("ScrollView { arriba.frame(maxWidth: .infinity, alignment: .leading) }\n                .rebotaSoloSiNoCabe().contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego\n            acciones(deLado: true)"),
                       "acostada, las acciones van abajo, fuera de lo que se desliza")
         XCTAssertTrue(consola.contains("PlanDePausa.juntaEnMas(") && consola.contains("PlanDePausa.sueltas(") && consola.contains("Menu {"),
                       "acostada junta lo de vez en cuando en «Más», como Orbital")
