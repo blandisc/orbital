@@ -16,6 +16,7 @@ from .base import debrid_causes
 from .progress import _Progress
 from .versions import (
     FALLBACK_TRIES,
+    WANTED_NAMES,
     fallback_source,
     give_up_words,
     handoff_pick,
@@ -189,8 +190,8 @@ class _Playback(_Progress):
         except Exception:  # noqa: BLE001 — el aviso nunca tumba lo que ya arrancó
             log.exception("No pude revisar si tu idioma está para pedir")
             notice = None
-        if notice:
-            self.player.toast(f"{notice} · Pídelo a la nube en «Versión» con Y", 8)
+        if notice:  # PI-C: lo dice el aviso de las pistas al empezar, en ámbar («No está en latino al instante · se puso…»)
+            self.__dict__.setdefault("_request_reasons", {})[video_id] = notice
         return {"source": source.public(), "label": source_label(source), **({"notice": notice} if notice else {})}
 
     def play_source(self, kind: str, meta_id: str, video_id: str, index: int, title: str, keep: bool = False,
@@ -439,12 +440,12 @@ class _Playback(_Progress):
                 return self._source_failed(meta, position, alive)  # esa tampoco abrió: la siguiente
             message, detail = give_up_words(title, found, prefs.audio)
             self.events.publish({"type": "toast", "ok": False, "message": message, "detail": detail})
-            self.player.toast(f"{message} · {detail}", 6)
+            self.player.toast(" · ".join(give_up_words(title, found, prefs.audio, player=True)), 6)
             return False
         self.events.publish({"type": "toast", "ok": False,
                       "message": f"No pude reproducir {title}", "detail": "Prueba otra versión desde la ficha (Y)"})
         if alive:
-            self.player.toast(f"No pude reproducir {title} · Prueba otra versión con Y", 6)
+            self.player.toast(f"No pude reproducir {title} · {player_ui.button('Y', 'Versión')} para probar otra", 6)
         return False
 
     def _scares_for(self, meta: dict) -> list[tuple[float, bool, str]]:
@@ -518,31 +519,53 @@ class _Playback(_Progress):
 
     def _tracks_seen(self, meta: dict, tracks: list[dict]) -> str | None:
         """El reproductor abrió una fuente y vio sus pistas: se recuerda (la próxima vez sale «Comprobado»); en español,
-        se pone la pista del doblaje que prefieres si el archivo trae los dos; y, si no trae el idioma que querías, dice
-        cuál trae y dónde está el tuyo. None: nada que avisar (o las pistas no dicen su idioma: no se sabe, no se avisa)."""
+        se pone la pista del doblaje que prefieres si el archivo trae los dos; y, si no trae lo que pediste, por qué, en
+        corto: «No hay latino», «No hay en español», «Real-Debrid no dejó bajar latino», «No está en latino al instante».
+        El reproductor lo pone en ámbar bajo las pistas, con lo que se puso (PI-C: «No hay latino · se puso castellano»).
+        None: nada que avisar (o las pistas no dicen su idioma: no se sabe, no se avisa)."""
         key = meta.get("source_key")
+        requests = self.__dict__.get("_request_reasons") or {}
+        request = requests.pop(meta.get("video_id") or "", None)  # LN1: arrancó en otro idioma porque el tuyo se pide
         audio = [{"type": "audio", "lang": t.get("lang"), "title": t.get("title")} for t in tracks or []
                  if isinstance(t, dict) and t.get("type") == "audio"]
         langs = streams.track_languages(audio)
         if not key or not langs or not meta.get("meta_id"):
-            return None
+            return request
         self.heard.put(key, audio)
         prefs = self.asked_language(meta)[0]
-        for src in self.streams.cached(meta.get("kind") or "", meta.get("video_id") or "", prefs):
+        found = self.streams.cached(meta.get("kind") or "", meta.get("video_id") or "", prefs)
+        for src in found:
             if src.key == key:
                 streams.heard(src, audio)  # la lista ya buscada también lo sabe (X › Audio, Y › Versión)
         # La pista del doblaje (con dos «spa») la pone el reproductor (_pick_dub, con spanish_provider).
         wanted = self._wanted_codes(prefs)
         if set(langs) & wanted or (prefs.audio == "es" and "es" in langs):
             return None  # lo trae (o es español sin decir cuál: no se sabe, no se avisa)
-        name = "español" if prefs.audio == "es" and not prefs.spanish else streams.LANG_NAMES.get(next(iter(wanted)), "").lower()
-        names = [streams.LANG_NAMES.get(c, c).lower() for c in langs]
-        if len(names) > 3:
-            names = [*names[:3], f"{len(names) - 3} más"]
-        has = " y ".join(filter(None, [", ".join(names[:-1]), names[-1]]))  # «inglés, francés y castellano»
-        other = any(v["code"] in wanted for v in self._other_versions(meta))
-        where = f"X › Audio: hay {name} en otra versión" if other else "Y › Versión para elegir otra"
-        return f"Esta versión no trae {name}: sus pistas son {has} · {where}"
+        if request:
+            return request
+        variant = WANTED_NAMES.get(prefs.spanish or "") if prefs.audio == "es" else None
+        spanish_here = any(str(c).startswith("es") for c in langs)
+        want = variant if variant and spanish_here else streams.LANG_NAMES.get(prefs.audio, prefs.audio).lower()
+        if self._blocked_in_cloud(found, prefs):  # la de tu idioma existe, pero tu nube no la dejó bajar (version_note)
+            return f"{getattr(self, 'debrid_name', 'Real-Debrid')} no dejó bajar {variant or want}"
+        return f"No hay {want}" if variant and spanish_here else f"No hay en {want}"
+
+    def _blocked_in_cloud(self, found: list, prefs: streams.Preferences) -> bool:
+        """Lo de `wanted_blocked`, sin salir a internet (el reproductor espera): de lo ya buscado, la de tu idioma está y tu
+        nube la rechazó, y no hay otra en tu idioma."""
+        rd = self.__dict__.get("rd")
+        try:
+            refused = rd.refused() if rd is not None else set()
+        except Exception:  # noqa: BLE001 — el aviso nunca tumba lo que ya arrancó
+            refused = set()
+        if not refused:
+            return False
+        variant = prefs.spanish if prefs.audio == "es" and prefs.spanish in streams.SPANISH_VARIANTS else ""
+
+        def mine(s) -> bool:
+            return variant in s.audio_langs if variant else prefs.audio in s.languages
+        return (any(mine(s) and s.info_hash in refused for s in found)
+                and not any(mine(s) and s.info_hash not in refused for s in found))
 
     @staticmethod
     def _wanted_codes(prefs: streams.Preferences) -> set[str]:

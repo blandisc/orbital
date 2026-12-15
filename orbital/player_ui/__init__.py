@@ -17,6 +17,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from . import canvas as canvas
+from . import mentions as mentions
+from . import notice as notice
 from . import tint as tint
 from .canvas import EDGE_TOKENS as EDGE_TOKENS
 from .canvas import FLAG_GAP as FLAG_GAP
@@ -110,6 +112,8 @@ from .labels import language as language
 from .labels import sub_kind as sub_kind
 from .labels import track_label as track_label
 from .labels import track_labels as track_labels
+from .mentions import button as button
+from .mentions import track_line as track_line
 from .overlays import BUFFER_SLOW_AFTER as BUFFER_SLOW_AFTER
 from .overlays import BUFFER_Y as BUFFER_Y
 from .overlays import CARD_RISE as CARD_RISE

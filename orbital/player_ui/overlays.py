@@ -4,15 +4,13 @@ episodio, avisos, salir manteniendo, el volumen, la ventanita y el telón."""
 from __future__ import annotations
 
 import math
-import re
 from dataclasses import dataclass
 
 from .. import flags
-from . import canvas
+from . import canvas, mentions, notice
 from .canvas import (
     FLAG_GAP,
     FLAG_H,
-    FONT,
     GLYPH,
     LIVE,
     MARGIN,
@@ -324,101 +322,37 @@ def upnext_ass(title: str, eyebrow: str = "", *, seconds: int | None = None, pro
     return _entering("\n".join(lines), appear)
 
 
-# Los avisos van debajo de la hora (antes, a la misma altura, la tapaban: se leía «21:0» a través).
-NOTICE_Y = 124  # avisos, volumen y «Salir»
+# Los avisos (y la espera de carga) son una sola pieza: `notice` (Fernando, 15 dic 2026: «que todos sean del mismo estilo»).
+NOTICE_Y = notice.NOTICE_Y  # avisos, volumen y «Salir»
 
-BUFFER_Y = 196  # «Cargando… 40 %»: su propia altura, no borra el aviso que estaba
+BUFFER_Y = 196  # debajo de los avisos: el volumen se acomoda debajo
 
-
-def lines_of(message: str) -> tuple[str, str]:
-    """Título y detalle de un aviso, con la misma regla de la interfaz (toast.js · linesOf): sin punto final; se parte por el
-    primer « · », si no por la primera frase y, si es largo, por «Algo: lo demás»."""
-    def tidy(t: str) -> str:
-        t = " ".join(str(t or "").split())
-        return t[:-1] if t.endswith(".") and not t.endswith("..") else t
-    text_ = tidy(message)
-    if " · " in text_ and len(text_) > 48:
-        title, rest = text_.split(" · ", 1)
-        return title, tidy(rest)
-    m = re.match(r"^(.{4,64}?(?:[.?!]|…))\s+(\S.*)$", text_)
-    if m:
-        rest = tidy(m.group(2))
-        return tidy(m.group(1)), rest[:1].upper() + rest[1:]
-    colon = text_.find(": ")
-    if len(text_) > 48 and 0 < colon <= 48:
-        rest = text_[colon + 2:]
-        return text_[:colon], rest[:1].upper() + rest[1:]
-    return text_, ""
-
-
-def toast_ass(message: str, top: float = NOTICE_Y, *, room_for: str = "") -> str:
-    """Aviso arriba a la derecha («Subtítulos: Español», «Cargando… 40 %»): una píldora; con detalle, dos renglones.
-    `room_for`: el texto más ancho que tendrá la píldora («Cargando… 100 %»), para que no cambie de ancho con la cifra."""
-    title, detail = lines_of(message)
-    room = canvas.W - 2 * MARGIN - 44
-    title = fit(title, TYPE_MD, room, "semi")
-    if not detail:
-        w = max(text_width(title, TYPE_MD, "semi"), text_width(room_for, TYPE_MD, "semi")) + 44
-        x = canvas.W - MARGIN - w
-        # Centrado (antes pegado a la izquierda): si el ancho medido no es exacto, el aire queda igual a los dos lados
-        # (Fernando, 16 nov: «aparece descentrado el texto dentro»).
-        return "\n".join([glass(x, top, w, 54, 27, "glass-strong"), text(x + w / 2, top + 27, esc(title), TYPE_MD, weight="semi", align=5)])
-    # Con detalle, en un renglón si cabe: el título y, después de un punto medio, el detalle en voz baja (Fernando, 15 dic
-    # 2026: «tienes tanto espacio a lo largo… no deberías tener dobles líneas cuando no sea estrictamente necesario»). Solo
-    # baja a dos renglones si juntos no caben en la mitad de la pantalla.
-    sep = " · "
-    title_w, sep_w, detail_w = (text_width(title, TYPE_MD, "semi"), text_width(sep, TYPE_MD), text_width(detail, TYPE_MD))
-    if title_w + sep_w + detail_w + 44 <= min(room, canvas.W / 2):
-        w = title_w + sep_w + detail_w + 44
-        x = canvas.W - MARGIN - w
-        # Un solo texto con el cambio de letra y color en medio: el espacio lo pone libass, no la medida aproximada; centrado en
-        # la píldora, si la medida se pasa el aire queda igual a los dos lados.
-        line = f"{esc(title)}{{\\fn{FONT}\\1c{SOFT}}}{esc(sep + detail)}"
-        return "\n".join([glass(x, top, w, 54, 27, "glass-strong"), text(x + w / 2, top + 27, line, TYPE_MD, weight="semi", align=5)])
-    detail = fit(detail, TYPE_SM, room)
-    w = max(text_width(title, TYPE_MD, "semi"), text_width(detail, TYPE_SM)) + 44
-    x = canvas.W - MARGIN - w
-    return "\n".join([glass(x, top, w, 84, 24, "glass-strong"), text(x + 22, top + 28, esc(title), TYPE_MD, weight="semi", align=4),
-                      text(x + 22, top + 58, esc(detail), TYPE_SM, SOFT, align=4)])
+lines_of = notice.lines_of
+toast_ass = notice.toast_ass
 
 
 BUFFER_SLOW_AFTER = 5.0  # CA-1: a partir de cuántos segundos de espera el aviso dice qué pasa y qué hacer
 
 
 def buffer_words(waited: float, mbps: float | None, switching: bool = False) -> tuple[str, str]:
-    """CA-1: qué dice el aviso de carga. Al principio, solo «Cargando»; si se alarga, por qué y qué hacer."""
+    """CA-1: qué dice el aviso de carga. Al principio, solo «Cargando»; si se alarga, por qué y qué hacer (la salida, con su
+    botón: `mentions`)."""
     if switching:
         return "Cargando", "Busco otra versión más rápida"
     if waited < BUFFER_SLOW_AFTER:
         return "Cargando", ""
     speed = f" · {mbps:.1f} Mbps".replace(".", ",") if mbps is not None and math.isfinite(mbps) else ""
-    return "Va lento", f"La versión baja despacio{speed} · Y › Versión"
+    return "Va lento", f"La versión baja despacio{speed} · {mentions.button('Y', 'Versión')}"
 
 
 def buffer_ass(percent: float | None, waited: float = 0.0, mbps: float | None = None, switching: bool = False) -> str:
     """CA-1 (Fernando, 11 dic 2026: «pule la notificación de cargando, su posición y su contenido»): al centro de la pantalla,
-    donde va la mirada cuando el video se detiene (antes arriba a la derecha, lejos y con «Cargando… 40 %» suelto). Una cápsula
-    de vidrio con un anillo que se llena con lo que lleva el búfer (sin cifra: el anillo la dice) y, si la espera pasa de
-    BUFFER_SLOW_AFTER, un segundo renglón con por qué y qué hacer. Mide lo mismo mientras dura: no brinca con la cifra."""
+    donde va la mirada cuando el video se detiene. Un anillo que se llena con lo que lleva el búfer (sin cifra: el anillo la
+    dice) y «Cargando»; si la espera pasa de BUFFER_SLOW_AFTER, por qué y qué hacer, con el botón como en el pie. Con la
+    letra, el velo y el halo de todos los avisos (`notice.buffer_ass`)."""
     title, detail = buffer_words(waited, mbps, switching)
-    fraction = max(0.0, min(1.0, (percent or 0) / 100)) if percent is not None and math.isfinite(percent) else 0.0
-    r, thick = 22, 4
-    h = 96 if detail else 76
-    room = canvas.W * .6
-    detail = fit(detail, TYPE_SM, room, "regular") if detail else ""
-    inner = max(text_width(title, TYPE_MD, "semi"), text_width(detail, TYPE_SM) if detail else 0, text_width("Cargando", TYPE_MD, "semi"))
-    w = 28 + 2 * r + 20 + inner + 28  # el mismo aire a los dos lados
-    x, y = (canvas.W - w) / 2, (H - h) / 2
-    cx, cy = x + 28 + r, y + h / 2
-    lines = [glass(x, y, w, h, h / 2, "glass-strong"),
-             ring(cx, cy, r, thick, 1.0, TEXT, "C8"),  # el riel
-             ring(cx, cy, r, thick, fraction, TEXT) if fraction > .005 else ""]
-    tx = cx + r + 20
-    if detail:
-        lines += [text(tx, cy - 14, esc(title), TYPE_MD, weight="semi", align=4), text(tx, cy + 18, esc(detail), TYPE_SM, SOFT, align=4)]
-    else:
-        lines.append(text(tx, cy, esc(title), TYPE_MD, weight="semi", align=4))
-    return "\n".join(line for line in lines if line)
+    fraction = (percent or 0) / 100 if percent is not None and math.isfinite(percent) else 0.0
+    return notice.buffer_ass(title, detail, fraction)
 
 
 def toast_seconds(message: str, seconds: float) -> float:

@@ -169,7 +169,8 @@ class _Menus(_Hud):
             position = self.mpv.get("time-pos")
             if isinstance(position, (int, float)) and position > 30:
                 self._restart_from = float(position)  # Y › «Volver a 32:10», por si fue sin querer
-                self.toast(f"Desde el principio · Y › Volver a {player_ui.clock(position)}", 4)
+                back = f"Volver a {player_ui.clock(position)}"
+                self.toast(f"Desde el principio · {player_ui.button('Y', '› ' + back, 'Versión › ' + back)}", 4)
             self.mpv.command("seek", 0, "absolute")
             self.show_hud()
         elif prop == "iphone":
@@ -213,8 +214,12 @@ class _Menus(_Hud):
         else:
             self._audio_chosen = True
             self._safe(self.follow_audio)  # SA-1: los subtítulos siguen al audio (español sin; inglés con inglés)
-        kind = "Audio" if prop == "aid" else "Subtítulos"
-        self.toast(f"{kind}: {option['label'].split(' · ')[0]}")
+        # PI-C (Fernando, 15 dic 2026: «en especial cuando cambias el letrero de subtítulos»): la misma línea que al empezar,
+        # el ícono, la bandera y el idioma; sin frase.
+        tracks = self.mpv.get("track-list")
+        track = next((t for t in tracks if isinstance(t, dict) and t.get("id") == value), None) if isinstance(tracks, list) else None
+        self.toast(player_ui.track_line("audio" if prop == "aid" else "sub", track or (None if value == "no" else {
+            "type": "audio" if prop == "aid" else "sub", "lang": option.get("lang")})))
         if self.on_language and self.current is not None:  # que la serie lo recuerde
             lang = "" if value == "no" else option.get("lang")
             if prop == "aid" and lang is not None:  # «spa · Latino»: que la serie recuerde el doblaje, no solo «español»

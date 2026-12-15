@@ -198,15 +198,16 @@ class SubtitleChoices(SubtitleTrial):
             self.mpv.command("set_property", "sid", "no")
             self._sub_chosen = True  # apagados a mano (SA-2)
             self._remember_subtitle("")
-            self.toast("Sin subtítulos", 2)
+            self.toast(player_ui.track_line("sub", None), 2)
             return self.subtitle_choices()
         candidates, how = self._choices()
         chosen = next((c for c in candidates if c["id"] == ident), None)
         if chosen is None:
             raise ValueError("Ese subtítulo ya no está")
         self._put_choice(ident, how[ident], chosen["label"])
-        name = chosen["language"] or "Subtítulos"
-        self.toast(f"{name} · {chosen['badge']}" if chosen["badge"] else name, 2.5)
+        line = player_ui.track_line("sub", {"type": "sub", "lang": chosen.get("lang")}) if chosen.get("lang") else \
+            "{cc}" + (chosen["language"] or "Subtítulos")
+        self.toast(f"{line} · {chosen['badge']}" if chosen["badge"] else line, 2.5)
         return self.subtitle_choices()
 
     def reject_subtitle(self) -> dict:

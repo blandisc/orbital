@@ -264,6 +264,8 @@ class _Tracks(_UpNext):
             self.mpv.command("sub-add", path, "select", title, lang)
             if done:
                 self.toast(done)
+            elif (seg := self.segment) is not None:  # llegaron solos mientras se ven las pistas al empezar (PI-C): que lo diga
+                self._safe(lambda: self._tracks_notice(seg, refresh=True))
             if path != url:  # de internet: se pone a tiempo solo (ST2)
                 self.auto_sync(path)
 
@@ -393,7 +395,8 @@ class _Tracks(_UpNext):
                     asked = segment.meta.get("asked")
                     asked = asked if isinstance(asked, dict) else {}
                     segment.meta["asked"] = {**asked, "audio": "es", "spanish": variant}
-                self.toast(f"Audio: {'Latino' if variant == 'es-419' else 'Castellano'}")
+                picked = next((t for t in tracks if isinstance(t, dict) and t.get("id") == pick), None)
+                self.toast(player_ui.track_line("audio", picked or {"type": "audio", "lang": variant}))  # PI-C
                 return True
         codes = {c.lower() for c in build_lang_list(lang)}
         track = next((t for t in tracks if t.get("type") == kind and str(t.get("lang") or "").lower() in codes), None)
@@ -404,18 +407,17 @@ class _Tracks(_UpNext):
             self._audio_chosen = True  # por voz también es tuyo (SA-2)
         else:
             self._sub_chosen = True
-        name = player_ui.language(track.get("lang")) or f"pista {track['id']}"
-        self.toast(f"{'Audio' if kind == 'audio' else 'Subtítulos'}: {name}")
+        self.toast(player_ui.track_line(kind, track))  # PI-C: con su ícono y su bandera, como al empezar
         return True
 
     def add_subtitles(self, url: str, lang: str) -> None:
         self._sub_chosen = True  # los pediste («pon subtítulos en inglés»)
-        self.add_sub(url, "Subtítulos", lang, done=f"Subtítulos: {player_ui.language(lang)}")
+        self.add_sub(url, "Subtítulos", lang, done=player_ui.track_line("sub", {"type": "sub", "lang": lang}))
 
     def subtitles_off(self) -> None:
         self.mpv.command("set_property", "sid", "no")
         self._sub_chosen = True  # «quita los subtítulos»: apagados a mano (SA-2)
-        self.toast("Sin subtítulos")
+        self.toast(player_ui.track_line("sub", None))
 
     def stop(self) -> None:
         current = self.current  # una sola lectura: el vigilante puede ponerlo en None a la mitad

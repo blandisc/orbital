@@ -146,14 +146,18 @@ def fallback_source(found: list[streams.Source], audio: str, native: bool = True
     return (mine or usable or [None])[0]
 
 
-def give_up_words(title: str, left: list[streams.Source], audio: str) -> tuple[str, str]:
-    """Por qué no se pudo y qué hacer, en palabras (aviso con título y detalle)."""
+def give_up_words(title: str, left: list[streams.Source], audio: str, *, player: bool = False) -> tuple[str, str]:
+    """Por qué no se pudo y qué hacer, en palabras (aviso con título y detalle). `player`: para el aviso del reproductor,
+    con el botón como ficha (`player_ui.mentions`: lo dibuja como en su pie); sin él, en palabras de siempre (la interfaz y
+    el iPhone)."""
     language = streams.LANG_NAMES.get(audio, audio)
     if any(audio in s.languages and s.debrid and not s.cached for s in left):
         return (f"{title} todavía no está en la nube en {language.lower()}",
                 "Pídelo a la nube desde la ficha: lo baja y te aviso cuando esté")
     if any(not s.cached and s.debrid for s in left):
         return f"{title} todavía no está en la nube", "Pídelo a la nube desde la ficha: lo baja y te aviso cuando esté"
+    if player:
+        return f"No pude abrir ninguna versión de {title}", "Las que hay no abrieron · inténtalo más tarde o {Y:Versión} para elegir otra"
     return f"No pude abrir ninguna versión de {title}", "Las que hay no abrieron · inténtalo más tarde o elige otra con Y"
 
 

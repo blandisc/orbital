@@ -143,6 +143,11 @@ ICON_PATHS: dict[str, list[tuple[str, float]]] = {
     "phone-down": [("m 9.4 2.5 l 14.6 2.5 b 16 2.5 17 3.5 17 4.9 l 17 19.1 b 17 20.5 16 21.5 14.6 21.5 l 9.4 21.5 "
                     "b 8 21.5 7 20.5 7 19.1 l 7 4.9 b 7 3.5 8 2.5 9.4 2.5", 1.7),
                    ("m 11.2 7 l 12.8 7 l 12.8 13 l 11.2 13", 0), ("m 8.9 12.2 l 15.1 12.2 l 12 15.8", 0)],
+    # Las pistas (PI-C, 15 dic 2026: el aviso al empezar y al cambiar de pista): la bocina con sus ondas (las pone `icon`) y
+    # «CC» en su cuadro (las dos «C», también `icon`), como «speaker.wave.2» y «captions.bubble» del iPhone.
+    "audio": [("m 3.5 9 l 7.5 9 l 12.5 5 l 12.5 19 l 7.5 15 l 3.5 15", 1.8)],
+    "cc": [("m 6 5 l 18 5 b 19.7 5 21 6.3 21 8 l 21 16 b 21 17.7 19.7 19 18 19 l 6 19 b 4.3 19 3 17.7 3 16 l 3 8 "
+            "b 3 6.3 4.3 5 6 5", 1.8)],
     # Seguir solo este capítulo (salir del canal): un episodio, el ▶ en su cuadro.
     "episode": [("m 5.5 5 l 18.5 5 b 20 5 21 6 21 7.5 l 21 16.5 b 21 18 20 19 18.5 19 l 5.5 19 b 4 19 3 18 3 16.5 l 3 7.5 "
                  "b 3 6 4 5 5.5 5", 1.8), ("m 10 8.8 l 15.4 12 l 10 15.2", 0)],
@@ -164,6 +169,11 @@ def icon(name: str, cx: float, cy: float, size: float, color: str = TEXT, alpha:
            else _shape(place(path), color, alpha) for path, stroke in ICON_PATHS[name]]
     if name == "doubt":
         out.append(f"{{\\an5\\pos({cx:.0f},{cy + .5 * k:.0f})\\fn{FONT}\\fs{size * .8:.0f}\\b1\\bord0\\shad0\\1c{color}\\1a&H{alpha}&}}?")
+    elif name == "audio":  # las dos ondas, a la derecha de la bocina
+        out += [arc(cx + 1 * k, cy, 4.2 * k, 1.8 * k, -48.0, 48.0, color, alpha),
+                arc(cx + 1 * k, cy, 8.0 * k, 1.8 * k, -52.0, 52.0, color, alpha)]
+    elif name == "cc":  # las dos «C», abiertas a la derecha
+        out += [arc(cx + (x - 12) * k, cy, 2.5 * k, 1.7 * k, 45.0, 315.0, color, alpha) for x in (9.3, 15.3)]
     elif name == "addon-comet":  # la «C»: abierta a la derecha
         out.append(arc(cx, cy, 4.2 * k, 1.8 * k, 42.0, 318.0, color, alpha))
     elif name == "resume":  # el arco abierto arriba a la izquierda y la punta que regresa (a la izquierda)

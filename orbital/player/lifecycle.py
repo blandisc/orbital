@@ -102,18 +102,54 @@ class _Lifecycle(_Pip):
             self._ensure_subtitles(self._subs_lang, self._fallback_subs)
             self.show_hud()
             return
-        note = self._safe(self.on_tracks, segment.meta, tracks) if self.on_tracks else None
-        if isinstance(note, str) and note:
-            self.toast(note, 7)  # «Esta versión no trae latino: sus pistas son inglés y castellano · X › Audio…»
-        elif wrong_audio(tracks, self._audio_lang):
+        # PI-C (Fernando, 15 dic 2026): las pistas con que arranca, sin frases: el audio y los subtítulos con su bandera y, si
+        # no es lo que pediste, por qué en ámbar. Se dice cuando ya quedaron puestos (el doblaje y lo de «Continuar»).
+        reason = self._safe(self.on_tracks, segment.meta, tracks) if self.on_tracks else None
+        if not (isinstance(reason, str) and reason) and wrong_audio(tracks, self._audio_lang):
             # El archivo dice ser de otro idioma (un doblaje mal etiquetado): avisa en vez de callar.
-            self.toast("Esta versión no trae audio en tu idioma · Y para elegir otra", 6)
-        elif segment.start > 5:
-            self.toast("Sigues donde te quedaste · ◀ regresa", 3.5)
+            reason = f"No hay en {(player_ui.language(self._audio_lang) or 'tu idioma').lower()}"
         self._pick_dub(segment, tracks)
         if not self._apply_sub_pick(tracks):
             self._ensure_subtitles(self._subs_lang, self._fallback_subs)
+        if not self._tracks_notice(segment, reason if isinstance(reason, str) else None) and segment.start > 5:
+            self.toast("Sigues donde te quedaste · {left:regresa|−10 s para regresar}", 3.5)
         self.show_hud()  # al empezar: qué estás viendo y qué hace cada botón
+
+    TRACKS_NOTICE, TRACKS_NOTICE_WARN = 4.0, 6.0  # s: las pistas al empezar; con la línea en ámbar, más
+
+    def _tracks_notice(self, segment: Segment, reason: str | None = None, *, refresh: bool = False) -> bool:
+        """PI-C: «{audio}{flag:mx} Español latino» y «{cc} Sin subtítulos» (y «{dot}No hay latino · se puso castellano»),
+        arriba a la derecha, como todo aviso (`player_ui.notice`). Al continuar donde ibas no se repite si nada cambió.
+        `refresh`: los subtítulos llegaron de internet mientras se veía: se vuelve a pintar con lo que queda de tiempo.
+        True si se enseñó."""
+        tracks = self.mpv.get("track-list")
+        tracks = tracks if isinstance(tracks, list) else []
+        audio, sub = player_ui.mentions.selected(tracks, "audio"), player_ui.mentions.selected(tracks, "sub")
+        if audio is None and not any(isinstance(t, dict) and t.get("type") == "audio" for t in tracks):
+            return False  # sin pistas de audio (o mpv no contestó): nada que decir
+        if refresh:
+            shown = self.__dict__.get("_tracks_shown")
+            if not shown or shown[0] is not segment or time.monotonic() >= shown[1]:
+                return False
+            reason = shown[2]
+        lines = [player_ui.track_line("audio", audio), player_ui.track_line("sub", sub)]
+        if reason:
+            spoken = player_ui.mentions.spoken(lines[0]) if audio else ""
+            with_subs = " con subtítulos" if sub is not None and player_ui.sub_kind(sub) != "forced" and reason.startswith("No hay en") else ""
+            lines.append("{dot}" + reason + (f" · se puso {spoken}{with_subs}" if spoken else ""))
+        said = "\n".join(lines)
+        key = segment.meta.get("video_id") or segment.meta.get("meta_id") or segment.title
+        memory = self.__dict__.setdefault("_tracks_said", {})
+        if not refresh and segment.start > 5 and memory.get(key) == said:
+            return False  # sigues donde ibas y suena lo mismo: ya lo sabes
+        memory[key] = said
+        if refresh:
+            seconds = max(.5, self._tracks_shown[1] - time.monotonic())
+        else:
+            seconds = self.TRACKS_NOTICE_WARN if reason else self.TRACKS_NOTICE
+        self._tracks_shown = (segment, time.monotonic() + seconds, reason)
+        self.toast(said, seconds)
+        return True
 
     def _find_scares(self, segment: Segment) -> None:
         """PA7-B: los sustos de la película (Where's The Jump), en su hilo (la red no toca el video); llegan a la barra la
@@ -187,7 +223,7 @@ class _Lifecycle(_Pip):
         log.info("El canal %s %s", segment.title, "se cortó" if was_playing else "no abrió")
         retrying = bool(self.on_channel_failed and self._safe(self.on_channel_failed, segment.meta, was_playing))
         if not retrying and self.segment is segment:
-            self.toast("Sin señal en este canal · ▲▼ para cambiar", 5)
+            self.toast("Sin señal en este canal · {updown:para cambiar|Canal + o Canal −}", 5)
             self.show_hud()  # «Sin señal», a la vista hasta que hagas algo
 
     def _filler(self, segment: Segment) -> bool:
@@ -371,4 +407,4 @@ class _Lifecycle(_Pip):
         log.info("%s va lenta (%d esperas en %d s, %s Mbps): pruebo otra versión", segment.title, len(segment.slow_waits),
                  int(SLOW_WINDOW), _num(mbps))
         self.toast("Esta versión va lenta · busco otra más rápida…", 5)
-        self._in_background(handler, segment.meta, segment.position, failed="No encontré otra versión más rápida · Y › Versión")
+        self._in_background(handler, segment.meta, segment.position, failed="No encontré otra versión más rápida · {Y:Versión}")

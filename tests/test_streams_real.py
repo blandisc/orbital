@@ -125,6 +125,7 @@ def _fake_watch(found, prefs, tmp_path):
                            heard=watch.HeardTracks(tmp_path / "pistas.json"))
     fake._other_versions = lambda meta: watch.Watch._other_versions(fake, meta)
     fake._wanted_codes = watch.Watch._wanted_codes
+    fake._blocked_in_cloud = lambda found, p: watch.Watch._blocked_in_cloud(fake, found, p)
     return fake, watch
 
 
@@ -149,8 +150,7 @@ def test_al_empezar_dice_si_no_trae_tu_idioma_y_lo_recuerda(tmp_path):
     tracks = [{"type": "audio", "lang": "eng"}, {"type": "audio", "lang": "fre"},
               {"type": "audio", "lang": "spa", "title": "Castellano"}]
     note = watch.Watch._tracks_seen(fake, meta, tracks)
-    assert note == ("Esta versión no trae latino: sus pistas son inglés, francés y castellano"
-                    " · X › Audio: hay latino en otra versión")
+    assert note == "No hay latino"  # PI-C: en corto; el reproductor le pone lo que se puso («· se puso castellano»)
     assert spa.audio_langs == {"en": "seen", "fr": "seen", "es-ES": "seen"}  # la lista ya buscada también lo sabe
     assert fake.heard.get(spa.key) and watch.HeardTracks(tmp_path / "pistas.json").get(spa.key)  # y queda guardado
     assert watch.Watch._tracks_seen(fake, meta, [{"type": "audio", "lang": "spa", "title": "Latino"}]) is None
@@ -285,17 +285,19 @@ def test_cualquiera_en_espanol_no_avisa_ni_esconde(tmp_path):
     rows = watch.Watch._other_versions(fake, meta)
     assert {rows[0]["code"], rows[1]["code"]} == {"es-419", "es-ES"}  # los dos españoles primero
     note = watch.Watch._tracks_seen(fake, meta, [{"type": "audio", "lang": "eng"}])
-    assert note == "Esta versión no trae español: sus pistas son inglés · X › Audio: hay español en otra versión"
+    assert note == "No hay en español"
     assert watch.Watch._tracks_seen(fake, meta, [{"type": "audio", "lang": "spa", "title": "Castellano"}]) is None
 
 
-def test_el_aviso_dice_cuantas_pistas_mas(tmp_path):
+def test_el_aviso_dice_que_no_hay_sin_contar_las_pistas(tmp_path):
+    """PI-C (15 dic 2026): ya no la frase con todas las pistas; qué no hay, en corto (lo que suena lo dice el renglón del
+    audio, con su bandera)."""
     found = rank(sources("Dune: Parte dos"), Preferences(audio="es", spanish="es-419"), "movie")
     fake, watch = _fake_watch(found, Preferences(audio="es", spanish="es-419"), tmp_path)
     src = found[-1]
     meta = {"source": src.index, "source_key": src.key, "kind": "movie", "video_id": "tt15239678", "meta_id": "tt15239678"}
     tracks = [{"type": "audio", "lang": code} for code in ("eng", "fre", "ger", "ita", "jpn")]
-    assert "inglés, francés, alemán y 2 más" in watch.Watch._tracks_seen(fake, meta, tracks)
+    assert watch.Watch._tracks_seen(fake, meta, tracks) == "No hay en español"
     assert watch.Watch._other_versions(fake, {"source": 1, "kind": "movie", "video_id": "x"}) == []  # sin meta_id
 
 

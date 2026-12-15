@@ -156,7 +156,7 @@ def test_audio_menu_lists_tracks_and_switches():
     # Elegir no cierra el panel: se prueba otra pista sin volver a abrirlo (B lo cierra).
     assert ("set_property", "aid", 2) in mpv.sent and p.menu is not None and mpv.overlays[2]
     assert [o["current"] for o in p.menu.options] == [False, True]
-    assert "Audio: Español" in mpv.overlays[3]
+    assert "}Español latino" in mpv.overlays[3] and "Audio:" not in mpv.overlays[3]  # PI-C: ícono, bandera e idioma, sin frase
     p.press("b")
     assert p.menu is None and mpv.overlays[2] is None and mpv.sent[-1] == ("set_property", "sub-pos", 100)
 
@@ -1532,7 +1532,7 @@ def test_player_panels_buttons_and_cards_are_glass(canvas_back):
     hud = player_ui.Hud(title="X", paused=True, position=10, duration=100, series=True)
     assert has(player_ui.hud_ass(hud), control)  # «Audio y subtítulos», «Episodios y versión»
     assert has(player_ui.upnext_ass("E2", "Siguiente episodio", seconds=5, progress=.5, actions=[("A", "Ver")]), strong)
-    assert has(player_ui.toast_ass("Subtítulos: Español"), strong)
+    assert not has(player_ui.toast_ass("Subtítulos: Español"), strong)  # el aviso, sin caja (PI-C): letra grande sobre su velo
     player_ui.set_input("touch")
     ass = player_ui.panel_ass(panel)
     assert has(ass, control) and any(t[4] == "close" for t in player_ui.targets["panel"])  # «Cerrar», de vidrio y tocable
@@ -1612,9 +1612,14 @@ def test_audio_in_your_language_starts_without_subtitles():
 def test_a_notice_with_detail_goes_in_one_line_when_it_fits():
     """Fernando, 15 dic 2026: «tienes tanto espacio a lo largo… no deberías tener dobles líneas cuando no sea estrictamente
     necesario». Un aviso con detalle va en un renglón si cabe (un solo texto); solo uno muy largo baja a dos."""
+    import re
+
     from orbital.player_ui import toast_ass
 
-    short = toast_ass("Esa versión todavía no está en la nube · probando otra…")
-    long = toast_ass("No encontré una versión que abra · Revisa tu conexión o elige otra en Y › Versión desde la ficha del título")
-    assert "probando otra" in short and short.count(r"\an5") == 1 and r"\an4" not in short  # un renglón, centrado
-    assert long.count(r"\an4") == 2  # título y detalle, cada uno en su renglón
+    def rows(ass: str) -> set[str]:  # a qué altura va cada texto
+        return set(re.findall(r"\\an4\\pos\([\d.]+,([\d.]+)\)", ass))
+
+    short = toast_ass("Esa versión no abrió · probando otra…")
+    long = toast_ass("No encontré una versión que abra · Revisa tu conexión o elige otra en {Y:Versión} desde la ficha del título")
+    assert "probando otra" in short and len(rows(short)) == 1  # un renglón (el texto y su halo)
+    assert len(rows(long)) == 2  # título y detalle, cada uno en su renglón
