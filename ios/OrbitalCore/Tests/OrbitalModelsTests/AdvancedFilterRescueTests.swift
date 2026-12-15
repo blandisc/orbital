@@ -164,6 +164,79 @@ final class AdvancedFilterRescueTests: XCTestCase {
         XCTAssertEqual(model.rescue?.way, .anyGenre, "se volvió a pedir y gana «Cualquiera»")
         XCTAssertEqual(model.rescue?.total, 25_000)
     }
+
+    /// Si TMDB falla con una sola salida, el reintento pide solo esa: las que sí contestaron se guardaron por filtro (antes se
+    /// volvían a contar las cinco cada vez, y con 429 se repetía todo).
+    func testElReintentoPideSoloLaSalidaQueFalto() async throws {
+        let rig = try rig(big: true)
+        let down = Release()
+        let marker = "with_genres=27|35"
+        rig.http.statusFor = { url in
+            guard !down.value, url.removingPercentEncoding?.contains(marker) == true else { return nil }
+            return 500
+        }
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        model.filter = scary()
+        await settle(model)
+        XCTAssertNil(model.rescue)
+        down.value = true
+        let before = rig.http.calls.count
+        model.schedulePreview()
+        await settle(model)
+        XCTAssertEqual(model.rescue?.way, .anyGenre)
+        let again = rig.http.calls.dropFirst(before).map { $0.removingPercentEncoding ?? $0 }
+        XCTAssertFalse(again.isEmpty)
+        XCTAssertEqual(again.filter { !$0.contains(marker) }, [], "solo se volvió a pedir «Cualquiera»")
+    }
+
+    /// Las cinco cuentas de la salida comparten un solo tope: nunca más de `maxConcurrent` pedidos a TMDB a la vez (antes cada
+    /// una llevaba el suyo y llegaban a 40 juntos; TMDB contestaba 429 y se tiraba toda la salida).
+    func testLasCuentasDeLaSalidaCompartenUnSoloTope() async throws {
+        let rig = try rig()
+        let flight = Flight()
+        rig.http.holdFor = { url in
+            guard url.contains("/discover/") else { return }
+            flight.enter(); try? await Task.sleep(nanoseconds: 15_000_000); flight.leave()
+        }
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        var f = scary(); f.years = 1900...2019; f.spread = true   // doce décadas por cuenta: 48 pedidos en las salidas
+        model.filter = f
+        await settle(model)
+        XCTAssertEqual(model.rescue?.way, .anyGenre)
+        XCTAssertGreaterThan(rig.http.calls.count, 3 * FilterCursor.maxConcurrent, "hubo de sobra para pasar el tope")
+        XCTAssertLessThanOrEqual(flight.most, FilterCursor.maxConcurrent, "entre todas, ocho a la vez como mucho")
+    }
+
+    /// Si la salida falló en el cajón y tocas «Ver resultados», el estado vacío la vuelve a pedir (antes «Nada con esos
+    /// filtros» se quedaba sin salida: solo una vista previa en cero la pedía, y ya no llegaba ninguna).
+    func testVerResultadosVacioVuelveAPedirLaSalida() async throws {
+        let rig = try rig(big: true)
+        let down = Release()
+        rig.http.statusFor = { url in
+            guard !down.value, url.removingPercentEncoding?.contains("with_genres=27|35") == true else { return nil }
+            return 500
+        }
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        model.filter = scary()
+        await settle(model)
+        XCTAssertNil(model.rescue)
+        down.value = true   // TMDB vuelve; tocas «Ver resultados»
+        await model.search()
+        XCTAssertTrue(model.results.isEmpty)
+        XCTAssertFalse(model.failed)
+        await settle(model)
+        XCTAssertEqual(model.rescue?.way, .anyGenre, "el estado vacío trae su salida")
+        XCTAssertEqual(model.rescue?.total, 25_000)
+    }
+}
+
+/// Cuántos pedidos van a la vez, y el máximo visto.
+private final class Flight: @unchecked Sendable {
+    private let lock = NSLock()
+    private var now = 0, top = 0
+    func enter() { lock.withLock { now += 1; top = max(top, now) } }
+    func leave() { lock.withLock { now -= 1 } }
+    var most: Int { lock.withLock { top } }
 }
 
 private final class Release: @unchecked Sendable {

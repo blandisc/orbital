@@ -118,26 +118,38 @@ public final class AdvancedFilterModel: ObservableModel {
         let asked = filter, tries = asked.rescueTries
         guard available, asked.awards.isEmpty, !tries.isEmpty else { found = (asked, nil); return }
         let tmdb = services.tmdb
+        // «Series + Terror»: no se pregunta. Lo que ya se contó (la vista previa, o una salida que sí contestó la vez pasada)
+        // no se vuelve a pedir: si TMDB falló con una, el reintento pide solo esa (revisión 4 del 14 dic 2026).
+        let asking = tries.filter { !($0.filter.kinds.isEmpty && $0.filter.awards.isEmpty) }
+        let known = asking.map { previews[Self.countKey($0.filter)] }
         rescueTask = Task { [weak self] in
             _ = await Task.nap(for: Self.previewDelay)   // cambiar el filtro enseguida no lanza cinco cuentas
             guard !Task.isCancelled else { return }
             var counted: [AdvancedFilter.Rescue] = []
-            let asking = tries.filter { !($0.filter.kinds.isEmpty && $0.filter.awards.isEmpty) }   // «Series + Terror»: no se pregunta
+            // Un solo tope para las cinco cuentas juntas (antes, cada una con el suyo: hasta 40 pedidos a TMDB a la vez, y con
+            // 429 una se quedaba sin reintentos y tiraba toda la salida).
+            let gate = RequestGate()
             await withTaskGroup(of: AdvancedFilter.Rescue?.self) { group in
-                for t in asking {
+                for (i, t) in asking.enumerated() {
                     group.addTask {
                         // Cancelar la salida suelta las cuentas que van (como la vista previa): no se sigue pidiendo a TMDB.
-                        let cursor = FilterCursor(t.filter, tmdb: tmdb)
-                        let n = await withTaskCancellationHandler { try? await cursor.countOnly() } onCancel: { cursor.cancel() }
+                        let n: FilterCount?
+                        if let had = known[i] { n = had } else {
+                            let cursor = FilterCursor(t.filter, tmdb: tmdb, gate: gate)
+                            n = await withTaskCancellationHandler { try? await cursor.countOnly() } onCancel: { cursor.cancel() }
+                        }
                         guard let n else { return nil }
                         var out = t; out.count = n; out.upTo = Self.upTo(t.filter); return out   // como «Ver N resultados»: lo que ya viste no lo vuelve «hasta»
                     }
                 }
                 for await r in group { if let r { counted.append(r) } }
             }
-            guard let self, !Task.isCancelled, Self.countKey(asked) == Self.countKey(self.filter) else { return }
-            // Si TMDB no contestó alguna, no se guarda nada: la próxima vista previa en cero la vuelve a pedir (antes se guardaba
-            // «sin salida» o la de las que sí contestaron, y ya no se volvía a pedir en toda la sesión).
+            guard let self else { return }
+            // Lo que sí llegó se guarda por filtro (aunque falte otra o ya cambiaras el filtro): no se vuelve a pedir.
+            for r in counted { self.previews[Self.countKey(r.filter)] = r.count }
+            guard !Task.isCancelled, Self.countKey(asked) == Self.countKey(self.filter) else { return }
+            // Si TMDB no contestó alguna, no se elige: la próxima vista previa en cero (o los resultados vacíos) la vuelve a
+            // pedir, solo la que falta (antes se guardaba «sin salida» o la de las que sí contestaron, y ya no se volvía a pedir).
             guard counted.count == asking.count else { self.rescueTask = nil; return }
             // La que devuelve más; con empate, la primera en el orden de la TV.
             let order = { (r: AdvancedFilter.Rescue) in tries.firstIndex { $0.way == r.way } ?? tries.count }
@@ -280,6 +292,9 @@ public final class AdvancedFilterModel: ObservableModel {
         if filter.hideWatched, let early = earlyWatched, Date().timeIntervalSince(early.at) < Self.watchedFresh { watchedTask = early.task }
         else { watchedTask = filter.hideWatched ? watchedSource.map { source in Task { await source() } } : nil }
         await load()
+        // «Nada con esos filtros»: si su salida no está (TMDB falló con ella en el cajón), se vuelve a pedir aquí. Antes el estado
+        // vacío esperaba una vista previa en cero que ya no llegaba (revisión 4 del 14 dic 2026).
+        if results.isEmpty, !failed, !isLoading, !rescueIsCurrent, rescueTask == nil, Self.countKey(searched ?? filter) == Self.countKey(filter) { scheduleRescue() }
     }
 
     /// Cuántos títulos nuevos trae cada «más» como mínimo: una pantalla llena.
