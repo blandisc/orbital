@@ -48,14 +48,18 @@ struct GameMomentButton: View {
     let moment: GameMoment
     let open: (GameMoment) -> Void
     let delete: (GameMoment) -> Void
+    /// Con cuándo fue debajo; sin él cuando quien lo usa lo pone al lado de otra cosa (acostado, junto a «Todos»).
+    var caption = true
     @State private var confirming = false
 
     var body: some View {
         Button { open(moment) } label: {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 GameMomentPhoto(photo: moment.photo)
-                Text(moment.date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
-                    .recipe(.caption, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.statScale)   // acostado, la celda es angosta
+                if caption {
+                    Text(moment.date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+                        .recipe(.caption, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.statScale)   // acostado, la celda es angosta
+                }
             }
         }
         .buttonStyle(.plain)

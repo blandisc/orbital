@@ -220,17 +220,23 @@ extension DesignRulesTests {
                        "las teclas (y «Más») en columnas iguales: los centros parejos")
         XCTAssertTrue(piece.contains("Spacer(minLength: 0)   // «Guardar» en la orilla"), "«Guardar» en la orilla derecha")
         XCTAssertTrue(piece.contains("@ScaledMetric(relativeTo: .subheadline) private var resumeHeight = DS.Games.pauseResume")
-                      && piece.contains(".frame(width: resumeHeight, height: resumeHeight)") && piece.contains(".frame(maxWidth: .infinity, minHeight: actionHeight)"), "de lado, «Volver» del alto de «Seguir»")
-        // Revisión de 4613064fb: con letra muy grande, una encima de la otra (lado a lado «Seguir» se cortaba).
-        XCTAssertTrue(piece.contains("private var actionsStacked: Bool { typeSize.isAccessibilitySize }")
+                      && piece.contains(".frame(width: max(actionHeight, resumeRow), height: max(actionHeight, resumeRow))") && piece.contains("{ resumeRow = $0 }") && piece.contains(".frame(maxWidth: .infinity, minHeight: actionHeight)"), "de lado, «Volver» del alto de «Seguir»")
+        // Revisión de 4613064fb: con letra muy grande, de pie, una encima de la otra (lado a lado «Seguir» se cortaba). AX1-B
+        // (Fer, 14 dic 2026): acostado, «Volver» sigue en su círculo junto a «Seguir», en un renglón, con el ícono a su medida.
+        XCTAssertTrue(piece.contains("private var actionsStacked: Bool { bigType && !layout.form.deLado }")
                       && piece.contains("let order = actionsStacked ? AnyLayout(VStackLayout(spacing: DS.Space.s2)) : AnyLayout(HStackLayout(spacing: DS.Space.s2))")
-                      && piece.contains("if layout.form.deLado && !actionsStacked {")
-                      && piece.contains("private var actionHeight: CGFloat { actionsStacked ? DS.Games.pauseResume : resumeHeight }"),
-                      "con letra muy grande, «Volver» encima de «Seguir», sin el alto escalado")
+                      && piece.contains("if layout.form.deLado {   // acostado, también con letra muy grande (AX1-B)")
+                      && piece.contains(".dsChromeType()   // con letra muy grande, el ícono cabe en su círculo")
+                      && piece.contains("private var actionHeight: CGFloat { bigType ? DS.Games.pauseResume : resumeHeight }"),
+                      "con letra muy grande, de pie «Volver» encima de «Seguir» y acostado en su círculo al lado, sin el alto escalado")
+        // MD1-B (Fer, 14 dic 2026): acostado, el último momento llena el ancho de la columna.
+        XCTAssertTrue(piece.contains("if layout.form.deLado { wide(last) } else { row }")
+                      && piece.contains("GameMomentButton(moment: last, open: open, delete: delete, caption: false)"),
+                      "acostado, el último momento a todo lo ancho, con cuándo fue y «Todos» debajo")
         XCTAssertTrue(piece.contains("recipe(.labelLarge, color: DS.text)\n                    .lineLimit(1).minimumScaleFactor(DS.Size.statScale)")
                       && piece.contains("recipe(.labelLarge, color: DS.text)\n                        .lineLimit(1).minimumScaleFactor(DS.Size.statScale)"),
                       "«Seguir» y «Volver» en un renglón que se achica (acostado con letra muy grande se partían letra por letra)")
-        XCTAssertEqual(piece.components(separatedBy: ".labelStyle(GamePauseActionLabel(wordOnly: actionsStacked))").count - 1, 2,
+        XCTAssertEqual(piece.components(separatedBy: ".labelStyle(GamePauseActionLabel(wordOnly: bigType))").count - 1, 2,
                        "con letra muy grande, «Volver» y «Seguir» solo con la palabra (el ícono la cortaba)")
         // El velo acostado va del lado del juego y se voltea con la columna; los avisos de giro los enciende la pausa misma.
         XCTAssertTrue(piece.contains(".background { GamePauseVeil(form: layout.form).padding(left ? .trailing : .leading, -DS.Games.pauseSideVeil) }"),

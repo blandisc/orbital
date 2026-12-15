@@ -50,10 +50,16 @@ struct GamePause<Moments: View>: View {
     @Environment(\.gamePauseLayout) private var layout
     /// El alto de «Volver» y «Seguir», que crece con la letra: con letra muy grande las dos siguen midiendo igual.
     @ScaledMetric(relativeTo: .subheadline) private var resumeHeight = DS.Games.pauseResume
-    /// Con letra muy grande, «Volver» encima de «Seguir», los dos a todo lo ancho: lado a lado no cabía «Seguir» (en el SE
-    /// acostado le quedaban ~70 pt) y su alto escalado (~157 pt) se comía la pantalla.
-    private var actionsStacked: Bool { typeSize.isAccessibilitySize }
-    private var actionHeight: CGFloat { actionsStacked ? DS.Games.pauseResume : resumeHeight }
+    /// Con letra muy grande, «Volver» y «Seguir» solo con la palabra y de alto fijo: su alto escalado (~157 pt) se comía la
+    /// pantalla.
+    private var bigType: Bool { typeSize.isAccessibilitySize }
+    /// Y de pie, «Volver» encima de «Seguir», los dos a todo lo ancho: lado a lado no cabía «Seguir». Acostado (AX1-B, Fer,
+    /// 14 dic 2026), «Volver» sigue en su círculo junto a «Seguir», en un renglón.
+    private var actionsStacked: Bool { bigType && !layout.form.deLado }
+    private var actionHeight: CGFloat { bigType ? DS.Games.pauseResume : resumeHeight }
+    /// Lo que mide «Seguir» de alto: acostado con letra muy grande su palabra lo estira, y el círculo de «Volver» crece con él
+    /// para que el ícono no se le salga.
+    @State private var resumeRow: CGFloat = 0
     /// De pie, lo que se mide una vez (no en cada cuadro al deslizar): el marco de lo que se desliza en la pausa
     /// (`GamePauseVeil.space`), el alto de su contenido, el del nombre y dónde empiezan los controles dentro del contenido.
     @State private var scrollFrame: CGRect = .zero
@@ -227,10 +233,11 @@ struct GamePause<Moments: View>: View {
         let order = actionsStacked ? AnyLayout(VStackLayout(spacing: DS.Space.s2)) : AnyLayout(HStackLayout(spacing: DS.Space.s2))
         return order {
             Button(action: back) {
-                if layout.form.deLado && !actionsStacked {
+                if layout.form.deLado {   // acostado, también con letra muy grande (AX1-B)
                     // Un círculo de vidrio del alto de «Seguir», con su misma letra (`labelLarge`).
                     Image(systemName: "arrow.uturn.backward").font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text)
-                        .frame(width: resumeHeight, height: resumeHeight)
+                        .dsChromeType()   // con letra muy grande, el ícono cabe en su círculo
+                        .frame(width: max(actionHeight, resumeRow), height: max(actionHeight, resumeRow))
                         .background {
                             Circle().fill(.clear)
                                 .glassEffect(.regular.interactive(), in: Circle())   // sobre el juego, como el reproductor
@@ -240,7 +247,7 @@ struct GamePause<Moments: View>: View {
                 } else {
                     Label("Volver", systemImage: "arrow.uturn.backward").recipe(.labelLarge, color: DS.text)
                         .lineLimit(1).minimumScaleFactor(DS.Size.statScale)   // con letra muy grande, un renglón que se achica
-                        .labelStyle(GamePauseActionLabel(wordOnly: actionsStacked))
+                        .labelStyle(GamePauseActionLabel(wordOnly: bigType))
                         .padding(.horizontal, DS.Space.s4).padding(.vertical, actionsStacked ? DS.Space.s2 : 0)
                         .frame(maxWidth: actionsStacked ? .infinity : nil, minHeight: actionHeight)
                         .background {
@@ -259,9 +266,10 @@ struct GamePause<Moments: View>: View {
             Button(action: resume) {
                 Label("Seguir", systemImage: "play.fill").recipe(.labelLarge, color: DS.text)
                     .lineLimit(1).minimumScaleFactor(DS.Size.statScale)   // acostado con letra muy grande se partía letra por letra
-                    .labelStyle(GamePauseActionLabel(wordOnly: actionsStacked))
+                    .labelStyle(GamePauseActionLabel(wordOnly: bigType))
                     .padding(.vertical, actionsStacked ? DS.Space.s2 : 0)
                     .frame(maxWidth: .infinity, minHeight: actionHeight)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { resumeRow = $0 }
                     .background {
                         // Recortado a su cápsula: el turquesa llega a la orilla, sin el contorno oscuro del vidrio (la regla del ×2).
                         Capsule().fill(.clear)
@@ -328,14 +336,39 @@ struct GameMomentStrip: View {
         }
     }
 
-    /// Abierta: los últimos tres y «Todos»; sin ninguno, la invitación a guardar el primero.
+    /// Abierta: los últimos tres y «Todos» (acostado, el último a todo lo ancho); sin ninguno, la invitación a guardar el
+    /// primero.
     @ViewBuilder private var opened: some View {
-        if moments.isEmpty {
+        if let last = moments.first {
+            if layout.form.deLado { wide(last) } else { row }
+        } else {
             Text("Guarda un momento y vuelve a él cuando quieras.").recipe(.footnote, color: DS.textMuted)
                 .multilineTextAlignment(.leading)
-        } else {
-            row
         }
+    }
+
+    /// MD1-B (Fer, 14 dic 2026): acostado, el último momento llena el ancho de la columna, para reconocer de un vistazo en qué
+    /// parte ibas (en tres por renglón salía del tamaño de una estampa); debajo, cuándo fue y «Todos».
+    private func wide(_ last: GameMoment) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s1) {
+            GameMomentButton(moment: last, open: open, delete: delete, caption: false)
+            HStack(spacing: DS.Space.s1) {
+                Text(last.date, format: .relative(presentation: .named, unitsStyle: .abbreviated)).recipe(.caption, color: DS.textMuted)
+                Text(verbatim: "·").recipe(.caption, color: DS.textMuted).accessibilityHidden(true)
+                Button(action: all) {
+                    HStack(spacing: DS.Space.s1) {
+                        Text("Todos").recipe(.caption, color: DS.text)
+                        Image(systemName: "chevron.right").font(DS.TextRecipe.footnote.font).foregroundStyle(DS.text)
+                    }
+                    .frame(minHeight: DS.PlayerPanel.circle).contentShape(Rectangle())   // del alto de un toque
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Todos tus momentos, \(total) de \(InsideStates.keep)"))
+                .accessibilityIdentifier("pause-moments-all")
+            }
+            .lineLimit(1).minimumScaleFactor(DS.Size.statScale)
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// La cápsula: la última foto (redonda como ella, con su aire) y «Tus momentos · 4 de 12» (de lado, «Momentos · 4»); sin

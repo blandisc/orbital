@@ -704,7 +704,9 @@ momentos, una cápsula con la última foto (redonda como ella; sin ninguno, solo
 últimos, con «Guardar» en su círculo en la orilla; «Volver» y «Seguir» con la misma letra y del mismo alto («Seguir» ancho,
 de vidrio teñido de turquesa hasta su orilla, la regla del ×2). Acostado, el juego respeta la isla y no se encima con la
 columna (el velo se apaga en el hueco entre los dos), y al girar el iPhone de un lado al otro la columna se pasa al lado
-contrario de la isla. Las fotos de los momentos llevan su orilla fina. La de las consolas (`PausaOrbital`) es igual, del mismo
+contrario de la isla; ahí tus momentos se abren en el último a todo el ancho de la columna, con cuándo fue y «Todos» debajo
+(MD1-B, Fer, 14 dic 2026), y con letra muy grande «Volver» sigue en su círculo junto a «Seguir», en un renglón (AX1-B;
+de pie, uno encima del otro). Las fotos de los momentos llevan su orilla fina. La de las consolas (`PausaOrbital`) es igual, del mismo
 `PlanDePausa` (un solo turquesa, el mismo velo, «Más» acostada). `DesignRulesTests.testThePauseLooksLikeThePlayerControls`
 cuenta los vidrios y sus formas y falla si vuelve un panel (`testThePauseGlassCheckSeesAPanel` prueba que lo ve).
 

@@ -109,6 +109,8 @@ public struct PausaOrbital: View {
     nonisolated private static let espacio = "pausa-orbital"
     /// De pie, el contenido de lo que se desliza: ahí se mide dónde empiezan los controles sin releerlo al deslizar.
     nonisolated private static let contenido = "pausa-orbital-contenido"
+    /// El ícono de «Volver» en su círculo crece con la letra hasta aquí (como las barras de Orbital, `DS.chromeTypeMax`).
+    nonisolated private static let letraDelCirculo = DynamicTypeSize.xxxLarge
     private static func leerIsla() -> Bool { Escena.actual?.interfaceOrientation == .landscapeLeft }
     private var aire: CGFloat { CGFloat(PlanDePausa.aire) }
     private var antes: CGFloat { CGFloat(PlanDePausa.veloAntes) }
@@ -276,18 +278,20 @@ public struct PausaOrbital: View {
     /// «Volver» (sale directo; de lado, solo su círculo, del alto de «Seguir») y «Seguir», ancho, de vidrio con el turquesa de
     /// `PlanDePausa.tinteSeguir`, en el rincón del pulgar. Las dos con la misma letra: la jerarquía la da el turquesa.
     private func acciones(deLado: Bool) -> some View {
-        // Con letra muy grande, «Volver» encima de «Seguir», los dos a todo lo ancho (como en Orbital): lado a lado no cabía.
-        let apiladas = letra.isAccessibilitySize, alto = apiladas ? PlanDePausa.altoSeguir : altoSeguir
+        // Con letra muy grande, de pie, «Volver» encima de «Seguir», los dos a todo lo ancho (como en Orbital): lado a lado no
+        // cabía. Acostada (AX1-B, Fer, 14 dic 2026), «Volver» en su círculo junto a «Seguir», en un renglón.
+        let grande = letra.isAccessibilitySize, apiladas = grande && !deLado, alto = grande ? PlanDePausa.altoSeguir : altoSeguir
         let orden = apiladas ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         return orden {
             Button(action: volver) {
                 Group {
-                    if deLado && !apiladas {
+                    if deLado {   // acostada, también con letra muy grande (AX1-B)
                         Image(systemName: "arrow.uturn.backward").font(.subheadline.weight(.semibold))
-                            .frame(width: altoSeguir, height: altoSeguir).vidrioDePausa(Circle())
+                            .dynamicTypeSize(...Self.letraDelCirculo)   // con letra muy grande, el ícono cabe en su círculo
+                            .frame(width: alto, height: alto).vidrioDePausa(Circle())
                     } else {
                         Label(Textos.volverCorto, systemImage: "arrow.uturn.backward").font(.subheadline.weight(.semibold))
-                            .lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: apiladas))
+                            .lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: grande))
                             .padding(.horizontal, 16).padding(.vertical, apiladas ? 8 : 0)
                             .frame(maxWidth: apiladas ? .infinity : nil, minHeight: alto).vidrioDePausa(Capsule())
                     }
@@ -299,7 +303,7 @@ public struct PausaOrbital: View {
             Button(action: seguir) {
                 let t = PlanDePausa.tinteSeguir
                 Label(Textos.seguir, systemImage: "play.fill").font(.subheadline.weight(.semibold))
-                    .lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: apiladas))   // con letra muy grande se partía letra por letra
+                    .lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: grande))   // con letra muy grande se partía letra por letra
                     .padding(.vertical, apiladas ? 8 : 0)
                     .frame(maxWidth: .infinity, minHeight: alto)
                     .vidrioDePausa(Capsule(), tinte: Color(.sRGB, red: t.r, green: t.g, blue: t.b, opacity: t.a))

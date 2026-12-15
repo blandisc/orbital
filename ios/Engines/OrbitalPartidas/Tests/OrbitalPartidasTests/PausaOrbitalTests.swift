@@ -169,12 +169,13 @@ final class PausaOrbitalTests: XCTestCase {
         XCTAssertTrue(consola.contains(".onAppear { UIDevice.current.beginGeneratingDeviceOrientationNotifications() }")
                       && consola.contains(".onDisappear { UIDevice.current.endGeneratingDeviceOrientationNotifications() }"),
                       "la pausa enciende sus propios avisos de giro")
-        XCTAssertTrue(consola.contains("let apiladas = letra.isAccessibilitySize, alto = apiladas ? PlanDePausa.altoSeguir : altoSeguir")
+        XCTAssertTrue(consola.contains("let grande = letra.isAccessibilitySize, apiladas = grande && !deLado, alto = grande ? PlanDePausa.altoSeguir : altoSeguir")
                       && consola.contains("let orden = apiladas ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))")
-                      && consola.contains("if deLado && !apiladas {"),
-                      "con letra muy grande, «Volver» encima de «Seguir» (lado a lado «Seguir» se cortaba)")
+                      && consola.contains("if deLado {   // acostada, también con letra muy grande (AX1-B)")
+                      && consola.contains(".dynamicTypeSize(...Self.letraDelCirculo)"),
+                      "con letra muy grande, de pie «Volver» encima de «Seguir»; acostada, en su círculo al lado (AX1-B)")
         XCTAssertFalse(consola.contains("try?"), "sin tragarse errores a ciegas (trinquete de concurrencia)")
-        XCTAssertEqual(consola.components(separatedBy: ".lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: apiladas))").count - 1, 2,
+        XCTAssertEqual(consola.components(separatedBy: ".lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: grande))").count - 1, 2,
                        "«Volver» y «Seguir» en un renglón que se achica (con letra muy grande se partían letra por letra)")
     }
 
@@ -197,7 +198,7 @@ final class PausaOrbitalTests: XCTestCase {
                       "acostada junta lo de vez en cuando en «Más», como Orbital")
         XCTAssertTrue(consola.contains("deLado ? .subheadline.weight(.semibold) : .headline"), "el nombre con la letra de Orbital (de lado, más chica)")
         XCTAssertTrue(consola.contains("@ScaledMetric(relativeTo: .subheadline) private var altoSeguir = PlanDePausa.altoSeguir")
-                      && consola.contains(".frame(width: altoSeguir, height: altoSeguir).vidrioDePausa(Circle())")
+                      && consola.contains(".frame(width: alto, height: alto).vidrioDePausa(Circle())")
                       && consola.contains(".frame(maxWidth: .infinity, minHeight: alto)"),
                       "de lado, «Volver» del alto de «Seguir», también con letra muy grande")
         XCTAssertTrue(consola.contains("Image(systemName: \"arrow.uturn.backward\").font(.subheadline.weight(.semibold))"),
