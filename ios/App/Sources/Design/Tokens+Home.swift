@@ -223,6 +223,10 @@ extension DS {
         /// En el círculo, el logo de Prime Video (texto y sonrisa hasta la orilla) se cortaba y se veía chueco (Fernando, 4 dic
         /// 2026): lleva aire sobre su fondo blanco. Los demás llenan el círculo.
         static func roundInset(_ brand: String) -> CGFloat { brand == "prime" ? 0.14 : 0 }
+        /// Los que traen su letrero casi de orilla a orilla sobre su propio fondo (Disney+): en el círculo chocaban con el aro
+        /// (Fer, 15 dic 2026). Van a esta parte de su tamaño, sobre su mismo fondo difuminado.
+        static func roundScale(_ brand: String) -> CGFloat { brand == "disney" ? 0.84 : 1 }
+        static let roundScaleBlur: CGFloat = 0.25   // del tamaño del logo: el fondo se ve liso, sin la letra
         static var pickLogo: CGFloat { ProcessInfo.onMac ? 60 : WindowMetrics.roomy ? 52 : 40 }   // en la Mac, más grande: con 50 seguían diminutos junto a los pósters
         static let tintTop: Double = 0.42, tintEdge: Double = 0.45
         /// El logo grande de la página de la plataforma y su halo.

@@ -81,6 +81,8 @@ struct PlatformLogoTile: View {
     let glow: CGFloat
     /// Aire alrededor del logo (parte del tamaño), para los que traen su dibujo pegado a la orilla y el círculo los corta.
     var inset: CGFloat = 0
+    /// Más chico dentro de su círculo, sobre su mismo fondo difuminado (`DS.PlatformFan.roundScale`).
+    var scale: CGFloat = 1
 
     var body: some View { bodyContent.pointerHover(.lift) }
     @ViewBuilder private var bodyContent: some View {
@@ -93,6 +95,13 @@ struct PlatformLogoTile: View {
                             // El blanco es el lienzo del propio logo (parte del arte), no un fondo de la app.
                             // `multiply`: el cuadrado blanco del archivo se funde con el papel y el círculo se ve entero, elegido o no.
                             ZStack { DS.paper; image.resizable().scaledToFit().padding(size * inset).blendMode(.multiply) }.compositingGroup()
+                        }
+                        else if scale < 1 {
+                            ZStack {
+                                image.resizable().scaledToFill().blur(radius: size * DS.PlatformFan.roundScaleBlur, opaque: true)
+                                image.resizable().scaledToFill().scaleEffect(scale)
+                                    .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: size * scale / 2))
+                            }
                         }
                         else { image.resizable().scaledToFill() }
                     default: initial
@@ -126,7 +135,8 @@ struct PlatformPill: View {
     @ViewBuilder private var bodyContent: some View {
         Button(action: action) {
             PlatformLogoTile(url: logo, name: name, size: DS.PlatformFan.pickLogo, radius: DS.PlatformFan.pickLogo / 2,
-                             tint: DS.PlatformTint.color(brand), glow: 0, inset: DS.PlatformFan.roundInset(brand))
+                             tint: DS.PlatformTint.color(brand), glow: 0, inset: DS.PlatformFan.roundInset(brand),
+                             scale: DS.PlatformFan.roundScale(brand))
                 .overlay(Circle().strokeBorder(DS.hairline, lineWidth: DS.Size.hairline))
                 .opacity(selected ? 1 : DS.Opacity.dimmed)
         }

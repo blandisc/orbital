@@ -2489,6 +2489,9 @@ no vibra por sí misma. (Reemplaza la espera de 0,8 s tras cargar, que fallaba s
   inglés; junto a un nombre que ya vino en tu idioma (TMDB, el Top 10 de tu país, la saga) solo va si su nombre en inglés
   es el mismo; si no, va su logo de TMDB en tu idioma (o uno sin texto), y si tampoco hay, el nombre en letra
   (`Artwork.logoURL(metaID:says:shown:local:)`, `Tmdb.localLogo`; `TranslatedTitleLogoTests`).
+- **Un logo redondo no toca su aro** (15 dic 2026, Fer: «el símbolo de Disney Plus… choca con el aro»): el que trae su dibujo
+  pegado a la orilla lleva aire dentro del círculo, sobre su papel (Prime) o sobre su mismo fondo difuminado (Disney+)
+  (`DS.PlatformFan.roundInset` y `roundScale`; `testSelectorsShareOneSize`).
 
 ## Lo que bajas o guardas nunca queda a medias (10 dic 2026)
 

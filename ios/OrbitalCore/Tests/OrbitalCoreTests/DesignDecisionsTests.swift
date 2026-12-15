@@ -20,6 +20,7 @@ extension DesignRulesTests {
             "SubtitlePanel+Dock.swift",     // pista de VoiceOver de la misma hoja de versiones
             "Letterboxd.swift",             // «Ver más en Letterboxd»: enlace afuera de la app
             "AdvancedFilterSheet.swift",    // «Ver más de N resultados»: el botón que aplica el filtro
+            "DownloadSeriesViews.swift",    // «Ver todos los capítulos»: sale de lo descargado a la ficha de la serie (Fer, 15 dic 2026)
         ]
         check(hits(#""Ver (todo|todos|todas|más|(la )?lista)\b"#, in: files, skip: { otherAction.contains($0.name) },
                    unless: #"accessibility(Hint|Label)\(.*Text\("Ver todo"\)"#),

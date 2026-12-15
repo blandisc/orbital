@@ -567,8 +567,9 @@ pantalla, `TextoCortadoUITests` y las capturas en el SE.
 ### El control de un capítulo no le gana a su rótulo (EX-A, 19 nov 2026, iPhone; tamaño cambiado por SZ1 el 23 nov)
 
 Un capítulo con control (`DSChapterHead` con `accessory`, «Lo que se ve hoy» de Explorar) se ve como sus hermanas: ícono,
-rótulo y **la línea fina hasta el control**. El control va al final de la línea y se asoma `chapterBleed` sobre el aire sin
-empujarlo: los 32 entre secciones se miden al rótulo, no al control. Desde SZ1 mide 44, como todos los selectores.
+rótulo y **la línea fina hasta el control**. El control va al final de la línea, centrado con el rótulo y con su alto de verdad:
+el mismo aire arriba y abajo, nunca encima de lo de arriba (se asomaba 9 sobre el aire y casi tocaba el póster de encima; Fer,
+15 dic 2026). Desde SZ1 mide 44, como todos los selectores.
 
 ### Nube = Real-Debrid; descargar = a este aparato (RX, 3 nov 2026, iPhone; la TV lo iguala)
 

@@ -105,11 +105,12 @@ struct DSChapterHead<Accessory: View>: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .center, spacing: Self.besideTitle ? DS.Space.s4 : DS.Space.s2) {
                         heading.fixedSize().accessibilityElement(children: .combine)
+                        // El control con su alto de verdad y al centro del título: el mismo aire arriba y abajo. Antes se asomaba 9
+                        // sobre el aire de arriba (y los reponía solo abajo) y casi tocaba el póster de encima (Fer, 15 dic 2026).
                         if !Self.besideTitle { Spacer(minLength: DS.Space.s2) }
-                        accessory.padding(.vertical, -DS.KindPill.chapterBleed)
+                        accessory
                         if Self.besideTitle { Spacer(minLength: 0) }
                     }
-                    .padding(.bottom, DS.KindPill.chapterBleed)
                     VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                         heading.accessibilityElement(children: .combine)
                         accessory
