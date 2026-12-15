@@ -81,7 +81,7 @@ struct FilterEditor: View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             DSSelector(choices: [(false, "Quiero"), (true, "No quiero")], selection: $excluding)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2), count: 3), spacing: DS.Space.s2) {
-                ForEach(Tmdb.filterGenres, id: \.slug) { g in
+                ForEach(Tmdb.filterGenres, id: \.slug) { g in   // genre-order: catálogo (la cuadrícula para marcar)
                     let on = excluding ? filter.excluded.contains(g.slug) : filter.genres.contains(g.slug)
                     let other = excluding ? filter.genres.contains(g.slug) : filter.excluded.contains(g.slug)
                     let name = FilterCatalog.genreTitle(g.title, language: context.language)

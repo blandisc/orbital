@@ -7,6 +7,8 @@ import XCTest
 /// final del renglón `// genre-order: consulta`.
 extension DesignRulesTests {
     static let genreOrderQueryMark = "// genre-order: consulta"
+    /// Una cuadrícula que enseña el catálogo entero (para marcar), en su orden a propósito.
+    static let genreOrderCatalogMark = "// genre-order: catálogo"
 
     /// El código sin comentarios (`//` y `/* */`): una mención en un comentario no cuenta como uso. Lo que va entre comillas se
     /// respeta: un `//` o un `/*` dentro de un texto no es comentario, también en un texto de varios renglones (`"""`), en uno
@@ -80,13 +82,15 @@ extension DesignRulesTests {
             #"\bin\s+(?:Tmdb\s*\.\s*)?filterGenres\s*(?:where[^{]*|\{[^}]*)\b(?:genres|excluded)\s*\.\s*contains"#,
             // Lo marcado del filtro, ordenado o recorrido como conjunto.
             owner + #"\.(?:genres|excluded)\s*\.\s*(?:"# + walks + #")\b"#,
-            #"(?:Array|\[\s*\w+\s*\])\s*\(\s*"# + owner + #"\.(?:genres|excluded)\s*\)"#,
+            #"(?:Array(?:\s*<[^>]*>)?|\[\s*\w+\s*\])\s*\(\s*"# + owner + #"\.(?:genres|excluded)\s*\)"#,
             #"\bfor\s+[^{]*?\bin\s+"# + owner + #"\.(?:genres|excluded)\b(?!\s*\.)"#,
+            // Todo `ForEach` sobre el catálogo: solo la cuadrícula para marcar, con `// genre-order: catálogo` en su renglón.
+            #"\bForEach\s*\(\s*(?:Tmdb\s*\.\s*)?filterGenres\b"#,
         ]
         // Dentro del filtro mismo, sin dueño.
         if file.hasPrefix("AdvancedFilter") {
             patterns.append(#"(?<![\w.])(?:genres|excluded)\s*\.\s*(?:"# + walks + #")\b"#)
-            patterns.append(#"(?:Array|\[\s*\w+\s*\])\s*\(\s*(?:genres|excluded)\s*\)"#)
+            patterns.append(#"(?:Array(?:\s*<[^>]*>)?|\[\s*\w+\s*\])\s*\(\s*(?:genres|excluded)\s*\)"#)
             patterns.append(#"\bfor\s+[^{]*?\bin\s+(?:genres|excluded)\b(?!\s*\.)"#)
         }
         let lines = source.components(separatedBy: "\n")
@@ -95,7 +99,7 @@ extension DesignRulesTests {
         for p in patterns.map({ try! NSRegularExpression(pattern: $0, options: [.dotMatchesLineSeparators]) }) {
             for m in p.matches(in: code, range: NSRange(code.startIndex..., in: code)) {
                 let line = code[..<Range(m.range, in: code)!.lowerBound].components(separatedBy: "\n").count
-                if lines[line - 1].contains(genreOrderQueryMark) { continue }
+                if lines[line - 1].contains(genreOrderQueryMark) || lines[line - 1].contains(genreOrderCatalogMark) { continue }
                 found.append("\(file):\(line)")
             }
         }
@@ -153,6 +157,9 @@ extension DesignRulesTests {
             "let n = Array(f.genres.union(x))",
             "for g in f.genres.union(x) { add(g) }",
             "let o = excluded.subtracting(x).sorted()",
+            // Revisión 6: lo marcado dicho en el orden del catálogo desde un `ForEach` sin marca, y `Array<String>(…)`.
+            "ForEach(Tmdb.filterGenres, id: \\.slug) { g in if filter.genres.contains(g.slug) { Text(g.title) } }",
+            "let p = Array<String>(f.genres)",
             // Un texto no tapa lo que sigue: varios renglones con `/*`, una interpolación con `//` y uno crudo con `\`.
             "let s = \"\"\"\n  /* no es comentario\n  \"\"\"\nlet b = f.genres.sorted()",
             "let s = \"\\(x ? \"//\" : \"y\")\"; let b = f.genres.sorted()",
@@ -170,8 +177,8 @@ extension DesignRulesTests {
             "let s = \"\\(a(\"x\"))\" // f.genres.sorted()",
             "let r = #\"a\\\"# // f.genres.sorted()",
             "if genres.contains(\"terror\") || excluded.isEmpty { for g in chosenGenres { add(g) } }",
-            // La cuadrícula de géneros del editor va en el orden del catálogo a propósito (es el catálogo, no lo marcado).
-            "ForEach(Tmdb.filterGenres, id: \\.slug) { g in\n  let on = filter.excluded.contains(g.slug) }",
+            // La cuadrícula de géneros del editor va en el orden del catálogo a propósito, con su marca.
+            "ForEach(Tmdb.filterGenres, id: \\.slug) { g in " + Self.genreOrderCatalogMark + "\n  let on = filter.excluded.contains(g.slug) }",
         ]
         for code in fine { XCTAssertEqual(Self.genreOrderProblems(in: code, file: "AdvancedFilter.swift"), [], code) }
         XCTAssertEqual(Self.withoutComments("let s = \"a // b\" // c\n/* d\n e */x"), "let s = \"a // b\" \n\nx")

@@ -136,7 +136,10 @@ public final class AdvancedFilterModel: ObservableModel {
                         let n: FilterCount?
                         if let had = known[i] { n = had } else {
                             let cursor = FilterCursor(t.filter, tmdb: tmdb, gate: gate)
-                            n = await withTaskCancellationHandler { try? await cursor.countOnly() } onCancel: { cursor.cancel() }
+                            n = await withTaskCancellationHandler { () async -> FilterCount? in
+                                // TMDB no contestó: esta salida falta, no se elige ninguna y el reintento pide solo esta.
+                                do { return try await cursor.countOnly() } catch { return nil }
+                            } onCancel: { cursor.cancel() }
                         }
                         guard let n else { return nil }
                         var out = t; out.count = n; out.upTo = Self.upTo(t.filter); return out   // como «Ver N resultados»: lo que ya viste no lo vuelve «hasta»
@@ -296,7 +299,7 @@ public final class AdvancedFilterModel: ObservableModel {
         // vacío esperaba una vista previa en cero que ya no llegaba (revisión 4 del 14 dic 2026).
         // Solo si TMDB dice cero (o no lo dijo): con «Sin lo que ya vi» y todo visto, o con Letterboxd o la duración quitándolo
         // todo, TMDB sí tiene títulos y una salida volvería a dar vacío (como el cajón, que solo la pide con cero).
-        if results.isEmpty, !failed, !letterboxdDown, !isLoading, (count?.total ?? 0) == 0, !rescueIsCurrent, rescueTask == nil,
+        if results.isEmpty, !failed, !isLoading, (count?.total ?? 0) == 0, !rescueIsCurrent, rescueTask == nil,
            Self.countKey(searched ?? filter) == Self.countKey(filter) { scheduleRescue() }
     }
 

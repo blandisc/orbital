@@ -299,24 +299,24 @@ extension AdvancedFilter {
         seriesStatus = try c.decodeIfPresent(SeriesStatus.self, forKey: .seriesStatus) ?? seriesStatus
         genres = try c.decodeIfPresent(Set<String>.self, forKey: .genres) ?? genres
         // GO-B: lo guardado antes no trae el orden; queda el del catálogo (lo que se decía hasta hoy).
-        genreOrder = Self.ordered(genres, after: (try? c.decodeIfPresent([String].self, forKey: .genreOrder)) ?? [])
-        genreMatch = (try? c.decodeIfPresent(GenreMatch.self, forKey: .genreMatch)) ?? genreMatch
+        genreOrder = Self.ordered(genres, after: c.saved([String].self, .genreOrder) ?? [])
+        genreMatch = c.saved(GenreMatch.self, .genreMatch) ?? genreMatch
         excluded = try c.decodeIfPresent(Set<String>.self, forKey: .excluded) ?? excluded
-        excludedOrder = Self.ordered(excluded, after: (try? c.decodeIfPresent([String].self, forKey: .excludedOrder)) ?? [])
+        excludedOrder = Self.ordered(excluded, after: c.saved([String].self, .excludedOrder) ?? [])
         years = try c.decodeIfPresent(ClosedRange<Int>.self, forKey: .years)
-        length = (try? c.decodeIfPresent(Length.self, forKey: .length)) ?? length
+        length = c.saved(Length.self, .length) ?? length
         endsBy = try c.decodeIfPresent(Double.self, forKey: .endsBy) ?? endsBy
         spread = try c.decodeIfPresent(Bool.self, forKey: .spread) ?? spread
         minRating = try c.decodeIfPresent(Double.self, forKey: .minRating)
         minLetterboxd = try c.decodeIfPresent(Double.self, forKey: .minLetterboxd)
-        fame = (try? c.decodeIfPresent(Fame.self, forKey: .fame)) ?? fame
+        fame = c.saved(Fame.self, .fame) ?? fame
         countries = try c.decodeIfPresent(Set<String>.self, forKey: .countries) ?? countries
         studios = try c.decodeIfPresent(Set<Int>.self, forKey: .studios) ?? studios
         awards = try c.decodeIfPresent(Set<String>.self, forKey: .awards) ?? awards
         providers = try c.decodeIfPresent(Set<Int>.self, forKey: .providers) ?? providers
         region = try c.decodeIfPresent(String.self, forKey: .region) ?? region
         hideWatched = try c.decodeIfPresent(Bool.self, forKey: .hideWatched) ?? hideWatched
-        sort = (try? c.decodeIfPresent(Sort.self, forKey: .sort)) ?? sort
+        sort = c.saved(Sort.self, .sort) ?? sort
     }
 
     /// El día, el año y la hora de ahora no se guardan: al leerlo valen los de hoy.
@@ -386,5 +386,13 @@ extension FilterCount {
         let one = total == 1
         let key = capped ? "Más de %@ títulos" : upTo ? (one ? "Hasta %@ título" : "Hasta %@ títulos") : (one ? "%@ título" : "%@ títulos")
         return Words(key: key, shown: capped ? Self.cap : total, beforeWatched: beforeWatched && total > 0)   // «0 títulos antes de quitar…» no dice nada
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// Un campo guardado por otra versión de la app (un valor que esta ya no conoce, o de otro tipo): se toma el de siempre en
+    /// vez de perder todo el filtro que tenías. Los demás campos sí fallan si vienen mal.
+    func saved<T: Decodable>(_ type: T.Type, _ key: Key) -> T? {
+        do { return try decodeIfPresent(type, forKey: key) } catch { return nil }
     }
 }

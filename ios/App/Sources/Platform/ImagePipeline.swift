@@ -107,20 +107,19 @@ final class ImagePipeline: @unchecked Sendable {
     /// buenas: antes se pedía solo la buena y el póster en pantalla igual esperaba su ligera (Fer, 11 dic 2026: «que los
     /// pósters carguen por lo menos el doble de rápido»).
     func prefetchPosters(_ urls: [String], maxPoints: CGFloat? = nil) {
-        Task { @MainActor in
+        // Las tareas del grupo corren aparte del hilo principal: no hace falta `Task.detached`.
+        Task(priority: .userInitiated) { @MainActor in
             let pixels = (maxPoints ?? DS.Image.card) * Self.screenScale   // el tamaño con que los pinta `PosterView`
             let wanted = urls.compactMap(URL.init(string:))
-            Task.detached(priority: .userInitiated) {
-                await withTaskGroup(of: Void.self) { group in
-                    for url in wanted {
-                        guard let preview = Artwork.preview(url.absoluteString), pixels > CGFloat(preview.pixels),
-                              let quick = URL(string: preview.url) else { continue }
-                        group.addTask { _ = await self.image(quick, maxPixel: CGFloat(preview.pixels), urgent: true) }
-                    }
+            await withTaskGroup(of: Void.self) { group in
+                for url in wanted {
+                    guard let preview = Artwork.preview(url.absoluteString), pixels > CGFloat(preview.pixels),
+                          let quick = URL(string: preview.url) else { continue }
+                    group.addTask { _ = await self.image(quick, maxPixel: CGFloat(preview.pixels), urgent: true) }
                 }
-                await withTaskGroup(of: Void.self) { group in
-                    for url in wanted { group.addTask(priority: .utility) { _ = await self.image(url, maxPixel: pixels) } }
-                }
+            }
+            await withTaskGroup(of: Void.self) { group in
+                for url in wanted { group.addTask(priority: .utility) { _ = await self.image(url, maxPixel: pixels) } }
             }
         }
     }
