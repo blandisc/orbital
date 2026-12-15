@@ -326,6 +326,12 @@ extension DesignRulesTests {
         // Las puertas de las consolas (Juegos): chicas, el nombre en dos renglones y todas del alto que eso pide («Game Boy
         // Adv…» en el SE, 15 dic 2026).
         XCTAssertTrue(try file("GamesView.swift", in: files).contains("title.recipe(.cardTitle).lineLimit(2)"), "el nombre de una consola, entero en dos renglones")
+        // Las puertas de Biblioteca (15 dic 2026, el Duo abierto decía «Descarga / ndo» y «Tus películas…»): junto al ícono solo
+        // si el nombre cabe en un renglón; si no, el ícono arriba y el texto debajo, sin cortar la línea.
+        let library = try file("LibraryHome.swift", in: files)
+        XCTAssertTrue(library.contains("ViewThatFits(in: .horizontal)") && library.contains("title.recipe(.cardTitle).fixedSize()"),
+                      "la puerta de Biblioteca mide su nombre en un renglón antes de ponerlo junto al ícono")
+        XCTAssertFalse(library.contains("detail.recipe(.footnote, color: DS.textMuted).lineLimit"), "la línea de una puerta no se corta")
     }
 
     /// Todos los selectores miden lo mismo (SZ1, Fernando, 23 nov 2026: «que todos los selectores sean del mismo tamaño»):

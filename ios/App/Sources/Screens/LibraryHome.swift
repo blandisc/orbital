@@ -49,6 +49,7 @@ struct LibraryHome: View {
                         savedPlace
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, DS.Space.gutter)
                 if model.traktLinked {
                     row(Text("Mi lista"), eyebrow: Text("Lo que dejaste pendiente"), tab: .myList, items: board.inList, ready: ready)
@@ -124,20 +125,35 @@ struct LibraryHome: View {
         .accessibilityIdentifier("library-place-\(id ?? part.rawValue)")
     }
 
+    /// Una puerta dice su nombre entero (15 dic 2026, Fer en el Duo abierto: «Descarga / ndo» y «Tus películas…»): junto al
+    /// ícono si el nombre cabe en un renglón; si no (tres puertas lado a lado, letra grande), el ícono arriba y el texto debajo,
+    /// a todo lo ancho. Nunca se parte una palabra ni se corta la línea.
     private func placeCard(symbol: String, tint: Color, title: Text, detail: Text) -> some View {
             DSCard {
-                HStack(spacing: DS.Space.s4) {
-                    DSIconTile(symbol: symbol, tint: tint)
-                    VStack(alignment: .leading, spacing: DS.Space.s1) {
-                        title.recipe(.cardTitle)
-                        detail.recipe(.footnote, color: DS.textMuted).lineLimit(2)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: DS.Space.s4) {
+                        DSIconTile(symbol: symbol, tint: tint)
+                        VStack(alignment: .leading, spacing: DS.Space.s1) {
+                            title.recipe(.cardTitle).fixedSize()
+                            detail.recipe(.footnote, color: DS.textMuted).fixedSize(horizontal: false, vertical: true)
+                                .frame(idealWidth: 1, maxWidth: .infinity, alignment: .leading)   // la línea baja de renglón; el nombre manda
+                        }
+                        placeChevron
                     }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.forward").font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textMuted)
+                    VStack(alignment: .leading, spacing: DS.Space.s2) {
+                        HStack { DSIconTile(symbol: symbol, tint: tint); Spacer(minLength: 0); placeChevron }
+                        title.recipe(.cardTitle).fixedSize(horizontal: false, vertical: true)
+                        detail.recipe(.footnote, color: DS.textMuted).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .frame(maxHeight: .infinity, alignment: .top)   // lado a lado, todas del alto de la más alta
             }
             .contentShape(Rectangle())
             .pointerHover(.lift)
+    }
+
+    private var placeChevron: some View {
+        Image(systemName: "chevron.forward").font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textMuted)
     }
 
     private func titles(_ count: Int) -> Text { count == 1 ? Text("1 título") : Text("\(count) títulos") }
