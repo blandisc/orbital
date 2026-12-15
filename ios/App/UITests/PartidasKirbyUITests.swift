@@ -14,21 +14,29 @@ final class PartidasKirbyUITests: XCTestCase {
             .write(to: URL(fileURLWithPath: carpeta).appendingPathComponent("\(prefijo)-\(name).png"))
     }
 
-    /// Lo que la TV de mentira dice que recibió: cada subida (con `force`) y sus anteriores.
-    private func control() throws -> (puts: [[String: Any]], history: [String], hash: String) {
-        let data = try Data(contentsOf: URL(string: "\(tv)/control")!)
-        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        return (json["puts"] as? [[String: Any]] ?? [], json["history"] as? [String] ?? [], json["hash"] as? String ?? "")
+    /// Lo que la TV de mentira dice que recibió: cada subida (con `force`) y sus anteriores. Un JSON distinto falla.
+    @MainActor
+    private func control() async throws -> (puts: [[String: Any]], history: [String], hash: String) {
+        let (data, _) = try await URLSession.shared.data(from: URL(string: "\(tv)/control")!)
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any], "JSON de /control")
+        return (try XCTUnwrap(json["puts"] as? [[String: Any]], "puts"), try XCTUnwrap(json["history"] as? [String], "history"),
+                try XCTUnwrap(json["hash"] as? String, "hash"))
     }
+
+    /// Los errores que quieren decir «la TV de mentira no está corriendo» (solo esos saltan la prueba; ronda 8).
+    static let sinTV: Set<URLError.Code> = [.cannotConnectToHost, .cannotFindHost, .timedOut, .networkConnectionLost]
 
     private func text(_ app: XCUIApplication, _ part: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
-    func test3BringFromFilesKeepsTheDifferentEarlierOne() throws {
+    @MainActor
+    func test3BringFromFilesKeepsTheDifferentEarlierOne() async throws {
         continueAfterFailure = true
-        // Sin la TV de mentira (scripts/tv_partidas_falsa) no hay contra qué probar: se salta, no falla.
-        guard let antes = try? control() else {
+        // Sin la TV de mentira (scripts/tv_partidas_falsa) no hay contra qué probar: se salta. Cualquier otro error (o un
+        // `/control` que contesta otra cosa) falla.
+        let antes: (puts: [[String: Any]], history: [String], hash: String)
+        do { antes = try await control() } catch let error as URLError where Self.sinTV.contains(error.code) {
             throw XCTSkip("Sin TV de mentira en \(tv): python3 scripts/tv_partidas_falsa/tv_partidas_falsa.py 8791")
         }
         XCTAssertTrue(antes.puts.isEmpty, "la TV de mentira empieza sin subidas")
@@ -68,7 +76,7 @@ final class PartidasKirbyUITests: XCTestCase {
         sleep(2)
         shot("3d-gano")
         // La TV recibió dos: primero la de antes (distinta) y luego la que llega; la de antes queda entre sus anteriores.
-        let despues = try control()
+        let despues = try await control()
         XCTAssertEqual(despues.puts.count, 2, "la de antes y la que llega")
         XCTAssertEqual(despues.puts.compactMap { $0["force"] as? String }, ["true", "true"])
         if despues.puts.count == 2, let deAntes = despues.puts[0]["hash"] as? String, let nueva = despues.puts[1]["hash"] as? String {

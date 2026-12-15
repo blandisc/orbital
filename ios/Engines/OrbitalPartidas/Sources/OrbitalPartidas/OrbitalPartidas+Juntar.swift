@@ -46,7 +46,7 @@ extension OrbitalPartidas {
                 let olvidosAntes = Self.olvidos[id]   // si se olvida mientras va (aquí quedó una en blanco), no se acuerda
                 Self.forzando[id] = (max(antes?.hasta ?? hastaSubida, hastaSubida), (antes?.van ?? 0) + 1)
                 let lista = Bandera()
-                let subida = Task { @MainActor () -> String? in
+                let subida = Task { @MainActor () -> (hash: String, acordada: Bool)? in
                     defer {
                         if let f = Self.forzando[id] { Self.forzando[id] = f.van > 1 ? (f.hasta, f.van - 1) : nil }
                         lista.poner()
@@ -58,19 +58,18 @@ extension OrbitalPartidas {
                     }
                     defer { vigia.cancel() }
                     guard let nueva = try? await carga.value else { return nil }   // pasó el tope: nada se acuerda
-                    // Ronda 7: si mientras subía se olvidó lo acordado (abrir encontró aquí una en blanco), acordar la subida
-                    // haría que lo jugado desde cero saliera como «.mandar» encima de la buena. Se queda olvidado.
-                    guard Self.olvidos[id] == olvidosAntes else { return nueva }
-                    self.acordar(id, nueva)
-                    return nueva
+                    return (nueva, self.acordarSiNoSeOlvido(id, nueva, olvidosAntes: olvidosAntes))
                 }
                 while !lista.puesta, !Task.isCancelled { try? await Task.sleep(for: Self.sondeo) }
                 // Detenida o cancelada (la Xbox se encendió): false, sin leer el disco otra vez (`informar` lo lee entero y
                 // el juego ya corre; décima revisión). La subida sigue, con su tope, y acuerda sola si llega.
                 guard !detenida, !Task.isCancelled else { return false }
-                guard let nueva = await subida.value else { return false }
-                tvAhora = TVPartida(hash: nueva, updated: Date().timeIntervalSince1970)
+                guard let subio = await subida.value else { return false }
+                tvAhora = TVPartida(hash: subio.hash, updated: Date().timeIntervalSince1970)
                 ultimo[partida.id] = "elegiste la de aquí"
+                // Ronda 8: mientras subía, otra sesión abrió con una en blanco aquí y olvidó. Llegó a la TV, pero aquí ya no
+                // está lo que se subió: ni se cumple la elección ni se informa (decía «al día» encima del «pendiente» de la otra).
+                guard subio.acordada else { return true }
             }
             Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
             informar(partida, tvAhora, aqui: queda)
@@ -82,7 +81,7 @@ extension OrbitalPartidas {
 
     /// `leida`: la partida de aquí, si ya se leyó en esta misma vuelta (`fijarElecciones`); si no, se lee aquí, una vez.
     func juntar(_ partida: Partida, _ tv: PartidasTV, alAbrir: Bool, hasta: ContinuousClock.Instant? = nil,
-                vencido: @escaping () -> Bool = { false }, leida: [String: Data]? = nil) async {
+                vencido: @escaping () -> Bool = { false }, leida: Lectura? = nil) async {
         // Una detenida (la reemplazó otro `start`) nunca escribe la partida de aquí: la nueva junta, y con el juego corriendo
         // la vieja ponía los `.gci` de la TV encima (Pikmin abierto directo en iCube y luego desde Orbital).
         let aTiempo = { [hasta, self.plazo].compactMap { $0 }.min().map { ContinuousClock.now < $0 } ?? true }
@@ -109,22 +108,31 @@ extension OrbitalPartidas {
         var callar = false
         /// Lo que hay aquí, leído una sola vez (y lo que llegó, si se trajo). nil: no se pudo leer (ronda 6).
         var contenido: [String: Data]?
-        defer { if !callar { informar(partida, tvAhora ?? remota, aqui: contenido) } }
+        /// La huella de `contenido` si ya se sacó (no se vuelve a sacar al informar; nil si cambió).
+        var huellaContenido: String?
+        defer { if !callar { informar(partida, tvAhora ?? remota, aqui: contenido, huella: huellaContenido) } }
         do {
-            let aqui: [String: Data]
-            do { aqui = try leida ?? partida.read() } catch {
-                // Protegida o a medio escribir: no es «sin TV» ni cuenta como vacía; lo acordado y lo informado se quedan.
-                ultimo[partida.id] = Self.sinLeerNota
-                return
+            let aqui: [String: Data], hashAqui: String
+            // Lo leído al fijar las elecciones, si el disco sigue igual (ronda 8: si `juntar` de otra vuelta trajo la de la
+            // TV, o el juego guardó, se mandaba lo viejo); si no, se lee aquí, una vez.
+            if let leida, leida.vigente(partida) { aqui = leida.datos; hashAqui = leida.huella } else {
+                do { aqui = try partida.read() } catch {
+                    // Protegida o a medio escribir: no es «sin TV» ni cuenta como vacía; lo acordado y lo informado se quedan.
+                    ultimo[partida.id] = Self.sinLeerNota
+                    return
+                }
+                hashAqui = PartidaHash.of(aqui)
             }
             contenido = aqui
-            let hashAqui = PartidaHash.of(aqui)
+            huellaContenido = hashAqui
             // Al abrir sin partida aquí (o en blanco) se olvida lo acordado antes de todo: si la de la TV no llega (tarde, con
             // error, sin TV, la sesión detenida…), lo que juegues y lo de la TV quedan distintos de lo acordado y se pregunta
             // en vez de mandar callado encima de la buena (Kirby, y rondas 2 y 3 de la revisión del 14 dic 2026: olvidarlo
             // solo cuando no llegaba dejaba fuera la sesión detenida, `info` sin TV y `traer` con error). Si llega, se acuerda.
             let enBlancoAqui = aqui.isEmpty || PartidaHash.enBlanco(aqui)
             if alAbrir, enBlancoAqui { olvidar(partida.id) }
+            /// Si otra sesión olvida mientras se sube, lo subido no se acuerda (`acordarSiNoSeOlvido`).
+            let olvidosAntes = Self.olvidos[partida.id]
             remota = try await tv.info(partida.id)
             guard let remota else { return }
             var paso = PartidaPaso.decidir(aqui: hashAqui, tv: remota.hash, acordada: acordada(partida.id))
@@ -153,7 +161,7 @@ extension OrbitalPartidas {
                 switch eleccion.cual {
                 case .aqui:
                     let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true, jugada: Self.fecha(partida))
-                    acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
+                    acordarSiNoSeOlvido(partida.id, nueva, olvidosAntes: olvidosAntes); tvAhora = remota.subida(nueva)
                     Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
                     ultimo[partida.id] = "elegiste la de aquí"
                     return
@@ -169,7 +177,7 @@ extension OrbitalPartidas {
                         ultimo[partida.id] = "pendiente para la próxima vez que abras"; return
                     }
                     try traer(partida, files, respaldo: aqui, fecha: remota.updated, remota: remota)
-                    contenido = files
+                    contenido = files; huellaContenido = nil
                     Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
                     ultimo[partida.id] = "elegiste la de la TV"
                     return
@@ -183,7 +191,7 @@ extension OrbitalPartidas {
                 Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)   // ya son la misma: no hay nada que elegir
             case .mandar:
                 let nueva = try await tv.subir(partida.id, aqui, base: acordada(partida.id), jugada: Self.fecha(partida))
-                acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
+                acordarSiNoSeOlvido(partida.id, nueva, olvidosAntes: olvidosAntes); tvAhora = remota.subida(nueva)
                 ultimo[partida.id] = "mandada a la TV"; quienMando[partida.id] = alAbrir
             case .traer where alAbrir:
                 alargarPlazo()
@@ -204,7 +212,7 @@ extension OrbitalPartidas {
                     break
                 }
                 try traer(partida, files, respaldo: aqui, fecha: remota.updated, remota: remota)
-                contenido = files
+                contenido = files; huellaContenido = nil
                 Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
                 ultimo[partida.id] = "traída de la TV"
             case .preguntar where alAbrir:
@@ -227,13 +235,13 @@ extension OrbitalPartidas {
                         tvLaProxima(elegida, partida); break
                     }
                     try traer(partida, files, respaldo: aqui, fecha: remota.updated, remota: remota)
-                    contenido = files
+                    contenido = files; huellaContenido = nil
                     ultimo[partida.id] = "elegiste la de la TV"
                 case nil:
                     ultimo[partida.id] = "pendiente: se pregunta la próxima vez"
                 case false?:
                     let nueva = try await tv.subir(partida.id, aqui, base: nil, force: true, jugada: Self.fecha(partida))
-                    acordar(partida.id, nueva); tvAhora = remota.subida(nueva)
+                    acordarSiNoSeOlvido(partida.id, nueva, olvidosAntes: olvidosAntes); tvAhora = remota.subida(nueva)
                     ultimo[partida.id] = "elegiste la de aquí"
                 }
             case .traer, .preguntar:
@@ -255,13 +263,13 @@ extension OrbitalPartidas {
 
     /// `contenido`: lo que hay aquí, ya leído (ronda 6: se leía otra vez entera). nil si no se pudo leer: se queda la huella
     /// que se informó antes (decir «sin partida» haría creer a Orbital que no hay nada que cuidar).
-    func informar(_ partida: Partida, _ remota: TVPartida?, aqui contenido: [String: Data]?) {
+    func informar(_ partida: Partida, _ remota: TVPartida?, aqui contenido: [String: Data]?, huella: String? = nil) {
         let antes = informa ? PartidaEstado.leer(partida.id) : informado[partida.id]
         // En blanco cuenta como sin partida: así Orbital dice «por traer» y no pregunta cuál seguir (ronda 4: preguntaba, y
         // elegir «la del iPhone» no se cumplía porque la en blanco nunca sube).
         // Las dos en blanco sí están juntas (ronda 5: decía «por traer»).
         let aqui = contenido.map { aqui -> String in
-            let hash = PartidaHash.of(aqui)
+            let hash = huella ?? PartidaHash.of(aqui)
             guard aqui.isEmpty || PartidaHash.enBlanco(aqui) else { return hash }
             if remota?.blank == true, let tv = remota?.hash { return tv }
             return hash == remota?.hash ? hash : ""

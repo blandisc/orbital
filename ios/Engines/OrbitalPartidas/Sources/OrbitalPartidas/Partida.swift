@@ -50,7 +50,10 @@ public struct Partida: Sendable {
     }
 
     /// Para las pruebas: cuántas veces se leyó entera cada partida (por su carpeta), de cualquier camino.
-    static let lecturas = LecturasDePartida()
+    static let lecturas = CuentasDePartida()
+    /// Cuántas veces se escribió cada partida (por su carpeta) en este proceso: una lectura hecha antes de una escritura ya
+    /// no vale (`Lectura.vigente`; ronda 8: la de antes se mandaba encima de la que se acababa de traer).
+    static let escrituras = CuentasDePartida()
 
     private func recorrer(_ fm: FileManager, _ cada: (String, URL) throws -> Void) throws {
         for folder in folders {
@@ -72,6 +75,7 @@ public struct Partida: Sendable {
     /// Pone aquí la partida que llegó de la TV: primero todo a un lado, luego en su lugar; lo de antes que ya no viene se
     /// quita (solo lo que es de esta partida).
     public func write(_ files: [String: Data], _ fm: FileManager = .default) throws {
+        defer { Self.escrituras.sumar(root.path) }   // también si falla a medias: lo leído antes ya no vale
         var targets: [(URL, Data)] = []
         for (name, data) in files {
             let name = try PartidaPath.safe(name)
@@ -195,9 +199,9 @@ public enum PartidaPaso: Equatable, Sendable {
     }
 }
 
-/// Cuántas lecturas enteras lleva cada partida (las lecturas van fuera del hilo principal). Una cuenta por carpeta de
+/// Cuántas lecturas enteras o escrituras lleva cada partida (van fuera del hilo principal). Una cuenta por carpeta de
 /// partida: no crece más que las partidas de la app.
-final class LecturasDePartida: Sendable {
+final class CuentasDePartida: Sendable {
     private let cuentas = OSAllocatedUnfairLock<[String: Int]>(initialState: [:])
     func sumar(_ clave: String) { cuentas.withLock { $0[clave, default: 0] += 1 } }
     func cuantas(_ partida: Partida) -> Int { cuentas.withLock { $0[partida.root.path] ?? 0 } }

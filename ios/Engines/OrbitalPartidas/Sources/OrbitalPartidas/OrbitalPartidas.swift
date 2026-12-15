@@ -78,20 +78,29 @@ public final class OrbitalPartidas {
     /// Devuelve lo que leyó, por id: `juntar` lo usa en vez de leer otra vez (ronda 7: con una elección esperando, abrir
     /// leía la partida entera dos veces).
     @discardableResult
-    func fijarElecciones(alAbrir: Bool) async -> [String: [String: Data]] {
+    func fijarElecciones(alAbrir: Bool) async -> [String: Lectura] {
         let raiz = raizCompartida
-        var leidas: [String: [String: Data]] = [:]
+        var leidas: [String: Lectura] = [:]
         for partida in partidas where Eleccion.pendiente(partida: partida.id, raiz: raiz) != nil {
-            guard let aqui = await Self.leerAparte(partida) else { continue }
-            leidas[partida.id] = aqui
-            Eleccion.fijar(partida: partida.id, aqui: PartidaHash.of(aqui), alAbrir: alAbrir, raiz: raiz)
+            guard let lectura = await Self.leerAparte(partida) else { continue }
+            await trasLeerParaElegir?()
+            leidas[partida.id] = lectura
+            Eleccion.fijar(partida: partida.id, aqui: lectura.huella, alAbrir: alAbrir, raiz: raiz)
         }
         return leidas
     }
+    /// Para las pruebas: corre justo después de leer la partida para fijar una elección (lo que pase en el disco mientras).
+    var trasLeerParaElegir: (() async -> Void)?
 
-    /// La partida de aquí, leída fuera del hilo principal (nil si no se pudo leer).
-    nonisolated static func leerAparte(_ partida: Partida) async -> [String: Data]? {
-        await Task.detached(priority: .userInitiated) { try? partida.read() }.value
+    /// La partida de aquí, leída y con su huella fuera del hilo principal (nil si no se pudo leer). La huella de una de
+    /// Switch o de GameCube (decenas de MB) también trababa la app (ronda 8).
+    nonisolated static func leerAparte(_ partida: Partida) async -> Lectura? {
+        await Task.detached(priority: .userInitiated) { () -> Lectura? in
+            // Cómo estaba el disco antes de leer: si cambia mientras, la lectura queda vieja (y se lee otra vez), nunca al revés.
+            let escrituras = Partida.escrituras.cuantas(partida), fecha = Self.fecha(partida)
+            guard let datos = try? partida.read() else { return nil }
+            return Lectura(datos: datos, huella: PartidaHash.of(datos), escrituras: escrituras, fecha: fecha)
+        }.value
     }
 
     /// Sube cada vez que empieza `alSalir`: la vuelta de `alAbrir` que iba corriendo se corta ahí (lo que falta lo junta
@@ -165,6 +174,15 @@ public final class OrbitalPartidas {
     /// Cada cuánto se mira si ya terminó lo que se estaba juntando.
     static let sondeo: Duration = .milliseconds(100)
 
+    /// Acuerda la huella recién subida solo si mientras subía no se olvidó lo acordado (otra sesión abrió y encontró aquí
+    /// una en blanco): si no, lo jugado desde cero saldría como «.mandar» encima de la buena. Las cuatro subidas (`forzar` y
+    /// las tres de `juntar`) pasan por aquí (rondas 7 y 8). false: se quedó olvidado.
+    @discardableResult
+    func acordarSiNoSeOlvido(_ id: String, _ nueva: String, olvidosAntes: Int?) -> Bool {
+        guard Self.olvidos[id] == olvidosAntes else { return false }
+        acordar(id, nueva)
+        return true
+    }
     func acordada(_ id: String) -> String? { defaults.string(forKey: "OrbitalPartidas.\(id)") }
     func acordar(_ id: String, _ hash: String) {
         defaults.set(hash, forKey: "OrbitalPartidas.\(id)")
@@ -190,12 +208,12 @@ public final class OrbitalPartidas {
     /// leerlas dos veces salía de la espera de 1,4 s; ronda 5), solo con algo acordado, y una que no se pudo leer (protegida
     /// o a medio escribir) no cuenta como vacía.
     /// `leidas`: lo que ya se leyó al fijar las elecciones (no se vuelve a leer).
-    func olvidarLasEnBlanco(_ cuales: [Partida], leidas: [String: [String: Data]] = [:]) async {
+    func olvidarLasEnBlanco(_ cuales: [Partida], leidas: [String: Lectura] = [:]) async {
         for partida in cuales where acordada(partida.id) != nil {
             let aqui: [String: Data]?
-            if let ya = leidas[partida.id] { aqui = ya } else {
+            if let ya = leidas[partida.id], ya.vigente(partida) { aqui = ya.datos } else {
                 lecturasParaOlvidar += 1
-                aqui = await Self.leerAparte(partida)
+                aqui = await Self.leerAparte(partida)?.datos
             }
             guard let aqui else { continue }   // no se pudo leer: no cuenta como vacía
             if aqui.isEmpty || PartidaHash.enBlanco(aqui) { olvidar(partida.id) }
@@ -313,8 +331,6 @@ public final class OrbitalPartidas {
                 if Self.saliendo[id] == 0 { Self.saliendo[id] = nil }
             }
         }
-        // Si hay que esperar a lo que se estaba juntando (pudo traer la de la TV), lo leído ya no vale: `juntar` lee otra vez.
-        let previas = trabajando ? [:] : leidas
         while trabajando, !tiempo.vencido, ContinuousClock.now < hasta { try? await Task.sleep(for: Self.sondeo) }
         // Si mientras esperaba la reemplazó la sesión nueva (`start`), igual manda: la nueva espera a que termine.
         guard !trabajando, !tiempo.vencido else { return }
@@ -322,7 +338,7 @@ public final class OrbitalPartidas {
         defer { trabajando = false }
         for partida in partidas {
             guard !tiempo.vencido else { break }   // iOS quitó el tiempo: lo demás, la próxima vez
-            await juntar(partida, tv, alAbrir: false, vencido: { tiempo.vencido }, leida: previas[partida.id])
+            await juntar(partida, tv, alAbrir: false, vencido: { tiempo.vencido }, leida: leidas[partida.id])
         }
     }
 
@@ -364,7 +380,7 @@ public final class OrbitalPartidas {
         }
     }
 
-    static func fecha(_ partida: Partida, fm: FileManager = .default) -> Date? {
+    nonisolated static func fecha(_ partida: Partida, fm: FileManager = .default) -> Date? {
         // Solo los archivos de esta partida (`Partida.archivos`): una carpeta o el archivo de otro juego en la misma tarjeta
         // no dicen cuándo jugaste este (tercera revisión del 14 dic 2026).
         partida.archivos(fm).compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }.max()
@@ -414,3 +430,16 @@ public final class OrbitalPartidas {
     }
 }
 
+/// La partida de aquí leída aparte (`leerAparte`), con su huella y cómo estaba el disco al leerla. Si después se escribió
+/// (`Partida.escrituras`: `juntar` trajo la de la TV mientras se leía) o cambió su fecha (el juego guardó mientras otra
+/// partida esperaba su pregunta), ya no vale: se lee otra vez. Ronda 8: la de antes se mandaba encima de la recién traída.
+struct Lectura: Sendable {
+    let datos: [String: Data]
+    let huella: String
+    let escrituras: Int
+    let fecha: Date?
+
+    func vigente(_ partida: Partida) -> Bool {
+        Partida.escrituras.cuantas(partida) == escrituras && OrbitalPartidas.fecha(partida) == fecha
+    }
+}

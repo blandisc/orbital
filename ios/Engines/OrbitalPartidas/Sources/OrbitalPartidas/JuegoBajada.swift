@@ -1504,16 +1504,16 @@ public final class JuegoBajada: NSObject, URLSessionDownloadDelegate, @unchecked
             // se queda en «Bajando» sin avanzar.
             avisar(juego, nota: "sin red", forzar: true)   // se sigue con «Seguir» o al volver a abrir
             if Self.laTVDejoDeContestar(error), !pedido.deLaNube, pedido.cabeEnLaNube, enlaceNube != nil {
-                // Saliste de casa o la TV se durmió a media bajada: sigue sola desde tu OneDrive (si la nube tampoco
-                // llega, se queda en «sin red»).
+                // Saliste de casa o la TV se durmió: sigue sola desde tu OneDrive (si tampoco llega, queda «sin red»).
                 Task { await arrancar(juego, link: nil) }
             }
             return
         }
         let status = (task.response as? HTTPURLResponse)?.statusCode ?? 0
         if pedido.deLaNube, [401, 403, 410].contains(status) {
-            // El enlace de OneDrive caducó (duran ~1 h): uno nuevo y sigue. Tres veces seguidas sin avanzar = falló.
-            // D4: los trozos de un archivo comparten enlace; solo el primero que tropieza con él lo cuenta y lo cambia.
+            // El enlace caducó (~1 h): uno nuevo; tres seguidos sin avanzar = falló. D4: solo el primer trozo que tropieza lo
+            // cuenta. En pausa, uno que terminó al pausar no cuenta ni borra el enlace («Seguir» pedía uno de más; 14 dic).
+            if lock.withLock({ pedidos[juego]?.pausado == true }) { return }
             let usado = (task.originalRequest ?? task.currentRequest)?.url
             let veces = lock.withLock { () -> Int in
                 // Ya se cambió, o lo cambia otro trozo que tropezó antes con este mismo enlace (el nuevo aún no llega): no se

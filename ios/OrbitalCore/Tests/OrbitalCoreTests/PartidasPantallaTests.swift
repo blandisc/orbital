@@ -17,19 +17,45 @@ struct PartidasPantallaTests {
         #expect(texto.components(separatedBy: "La TV guarda las últimas 10").count == 2, "una sola vez")
     }
 
-    /// Rondas 5 a 7: las anteriores se toman de `anteriores` (sin la de ahora), nunca de `history`, en ninguna forma ni en
+    /// Rondas 5 a 8: las anteriores se toman de `anteriores` (sin la de ahora), nunca de `history`, en ninguna forma ni en
     /// ningún archivo de Partidas. Lo único que se vale es preguntar si la TV es de antes (`history == nil` o `!= nil`) y la
-    /// etiqueta `history:` (pegada) al armar una. Todo lo demás que nombre `history` se atrapa: `history?.first`, `history![0]`,
-    /// `ForEach(tv.history!, …)`, `Array(tv.history!)`, `let lista = tv.history` (y su `.first` en otra línea), `history ??`.
+    /// etiqueta `history:` al armar una (tras `(`, `,` o al empezar la línea; `codigo` la cambia). Todo lo demás que nombre
+    /// `history` se atrapa: `history?.first`, `ForEach(tv.history!, …)`, `let lista = tv.history`, dentro de `\( … )`…
     static var usoDeHistory: Regex<Substring> {
-        #/(?:^|[^A-Za-z0-9_])history(?![A-Za-z0-9_])(?!\s*[=!]=\s*nil)(?!:(?!:))/#
+        #/(?:^|[^A-Za-z0-9_])history(?![A-Za-z0-9_])(?!\s*[=!]=\s*nil)/#
     }
 
-    /// El código sin comentarios ni textos entre comillas (una nota que dice «history» no es leerla).
+    /// El código de una línea sin comentarios ni textos entre comillas (una nota que dice «history» no es leerla), pero con
+    /// lo que va dentro de `\( … )` (eso sí es código), `//` solo fuera de los textos (`"https://…"` no es comentario) y la
+    /// etiqueta `history:` cambiada por `etiqueta:` (un ternario `c ? tv.history: nil` no es etiqueta). Ronda 8.
     static func codigo(_ linea: Substring) -> String {
-        var sin = String(linea)
-        if let c = sin.range(of: "//") { sin = String(sin[..<c.lowerBound]) }
-        return sin.replacing(#/"(?:[^"\\]|\\.)*"/#, with: "\"\"")
+        var out = ""
+        var interpolaciones: [Int] = []   // por cada `\(` abierto, cuántos paréntesis van abiertos dentro
+        var enTexto = false
+        var i = linea.startIndex
+        while i < linea.endIndex {
+            let c = linea[i], sig = linea.index(after: i)
+            let siguiente: Character? = sig < linea.endIndex ? linea[sig] : nil
+            if enTexto {
+                if c == "\\", siguiente == "(" {
+                    interpolaciones.append(0); enTexto = false; out += " "; i = linea.index(after: sig); continue
+                }
+                if c == "\\" { i = siguiente == nil ? sig : linea.index(after: sig); continue }
+                if c == "\"" { enTexto = false; out += "\"\"" }
+                i = sig; continue
+            }
+            if c == "/", siguiente == "/" { break }
+            if c == "\"" { enTexto = true; i = sig; continue }
+            if let abiertos = interpolaciones.last {
+                if c == "(" { interpolaciones[interpolaciones.count - 1] += 1 }
+                if c == ")" {
+                    if abiertos == 0 { interpolaciones.removeLast(); enTexto = true; out += " "; i = sig; continue }
+                    interpolaciones[interpolaciones.count - 1] -= 1
+                }
+            }
+            out.append(c); i = sig
+        }
+        return out.replacing(#/(^|[(,])(\s*)history:/#) { "\($0.1)\($0.2)etiqueta:" }
     }
 
     @Test func theRuleCatchesEveryWayOfReadingHistory() {
@@ -37,11 +63,15 @@ struct PartidasPantallaTests {
                      "(tv.history ?? []).first", "tv.history ?.first", "tv.history?.count", "tv.history.map(\\.hash)",
                      "ForEach(tv.history!, id: \\.name) { a in", "Array(tv.history!)", "let lista = tv.history",
                      "let lista = tv.history ?? []", "guard let lista = tv.history else { return }", "f(tv.history)",
-                     "x = cond ? tv.history : nil", "if let h = model.tv?.history {"] {
+                     "x = cond ? tv.history : nil", "if let h = model.tv?.history {",
+                     "Text(\"La de antes: \\(tv.history!.first!.name)\")", "Text(\"a \\(f(\"x\", g(tv.history)))\")",
+                     "let u = URL(string: \"https://x\")!; let h = tv.history", "x = c ? tv.history: nil"] {
             #expect(Self.codigo(malo[...]).contains(Self.usoDeHistory), "debe atrapar \(malo)")
         }
         for bueno in ["if tv.history == nil {", "if tv.history != nil {", "tv.anteriores.first", "TVPartida(hash: h, history: lista)",
-                      "Text(\"history\")", "// la history de antes", "myhistory.first", "historyLink"] {
+                      "Text(\"history\")", "// la history de antes", "myhistory.first", "historyLink",
+                      "    history: previas)", "f(a, history: x)", "Text(\"https://history\") // tv.history",
+                      "Text(\"\\(n) history\")"] {
             #expect(!Self.codigo(bueno[...]).contains(Self.usoDeHistory), "no debe atrapar \(bueno)")
         }
     }

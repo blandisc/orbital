@@ -79,6 +79,8 @@ final class RevisionSextaTests: XCTestCase {
         XCTAssertEqual(puts, 1)
         XCTAssertNil(s.acordada(partida.id), "la forzada que aterriza después no vuelve a acordar")
         XCTAssertNil(otra.acordada(partida.id))
+        // Ronda 8: tampoco informa ni cumple la elección con lo subido (decía «al día» encima del «pendiente» de la otra).
+        XCTAssertNil(otra.informado[partida.id], "la forzada que aterriza tras el olvido no informa lo que ya no está aquí")
         otra.detener(); s.detener()
     }
 
