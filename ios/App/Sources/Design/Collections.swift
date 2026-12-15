@@ -1,34 +1,24 @@
 import SwiftUI
 import OrbitalCore
 
-/// Una colección (Para ti › Listas): la tarjeta en abanico con su emblema al frente y, debajo, su nombre y su dato
-/// («Óscar · Mejor película», «Para ver en pareja · 24 títulos»).
+/// Una colección (Explorar: Estudios, Temporadas, Géneros, Premios): la tarjeta en abanico con su emblema al frente y su nombre
+/// al pie, dentro de la tarjeta. Nada debajo (EX-4, Fer, 15 dic 2026: Premios lo llevaba debajo y las demás adentro).
 struct CollectionCard<Emblem: View>: View {
     let title: Text
+    /// Lo que es («Mejor película», «Lo más visto»): solo para VoiceOver.
     let detail: Text
     let name: String
     let posters: [String?]
     let tint: Color
-    /// Con su nombre y dato debajo (Premios); sin ellos cuando el emblema ya lo dice (Estudios).
-    var captioned = true
     @ViewBuilder var emblem: Emblem
 
     var body: some View { bodyContent.pointerHover(.lift) }
     @ViewBuilder private var bodyContent: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
-            FanCard(name: name, posters: posters, tint: tint) { emblem }.cardWeight(tint)
-            if captioned {
-                VStack(alignment: .leading, spacing: 0) {
-                    title.recipe(.cardTitle).lineLimit(1)
-                    detail.recipe(.caption).lineLimit(1)
-                }
-                .padding(.horizontal, DS.Space.s1)
-            }
-        }
-        .frame(width: DS.PlatformFan.width, alignment: .leading)
-        // VoiceOver dice el nombre y la categoría («Óscar, Mejor película»), no el id interno del premio («palm»).
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(captioned ? Text("\(title)\(Text(verbatim: ", "))\(detail)") : title)
+        FanCard(name: name, posters: posters, tint: tint) { emblem }.cardWeight(tint)
+            .frame(width: DS.PlatformFan.width, alignment: .leading)
+            // VoiceOver dice el nombre y la categoría («Óscar, Mejor película»), no el id interno del premio («palm»).
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("\(title)\(Text(verbatim: ", "))\(detail)"))
     }
 }
 
@@ -44,7 +34,8 @@ struct AwardEmblem: View {
     }
 }
 
-/// Un premio en Colecciones: su estatuilla al frente, sobre sus tres ganadores más recientes, y su nombre debajo.
+/// Un premio en Colecciones: su estatuilla al frente, sobre sus tres ganadores más recientes, y su nombre al pie, dentro de la
+/// tarjeta como en Plataformas, Estudios, Géneros y Temporadas (EX-4, Fer, 15 dic 2026: antes iba debajo, con su categoría).
 struct AwardCard: View {
     let award: AwardCollection
 
@@ -52,7 +43,10 @@ struct AwardCard: View {
     @ViewBuilder private var bodyContent: some View {
         CollectionCard(title: AwardNames.title(award.id), detail: AwardNames.category(award.id), name: award.id,
                        posters: award.suggestions.prefix(3).map { Optional($0.poster) }, tint: DS.Collections.tint(award.id)) {
-            AwardEmblem(id: award.id)
+            VStack(spacing: DS.Space.s1) {
+                AwardEmblem(id: award.id)
+                CollectionIconEmblem.name(AwardNames.title(award.id))
+            }
         }
     }
 }

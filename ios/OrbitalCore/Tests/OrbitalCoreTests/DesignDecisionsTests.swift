@@ -9,6 +9,8 @@ extension DesignRulesTests {
         let files = try sources()
         check(hits(#"DSCapsuleLabel\(title: Text\("Ver "#, in: files), "«Ver …» va como flecha del título (DSTitleChevron), no en cápsula")
         check(hits(#"struct SeeAllLabel"#, in: files), "SeeAllLabel ya no existe: usa DSTitleChevron")
+        // Ni un renglón aparte al pie («Ver la lista completa ›», «Ver todas las listas ›»): abre el encabezado (EX-5, Fer, 15 dic 2026).
+        check(hits(#"Text\("Ver (la lista completa|todas las listas)"#, in: files), "«Ver …» al pie: que el encabezado con su flecha abra la lista")
     }
 
     /// Sin reflejos bajo pósters ni tarjetas, en ningún lado.

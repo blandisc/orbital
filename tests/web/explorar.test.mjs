@@ -51,7 +51,10 @@ test("una entrada da opciones, no conteo: «Ver la lista completa ›» y cuánt
   assert.equal(entryCount({ total: 299 }), "299 películas");
   assert.equal(entryCount({ total: 14, unit: "capítulos" }), "14 capítulos");
   assert.ok(!/Te faltan/.test(read("orbital/web/js/components/list-entry.js")));
-  assert.ok(read("ios/App/Sources/Design/ListEntry.swift").includes("Ver la lista completa"));
+  // EX-5 (Fer, 15 dic 2026): en el iPhone el encabezado abre la lista (flecha de «Ver todo» y la cuenta en el dato gris); la TV
+  // sigue con «Ver la lista completa ›» (docs/producto/paridad-registro.md).
+  const entry = read("ios/App/Sources/Design/ListEntry.swift");
+  assert.ok(!entry.includes("Ver la lista completa") && entry.includes("withTitleChevron()"), "el iPhone volvió al renglón «Ver la lista completa ›»");
   assert.ok(!/Te faltan/.test(read("orbital/foryou/entries.py")), "el momento de Sight & Sound ya no cuenta");
 });
 

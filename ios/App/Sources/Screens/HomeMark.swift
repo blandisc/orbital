@@ -85,13 +85,16 @@ struct CollectionIconEmblem: View {
                 // Un resplandor del color del fondo detrás: se lee aunque caiga sobre los pósters.
                 .background { Circle().fill(DS.bg).opacity(DS.Collections.iconBackdrop).blur(radius: DS.Collections.glow).scaleEffect(DS.Collections.iconBackdropScale) }
                 .glow(glow ?? .clear, .strong)
-            if glow == nil {
-                Text(verbatim: name).recipe(.badge, color: DS.text).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
-            }
+            if glow == nil { Self.name(Text(verbatim: name)) }
         }
         .shadow(DS.Elevation.high.drop(0))
         .padding(.horizontal, DS.Space.s2)
         .accessibilityHidden(true)
+    }
+
+    /// El nombre al pie del emblema, dentro de la tarjeta: el mismo en temporadas, géneros y premios (EX-4, 15 dic 2026).
+    static func name(_ text: Text) -> some View {
+        text.recipe(.badge, color: DS.text).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
     }
 }
 

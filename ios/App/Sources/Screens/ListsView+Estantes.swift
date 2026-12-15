@@ -17,10 +17,11 @@ extension ListsView {
         }
     }
 
-    /// NM-A (3 dic 2026): el nombre una sola vez, sobre el arte. Abajo, lo que sirve: «T2 E6 · Episodio nuevo».
-    static func newCaption(_ s: Suggestion, reason: Text) -> Text {
-        guard let next = s.next else { return reason }
-        return Text("T\(next.season) E\(next.episode) · \(reason)")
+    /// NM-A (3 dic 2026): el nombre una sola vez, sobre el arte. Abajo, lo que sirve: el capítulo nuevo («T2 E6»). La plataforma
+    /// («En Netflix») ya va en la placa sobre el arte: abajo no se repite (EX-3, Fer, 15 dic 2026: salía dos veces).
+    static func newCaption(_ s: Suggestion) -> Text? {
+        guard let next = s.next else { return nil }
+        return Text("T\(next.season) E\(next.episode)")
     }
 
     /// Por año: cada año con cuatro de sus películas (las premiadas, y si faltan, lo más popular).

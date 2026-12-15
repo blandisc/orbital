@@ -131,7 +131,7 @@ struct ListsView: View {
         }
         if let name = Demo.section, let section = CollectionSection.allCases.first(where: { "\($0)" == name }) {
             _ = await Task.nap(for: .seconds(3))   // Demo: espera a que carguen las capturas
-            jump.go(section)
+            restReady = true; jump.go(section)   // como el índice: primero se arma lo de abajo
         }
         if let open = Demo.collection?.split(separator: ":"), open.count == 2 {
             _ = await Task.nap(for: .seconds(2))   // Demo: espera a que carguen las capturas
@@ -217,7 +217,7 @@ struct ListsView: View {
                             ForEach(model.newOnPlatforms) { s in
                                 TitleNavigationLink(route: s.route) {
                                     WideCard(art: s.wide, logo: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: titleName(s.title, id: s.imdb, kind: s.kind), badge: Text(badgeKey(s.reason)),
-                                             caption: Self.newCaption(s, reason: Text(badgeKey(s.reason))), platform: s.platformName)   // NM-A: el nombre va sobre el arte; abajo, el dato
+                                             caption: Self.newCaption(s), platform: s.platformName)   // NM-A: el nombre va sobre el arte; abajo, el dato
                                 }
                                 .buttonStyle(.plain)
                                 .contextMenu { SuggestionActions(suggestion: s) { dismissed in Task { await model.dismiss(dismissed) } } }
@@ -440,7 +440,7 @@ struct ListsView: View {
             CenteredCarousel(items: collections.model.studios.map { StudioItem(id: $0.id, name: $0.name) }, id: \.id, cardWidth: DS.PlatformFan.width) { studio in
                 NavigationLink(value: CollectionRoute(kind: .studio, id: String(studio.id))) {
                     CollectionCard(title: Text(verbatim: studio.name), detail: Text("Lo más visto"), name: studio.name,
-                                   posters: covers[studio.id] ?? [], tint: DS.Collections.studio, captioned: false) {
+                                   posters: covers[studio.id] ?? [], tint: DS.Collections.studio) {
                         StudioEmblem(name: studio.name, logo: collections.model.studioLogos[studio.id])
                     }
                 }
@@ -481,7 +481,7 @@ struct ListsView: View {
                     NavigationLink(value: CollectionRoute(kind: .season, id: season.slug)) {
                         CollectionCard(title: Text(verbatim: name), detail: Text(verbatim: Strings.tr(season.blurb, language: language)), name: name,
                                        posters: covers[season.slug] ?? [],
-                                       tint: DS.Collections.season(season.slug), captioned: false) {
+                                       tint: DS.Collections.season(season.slug)) {
                             CollectionIconEmblem(slug: season.slug, name: name)
                         }
                     }
@@ -538,7 +538,7 @@ struct ListsView: View {
                 NavigationLink(value: CollectionRoute(kind: .genre, id: genre.slug)) {
                     CollectionCard(title: Text(verbatim: name), detail: Text("Las mejor calificadas del año"), name: name,
                                    posters: covers[genre.slug] ?? [],
-                                   tint: DS.Collections.genre(genre.slug), captioned: false) {
+                                   tint: DS.Collections.genre(genre.slug)) {
                         CollectionIconEmblem(slug: genre.slug, name: name)
                     }
                 }

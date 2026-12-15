@@ -42,7 +42,8 @@ struct WideCard: View {
     let logo: String?
     let title: String
     let badge: Text
-    let caption: Text
+    /// La línea de abajo; nunca repite la placa de arriba (sin nada que agregar, no va).
+    let caption: Text?
     /// De una plataforma («En Netflix»): la píldora va en su color y con su logo.
     var platform: String? = nil
 
@@ -67,7 +68,7 @@ struct WideCard: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-            caption.recipe(.footnote).lineLimit(1)
+            if let caption { caption.recipe(.footnote).lineLimit(1) }
         }
         .frame(width: DS.Editorial.wideWidth)
         .accessibilityElement(children: .combine)

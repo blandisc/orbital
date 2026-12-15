@@ -58,6 +58,8 @@ struct JumpingScroll<Content: View>: View {
     let jump: ScrollJump
     @ViewBuilder let content: Content
     @State private var position = ScrollPosition()
+    /// La posición quedó más allá del final (lo que se ve está en blanco).
+    @State private var pastEnd = false
 
     var body: some View {
         ScrollView {
@@ -67,6 +69,19 @@ struct JumpingScroll<Content: View>: View {
         .onChange(of: jump.count) {
             guard let target = jump.target else { return }
             withAnimation(jump.animation) { position.scrollTo(id: target, anchor: .top) }
+        }
+        // La lista perezosa calcula lo que no ha armado con altos estimados: un salto largo («Temporadas» desde arriba) caía más
+        // allá del final y la pantalla quedaba en blanco hasta deslizar (15 dic 2026). Si pasó, baja al final real (ahí se arma lo
+        // de abajo con su alto de verdad) y vuelve a apuntar.
+        .onScrollGeometryChange(for: Bool.self) { g in
+            g.contentOffset.y > g.contentSize.height + g.contentInsets.bottom - g.containerSize.height + DS.Size.touchTarget
+        } action: { _, past in pastEnd = past }
+        .task(id: jump.count) {
+            guard let target = jump.target, (try? await Task.sleep(for: DS.Explore.jumpSettle)) != nil else { return }
+            guard pastEnd else { return }
+            position.scrollTo(edge: .bottom)
+            guard (try? await Task.sleep(for: DS.Explore.jumpSettle)) != nil else { return }
+            position.scrollTo(id: target, anchor: .top)
         }
     }
 }

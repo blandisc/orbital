@@ -36288,6 +36288,17 @@
         }
       }
     },
+    "Según tu ánimo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By your mood"
+          }
+        }
+      }
+    },
     "Seinfeld": {
       "extractionState": "manual",
       "localizations": {
@@ -48217,17 +48228,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "See the lesson"
-          }
-        }
-      }
-    },
-    "Ver la lista completa": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See the full list"
           }
         }
       }
