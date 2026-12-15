@@ -54,7 +54,7 @@ final class ContractFixturesTests: XCTestCase {
             "addons", "art", "art_missing", "companion", "companion_choices", "companion_console", "companion_game_409", "companion_game_files", "companion_inbox_ack", "companion_input",
             "companion_input_batch", "companion_input_repeated", "companion_lan", "control_input", "control_now",
             "companion_now", "companion_now_gone", "control_now_gone", "companion_now_episode", "companion_now_movie", "companion_player_409", "companion_player_toggle",
-            "companion_resume", "companion_resume_source_chosen", "companion_subtitles", "companion_subtitles_409", "companion_subtitles_apply",
+            "companion_resume", "companion_resume_source_chosen", "companion_resume_tracks_chosen", "companion_subtitles", "companion_subtitles_409", "companion_subtitles_apply",
             "companion_subtitles_apply_video", "companion_subtitles_delay", "companion_subtitles_notice", "companion_subtitles_offline",
             "companion_subtitles_reject", "companion_subtitles_reject_no_more", "companion_switch_prep", "companion_switch_prep_no_convertible", "companion_switch_prep_stale", "companion_switch_prep_state", "companion_text", "devices", "devices_key_required", "devices_pair", "devices_upgrade",
             "devices_upgrade_denied", "devices_upgrade_gone", "devices_upgrade_ok", "devices_upgrade_waiting", "foryou",
@@ -63,7 +63,7 @@ final class ContractFixturesTests: XCTestCase {
             // PH-A (14 dic 2026): las partidas las lee OrbitalPartidas (`PartidasHonestasTests`); aquí, la forma.
             "saves_info", "saves_info_history", "saves_restore", "saves_upload", "saves_upload_blank", "saves_upload_conflict",
         ]
-        XCTAssertEqual(names.count, 65)
+        XCTAssertEqual(names.count, 66)
         XCTAssertEqual(names, covered, "ejemplo nuevo o quitado en tests/fixtures/contract: súmale (o quítale) su prueba")
     }
 

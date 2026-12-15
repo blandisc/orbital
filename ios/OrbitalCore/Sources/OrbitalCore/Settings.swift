@@ -242,12 +242,15 @@ public struct ResumeChoice: Codable, Equatable, Sendable {
         public static func parse(_ json: JSON?) -> Track? {
             guard let json, case .object = json else { return nil }
             return Track(off: json["off"]?.bool ?? false, language: json["lang"]?.nonEmptyString, title: json["title"]?.nonEmptyString,
-                         url: json["url"]?.nonEmptyString)
+                         url: json["url"]?.nonEmptyString, chosen: json["chosen"]?.bool)
         }
 
         /// Para la TV (`/api/stremio/play`): el mismo formato.
+        /// `chosen` (SA-2, 15 dic 2026) solo si se sabe: sin él, la TV hace lo de siempre.
         public var json: JSON {
-            .object(["off": .bool(off), "lang": .string(language ?? ""), "title": .string(title ?? ""), "url": .string(url ?? "")])
+            var fields: [String: JSON] = ["off": .bool(off), "lang": .string(language ?? ""), "title": .string(title ?? ""), "url": .string(url ?? "")]
+            if let chosen { fields["chosen"] = .bool(chosen) }
+            return .object(fields)
         }
     }
     public var videoID: String
