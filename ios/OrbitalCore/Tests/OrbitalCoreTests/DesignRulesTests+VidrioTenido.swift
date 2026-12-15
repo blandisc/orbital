@@ -12,6 +12,12 @@ extension DesignRulesTests {
         if s.contains("Gradient(") || s.contains("glow(") { return true }
         if s.range(of: #"\.fill\((?!\.clear\))"#, options: .regularExpression) != nil { return true }
         if s.range(of: #"Color(\.(?!clear\b)[a-z]|\()"#, options: .regularExpression) != nil { return true }
+        // Un color de `DS` o de `Color` como vista (`DS.live`, `Color.teal`), al empezar.
+        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.range(of: #"^(DS|Color)\.(?!clear\b)[a-z]"#, options: .regularExpression) != nil { return true }
+        // Una forma pintada con `.foregroundStyle(color)` (en un texto o un ícono no es relleno).
+        if t.range(of: #"^(Rectangle|Capsule|Circle|Ellipse|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape)\("#, options: .regularExpression) != nil,
+           t.range(of: #"\.foregroundStyle\((?!\.clear\))"#, options: .regularExpression) != nil { return true }
         return false
     }
 
@@ -48,8 +54,11 @@ extension DesignRulesTests {
     /// Un fondo pinta color, salvo que sea vacío, un material o un vidrio (`.background { Capsule().fill(.clear).glassEffect… }`).
     static func backgroundPaints(_ content: String) -> Bool {
         var c = content.replacingOccurrences(of: #"alignment:\s*\.[a-zA-Z]+,?"#, with: "", options: .regularExpression)
+        c = c.replacingOccurrences(of: #",\s*in:[\s\S]*$"#, with: "", options: .regularExpression)   // `.background(.clear, in: Capsule())`
         c = c.trimmingCharacters(in: .whitespacesAndNewlines)
         if c.isEmpty || c == ".clear" || c == "Color.clear" || c.contains("glassEffect(") { return false }
+        // Un lector de tamaño (`GeometryReader { p in Color.clear.preference(…) }`) no pinta nada.
+        if c.hasPrefix("GeometryReader"), !paintsColor(c) { return false }
         if c.contains("Material") && !paintsColor(c) { return false }
         return true
     }
@@ -94,7 +103,8 @@ extension DesignRulesTests {
             }
             if backgrounds.contains(where: backgroundPaints) { out.append(i + 1); continue }
             let mods = modifiers.joined(separator: "\n")
-            if mods.contains(".clipShape("), paintsColor(root) || paintsColor(mods.replacingOccurrences(of: ".fill(.clear)", with: "")) {
+            if mods.contains(".clipShape("), paintsColor(root) || paintsColor(mods.replacingOccurrences(of: ".fill(.clear)", with: ""))
+                || paintsColor(root + "\n" + mods) {
                 out.append(i + 1)
             }
         }
@@ -126,6 +136,11 @@ extension DesignRulesTests {
             ["Text(a).background { Color.teal }.glassEffect(.regular, in: Capsule())"],
             ["Text(a)", ".background(", "    LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)", ")", ".glassEffect(.regular, in: Capsule())"],
             ["Text(a).overlay(Color.clear).background(DS.fill).glassEffect(.regular, in: Capsule())"],
+            // Revisión de e3457f4e2: un color de `DS` como vista, y una forma pintada con `.foregroundStyle`, recortados.
+            ["DS.live", ".clipShape(Capsule())", ".glassEffect(.regular, in: Capsule())"],
+            ["Color.teal.clipShape(Capsule()).glassEffect(.regular, in: Capsule())"],
+            ["Rectangle().foregroundStyle(DS.live).clipShape(Capsule()).glassEffect(.regular, in: Capsule())"],
+            ["Capsule()", ".foregroundStyle(DS.live)", ".clipShape(Capsule())", ".glassEffect(.regular, in: Capsule())"],
         ]
         for (n, sample) in bad.enumerated() {
             XCTAssertEqual(Self.glassOverPaint(sample).count, 1, "el detector ve la forma \(n + 1): \(sample)")
@@ -142,6 +157,11 @@ extension DesignRulesTests {
             "Text(a).background { Color.clear }.glassEffect(.regular, in: Capsule())",
             "Text(a)", ".background(", "    .ultraThinMaterial", ")", ".glassEffect(.regular, in: Capsule())",
             "Text(a).overlay(Color.clear).background(Color.clear).glassEffect(.regular, in: Capsule())",
+            // Revisión de e3457f4e2: se marcaban de más un lector de tamaño, un fondo vacío con forma y un texto de color.
+            "Text(a)", ".background(GeometryReader { p in Color.clear.preference(key: K.self, value: p.size) })", ".glassEffect(.regular, in: Capsule())",
+            "Text(a)", ".background(.clear, in: Capsule())", ".glassEffect(.regular, in: Capsule())",
+            "Text(a).foregroundStyle(DS.live).clipShape(Capsule()).glassEffect(.regular, in: Capsule())",
+            "Rectangle().foregroundStyle(.clear).clipShape(Capsule()).glassEffect(.regular, in: Capsule())",
         ]
         XCTAssertEqual(Self.glassOverPaint(good), [], "el detector no marca lo que no pinta")
 
@@ -212,5 +232,9 @@ extension DesignRulesTests {
         XCTAssertFalse(indicators.contains("speedLiquidEdge * (1 - level)"), "la línea de luz no sigue al dedo")
         let rapido = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Rapido.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(rapido.contains("full: DS.PlayerPanel.speedLiquidFullAt)"), "el candado cae en el mismo umbral en que se ve lleno")
+        // Ya fijo, mantener para quitarlo vacía desde donde se ve lleno: desde 1, el primer 10 % se veía lleno y quieto.
+        let empty = try XCTUnwrap(rapido.range(of: "func emptyLockRing").map { String(rapido[$0.lowerBound...].prefix(600)) })
+        XCTAssertTrue(empty.contains("fastForwardProgress = DS.PlayerPanel.speedLiquidFullAt"), "quitarlo arranca desde donde se ve lleno")
+        XCTAssertFalse(empty.contains("fastForwardProgress = 1\n"), "quitarlo no arranca desde 1 (tramo muerto)")
     }
 }

@@ -142,7 +142,8 @@ extension PlayerScreen {
     /// Ya fijo y manteniendo (Fernando, 4 dic 2026): sin mover el dedo, en `fastForwardUnlockAfter` se abre el candado con un
     /// clic (vibra) y sigues en ×2 mientras mantienes; al soltar vuelve a la velocidad de antes.
     func emptyLockRing(_ model: PlayerModel) {
-        fastForwardProgress = 1
+        // Desde donde se ve lleno, no desde 1: con `reach = level / speedLiquidFullAt`, el primer 10 % se veía lleno y quieto.
+        fastForwardProgress = DS.PlayerPanel.speedLiquidFullAt
         withAnimation(DS.Motion.unlockRing(reduceMotion)) { fastForwardProgress = 0 }
         drag.fastForwardLockTask = Task {
             do { try await Task.sleep(for: .seconds(DS.Timing.fastForwardUnlockAfter)) } catch { return }   // soltaste antes

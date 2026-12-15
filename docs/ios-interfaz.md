@@ -2203,9 +2203,10 @@ El reproductor tiene un solo botón de play/pausa, el grande al centro del video
 que se ve tras pausar o seguir con dos dedos o con doble toque. Nunca se ven dos. *Por qué:* el del gesto era otra pieza, en
 otro lugar, y a veces chocaba con el de los controles. `DesignRulesTests+PlayPause` falla si vuelve otro.
 
-El ×2 es vidrio nativo (5 dic 2026): una cápsula «⏩ 2×» con su anillo turquesa que parte del centro de arriba y crece a los dos lados
-pegado al dedo (de 0 donde lo tienes al empezar, a lleno justo en el umbral del candado); al fijarse, el candado sale como una insignia
-de vidrio oscuro con el candado y el aro turquesas (nunca un círculo claro) y se junta de nuevo al quitarlo. Dura exactamente lo que
+El ×2 es vidrio nativo (5 dic 2026): una cápsula «2× ⏩» que se llena de un líquido turquesa de izquierda a derecha, pegado al
+dedo (de 0 donde lo tienes al empezar), y llega a su orilla al 90 % del recorrido, justo donde cae el candado; fija, la ola deja su
+lugar al candado, que es solo el símbolo turquesa dentro de la misma cápsula (sin insignia, aro ni círculo aparte), y al quitarlo el
+líquido se vacía desde ese mismo punto. Dura exactamente lo que
 el dedo siga puesto: lo vigila un reconocedor de iOS (`FastForwardHold`) que solo avisa «terminó» al levantarlo (con la pulsación
 larga de SwiftUI se quitaba solo a la mitad de un segundo). Sale con un resorte corto, se va rápido y, con «Reducir movimiento», solo
 se desvanece. Vibra una vez por cosa que haces (empezar, fijar, quitar con el dedo), nunca al soltar ni cuando se quita solo.
