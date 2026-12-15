@@ -17,6 +17,10 @@ struct EpisodesPanel: View {
     let pick: (String) -> Void
     let done: () -> Void
     @State private var season: Int?
+    /// El renglón más alto y el lugar que hay para la lista: se enseñan solo renglones enteros (en el Duo cerrado se veía uno
+    /// con pedacitos arriba y abajo).
+    @State private var rowHeight: CGFloat = 0
+    @State private var room: CGFloat = 0
 
     var body: some View {
         let shown = season ?? seasons.first { $0.episodes.contains { $0.id == current } }?.season ?? seasons.first?.season
@@ -35,17 +39,34 @@ struct EpisodesPanel: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: DS.Space.s2) {
-                        ForEach(seasons.first { $0.season == shown }?.episodes ?? []) { ep in row(ep, season: shown ?? 0).id(ep.id) }
+                        ForEach(seasons.first { $0.season == shown }?.episodes ?? []) { ep in
+                            row(ep, season: shown ?? 0).id(ep.id)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowHeight = max(rowHeight, $0) }
+                        }
                     }
+                    .scrollTargetLayout()
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                .onChange(of: seasons.count, initial: true) { proxy.scrollTo(current, anchor: .center) }
+                .scrollTargetBehavior(.viewAligned)   // al soltar, un renglón entero arriba
+                .frame(height: wholeRows, alignment: .top)
+                .onChange(of: seasons.count, initial: true) { proxy.scrollTo(current, anchor: wholeRows.map { $0 < rowHeight * 3 } == true ? .top : .center) }
+                .onChange(of: wholeRows) { proxy.scrollTo(current, anchor: (wholeRows ?? 0) < rowHeight * 3 ? .top : .center) }
             }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
         }
         .padding(DS.Space.s4)
         .playerSheetGlass(in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("episodes-panel")
+    }
+
+    /// El alto de la lista en renglones enteros: los que quepan en el lugar que hay (al menos uno).
+    private var wholeRows: CGFloat? {
+        guard rowHeight > 0, room > 0 else { return nil }
+        let step = rowHeight + DS.Space.s2
+        let rows = max(1, ((room + DS.Space.s2) / step).rounded(.down))
+        return min(room, rows * step - DS.Space.s2)
     }
 
     private func row(_ ep: Episode, season: Int) -> some View {

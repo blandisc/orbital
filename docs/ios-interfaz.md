@@ -623,6 +623,15 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   debajo, así llega hasta la orilla (la regla del vidrio teñido). Es una pieza del sistema (`playerSheetGlass`,
   `playerSheetSelected`, en `PlayerSheetGlass.swift`) que la pausa de los juegos usará igual
   (`DesignRulesTests.testPlayerSheetsWearTheColorOfWhatYouWatch`).
+- **Las hojas del reproductor toman su alto y enseñan renglones enteros** (revisión de capturas, 15 dic 2026). «Cómo se
+  ven» encoge la tarjeta a su propio alto, pegada arriba, y el video no se mueve (antes guardaba el alto de la lista y
+  dejaba unos 300 pt vacíos dentro). «Episodios» enseña solo los renglones que caben enteros y al soltar se acomoda en uno
+  entero (antes, en el Duo cerrado, un episodio con pedacitos arriba y abajo). «Probando otra versión» dice «La anterior aún
+  no está en la nube» cuando el cambio fue por el aviso de «descargando» de Real-Debrid, y «se cortó» solo si se cortó de
+  verdad (`retriedForNotice`); en la demo, los videos de prueba de pocos segundos cuentan como ese aviso, y por eso las
+  cuentas de subtítulos cambiaban entre corridas. En el control, las teclas de saltar dicen su sentido («5 atrás» y
+  «5 adelante», o la leyenda común de la TV con «‹» o «›»), y con la app en otro idioma la pista de voz dice que la TV
+  entiende español («Try in Spanish: …»).
 - Al tocar un renglón, su palomita cambia en ese instante. En una lista de Ajustes (`Form`), si la palomita sale un toque
   atrasada es que la fila la leía del modelo: va en los datos de la lista (`DesignRulesTests.testMarkedListsUseOneCheck`, 7 dic 2026).
 - Los botones que van en pareja («−» «+», ‹ ›) usan `DSIconButton(…, steady: true)`: el símbolo va en un marco fijo

@@ -38,6 +38,9 @@ struct VoiceRow: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.locale) private var locale
+    /// La app en español (la voz de la TV entiende español: en otro idioma la pista dice «en español»).
+    private var spanishUI: Bool { locale.language.languageCode?.identifier ?? "es" == "es" }
     @State private var taps = 0
 
     var body: some View {
@@ -81,7 +84,9 @@ struct VoiceRow: View {
         } else if let hint {
             // La pista: una frase del momento; tocarla la manda tal cual (atajo y lección a la vez).
             Button { tap { actions.say(hint) } } label: {
-                Text("Prueba: \(Text(verbatim: "«\(hint)»").foregroundStyle(DS.text).fontWeight(DS.Weight.medium))")
+                // La voz de la TV entiende español: con la app en otro idioma, la pista lo dice (antes «Try: «pon subtítulos»»).
+                (spanishUI ? Text("Prueba: \(Text(verbatim: "«\(hint)»").foregroundStyle(DS.text).fontWeight(DS.Weight.medium))")
+                           : Text("Prueba en español: \(Text(verbatim: "«\(hint)»").foregroundStyle(DS.text).fontWeight(DS.Weight.medium))"))
                     .recipe(.caption, color: DS.textMuted).lineLimit(hintLines)   // I3: «Prueba: «pau…»; R4: con letra grande, entera
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)

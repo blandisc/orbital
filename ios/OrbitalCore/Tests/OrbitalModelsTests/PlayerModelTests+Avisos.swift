@@ -40,5 +40,6 @@ extension PlayerModelTests {
         await played.model.handle(played.playing(300, state: .failed("403")))
         await played.model.waitForTransition()
         XCTAssertTrue(played.model.retriedAfterPlaying, "«La anterior se cortó. Sigue en el mismo punto»")
+        XCTAssertFalse(played.model.retriedForNotice, "se cortó de verdad: no era el aviso de «descargando»")
     }
 }

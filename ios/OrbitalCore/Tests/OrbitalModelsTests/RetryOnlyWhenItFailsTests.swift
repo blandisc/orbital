@@ -72,6 +72,9 @@ final class RetryOnlyWhenItFailsTests: XCTestCase {
         }
         await rig.model.waitForTransition()
         XCTAssertEqual(rig.engine.loads.map(\.url.lastPathComponent), ["dual.mkv", "other.mkv"], "ni «dual-copy»: es el mismo archivo")
+        // Sonó unos segundos, pero no se cortó: era el aviso. «Probando otra versión» lo dice así, no «La anterior se cortó»
+        // (revisión de capturas del 15 dic 2026).
+        XCTAssertTrue(rig.model.retriedForNotice, "el cambio fue por el aviso de «descargando»")
     }
 
     /// Lo que falló se recuerda aunque cierres el reproductor: «Seguir viendo» ya no vuelve a escoger sola la versión que era

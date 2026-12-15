@@ -167,6 +167,7 @@ public final class PlayerModel: ObservableModel {
     var failedSources = Set<String>()   // por su huella (`Source.key`): con otra lista, el número es otra versión
     /// El último aviso de Torrentio de este video (su «RD error» o su video de «descargando»): por qué falló, en palabras (R5).
     public internal(set) var lastNotice: StreamNotice? { didSet { if oldValue != lastNotice { changed() } } }
+    public internal(set) var retriedForNotice = false   // el último cambio de versión fue por el aviso de «descargando»: no se cortó nada
     /// Las versiones que ya se le pidieron a Real-Debrid al abrirlas: un reintento no las vuelve a pedir (R6).
     var queued = QueuedOnRealDebrid.shared
     /// Cuando Torrentio dice que hay un problema con tu cuenta: se le pregunta ya a Real-Debrid (la app pone `services.debrid`).

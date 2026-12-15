@@ -2586,6 +2586,28 @@
         }
       }
     },
+    "5 adelante": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 ahead"
+          }
+        }
+      }
+    },
+    "5 atrás": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 back"
+          }
+        }
+      }
+    },
     "5 títulos": {
       "extractionState": "manual",
       "localizations": {
@@ -20696,6 +20718,17 @@
         }
       }
     },
+    "La anterior aún no está en la nube.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous one isn't in the cloud yet."
+          }
+        }
+      }
+    },
     "La anterior no estaba disponible.": {
       "extractionState": "manual",
       "localizations": {
@@ -32369,6 +32402,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Orbital speed test"
+          }
+        }
+      }
+    },
+    "Prueba en español: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try in Spanish: %@"
           }
         }
       }

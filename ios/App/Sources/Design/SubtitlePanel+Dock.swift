@@ -90,6 +90,8 @@ struct SubtitleDock: View {
     /// Lo más alto que ha medido la lista con la tarjeta abierta: al pasar a la lista corta (el audio) la tarjeta no se encoge
     /// y el video no brinca (revisión de f4d32c4c7, punto 10).
     @State private var tallestList: CGFloat = 0
+    /// Lo que mide la lista de ahora: «Cómo se ven» toma su propio alto (antes guardaba el de la lista y dejaba ~300 pt vacíos).
+    @State private var listHeight: CGFloat = 0
     @State private var headerHeight: CGFloat = 0
     /// PF-B: «Cómo se ven» (tamaño, tiempo y una línea) en el lugar de la lista.
     @State private var looks = false
@@ -115,10 +117,10 @@ struct SubtitleDock: View {
             // Siempre en un ScrollView del alto de la lista (nunca más): si cabe no se mueve; si no (SE, horizontal, letra
             // grande), se desplaza por dentro y nada se corta en la orilla. Antes un `ViewThatFits` lo dibujaba tres veces.
             ScrollView {
-                list.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tallestList = max(tallestList, $0) }
+                list.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0; tallestList = max(tallestList, $0) }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: tallestList > 0 ? tallestList : nil)
+            .frame(maxHeight: listCap)
         }
         // Los renglones traen su propio aire a los lados (`DSListRow`): la tarjeta pone el resto, y las pestañas y el porqué el
         // mismo, para que todo arranque en la misma columna.
@@ -129,6 +131,9 @@ struct SubtitleDock: View {
         .accessibilityIdentifier("subtitle-dock-card")
         // Frotar con dos dedos: en «Cómo se ven» vuelve a la lista; en la lista cierra la tarjeta (antes cerraba el reproductor).
         .accessibilityAction(.escape) { if looks { setLooks(false) } else { done() } }
+        // «Cómo se ven» es más bajo: la tarjeta se ajusta y se queda arriba, pegada al video, y el video no se mueve (el lugar
+        // que pidió la lista sigue siendo suyo, vacío y transparente, abajo).
+        .frame(height: looks && need > 0 ? need : nil, alignment: .top)
         .onChange(of: need, initial: true) { _, value in onNeed(value) }
         .onAppear { if openedCompact == nil { openedCompact = fitsCompact } }
         // Mientras oye, «Cómo se ven» se abre solo (así se ve «Tiempo»); y cuando deja de oír sin poder decidir («Acomodar
@@ -143,6 +148,12 @@ struct SubtitleDock: View {
     private var fitsCompact: Bool {
         guard let space else { return false }
         return PlayerLayout.app.compactSubtitleDock(in: space, margins: DS.PlayerPanel.dockMargins, fullHeight: fullHeight)
+    }
+
+    /// El alto de la lista: el más alto que ha medido (la tarjeta no se encoge al pasar al audio), salvo «Cómo se ven».
+    private var listCap: CGFloat? {
+        guard tallestList > 0 else { return nil }
+        return looks && listHeight > 0 ? min(listHeight, tallestList) : tallestList
     }
 
     private var need: CGFloat {

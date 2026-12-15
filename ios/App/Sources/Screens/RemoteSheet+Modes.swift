@@ -325,11 +325,23 @@ extension RemoteSheet {
         .fixedSize(horizontal: false, vertical: true)   // las teclas de la fila, del mismo alto
     }
 
-    /// Una tecla de saltar: con el nombre que le da la TV en esa pantalla, o «5 títulos»; VoiceOver lo lee con su sentido.
+    /// Una tecla de saltar: con el nombre que le da la TV en esa pantalla, o «5 atrás» / «5 adelante»; VoiceOver lo lee con su
+    /// sentido.
     private func jumpKey(_ model: TVNowModel, _ symbol: String, _ action: OrbitalRemote.InputAction) -> some View {
         let named = RefusalWords.legendName(action, in: model.legend)
-        return key(model, symbol, nil, named.map { Text(tv: $0) } ?? Text("5 títulos"), action, crowded: true)
+        return key(model, symbol, nil, Self.jumpTitle(named, action, ownName: model.legend[action.rawValue] != nil), action, crowded: true)
             .accessibilityLabel(Self.jumpLabel(named, action))
+    }
+
+    /// Lo que dice una tecla de saltar. Cada una con su sentido: antes las dos decían lo mismo («5 títulos», o la leyenda
+    /// común de la TV, «De 5 en 5») y no se sabía cuál era atrás (capturas del 15 dic 2026). Con un nombre propio de esa
+    /// tecla (`pageleft`/`pageright`, p. ej. «Episodio anterior»), ese; con la leyenda común de saltar cinco o sin leyenda,
+    /// «5 atrás» / «5 adelante»; con otra común («Categoría», «Grupo»), la misma con «‹» o «›».
+    static func jumpTitle(_ named: String?, _ action: OrbitalRemote.InputAction, ownName: Bool) -> Text {
+        let left = action == .pageleft
+        if let named, ownName { return Text(tv: named) }
+        if let named, !named.contains("5") { return Text(tv: left ? "‹ " + named : named + " ›") }
+        return left ? Text("5 atrás") : Text("5 adelante")
     }
 
     /// Lo que lee VoiceOver en una tecla de saltar: la leyenda de la TV con su sentido, o «5 títulos a la izquierda/derecha».

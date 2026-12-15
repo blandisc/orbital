@@ -37,7 +37,7 @@ extension PlayerModel {
         // Una versión que ya está en Real-Debrid y dice una duración corta: puede ser el motor abriendo el archivo (lo que lleva
         // leído); no se cambia por otra hasta que la duración se mantiene (`confirmedPlaceholder`), y mientras no se toma nada.
         if confirmedPlaceholder(s) {
-            let why = String(format: "el aviso de Real-Debrid: dura %.0f s", s.duration)
+            let why = String(format: "\(Self.noticeReason): dura %.0f s", s.duration)
             if let source { markFailed(source, why); queued.mark(source.key, at: clock()) }   // ya quedó pedida: no se vuelve a pedir
             lastNotice = .downloading
             notice = .notReadyOnRealDebrid
@@ -135,6 +135,9 @@ extension PlayerModel {
         }
     }
 
+    /// El motivo (en la bitácora) de una versión que mandó el aviso de «descargando» en lugar del título.
+    static let noticeReason = "el aviso de Real-Debrid"
+
     /// Cambia a otra fuente en el mismo punto. Marca el cambio de forma síncrona (lo que el motor diga ahora se ignora) y carga aparte.
     /// `why`: por qué falló la que se deja (queda en la bitácora). Nunca vuelve a la misma (ni al mismo archivo con otro enlace).
     @discardableResult
@@ -144,6 +147,7 @@ extension PlayerModel {
         if returnReload { return retrySameAfterReturn(why) }   // volver a la app nunca tacha una versión ni la cambia por otra
         guard request?.localFile == nil else { fail("No pude abrir el archivo descargado.", .localFile); return nil }
         retrying = true; acceptingSnapshots = false; startupDeadline = nil
+        retriedForNotice = why.hasPrefix(Self.noticeReason)
         markFailed(source, why)
         Self.note("otra versión (ya fallaron \(failedSources.count))")
         attempts = failedSources.count

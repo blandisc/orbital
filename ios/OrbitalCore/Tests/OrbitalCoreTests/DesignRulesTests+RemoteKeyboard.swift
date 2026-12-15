@@ -27,15 +27,19 @@ extension DesignRulesTests {
     }
 
     /// Las teclas de saltar dicen lo que la TV dice que hacen en esa pantalla (su leyenda `page`, o `pageleft`/`pageright`:
-    /// en Inicio cambian de fila, en Juegos de consola…), y sin leyenda «5 títulos» (CF-A, Fer, 14 dic 2026: «Vamos con tus
-    /// sugerencias»). VoiceOver lee esa misma leyenda con el sentido. Antes «−5 en la fila», y antes de la ronda 2 siempre
+    /// en Inicio cambian de fila, en Juegos de consola…), y sin leyenda «5 atrás» y «5 adelante» (CF-A, Fer, 14 dic 2026: «Vamos con tus
+    /// sugerencias»; con su sentido desde el 15 dic). VoiceOver lee esa misma leyenda con el sentido. Antes «−5 en la fila», y antes de la ronda 2 siempre
     /// «5 títulos» aunque en Inicio cambiaran de fila. Qué nombre toca en cada caso lo prueba `TVNowRefusalLineTests`.
     func testTheRowJumpKeysSayWhatTheTVSays() throws {
         let modes = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "RemoteSheet+Modes.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(modes.contains("jumpKey(model, DS.Symbol.rowBack, .pageleft)") && modes.contains("jumpKey(model, DS.Symbol.rowForward, .pageright)"),
                       "las teclas de saltar no pasan por `jumpKey`")
         XCTAssertTrue(modes.contains("let named = RefusalWords.legendName(action, in: model.legend)"), "las teclas de saltar no leen la leyenda de la TV")
-        XCTAssertTrue(modes.contains("named.map { Text(tv: $0) } ?? Text(\"5 títulos\")"), "sin leyenda, «5 títulos» (CF-A)")
+        // Sin leyenda, cada una con su sentido: las dos decían «5 títulos» y no se sabía cuál era atrás (capturas del 15 dic 2026).
+        XCTAssertTrue(modes.contains("Self.jumpTitle(named, action, ownName: model.legend[action.rawValue] != nil)"),
+                      "las teclas de saltar no pasan por `jumpTitle`")
+        XCTAssertTrue(modes.contains("return left ? Text(\"5 atrás\") : Text(\"5 adelante\")"), "sin leyenda propia, «5 atrás» y «5 adelante»")
+        XCTAssertTrue(modes.contains("Text(tv: left ? \"‹ \" + named : named + \" ›\")"), "una leyenda común sin sentido en las dos teclas")
         XCTAssertTrue(modes.contains(".accessibilityLabel(Self.jumpLabel(named, action))"), "VoiceOver lee un texto fijo y no la leyenda")
         XCTAssertTrue(modes.contains("Text(\"5 títulos a la izquierda\")") && modes.contains("Text(\"5 títulos a la derecha\")"), "VoiceOver dice hacia dónde")
         XCTAssertFalse(modes.contains("nil, Text(\"5 títulos\"), .page"), "una tecla de saltar volvió a ignorar la leyenda de la TV")
