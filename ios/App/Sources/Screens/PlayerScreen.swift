@@ -591,8 +591,8 @@ struct PlayerScreen: View {
 /// doble toque, el pellizco y los arrastres del reproductor.
 extension PlayerLayout {
     /// Las medidas del reproductor, de los tokens de diseño.
-    static let app = PlayerLayout(topClearance: DS.PlayerPanel.portraitTopClearance, controlsReserve: DS.PlayerPanel.portraitControlsReserve,
+    @MainActor static var app: PlayerLayout { PlayerLayout(topClearance: PlayerScreen.portraitTopClearance, controlsReserve: DS.PlayerPanel.portraitControlsReserve,
                                   minAspect: DS.PlayerPanel.portraitMinAspect, wideAspect: DS.Poster.stillAspect,
                                   defaultCenter: Double(DS.PlayerPanel.portraitCenter), panelWidth: DS.PlayerPanel.width,
-                                  panelShare: DS.PlayerPanel.widthShare)
+                                  panelShare: DS.PlayerPanel.widthShare) }
 }

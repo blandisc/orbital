@@ -34,7 +34,9 @@ struct GamePlayView: View {
             .overlay(alignment: landscape ? .top : .topTrailing) {
                 if !paused {
                     // El mismo botón de Orbital de los juegos de verdad (14 dic 2026: una pieza en todas las consolas).
-                    GameOrbitalButton { paused = true }.padding(DS.Space.s2)
+                    GameOrbitalButton { paused = true }.padding(.horizontal, DS.Space.s2)
+                        // Nunca pegado a la orilla de arriba (antes a 8): aquí no hay área segura, se cuenta desde la pantalla.
+                        .padding(.vertical, DS.PlayerPanel.topEdge)
                 }
             }
             .overlay(alignment: .top) {

@@ -68,7 +68,10 @@ Ajustes en tu foto, en la esquina derecha de Inicio (siempre a la derecha, en to
 - El fondo toma el tono del título (como `--art-tint`), calculado del póster.
 - **Bordes** (I12, revisión del 10 nov 2026): todo cambio de interfaz se mira en tres condiciones antes de darlo por
   hecho: el iPhone grande normal, el iPhone SE, y el SE con letra de accesibilidad grande en modo claro. Nada cortado
-  ni encimado, nada pegado a la orilla (el margen es `DS.Space.gutter`), los íconos dentro de su círculo y el texto en
+  ni encimado, nada pegado a la orilla (el margen es `DS.Space.gutter`; los botones de arriba nunca quedan pegados a la
+  orilla de arriba: sin barra de estado, como en el reproductor y el juego, su aire se cuenta desde la pantalla y no solo
+  desde el área segura, `DS.PlayerPanel.topEdge` con `TopBarInset`, Fer, 14 dic 2026, en el Duo abierto de pie; lo vigila
+  `testLosBotonesDeArribaNuncaQuedanPegadosALaOrilla`), los íconos dentro de su círculo y el texto en
   AA (4.5:1) también en claro. `ios/scripts/bordes.sh <udid-grande> <udid-se>` toma las pantallas principales en
   las tres y deja las capturas en `/tmp/orbital-bordes`. Lo que no cabe se reacomoda con `ViewThatFits` (de títulos con
   íconos a solo títulos y, al final, solo íconos) o se topa con `dynamicTypeSize` y el visor de contenido grande; nunca

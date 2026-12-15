@@ -131,7 +131,7 @@ extension PlayerScreen {
 
     /// El video subido hasta tapar la barra de ✕ y el nombre: esa barra pasa abajo, con los demás controles.
     func raisedPortrait(_ rect: CGRect) -> Bool {
-        !landscape && ipod == nil && rect.minY < DS.PlayerPanel.portraitTopClearance - 1
+        !landscape && ipod == nil && rect.minY < Self.portraitTopClearance - 1
     }
 
     /// La proporción del cuadro que suena (la mide el motor al cargar); 16:9 mientras no se sabe.

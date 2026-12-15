@@ -112,9 +112,9 @@ extension PlayerScreen {
                 let rect = videoRect(in: geo.size)
                 ZStack(alignment: .top) {
                     // El velo de arriba se apaga conforme el video sube (antes oscurecía la parte de arriba del video al subirlo).
-                    topScrim.opacity(min(1, max(0, rect.minY / DS.PlayerPanel.portraitTopClearance)))
+                    topScrim.opacity(min(1, max(0, rect.minY / Self.portraitTopClearance)))
                     if !raisedPortrait(rect) {
-                        topBar(model).padding(.horizontal, DS.Space.gutter).padding(.top, DS.Space.s2).transition(.opacity)
+                        topBar(model).padding(.horizontal, DS.Space.gutter).padding(.top, Self.topBarPadding(safeTop: geo.frame(in: .global).minY)).transition(.opacity)
                             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { controlsBand.top = $0 }
                             .onDisappear { controlsBand.top = -.infinity }   // con el video hasta arriba baja con lo de abajo
                     }
@@ -160,6 +160,7 @@ extension PlayerScreen {
                     .frame(maxHeight: .infinity, alignment: .top)
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { Self.stageSafeTop = $0 }
             }
         }
     }
@@ -197,6 +198,21 @@ extension PlayerScreen {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("player-title")
+    }
+
+    /// De pie, el aire de la barra de arriba desde el área segura: nunca a menos de `DS.PlayerPanel.topEdge` de la orilla de la
+    /// pantalla (`TopBarInset`). Acostado ya lleva `Space.s6` por todos lados.
+    static func topBarPadding(safeTop: CGFloat) -> CGFloat {
+        TopBarInset.padding(safeTop: safeTop, edge: DS.PlayerPanel.topEdge, minimum: DS.Space.s2)
+    }
+    /// Dónde empiezan de verdad los controles, desde la orilla de arriba de la pantalla (sin barra de estado: 0 en el Duo y el
+    /// SE, la isla en el 17 Pro). Se mide en los controles: la ventana dice otra cosa (82 en el Duo abierto de pie, con la barra
+    /// a 8 de la orilla).
+    @MainActor static var stageSafeTop: CGFloat?
+    /// De pie, lo más arriba que abre el video: justo debajo de la barra de arriba (en el 17 Pro, 8 + 44 + 8 = 60 de siempre).
+    static var portraitTopClearance: CGFloat {
+        max(DS.PlayerPanel.portraitTopClearance,
+            topBarPadding(safeTop: stageSafeTop ?? windowSafeArea.top) + DS.PlayerPanel.circle + DS.Space.s2)
     }
 
     /// La barra de arriba, igual en los dos sentidos: solo botones. ✕ a la izquierda; episodios, subtítulos, AirPlay y «⋯» a la

@@ -177,6 +177,10 @@ extension DS {
         /// Los círculos de vidrio de la barra de arriba (cerrar, episodios, audio, AirPlay, «⋯»): el toque mínimo, y en la Mac
         /// crecen (`big`).
         static var circle: CGFloat { big(DS.Size.touchTarget) }
+        /// Lo menos que quedan esos botones de la orilla de arriba de la pantalla (no del área segura): sin barra de estado, en el
+        /// Duo y el SE el reproductor empieza en la orilla y la barra quedaba a 8 pt (Fer, 14 dic 2026: «muy poco espacio hacia
+        /// arriba»). Con la isla del 17 Pro el área segura ya da más y no cambia nada. Lo mismo que acostado (`Space.s6`).
+        static let topEdge: CGFloat = DS.Space.s6
         /// ±10: la flecha en círculo, sin fondo (el botón grande es el único con círculo); va en la orilla del video, donde sale la onda del doble toque.
         static var skipGlyph: CGFloat { big(32) }
         /// La barra de avance fina: el riel, la perilla (crece al arrastrar) y el alto que ocupa (se toca en
