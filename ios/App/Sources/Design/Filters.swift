@@ -302,12 +302,6 @@ struct KindPill: View {
                             .scaleEffect(option.0 == "series" ? DS.KindPill.seriesOptical : 1)   // ds-exception: corrección óptica (token); el de series es más ancho: se ve del mismo peso que los otros
                             // el mismo tamaño abierto: así el círculo cubre hasta el ícono más ancho (series)
                             .frame(width: cell, height: cell)
-                        // Siempre abierta: el nombre va junto a su ícono, adentro de la marca blanca (15 dic 2026: «Series» se leía
-                        // pegado a la película cuando lo elegido era el tercero).
-                        if alwaysOpen, on, let name = Self.names.first(where: { $0.0 == option.0 })?.1 {
-                            Text(name).id(option.0).transition(.opacity.animation(DS.Motion.fade))
-                                .modifier(KindName(ink: DS.bg, onMark: true))
-                        }
                     }
                     .foregroundStyle(on && open ? DS.bg : DS.text)
                     .matchedGeometryEffect(id: option.0, in: mark)   // dónde va el círculo cuando es lo elegido
@@ -327,7 +321,7 @@ struct KindPill: View {
             // Recortado aquí y no toda la pastilla: así el toque de EX-A puede crecer más allá de la orilla.
             Color.clear.overlay {
                 if open {
-                    Capsule().fill(DS.text)   // el círculo de lo elegido (siempre abierta, se alarga con su nombre: 15 dic 2026)
+                    Capsule().fill(DS.text)   // el círculo de lo elegido (el nombre va aparte, a su izquierda: KT2)
                         .padding(DS.KindPill.markInset)   // el círculo cabe holgado en su lugar: nunca toca la orilla de la pastilla
                         .matchedGeometryEffect(id: kind, in: mark, isSource: false)
                         .id(reduceMotion ? kind : "")
@@ -372,7 +366,13 @@ struct KindPill: View {
         let names = Self.names.filter { name in options.contains { $0.0 == name.0 } }
         let chosen = names.first { $0.0 == kind }?.1
         if alwaysOpen {
-            // Siempre abierta, el nombre va dentro de la marca de lo elegido, junto a su ícono (15 dic 2026).
+            // Justo del ancho del nombre que dice (Fernando, 14 nov: «que no haya más espacio del que necesitamos»): antes
+            // se apartaba el lugar de «Películas» y con «Todo» sobraba un hueco. El ancho cambia con el mismo resorte con que
+            // viaja el círculo; donde la pastilla va a la derecha (Guardado), los íconos ni se mueven.
+            if let chosen {
+                Text(chosen).id(kind).transition(.opacity.animation(DS.Motion.fade))
+                    .modifier(KindName())
+            }
         } else if open, naming, let chosen {
             let left = max(0, CGFloat(picked) * (cell + spacing) - spacing)
             Text(chosen)
@@ -423,16 +423,13 @@ struct KindPill: View {
 
 /// La letra del nombre de lo elegido adentro de la pastilla de tipo (KT2): la misma en Inicio y en las demás pantallas.
 private struct KindName: ViewModifier {
-    var ink: Color = DS.text
-    /// Dentro de la marca blanca, después del ícono: el aire va del lado de la orilla curva (la derecha).
-    var onMark = false
     func body(content: Content) -> some View {
         content
             .font(DS.TextRecipe.label.font).fontWeight(DS.Weight.strong)   // ds-exception: el nombre de lo elegido, como la elegida del selector
-            .foregroundStyle(ink)
+            .foregroundStyle(DS.text)
             .lineLimit(1).fixedSize()
             .padding(.horizontal, DS.KindPill.nameInset / 2)   // aire igual a los dos lados: el nombre queda centrado en su lugar
-            .padding(onMark ? .trailing : .leading, DS.KindPill.nameInset / 2)   // la orilla es curva: el nombre se pegaba a ella (Mac 16 nov; iPhone 23 nov, «Películas» en Explorar)
+            .padding(.leading, DS.KindPill.nameInset / 2)   // la orilla es curva: el nombre se pegaba a ella (Mac 16 nov; iPhone 23 nov, «Películas» en Explorar)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("kind-name")
     }

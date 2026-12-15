@@ -37,24 +37,25 @@ final class OneSelectorUITests: XCTestCase {
         XCTAssertTrue(app.buttons["list-add"].exists, "＋ en Mi lista")
         shot(app, "1-mi-lista")
 
-        // KT1: elegir Series y que la pastilla lo diga con letras, junto a su ícono, dentro de la marca (15 dic 2026).
+        // KT1: elegir Series y que la pastilla lo diga con letras.
         let series = app.buttons["kind-series"].firstMatch
         XCTAssertTrue(series.exists)
         let before = series.frame
         series.tap()
+        let name = app.descendants(matching: .any)["kind-name"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 3), "dice «Series»")
+        XCTAssertEqual(name.label, "Series")
         sleep(1)
-        XCTAssertGreaterThan(series.frame.width, before.width + 10, "dice «Series» junto a su ícono")
-        XCTAssertEqual(series.frame.maxX, before.maxX, accuracy: 1, "la pastilla sigue en su orilla derecha")
-        XCTAssertEqual(series.frame.minY, before.minY, accuracy: 1, "el ícono no se mueve de renglón")
+        XCTAssertEqual(series.frame.minX, before.minX, accuracy: 1, "el ícono no se mueve al elegirlo")
+        XCTAssertEqual(series.frame.minY, before.minY, accuracy: 1, "el ícono no se mueve al elegirlo")
+        XCTAssertLessThanOrEqual(name.frame.maxX, app.buttons["kind-all"].firstMatch.frame.minX, "el nombre, a la izquierda de la pastilla")
         let tabs = app.descendants(matching: .any)["saved-tabs"]
         XCTAssertGreaterThan(series.frame.minY, tabs.frame.maxY - 1, "la pastilla, bajo el selector")
         assertFits(app, "con «Series»")
         shot(app, "2-solo-series")
-        let movie = app.buttons["kind-movie"].firstMatch
-        let movieBefore = movie.frame.width
-        movie.tap()
-        sleep(1)
-        XCTAssertGreaterThan(movie.frame.width, movieBefore + 10, "dice «Películas» junto a su ícono")
+        app.buttons["kind-movie"].firstMatch.tap()
+        XCTAssertEqual(app.descendants(matching: .any)["kind-name"].firstMatch.label, "Películas", "dice «Películas»")
+        XCTAssertEqual(series.frame.minX, before.minX, accuracy: 1, "los íconos siguen en su lugar")
         assertFits(app, "con «Películas»")
         shot(app, "2b-solo-peliculas")
         app.buttons["kind-all"].firstMatch.tap()
