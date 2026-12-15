@@ -1058,7 +1058,9 @@ Lo cuidan `DecideCountsTests` (OrbitalModelsTests), `testFilterNumbersAreFreshAn
 lista va con `dsBottomBar`: lo que se desliza se desvanece justo arriba del botón (`DS.Size.bottomBarFade`) y nada queda
 cortado a la mitad detrás de él (7 dic 2026: «Ver 29» tapaba IMDb, Rotten y TMDB; el borde suave de iOS no salía en las hojas). Arreglados
 también la guía, el filtro avanzado, «De qué listas», la barra de elegir varios de Mi lista y la de «Lo que sigue» de la
-repisa. Lo cuida `testFixedBottomButtonLetsContentShowThrough`.
+repisa. Lo que se desliza nunca se lleva los botones fijos: si no cabe (letra muy grande), solo lo de arriba se desliza y
+el botón se queda abajo, a la vista (14 dic 2026: en la pausa de los juegos, «Volver | Seguir» quedaban al fondo de lo que
+se deslizaba; igual en la de las consolas). Lo cuida `testFixedBottomButtonLetsContentShowThrough`.
 
 ### Los datos son de la carta que se ve (13 nov 2026)
 

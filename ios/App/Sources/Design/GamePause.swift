@@ -86,19 +86,28 @@ struct GamePause<Moments: View>: View {
     /// ancho máximo y al centro.
     private var standing: some View {
         VStack(alignment: .leading, spacing: DS.Space.s4) {
-            head.frame(maxWidth: .infinity, alignment: .leading)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(GamePauseVeil.space)) } action: {
-                    headBottom = $0.height + DS.Games.pauseAir * 2
-                    veilHead = $0.maxY
+            // Lo que tocas nunca queda fuera: si no cabe (letra muy grande), lo de arriba se desliza y «Volver | Seguir» se
+            // quedan fijos abajo (el velo, firme desde donde empieza lo que se desliza).
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: DS.Space.s4) {
+                    head.frame(maxWidth: .infinity, alignment: .leading)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(GamePauseVeil.space)) } action: {
+                            headBottom = $0.height + DS.Games.pauseAir * 2
+                            veilHead = $0.maxY
+                        }
+                    Spacer(minLength: 0)
+                    VStack(alignment: .leading, spacing: DS.Space.s4) { moments; keyRow }
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(GamePauseVeil.space)).minY } action: { veilControls = $0 }
                 }
-            Spacer(minLength: 0)
-            VStack(alignment: .leading, spacing: DS.Space.s4) {
-                moments
-                keyRow
-                status
-                actions
+                ScrollView {
+                    VStack(alignment: .leading, spacing: DS.Space.s4) { head.frame(maxWidth: .infinity, alignment: .leading); moments; keyRow }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(GamePauseVeil.space)).minY } action: { veilControls = $0 }
             }
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(GamePauseVeil.space)).minY } action: { veilControls = $0 }
+            status
+            actions
         }
         .padding(DS.Games.pauseAir)
         .frame(maxWidth: DS.Games.pauseWidth, maxHeight: .infinity)
@@ -108,14 +117,11 @@ struct GamePause<Moments: View>: View {
     }
 
     /// PZH-1: acostado, una columna angosta del lado contrario a la isla; el juego grande del otro lado. Todo cabe sin deslizar
-    /// en el SE de lado (si la letra es muy grande, se desliza).
+    /// en el SE de lado (si la letra es muy grande, lo de arriba se desliza y «Volver | Seguir» se quedan fijos abajo).
     private func lying(left: Bool) -> some View {
         HStack(spacing: 0) {
             if !left { Spacer(minLength: 0) }
-            ViewThatFits(in: .vertical) {
-                sideBar
-                ScrollView { sideBar }.scrollBounceBehavior(.basedOnSize)
-            }
+            sideBar
             .frame(width: layout.sideWidth)
             .frame(maxHeight: .infinity)
             // El velo, solo del ancho de la columna y el hueco hasta el juego (no de toda la pantalla ni sobre el juego).
@@ -126,10 +132,12 @@ struct GamePause<Moments: View>: View {
 
     private var sideBar: some View {
         VStack(alignment: .leading, spacing: DS.Space.s4) {
-            head
-            moments
-            keyRow
-            Spacer(minLength: 0)
+            // Lo que tocas nunca queda fuera: si no cabe, solo lo de arriba se desliza.
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: DS.Space.s4) { head; moments; keyRow; Spacer(minLength: 0) }
+                ScrollView { VStack(alignment: .leading, spacing: DS.Space.s4) { head; moments; keyRow }.frame(maxWidth: .infinity, alignment: .leading) }
+                    .scrollBounceBehavior(.basedOnSize).contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego
+            }
             status
             actions
         }

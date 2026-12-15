@@ -180,6 +180,36 @@ extension DesignRulesTests {
               "Un botón fijo abajo va con dsBottomBar (lo de detrás se desvanece, nada queda cortado a la mitad)")
         let insets = try XCTUnwrap(try sources().first { $0.name == "SheetInsets.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(insets.contains("DS.Size.bottomBarFade"), "el desvanecido es un token")
+        // Revisión de PV-A (14 dic 2026): con letra muy grande, «Volver | Seguir» de la pausa de los juegos quedaban al fondo de lo
+        // que se deslizaba. Lo que se desliza nunca se lleva los botones fijos: van fuera del ScrollView.
+        let pausa = try XCTUnwrap(try sources().first { $0.name == "GamePause.swift" }).lines.joined(separator: "\n")
+        let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let consola = try String(contentsOf: ios.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
+        for (name, text, fixed) in [("GamePause", pausa, ["actions", "status"]), ("PausaOrbital", consola, ["acciones("])] {
+            let scrolls = Self.scrollBodies(text)
+            XCTAssertGreaterThanOrEqual(scrolls.count, 2, "\(name): de pie y acostada, lo de arriba se desliza si no cabe")
+            for body in scrolls { for word in fixed { XCTAssertFalse(body.contains(word), "\(name): «\(word)» va fijo abajo, fuera de lo que se desliza") } }
+            // Sobre el juego, todo lo que se desliza recibe el dedo: deslizar en el hueco junto al texto reanudaba el juego.
+            XCTAssertEqual(text.components(separatedBy: ".contentShape(Rectangle())   // atrapa el dedo en todo su ancho").count - 1, scrolls.count,
+                           "\(name): cada parte que se desliza atrapa el dedo en todo su ancho")
+        }
+        XCTAssertEqual(Self.scrollBodies("ScrollView { VStack { head; actions } }"), [" VStack { head; actions } "], "la regla ve lo de adentro")
+    }
+
+    /// Lo que va dentro de cada `ScrollView { … }` (hasta su llave de cierre).
+    static func scrollBodies(_ text: String) -> [String] {
+        var out: [String] = []
+        var rest = text[...]
+        while let start = rest.range(of: "ScrollView {") {
+            var depth = 1, i = start.upperBound
+            while i < rest.endIndex, depth > 0 {
+                if rest[i] == "{" { depth += 1 } else if rest[i] == "}" { depth -= 1 }
+                if depth > 0 { i = rest.index(after: i) }
+            }
+            out.append(String(rest[start.upperBound ..< min(i, rest.endIndex)]))
+            rest = rest[min(i, rest.endIndex)...]
+        }
+        return out
     }
 
     /// Un aviso nunca tapa el botón principal (7 dic 2026: «Hoy no · Deshacer» tapaba «Ver» en Decide): en «Elige entre tres»

@@ -140,14 +140,26 @@ public struct PausaOrbital: View {
 
     private func dePie(sueltas: Int) -> some View {
         VStack(alignment: .leading, spacing: aire) {
-            cabeza(deLado: false).frame(maxWidth: .infinity, alignment: .leading)
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.espacio)).maxY } action: { finCabeza = $0 }
-            Spacer(minLength: 0)
-            VStack(alignment: .leading, spacing: aire) {
-                fila(lista: letra.isAccessibilitySize, sueltas: sueltas)
-                acciones(deLado: false)
+            // Lo que tocas nunca queda fuera: si no cabe (letra muy grande), lo de arriba se desliza y «Volver | Seguir» se
+            // quedan fijos abajo, como en Orbital.
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: aire) {
+                    cabeza(deLado: false).frame(maxWidth: .infinity, alignment: .leading)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.espacio)).maxY } action: { finCabeza = $0 }
+                    Spacer(minLength: 0)
+                    fila(lista: letra.isAccessibilitySize, sueltas: sueltas)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.espacio)).minY } action: { inicioControles = $0 }
+                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: aire) {
+                        cabeza(deLado: false).frame(maxWidth: .infinity, alignment: .leading)
+                        fila(lista: letra.isAccessibilitySize, sueltas: sueltas)
+                    }
+                }
+                .contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.espacio)).minY } action: { inicioControles = $0 }
             }
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.espacio)).minY } action: { inicioControles = $0 }
+            acciones(deLado: false)
         }
         .padding(aire)
         .frame(maxWidth: PlanDePausa.anchoBarra, maxHeight: .infinity)
@@ -157,21 +169,23 @@ public struct PausaOrbital: View {
     }
 
     /// Acostado, como en Orbital (PZ-C): la columna de alto completo, el nombre y las teclas arriba y «Volver | Seguir» abajo,
-    /// en el rincón del pulgar; si no cabe (letra grande), se desliza.
+    /// en el rincón del pulgar; si no cabe (letra grande), solo lo de arriba se desliza y «Volver | Seguir» se quedan fijos.
     private func acostada(izquierda: Bool, ancho: Double, sueltas: Int) -> some View {
-        let columna = VStack(alignment: .leading, spacing: aire) {
+        let arriba = VStack(alignment: .leading, spacing: aire) {
             cabeza(deLado: true)
             fila(lista: letra.isAccessibilitySize, sueltas: sueltas)
-            Spacer(minLength: 0)
+        }
+        let columna = VStack(alignment: .leading, spacing: aire) {
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: aire) { arriba; Spacer(minLength: 0) }
+                ScrollView { arriba.frame(maxWidth: .infinity, alignment: .leading) }.contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego
+            }
             acciones(deLado: true)
         }
         .padding(aire)
         return HStack(spacing: 0) {
             if !izquierda { Spacer(minLength: 0) }
-            ViewThatFits(in: .vertical) {
-                columna.frame(maxHeight: .infinity, alignment: .top)
-                ScrollView { columna }
-            }
+            columna
             .frame(width: ancho)
             .frame(maxHeight: .infinity)
             .background { velo(.lado(izquierda: izquierda)).padding(izquierda ? .trailing : .leading, -lado) }

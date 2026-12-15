@@ -189,9 +189,10 @@ final class PausaOrbitalTests: XCTestCase {
     /// Revisión de PV-A: la pausa de las apps de consola se ve como la de Orbital, también acostada.
     func testLaDeConsolaSeVeComoLaDeOrbital() throws {
         let consola = try String(contentsOf: repo.appendingPathComponent("ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
-        // PZ-C: acostada, «Volver | Seguir» abajo, en el rincón del pulgar (columna de alto completo; con letra grande se desliza).
-        XCTAssertTrue(consola.contains("Spacer(minLength: 0)\n            acciones(deLado: true)") && consola.contains("ViewThatFits(in: .vertical)"),
-                      "acostada, las acciones van abajo")
+        // PZ-C: acostada, «Volver | Seguir» abajo, en el rincón del pulgar (columna de alto completo); con letra grande solo
+        // lo de arriba se desliza y ellas se quedan fijas.
+        XCTAssertTrue(consola.contains("VStack(alignment: .leading, spacing: aire) { arriba; Spacer(minLength: 0) }\n                ScrollView { arriba.frame(maxWidth: .infinity, alignment: .leading) }.contentShape(Rectangle())   // atrapa el dedo en todo su ancho: deslizar en el hueco junto al texto reanudaba el juego\n            }\n            acciones(deLado: true)"),
+                      "acostada, las acciones van abajo, fuera de lo que se desliza")
         XCTAssertTrue(consola.contains("PlanDePausa.juntaEnMas(") && consola.contains("PlanDePausa.sueltas(") && consola.contains("Menu {"),
                       "acostada junta lo de vez en cuando en «Más», como Orbital")
         XCTAssertTrue(consola.contains("deLado ? .subheadline.weight(.semibold) : .headline"), "el nombre con la letra de Orbital (de lado, más chica)")
