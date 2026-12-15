@@ -1,44 +1,103 @@
 import SwiftUI
 import OrbitalCore
 
-/// Tirar para actualizar con la marca de Orbital (en vez de la ruedita del sistema): mientras jalas, el anillo del planeta se
-/// dibuja de una punta a la otra; al soltar pasado el umbral, la luna orbita alrededor del planeta hasta que termina. Con
-/// «Reducir movimiento», la luna no gira: el planeta late despacio con un fundido. Al terminar se va con un fundido. VoiceOver
-/// tiene la acción «Actualizar» y dice «Actualizando» al empezar.
+/// Tirar para actualizar con la marca de Orbital (en vez de la ruedita del sistema), pulida el 15 dic 2026 (Fer: «pule ese
+/// ícono que sale cuando jalas para actualizar»):
+/// - Mientras jalas, todo sigue al dedo: el planeta crece, su anillo se dibuja de una punta a la otra y la luna entra por detrás
+///   del planeta y recorre su órbita hasta su lugar (adelante a la derecha), al que llega justo en el umbral.
+/// - En el umbral la marca da un saltito (y el teléfono un toque suave): ya puedes soltar.
+/// - Mientras actualiza, la luna da vueltas calmadas en su órbita inclinada, como el anillo; por detrás del planeta se ve más
+///   chica y más tenue, así que la vuelta tiene fondo (no es una ruedita plana).
+/// - Al terminar, la luna frena hasta detenerse, se asienta con el resorte de la entrada (EN-A) y luego el contenido regresa
+///   mientras la marca se desvanece encogiéndose apenas.
+/// Con «Reducir movimiento», la luna no gira ni recorre nada: está en su lugar y el planeta late despacio con un fundido. Solo
+/// esta vista se repinta cuadro a cuadro (`TimelineView`), nunca la pantalla. VoiceOver tiene la acción «Actualizar» y dice
+/// «Actualizando» al empezar.
 struct RefreshOrbit: View {
     /// 0…1: cuánto has jalado hacia el umbral.
     let pull: CGFloat
     let refreshing: Bool
+    /// Cuándo empezó a girar la luna y cuándo empezó a frenar (lo lleva `RefreshPull`).
+    var spunAt: Date? = nil
+    var settledAt: Date? = nil
+    /// Cuentan las veces que se llegó al umbral y que la luna se asentó: disparan el saltito de cada una.
+    var arms = 0
+    var lands = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var turn = false
+    @State private var dim = false
+
+    /// Ya pasó el jalón: gira, frena o se va (el ángulo sale del reloj, no del dedo).
+    private var released: Bool { refreshing || pull == 0 }
 
     var body: some View {
         let size = DS.Refresh.mark
         let unit = size / DS.Brand.box
-        ZStack {
-            MarkPlanet()
-            MarkRing().mask { MarkRingSpine().trim(from: 0, to: refreshing ? 1 : pull).stroke(style: MarkRingSpine.reveal(unit)) }
-            if refreshing && !reduceMotion {
-                // La luna sobre una elipse inclinada como el anillo: un círculo que gira, aplastado e inclinado.
+        let spins = refreshing && !reduceMotion && spunAt != nil
+        TimelineView(.animation(paused: !spins)) { context in
+            let place = moon(at: context.date, size: size)
+            ZStack {
+                MarkPlanet()
+                MarkRing().mask { MarkRingSpine().trim(from: 0, to: released ? 1 : pull).stroke(style: MarkRingSpine.reveal(unit)) }
                 Circle().fill(DS.brandMoon).frame(width: DS.Refresh.moon, height: DS.Refresh.moon)
-                    .offset(y: -size * DS.Refresh.orbit)
-                    .rotationEffect(.degrees(turn ? 360 : 0))
-                    .scaleEffect(x: 1, y: DS.Refresh.orbitSquash)
-                    .rotationEffect(.degrees(DS.Brand.ringTilt))
+                    .keyframeAnimator(initialValue: CGFloat(1), trigger: lands) { moon, grown in moon.scaleEffect(grown) } keyframes: { _ in
+                        KeyframeTrack {   // la luna se asienta: espera a que frene y da el saltito del umbral
+                            LinearKeyframe(1, duration: DS.Refresh.settle)
+                            SpringKeyframe(bump, duration: DS.Refresh.popIn)
+                            SpringKeyframe(1, spring: DS.Splash.moonSpring)
+                        }
+                    }
+                    .scaleEffect(place.scale)
+                    .opacity(place.opacity)
+                    .offset(place.offset)
+                    .zIndex(place.front ? 1 : -1)   // delante o detrás del planeta (que va en 0)
             }
         }
         .foregroundStyle(DS.text)
         .frame(width: size, height: size)
-        .opacity(refreshing ? (reduceMotion && turn ? DS.Opacity.dimmed : 1) : min(1, pull * 1.5))
+        .opacity(released ? (reduceMotion && dim ? DS.Opacity.dimmed : 1) : min(1, pull * DS.Refresh.fadeIn))
         // Con «Reducir movimiento» no crece ni se encoge: solo aparece y se va con la opacidad.
-        .scaleEffect(refreshing || reduceMotion ? 1 : DS.Refresh.startScale + (1 - DS.Refresh.startScale) * pull)
+        .scaleEffect(released || reduceMotion ? 1 : DS.Refresh.startScale + (1 - DS.Refresh.startScale) * pull)
+        .keyframeAnimator(initialValue: CGFloat(1), trigger: arms) { mark, grown in mark.scaleEffect(grown) } keyframes: { _ in
+            KeyframeTrack {   // el saltito del umbral: sube rápido y vuelve con el resorte de la luna de la entrada
+                SpringKeyframe(bump, duration: DS.Refresh.popIn)
+                SpringKeyframe(1, spring: DS.Splash.moonSpring)
+            }
+        }
         // Encima del arte (la portada de Inicio): una sombra suave para que se lea sobre un cielo claro.
         .shadow(DS.Elevation.low)
-        .onChange(of: refreshing, initial: true) { _, now in
-            guard now else { turn = false; return }
-            withAnimation(reduceMotion ? .easeInOut(duration: DS.Refresh.pulse).repeatForever() : .linear(duration: DS.Refresh.lap).repeatForever(autoreverses: false)) { turn = true }   // ds-exception: la luna da vueltas parejas
+        .onChange(of: refreshing && reduceMotion, initial: true) { _, pulses in
+            guard pulses else { dim = false; return }
+            withAnimation(DS.Refresh.pulsing) { dim = true }   // el latido con «Reducir movimiento»
         }
         .accessibilityHidden(true)
+    }
+
+    /// Lo que crece en cada saltito (el umbral y la luna al asentarse). Con «Reducir movimiento», nada.
+    private var bump: CGFloat { reduceMotion ? 1 : DS.Refresh.pop }
+
+    /// Dónde va la luna (grados sobre su órbita: 0 a la derecha, 90 al frente). Mientras jalas, recorre `sweep` hasta su lugar;
+    /// mientras actualiza, gira parejo; al terminar frena hasta detenerse en `settle` (frenado constante, sin brinco).
+    private func angle(at now: Date) -> Double {
+        let speed = 360 / DS.Refresh.lap
+        guard !reduceMotion, released, let spunAt else { return reduceMotion ? DS.Refresh.home : DS.Refresh.home - DS.Refresh.sweep * Double(1 - pull) }
+        guard let settledAt else { return DS.Refresh.home + speed * now.timeIntervalSince(spunAt) }
+        let braking = min(max(0, now.timeIntervalSince(settledAt)), DS.Refresh.settle)
+        return DS.Refresh.home + speed * settledAt.timeIntervalSince(spunAt) + speed * (braking - braking * braking / (2 * DS.Refresh.settle))
+    }
+
+    private func moon(at now: Date, size: CGFloat) -> (offset: CGSize, scale: CGFloat, opacity: Double, front: Bool) {
+        let a = angle(at: now) * .pi / 180, tilt = DS.Brand.ringTilt * .pi / 180
+        let r = size * DS.Refresh.orbit
+        let x = cos(a) * r, y = sin(a) * r * DS.Refresh.orbitSquash
+        // 0 detrás del planeta, 1 al frente: detrás, más chica y más tenue.
+        let depth = (sin(a) + 1) / 2
+        // Mientras jalas, se asoma desde `moonShows` y crece desde lo chica que cae en la entrada.
+        let shown = released ? 1 : min(1, max(0, (pull - DS.Refresh.moonShows) / (1 - DS.Refresh.moonShows)))
+        let grow = DS.Brand.moonFromScale + (1 - DS.Brand.moonFromScale) * shown
+        return (CGSize(width: x * cos(tilt) - y * sin(tilt), height: x * sin(tilt) + y * cos(tilt)),
+                grow * (DS.Refresh.backScale + (1 - DS.Refresh.backScale) * depth),
+                Double(shown) * (DS.Refresh.backOpacity + (1 - DS.Refresh.backOpacity) * depth),
+                sin(a) >= 0)
     }
 }
 
@@ -48,6 +107,12 @@ struct RefreshOrbit: View {
     var pull: CGFloat = 0
     var distance: CGFloat = 0
     var refreshing = false
+    /// La vuelta de la luna: cuándo empezó a girar y cuándo empezó a frenar al terminar (nil: todavía no frena).
+    var spunAt: Date?
+    var settledAt: Date?
+    /// Las veces que se llegó al umbral y que la luna se asentó (disparan sus saltitos).
+    var arms = 0
+    var lands = 0
     /// Lo que tapa la barra de arriba (en una `List` la luna se pinta en la lista misma, debajo de esa barra).
     var top: CGFloat = 0
     /// MO1: cuánto más hay que jalar para pasar de «actualizar» a una puerta (la portada de Explorar abre el mosaico), y si ya
@@ -118,12 +183,30 @@ private struct RefreshOrbitHost: ViewModifier {
     }
 
     @ViewBuilder private var moon: some View {
-        let refreshing = state?.refreshing ?? false
-        if let state, state.pull > 0 || refreshing {
-            RefreshOrbit(pull: state.pull, refreshing: refreshing)
+        if let state { RefreshOrbitSlot(state: state, top: 0) }
+    }
+}
+
+/// El hueco de la marca: lo único que lee el jalón cuadro a cuadro (la pantalla no se repinta mientras jalas). Mientras jalas, la
+/// marca va al centro del espacio que se abre arriba; mientras actualiza, al centro del hueco (`slot`). Se va desvaneciéndose y
+/// encogiéndose apenas, mientras el contenido regresa.
+private struct RefreshOrbitSlot: View {
+    let state: RefreshPull
+    /// Lo que tapa la barra de arriba, en una `List` (la marca se pinta detrás de la lista).
+    var top: CGFloat
+    /// En una `List` el espacio que se abre al jalar queda debajo de la orilla de arriba; en el contenido, encima.
+    var below = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let refreshing = state.refreshing
+        if state.pull > 0 || refreshing {
+            let pulling = (state.distance - DS.Refresh.mark) / 2
+            RefreshOrbit(pull: state.pull, refreshing: refreshing, spunAt: state.spunAt, settledAt: state.settledAt, arms: state.arms, lands: state.lands)
                 .opacity(refreshing ? 1 : 1 - state.doorProgress)   // más allá, la luna cede a la puerta
-                .offset(y: refreshing ? DS.Space.s2 : -(state.distance + DS.Refresh.mark) / 2)
+                .offset(y: top + (refreshing ? (DS.Refresh.slot - DS.Refresh.mark) / 2 : below ? pulling : -pulling - DS.Refresh.mark))
                 .allowsHitTesting(false)
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: DS.Refresh.leaveScale)))
         }
     }
 }
@@ -135,13 +218,7 @@ private struct RefreshOrbitListHost: ViewModifier {
         let refreshing = state?.refreshing ?? false
         content
             .contentMargins(.top, refreshing ? DS.Refresh.slot : 0, for: .scrollContent)
-            .background(alignment: .top) {
-                if let state, state.pull > 0 || refreshing {
-                    RefreshOrbit(pull: state.pull, refreshing: refreshing)
-                        .offset(y: state.top + (refreshing ? DS.Space.s2 : (state.distance - DS.Refresh.mark) / 2))
-                        .allowsHitTesting(false)
-                }
-            }
+            .background(alignment: .top) { if let state { RefreshOrbitSlot(state: state, top: state.top, below: true) } }
     }
 }
 
@@ -186,11 +263,14 @@ private struct OrbitalRefreshable: ViewModifier {
                 start()
             }
             .dsFeedback(.impact(flexibility: .soft), trigger: armed) { old, new in !old && new }   // llegaste al umbral
+            .onChange(of: armed) { old, new in if !old && new { state.arms += 1 } }   // y la marca da su saltito
             .accessibilityAction(named: Text("Actualizar")) { start() }
     }
 
     private func start() {
         guard !state.refreshing else { return }
+        state.spunAt = .now
+        state.settledAt = nil
         withAnimation(DS.Motion.snap(reduceMotion) ?? DS.Motion.fade) { state.refreshing = true }
         AccessibilityNotification.Announcement(String(localized: "Actualizando")).post()   // la luna no se ve con VoiceOver: se dice
         Task {
@@ -203,6 +283,12 @@ private struct OrbitalRefreshable: ViewModifier {
             #endif
             let left = DS.Refresh.minimumSpin - (ContinuousClock.now - started)
             if left > .zero { _ = await Task.nap(for: left) }
+            // La luna frena, se asienta con su saltito y entonces regresa el contenido (sin corte). Quieta con «Reducir movimiento».
+            if !reduceMotion {
+                state.settledAt = .now
+                state.lands += 1
+                _ = await Task.nap(for: .seconds(DS.Refresh.settle) + DS.Refresh.settleHold)
+            }
             withAnimation(DS.Motion.snap(reduceMotion) ?? DS.Motion.fade) { state.refreshing = false }
         }
     }

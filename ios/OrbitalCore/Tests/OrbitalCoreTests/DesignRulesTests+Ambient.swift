@@ -30,6 +30,18 @@ extension DesignRulesTests {
                 && !f.lines.contains { $0.contains(".refreshOrbitHost(") }
         }.map(\.path)
         XCTAssertEqual(hostless, [], "Con orbitalRefreshable, el contenido lleva .refreshOrbitHost(): si no, la luna no se ve")
+        // 15 dic 2026 (Fer: «pule ese ícono»): la marca sigue al dedo, la luna da vueltas con fondo (detrás del planeta, más
+        // chica y tenue) y se asienta con el resorte de la entrada (EN-A); nunca una ruedita que gira ni valores a mano.
+        let orbit = try XCTUnwrap(try sources().first { $0.path.hasSuffix("RefreshOrbit.swift") }).lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("///") }
+        let code = orbit.joined(separator: "\n")
+        for spinner in ["ProgressView", ".rotationEffect(", "repeatForever(autoreverses: false)"] {
+            XCTAssertFalse(code.contains(spinner), "La marca de actualizar no es una ruedita (\(spinner))")
+        }
+        for piece in ["DS.Refresh.backScale", "DS.Refresh.sweep", "DS.Splash.moonSpring", "state.settledAt = .now", "TimelineView(.animation(paused:"] {
+            XCTAssertTrue(code.contains(piece), "La marca de actualizar perdió una parte de su movimiento: \(piece)")
+        }
+        XCTAssertEqual(orbit.filter { $0.range(of: #"\b[0-9]+\.[0-9]+\b|duration: [0-9]"#, options: .regularExpression) != nil }, [],
+                       "La marca de actualizar usa DS.Refresh, sin números a mano")
         // BM-2 (Fer, 15 dic 2026: «que salga el símbolo de Orbital… un espacio vacío donde salga y que luego la imagen
         // regrese»): una sola pieza para todas las pantallas. La marca va siempre al frente del contenido (detrás, el muro de
         // Explorar la tapaba) y lo que sube detrás de la barra se apaga al jalar (`pullClearsAbove`).

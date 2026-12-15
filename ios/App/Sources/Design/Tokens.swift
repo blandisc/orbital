@@ -295,17 +295,6 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
 
     /// Tirar para actualizar (`RefreshOrbit`): la marca, la luna, su órbita (fracción del tamaño, aplastada como el anillo),
     /// lo que tarda una vuelta, cuánto hay que jalar y lo chica que empieza la marca.
-    enum Refresh {
-        static let mark: CGFloat = 34, moon: CGFloat = 6, orbit: CGFloat = 0.5, orbitSquash: CGFloat = 0.4
-        static let lap: Double = 1.1, threshold: CGFloat = 80, startScale: CGFloat = 0.6
-        /// Con «Reducir movimiento»: lo que tarda el planeta en apagarse y volver (late despacio, sin girar).
-        static let pulse: Double = 1.4
-        /// Lo menos que gira la luna al actualizar (RF3): una vuelta, aunque la red conteste antes.
-        static let minimumSpin: Duration = .milliseconds(1100)
-        /// El hueco que se abre arriba mientras actualiza (la marca y su aire).
-        static let slot: CGFloat = 50
-    }
-
     /// El arte con cuerpo (`Tiltable`): cuánto hay que mantener antes de inclinar, cuánto movimiento llega al tope, el tope en
     /// grados, la perspectiva, lo que se encoge agarrado y el brillo (opacidad y lo que recorre). Sin hundido en los pósters:
     /// en iOS 27 un estilo de botón propio retenía el dedo y la fila no se deslizaba (HomePicksUITests, 2 nov 2026).

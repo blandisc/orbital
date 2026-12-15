@@ -138,7 +138,7 @@ extension DS {
         static let markIn = Animation.spring(duration: 0.5, bounce: 0.18)
         /// La luna se asienta antes del vuelo (antes rebotaba 0.45 y seguía rebotando al despegar).
         static let moonSeconds = 0.5
-        static let moon = Animation.spring(duration: moonSeconds, bounce: 0.3)
+        static let moonSpring = Spring(duration: moonSeconds, bounce: 0.3), moon = Animation.spring(moonSpring)   // EN-A; también asienta la luna de `RefreshOrbit`
         static let leave = Animation.spring(duration: 0.6, bounce: 0)
         /// El fondo se abre (y el logotipo que vuela cede su lugar al de Inicio) un poco después de arrancar el vuelo.
         static let reveal = Animation.easeInOut(duration: 0.4).delay(0.2)

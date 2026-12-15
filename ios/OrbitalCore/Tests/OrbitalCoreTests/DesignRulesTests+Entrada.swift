@@ -31,7 +31,7 @@ extension DesignRulesTests {
         XCTAssertTrue((0.08...0.2).contains(handoff), "el cruce con el logotipo de Inicio es corto: \(handoff)")
         XCTAssertEqual(try splash("still", in: tokens), 0.5)
         XCTAssertEqual(try splash("fade", in: tokens), 0.3)
-        XCTAssertTrue(tokens.contains("moon = Animation.spring(duration: moonSeconds, bounce: 0.3)"), "la luna rebota poco (0.3)")
+        XCTAssertTrue(tokens.contains("moonSpring = Spring(duration: moonSeconds, bounce: 0.3), moon = Animation.spring(moonSpring)"), "la luna rebota poco (0.3)")
     }
 
     /// Las compuertas en su lugar: el reloj espera a Inicio armado antes de mover nada, el vuelo espera a Inicio con lo suyo, el

@@ -1653,9 +1653,13 @@ funden con máscara o velo hacia el fondo, sin recorte que se mueva. En la TV el
   `testArtThatOpensAListReachesTheBar`.
 - **Jalar para actualizar abre un hueco vacío con la marca de Orbital, en todas las pantallas** (14 dic 2026; BM-2, Fer,
   15 dic 2026: «que salga el símbolo de Orbital… un espacio vacío donde salga y que luego la imagen regrese»). Al jalar, el
-  contenido baja con todo y su arte (no se estira) y arriba queda el fondo vacío con la marca: el anillo se dibuja con el
-  jalón, la luna gira mientras carga (con «Reducir movimiento» el planeta late despacio), se va con un fundido, el contenido
-  regresa a su lugar y VoiceOver dice «Actualizando». Una sola pieza: `orbitalRefreshable` (o `orbitalRefreshableList`) y su
+  contenido baja con todo y su arte (no se estira) y arriba queda el fondo vacío con la marca, que se mueve como la luna de
+  la entrada (pulida el 15 dic 2026, Fer: «pule ese ícono»): mientras jalas todo sigue al dedo (el anillo se dibuja y la luna
+  entra por detrás del planeta hasta su lugar); en el umbral la marca da un saltito con un toque suave; mientras carga, la
+  luna da vueltas calmadas con fondo (detrás del planeta, más chica y tenue), nunca una ruedita; al terminar frena, se asienta
+  con el resorte de la entrada y solo entonces regresa el contenido, mientras la marca se desvanece. Con «Reducir
+  movimiento», sin giro: el planeta late despacio. Solo la marca se repinta cuadro a cuadro, nunca la pantalla; todo valor es
+  `DS.Refresh`. VoiceOver dice «Actualizando». Una sola pieza: `orbitalRefreshable` (o `orbitalRefreshableList`) y su
   `refreshOrbitHost`, con la marca siempre al frente; lo que sube detrás de la barra (el muro de Explorar) se apaga mientras
   jalas (`pullClearsAbove`). Nunca `.refreshable` del sistema. `testPullToRefreshIsAlwaysTheOrbit`.
 Al buscar «matrix», lo grande arriba era la serie Matrix de 1993 y The Matrix quedaba abajo: con una película y una serie
