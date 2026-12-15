@@ -1391,9 +1391,10 @@ discoverability de que hay un mosaico». Decidió MO1 («Vamos con MO1»): **la 
   false`; lo cuida `testTheMosaicOpensWithItsButtonNotByPulling`). El 11 dic, además, Explorar dejó de atorarse al bajar:
   «arriba de todo» vive en su caja (`ScrollTop`) y lo que señala un aviso, en `CoachTarget`, en lugar de recalcular la
   pantalla entera en cada fila nueva.
-- **El mosaico:** su puerta es la portada inclinada de Explorar (`MosaicCover`). Lleva su chapa de vidrio anclada abajo a la
-  izquierda, dentro de la portada (`MosaicDoorBadge`: la cuadrícula del mosaico y «Pasea por tus 96», con el número real de
-  piezas; con letra grande parte en dos renglones). Al tocarla el muro se endereza y crece (`DS.Motion.grow`) y el mosaico
+- **El mosaico:** su puerta es la portada inclinada de Explorar (`MosaicCover`). Lleva su botón anclado abajo a la derecha,
+  dentro de la portada (`MosaicDoorBadge`): un círculo de vidrio oscuro con la cuadrícula rellena y sombra, que se lee como
+  botón sobre los pósters que se mueven, y VoiceOver lo nombra «Abrir el mosaico» (BM-1, Fer, 15 dic 2026: «hay un botón y
+  ese botón no lo veo»: el vidrio claro se confundía con el muro). Al tocarla el muro se endereza y crece (`DS.Motion.grow`) y el mosaico
   entra creciendo desde arriba (`MosaicCover.mosaicTransition`); al salir, el mosaico se encoge hacia arriba y la portada
   vuelve derecha y se inclina (`DS.Motion.fold`). Con «Reducir movimiento», solo fundidos.
 - **El cambio al mosaico no se nota** (Fer, 11 dic 2026): en el iPhone el mosaico es pantalla completa, sin barra de pestañas
@@ -1646,15 +1647,17 @@ funden con máscara o velo hacia el fondo, sin recorte que se mueva. En la TV el
 
 ### «Mejor resultado» es la más conocida de las exactas (16 nov 2026)
 
-- **Ni se asoma el fondo entre la barra y el arte** (14 dic 2026, Fer: «rebota el carrusel principal, pero deja un leve
-  espacio entre el carrusel y la barra»). El arte de orilla a orilla que abre una lista llega a la barra quieto, al jalar
-  para actualizar y mientras la luna gira: se estira desde abajo y llena el hueco (`BleedArt(stretch:)`, `pullStretch`; la
-  ficha, con `collapses`). Su carrusel recorta solo a los lados (`heroClip`). Sigue al dedo, así que vale también con
-  «Reducir movimiento». `testArtThatOpensAListReachesTheBar`.
-- **Jalar para actualizar siempre enseña la luna** (14 dic 2026): el anillo se dibuja con el jalón, la luna gira mientras
-  carga (con «Reducir movimiento» el planeta late despacio), se va con un fundido y VoiceOver dice «Actualizando». Toda
-  pantalla con `orbitalRefreshable` le da su lugar con `refreshOrbitHost` (Juegos y Biblioteca actualizaban sin que se viera
-  nada). `testPullToRefreshIsAlwaysTheOrbit`.
+- **Ni se asoma el fondo entre la barra y el arte quieto** (14 dic 2026, Fer: «rebota el carrusel principal, pero deja un
+  leve espacio entre el carrusel y la barra»). El arte de orilla a orilla que abre una lista llega a la barra quieto
+  (`BleedArt(stretch:)`, `reachesBar`; la ficha, con `collapses`). Su carrusel recorta solo a los lados (`heroClip`).
+  `testArtThatOpensAListReachesTheBar`.
+- **Jalar para actualizar abre un hueco vacío con la marca de Orbital, en todas las pantallas** (14 dic 2026; BM-2, Fer,
+  15 dic 2026: «que salga el símbolo de Orbital… un espacio vacío donde salga y que luego la imagen regrese»). Al jalar, el
+  contenido baja con todo y su arte (no se estira) y arriba queda el fondo vacío con la marca: el anillo se dibuja con el
+  jalón, la luna gira mientras carga (con «Reducir movimiento» el planeta late despacio), se va con un fundido, el contenido
+  regresa a su lugar y VoiceOver dice «Actualizando». Una sola pieza: `orbitalRefreshable` (o `orbitalRefreshableList`) y su
+  `refreshOrbitHost`, con la marca siempre al frente; lo que sube detrás de la barra (el muro de Explorar) se apaga mientras
+  jalas (`pullClearsAbove`). Nunca `.refreshable` del sistema. `testPullToRefreshIsAlwaysTheOrbit`.
 Al buscar «matrix», lo grande arriba era la serie Matrix de 1993 y The Matrix quedaba abajo: con una película y una serie
 que se llaman igual a lo que escribes, la serie ganaba solo por ir primero (S1-A, Fernando, 16 nov 2026: «también aplica
 para el iPhone»). Cuando hay coincidencias exactas de los dos tipos, la búsqueda pide su ficha a Cinemeta (`popularity`) y
@@ -2395,7 +2398,7 @@ el final del gesto no cuenta como otro gesto. Tocar una carta abre lo que muestr
 - El orden, igual en la TV: Temporada (una por turno entre las de fechas que tocan: Navidad en Springfield con su portada
   `SeasonCover`, Las 100 de Navidad y la que se arma sola con Temporadas de TMDB), Para hoy (dos recetas de ánimo por turno),
   Descubre (dos famosas por turno), el momento y Colecciones (el único lugar con avance). «Ver todas las listas» salió del
-  iPhone (Fer, 14 dic 2026); la TV la conserva (pendiente en `docs/producto/paridad-registro.md`). Desde el 15 dic 2026 (EX-1, EX-2) la Temporada lleva
+  iPhone (Fer, 14 dic 2026) y de la TV (15 dic 2026, «Quítalo también»). Desde el 15 dic 2026 (EX-1, EX-2) la Temporada lleva
   su rótulo «Temporada» y «Para hoy» se llama «Según tu ánimo» en el iPhone.
 - Cada lista entra con `ListEntry`: porqué, qué es con la flecha de «Ver todo» (el encabezado abre la lista), fuente con cuántas tiene (si no cabe, la cuenta baja a su renglón) y ~6 sin ver (EX-5, 15 dic 2026).
 

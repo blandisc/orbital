@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { MOMENTS, momentKey, momentSpan, resolveMoment } from "../../orbital/web/js/core/moments.js";
-import { listKey, MORE_LISTS, visibleCollections } from "../../orbital/web/js/components/showcase.js";
+import { listKey } from "../../orbital/web/js/components/showcase.js";
 
 // MO-A (Fernando, 3 dic 2026): los momentos del Inicio son los mismos en la TV, en el iPhone y en el JSON común.
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -50,17 +50,14 @@ test("ME-A: la tabla de momentos es la misma en la TV, el iPhone y la batería c
   assert.ok(cases.every((c) => c.expected !== undefined), "cada caso trae lo esperado (ORBITAL_UPDATE_MOTOR=1)");
 });
 
-test("LR-A y LN-A: Descubre rota las ocho de la tabla, cada una con su porqué y su fuente; al final, «Ver todas las listas»", () => {
+test("LR-A y LN-A: Descubre rota las ocho de la tabla, cada una con su porqué y su fuente", () => {
   const table = JSON.parse(read("listas/explorar.json"));
   const wheel = table.lists.filter((l) => !l.from);
   const fixture = JSON.parse(read("tests/fixtures/motor/descubre.json")).cases[0].input.ids;
   assert.deepEqual(wheel.map((l) => l.id), fixture);
   assert.equal(table.rotate, 2);
   for (const l of wheel) assert.ok(l.eyebrow && l.title && l.source, l.id);
-  const items = [{ id: "canon:sight-sound", family: "list", eyebrow: "Las que nunca fallan" }, { id: "canon:cahiers", family: "list", eyebrow: "x", more: true }];
-  assert.deepEqual(visibleCollections(items, false), [items[0], MORE_LISTS]);
-  assert.deepEqual(visibleCollections(items, true), items);
-  assert.equal(listKey(items[0]), "lista:sight-sound");
+  assert.equal(listKey({ id: "canon:sight-sound", family: "list", eyebrow: "Las que nunca fallan" }), "lista:sight-sound");
 });
 
 

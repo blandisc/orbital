@@ -3,9 +3,13 @@ name: App del iPhone
 # Vive aparte de «Pruebas» (ci.yml) a propósito: este trabajo se cancela cuando llega otro commit (los runners de macOS son
 # pocos), y dentro de «Pruebas» esa cancelación hacía que toda la corrida saliera como «cancelada» aunque Windows, las
 # pruebas del núcleo y la etiqueta `tv-estable` hubieran pasado. Aquí una cancelación solo afecta a esta corrida.
+# Solo cuando cambia algo de la app (15 dic 2026): todo lo que compila vive en ios/ (project.yml no lee nada de fuera). Un
+# cambio solo de la TV o de docs ya no ocupa dos runners de macOS ~10 min.
 on:
   push:
+    paths: ['ios/**', '.github/workflows/iphone-app.yml']
   pull_request:
+    paths: ['ios/**', '.github/workflows/iphone-app.yml']
 
 permissions:
   contents: read

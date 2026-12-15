@@ -10,7 +10,7 @@ extension DesignRulesTests {
         for root in roots {
             let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
             for case let file as URL in files where file.pathExtension == "swift" {
-                let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+                let lines = try SourceCache.lines(file)
                 for (i, line) in lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).hasPrefix("///") {
                     // También el «día» como segundos UTC entre 86400: cambia a las 18:00 en México (el mazo se barajaba en la
                     // tarde). Se usa ISODates.dayNumber, salvo donde el día UTC es a propósito y lo dice.

@@ -110,7 +110,27 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # Las pruebas del iPhone (~10 min en este runner) solo cuando el cambio toca algo que ellas leen (15 dic 2026): un cambio
+      # solo de la TV o de docs no las espera. El job pasa igual (verde) y `tv-estable` avanza. Lo que leen fuera de ios/: los
+      # contratos de design/ y tests/fixtures/, la paleta y dos archivos de la TV, y docs/ios-interfaz.md. Si una prueba nueva
+      # lee otro archivo de fuera, se suma aquí.
+      - name: ¿El cambio toca el iPhone?
+        id: ios
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            ios:
+              - 'ios/**'
+              - 'design/**'
+              - 'tests/fixtures/**'
+              - 'docs/ios-interfaz.md'
+              - 'orbital/web/styles/palette.json'
+              - 'orbital/web/js/core/media-plan.js'
+              - 'orbital/foryou/**'
+              - '.github/workflows/ci.yml'
+
       - name: Fijar Xcode
+        if: steps.ios.outputs.ios == 'true'
         run: |
           app="/Applications/Xcode_${XCODE_VERSION}.app"
           if [ ! -d "$app" ]; then
@@ -121,6 +141,7 @@ jobs:
           xcodebuild -version
 
       - name: Pieles de Orbital (el dibujo compila y su revisión pasa)
+        if: steps.ios.outputs.ios == 'true'
         # `ios/Vendor` no va a git (lo arma motor-delta.sh en la Mac). Aquí se arman igual que allá la piel de Orbital de GBA,
         # GBC y DS: si el dibujo no compila o un botón no se puede tocar, la CI lo dice antes de armar el motor (14 dic 2026).
         run: |
@@ -141,12 +162,14 @@ jobs:
           cp "$V/OrbitalDeltaMotor.framework/Orbital-nds.deltaskin" "$V/MelonDSDeltaCore.framework/Standard.deltaskin"
 
       - name: Pruebas del paquete y del sistema de diseño del iPhone
-        working-directory: ios/OrbitalCore
+        if: steps.ios.outputs.ios == 'true'
         # Si algo se cuelga, se ve cuál: la salida va línea por línea (antes salía en bloques y el registro se cortaba
         # lejos de la prueba atorada) y, a los 22 minutos, se imprime la pila de cada hilo antes de pararla (30 nov 2026).
+        # Varias a la vez (15 dic 2026, `ios/scripts/pruebas-swift.sh`): si fallan pocas, se repiten solas, una tras otra, porque
+        # las que miden tiempo pueden pasarse con el runner ocupado; una falla de verdad vuelve a fallar y queda en rojo.
         run: |
           export NSUnbufferedIO=YES
-          swift test 2>&1 &
+          ios/scripts/pruebas-swift.sh ios/OrbitalCore 2>&1 &
           tests=$!
           for _ in $(seq 1320); do
             if ! kill -0 "$tests" 2>/dev/null; then wait "$tests"; exit $?; fi
@@ -157,10 +180,12 @@ jobs:
           kill "$tests"; exit 1
 
       - name: Modo rápido (JT-B), el guion de StikDebug contra un depurador falso
+        if: steps.ios.outputs.ios == 'true'
         # El motor completo necesita el iPhone; esta parte no. Si alguien cambia universal.js o cómo se le contesta, falla aquí.
         run: swift test --package-path ios/Engines/OrbitalJIT
 
       - name: Partidas de las apps de consola, el buzón y la tarjeta de GameCube
+        if: steps.ios.outputs.ios == 'true'
         # Que iCube junte la partida que manda Orbital y no una fija (2 dic 2026). Solo estas: el resto del paquete tuvo una
         # falla intermitente en 1 de 4 corridas en la Mac y no se suma hasta saber cuál.
         run: swift test --package-path ios/Engines/OrbitalPartidas --filter "TarjetaGameCubeTests|BuzonTests"

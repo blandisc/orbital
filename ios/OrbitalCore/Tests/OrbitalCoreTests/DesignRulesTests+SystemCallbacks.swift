@@ -14,7 +14,7 @@ extension DesignRulesTests {
         var found = 0
         var bad: [String] = []
         for case let file as URL in files where file.pathExtension == "swift" {
-            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            let lines = try SourceCache.lines(file)
             for (i, line) in lines.enumerated() where calls.contains(where: { line.contains($0) }) {
                 found += 1
                 // La función que la contiene: la última declaración `func` antes de la línea.
@@ -34,7 +34,7 @@ extension DesignRulesTests {
         var rows = 0
         var clipped: [String] = []
         for case let file as URL in files where file.pathExtension == "swift" {
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             let chars = Array(text)
             var search = text.startIndex
             while let r = text.range(of: "ScrollView(.horizontal", range: search..<text.endIndex) {
@@ -64,7 +64,7 @@ extension DesignRulesTests {
         let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
         var bad: [String] = [], users = 0
         for case let file as URL in files where file.pathExtension == "swift" {
-            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            let lines = try SourceCache.lines(file)
             for (i, line) in lines.enumerated() {
                 if line.contains(".across") { users += 1 }
                 if line.contains("contentInsets.trailing") && line.contains("containerSize.width") { bad.append("\(file.lastPathComponent):\(i + 1)") }
@@ -85,7 +85,7 @@ extension DesignRulesTests {
         var fields = 0
         var bare: [String] = []
         for case let file as URL in files where file.pathExtension == "swift" {
-            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            let lines = try SourceCache.lines(file)
             for (i, line) in lines.enumerated() where line.contains(".searchable(") {
                 fields += 1
                 if !lines.contains(where: { $0.contains(".scrollEdgeEffectStyle(.hard, for: .top)") }) { bare.append("\(file.lastPathComponent):\(i + 1)") }
@@ -100,15 +100,15 @@ extension DesignRulesTests {
     /// las mismas medidas que `DS.Brand`; si cambian, se corre `python3 scripts/orbital_symbol.py`. Y la app y la extensión
     /// llevan el mismo.
     func testBrandSymbolMatchesTheMark() throws {
-        let tokens = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Tokens.swift"), encoding: .utf8)
+        let tokens = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Tokens.swift"))
         func value(_ name: String) throws -> String {
-            let r = try XCTUnwrap(tokens.range(of: "\\b\(name): CGFloat = |\\b\(name): Double = ", options: .regularExpression), name)
+            let r = try XCTUnwrap(tokens.range(ofRegex: "\\b\(name): CGFloat = |\\b\(name): Double = "), name)
             return String(tokens[r.upperBound...].prefix { "0123456789.-".contains($0) })
         }
         let signature = "marca: planeta \(try value("planetRadius")) x \(try value("planetStroke")), anillo \(try value("ringRadius")) "
             + "\(try value("ringOuter"))/\(try value("ringInner")) a \(try value("ringTilt")), hueco \(try value("ringGap"))"
-        let app = try String(contentsOf: repo.appendingPathComponent("ios/App/Resources/Assets.xcassets/orbital.mark.symbolset/orbital.mark.svg"), encoding: .utf8)
-        let widgets = try String(contentsOf: repo.appendingPathComponent("ios/App/Widgets/Symbols.xcassets/orbital.mark.symbolset/orbital.mark.svg"), encoding: .utf8)
+        let app = try SourceCache.text(repo.appendingPathComponent("ios/App/Resources/Assets.xcassets/orbital.mark.symbolset/orbital.mark.svg"))
+        let widgets = try SourceCache.text(repo.appendingPathComponent("ios/App/Widgets/Symbols.xcassets/orbital.mark.symbolset/orbital.mark.svg"))
         XCTAssertTrue(app.contains(signature), "El símbolo de la marca no es el de hoy: corre python3 scripts/orbital_symbol.py (\(signature))")
         XCTAssertEqual(app, widgets, "La app y la extensión llevan símbolos distintos de la marca")
     }

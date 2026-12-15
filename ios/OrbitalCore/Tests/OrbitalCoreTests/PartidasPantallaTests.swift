@@ -7,7 +7,7 @@ struct PartidasPantallaTests {
     @Test func theLastTenNoteLivesWithTheEarlierSaves() throws {
         let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-        let texto = try String(contentsOf: ios.appendingPathComponent("App/Sources/Screens/Games/GameSavesView.swift"), encoding: .utf8)
+        let texto = try SourceCache.text(ios.appendingPathComponent("App/Sources/Screens/Games/GameSavesView.swift"))
         let nota = try #require(texto.range(of: "La TV guarda las últimas 10"))
         let enLaTV = try #require(texto.range(of: "private func onTV("))
         #expect(nota.lowerBound > enLaTV.lowerBound, "dentro de onTV, no como sección suelta")
@@ -93,7 +93,7 @@ struct PartidasPantallaTests {
         let swift = archivos.filter { $0.pathExtension == "swift" }
         #expect(swift.contains { $0.lastPathComponent == "GameSavesView.swift" } && swift.count > 3, "se revisan los de Partidas")
         for archivo in swift {
-            let texto = try String(contentsOf: archivo, encoding: .utf8)
+            let texto = try SourceCache.text(archivo)
             for (n, linea) in texto.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
             where Self.codigo(linea).contains(Self.usoDeHistory) {
                 Issue.record("\(archivo.lastPathComponent):\(n + 1) lee `history` (incluye la de ahora): usa `anteriores`")

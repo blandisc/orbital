@@ -140,7 +140,7 @@ struct HomeView: View {
         // El ancho es el de la columna (I2, `WindowMetrics.column`): si una fila pide más (letra grande, el SE), no empuja la página.
         // Ni `containerRelativeFrame` ni medir el ScrollView: con el control abierto los dos cuentan el panel (docs/ios-interfaz.md).
         .frame(width: WindowMetrics.column.width, alignment: .leading)
-        .refreshOrbitHost(front: true)   // la luna de tirar para actualizar, delante de la portada (RF1)
+        .refreshOrbitHost()   // la luna de tirar para actualizar, en el hueco vacío sobre la portada (RF1, BM-2)
         .padding(.top, Self.pageTop)   // el aire de Para ti y Buscar; el arte de orilla a orilla lo cubre y llega a la barra (`stretch`)
         // La barra de pestañas de abajo ya deja su espacio: más aquí era aire muerto al final. Con las pestañas arriba (C1, Mac
         // e iPad ancho) no hay barra abajo y la última fila se pegaba a la orilla.

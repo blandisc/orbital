@@ -93,7 +93,7 @@ final class AddonsTests: XCTestCase {
         let files = try FileManager.default.contentsOfDirectory(atPath: dir.path)
         XCTAssertEqual(files.count, 1)
         XCTAssertFalse(files[0].contains(key))
-        let text = try String(contentsOf: dir.appendingPathComponent(files[0]), encoding: .utf8)
+        let text = try SourceCache.text(dir.appendingPathComponent(files[0]))
         XCTAssertFalse(text.contains(key), "ni la URL ni el manifiesto llevan la clave")
         XCTAssertTrue(text.contains(plain), "una URL sin clave se guarda tal cual")
         // Al abrir otra vez: la URL con clave se recupera de la lista, no del archivo.

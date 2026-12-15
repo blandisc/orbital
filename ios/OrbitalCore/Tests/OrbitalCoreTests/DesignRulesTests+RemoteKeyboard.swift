@@ -85,7 +85,7 @@ extension DesignRulesTests {
         XCTAssertFalse(now.contains("DSIconButton(symbol: symbol"), "sin círculos de vidrio en la tarjeta")
         XCTAssertTrue(now.contains("DSMoreMenu(key:"), "«Más» es otra tecla")
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../App/Widgets/TVActivityWidget.swift").standardized
-        let widget = try String(contentsOf: url, encoding: .utf8)
+        let widget = try SourceCache.text(url)
         XCTAssertFalse(widget.contains("if wide { Capsule()"), "la isla usa la forma de las teclas, no cápsulas")
     }
 }

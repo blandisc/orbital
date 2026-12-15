@@ -21,8 +21,7 @@ final class DesignRulesTests: XCTestCase {
             let base = root.appendingPathComponent(folder)
             let files = try XCTUnwrap(FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil)).allObjects
             for case let file as URL in files where file.pathExtension == "swift" {
-                let text = try String(contentsOf: file, encoding: .utf8)
-                out.append(Source(path: file.path.replacingOccurrences(of: root.path + "/", with: ""), lines: text.components(separatedBy: "\n")))
+                out.append(Source(path: file.path.replacingOccurrences(of: root.path + "/", with: ""), lines: try SourceCache.lines(file)))
             }
         }
         XCTAssertFalse(out.isEmpty, "faltan ios/App/Sources/Design y Screens")
@@ -36,8 +35,8 @@ final class DesignRulesTests: XCTestCase {
             for (i, line) in file.lines.enumerated() {
                 let code = line.trimmingCharacters(in: .whitespaces)
                 if code.hasPrefix("//") || code.hasPrefix("///") || line.contains("ds-exception:") { continue }
-                guard line.range(of: pattern, options: .regularExpression) != nil else { continue }
-                if let unless, line.range(of: unless, options: .regularExpression) != nil { continue }
+                guard line.range(ofRegex: pattern) != nil else { continue }
+                if let unless, line.range(ofRegex: unless) != nil { continue }
                 out.append("\(file.path):\(i + 1): \(code.prefix(140))")
             }
         }
@@ -102,7 +101,7 @@ final class DesignRulesTests: XCTestCase {
         for file in tokens {
             var scope: [String] = []
             for (i, line) in file.lines.enumerated() {
-                if let m = line.range(of: #"^\s*(?:enum|struct)\s+(\w+)"#, options: .regularExpression) {
+                if let m = line.range(ofRegex: #"^\s*(?:enum|struct)\s+(\w+)"#) {
                     let name = line[m].split(separator: " ").last.map(String.init) ?? ""
                     scope.append(name.trimmingCharacters(in: .punctuationCharacters))
                 }
@@ -110,7 +109,7 @@ final class DesignRulesTests: XCTestCase {
                 let ns = line as NSString
                 for match in decl.matches(in: line, range: NSRange(location: 0, length: ns.length)) {
                     let name = ns.substring(with: match.range(at: 1))
-                    guard name.range(of: scaled, options: .regularExpression) != nil else { continue }
+                    guard name.range(ofRegex: scaled) != nil else { continue }
                     let key = "\(scope.last ?? "DS").\(name)"
                     if Self.allowedOffScale[key] != nil { continue }
                     problems.append("\(file.path):\(i + 1): \(key) = \(ns.substring(with: match.range(at: 2))) (usa DS.Radius.* o DS.Space.*)")
@@ -167,7 +166,7 @@ final class DesignRulesTests: XCTestCase {
         for file in files where !own(file) {
             for (i, line) in file.lines.enumerated() where line.contains(".buttonStyle(.plain)") && !line.contains("ds-exception:") {
                 let window = file.lines[max(0, i - 8)...i].joined(separator: "\n")
-                if window.range(of: #"\.background\([^)]*, in: Capsule\(\)\)"#, options: .regularExpression) != nil {
+                if window.range(ofRegex: #"\.background\([^)]*, in: Capsule\(\)\)"#) != nil {
                     problems.append("\(file.path):\(i + 1): botón .plain con cápsula de color")
                 }
             }
@@ -181,10 +180,10 @@ final class DesignRulesTests: XCTestCase {
     func testThereIsOnePrimaryButton() throws {
         let files = try sources()
         let catalog = try XCTUnwrap(files.first { $0.name == "Buttons.swift" })
-        let recipes = catalog.lines.filter { $0.range(of: #"func ds\w*(Primary|Art)\w*Button\("#, options: .regularExpression) != nil }
+        let recipes = catalog.lines.filter { $0.range(ofRegex: #"func ds\w*(Primary|Art)\w*Button\("#) != nil }
         XCTAssertEqual(recipes.count, 1, "Un solo botón principal (A3): \(recipes.count) recetas en Buttons.swift:\n" + recipes.joined(separator: "\n"))
         // El catálogo solo pinta lleno el principal y el botón de un aviso sólido (`dsOnSolidButton`).
-        let prominent = catalog.lines.filter { $0.range(of: #"\.(borderedProminent|glassProminent)\b"#, options: .regularExpression) != nil }
+        let prominent = catalog.lines.filter { $0.range(ofRegex: #"\.(borderedProminent|glassProminent)\b"#) != nil }
         XCTAssertLessThanOrEqual(prominent.count, 2, "Botón lleno nuevo en el catálogo: usa dsPrimaryButton")
         var problems = hits(#"dsArtButton|dsSolidPrimaryButton|\.glassProminent"#, in: files)
         problems += hits(#"dsPrimaryButton\([^)]*\)[^\n]*\.tint\("#, in: files)
@@ -251,11 +250,11 @@ final class DesignRulesTests: XCTestCase {
         let files = try sources(["Screens"])
         var problems: [String] = []
         for file in files where !isPlayer(file) && !isArt(file) {
-            for (i, line) in file.lines.enumerated() where line.range(of: #"ScrollView(\(\.vertical[^)]*\)|\(\))?\s*\{"#, options: .regularExpression) != nil {
+            for (i, line) in file.lines.enumerated() where line.range(ofRegex: #"ScrollView(\(\.vertical[^)]*\)|\(\))?\s*\{"#) != nil {
                 guard !line.contains("ds-exception:"), !line.contains(".horizontal") else { continue }
                 // El primer stack de adentro (en los renglones que siguen).
                 for next in file.lines[(i + 1)..<min(file.lines.count, i + 4)] {
-                    guard next.range(of: #"^\s*(Lazy)?VStack\("#, options: .regularExpression) != nil else { continue }
+                    guard next.range(ofRegex: #"^\s*(Lazy)?VStack\("#) != nil else { continue }
                     if next.contains("ds-exception:") { break }
                     if !next.contains("DS.Layout.") { problems.append("\(file.path):\(i + 1): \(next.trimmingCharacters(in: .whitespaces).prefix(110))") }
                     break
@@ -273,7 +272,7 @@ final class DesignRulesTests: XCTestCase {
         var problems: [String] = []
         for file in files where !isPlayer(file) && !isArt(file) {
             // También el que la pieza devuelve (`return VStack(`): «Estudios» y «Temporadas» se escapaban con `DS.Space.s2`.
-            for (i, line) in file.lines.enumerated() where line.range(of: #"^\s*(return\s+)?(Lazy)?VStack\("#, options: .regularExpression) != nil {
+            for (i, line) in file.lines.enumerated() where line.range(ofRegex: #"^\s*(return\s+)?(Lazy)?VStack\("#) != nil {
                 // `DS.Space.s1`: el rótulo y su cuenta pegados (una sola pieza), no el aire entre listas.
                 guard !line.contains("ds-exception:"), !line.contains("DS.Layout."), !line.contains("spacing: DS.Space.s1") else { continue }
                 let next = file.lines[(i + 1)..<min(file.lines.count, i + 4)]
@@ -310,7 +309,7 @@ final class DesignRulesTests: XCTestCase {
         problems += hits(#"Text\("[^"\\]*[A-ZÁÉÍÓÚÑ]{3,}"#, in: files, unless: nil).filter { hit in
             // Las siglas sí van en mayúsculas.
             let quoted = hit.components(separatedBy: "Text(\"").dropFirst().map { $0.components(separatedBy: "\"").first ?? "" }
-            return quoted.contains { q in q.replacingOccurrences(of: acronyms, with: "", options: .regularExpression).range(of: "[A-ZÁÉÍÓÚÑ]{3,}", options: .regularExpression) != nil }
+            return quoted.contains { q in q.replacingOccurrences(of: acronyms, with: "", options: .regularExpression).range(ofRegex: "[A-ZÁÉÍÓÚÑ]{3,}") != nil }
         }
         check(problems, "Hojas, cerrar y mayúsculas")
     }
@@ -322,7 +321,7 @@ final class DesignRulesTests: XCTestCase {
         let root = repo.appendingPathComponent("ios/App")
         let all = try ["Sources", "Widgets"].flatMap { folder -> [(String, String)] in
             let files = try XCTUnwrap(FileManager.default.enumerator(at: root.appendingPathComponent(folder), includingPropertiesForKeys: nil)).allObjects
-            return try files.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }.map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8)) }
+            return try files.compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }.map { ($0.lastPathComponent, try SourceCache.text($0)) }
         }
         let corpus = all.map(\.1).joined(separator: "\n")
         // Cada `Dueño.token` que aparece en el código, como palabra completa (`portraitTop` no cuenta por `portraitTopClearance`).
@@ -341,7 +340,7 @@ final class DesignRulesTests: XCTestCase {
             var depth = 0, scopeDepth: [Int] = []
             for (i, line) in text.components(separatedBy: "\n").enumerated() {
                 let code = line.trimmingCharacters(in: .whitespaces)
-                if let m = line.range(of: #"^\s*(?:enum|struct)\s+\w+"#, options: .regularExpression) {
+                if let m = line.range(ofRegex: #"^\s*(?:enum|struct)\s+\w+"#) {
                     scope.append(String(line[m].split(separator: " ").last ?? "")); scopeDepth.append(depth)
                 }
                 depth += line.filter { $0 == "{" }.count - line.filter { $0 == "}" }.count
@@ -405,7 +404,7 @@ final class DesignRulesTests: XCTestCase {
             for (i, line) in file.lines.enumerated() where line.contains(".confirmationDialog(") || line.contains(".alert(") {
                 let block = file.lines[i..<min(file.lines.count, i + 12)].joined(separator: "\n")
                 let actions = block.components(separatedBy: "message").first ?? block
-                if actions.range(of: #"Button\("Cancelar \w"#, options: .regularExpression) != nil, !actions.contains("role: .cancel") {
+                if actions.range(ofRegex: #"Button\("Cancelar \w"#) != nil, !actions.contains("role: .cancel") {
                     problems.append("\(file.path):\(i + 1)")
                 }
             }
@@ -451,7 +450,7 @@ final class DesignRulesTests: XCTestCase {
             for (i, line) in file.lines.enumerated() {
                 let code = line.trimmingCharacters(in: .whitespaces)
                 if code.hasPrefix("//") || code.hasPrefix("func ") || code.hasPrefix("init(") || line.contains("ds-exception:") { continue }
-                guard line.range(of: #"\)\s*\{\s*\}\s*,?\s*$"#, options: .regularExpression) != nil,
+                guard line.range(ofRegex: #"\)\s*\{\s*\}\s*,?\s*$"#) != nil,
                       !line.contains("role: .cancel"), !line.contains("loading: true") else { continue }
                 let below = file.lines[min(file.lines.count - 1, i + 1)..<min(file.lines.count, i + 4)].joined(separator: "\n")
                 if below.contains(".disabled(true)") || below.contains(".allowsHitTesting(false)") { continue }

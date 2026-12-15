@@ -51,7 +51,7 @@ extension DesignRulesTests {
         let parts = try XCTUnwrap(files.first { $0.name == "SettingsParts.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(parts.contains("if on { DS.text.opacity(DS.Opacity.selectedFill)"), "la sección abierta lleva el relleno de lo elegido")
         for file in files {
-            for (i, line) in file.lines.enumerated() where line.range(of: #"(on|selected|isOn|current) \? DS\.surfaceRaised|if (on|selected) \{ DS\.surfaceRaised"#, options: .regularExpression) != nil {
+            for (i, line) in file.lines.enumerated() where line.range(ofRegex: #"(on|selected|isOn|current) \? DS\.surfaceRaised|if (on|selected) \{ DS\.surfaceRaised"#) != nil {
                 XCTFail("\(file.name):\(i + 1): lo elegido se marca con `DS.Opacity.selectedFill`, no con `surfaceRaised` (apenas se nota)")
             }
         }
@@ -81,7 +81,7 @@ extension DesignRulesTests {
     func testSettingsPathsNameRealPages() throws {
         let parts = try XCTUnwrap(try sources(["Design"]).first { $0.name == "SettingsParts.swift" }).lines
         let pages = parts.compactMap { line -> String? in
-            guard line.contains("case ."), let range = line.range(of: #"Text\("([^"]+)"\)"#, options: .regularExpression) else { return nil }
+            guard line.contains("case ."), let range = line.range(ofRegex: #"Text\("([^"]+)"\)"#) else { return nil }
             return String(line[range].dropFirst(6).dropLast(2))
         } + ["Accesibilidad"]
         XCTAssertGreaterThanOrEqual(pages.count, 10, "se leen las páginas de Ajustes")

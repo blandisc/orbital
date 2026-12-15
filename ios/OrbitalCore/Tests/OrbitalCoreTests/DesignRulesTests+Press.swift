@@ -12,7 +12,7 @@ extension DesignRulesTests {
               "Lo que se hunde al tocar o crece al elegir sale de DS.Press / DS.Lift, no de un número suelto")
         // Y en las pantallas, nada de `scaleEffect(pressed ? 0.97 : 1)` escrito a mano.
         check(hits(#"(isPressed|pressed)[^?]*\?\s*0\.\d"#, in: files), "El hundido al tocar usa DS.Press, no un número")
-        let tokens = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Tokens.swift"), encoding: .utf8)
+        let tokens = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Tokens.swift"))
         XCTAssertTrue(tokens.contains("enum Press { static let soft: CGFloat = 0.98, base: CGFloat = 0.96, firm: CGFloat = 0.92 }"),
                       "La escala de presionar tiene tres fuerzas")
     }

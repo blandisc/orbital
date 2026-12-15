@@ -46,7 +46,15 @@ extension DesignRulesTests {
             }
         }
         let cover = try file("ParaTiB.swift", in: files)
-        XCTAssertTrue(cover.contains("MosaicDoorBadge(count: count)"), "La portada lleva su chapa con cuántas piezas trae")
+        XCTAssertTrue(cover.contains("MosaicDoorBadge(count: count, action: walk)"), "La portada lleva su chapa con cuántas piezas trae")
+        // BM-1 (Fer, 15 dic 2026: «hay un botón y ese botón no lo veo»): la chapa es un botón propio que se ve sobre los
+        // pósters (vidrio oscuro, cuadrícula rellena, sombra) y VoiceOver lo nombra; no una calcomanía escondida en el muro.
+        let badge = try XCTUnwrap(cover.range(of: "struct MosaicDoorBadge").map { String(cover[$0.lowerBound...].prefix(1400)) })
+        XCTAssertTrue(badge.contains("Button(action: action)") && badge.contains(".accessibilityLabel(Text(\"Abrir el mosaico\"))"),
+                      "la chapa del mosaico es un botón con nombre para VoiceOver")
+        XCTAssertTrue(badge.contains(".glassEffect(.regular.tint(DS.scrimStrong)") && badge.contains(".symbolVariant(.fill)") && badge.contains(".shadow("),
+                      "la chapa se distingue de los pósters: vidrio oscuro, ícono relleno y sombra")
+        XCTAssertFalse(badge.contains("accessibilityHidden(true)"), "la chapa no se esconde de VoiceOver")
         // PU4-A (Fernando, 10 dic 2026): la chapa es un círculo con la cuadrícula, como en Inicio; el nombre lo dice VoiceOver.
         XCTAssertTrue(cover.contains("Image(systemName: DS.Symbol.mosaic)") && cover.contains("in: Circle()")
                       && cover.contains(".accessibilityLabel(Text(\"Pasea por tus \\(count)\"))"),
@@ -68,14 +76,14 @@ extension DesignRulesTests {
         XCTAssertTrue(cover.contains("quiet = reduceMotion") && cover.contains("guard isDoor, settled, !quiet"), "Nunca con «Reducir movimiento»")
         XCTAssertTrue(cover.contains("DS.Motion.grow(reduceMotion)") && cover.contains("DS.Motion.fold(reduceMotion)"),
                       "Abre con DS.Motion.grow y se recoge con DS.Motion.fold")
-        XCTAssertNil(cover.range(of: #"DS\.Motion\.(pop|spring|toastPop|toastGrow)\b|\.bouncy\b"#, options: .regularExpression),
+        XCTAssertNil(cover.range(ofRegex: #"DS\.Motion\.(pop|spring|toastPop|toastGrow)\b|\.bouncy\b"#),
                      "La portada no rebota: resorte sobrio")
         let refresh = try file("RefreshOrbit.swift", in: files)
         XCTAssertTrue(refresh.contains("if interacting, let beyond { state.door = distance >= beyond }"),
                       "La puerta solo cuenta con el dedo puesto (la inercia no abre nada)")
         XCTAssertTrue(refresh.contains("guard let beyond, beyond > DS.Refresh.threshold"), "La puerta va más allá de «actualizar»")
         let tokens = try file("Tokens+Home.swift", in: try sources(["Design"]))
-        let pull = try XCTUnwrap(tokens.range(of: #"doorPull: CGFloat = ([0-9.]+)"#, options: .regularExpression).map { Double(tokens[$0].split(separator: "=").last!.trimmingCharacters(in: .whitespaces)) ?? 0 })
+        let pull = try XCTUnwrap(tokens.range(ofRegex: #"doorPull: CGFloat = ([0-9.]+)"#).map { Double(tokens[$0].split(separator: "=").last!.trimmingCharacters(in: .whitespaces)) ?? 0 })
         // 1.4 y no 1.5 (11 dic 2026): con 150 en el iPhone Duo cerrado la lista no se estiraba tanto (148 jalando rápido, 118
         // despacio) y la puerta nunca abría.
         XCTAssertGreaterThanOrEqual(pull, 80 * 1.4, "Para entrar hay que jalar bastante más que para actualizar (DS.Refresh.threshold = 80)")

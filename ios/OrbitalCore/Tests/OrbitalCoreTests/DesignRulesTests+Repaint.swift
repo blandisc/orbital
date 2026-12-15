@@ -9,7 +9,8 @@ extension DesignRulesTests {
         var models: Set<String> = [], byProperty: Set<String> = []
         let files = try XCTUnwrap(FileManager.default.enumerator(at: core, includingPropertiesForKeys: nil)).allObjects
         for case let file as URL in files where file.pathExtension == "swift" {
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
+            guard text.contains(": ObservableModel") else { continue }   // las expresiones de Swift son lentas: solo donde puede haber
             for match in text.matches(of: /class (\w+): ObservableModel/) { models.insert(String(match.1)) }
             if text.contains("observesByProperty: Bool { true }"), let match = text.firstMatch(of: /class (\w+): ObservableModel/) {
                 byProperty.insert(String(match.1))
@@ -22,13 +23,15 @@ extension DesignRulesTests {
             let text = source.lines.joined(separator: "\n")
             var inView = false   // solo vistas y modificadores (un `Transferable` no se pinta)
             for line in source.lines {
-                if let decl = line.firstMatch(of: /^\s*(?:private |fileprivate )?(?:struct|final class|class|enum|extension) [^{]*/) {
+                if line.contains("struct ") || line.contains("class ") || line.contains("enum ") || line.contains("extension "),
+                   let decl = line.firstMatch(of: /^\s*(?:private |fileprivate )?(?:struct|final class|class|enum|extension) [^{]*/) {
                     inView = decl.0.contains("View")
                 }
                 // `solo-pasa:` marca el que solo se pasa a otra vista o se usa al tocar (no se pinta aquí).
                 // Con cualquier nombre (`model`, `subs`…): «Poniendo…» no salía en «Cómo lo ves» porque el renglón recibía `subs` sin
                 // seguirlo (30 nov 2026).
-                guard inView, let match = line.firstMatch(of: /^\s*(?:let|var) (\w+): (\w+)\s*(?:\/\/.*)?$/), loose.contains(String(match.2)), !line.contains("solo-pasa:") else { continue }
+                guard inView, line.contains("let ") || line.contains("var "),
+                      let match = line.firstMatch(of: /^\s*(?:let|var) (\w+): (\w+)\s*(?:\/\/.*)?$/), loose.contains(String(match.2)), !line.contains("solo-pasa:") else { continue }
                 let name = String(match.1)
                 if !text.contains("\(name).track()") && !text.contains("\(name).trackAll()") { offenders.append("\(source.name): \(name)") }
             }
@@ -58,7 +61,7 @@ extension DesignRulesTests {
         var offenders: [String] = []
         for source in try sources() {
             for (i, line) in source.lines.enumerated() {
-                guard let match = line.firstMatch(of: /@ViewBuilder (?:var|let) (\w+): \(\) ->/), !later.contains(String(match.1)) else { continue }
+                guard line.contains("@ViewBuilder"), let match = line.firstMatch(of: /@ViewBuilder (?:var|let) (\w+): \(\) ->/), !later.contains(String(match.1)) else { continue }
                 offenders.append("\(source.name):\(i + 1)")
             }
         }

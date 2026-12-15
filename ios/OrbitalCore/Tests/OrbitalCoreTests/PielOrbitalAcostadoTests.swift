@@ -34,8 +34,8 @@ final class PielOrbitalAcostadoTests: XCTestCase {
     private func medir(_ consola: String) throws -> Medida {
         let piel = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Engines/OrbitalDeltaMotor/Piel")
-        let codigo = try String(contentsOf: piel.appendingPathComponent("vidrio.swift"), encoding: .utf8)
-            + String(contentsOf: piel.appendingPathComponent("piel-dibujo.swift"), encoding: .utf8) + Self.prueba
+        let codigo = try SourceCache.text(piel.appendingPathComponent("vidrio.swift"))
+            + SourceCache.text(piel.appendingPathComponent("piel-dibujo.swift")) + Self.prueba
         let swift = Process()
         swift.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
         swift.arguments = ["swift", "-", consola]

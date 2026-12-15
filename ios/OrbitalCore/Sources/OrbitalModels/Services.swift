@@ -184,6 +184,8 @@ public final class Services: ObservableModel {
     /// El Client ID de Trakt incluido en la app (Info.plist › `OrbitalTraktClientID`, del ajuste de compilación
     /// `ORBITAL_TRAKT_CLIENT_ID`): el último recurso, después del de Ajustes y el de tu Orbital. Vacío: solo los otros dos.
     let builtInTraktClientID: String
+    /// La espera entre escrituras a Trakt (una por segundo). Nil: la de verdad; las pruebas pasan una que no espera.
+    private let traktPause: (@Sendable (TimeInterval) async -> Void)?
     public nonisolated static var bundledTraktClientID: String {
         ((Bundle.main.object(forInfoDictionaryKey: "OrbitalTraktClientID") as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -220,7 +222,9 @@ public final class Services: ObservableModel {
                 clock: @escaping @Sendable () -> Date = { Date() }, onDownloadsChange: @escaping @Sendable ([DownloadItem]) -> Void = { _ in },
                 builtInTraktClientID: String = Services.bundledTraktClientID, builtInTMDBKey: String = Services.bundledTMDBKey,
                 device: OrbitalRemote.Device? = nil, deviceName: String? = nil, platform: String? = nil,
-                capabilities: Capabilities = .ultra, detailsMemo: TmdbDetailsMemo? = nil) {
+                capabilities: Capabilities = .ultra, detailsMemo: TmdbDetailsMemo? = nil,
+                traktPause: (@Sendable (TimeInterval) async -> Void)? = nil) {
+        self.traktPause = traktPause
         self.cacheRoot = cacheRoot
         self.audioProbe = AudioProbe(reader: HTTPRangeReader(http: http))
         self.caches = CacheStore(directory: cacheRoot?.appendingPathComponent("models", isDirectory: true), legacy: kv)
@@ -284,7 +288,7 @@ public final class Services: ObservableModel {
         let tmdb = Tmdb(http: http, key: Services.tmdbKey(secrets: secrets, builtIn: builtInTMDBKey), language: "es-MX", memo: detailsMemo, gate: detailsGate)
         let localizer = Localizer(tmdb: tmdb, language: { settings.value.titleLanguage }, clock: clock, store: kv)
         self.tallArt = TallArt(tmdb: { Tmdb(http: http, key: Services.tmdbKey(secrets: secrets, builtIn: builtInTMDBKey), language: "es-MX", memo: detailsMemo, gate: detailsGate) }, clock: clock, store: kv)
-        let trakt = Services.makeTrakt(http: http, secrets: secrets, settings: settings.value, builtIn: builtInTraktClientID, clock: clock)
+        let trakt = Services.makeTrakt(http: http, secrets: secrets, settings: settings.value, builtIn: builtInTraktClientID, clock: clock, pause: traktPause)
         let debrid = self.debrid
         // La libreta va en los ajustes de la app (no lleva claves ni enlaces); la clave, en el llavero.
         // `by`: el nombre con que este aparato se presenta a la TV (su renglón en Cuentas); `account`: el id de usuario de Real-Debrid.
@@ -369,12 +373,12 @@ public final class Services: ObservableModel {
     }
 
     static func makeTrakt(http: HTTPClient, secrets: SecretsStore, settings: AppSettings, builtIn: String = "",
-                          clock: @escaping @Sendable () -> Date) -> Trakt? {
+                          clock: @escaping @Sendable () -> Date, pause: (@Sendable (TimeInterval) async -> Void)? = nil) -> Trakt? {
         let id = traktClientID(settings: settings, secrets: secrets, builtIn: builtIn)
         guard !id.isEmpty else { return nil }
         // Las apps nuevas de Trakt (PKCE) no tienen secreto: el código y la renovación van sin él. Una antigua lo guarda en el Keychain.
         let secret = secrets.get(SecretKey.traktClientSecret) ?? ""
-        let trakt = Trakt(http: http, secrets: secrets, clientID: id, clientSecret: secret, clock: clock)
+        let trakt = Trakt(http: http, secrets: secrets, clientID: id, clientSecret: secret, clock: clock, pause: pause)
         // La sesión que antes prestaba tu Orbital ya no se usa (cada dispositivo con la suya): se olvida aquí sin revocarla, y
         // Ajustes ofrece conectar Trakt en este iPhone.
         trakt.forgetBorrowedSession()
@@ -532,7 +536,7 @@ public final class Services: ObservableModel {
         localizer = Localizer(tmdb: tmdb, language: { settings.value.titleLanguage }, clock: clock, store: kv)
         titleNames.reset(lookup: titleLookup(), known: titleKnown())
         self.tmdb = tmdb
-        trakt = Services.makeTrakt(http: http, secrets: secrets, settings: s, builtIn: builtInTraktClientID, clock: clock)
+        trakt = Services.makeTrakt(http: http, secrets: secrets, settings: s, builtIn: builtInTraktClientID, clock: clock, pause: traktPause)
         let charts = Charts(http: http, tmdb: tmdb, cinemeta: cinemeta, kv: caches, region: { settings.value.region }, clock: clock)
         forYou = ForYou(trakt: trakt, tmdb: tmdb, charts: charts, addons: registry, http: http, region: { settings.value.region }, kv: kv, clock: clock)
         watch = WatchService(library: library, cinemeta: cinemeta, trakt: trakt,

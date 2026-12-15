@@ -45,6 +45,10 @@ npx --yes pyright@1.1.390
 
 (La CI de GitHub corre las cuatro; pyright necesita el `.venv` en el PATH para encontrar las dependencias.)
 
+Mientras trabajas, prueba solo la zona que tocaste: `scripts/pruebas-rapidas.sh` (node siempre; Python, el paquete del
+iPhone y los de `ios/Engines` según lo que cambió; la batería completa la corre GitHub al subir). El paquete del iPhone
+completo, varias pruebas a la vez como en la CI: `ios/scripts/pruebas-swift.sh` (o `… ios/Engines/OrbitalPartidas`).
+
 Pruebas de humo (navegador real): `ORBITAL_SMOKE_BROWSER=msedge .venv/Scripts/python -m pytest -q tests/smoke`.
 En la Mac: `ORBITAL_SMOKE_BROWSER=chrome` con un venv que tenga `playwright`. Si cambias un camino del mando (qué tecla
 abre qué) o lo que sale en una fila, córrelas antes de subir: la CI solo las corre en Windows y del 16 al 17 nov quedaron

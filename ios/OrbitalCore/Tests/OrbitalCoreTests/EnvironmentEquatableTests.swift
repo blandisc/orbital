@@ -10,7 +10,7 @@ final class EnvironmentEquatableTests: XCTestCase {
         let root = repo.appendingPathComponent("ios/App/Sources")
         let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
             .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
-        let text = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
+        let text = try files.map { try SourceCache.text($0) }.joined(separator: "\n")
         let entry = try NSRegularExpression(pattern: #"@Entry var \w+(?:: ([A-Z]\w+)\??)?(?: = ([A-Z]\w+)\()?"#)
         var types = Set<String>()
         for m in entry.matches(in: text, range: NSRange(text.startIndex..., in: text)) {

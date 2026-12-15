@@ -35,7 +35,7 @@ extension DesignRulesTests {
     /// En la Mac, el título de arriba de cada pantalla crece con la escala de la Mac (Fernando, 22 nov 2026: «en Mi media el
     /// título se me hace muy pequeño»). Lo dibuja la barra del sistema: se ajusta al arrancar, en `AppDelegate`.
     func testMacScreenTitlesUseTheMacScale() throws {
-        let code = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/App/AppDelegate.swift"), encoding: .utf8)
+        let code = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/App/AppDelegate.swift"))
         XCTAssertTrue(code.contains("DS.Mac.styleBarTitles()"), "el título de la barra sale con tamaño de iPhone en la Mac")
     }
 }

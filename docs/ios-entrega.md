@@ -43,7 +43,8 @@ Aplica a cualquier pantalla o pieza que se toque en `ios/App`.
    *Por qué:* el 17 nov Fernando encontró la ficha clavada a la izquierda, un primer arreglo «descentrado feo» y un «más»
    que no abría nada. Todo estaba en capturas que ya se habían tomado, pero en un solo tamaño y sin nadie que las juzgara.
 
-8. **Antes de subir, todas las pruebas del paquete.** Se corre `swift test` entero en `ios/OrbitalCore`, no solo la suite
+8. **Antes de subir, todas las pruebas del paquete.** Se corre el paquete entero con `ios/scripts/pruebas-swift.sh` (varias a la
+   vez, como la CI; mientras trabajas, `scripts/pruebas-rapidas.sh` prueba solo la zona), no solo la suite
    del cambio: las guardias de diseño (valores a mano, hojas sin `dsSheetContent`, `Text` con `+`, `UIDevice` en pantallas,
    tope de 600 renglones por archivo) viven en suites distintas y la CI las corre todas.
    *Por qué:* el 18 nov la guía nueva subió con solo `DesignRulesTests` y la CI quedó en rojo cuatro veces seguidas.

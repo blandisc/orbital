@@ -7,7 +7,7 @@ extension DesignRulesTests {
     func testFieldHintsOnCardsAreReadable() throws {
         for file in try sources() {
             for (i, line) in file.lines.enumerated()
-            where line.range(of: #"(TextField|SecureField)\(""#, options: .regularExpression) != nil {
+            where line.range(ofRegex: #"(TextField|SecureField)\(""#) != nil {
                 let after = file.lines[i..<min(i + 16, file.lines.count)].joined(separator: "\n")
                 XCTAssertFalse(after.contains(".dsCard("),
                                "\(file.name):\(i + 1): un campo sobre tarjeta lleva su pista con `prompt: Text(…).foregroundStyle(DS.textMuted)`")

@@ -11,7 +11,7 @@ extension DesignRulesTests {
             let base = repo.appendingPathComponent(folder)
             guard let files = fm.enumerator(at: base, includingPropertiesForKeys: nil)?.allObjects as? [URL] else { continue }
             for file in files where file.pathExtension == "swift" {
-                let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+                let lines = try SourceCache.lines(file)
                 for (i, line) in lines.enumerated().dropFirst() where line.contains(".moveItem(at:") {
                     let previous = lines[i - 1]
                     guard previous.contains(".removeItem(at:"),

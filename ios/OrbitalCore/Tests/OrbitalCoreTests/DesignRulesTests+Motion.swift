@@ -7,7 +7,7 @@ extension DesignRulesTests {
     /// Los tiempos de los resortes, leídos de `Tokens.swift` (`static let growDuration = 0.42, growBounce = 0.06`).
     private func motionNumber(_ name: String, in tokens: Source) -> Double? {
         for line in tokens.lines {
-            guard let r = line.range(of: #"\b\#(name)\s*(?::\s*\w+)?\s*=\s*([0-9.]+)"#, options: .regularExpression) else { continue }
+            guard let r = line.range(ofRegex: #"\b\#(name)\s*(?::\s*\w+)?\s*=\s*([0-9.]+)"#) else { continue }
             return Double(line[r].split(separator: "=").last.map { $0.trimmingCharacters(in: .whitespaces) } ?? "")
         }
         return nil
@@ -39,7 +39,7 @@ extension DesignRulesTests {
         let pill = filters.lines[start...].prefix { !$0.hasPrefix("/// Al apretar") }.joined(separator: "\n")
         let cap = header.lines.joined(separator: "\n")
         for (name, code) in [("KindPill", pill), ("HomeHeader", cap)] {
-            XCTAssertNil(code.range(of: #"DS\.Motion\.(pop|spring|morph|toastPop|toastGrow)\b|\.bouncy\b"#, options: .regularExpression),
+            XCTAssertNil(code.range(ofRegex: #"DS\.Motion\.(pop|spring|morph|toastPop|toastGrow)\b|\.bouncy\b"#),
                          "\(name): sin resortes con rebote; lo que crece usa DS.Motion.grow y lo que cede o se recoge DS.Motion.fold")
         }
         XCTAssertTrue(pill.contains("DS.Motion.grow(reduceMotion)") && pill.contains("DS.Motion.fold(reduceMotion)"),

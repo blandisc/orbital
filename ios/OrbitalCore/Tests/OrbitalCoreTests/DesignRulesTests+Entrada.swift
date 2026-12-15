@@ -6,13 +6,13 @@ import XCTest
 /// logotipo de Inicio repetía su luna justo al aparecer.
 extension DesignRulesTests {
     private func appFile(_ path: String) throws -> String {
-        try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/" + path), encoding: .utf8)
+        try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/" + path))
     }
 
     /// Un número de `DS.Splash` (`name = 0.25`).
     private func splash(_ name: String, in text: String) throws -> Double {
         let body = try XCTUnwrap(text.range(of: "enum Splash {").map { String(text[$0.upperBound...].prefix(4000)) })
-        let match = try XCTUnwrap(body.range(of: "\\b\(name)(: Duration)? = [0-9.]+", options: .regularExpression), "falta DS.Splash.\(name)")
+        let match = try XCTUnwrap(body.range(ofRegex: "\\b\(name)(: Duration)? = [0-9.]+"), "falta DS.Splash.\(name)")
         return try XCTUnwrap(Double(body[match].split(separator: "=").last!.trimmingCharacters(in: .whitespaces)))
     }
 

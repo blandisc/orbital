@@ -14,10 +14,10 @@ extension DesignRulesTests {
 
     /// Cada orden tiene su nombre en inglés en el catálogo (los de «Agregadas…» incluidos).
     func testEverySortNameIsTranslated() throws {
-        let file = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/ListControls.swift"), encoding: .utf8)
+        let file = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/ListControls.swift"))
         let start = try XCTUnwrap(file.range(of: "extension ListSort {"), "los nombres de los órdenes viven en ListControls.swift")
         let controls = String(file[start.upperBound...]).components(separatedBy: "\n}\n")[0]   // solo los nombres de los órdenes
-        let catalog = try String(contentsOf: repo.appendingPathComponent("ios/App/Resources/Localizable.xcstrings"), encoding: .utf8)
+        let catalog = try SourceCache.text(repo.appendingPathComponent("ios/App/Resources/Localizable.xcstrings"))
         let regex = try NSRegularExpression(pattern: #"case \.[a-zA-Z]+: "([^"]+)""#)
         let names = regex.matches(in: controls, range: NSRange(controls.startIndex..., in: controls)).compactMap { Range($0.range(at: 1), in: controls).map { String(controls[$0]) } }
         XCTAssertTrue(names.contains("Agregadas: más recientes") && names.contains("Agregadas: más viejas"))

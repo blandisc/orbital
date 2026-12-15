@@ -20,7 +20,7 @@ extension DesignRulesTests {
         XCTAssertTrue(code.contains("didBecomeActiveNotification") && code.contains("willResignActiveNotification"),
                       "Salir y volver a la app no cuenta como botón del control")
         // Acercarse al centro espera a que la tapa se asiente.
-        XCTAssertNil(code.range(of: #"DispatchQueue\.main\.async \{[^}]*set\("#, options: .regularExpression),
+        XCTAssertNil(code.range(ofRegex: #"DispatchQueue\.main\.async \{[^}]*set\("#),
                      "El volumen no se mueve en el mismo instante de montar la vista")
     }
 
@@ -29,11 +29,11 @@ extension DesignRulesTests {
         let file = try XCTUnwrap(try sources(["Platform"]).first { $0.name == "HardwareVolumeButtons.swift" })
         let code = file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         XCTAssertTrue(code.contains("isOtherAudioPlaying"), "Con música de otra app los botones de volumen son del iPhone")
-        XCTAssertNotNil(code.range(of: #"func leaveTheEdge\(\) \{\s*guard [^\n]*otherAudioPlaying"#, options: .regularExpression),
+        XCTAssertNotNil(code.range(ofRegex: #"func leaveTheEdge\(\) \{\s*guard [^\n]*otherAudioPlaying"#),
                         "Con música de otra app el volumen no se acerca al centro")
-        XCTAssertNotNil(code.range(of: #"\|\| Self\.otherAudioPlaying \{ base = value"#, options: .regularExpression),
+        XCTAssertNotNil(code.range(ofRegex: #"\|\| Self\.otherAudioPlaying \{ base = value"#),
                         "Con música de otra app un botón no mueve la TV ni se regresa")
-        XCTAssertNotNil(code.range(of: #"func leaving\(\) \{[\s\S]{0,300}set\(original\)"#, options: .regularExpression),
+        XCTAssertNotNil(code.range(ofRegex: #"func leaving\(\) \{[\s\S]{0,300}set\(original\)"#),
                         "Al salir de la app el volumen regresa al que tenías")
     }
 }

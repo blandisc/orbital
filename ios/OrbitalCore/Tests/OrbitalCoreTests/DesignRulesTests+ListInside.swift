@@ -13,7 +13,7 @@ extension DesignRulesTests {
     func testEveryOpenListUsesTheListInsideRecipe() throws {
         var problems: [String] = []
         for name in Self.listInsideScreens {
-            let code = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/" + name), encoding: .utf8)
+            let code = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/" + name))
             if !code.contains(".listInside(") { problems.append("\(name): sin `.listInside(title:art:tint:)`") }
             if !code.contains("DSPageHeader(style: .inside") { problems.append("\(name): sin `DSPageHeader(style: .inside…)` (emblema grande y nombre en letra de título)") }
             if code.contains(".background(Backdrop())") {
@@ -24,7 +24,7 @@ extension DesignRulesTests {
     }
 
     func testListInsideRecipeKeepsItsParts() throws {
-        let code = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/ListInside.swift"), encoding: .utf8)
+        let code = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/ListInside.swift"))
         XCTAssertTrue(code.contains(".blur(radius: DS.ListInside.artBlur)"), "el arte de fondo va borroso")
         XCTAssertTrue(code.contains("tint.mix(with: DS.bg"), "el velo de arriba lleva el color de la lista")
         XCTAssertTrue(code.contains(".environment(\\.posterCaptionData, true)"), "el pie de los pósters en letra de dato")
@@ -32,7 +32,7 @@ extension DesignRulesTests {
     }
 
     func testListInsideHeaderIsBigAndTitled() throws {
-        let code = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/PageHeader.swift"), encoding: .utf8)
+        let code = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/PageHeader.swift"))
         guard let start = code.range(of: "case .inside(let long):"), let end = code.range(of: "case .showcase", range: start.upperBound..<code.endIndex) else {
             return XCTFail("DSPageHeader no tiene el estilo de una lista por dentro")
         }
@@ -43,7 +43,7 @@ extension DesignRulesTests {
     }
 
     func testPosterCaptionInAListIsDataThatDoesNotBreak() throws {
-        let code = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Rail.swift"), encoding: .utf8)
+        let code = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Rail.swift"))
         guard let start = code.range(of: "if captionData {"), let end = code.range(of: "} else {", range: start.upperBound..<code.endIndex) else {
             return XCTFail("TitleLink no tiene el pie de dato de LI-A")
         }
@@ -57,7 +57,7 @@ extension DesignRulesTests {
     /// Los resultados de la búsqueda avanzada llevan el mismo pie que una lista (Fer, 14 dic 2026: «pule la pantalla de
     /// resultados»): antes el nombre iba en nota y el año en leyenda, más chicos que en las listas.
     func testFilterResultsCaptionIsTheListCaption() throws {
-        let code = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/AdvancedFilterResults.swift"), encoding: .utf8)
+        let code = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/AdvancedFilterResults.swift"))
         guard let start = code.range(of: "private func cell("), let end = code.range(of: "private struct SearchKey", range: start.upperBound..<code.endIndex) else {
             return XCTFail("no se encontró la celda de los resultados")
         }

@@ -136,22 +136,11 @@ class ForYou(_Home):
         awards = {a["id"]: a for a in load_awards()}
         out = []
         # OE-A (Fernando, 8 dic 2026), el orden de Explorar en las dos: Temporada (una por turno), Para hoy (dos recetas de
-        # ánimo), Descubre (dos famosas), el momento, «Ver todas las listas» y al final Colecciones, con su avance. Las
-        # entradas dan opciones, no conteo: unas 6 sin ver cada una (`picks`), y ninguna película se repite en la pantalla
-        # (`rotation.explore_picks`, de arriba abajo; la batería `tests/fixtures/motor/explorar-sin-repetir.json`).
-        shown = self._explore_entries(watched)
-        out.extend(shown)
-        now_ids = {e["id"].removeprefix("canon:") for e in shown}
-        for entry in [e for e in self._table_lists() if e["id"] not in now_ids]:  # «Ver todas las listas» (`more`)
-            try:
-                items = self._canon(entry["id"])
-            except (*SERVICE_ERRORS, KeyError):
-                continue
-            if items:
-                words = weekly.words(entry)
-                out.append({"id": f"canon:{entry['id']}", "title": words["title"], "eyebrow": words["eyebrow"], "meta": words["source"],
-                            "family": "list", "art": weekly.art(entry), "total": len({e["imdb"] for e in items}), "seen": None,
-                            "more": True, "section": "all-lists"})
+        # ánimo), Descubre (dos famosas), el momento y al final Colecciones, con su avance («Ver todas las listas» salió de las
+        # dos: el iPhone el 14 dic y la TV el 15 dic 2026, Fer: «Quítalo también»). Las entradas dan opciones, no conteo: unas
+        # 6 sin ver cada una (`picks`), y ninguna película se repite en la pantalla (`rotation.explore_picks`, de arriba abajo;
+        # la batería `tests/fixtures/motor/explorar-sin-repetir.json`).
+        out.extend(self._explore_entries(watched))
         for award_id in [*AWARD_ORDER, *(a for a in awards if a not in AWARD_ORDER)]:
             a = awards.get(award_id)
             if a:

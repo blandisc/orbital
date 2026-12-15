@@ -29,8 +29,8 @@ final class GameEnginesTests: XCTestCase {
             XCTAssertEqual(game.launch.scheme, game.engine.scheme, game.id)
             XCTAssertTrue(GameEngine.queriedSchemes.contains(game.engine.scheme), game.id)
         }
-        let yml = try String(contentsOf: URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().appendingPathComponent("../../../App/project.yml").standardized, encoding: .utf8)
+        let yml = try SourceCache.text(URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().appendingPathComponent("../../../App/project.yml").standardized)
         for scheme in GameEngine.queriedSchemes { XCTAssertTrue(yml.contains(scheme), "Falta \(scheme) en LSApplicationQueriesSchemes") }
     }
 
@@ -269,7 +269,7 @@ final class GameDownloadProblemsTests: XCTestCase {
         var url = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { url.deleteLastPathComponent() }
         let file = url.appendingPathComponent("ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/JuegoBajada.swift")
-        let text = try String(contentsOf: file, encoding: .utf8)
+        let text = try SourceCache.text(file)
         // Las notas escritas a mano (`nota: "…"`) y las de cada falla (`case .sinRed: "…"` en `Falla.nota`).
         let regex = try NSRegularExpression(pattern: #"(?:nota: |case \.\w+(?:\([^)]*\))?: )"([^"\\]+)"#)
         let notes = Set(regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {

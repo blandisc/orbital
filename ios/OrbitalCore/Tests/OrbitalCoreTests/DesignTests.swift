@@ -14,7 +14,7 @@ final class DesignTests: XCTestCase {
     /// Una cápsula que se queda con una sola pieza lleva el mismo aire a los dos lados (Fernando, 25 nov 2026: con la TV
     /// reproduciendo, la de Inicio quedaba solo con tu foto y le sobraba aire a la izquierda, el del control que ya no estaba).
     func testCapsuleWithOnePieceHasEvenAir() throws {
-        let code = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/HomeHeader.swift"), encoding: .utf8)
+        let code = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/HomeHeader.swift"))
         XCTAssertTrue(code.contains("remote ? DS.Space.s4 : DS.Space.s1"), "sin el control, el aire de la izquierda debe ser el de la derecha (s1)")
         XCTAssertTrue(code.contains(".padding(.leading, Self.leadingAir(remote: showsRemote && !kindOpen)).padding(.trailing, DS.Space.s1)"),
                       "la cápsula de Inicio debe pedir su aire izquierdo según si lleva el control")
@@ -101,7 +101,7 @@ final class DesignTests: XCTestCase {
         let tv = DesignTokens.artBackdrops(light: false).map { DesignTokens.contrast(DesignTokens.Role.secondaryLabel.hex.dark, $0) }.min() ?? 0
         XCTAssertLessThan(tv, 4.5)
         // Y ninguna pantalla vuelve al de la TV para el texto atenuado (`DS.textMuted` es el que se lee sobre el arte).
-        let tokens = (try? String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Tokens.swift"), encoding: .utf8)) ?? ""
+        let tokens = (try? SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Tokens.swift"))) ?? ""
         XCTAssertTrue(tokens.contains("static let textMuted = role(DesignTokens.PhoneRole.mutedOnArt)"))
         XCTAssertTrue(tokens.contains("static let textFaint = role(DesignTokens.PhoneRole.faintOnArt)"))
     }
@@ -177,7 +177,7 @@ final class DesignTests: XCTestCase {
         XCTAssertFalse(files.isEmpty)
         var problems: [String] = []
         for file in files {
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             let chars = Array(text)
             for name in ["DSSectionHead(", "Shelf(", "Rail("] {
                 var search = text.startIndex
@@ -209,12 +209,12 @@ final class DesignTests: XCTestCase {
         let pattern = try NSRegularExpression(pattern: #"(?:eyebrow:|Eyebrow\(text:)\s*Text\("([^"\\]*)"\)"#)
         var problems: [String] = []
         for case let file as URL in files where file.pathExtension == "swift" {
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             for match in pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
                 guard let range = Range(match.range(at: 1), in: text) else { continue }
                 let reason = String(text[range])
                 if reason.count > 38 { problems.append("\(file.lastPathComponent): «\(reason)» (\(reason.count) letras, máximo 38)") }
-                if reason.range(of: #"\d"#, options: .regularExpression) != nil { problems.append("\(file.lastPathComponent): «\(reason)» promete una cifra") }
+                if reason.range(ofRegex: #"\d"#) != nil { problems.append("\(file.lastPathComponent): «\(reason)» promete una cifra") }
             }
         }
         XCTAssertTrue(problems.isEmpty, "Porqués fuera de la regla:\n" + problems.joined(separator: "\n"))
@@ -230,7 +230,7 @@ final class DesignTests: XCTestCase {
         let containers = #"^(VStack|HStack|ZStack|LazyVStack|LazyHStack|LazyVGrid|LazyHGrid|ScrollView|GeometryReader|List|Form)\b"#
         var problems: [String] = []
         for case let file as URL in files where file.pathExtension == "swift" {
-            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            let lines = try SourceCache.lines(file)
             for (index, line) in lines.enumerated() where line.contains(".accessibilityIdentifier(") && !line.contains("ds-exception:") {
                 // Sube por la cadena de modificadores hasta lo que los recibe, saltando los cierres y argumentos de cada
                 // modificador (`.task { … }`, `.gesture(…)`): 19 nov 2026, la lección se escondía detrás de su `.task`.
@@ -248,7 +248,7 @@ final class DesignTests: XCTestCase {
                 }
                 guard opener >= 0, !contained else { continue }
                 let start = lines[opener].trimmingCharacters(in: .whitespaces)
-                if start.range(of: containers, options: .regularExpression) != nil {
+                if start.range(ofRegex: containers) != nil {
                     problems.append("\(file.lastPathComponent):\(index + 1): \(start.prefix(40))… lleva id sin .accessibilityElement(children: .contain)")
                 }
             }
@@ -302,9 +302,9 @@ final class DesignTests: XCTestCase {
             // Las escenas animadas de la guía y las lecciones son coreografía (dibujos que se mueven), no pantallas: sus números
             // son la animación. Toda escena nueva va en un archivo BrandGuide*, LessonScenes* o StoryScenes* (SD1-A).
             let scene = ["BrandGuide", "LessonScenes", "StoryScenes"].contains { file.lastPathComponent.hasPrefix($0) }
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             for (index, line) in text.components(separatedBy: "\n").enumerated() where !line.contains("ds-exception:") && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
-                for (pattern, what) in forbidden where line.range(of: pattern, options: .regularExpression) != nil && !(scene && Self.sceneFree.contains(what)) {
+                for (pattern, what) in forbidden where line.range(ofRegex: pattern) != nil && !(scene && Self.sceneFree.contains(what)) {
                     problems.append("\(relative):\(index + 1): \(what): \(line.trimmingCharacters(in: .whitespaces))")
                 }
                 // La app (no el widget, que tiene sus propios tamaños) solo escribe texto con las recetas de Proyección.
@@ -313,7 +313,7 @@ final class DesignTests: XCTestCase {
                 }
                 // Las esperas de las pantallas son tokens (las de las capturas del modo demo, no).
                 if relative.hasPrefix("Sources/Screens/") || relative.hasPrefix("Sources/Design/"), !line.contains("Demo"),
-                   line.range(of: #"Task\.sleep\(for:\s*\.(seconds|milliseconds)\(\s*[0-9]"#, options: .regularExpression) != nil {
+                   line.range(ofRegex: #"Task\.sleep\(for:\s*\.(seconds|milliseconds)\(\s*[0-9]"#) != nil {
                     problems.append("\(relative):\(index + 1): espera a mano: \(line.trimmingCharacters(in: .whitespaces))")
                 }
                 // Una sola pieza por papel en las pantallas (lenguaje de diseño, 30 oct 2026): los botones, los selectores, los
@@ -332,12 +332,12 @@ final class DesignTests: XCTestCase {
                         (#""Intentar de nuevo""#, "«Intentar de nuevo»: el botón es «Reintentar»"),
                         (#"(?i)"[^"]*\btu repisa\b[^"]*""#, "«tu repisa»: la pantalla se llama «Colecciones»"),
                     ]
-                    for (pattern, what) in pieces where line.range(of: pattern, options: .regularExpression) != nil {
+                    for (pattern, what) in pieces where line.range(ofRegex: pattern) != nil {
                         problems.append("\(relative):\(index + 1): \(what): \(line.trimmingCharacters(in: .whitespaces))")
                     }
                 }
                 // Los colores fijos no cambian con el modo claro u oscuro: van los papeles (`DS.text`, `DS.bg`…).
-                if relative.hasPrefix("Sources/Screens/"), line.range(of: #"Color\.(white|black)|\.foregroundStyle\(\.(white|black)\)"#, options: .regularExpression) != nil {
+                if relative.hasPrefix("Sources/Screens/"), line.range(ofRegex: #"Color\.(white|black)|\.foregroundStyle\(\.(white|black)\)"#) != nil {
                     problems.append("\(relative):\(index + 1): color fijo (no cambia con el modo): \(line.trimmingCharacters(in: .whitespaces))")
                 }
             }
@@ -357,7 +357,7 @@ final class DesignTests: XCTestCase {
             .filter { $0.pathExtension == "swift" && !$0.lastPathComponent.hasPrefix("PlayerScreen") }
         var problems: [String] = []
         for file in files {
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             let places = text.components(separatedBy: "\n").filter {
                 ($0.contains("Toast(tone:") || $0.contains("RatingReminderHost()")) && !$0.contains("struct ")
             }
@@ -377,7 +377,7 @@ final class DesignTests: XCTestCase {
             .filter { $0.pathExtension == "swift" }
         var users: [String] = []
         for file in files {
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             // `RatingReminderHost(covered: …)` desde el 14 dic 2026 (c467310c8): tapada por otro aviso, se funde y espera.
             let lines = text.components(separatedBy: "\n")
             if let i = lines.firstIndex(where: { $0.contains("RatingReminderHost(") && !$0.contains("struct ") }) {
@@ -387,7 +387,7 @@ final class DesignTests: XCTestCase {
             }
         }
         XCTAssertEqual(users, ["RatingReminderHost.swift"], "«¿Qué tal …?» es la pastilla de la raíz, no una tarjeta de Inicio")
-        let rootView = try String(contentsOf: root.appendingPathComponent("Screens/RootView.swift"), encoding: .utf8)
+        let rootView = try SourceCache.text(root.appendingPathComponent("Screens/RootView.swift"))
         XCTAssertTrue(rootView.contains("FloatingRatingReminder("), "La pastilla flota en la raíz, sobre todas las pestañas")
     }
 
@@ -403,7 +403,7 @@ final class DesignTests: XCTestCase {
         let pattern = try NSRegularExpression(pattern: #"^\s*(?:private |fileprivate )?struct ([A-Za-z0-9]*(?:Row|Card|Header|Head|Chip|Tile|Sheet))\b"#, options: .anchorsMatchLines)
         var found = Set<String>()
         for file in files {
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             for m in pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
                 let name = String(text[Range(m.range(at: 1), in: text)!])
                 found.insert(name)
@@ -423,7 +423,7 @@ final class DesignTests: XCTestCase {
         let files = (FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []).filter { $0.pathExtension == "swift" }
         var still = Set<String>()
         for file in files where file.lastPathComponent != "Surfaces.swift" {
-            guard try String(contentsOf: file, encoding: .utf8).contains("DSSheetHeader(") else { continue }
+            guard try SourceCache.text(file).contains("DSSheetHeader(") else { continue }
             still.insert(file.lastPathComponent)
             XCTAssertTrue(pending.contains(file.lastPathComponent), "\(file.lastPathComponent): hoja con DSSheetHeader suelto; usa DSSheet(title:…) { … }")
         }
@@ -435,18 +435,18 @@ final class DesignTests: XCTestCase {
     func testFixedBarsStopGrowingWithTheText() throws {
         let root = repo.appendingPathComponent("ios/App/Sources")
         for file in ["Screens/HomeHeader.swift", "Design/MacTabStrip.swift", "Screens/RemoteSheet.swift"] {
-            let text = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
+            let text = try SourceCache.text(root.appendingPathComponent(file))
             XCTAssertTrue(text.contains(".dsChromeType()"), "\(file): barra fija sin tope de letra")
         }
         // Lo que topa o esconde la letra (las teclas del control, las pestañas que con letra muy grande quedan en íconos) se
         // amplía al mantener el dedo (30 nov 2026).
         for file in ["Design/Remote.swift", "Design/Filters.swift", "Screens/HomeHeroSlide.swift"] {
-            let text = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
+            let text = try SourceCache.text(root.appendingPathComponent(file))
             XCTAssertTrue(text.contains(".accessibilityShowsLargeContentViewer()"), "\(file): con letra muy grande, mantener el dedo no amplía nada")
         }
         let files = (FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []).filter { $0.pathExtension == "swift" }
         for file in files where file.lastPathComponent != "Tokens.swift" {
-            for (i, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated()
+            for (i, line) in try SourceCache.lines(file).enumerated()
             where line.contains(".dynamicTypeSize(...") && !line.contains("ds-exception") && !line.contains("DS.") {
                 XCTFail("\(file.lastPathComponent):\(i + 1): el tope de letra va con un token (DS.chromeTypeMax) o dsChromeType()")
             }
@@ -461,8 +461,8 @@ final class DesignTests: XCTestCase {
         for root in roots {
             let files = (FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []).filter { $0.pathExtension == "swift" }
             for file in files where file.lastPathComponent != "Strings.swift" {
-                for (i, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated() {
-                    if line.contains("time: .shortened") || line.contains("timeStyle") || line.range(of: #"\.dateTime\.hour\("#, options: .regularExpression) != nil {
+                for (i, line) in try SourceCache.lines(file).enumerated() {
+                    if line.contains("time: .shortened") || line.contains("timeStyle") || line.range(ofRegex: #"\.dateTime\.hour\("#) != nil {
                         problems.append("\(file.lastPathComponent):\(i + 1)")
                     }
                 }
@@ -476,15 +476,15 @@ final class DesignTests: XCTestCase {
     func testFlagsNeverStandAlone() throws {
         let root = repo.appendingPathComponent("ios/App/Sources")
         let files = (FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []).filter { $0.pathExtension == "swift" }
-        let users = try files.filter { try String(contentsOf: $0, encoding: .utf8).contains("LanguageFlags.flagOnly(") }.map(\.lastPathComponent)
+        let users = try files.filter { try SourceCache.text($0).contains("LanguageFlags.flagOnly(") }.map(\.lastPathComponent)
         XCTAssertEqual(users, [], "la bandera con su idioma: LanguageFlags.flagged")
     }
 
     /// Revisión 2 del 11 nov: un ícono por idea. Cada símbolo de `DS.Symbol` está en la tabla de `docs/ios-interfaz.md`, y
     /// ningún texto usa un carácter como ícono («✓ En la TV», «▲ 2»): va el símbolo del sistema.
     func testOneIconPerIdea() throws {
-        let icons = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Icons.swift"), encoding: .utf8)
-        let doc = try String(contentsOf: repo.appendingPathComponent("docs/ios-interfaz.md"), encoding: .utf8)
+        let icons = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Icons.swift"))
+        let doc = try SourceCache.text(repo.appendingPathComponent("docs/ios-interfaz.md"))
         let block = icons.components(separatedBy: "enum Symbol").last ?? ""
         let names = block.matches(of: /static let ([a-zA-Z]+) =|, ([a-zA-Z]+) =/).compactMap { m in (m.output.1 ?? m.output.2).map(String.init) }
         XCTAssertGreaterThan(names.count, 8, "se leyeron los símbolos de DS.Symbol")
@@ -496,11 +496,11 @@ final class DesignTests: XCTestCase {
         let files = (FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []).filter { $0.pathExtension == "swift" }
         var found: [String] = []
         for file in files {
-            for (i, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated() {
+            for (i, line) in try SourceCache.lines(file).enumerated() {
                 let code = line.components(separatedBy: "//").first ?? ""
                 // En toda la app: una letra-ícono dentro de un texto («✓», «↻», «☰», «✕», «△»…). Las estrellas de Letterboxd
                 // («★4», «½») son su forma de escribir la calificación, y «Ajustes › Ver» es un camino, no un ícono.
-                let glyph = code.range(of: #""[^"]*[✓✔↻☰⧉✕✖○□△▲▼▶◀⚡✦⇄]"#, options: .regularExpression) != nil
+                let glyph = code.range(ofRegex: #""[^"]*[✓✔↻☰⧉✕✖○□△▲▼▶◀⚡✦⇄]"#) != nil
                 if glyph || code.contains(#"Text("›"#) || code.contains(#""★ "#) {
                     found.append("\(file.lastPathComponent):\(i + 1)")
                 }
@@ -513,8 +513,8 @@ final class DesignTests: XCTestCase {
         let root = repo.appendingPathComponent("ios/App/Sources")
         let files = (FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? [])
             .filter { $0.pathExtension == "swift" }
-        let texts = try Dictionary(uniqueKeysWithValues: files.map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8)) })
-        let declared = { (name: String) in texts.first { $0.value.range(of: "struct \(name)\\b", options: .regularExpression) != nil } }
+        let texts = try Dictionary(uniqueKeysWithValues: files.map { ($0.lastPathComponent, try SourceCache.text($0)) })
+        let declared = { (name: String) in texts.first { $0.value.range(ofRegex: "struct \(name)\\b") != nil } }
         var problems: [String] = []
         var checked = Set<String>()
         for (file, text) in texts {
@@ -523,7 +523,7 @@ final class DesignTests: XCTestCase {
                 // La vista que se presenta: la primera `Nombre(` en ese renglón o los dos de abajo.
                 let window = lines[i..<min(lines.count, i + 3)].joined(separator: "\n")
                 let after = window[window.range(of: ".sheet(")!.upperBound...]
-                guard let match = after.range(of: #"\{[^A-Z]*([A-Z][A-Za-z]+)\("#, options: .regularExpression) else { continue }
+                guard let match = after.range(ofRegex: #"\{[^A-Z]*([A-Z][A-Za-z]+)\("#) else { continue }
                 let name = String(after[match].drop { $0 != "{" }.dropFirst().drop { !$0.isUppercase }.prefix { $0.isLetter })
                 guard let (home, body) = declared(name), !checked.contains(name) else { continue }
                 if body.contains("NavigationStack") || body.contains("navigationTitle") { continue }   // la barra pone su aire
@@ -538,7 +538,7 @@ final class DesignTests: XCTestCase {
     /// Cada estreno de la línea de Inicio dice cuándo sale (Fernando, 25 nov 2026: el de El Señor de los Anillos salía sin
     /// fecha): sin hora conocida dice «Hoy», nunca un rótulo en blanco.
     func testEveryUpcomingCardSaysWhen() throws {
-        let text = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/HomeTimeline.swift"), encoding: .utf8)
+        let text = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/HomeTimeline.swift"))
         XCTAssertFalse(text.contains("return Text(verbatim: \" \")"), "Una tarjeta de la línea de estrenos quedó sin fecha")
     }
 
@@ -551,7 +551,7 @@ final class DesignTests: XCTestCase {
             .filter { $0.pathExtension == "swift" }
         var problems: [String] = []
         for url in files {
-            let text = try String(contentsOf: url, encoding: .utf8)
+            let text = try SourceCache.text(url)
             let isList = text.contains("DSPosterGrid(") || (text.contains("LazyVGrid(") && text.contains("RankedPosterCard("))
             let filtered = ["SortableGrid(", "FilteredRanking(", "ListFilterMenu(", "ds-exception: filtro propio"].contains { text.contains($0) }
             if isList && !filtered { problems.append(url.lastPathComponent) }

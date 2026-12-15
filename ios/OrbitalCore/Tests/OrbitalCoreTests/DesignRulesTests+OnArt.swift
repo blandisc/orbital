@@ -7,7 +7,7 @@ extension DesignRulesTests {
         var problems: [String] = []
         let dir = repo.appendingPathComponent("ios/App/Sources/Design")
         for name in try FileManager.default.contentsOfDirectory(atPath: dir.path) where name.hasPrefix("Entradas") {
-            let lines = try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8).components(separatedBy: "\n")
+            let lines = try SourceCache.lines(dir.appendingPathComponent(name))
             for (i, line) in lines.enumerated() where line.contains("TitleLogo(") && !line.contains("dark:") {
                 let next = lines[i..<min(i + 4, lines.count)].joined()
                 if !next.contains(".onArt()") { problems.append("\(name):\(i + 1)") }
@@ -22,7 +22,7 @@ extension DesignRulesTests {
 extension DesignRulesTests {
     func testOutlinedDigitsHaveNoSeams() throws {
         let file = repo.appendingPathComponent("ios/App/Sources/Design/Entradas.swift")
-        let text = try String(contentsOf: file, encoding: .utf8)
+        let text = try SourceCache.text(file)
         let problems = text.contains("CTFontCreatePathForGlyph") && !text.contains("glyph.normalized()") ? ["Entradas.swift"] : []
         check(problems, "El contorno de una cifra dibuja sus uniones: une la letra con normalized() antes de trazarla")
     }

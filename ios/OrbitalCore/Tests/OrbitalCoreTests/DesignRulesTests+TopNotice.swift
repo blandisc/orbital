@@ -18,7 +18,7 @@ extension DesignRulesTests {
                 }
                 // Dibujar un aviso porque su estado está puesto, sin pasar por `topNotice`, es lo que hacía chocar a dos.
                 let drawsOnItsOwn = "(if let [a-zA-Z]+ = |if |else if )(notices\\.notice|notices\\.subtitleToast|framing\\.zoomToast|framing\\.framedToast|framing\\.pinching)\\b"
-                if file.name != "PlayerTopNotice.swift", !code.contains("withAnimation"), code.range(of: drawsOnItsOwn, options: .regularExpression) != nil {
+                if file.name != "PlayerTopNotice.swift", !code.contains("withAnimation"), code.range(ofRegex: drawsOnItsOwn) != nil {
                     wrong.append("\(file.name):\(i + 1) aviso de arriba sin `topNotice`")
                 }
             }
@@ -64,7 +64,7 @@ extension DesignRulesTests {
         let start = try XCTUnwrap(indicators.firstIndex { $0.contains("struct DSSpeedPill") })
         let end = try XCTUnwrap(indicators[(start + 1)...].firstIndex { $0.hasPrefix("struct ") || $0.hasPrefix("/// Un aviso breve") })
         let pill = indicators[start..<end].filter { !$0.contains("accessibility") && !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-        let words = pill.filter { $0.range(of: #"Text\("[^"]*\p{L}"#, options: .regularExpression) != nil }
+        let words = pill.filter { $0.range(ofRegex: #"Text\("[^"]*\p{L}"#) != nil }
         XCTAssertEqual(words, [], "el aviso del ×2 no lleva instrucciones: ícono y número")
 
         let tokens = try XCTUnwrap(design.first { $0.name == "Tokens+Player.swift" }).lines.joined(separator: "\n")
@@ -102,7 +102,7 @@ extension DesignRulesTests {
     func testSpeedPillSwapsPlacesWithoutTravelling() throws {
         let screens = try sources(["Screens"])
         let rapido = try XCTUnwrap(screens.first { $0.name == "PlayerScreen+Rapido.swift" }).lines.joined(separator: "\n")
-        XCTAssertNil(rapido.range(of: #"\.animation\([^)]*\), value: frame\)"#, options: .regularExpression), "el ×2 no se desliza a su nuevo lugar")
+        XCTAssertNil(rapido.range(ofRegex: #"\.animation\([^)]*\), value: frame\)"#), "el ×2 no se desliza a su nuevo lugar")
         XCTAssertTrue(rapido.contains(".id(below).transition(.opacity)") && rapido.contains(".animation(DS.Gesture.speedPillSwap, value: below)"),
                       "el ×2 se desvanece en un lugar y aparece en el otro")
         let tokens = try XCTUnwrap(try sources(["Design"]).first { $0.name == "Tokens+Player.swift" }).lines.joined(separator: "\n")

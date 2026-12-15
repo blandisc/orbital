@@ -5,7 +5,7 @@ final class MacScreensTests: XCTestCase {
     private func source(_ path: String) throws -> String {
         var url = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { url.deleteLastPathComponent() }
-        return try String(contentsOf: url.appendingPathComponent("ios/App/Sources/\(path)"), encoding: .utf8)
+        return try SourceCache.text(url.appendingPathComponent("ios/App/Sources/\(path)"))
     }
 
     /// En la Mac toda lista deja aire entre sus grupos: el rótulo de uno no se pega a la explicación del anterior

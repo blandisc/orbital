@@ -28,9 +28,9 @@ final class TranslatedTitleLogoTests: XCTestCase {
     /// Ninguna fila con nombre traducido pone el logo de metahub a ciegas (Top 10, fichas de TMDB).
     func testNoBlindLogoNextToTranslatedNames() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let suggestions = try String(contentsOf: root.appendingPathComponent("Sources/OrbitalCore/ForYou+Suggestions.swift"), encoding: .utf8)
+        let suggestions = try SourceCache.text(root.appendingPathComponent("Sources/OrbitalCore/ForYou+Suggestions.swift"))
         XCTAssertFalse(suggestions.contains("logo: String(format: metahubLogo"), "una fila de TMDB llega traducida: el logo pasa por `says:`")
-        let foryou = try String(contentsOf: root.appendingPathComponent("Sources/OrbitalCore/ForYou.swift"), encoding: .utf8)
+        let foryou = try SourceCache.text(root.appendingPathComponent("Sources/OrbitalCore/ForYou.swift"))
         let chart = try XCTUnwrap(foryou.range(of: "func chartSuggestion")).upperBound
         XCTAssertFalse(foryou[chart...].prefix(600).contains("metahubLogo"), "el Top 10 trae el nombre de tu país: sin logo en inglés")
     }

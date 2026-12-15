@@ -33,7 +33,7 @@ extension DesignRulesTests {
                 }
             }
         }
-        let widgets = try String(contentsOf: repo.appendingPathComponent("ios/App/Widgets/OrbitalWidgets.swift"), encoding: .utf8)
+        let widgets = try SourceCache.text(repo.appendingPathComponent("ios/App/Widgets/OrbitalWidgets.swift"))
         XCTAssertFalse(widgets.contains("GameLiveActivity()"), "«Jugando» no vuelve a la pantalla bloqueada")
         let detail = try XCTUnwrap(try sources().first { $0.name == "GameDetailView.swift" }).lines.joined(separator: "\n")
         XCTAssertFalse(detail.contains(".glassEffect(.regular, in: Capsule())"), "la ficha de un juego no pinta su propio aviso")

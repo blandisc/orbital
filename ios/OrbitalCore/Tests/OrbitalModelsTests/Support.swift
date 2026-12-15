@@ -251,7 +251,8 @@ final class ServicesRig {
         let clock = self.clock
         services = Services(http: http, secrets: secrets, kv: kv, pending: pending, downloadTransport: transport, downloadsRoot: root,
                             freeSpace: { 50_000_000_000 }, cacheRoot: cacheRoot, clock: { clock.now }, builtInTraktClientID: builtInTraktClientID, platform: platform,
-                            capabilities: Capabilities(edition: edition, talksToOrbital: allowsOrbital))
+                            capabilities: Capabilities(edition: edition, talksToOrbital: allowsOrbital),
+                            traktPause: { _ in })   // el reloj de prueba no avanza: con la espera real, la escritura n esperaba n segundos
         let series = try Fixtures.json("cinemeta/meta_series_tt0386676.json")
         http.json["https://v3-cinemeta.strem.io/meta/series/tt0386676.json"] = ["meta": series]
         http.json["https://a.example/manifest.json"] = ["name": "Torrentio", "resources": ["stream", "subtitles"], "types": ["movie", "series"], "idPrefixes": ["tt"]]

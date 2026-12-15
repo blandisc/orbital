@@ -15,7 +15,7 @@ final class HomeButtonRuleTests: XCTestCase {
         let base = ios().appendingPathComponent(folder)
         let all = FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []
         return all.filter { $0.pathExtension == "swift" && !$0.path.contains("/.build/") }
-            .compactMap { url in (try? String(contentsOf: url, encoding: .utf8)).map { (url.lastPathComponent, $0) } }
+            .compactMap { url in (try? SourceCache.text(url)).map { (url.lastPathComponent, $0) } }
     }
 
     func testTheHomeButtonIsWatchedNotHandled() {

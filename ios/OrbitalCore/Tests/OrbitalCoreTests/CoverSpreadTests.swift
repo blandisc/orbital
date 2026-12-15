@@ -20,7 +20,7 @@ final class CoverSpreadTests: XCTestCase {
     func testExploreCardRowsUseCoverSpread() throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("App/Sources/Screens/ListsView.swift")
-        let code = try String(contentsOf: file, encoding: .utf8)
+        let code = try SourceCache.text(file)
         for map in ["studioItems[", "seasonItems[", "genreCharts["] {
             XCTAssertFalse(code.contains("\(map)") && code.contains(".prefix(3).map { Optional($0.poster) }"),
                            "una fila de tarjetas toma sus pósters sin CoverSpread (\(map))")

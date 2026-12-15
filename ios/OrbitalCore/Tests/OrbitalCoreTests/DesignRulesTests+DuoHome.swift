@@ -94,7 +94,7 @@ extension DesignRulesTests {
         var problems: [String] = []
         for source in try sources(["Screens"]) where source.path.contains("Onboarding") {
             for (i, line) in source.lines.enumerated() where line.contains("Scene(") && !line.contains("GuideTraktScene(") {
-                if line.range(of: #"\bGuide\w*Scene\("#, options: .regularExpression) != nil, !line.contains(".guideArt()") {
+                if line.range(ofRegex: #"\bGuide\w*Scene\("#) != nil, !line.contains(".guideArt()") {
                     problems.append("\(source.name):\(i + 1)")
                 }
             }
@@ -114,9 +114,21 @@ extension DesignRulesTests {
     /// `fixedSize` y, si no cabía, lo de abajo quedaba fuera sin poder llegar («Guardar en…», 29 nov 2026).
     func testScrollingSheetsUseTheScrollRecipe() throws {
         let all = try sources(["Design", "Screens"])
+        let call = try NSRegularExpression(pattern: #"(\w+)\([^()]*(?:\([^()]*\))?[^()]*\)\.fittedSheet\(\)"#)
+        // Solo importan las vistas que se abren con fittedSheet: los archivos sin ninguna de ellas no se recorren con la expresión
+        // larga (era de lo más lento de las reglas; el resultado es el mismo).
+        var called: Set<String> = []
+        for source in all {
+            for line in source.lines where line.contains(".fittedSheet()") {
+                for m in call.matches(in: line, range: NSRange(line.startIndex..., in: line)) {
+                    if let r = Range(m.range(at: 1), in: line) { called.insert(String(line[r])) }
+                }
+            }
+        }
         var roots: [String: String] = [:]
         for source in all {
             let joined = source.lines.joined(separator: "\n")
+            guard called.contains(where: { joined.contains("struct \($0)") }) else { continue }
             let pattern = #"struct (\w+)[^{]*\{.*?var body: some View \{\s*(?:let [^\n]*\n\s*)*(\w+)"#
             let regex = try NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators])
             for m in regex.matches(in: joined, range: NSRange(joined.startIndex..., in: joined)) {
@@ -124,9 +136,8 @@ extension DesignRulesTests {
             }
         }
         var problems: [String] = []
-        let call = try NSRegularExpression(pattern: #"(\w+)\([^()]*(?:\([^()]*\))?[^()]*\)\.fittedSheet\(\)"#)
         for source in all {
-            for (i, line) in source.lines.enumerated() {
+            for (i, line) in source.lines.enumerated() where line.contains(".fittedSheet()") {
                 for m in call.matches(in: line, range: NSRange(line.startIndex..., in: line)) {
                     guard let r = Range(m.range(at: 1), in: line) else { continue }
                     if ["ScrollView", "List"].contains(roots[String(line[r])] ?? "") { problems.append("\(source.name):\(i + 1)") }

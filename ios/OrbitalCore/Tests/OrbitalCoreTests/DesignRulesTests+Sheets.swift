@@ -13,22 +13,22 @@ extension DesignRulesTests {
         var loose: [String] = []
         var sheets = 0
         for case let file as URL in files where file.pathExtension == "swift" && file.lastPathComponent != "AppSheet.swift" {
-            let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n")
+            let lines = try SourceCache.lines(file)
             for (i, line) in lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
                 if line.contains(".appSheet(") { sheets += 1 }
                 // También `sheet(isPresented:` sin punto (dentro de una extensión de `View`): así se escapó el filtro de Buscar,
                 // que en el Duo acostado salía encima del pliegue (30 nov 2026).
-                let bare = line.range(of: #"(^|[^.A-Za-z])sheet\((isPresented|item)"#, options: .regularExpression) != nil
+                let bare = line.range(ofRegex: #"(^|[^.A-Za-z])sheet\((isPresented|item)"#) != nil
                 if line.contains(".sheet(") || bare, !pending.contains(file.lastPathComponent) { loose.append("\(file.lastPathComponent):\(i + 1)") }
             }
         }
         XCTAssertGreaterThanOrEqual(sheets, 50, "se leyeron las hojas de ios/App/Sources")
         XCTAssertEqual(loose, [], "Hoja sin la app: usa `.appSheet(` (en la Mac la app truena al abrirla)")
 
-        let wrapper = try String(contentsOf: root.appendingPathComponent("Screens/AppSheet.swift"), encoding: .utf8)
+        let wrapper = try SourceCache.text(root.appendingPathComponent("Screens/AppSheet.swift"))
         XCTAssertTrue(wrapper.contains("{ sheet().environment(env).duoBars().sheetAside(aside) }"), "`appSheet(isPresented:)` pone la app, las barras del Duo y el lugar del sistema en la hoja")
         XCTAssertTrue(wrapper.contains("{ sheet($0).environment(env).duoBars().sheetAside(aside) }"), "`appSheet(item:)` pone la app, las barras del Duo y el lugar del sistema en la hoja")
-        let rootView = try String(contentsOf: root.appendingPathComponent("Screens/RootView.swift"), encoding: .utf8)
+        let rootView = try SourceCache.text(root.appendingPathComponent("Screens/RootView.swift"))
         XCTAssertTrue(rootView.contains("{ sidePanel.environment(env) }"), "el panel de la derecha (inspector) también la lleva")
     }
 
@@ -40,7 +40,7 @@ extension DesignRulesTests {
         var bad: [String] = []
         var found = 0
         for case let file as URL in files where file.pathExtension == "swift" {
-            let code = try String(contentsOf: file, encoding: .utf8)
+            let code = try SourceCache.text(file)
             var search = code.startIndex
             while let hit = code.range(of: "ViewThatFits(in: ", range: search..<code.endIndex) {
                 search = hit.upperBound

@@ -44,7 +44,7 @@ extension DesignRulesTests {
                 if code.hasPrefix("//") || line.contains("ds-exception:") { continue }
                 guard line.contains(".lineLimit(1)") else { continue }
                 let near = file.lines[i..<min(i + 3, file.lines.count)].joined(separator: " ")
-                if near.range(of: #"minimumScaleFactor\(|dsClamp\(""#, options: .regularExpression) != nil { continue }
+                if near.range(ofRegex: #"minimumScaleFactor\(|dsClamp\(""#) != nil { continue }
                 out.append("\(file.path):\(i + 1)")
             }
         }

@@ -116,7 +116,7 @@ extension DesignRulesTests {
                 .filter { $0.pathExtension == "swift" } ?? []
             XCTAssertFalse(files.isEmpty, folder)
             for file in files {
-                let text = try String(contentsOf: file, encoding: .utf8)
+                let text = try SourceCache.text(file)
                 problems += Self.genreOrderProblems(in: text, file: file.lastPathComponent)
                 catalogMarks += text.components(separatedBy: "\n").filter { $0.contains(Self.genreOrderCatalogMark) }.map { _ in file.lastPathComponent }
             }
@@ -125,7 +125,7 @@ extension DesignRulesTests {
         XCTAssertEqual(problems, [], "géneros en el orden del catálogo: usa `chosenGenres` / `chosenExcluded`")
         // Y por nombre, sin contar comentarios: si vuelven al catálogo, esto falla.
         func source(_ path: String) throws -> String {
-            Self.withoutComments(try String(contentsOf: repo.appendingPathComponent(path), encoding: .utf8))
+            Self.withoutComments(try SourceCache.text(repo.appendingPathComponent(path)))
         }
         let filtro = try source("ios/App/Sources/Design/Filtro.swift")
         XCTAssertTrue(filtro.contains("let yes = f.chosenGenres") && filtro.contains("let no = f.chosenExcluded"), "el resumen de Género")

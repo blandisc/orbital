@@ -96,9 +96,11 @@ Qué corre:
   de humo en un navegador real (Playwright), que los ejemplos compartidos Python a Swift (`tests/fixtures/ios`) estén al
   día (`scripts/ios_golden.py` y `git diff`) y que el paquete incluya la interfaz y los íconos.
 - **macOS, pruebas:** `swift test` del paquete `OrbitalCore` (incluye la prueba del sistema de diseño del iPhone), con una
-  versión de Xcode fija (`XCODE_VERSION` arriba del archivo).
+  versión de Xcode fija (`XCODE_VERSION` arriba del archivo). Corre varias a la vez con `ios/scripts/pruebas-swift.sh` (las
+  pocas que fallen se repiten solas, una tras otra) y solo cuando el cambio toca algo que esas pruebas leen (`ios/`,
+  `design/`, `tests/fixtures/`, la paleta y `docs/ios-interfaz.md`): un cambio solo de la TV las salta y el job queda en verde.
 - **macOS, app del iPhone:** XcodeGen genera el proyecto y `xcodebuild` compila la app para el simulador, sin firma, en
-  Debug y en Release. Usa un `Secrets.xcconfig` con claves vacías (las reales no están en git). Desde el 11 nov 2026 es **obligatorio** y
+  Debug y en Release, solo cuando cambia algo en `ios/`. Usa un `Secrets.xcconfig` con claves vacías (las reales no están en git). Desde el 11 nov 2026 es **obligatorio** y
   corre en su propia revisión, «App del iPhone» (`.github/workflows/iphone-app.yml`): si la app no compila, esa revisión
   queda en rojo. Va aparte para que, cuando se cancela porque llegó otro commit, «Pruebas» no salga como «cancelada».
   No frena la etiqueta `tv-estable`, porque la tele no usa la app del iPhone.

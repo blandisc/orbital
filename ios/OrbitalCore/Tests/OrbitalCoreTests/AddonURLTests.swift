@@ -35,10 +35,10 @@ final class AddonURLTests: XCTestCase {
     func testAddonAddressesAreBuiltWithAddonURL() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Sources/OrbitalCore")
         for name in ["StreamFinder+Ask.swift", "StreamFinder.swift", "TorrentLookup.swift", "TorrentioProbe.swift", "ForYou.swift", "Addons.swift"] {
-            let code = try String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)
-            XCTAssertNil(code.range(of: #"URL\(string: "\\\((addon\.|entry\.)?base\)"#, options: .regularExpression), "\(name): usa `addonURL` para la dirección de un complemento")
+            let code = try SourceCache.text(root.appendingPathComponent(name))
+            XCTAssertNil(code.range(ofRegex: #"URL\(string: "\\\((addon\.|entry\.)?base\)"#), "\(name): usa `addonURL` para la dirección de un complemento")
         }
-        let ask = try String(contentsOf: root.appendingPathComponent("StreamFinder+Ask.swift"), encoding: .utf8)
+        let ask = try SourceCache.text(root.appendingPathComponent("StreamFinder+Ask.swift"))
         XCTAssertTrue(ask.contains("addonURL(\"\\(addon.base)/stream/"), "las versiones se piden con `addonURL`")
     }
 }

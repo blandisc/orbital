@@ -48,7 +48,7 @@ extension DesignRulesTests {
                       "sale siempre que la piel no se ve: con mando (el criterio del motor) o con «Botones» apagado")
         XCTAssertFalse(inside.contains("showsQuietPause"), "también en el DS")
         XCTAssertTrue(inside.contains("GamePads.onHome("), "el botón de inicio del mando queda de respaldo")
-        let consola = try String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/BotonDeInicio.swift"), encoding: .utf8)
+        let consola = try SourceCache.text(Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/BotonDeInicio.swift"))
         XCTAssertTrue(consola.contains("BotonOrbitalVista {") && consola.contains("ReglaDelBotonOrbital.seVe(mando: hayMando, botonesEnPantalla:"),
                       "las apps de consola ponen la misma pieza con la misma regla")
     }
@@ -67,8 +67,8 @@ extension DesignRulesTests {
         XCTAssertFalse(inside.contains("GamePauseKey(GamePauseKey.save"), "PP-2B: arriba quedan solo Sonido y Acelerar")
         XCTAssertTrue(strip.contains("ForEach(0 ..< InsideStates.pauseGaps(moments.count)"),
                       "los huecos de la fila salen de `InsideStates.pauseGaps` (con 4 o más momentos, ninguno; nunca un rango al revés)")
-        let consolas = try String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
-            + String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/TelonDeJuego.swift"), encoding: .utf8)
+        let consolas = try SourceCache.text(Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"))
+            + SourceCache.text(Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/TelonDeJuego.swift"))
         XCTAssertFalse(consolas.contains("en pausa\"") || consolas.contains("enPausa("), "PP-1 también en DukeX e iCube")
     }
 
@@ -136,7 +136,7 @@ extension DesignRulesTests {
             XCTAssertFalse(code.contains("Acomodar botones") || code.contains("OrbitalPiel"), "\(s.name): sin el editor de botones")
         }
         // Sus textos tampoco se quedan en el catálogo (revisión del 14 dic 2026).
-        let catalog = try String(contentsOf: repo.appendingPathComponent("ios/App/Resources/Localizable.xcstrings"), encoding: .utf8)
+        let catalog = try SourceCache.text(repo.appendingPathComponent("ios/App/Resources/Localizable.xcstrings"))
         for key in ["A tu medida", "Acomodar botones", "Acomodar: no se guardó (%@)", "Ahí no cabe: el botón Orbital no tendría lugar",
                     "Esta piel no se puede acomodar", "No se puede acomodar", "Esta piel no trae acomodo para esta postura"] {
             XCTAssertFalse(catalog.contains("\"\(key)\": {"), "«\(key)» era del editor de botones: fuera de Localizable.xcstrings")
@@ -258,7 +258,7 @@ extension DesignRulesTests {
         let all = try sources([""])
         func code(_ name: String) throws -> String { try XCTUnwrap(all.first { $0.name == name }, name).lines.joined(separator: "\n") }
         let piece = try code("GamePause.swift"), stage = try code("GamePauseStage.swift"), moments = try code("GameMoments.swift")
-        let consola = try String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
+        let consola = try SourceCache.text(Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"))
         // Sin paneles: cada vidrio es un círculo o una cápsula, recortado a su forma, y no hay otros.
         XCTAssertEqual(Self.pauseGlassOffenders(piece, kind: .orbital), [], "GamePause: solo círculos y cápsulas de vidrio")
         // CL-C (Fer, 14 dic 2026): la pausa, del color de lo que juegas, con la pieza de las hojas del reproductor.
@@ -360,7 +360,7 @@ extension DesignRulesTests {
         XCTAssertEqual(stage.components(separatedBy: "ignoresSafeArea").count - 1, 1, "acostado, el juego respeta la zona segura (la isla); solo el fondo llega a la orilla")
         XCTAssertTrue(stage.contains(".background { DS.video.ignoresSafeArea() }"))
         // El velo de las consolas, con los valores del `ArtVeil` de Orbital (suave bajo el nombre, firme bajo los controles).
-        let plan = try String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PlanDePausa.swift"), encoding: .utf8)
+        let plan = try SourceCache.text(Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PlanDePausa.swift"))
         XCTAssertTrue(plan.contains("veloArriba: Double = \(DesignTokens.Opacity.scrim), veloAbajo: Double = \(DesignTokens.Opacity.scrimStrong)"),
                       "el velo de PausaOrbital tiene los valores del de Orbital")
     }

@@ -11,7 +11,7 @@ final class VPNEditionTests: XCTestCase {
     }
 
     func testStepKeepsTheVPNOnlyInUltraOnIPhone() throws {
-        let yml = try String(contentsOf: app.appendingPathComponent("project.yml"), encoding: .utf8)
+        let yml = try SourceCache.text(app.appendingPathComponent("project.yml"))
         let start = try XCTUnwrap(yml.range(of: "- name: \"VPN local"), "falta el paso de la VPN en project.yml")
         let rest = yml[start.upperBound...]
         let s = String(rest[..<(rest.range(of: "\n      - name: ")?.lowerBound ?? rest.endIndex)])
@@ -22,7 +22,7 @@ final class VPNEditionTests: XCTestCase {
     }
 
     func testTheTunnelOnlyRoutesToThisIPhone() throws {
-        let provider = try String(contentsOf: app.appendingPathComponent("VPN/PacketTunnelProvider.swift"), encoding: .utf8)
+        let provider = try SourceCache.text(app.appendingPathComponent("VPN/PacketTunnelProvider.swift"))
         XCTAssertTrue(provider.contains("includedRoutes = [NEIPv4Route(destinationAddress: Self.deviceAddress, subnetMask: \"255.255.255.255\")]"),
                       "la única ruta es la del propio iPhone")
         XCTAssertFalse(provider.contains("NEIPv4Route.default()"), "la VPN de Orbital nunca toma todo el tráfico")

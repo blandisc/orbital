@@ -6,7 +6,7 @@ import XCTest
 /// pantalla bloqueada.
 extension DesignRulesTests {
     func testTheOpenIslandFitsWhole() throws {
-        let tokens = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Tokens.swift"), encoding: .utf8)
+        let tokens = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Tokens.swift"))
         func value(_ name: String) throws -> Double {
             let pattern = try NSRegularExpression(pattern: "\\b\(name): CGFloat = ([0-9.]+)")
             let match = try XCTUnwrap(pattern.firstMatch(in: tokens, range: NSRange(tokens.startIndex..., in: tokens)), "falta DS.Widget.\(name)")
@@ -20,7 +20,7 @@ extension DesignRulesTests {
         let downloads = try value("islandPoster") * 1.5 + gap + 6 + gap + line
         XCTAssertLessThanOrEqual(downloads, usable, "Descargas en la isla mide \(downloads) pt (caben \(usable))")
 
-        let widget = try String(contentsOf: repo.appendingPathComponent("ios/App/Widgets/TVActivityWidget.swift"), encoding: .utf8)
+        let widget = try SourceCache.text(repo.appendingPathComponent("ios/App/Widgets/TVActivityWidget.swift"))
         let island = try XCTUnwrap(widget.range(of: "DynamicIsland {").map { widget[$0.upperBound...] }?.components(separatedBy: "compactLeading").first)
         XCTAssertTrue(island.contains("TVButtons(state: context.state, size: DS.Widget.islandKey, wide: true)"), "en la isla, botones anchos y bajos con su medida de isla")
         XCTAssertTrue(island.contains("DS.Widget.islandTVPoster"), "en la isla, el póster con su medida de isla")

@@ -36,7 +36,7 @@ final class ExploreListsTests: XCTestCase {
             }
             XCTAssertFalse(list.title.isEmpty || list.about.isEmpty, "\(list.id): nombre y de qué se trata")
             for e in list.items ?? [] {
-                XCTAssertTrue(e.id.range(of: "^tt\\d+(:\\d+:\\d+)?$", options: .regularExpression) != nil, "\(list.id): \(e.id)")
+                XCTAssertTrue(e.id.range(ofRegex: "^tt\\d+(:\\d+:\\d+)?$") != nil, "\(list.id): \(e.id)")
                 XCTAssertEqual(e.kind == "episode", e.id.contains(":"), "\(list.id): \(e.id) y su tipo")
             }
         }

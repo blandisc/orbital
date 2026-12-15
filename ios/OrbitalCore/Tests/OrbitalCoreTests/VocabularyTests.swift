@@ -83,8 +83,8 @@ final class VocabularyTests: XCTestCase {
     /// Un solo formato de día y mes en toda la app: «7 ene», nunca «7.ene» ni «7 ene.».
     func testDayMonthShortIsOneFormat() {
         for month in 1...12 {
-            XCTAssertNotNil(Vocabulary.dayMonthShort(day: 7, month: month, language: "es").range(of: #"^7 [a-z]{3}$"#, options: .regularExpression))
-            XCTAssertNotNil(Vocabulary.dayMonthShort(day: 17, month: month, language: "en").range(of: #"^[A-Z][a-z]{2} 17$"#, options: .regularExpression))
+            XCTAssertNotNil(Vocabulary.dayMonthShort(day: 7, month: month, language: "es").range(ofRegex: #"^7 [a-z]{3}$"#))
+            XCTAssertNotNil(Vocabulary.dayMonthShort(day: 17, month: month, language: "en").range(ofRegex: #"^[A-Z][a-z]{2} 17$"#))
         }
         XCTAssertEqual(Vocabulary.dayMonthShort(day: 7, month: 1, language: "es"), "7 ene")
         XCTAssertEqual(Vocabulary.dayMonthShort(day: 17, month: 12, language: "es"), "17 dic")

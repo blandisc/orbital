@@ -118,6 +118,11 @@ struct MosaicCover: View {
                 cover
             }
         }
+        .overlay(alignment: .bottomTrailing) {
+            // MT4-A: la chapa se apaga mientras se abre (no es del mosaico) y va más abajo, a la derecha y al margen derecho
+            // (Fernando, 25 nov 2026). BM-1: botón propio, fuera del de la portada (un botón dentro de otro no se nombra).
+            if isDoor { MosaicDoorBadge(count: count, action: walk).padding(.horizontal, DS.Space.gutter).offset(y: DS.ParaTiB.badgeDrop).opacity(Double(1 - reach)) }
+        }
         .overlay { demoProbe }
         .onScrollVisibilityChange(threshold: DS.ParaTiB.coverVisibleFrom) { onScreen = $0 }
         // Otro muro solo cuando llegan pósters de verdad distintos; al volver del mosaico, el mismo de antes (Fernando,
@@ -147,16 +152,15 @@ struct MosaicCover: View {
                     veil.modifier(CoverOpening(opening: opening, door: isDoor, unveil: true))
                 }
                 .frame(height: DS.ParaTiB.coverBleedUp + DS.ParaTiB.coverHeight + DS.ParaTiB.coverBleedDown + DS.ParaTiB.doorReveal * reach)
+                // BM-2 (Fer, 15 dic 2026): al jalar, lo que sube detrás de la barra se apaga y arriba queda el hueco vacío de la
+                // marca de Orbital; al terminar de actualizar, vuelve.
+                .pullClearsAbove(DS.ParaTiB.coverBleedUp)
                 .mask { fade }
                 .mask { mosaicEdge }
                 .clipped()
                 .offset(y: DS.ParaTiB.coverBleedDown + DS.ParaTiB.doorReveal * reach)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
-            }
-            .overlay(alignment: .bottomTrailing) {
-                // MT4-A: la chapa se apaga mientras se abre (no es del mosaico) y va más abajo, a la derecha y al margen derecho (Fernando, 25 nov 2026).
-                if isDoor { MosaicDoorBadge(count: count).padding(.horizontal, DS.Space.gutter).offset(y: DS.ParaTiB.badgeDrop).opacity(Double(1 - reach)) }
             }
             .contentShape(Rectangle())
             // Solo lo de lado, y medido una vez por ancho: al deslizar la página la portada no se mueve a lo ancho, y leer la
@@ -326,8 +330,8 @@ struct MosaicCover: View {
         .frame(width: columnWidth, height: loop * 2, alignment: .top)
     }
 
-    /// Las orillas: arriba sube mucho más que la pantalla (al jalar para actualizar siguen los pósters, Fernando, 31 oct
-    /// 2026) y pasa detrás del título y la barra sin corte; abajo se apaga
+    /// Las orillas: arriba sube mucho más que la pantalla y pasa detrás del título y la barra sin corte (al jalar para
+    /// actualizar esa parte se apaga y deja el hueco de la luna, `pullClearsAbove`, 15 dic 2026); abajo se apaga
     /// hasta perderse bajo los círculos.
     private var fade: some View {
         let up = DS.ParaTiB.coverBleedUp, total = up + DS.ParaTiB.coverHeight + DS.ParaTiB.coverBleedDown
@@ -419,17 +423,27 @@ private struct CoverOpening: ViewModifier {
 }
 
 /// MO1 · PU4-A (Fernando, 10 dic 2026): la puerta del mosaico es un círculo de vidrio con la cuadrícula
-/// (`DS.Symbol.mosaic`), el mismo que abre el mosaico en Inicio; ya no una cápsula con texto. VoiceOver dice
-/// «Pasea por tus 96» desde la portada entera.
+/// (`DS.Symbol.mosaic`), el mismo que abre el mosaico en Inicio; ya no una cápsula con texto.
+/// BM-1 (Fer, 15 dic 2026: «hay un botón y ese botón no lo veo»): el vidrio claro sobre pósters que se mueven se confundía
+/// con el muro. Ahora es un botón de verdad, aparte de la portada: vidrio oscuro (`DS.scrimStrong`), la cuadrícula rellena y
+/// su sombra, y VoiceOver lo nombra («Abrir el mosaico»).
 struct MosaicDoorBadge: View {
     let count: Int
+    let action: () -> Void
 
     var body: some View {
-        Image(systemName: DS.Symbol.mosaic)
-            .font(DS.TextRecipe.cardTitle.font).foregroundStyle(DS.text)
-            .frame(width: DS.Size.touchTarget + DS.Space.s4, height: DS.Size.touchTarget + DS.Space.s4)
-            .glassEffect(.regular, in: Circle())
-        .accessibilityHidden(true)   // la portada entera dice «Pasea por tus 96»
+        Button(action: action) {
+            Image(systemName: DS.Symbol.mosaic).symbolVariant(.fill)
+                .font(DS.TextRecipe.cardTitle.font).foregroundStyle(DS.text)
+                .frame(width: DS.Size.touchTarget + DS.Space.s4, height: DS.Size.touchTarget + DS.Space.s4)
+                .glassEffect(.regular.tint(DS.scrimStrong).interactive(), in: Circle())
+                .shadow(DS.Elevation.low)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Abrir el mosaico"))
+        .accessibilityHint(Text("Pasea por tus \(count)"))
+        .accessibilityIdentifier("paraTi-mosaic-button")
     }
 }
 
