@@ -290,6 +290,8 @@ veces se traba» y «los controles aparecen los dos como conectados cuando no lo
   - «Sin noticias de la TV hace 9 s»: no se quita con una respuesta suelta, y saca el pad básico abajo.
   - Caída: qué tramo falló, con «Intentar ya».
   - Una tecla que la TV no tomó: a dónde fue, en palabras.
+  - Mientras dice «Poniéndose al día…» la hoja no cambia de alto (15 dic 2026, «le dan ahí ataques de crecimiento»): al
+    quedar al día toma su alto una sola vez (`RemoteSheet.holdsHeight`).
   - Al día no lleva puntito (15 dic 2026, «no me encanta el puntito»): el punto ámbar o rojo sale solo cuando hay algo
     que avisar, después del texto, para que el texto no se mueva.
 - Un control de juego que la TV no oye va atenuado, y «wired» no se pinta como cable (puede ser el receptor USB).
