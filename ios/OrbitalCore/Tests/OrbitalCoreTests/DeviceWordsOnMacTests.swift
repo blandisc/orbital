@@ -91,6 +91,8 @@ final class DeviceWordsOnMacTests: XCTestCase {
         "Falta %@ en tu iPhone", "Falta StikDebug en tu iPhone", "Juegos en tu iPhone",
         "La foto llega la próxima vez que salgas del juego en tu iPhone.",
         "No se pudo abrir el archivo. Cópialo a «En mi iPhone» en Archivos y elígelo de ahí.",   // modo rápido de Juegos
+        "Baja el juego a tu iPhone para ponerle esta partida", "Baja el juego a tu iPhone y vuelve a abrir el archivo",   // partida de otra app (PO-A): solo Ultra en el iPhone
+        "La de ahora · llegó de tu iPhone",   // Partidas de un juego de dentro
         "Se borra la copia de tu OneDrive. El juego se queda en la TV y en tu iPhone. Fuera de casa no se podrá bajar.",
         "La TV ya no reconoce este iPhone",   // el control de la TV: la Mac y el iPad no se conectan a ella
         "Solo en este iPhone",   // los momentos del juego de dentro (solo hay en el iPhone)

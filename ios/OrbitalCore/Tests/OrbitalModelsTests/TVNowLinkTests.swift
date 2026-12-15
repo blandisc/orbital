@@ -150,6 +150,9 @@ final class TVNowLinkTests: XCTestCase {
         rig.http.json[now] = ["playing": Self.movie, "ui": ["screen": "player"]]
         let model = TVNowModel(rig.services, intervalSeconds: 0.02)
         model.setActive(true)
+        // La primera respuesta sí cambia cosas (lo que suena, «al día»): se cuenta desde que llegó, no tras un tiempo fijo
+        // (con la Mac cargada, 60 ms no alcanzaban y la primera respuesta caía dentro de la cuenta: 5 > 2).
+        for _ in 0..<100 where !(model.answered && model.now != nil && !model.catchingUp) { try await Task.sleep(nanoseconds: 20_000_000) }
         try await Task.sleep(nanoseconds: 60_000_000)
         var changes = 0
         let watch = model.onChange { changes += 1 }

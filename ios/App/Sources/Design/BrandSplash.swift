@@ -13,9 +13,10 @@ enum LogoParts: Equatable { case full, word, mark }
 /// se lee al despegar y sigue al logotipo de verdad (antes aterrizaba ~40 pt abajo y saltaba), y al llegar se cruza con él.
 /// En un iPhone angosto (sin el planeta en Inicio) aterriza la palabra y el planeta se desvanece en el vuelo.
 struct LaunchSplash: View {
+    /// Dónde está el logotipo de Inicio y si Inicio ya está listo: se lo pasa la raíz (la pieza no lee el estado de la app).
+    let ui: AppUI
     let finished: () -> Void
 
-    private let ui = AppEnvironment.shared.ui
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var drawn = false
     @State private var lettersUp = false

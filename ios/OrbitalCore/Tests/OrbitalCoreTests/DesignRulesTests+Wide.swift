@@ -128,7 +128,10 @@ extension DesignRulesTests {
         XCTAssertTrue(paraTi[strip...].prefix(900).contains("posters.suffix(fits)"), "La tira muestra solo los carteles que caben (los cuenta con su ancho)")
         for (name, text) in [("DecideDoor.swift", paraTi), ("Collections.swift", collections)] {
             XCTAssertTrue(text.contains(".fixedSize(horizontal: false, vertical: true)\n                .layoutPriority(1)")
-                          || text.contains(".fixedSize(horizontal: false, vertical: true)\n            .layoutPriority(1)"),
+                          || text.contains(".fixedSize(horizontal: false, vertical: true)\n            .layoutPriority(1)")
+                          // La temporada (0f6ed9c0e, 15 dic 2026): el texto (`words`) ya trae su alto fijo y toma la prioridad junto al
+                          // abanico; con poco ancho va en dos pisos y no hay nada a su lado.
+                          || text.contains("words.layoutPriority(1)") && text.contains("var words: some View") && text.contains(".fixedSize(horizontal: false, vertical: true)"),
                           "\(name): el texto junto a la tira tiene prioridad")
         }
     }

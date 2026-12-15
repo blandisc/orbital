@@ -63,8 +63,17 @@ struct GamesSettingsView: View {
 /// 2e (14 dic 2026): las apps de Switch que arma tu Mac van firmadas con un certificado que vence el 13 jun 2027. Un mes antes
 /// se avisa aquí (`SwitchSigning`); `-demo-switch-signing` lo enseña en la muestra.
 private struct SwitchSigningSection: View {
+    /// La muestra solo en DEBUG: la app de verdad no lee banderas `-demo-*`.
+    private static var demo: Bool {
+        #if DEBUG
+        Demo.has("-demo-switch-signing")
+        #else
+        false
+        #endif
+    }
+
     var body: some View {
-        let demo = Demo.has("-demo-switch-signing")
+        let demo = Self.demo
         let now = demo ? SwitchSigning.expires.addingTimeInterval(-7 * 86_400) : Date.now
         // Solo con algún juego que tu Mac te armó; si el último ya se armó después de que venciera, ya va firmado de nuevo.
         if let notice = SwitchSigning.notice(now: now, builtByMac: demo || !MacPrepared.ids.isEmpty,

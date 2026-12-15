@@ -59,7 +59,7 @@ struct GameSavesView: View {
             .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(importedAs: "mx.iracheta.orbital.partida"), .data]) { result in
                 if case .success(let url) = result { SaveImport.shared.receive(url, for: game, env: env) }
             }
-            .appSheet(item: SaveImport.shared.binding(fromSaves: true)) { _ in SaveImportSheet(model: SaveImport.shared).environment(env) }
+            .appSheet(item: SaveImport.shared.binding(fromSaves: true)) { _ in SaveImportView(model: SaveImport.shared).environment(env) }
             .onChange(of: SaveImport.shared.puestas) { Task { await saves?.load() } }   // la que pusiste, y la anterior
             .task(id: partida) {
                 let model = saves ?? GameSaves(partida: partida, motor: engine.id, juego: game.phoneGame?.id)

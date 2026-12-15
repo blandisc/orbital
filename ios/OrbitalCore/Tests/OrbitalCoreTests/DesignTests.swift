@@ -378,9 +378,12 @@ final class DesignTests: XCTestCase {
         var users: [String] = []
         for file in files {
             let text = try String(contentsOf: file, encoding: .utf8)
-            if text.components(separatedBy: "\n").contains(where: { $0.contains("RatingReminderHost()") && !$0.contains("struct ") }) {
+            // `RatingReminderHost(covered: …)` desde el 14 dic 2026 (c467310c8): tapada por otro aviso, se funde y espera.
+            let lines = text.components(separatedBy: "\n")
+            if let i = lines.firstIndex(where: { $0.contains("RatingReminderHost(") && !$0.contains("struct ") }) {
                 users.append(file.lastPathComponent)
-                XCTAssertTrue(text.contains("RatingReminderHost().dsNoticePlacement"), "\(file.lastPathComponent): calificar flota como aviso")
+                let call = lines[i...min(i + 1, lines.count - 1)].joined()
+                XCTAssertTrue(call.contains(".dsNoticePlacement("), "\(file.lastPathComponent): calificar flota como aviso")
             }
         }
         XCTAssertEqual(users, ["RatingReminderHost.swift"], "«¿Qué tal …?» es la pastilla de la raíz, no una tarjeta de Inicio")

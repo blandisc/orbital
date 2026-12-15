@@ -61,7 +61,9 @@ extension DesignRulesTests {
         let root = try appFile("Screens/RootView.swift")
         XCTAssertTrue(root.contains("MainTabs().opacity(splashing && ui.splashCovers ? 0 : 1)"), "Inicio tapado no se pinta (y sin entrada vuelve solo)")
         XCTAssertTrue(root.contains("env.ui.splashCovers = true"))
-        XCTAssertTrue(try appFile("Design/Entrance.swift").contains("|| AppEnvironment.shared.ui.splashCovers"), "lo que llega tapado ya está: Inicio no se mueve al abrirse")
+        // La pieza no lee el estado de la app (DesignBoundaryTests): la raíz le conecta la tapa.
+        XCTAssertTrue(try appFile("Design/Entrance.swift").contains("|| EntranceCover.active()"), "lo que llega tapado ya está: Inicio no se mueve al abrirse")
+        XCTAssertTrue(root.contains("EntranceCover.active = { env.ui.splashCovers }"), "la raíz le dice a la entrada de los estantes si la tapa está")
     }
 
     /// El logotipo de Inicio no repite la entrada si ya se vio, dice dónde está también sin el planeta (iPhone angosto) y qué

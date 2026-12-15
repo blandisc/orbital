@@ -20,7 +20,7 @@ private struct Entrance: ViewModifier {
         let first = Self.opened[screen] ?? now
         if Self.opened[screen] == nil { Self.opened[screen] = now }
         // Lo que llega tapado por la entrada de la app ya está: al abrirse el fondo, Inicio no se mueve (EN-A).
-        let late = now - first > DS.Motion.entranceWindow || AppEnvironment.shared.ui.splashCovers
+        let late = now - first > DS.Motion.entranceWindow || EntranceCover.active()
         if late { Self.seen.insert(id) }
         _shown = State(initialValue: late || Self.seen.contains(id))
         #if MAC_DRIVE
@@ -37,6 +37,12 @@ private struct Entrance: ViewModifier {
                 withAnimation((DS.Motion.enter(reduceMotion) ?? DS.Motion.fade).delay(Double(min(order, DS.Motion.entranceMax)) * DS.Motion.entranceStep)) { shown = true }
             }
     }
+}
+
+/// La entrada de la app tapa la pantalla (EN-A): lo que llega debajo ya está. Lo conecta la raíz (`RootView`), para que la
+/// pieza no lea el estado de la app.
+enum EntranceCover {
+    @MainActor static var active: @MainActor () -> Bool = { false }
 }
 
 extension View {

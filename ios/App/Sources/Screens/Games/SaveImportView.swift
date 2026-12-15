@@ -3,7 +3,7 @@ import SwiftUI
 
 /// La hoja de una partida que llegó de otra app (`SaveImport`): si no se sabe de qué juego es, «¿De qué juego es?» con tus
 /// juegos de adentro; si se sabe, la confirmación (el archivo, su fecha y que la de antes se guarda como anterior).
-struct SaveImportSheet: View {
+struct SaveImportView: View {
     @Environment(AppEnvironment.self) private var env
     @Bindable var model: SaveImport
 

@@ -34,6 +34,7 @@ struct RootView: View {
         let splash = wanted && !Self.launched
         Self.launched = true
         _splashing = State(wrappedValue: splash)
+        EntranceCover.active = { env.ui.splashCovers }
         if splash { env.ui.splashing = true; env.ui.brandEntered = true; env.ui.splashCovers = true }   // EN-A: sin repetir la entrada; Inicio no se pinta tapado
         _session = State(wrappedValue: ModelObserver(env.session))
         _services = State(wrappedValue: ModelObserver(env.services))
@@ -47,7 +48,7 @@ struct RootView: View {
         .environment(\.playerZoom, playerZoom)
         .background(DS.bg.ignoresSafeArea())
         .overlay { DownloadFlightLayer(flight: ui.downloadFlight, libraryCenter: { [ui] in ui.libraryTabCenter }).ignoresSafeArea() }
-        .overlay { if splashing { LaunchSplash { splashing = false; ui.splashing = false } } }))
+        .overlay { if splashing { LaunchSplash(ui: ui) { splashing = false; ui.splashing = false } } }))
     }
 
     /// Lo que se abre a pantalla completa: el reproductor, la guía y las historias (una pieza por cubierta).

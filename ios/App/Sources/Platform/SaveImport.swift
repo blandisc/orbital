@@ -142,7 +142,7 @@ private struct SaveImportHost: ViewModifier {
     @Bindable private var model = SaveImport.shared
 
     func body(content: Content) -> some View {
-        content.appSheet(item: model.binding(fromSaves: false)) { _ in SaveImportSheet(model: model).environment(env) }
+        content.appSheet(item: model.binding(fromSaves: false)) { _ in SaveImportView(model: model).environment(env) }
             .task {
                 // `-demo-save-import <ruta>`: como si la hubieras abierto con Compartir › Orbital (para probarlo sin Archivos).
                 guard Demo.isOn, let path = Demo.value(after: "-demo-save-import") else { return }
