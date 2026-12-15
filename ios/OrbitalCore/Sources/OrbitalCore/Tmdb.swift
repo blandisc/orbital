@@ -166,8 +166,9 @@ public struct Tmdb: Sendable {
     public func details(kind: String, tmdbID: Int, urgent: Bool = false) async throws -> TmdbDetails {
         let memoKey = "logo:\(language):\(kind):\(tmdbID)"   // «logo:»: las de antes no traían `localLogo`
         if let memo, let hit = await memo.get(memoKey) { return hit }
-        let fresh = urgent ? try await fetchDetails(kind: kind, tmdbID: tmdbID)
-            : try await gate.details(memoKey) { try await fetchDetails(kind: kind, tmdbID: tmdbID) }
+        // Lo urgente no hace fila, pero sí se junta con la misma ficha si ya va en camino (la precarga del filtro pedía
+        // las mismas 18 dos veces: revisión de rapidez del 15 dic 2026).
+        let fresh = try await gate.details(memoKey, capped: !urgent) { try await fetchDetails(kind: kind, tmdbID: tmdbID) }
         if let memo, fresh.imdb != nil { await memo.set(memoKey, fresh) }
         return fresh
     }
@@ -509,10 +510,10 @@ public actor TmdbDetailsGate {
     private var waiters: [String: Set<Int>] = [:]
     private var nextWaiter = 0
 
-    func details(_ key: String, _ fetch: @escaping @Sendable () async throws -> TmdbDetails) async throws -> TmdbDetails {
+    func details(_ key: String, capped: Bool = true, _ fetch: @escaping @Sendable () async throws -> TmdbDetails) async throws -> TmdbDetails {
         let task: Task<TmdbDetails, any Error>
         if let running = inflight[key] { task = running } else {
-            task = Task { try await self.limited(fetch) }
+            task = capped ? Task { try await self.limited(fetch) } : Task { try await fetch() }
             inflight[key] = task
         }
         nextWaiter += 1

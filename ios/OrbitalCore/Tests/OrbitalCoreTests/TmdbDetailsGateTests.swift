@@ -47,6 +47,30 @@ final class TmdbDetailsGateTests: XCTestCase {
         XCTAssertEqual(calls, 1)
     }
 
+    /// Lo urgente (lo que tocaste, el filtro avanzado) no hace fila detrás de lo de fondo, pero tampoco pide otra vez una
+    /// ficha que ya va en camino: la precarga del filtro y «Ver resultados» pedían las mismas dos veces (15 dic 2026).
+    func testUrgentSkipsTheLineButJoinsTheSameTitle() async throws {
+        let gate = TmdbDetailsGate(limit: 1), counter = Counter(), probe = Probe()
+        let blocker = Task { try await gate.details("fondo", Self.slow(probe)) }   // ocupa el único lugar
+        await Self.waitFor { await probe.started == 1 }
+        let start = Date()
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for _ in 1...3 {
+                group.addTask {
+                    _ = try await gate.details("urgente", capped: false) {
+                        await counter.enter(); try await Task.sleep(nanoseconds: 50_000_000); await counter.leave()
+                        return Self.details(2)
+                    }
+                }
+            }
+            try await group.waitForAll()   // no esperó al de fondo (tarda 10 s)
+        }
+        let calls = await counter.calls
+        XCTAssertEqual(calls, 1)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 2)
+        blocker.cancel()
+    }
+
     /// Lo que sale a la red y espera a que la cancelen (hasta 10 s): dice si la cancelaron.
     private actor Probe {
         var started = 0, cancelled = 0, finished = 0
