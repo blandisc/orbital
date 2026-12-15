@@ -76,7 +76,7 @@
         }
       }
     },
-    "%@ antes de quitar las que ya viste": {
+    "%@ antes de quitar lo que ya viste": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -4202,17 +4202,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Before the 90s"
-          }
-        }
-      }
-    },
-    "Antes de quitar las que ya viste": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Before removing what you've watched"
           }
         }
       }
@@ -38297,17 +38286,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No versions yet"
-          }
-        }
-      }
-    },
-    "Sin vistas": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unwatched"
           }
         }
       }

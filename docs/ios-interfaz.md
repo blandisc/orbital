@@ -943,7 +943,7 @@ misma altura en toda la fila**. El nombre pasa a la barra de arriba cuando el gr
 `.listInside(title:art:tint:)` (`Design/ListInside.swift`) con el encabezado de siempre en su estilo de lista
 (`DSPageHeader(style: .inside…)`) y sus medidas en `DS.ListInside`. Los resultados de la búsqueda
 avanzada son una lista más (RS-B, Fer, 14 dic 2026: «como la TV»): «Con tu filtro», sin emblema, con la cifra debajo («24
-títulos», y «antes de quitar las que ya viste» pegado a ella); lo filtrado lo dicen sus cuadritos, y los géneros, en el
+títulos», y «antes de quitar lo que ya viste» pegado a ella); lo filtrado lo dicen sus cuadritos, y los géneros, en el
 orden en que los marcaste (GO-B). Lo cuidan `DesignRulesTests+ListInside`, `DesignRulesTests+GenreOrder` y `ListInsideUITests`.
 
 ### Una pregunta, una puerta (13 nov 2026)

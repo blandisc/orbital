@@ -114,6 +114,33 @@ final class AdvancedFilterGenreMatchTests: XCTestCase {
         XCTAssertEqual(f.withCatalogOrder, g.withCatalogOrder, "para contar y buscar, el orden no cuenta")
     }
 
+    /// Los pares de series (Acción y Aventura, Ciencia ficción y Fantasía) también en el orden en que los marcaste: dos pares
+    /// marcados al revés del catálogo.
+    func testLosParesDeSeriesVanEnElOrdenEnQueLosMarcaste() {
+        var f = AdvancedFilter()
+        f.format = .series
+        f.genres.insert("ciencia-ficcion"); f.genres.insert("accion")
+        f.excluded.insert("fantasia"); f.excluded.insert("aventura")
+        XCTAssertEqual(f.seriesPairs.map(\.wanted), ["Ciencia ficción", "Acción"], "Fantasía se quitó primero: su par va primero")
+        XCTAssertEqual(f.seriesPairs.map(\.unwanted), ["Fantasía", "Aventura"])
+    }
+
+    /// Una salida que se queda (solo cambió el orden) se lleva el reloj de ahora: la hora de «Que acabe antes de…», el día y
+    /// el año (antes se quedaba con los de cuando se contó).
+    func testLaSalidaQueSeQuedaLlevaElRelojDeAhora() {
+        var old = AdvancedFilter()
+        old.genres = ["terror", "comedia"]; old.nowMinute = 600; old.today = "2026-12-13"; old.currentYear = 2025
+        let rescue = old.rescueTries[0]
+        var now = old
+        now.nowMinute = 1_200; now.today = "2026-12-14"; now.currentYear = 2026; now.sort = .votes
+        let kept = rescue.keeping(now).filter
+        XCTAssertEqual(kept.nowMinute, 1_200)
+        XCTAssertEqual(kept.today, "2026-12-14")
+        XCTAssertEqual(kept.currentYear, 2026)
+        XCTAssertEqual(kept.sort, .votes)
+        XCTAssertEqual(kept.genreMatch, .any, "la salida sigue siendo la misma")
+    }
+
     /// La cifra de los resultados (RS-B, revisión del 14 dic 2026): singular o plural en cada caso, «Más de» topado, «Hasta» y
     /// la nota de lo que ya viste pegada a la cifra.
     func testLaCifraDiceSingularPluralMasDeYHasta() {
@@ -127,7 +154,7 @@ final class AdvancedFilterGenreMatchTests: XCTestCase {
         XCTAssertTrue(big.beforeWatched)
         XCTAssertEqual(FilterCount(movies: 0).words(upTo: false, beforeWatched: false).key, "%@ títulos")
         XCTAssertFalse(FilterCount().words(upTo: false, beforeWatched: true).beforeWatched, "con cero, sin la nota")
-        XCTAssertEqual(FilterCount.Words.beforeWatchedKey, "%@ antes de quitar las que ya viste", "la cifra va primero y la nota pegada")
+        XCTAssertEqual(FilterCount.Words.beforeWatchedKey, "%@ antes de quitar lo que ya viste", "la cifra va primero y la nota pegada")
     }
 
     /// Un filtro guardado antes de GO-B (sin el orden) se lee igual, con los géneros en el orden del catálogo.

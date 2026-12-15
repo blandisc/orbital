@@ -12,22 +12,32 @@ final class ListInsideUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
     }
 
+    /// Marca un género y espera a que quede marcado. Un toque mientras el cajón aún sube se pierde (en el 17 Pro, 14 dic 2026:
+    /// solo quedaba Drama y no salía el selector); se reintenta una vez.
+    private func mark(_ tile: XCUIElement) -> Bool {
+        let on = { XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: tile)], timeout: 3) == .completed }
+        tile.tap()
+        if on() { return true }
+        tile.tap()
+        return on()
+    }
+
     private func shot(_ app: XCUIApplication, _ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
     }
 
     func testVariosGenerosConTodosOCualquiera() {
         let app = XCUIApplication()
-        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-appearance", "dark", "-demo-tmdb", "-demo-tab", "2", "-demo-filter", "clear", "-demo-open", "filter-genre"]
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-appearance", "dark", "-demo-tmdb", "-demo-tab", "2", "-demo-open", "filter-genre"]
         app.launch()
         let comedy = app.buttons["filter-genre-comedia"]
         XCTAssertTrue(comedy.waitForExistence(timeout: 25), "el cajón abre en Género")
         // Con uno solo no hay «Todos · Cualquiera»: aparece debajo de los géneros cuando hay dos o más marcados (como la TV).
-        comedy.tap()
+        XCTAssertTrue(mark(comedy), "Comedia marcada")
         XCTAssertFalse(option(app, "Cualquiera").waitForExistence(timeout: 2), "con un género, sin selector")
         let drama = app.buttons["filter-genre-drama"]
         XCTAssertTrue(drama.waitForExistence(timeout: 5))
-        drama.tap()
+        XCTAssertTrue(mark(drama), "Drama marcado")
         let all = app.staticTexts["Que tenga todos a la vez"]
         XCTAssertTrue(all.waitForExistence(timeout: 5), "de entrada, «Todos»")
         let any = option(app, "Cualquiera")

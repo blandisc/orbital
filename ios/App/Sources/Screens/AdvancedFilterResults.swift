@@ -23,7 +23,7 @@ struct FilterResultsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 // RS-B (Fer, 14 dic 2026): como una colección abierta de la TV, «Con tu filtro» en grande y debajo la cifra («24
-                // títulos», «… antes de quitar las que ya viste»); lo filtrado, en los cuadritos. Para VoiceOver, un solo encabezado.
+                // títulos», «… antes de quitar lo que ya viste»); lo filtrado, en los cuadritos. Para VoiceOver, un solo encabezado.
                 DSPageHeader(style: .inside(long: false), title: Text("Con tu filtro"),
                              detail: ResultCountHeader.line(count: model.count, upTo: model.countUpTo,
                                                             beforeWatched: model.filter.hideWatched && model.filter.awards.isEmpty, language: language)) { EmptyView() }

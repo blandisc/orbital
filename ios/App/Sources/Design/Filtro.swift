@@ -324,7 +324,7 @@ struct FilterPanel<Content: View>: View {
 /// con «Con tu filtro» en grande y esta línea debajo (antes, la cifra grande y cuántas películas y cuántas series).
 enum ResultCountHeader {
     /// La línea bajo «Con tu filtro»: solo la cifra y, con lo que ya viste puesto, su nota pegada («24 títulos antes de quitar
-    /// las que ya viste»). Lo filtrado lo dicen los cuadritos de abajo (revisión del 14 dic 2026: la línea lo repetía y se
+    /// lo que ya viste»). Lo filtrado lo dicen los cuadritos de abajo (revisión del 14 dic 2026: la línea lo repetía y se
     /// cortaba con muchos géneros). Las palabras salen de `FilterCount.words`. Sin cuenta todavía, nada.
     static func line(count: FilterCount?, upTo: Bool, beforeWatched: Bool, language: String) -> Text? {
         guard let w = count?.words(upTo: upTo, beforeWatched: beforeWatched) else { return nil }

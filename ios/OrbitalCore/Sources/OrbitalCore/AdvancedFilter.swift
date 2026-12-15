@@ -184,6 +184,7 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
         public func keeping(_ current: AdvancedFilter) -> Rescue {
             var f = filter
             f.sort = current.sort
+            f.nowMinute = current.nowMinute; f.today = current.today; f.currentYear = current.currentYear   // el reloj de ahora
             f.genreOrder = AdvancedFilter.ordered(f.genres, after: current.genreOrder)
             f.excludedOrder = AdvancedFilter.ordered(f.excluded, after: current.excludedOrder)
             return Rescue(way: way, filter: f, count: count, upTo: upTo)
@@ -374,12 +375,12 @@ public struct FilterCount: Sendable, Equatable, Codable {
 extension FilterCount {
     /// La cifra de los resultados en palabras (claves de Localizable, con `%@` para el número ya escrito): «Más de 20,000
     /// títulos», «Hasta 1 título», «24 títulos»; singular o plural en cada caso. Con lo que ya viste puesto, la nota va pegada a
-    /// la cifra (`beforeWatched`, «24 títulos antes de quitar las que ya viste»): el número es de antes de quitarlas.
+    /// la cifra (`beforeWatched`, «24 títulos antes de quitar lo que ya viste»): el número es de antes de quitarlo.
     public struct Words: Equatable, Sendable {
         public let key: String
         public let shown: Int
         public let beforeWatched: Bool
-        public static let beforeWatchedKey = "%@ antes de quitar las que ya viste"
+        public static let beforeWatchedKey = "%@ antes de quitar lo que ya viste"
     }
     public func words(upTo: Bool, beforeWatched: Bool) -> Words {
         let one = total == 1

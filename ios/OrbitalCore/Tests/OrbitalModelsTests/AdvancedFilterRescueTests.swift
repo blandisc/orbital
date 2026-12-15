@@ -122,6 +122,27 @@ final class AdvancedFilterRescueTests: XCTestCase {
         XCTAssertEqual(model.rescue?.filter.genreOrder, ["terror", "comedia"])
         XCTAssertEqual(rig.http.calls.count, asked + 0, "ni la cuenta ni la salida se volvieron a pedir")
     }
+
+    /// En la app, cambiar el orden es quitar un género y volver a ponerlo: en medio hay otro filtro con resultados. Al volver,
+    /// la salida y la cuenta son las de antes: no se vuelve a pedir nada (antes el filtro de en medio tiraba la salida y se
+    /// volvían a contar las cinco).
+    func testQuitarUnGeneroYVolverloAPonerNoVuelveAContar() async throws {
+        let rig = try rig()
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        model.filter = scary()
+        await settle(model)
+        XCTAssertEqual(model.rescue?.way, .anyGenre)
+        model.filter.genres.remove("comedia")   // solo Terror: 200
+        await settle(model)
+        XCTAssertEqual(model.preview?.count.total, 200)
+        XCTAssertNil(model.rescue, "con resultados no hay salida que enseñar")
+        let asked = rig.http.calls.count
+        model.filter.genres.insert("comedia")   // Terror y luego Comedia
+        await settle(model)
+        XCTAssertEqual(model.rescue?.way, .anyGenre)
+        XCTAssertEqual(model.rescue?.filter.genreOrder, ["terror", "comedia"])
+        XCTAssertEqual(rig.http.calls.count, asked, "ni la cuenta ni las salidas se volvieron a pedir")
+    }
 }
 
 private final class Release: @unchecked Sendable {

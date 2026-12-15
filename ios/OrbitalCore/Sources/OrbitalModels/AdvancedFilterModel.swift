@@ -94,7 +94,9 @@ public final class AdvancedFilterModel: ObservableModel {
         didSet {
             // Cada cero de un filtro nuevo busca su salida (también cero tras cero: antes el segundo no se volvía a calcular).
             if preview?.count.total == 0 { if !rescueIsCurrent, rescueTask == nil { scheduleRescue() } }
-            else { rescueTask?.cancel(); rescueTask = nil; found = nil }
+            // Con resultados, la salida guardada se queda (`rescue` solo la enseña para su filtro): quitar un género y volver a
+            // ponerlo (cambiar el orden en la app) no vuelve a contar las cinco salidas.
+            else { rescueTask?.cancel(); rescueTask = nil }
             if preview != oldValue { changed() }
         }
     }
