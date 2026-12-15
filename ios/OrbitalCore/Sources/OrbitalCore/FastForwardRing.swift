@@ -14,13 +14,27 @@ public enum FastForwardRing {
     ///     cae ahí, no después (revisión del 14 dic 2026: al 90 % ya se veía lleno y, al soltar, volvía a 1×). Al quitarlo, se
     ///     vacía desde ese mismo punto, así el primer tramo del dedo ya se nota.
     ///   - deadZone: al quitarlo, lo que el dedo puede temblar sin contar (`DS.Gesture.axisThreshold`): un temblor de medio
-    ///     punto lo llenaba de nuevo y ya no se abría solo (revisión del 14 dic 2026).
+    ///     punto lo llenaba de nuevo y ya no se abría solo (revisión del 14 dic 2026). El margen se resta: pasarlo por poco
+    ///     apenas lo vacía, no brinca a lo que ya llevaba el dedo (13 pt lo dejaban en 80 % y cancelaban el tiempo).
     public static func step(locked: Bool, drains: Bool, moved: Double, distance: Double, full: Double = 1, deadZone: Double = 0) -> Step? {
-        let share = min(1, abs(moved) / distance)
         if locked {
-            guard drains, share > 0, abs(moved) >= deadZone else { return nil }
+            let zone = min(max(0, deadZone), distance * 0.5)
+            let share = min(1, max(0, abs(moved) - zone) / (distance - zone))
+            guard drains, share > 0 else { return nil }
             return share >= 1 ? .unlock : .drain(full * (1 - share))
         }
+        let share = min(1, abs(moved) / distance)
         return share >= full ? .lock : .fill(share)
     }
+
+    /// Lo que se ve lleno mientras lo quitas: se vacía solo con el tiempo (`unlockAfter`) y el dedo lo vacía más rápido.
+    /// Nunca sube: lo que ya se vació por tiempo no vuelve por el dedo. Devuelve el nivel y si el dedo ya va adelante
+    /// (entonces el dedo manda y el tiempo deja de contar).
+    public static func draining(finger: Double, full: Double, elapsed: Double, unlockAfter: Double) -> (level: Double, fingerLeads: Bool) {
+        let timed = full * max(0, 1 - elapsed / max(unlockAfter, .ulpOfOne))
+        return (min(finger, timed), finger < timed)
+    }
+
+    /// El aviso del ×2 que nace mientras lo quitas va lleno su primer cuadro y se vacía desde ahí.
+    public static func visible(startsFull: Bool, reach: Double) -> Double { startsFull ? 1 : min(1, max(0, reach)) }
 }

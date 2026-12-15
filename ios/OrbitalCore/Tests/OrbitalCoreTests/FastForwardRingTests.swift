@@ -30,6 +30,38 @@ final class FastForwardRingTests: XCTestCase {
         guard case .drain? = FastForwardRing.step(locked: true, drains: true, moved: 12, distance: 60, full: 0.9, deadZone: 6) else {
             return XCTFail("pasado el margen, moverlo lo vacía")
         }
+        // El margen se resta (revisión de 40610ebf4): pasarlo por poco sigue casi lleno; 13 pt brincaban a 80 %.
+        guard case .drain(let edge)? = FastForwardRing.step(locked: true, drains: true, moved: 12.01, distance: 60, full: 0.9, deadZone: 12) else {
+            return XCTFail("pasado el margen por poco, lo vacía")
+        }
+        XCTAssertEqual(edge, 0.9, accuracy: 0.001, "a deadZone+ε sigue en lo que se ve lleno")
+        guard case .drain(let thirteen)? = FastForwardRing.step(locked: true, drains: true, moved: 13, distance: 60, full: 0.9, deadZone: 12) else {
+            return XCTFail("13 pt lo vacían")
+        }
+        XCTAssertGreaterThan(thirteen, 0.85, "13 pt apenas lo vacían")
+        XCTAssertEqual(FastForwardRing.step(locked: true, drains: true, moved: 60, distance: 60, full: 0.9, deadZone: 12), .unlock, "los 60 pt lo sueltan")
+    }
+
+    /// Al quitarlo, el tiempo y el dedo lo vacían a la vez: lo que se ve es lo más vacío de los dos, y el dedo solo
+    /// cancela el tiempo cuando ya va adelante (revisión de 40610ebf4: 13 pt a los 0.3 s cancelaban el candado).
+    func testTimeAndFingerDrainTogether() {
+        let early = FastForwardRing.draining(finger: 0.88, full: 0.9, elapsed: 0.3, unlockAfter: 0.4)
+        XCTAssertEqual(early.level, 0.225, accuracy: 0.001, "a los 0.3 s el tiempo ya lo dejó en 25 %: el dedo no lo vuelve a llenar")
+        XCTAssertFalse(early.fingerLeads, "el dedo va atrás: el tiempo sigue y lo suelta a los 0.4 s")
+        let fast = FastForwardRing.draining(finger: 0.1, full: 0.9, elapsed: 0.1, unlockAfter: 0.4)
+        XCTAssertEqual(fast.level, 0.1, accuracy: 0.001)
+        XCTAssertTrue(fast.fingerLeads, "el dedo va adelante: manda el dedo")
+        XCTAssertEqual(FastForwardRing.draining(finger: 0.9, full: 0.9, elapsed: 0, unlockAfter: 0.4).level, 0.9, accuracy: 0.001)
+        XCTAssertEqual(FastForwardRing.draining(finger: 0.9, full: 0.9, elapsed: 1, unlockAfter: 0.4).level, 0)
+    }
+
+    /// El aviso que nace mientras lo quitas va lleno; si no, enseña lo que lleva (revisión de 40610ebf4).
+    func testThePillIsBornFullWhileUnlocking() {
+        XCTAssertEqual(FastForwardRing.visible(startsFull: true, reach: 0), 1)
+        XCTAssertEqual(FastForwardRing.visible(startsFull: true, reach: 0.3), 1)
+        XCTAssertEqual(FastForwardRing.visible(startsFull: false, reach: 0.3), 0.3)
+        XCTAssertEqual(FastForwardRing.visible(startsFull: false, reach: 0), 0)
+        XCTAssertEqual(FastForwardRing.visible(startsFull: false, reach: 1.4), 1)
     }
 
     /// Un toque nuevo con el ×2 fijo: moverlo lo vacía y, vacío, lo suelta.

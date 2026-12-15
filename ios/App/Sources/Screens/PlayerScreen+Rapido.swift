@@ -145,6 +145,7 @@ extension PlayerScreen {
         // El aviso se vacía solo desde lleno (`DSSpeedPill`, con `unlockRing`): aquí solo se dice que ya no queda nada. No
         // depende de en qué orden dibuje SwiftUI (revisión del 14 dic 2026: con el dedo real nacía vacío).
         fastForwardProgress = 0
+        drag.fastForwardDrainStart = .now   // el dedo y el tiempo lo vacían a la vez: `.drain` compara con esta hora
         drag.fastForwardLockTask = Task {
             do { try await Task.sleep(for: .seconds(DS.Timing.fastForwardUnlockAfter)) } catch { return }   // soltaste antes
             guard drag.fastForwardHolding, drag.fastForwardLocked else { return }
@@ -170,7 +171,18 @@ extension PlayerScreen {
             withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = true }
             AccessibilityNotification.Announcement("Velocidad 2×, fija").post()
         case .drain(let share):
-            drag.fastForwardLockTask?.cancel()
+            // Se ve lo más vacío entre el tiempo y el dedo (revisión de 40610ebf4: 13 pt a los 0.3 s brincaban a 80 % y
+            // cancelaban el candado). Mientras el dedo va atrás, el aviso ya enseña el tiempo (se vacía solo con `unlockRing`):
+            // no se toca, así no se corta su animación. Cuando el dedo lo pasa, manda el dedo y el tiempo deja de contar.
+            if let start = drag.fastForwardDrainStart {
+                let since = ContinuousClock.now - start
+                let elapsed = Double(since.components.seconds) + Double(since.components.attoseconds) / 1e18
+                let drain = FastForwardRing.draining(finger: share, full: DS.PlayerPanel.speedLiquidFullAt, elapsed: elapsed,
+                                                     unlockAfter: DS.Timing.fastForwardUnlockAfter)
+                guard drain.fingerLeads else { break }
+                drag.fastForwardDrainStart = nil
+                drag.fastForwardLockTask?.cancel()
+            }
             withAnimation(nil) { fastForwardProgress = share }
         case .unlock:
             fastForwardProgress = 0

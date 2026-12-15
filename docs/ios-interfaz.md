@@ -2217,7 +2217,9 @@ otro lugar, y a veces chocaba con el de los controles. `DesignRulesTests+PlayPau
 El ×2 es vidrio nativo (5 dic 2026): una cápsula «2× ⏩» que se llena de un líquido turquesa de izquierda a derecha, pegado al
 dedo (de 0 donde lo tienes al empezar), y llega a su orilla al 90 % del recorrido, justo donde cae el candado; fija, la ola deja su
 lugar al candado, que es solo el símbolo turquesa dentro de la misma cápsula (sin insignia, aro ni círculo aparte), y al quitarlo el
-líquido se vacía desde ese mismo punto. Dura exactamente lo que
+líquido y el tinte se vacían juntos desde ese mismo punto, con el tiempo o con el dedo, lo que vaya más rápido (mover el dedo
+poco no lo vuelve a llenar ni detiene el tiempo); el candado ocupa siempre lo del abierto, así la cápsula no cambia de ancho al
+abrirse. Dura exactamente lo que
 el dedo siga puesto: lo vigila un reconocedor de iOS (`FastForwardHold`) que solo avisa «terminó» al levantarlo (con la pulsación
 larga de SwiftUI se quitaba solo a la mitad de un segundo). Sale con un resorte corto, se va rápido y, con «Reducir movimiento», solo
 se desvanece. Vibra una vez por cosa que haces (empezar, fijar, quitar con el dedo), nunca al soltar ni cuando se quita solo.

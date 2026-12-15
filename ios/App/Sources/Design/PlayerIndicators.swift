@@ -225,7 +225,7 @@ struct DSSpeedPill: View {
     private var reach: Double { SpeedLiquid.reach(level) }
     /// Lo que se ve: lleno el primer cuadro si el aviso nace mientras lo quitas (estaba escondido), para que se vacíe desde
     /// la orilla y no salga ya vacío; si no, lo que lleva el dedo.
-    private var visibleReach: Double { startsFull ? 1 : reach }
+    private var visibleReach: Double { FastForwardRing.visible(startsFull: startsFull, reach: reach) }
     @State private var startsFull: Bool
     /// El candado en vez de la ola: fijo y sin el dedo encima para quitarlo.
     private var showsLock: Bool { locked }
@@ -266,13 +266,12 @@ struct DSSpeedPill: View {
                     // El vidrio dibuja su contorno oscuro ~1 pt por fuera de su forma: era la raya negra alrededor del color (y, con
                     // un trazo encima, un aro doble). Recortado a su cápsula, el color termina en una sola orilla, la del vidrio.
                     .clipShape(Capsule())
-                // El líquido: un degradado turquesa traslúcido (el vidrio se sigue viendo a través), con su orilla de luz. Al quitar
-                // el candado se vacía con su propia animación (`unlockRing`): el resorte del candado no lo mueve.
-                // Al quitar el candado se vacía desde lleno con su propia animación (`unlockRing`, lineal), aunque los dos cambios
-                // lleguen juntos; el resorte del candado (`speedMorph`) solo al llenarse o al volver a fijo.
+                // El líquido: un degradado turquesa traslúcido (el vidrio se sigue viendo a través), con su orilla de luz.
                 SpeedLiquid(reach: visibleReach)
-                    .animation(unlocking ? DS.Motion.unlockRing(reduceMotion) : DS.Motion.speedMorph(reduceMotion), value: unlocking)
             }
+            // Al quitarlo, líquido y tinte se vacían juntos desde lleno con `unlockRing` (lineal), aunque los cambios lleguen
+            // juntos; el resorte del candado (`speedMorph`) solo al llenarse o al volver a fijo, si no el tinte rebotaba.
+            .animation(unlocking ? DS.Motion.unlockRing(reduceMotion) : DS.Motion.speedMorph(reduceMotion), value: unlocking)
         }
         // El vidrio se desvanece al irse: con la transición de siempre se quitaba de un cuadro a otro (crítica del 11 dic).
         .glassEffectTransition(.materialize)
@@ -391,7 +390,10 @@ struct SpeedLock: View {
 
     struct Pose { var scaleX: CGFloat = 1, scaleY: CGFloat = 1, y: CGFloat = 0, tilt: Double = 0, opacity: Double = 1 }
 
-    var body: some View {
+    // Ocupa siempre lo del candado abierto (el más ancho): al abrirse, la cápsula ya no se ensancha (revisión de 40610ebf4).
+    var body: some View { Image(systemName: "lock.open.fill").font(DS.TextRecipe.label.font).hidden().overlay { lock } }
+
+    private var lock: some View {
         Image(systemName: unlocking || (arrives && !closed) ? "lock.open.fill" : "lock.fill")
             .font(DS.TextRecipe.label.font).foregroundStyle(DS.live)
             .contentTransition(DS.Motion.lockSymbol(reduceMotion))   // sin encogerse: el golpe lo da el aplastado
