@@ -117,7 +117,7 @@ def turn_now(now: float | None = None) -> dict:
 
 
 def everything(table: dict) -> list[dict]:
-    """«Ver todas las listas»: todas las que rotan, en el orden de la tabla."""
+    """Todas las listas que rotan, en el orden de la tabla (para abrir cualquiera por su id)."""
     return [e for e in table.get("lists") or [] if isinstance(e, dict) and e.get("id") and not dated(e)]
 
 

@@ -16,26 +16,23 @@ import { EmptyState, ErrorState, Eyebrow, fitLines, Progress, ScreenHead } from 
  * iPhone (Fernando, 23 nov 2026: «se ven todos grises»).
  *
  * LR-A y LN-A (7 dic 2026, como Descubre del iPhone): las listas que rotan llegan con su porqué (`eyebrow`, en turquesa), qué
- * son (`title`) y su fuente (`meta`, dato gris); las del turno primero y, al final, «Ver todas las listas» enseña las demás
- * (`more`). Lo que se ve de ellas y lo que abres va a las impresiones («lista:<id>»): la que no abres baja el turno siguiente.
+ * son (`title`) y su fuente (`meta`, dato gris). Lo que se ve de ellas y lo que abres va a las impresiones («lista:<id>»): la que
+ * no abres baja el turno siguiente. «Ver todas las listas» salió de las dos (iPhone 14 dic, la TV 15 dic 2026; Fer: «Quítalo
+ * también»): cada lista se abre desde su encabezado con flecha.
  *
- * load({ counts }) → { collections: [{ id, title, eyebrow?, meta, family: "award" | "list", tint?, art?, total, seen, more? }], trakt } · onOpen(collection)
+ * load({ counts }) → { collections: [{ id, title, eyebrow?, meta, family: "award" | "list", tint?, art?, total, seen }], trakt } · onOpen(collection)
  */
-export const MORE_LISTS = { id: "more:lists", family: "more", title: "Ver todas las listas" };
 
-/** OE-A (Fernando, 8 dic 2026), el orden de Explorar, igual que el iPhone: Temporada, la saga (SG-E, 9 dic 2026), Para hoy, Descubre, el momento,
- * «Ver todas las listas» y al final Colecciones, con su avance. */
-export const SECTIONS = ["season", "saga", "today", "discover", "moment", "all-lists", "collections"];
+/** OE-A (Fernando, 8 dic 2026), el orden de Explorar, igual que el iPhone: Temporada, la saga (SG-E, 9 dic 2026), Para hoy, Descubre, el momento
+ * y al final Colecciones, con su avance. */
+export const SECTIONS = ["season", "saga", "today", "discover", "moment", "collections"];
 /** El rótulo de cada parte (Temporada y el momento traen su propio porqué). */
 export const SECTION_TITLES = { today: "Para hoy", discover: "Descubre", collections: "Colecciones" };
 
-/** Lo que se pinta: las entradas, «Ver todas las listas» (o, abierta, las demás que rotan) y luego Colecciones. */
-export function visibleCollections(items, showMore) {
-  const rank = (c) => SECTIONS.indexOf(c.section || (c.more ? "all-lists" : "discover"));
-  const ordered = items.map((c, n) => [c, n]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([c]) => c);
-  if (showMore || !items.some((c) => c.more)) return ordered.filter((c) => showMore || !c.more);
-  const at = ordered.findIndex((c) => c.more);
-  return [...ordered.slice(0, at).filter((c) => !c.more), MORE_LISTS, ...ordered.slice(at).filter((c) => !c.more)];
+/** Lo que se pinta, en el orden de Explorar: las entradas y luego Colecciones. */
+export function visibleCollections(items) {
+  const rank = (c) => SECTIONS.indexOf(c.section || "discover");
+  return items.map((c, n) => [c, n]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([c]) => c);
 }
 
 /** «Nunca la misma película dos veces en la pantalla» (OE-A): lo que enseña cada entrada no se repite en otra. */
@@ -69,7 +66,6 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
 
   let all = [];
   let items = [];
-  let showMore = false;
   let focusId = "col:0";
   let token = 0;
   let cancelExit = () => {};
@@ -87,8 +83,7 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
       const res = await load({ counts: false });
       if (mine !== token) return;
       all = res.collections || [];
-      showMore = false;
-      items = visibleCollections(all, showMore);
+      items = visibleCollections(all);
       // Sin Trakt, un renglón y no un aviso grande: con la letra muy grande en 1280×720 el aviso dejaba la cuadrícula más baja
       // que una entrada de lista (OE-A) y la enfocada quedaba en el fundido (G8, 8 dic 2026).
       mount(status, h("p", { class: "showcase__counting", role: "status" },
@@ -99,7 +94,7 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
       const counted = await load({ counts: true });
       if (mine !== token) return;
       all = counted.collections || all;
-      items = visibleCollections(all, showMore);
+      items = visibleCollections(all);
       mount(status);
       render({ keep: true });
     } catch (err) {
@@ -118,17 +113,19 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
     if (!keep) focusId = "col:0";
     let section = null;
     const heading = (c) => {
-      const now = c.section || (c.more || c.family === "more" ? "all-lists" : "discover");
+      const now = c.section || "discover";
       if (now === section) return null;
       section = now;
       return SECTION_TITLES[now] ? h("h2", { class: "showcase__section" }, SECTION_TITLES[now]) : null;
     };
+    // EX-5: con el mouse o el dedo, el encabezado (nombre con flecha) abre la lista al primer toque; el resto de la tarjeta, como
+    // toda pieza, primero la enfoca. Con el mando y el teclado, A o Enter sobre la enfocada.
     mount(grid, items.flatMap((c, i) => [heading(c), c.picks ? ListEntry(c, {
       role: "button", tabindex: "-1", "data-focus-id": `col:${i}`,
-      onClick: () => (focusId === `col:${i}` ? choose(c) : (focusId = `col:${i}`, paint(), onMove?.())),
+      onClick: (e) => (focusId === `col:${i}` || e.target.closest?.(".list-entry__text") ? (focusId = `col:${i}`, paint(), choose(c)) : (focusId = `col:${i}`, paint(), onMove?.())),
     }) : h("div", {
       class: ["tile", "showcase__item", `showcase__item--${c.family}`, artEmblem(c.art) && "showcase__item--art"], role: "button",
-      tabindex: "-1", "data-focus-id": `col:${i}`, "data-tint": c.tint || null, style: artHalo(c.art) ? { "--halo": artHalo(c.art) } : null, "aria-label": c.family === "more" ? c.title : c.seen == null ? `${c.title}: ${c.total} títulos` : `${c.title}: ${c.seen} de ${c.total}`,
+      tabindex: "-1", "data-focus-id": `col:${i}`, "data-tint": c.tint || null, style: artHalo(c.art) ? { "--halo": artHalo(c.art) } : null, "aria-label": c.seen == null ? `${c.title}: ${c.total} títulos` : `${c.title}: ${c.seen} de ${c.total}`,
       onClick: () => (focusId === `col:${i}` ? choose(c) : (focusId = `col:${i}`, paint(), onMove?.())),
     },
     h("span", { class: "showcase__icon", "aria-hidden": "true" }, artEmblem(c.art)
@@ -136,29 +133,19 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
       : svg(ICONS[c.family === "award" ? "trophy" : "list"])),
     h("span", { class: "showcase__text" }, c.eyebrow && Eyebrow(c.eyebrow, { className: "showcase__eyebrow" }),
       fitLines(h("strong", { class: "showcase__name" }, c.title)) /* regla 16 (QA 7 dic 2026) */, c.meta && h("span", { class: "showcase__meta" }, c.meta)),
-    c.family === "more" ? null :
     // Sin contar todavía: cuántos títulos tiene; la barra llega con la cuenta (y sin nada visto, vacía: BL-14).
     // BL-13 (25 nov 2026): la barra y la cifra en el mismo renglón, debajo del nombre (antes la cifra, a la derecha del
     // nombre, se lo comía: «Top 250 de IMDb» quedaba en «To…»).
     Progress(c.total && c.seen != null ? c.seen / c.total : null, { className: "showcase__progress", label: "Cuánto llevas", zero: true }),
     // C8: la cifra con su veredicto («3 de 12 · te faltan 9»; toda vista, «12 de 12 · completa»).
-    c.family === "more" ? null : h("span", { class: "showcase__count" }, c.seen == null ? `${c.total} títulos` : collectionVerdict(c.seen, c.total)))]).filter(Boolean));
-    // Lo que abre «Ver todas las listas» no cuenta como mostrado en Descubre: si contara, en el turno siguiente todas
-    // pasaban por «del turno anterior» y la rueda repetía una (11 dic 2026). Solo lo que está a la vista sin abrirla.
-    noteShown("lists", items.filter((c) => !c.more).map(listKey).filter(Boolean));
+    h("span", { class: "showcase__count" }, c.seen == null ? `${c.total} títulos` : collectionVerdict(c.seen, c.total)))]).filter(Boolean));
+    noteShown("lists", items.map(listKey).filter(Boolean));
     noteShown("saga", items.filter((c) => c.family === "saga").flatMap((c) => c.picks.map((p) => p.meta_id)));
     paint();
   }
 
-  /** A, el clic o el dedo: «Ver todas las listas» enseña las demás; una lista se abre (y ya no se cansa). */
+  /** A, el clic o el dedo: una lista se abre (y ya no se cansa). */
   function choose(c) {
-    if (c.family === "more") {
-      showMore = true;
-      items = visibleCollections(all, showMore);
-      render({ keep: true });
-      onChange?.();
-      return;
-    }
     const key = listKey(c);
     if (key) noteOpened(key);
     onOpen?.(c);

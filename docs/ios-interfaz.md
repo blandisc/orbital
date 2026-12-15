@@ -2398,7 +2398,7 @@ el final del gesto no cuenta como otro gesto. Tocar una carta abre lo que muestr
 - El orden, igual en la TV: Temporada (una por turno entre las de fechas que tocan: Navidad en Springfield con su portada
   `SeasonCover`, Las 100 de Navidad y la que se arma sola con Temporadas de TMDB), Para hoy (dos recetas de ánimo por turno),
   Descubre (dos famosas por turno), el momento y Colecciones (el único lugar con avance). «Ver todas las listas» salió del
-  iPhone (Fer, 14 dic 2026); la TV la conserva (pendiente en `docs/producto/paridad-registro.md`). Desde el 15 dic 2026 (EX-1, EX-2) la Temporada lleva
+  iPhone (Fer, 14 dic 2026) y de la TV (15 dic 2026, «Quítalo también»). Desde el 15 dic 2026 (EX-1, EX-2) la Temporada lleva
   su rótulo «Temporada» y «Para hoy» se llama «Según tu ánimo» en el iPhone.
 - Cada lista entra con `ListEntry`: porqué, qué es con la flecha de «Ver todo» (el encabezado abre la lista), fuente con cuántas tiene (si no cabe, la cuenta baja a su renglón) y ~6 sin ver (EX-5, 15 dic 2026).
 

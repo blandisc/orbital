@@ -464,7 +464,7 @@ class _Sources(_Mine):
         return [{"imdb": i["meta_id"], "kind": i["kind"], "title": i["title"], "year": i.get("year")} for i in items if i.get("meta_id")]
 
     def _table_lists(self) -> list[dict]:
-        """«Ver todas las listas»: todas las que rotan."""
+        """Todas las listas que rotan (para abrir cualquiera por su id)."""
         return weekly.everything(self._explore_table())
 
     def _list_records(self) -> dict[str, list]:

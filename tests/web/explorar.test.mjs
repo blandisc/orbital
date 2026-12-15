@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { MORE_LISTS, repeatedPicks, SECTIONS, visibleCollections } from "../../orbital/web/js/components/showcase.js";
-import { entryCount, LIST_MORE } from "../../orbital/web/js/components/list-entry.js";
+import { repeatedPicks, SECTIONS, visibleCollections } from "../../orbital/web/js/components/showcase.js";
+import { entryCount } from "../../orbital/web/js/components/list-entry.js";
 
 // OE-A y NS-A (Fernando, 8 dic 2026): Explorar en el mismo orden en la TV y en el iPhone, y nunca la misma película dos
 // veces en la pantalla. La batería común del motor (`explorar-sin-repetir.json`) la corren pytest, swift test y node.
@@ -28,33 +28,40 @@ test("NS-A: las de temporada rotan por turno; nunca la del turno anterior", () =
   assert.equal(new Set(dec.map((c) => c.expected[0])).size, 3, "las tres de diciembre salen");
 });
 
-test("OE-A y SG-E: Temporada, la saga, Para hoy, Descubre, el momento, «Ver todas las listas» y Colecciones; igual en el iPhone", () => {
-  assert.deepEqual(SECTIONS, ["season", "saga", "today", "discover", "moment", "all-lists", "collections"]);
+test("OE-A y SG-E: Temporada, la saga, Para hoy, Descubre, el momento y Colecciones; igual en el iPhone", () => {
+  assert.deepEqual(SECTIONS, ["season", "saga", "today", "discover", "moment", "collections"]);
   const items = [
     { id: "award:oscar", section: "collections" }, { id: "moment:x", section: "moment", picks: [] },
     { id: "canon:afi", section: "discover", picks: [] }, { id: "canon:hoy-animo-reir", section: "today", picks: [] },
-    { id: "canon:navidad-100", section: "season", picks: [] }, { id: "canon:cahiers", more: true, section: "all-lists" },
+    { id: "canon:navidad-100", section: "season", picks: [] },
   ];
-  assert.deepEqual(visibleCollections(items, false).map((c) => c.id),
-    ["canon:navidad-100", "canon:hoy-animo-reir", "canon:afi", "moment:x", MORE_LISTS.id, "award:oscar"]);
+  assert.deepEqual(visibleCollections(items).map((c) => c.id),
+    ["canon:navidad-100", "canon:hoy-animo-reir", "canon:afi", "moment:x", "award:oscar"]);
   const swift = read("ios/App/Sources/Screens/ListsView.swift");
   const order = ["ExploreWeekly(section: .season)", "ExploreWeekly(section: .today)", "ExploreWeekly(section: .discover)", "HomeMoment(", "CollectionsCardLoader()"]
     .map((s) => swift.indexOf(s));
   assert.ok(order.every((n) => n >= 0), `faltan partes de OE-A en el iPhone: ${order}`);
   assert.deepEqual(order, [...order].sort((a, b) => a - b), "el iPhone no va en el orden de OE-A");
-  // Fer, 14 dic 2026: el iPhone ya no tiene «Ver todas las listas» (la TV sigue; docs/producto/paridad-registro.md).
+  // Fer, 14 y 15 dic 2026 («Quítalo también»): ni el iPhone ni la TV tienen «Ver todas las listas»; cada lista se abre desde su
+  // encabezado. El servidor tampoco las manda.
   assert.ok(!swift.includes("AllListsLink"), "«Ver todas las listas» volvió a Explorar del iPhone");
+  for (const f of ["orbital/web/js/components/showcase.js", "orbital/web/js/components/list-entry.js", "orbital/foryou/__init__.py"]) {
+    assert.ok(!/Ver todas las listas"|"more": True|all-lists/.test(read(f)), `«Ver todas las listas» volvió a la TV (${f})`);
+  }
 });
 
-test("una entrada da opciones, no conteo: «Ver la lista completa ›» y cuántas tiene, sin «Te faltan»", () => {
-  assert.equal(LIST_MORE, "Ver la lista completa");
+test("una entrada da opciones, no conteo: se abre desde su encabezado con flecha y dice cuántas tiene, sin «Te faltan»", () => {
   assert.equal(entryCount({ total: 299 }), "299 películas");
   assert.equal(entryCount({ total: 14, unit: "capítulos" }), "14 capítulos");
-  assert.ok(!/Te faltan/.test(read("orbital/web/js/components/list-entry.js")));
-  // EX-5 (Fer, 15 dic 2026): en el iPhone el encabezado abre la lista (flecha de «Ver todo» y la cuenta en el dato gris); la TV
-  // sigue con «Ver la lista completa ›» (docs/producto/paridad-registro.md).
+  const web = read("orbital/web/js/components/list-entry.js");
+  assert.ok(!/Te faltan/.test(web));
+  // EX-5 (Fer, 15 dic 2026): en las dos el encabezado abre la lista (el nombre con su flecha y la cuenta en el dato gris), sin
+  // el renglón «Ver la lista completa ›».
   const entry = read("ios/App/Sources/Design/ListEntry.swift");
   assert.ok(!entry.includes("Ver la lista completa") && entry.includes("withTitleChevron("), "el iPhone volvió al renglón «Ver la lista completa ›»");
+  assert.ok(!web.includes("Ver la lista completa") && web.includes("list-entry__chevron") && web.includes("entryCount(c)"),
+    "la TV volvió al renglón «Ver la lista completa ›» o perdió la flecha del encabezado");
+  assert.match(read("orbital/web/js/components/showcase.js"), /closest\?\.\("\.list-entry__text"\)/, "con el mouse o el dedo, el encabezado abre la lista");
   assert.ok(!/Te faltan/.test(read("orbital/foryou/entries.py")), "el momento de Sight & Sound ya no cuenta");
 });
 
@@ -80,7 +87,3 @@ test("regla 16: una parte de Explorar nunca queda vacía mientras alguna candida
     "el momento recorta antes de quitar lo que ya enseña Explorar");
 });
 
-test("Descubre: lo que abre «Ver todas las listas» no cuenta como mostrado (si no, el turno siguiente repetía una)", () => {
-  const src = read("orbital/web/js/components/showcase.js");
-  assert.match(src, /noteShown\("lists", items\.filter\(\(c\) => !c\.more\)/);
-});
