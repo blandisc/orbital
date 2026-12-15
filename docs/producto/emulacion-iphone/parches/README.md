@@ -177,7 +177,7 @@ Qué cambia el parche:
   si no hay zona (la tercera revisión lo miraba también después, y la Xbox no abría nunca). El segundo juego del mismo
   proceso reusa la zona y no va a StikDebug (`OrbitalReglas.vaAStikDebug`). Sin JIT: «Falta el JIT», se quitan el telón y
   el botón de inicio. Si mientras se esperaba la app se fue a segundo plano, el arranque queda pendiente hasta que vuelvas.
-  `xemu_ios_universal_jit_ready` entra con la próxima compilación del núcleo (`build-core-ios.sh`, necesita vcpkg).
+  `xemu_ios_universal_jit_ready` entra con la próxima compilación del núcleo (`build-core-ios.sh`, necesita vcpkg). Cómo armar el núcleo desde cero (vcpkg, MoltenVK y sus trampas): `dukex-nucleo-receta.md` (15 dic 2026).
 - **El disco nunca a medio escribir** (revisiones del 14 dic 2026, `DiscoDeXbox` en `OrbitalReglas.swift`): justo antes
   de encender la Xbox (`invoke`) el disco queda marcado como sucio (también guardado: si iOS cierra la app con el juego
   abierto, al volver sigue sucio) y sucio no se trae ni se manda, ni al ir a segundo plano. Solo un final con estado 0 quita
