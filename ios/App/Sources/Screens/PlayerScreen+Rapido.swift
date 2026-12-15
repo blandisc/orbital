@@ -9,7 +9,9 @@ import OrbitalModels
 struct PlayerTopButtons: Equatable {
     var close: CGRect = .null
     var buttons: CGRect = .null
-    var size: CGSize = .zero
+    /// En qué postura se midió (nil: sin medir). Una medida de la otra postura no cuenta; la del tamaño de la pantalla no
+    /// servía porque al abrir todavía no se sabía (15 dic 2026).
+    var landscape: Bool?
 }
 
 extension PlayerScreen {
@@ -33,6 +35,8 @@ extension PlayerScreen {
             // «1×→2×» ni deja caer el candado), con un fundido también con «Reducir movimiento».
             ZStack { speedPillButton.position(x: frame.midX, y: frame.midY).id(below).transition(.opacity) }
                 .animation(DS.Gesture.speedPillSwap, value: below)
+                // Al poner el dedo se queda donde está hasta soltar (`SpeedPillPlacement.under`, `held`).
+                .onChange(of: drag.fastForwardHolding, initial: true) { _, holding in drag.fastForwardPillBelow = holding ? below : nil }
         }
         // Las mismas coordenadas que el video (que acostado ignora el área segura).
         .ignoresSafeArea(edges: landscape ? .all : [])
@@ -70,20 +74,25 @@ extension PlayerScreen {
     /// X2-D: de pie, dónde empieza lo que va bajo el video: el nombre si se ven los controles; sin ellos, «Saltar intro» o
     /// «Siguiente episodio» si salen solos ahí (a `s4` del video, del mismo lado), y si no nada (el final de la pantalla).
     /// Acostado (y en el iPod), nil: ahí el aviso no cambia de lugar.
-    func speedPillUnder(size: CGSize, origin: CGPoint, visible: CGRect) -> CGFloat? {
-        guard !landscape, ipod == nil else { return nil }
+    func speedPillUnder(visible: CGRect) -> CGFloat? {
         let model = holder.model
-        if (controlsVisible || model.phase == .preparing) && !padlock.locked {
-            let top = controlsBand.bottom - origin.y
-            return top.isFinite ? top : 0   // sin medir: no cabe, va adentro
-        }
-        return skipIntroFloats(model) || upNextFloats(model) ? videoRect(in: size).maxY + DS.Space.s4 : visible.maxY
+        return SpeedPillPlacement.under(portrait: !landscape && ipod == nil, panelOpen: dockState.subtitleDock && !dockPinned,
+                                        controls: controlsOn(model), floatsBelow: skipIntroFloats(model) || upNextFloats(model),
+                                        held: drag.fastForwardHolding ? drag.fastForwardPillBelow : nil, visibleMaxY: visible.maxY)
     }
 
-    /// «Saltar intro» sola, sin los controles (de pie, bajo el video): una sola condición para dibujarla (`PlayerScreen`) y para
-    /// que el aviso del ×2 le deje el lugar (`speedPillUnder`), así no se desfasan.
+    /// Los controles a la vista (con la ruedita de carga también).
+    func controlsOn(_ model: PlayerModel) -> Bool {
+        (controlsVisible || model.phase == .preparing) && !padlock.locked && !failed(model) && (!dockState.subtitleDock || dockPinned) && ipod == nil
+    }
+
+    /// El panel de «Audio y subtítulos» o «Episodios» a la vista.
+    func dockOpen(_ model: PlayerModel) -> Bool { dockState.subtitleDock && !padlock.locked && !(dockPinned && failed(model)) }
+
+    /// «Saltar intro» sola, sin los controles (de pie, bajo el video): la condición completa con la que se dibuja
+    /// (`PlayerScreen`) y con la que el aviso del ×2 le deja el lugar (`speedPillUnder`), así no se desfasan.
     func skipIntroFloats(_ model: PlayerModel) -> Bool {
-        !padlock.locked && ipod == nil && !failed(model) && model.skipFloats && model.skipIntroTo != nil
+        !dockOpen(model) && !controlsOn(model) && !padlock.locked && ipod == nil && !failed(model) && model.skipFloats && model.skipIntroTo != nil
     }
 
     /// «Siguiente episodio» a la vista fuera de los controles: la misma condición para la tarjeta (`PlayerScreen`) y el ×2.
@@ -100,12 +109,12 @@ extension PlayerScreen {
         // La hilera cuenta si se midió en esta misma orientación (tras girar, la medida vieja ya no sirve y se vuelve a medir).
         // Antes pedía el mismo tamaño exacto, pero la medida se queda con el tamaño de cuando se midió (al abrir, `.zero`; en
         // el Duo cerrado, otro): no contaba y el aviso se le encimaba a los botones (15 dic 2026).
-        let sameTurn = topRow.size == .zero || (topRow.size.width > topRow.size.height) == (layoutSize.width > layoutSize.height)
+        let sameTurn = topRow.landscape == landscape
         let buttons = sameTurn ? [topRow.close, topRow.buttons].map { $0.offsetBy(dx: -origin.x, dy: -origin.y) } : []
         let pill = speedPillSize == .zero ? CGSize(width: DS.Size.touchTarget * 3, height: DS.Size.touchTarget) : speedPillSize
         let frame = SpeedPillPlacement.frame(video: videoRect(in: size), visible: visible, pill: pill, buttons: buttons,
                                              inset: speedPillInset(size), belowRow: DS.Gesture.speedPillBelowRow,
-                                             under: speedPillUnder(size: size, origin: origin, visible: visible), gap: DS.Gesture.speedPillBelowVideo)
+                                             under: speedPillUnder(visible: visible), gap: DS.Gesture.speedPillBelowVideo)
         speedLog(String(format: "pill=%.0f,%.0f %.0fx%.0f visible=%.0f,%.0f %.0fx%.0f %@", frame.minX, frame.minY, frame.width, frame.height,
                         visible.minX, visible.minY, visible.width, visible.height, geometryNote))
         return frame
@@ -160,7 +169,7 @@ extension PlayerScreen {
         drag.fastForwardLingerTask?.cancel()
         drag.fastForwardLockTask?.cancel()
         // El anillo parte de 0 justo donde está el dedo al empezar el ×2: `FastForwardHold` cuenta desde ahí.
-        drag.fastForwardMoveStart = nil; drag.fastForwardLastMove = 0
+        drag.fastForwardMoveStart = nil; drag.fastForwardLastMove = 0; drag.fastForwardPillBelow = nil
         fastForwardProgress = 0
         hideTask?.cancel()
         // En vertical la pantalla queda limpia mientras el dedo sigue puesto.

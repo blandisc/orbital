@@ -137,9 +137,22 @@ public struct PlayerLayout: Sendable {
 /// Antes cada postura tenía su cálculo y en el Duo abierto de pie quedaba arriba, lejos de la imagen (Fernando, 6 dic 2026).
 /// X2-D (Fernando, 15 dic 2026: «vamos con tus sugerencias»): de pie, si bajo el video hay negro donde cabe, va ahí, fuera de
 /// la imagen, centrado bajo el video y con su borde de arriba a `gap` de la orilla de abajo del video (donde va la agarradera).
-/// Cabe si deja `gap` de aire también con lo de abajo (`under`: el nombre si se ven los controles, si no el final de lo
-/// visible). Si no cabe (video que llena la pantalla, controles a la vista) va adentro como antes. Acostado `under` es nil.
+/// Cabe si deja `gap` de aire también con lo de abajo (`under`, de `under(…)`: el final de lo visible, o nil). Si no cabe
+/// (video que llena la pantalla) o `under` es nil (acostado, controles, panel, «Saltar intro») va adentro como antes.
 public enum SpeedPillPlacement {
+    /// X2-D: de pie, hasta dónde llega el negro bajo el video para el aviso (`under` de `frame`); nil, adentro. Revisión final
+    /// (15 dic 2026): con el panel abierto (no fijo) va adentro, porque bajo el video el panel lo tapaba y el ×2 corría sin aviso;
+    /// con los controles, o con «Saltar intro» o «Siguiente episodio» solos bajo el video, también (sin depender de una medida
+    /// vieja del nombre, que daba dos fundidos seguidos); con el dedo puesto se queda donde estaba al poner el dedo (`held`),
+    /// porque cambiar de lugar rehace el aviso: repetía el «1×→2×» y el líquido se volvía a llenar.
+    /// Acostado (y el Duo abierto, que es acostado) siempre nil.
+    public static func under(portrait: Bool, panelOpen: Bool, controls: Bool, floatsBelow: Bool, held: Bool?,
+                             visibleMaxY: CGFloat) -> CGFloat? {
+        guard portrait, !panelOpen else { return nil }
+        if let held { return held ? visibleMaxY : nil }
+        return controls || floatsBelow ? nil : visibleMaxY
+    }
+
     /// - Parameters:
     ///   - video: el recuadro del video (puede ser más grande que la pantalla con el zoom).
     ///   - visible: lo que se ve de la pantalla sin la isla ni el indicador de inicio (el área segura), en las mismas coordenadas.

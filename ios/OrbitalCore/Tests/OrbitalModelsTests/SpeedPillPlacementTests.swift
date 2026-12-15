@@ -68,6 +68,34 @@ final class SpeedPillPlacementTests: XCTestCase {
         XCTAssertEqual(at(wide, side, under: nil), place(wide, side))
     }
 
+    /// X2-D, revisión final (15 dic 2026): de pie el aviso va bajo el video solo cuando ahí no hay nada encima ni debajo. Con los
+    /// controles, con el panel de «Audio y subtítulos» o «Episodios» abierto (lo tapaba) o con «Saltar intro» o «Siguiente
+    /// episodio» solos ahí, adentro; con el dedo puesto se queda donde estaba; acostado (y el Duo abierto), nunca abajo.
+    func testWhereThePillGoesInPortrait() {
+        let gap: CGFloat = 16
+        let video = CGRect(x: 0, y: 60, width: 402, height: 226), visible = CGRect(x: 0, y: 0, width: 402, height: 778)
+        func outside(portrait: Bool = true, panel: Bool = false, controls: Bool = false, floats: Bool = false, held: Bool? = nil,
+                   video: CGRect = video, visible: CGRect = visible) -> Bool {
+            let under = SpeedPillPlacement.under(portrait: portrait, panelOpen: panel, controls: controls, floatsBelow: floats,
+                                                 held: held, visibleMaxY: visible.maxY)
+            let frame = SpeedPillPlacement.frame(video: video, visible: visible, pill: pill, buttons: [], inset: inset, belowRow: below,
+                                                 under: under, gap: gap)
+            return frame.minY >= video.maxY
+        }
+        XCTAssertTrue(outside(), "sin nada bajo el video: abajo, fuera de la imagen")
+        XCTAssertFalse(outside(controls: true), "con los controles: adentro")
+        XCTAssertFalse(outside(panel: true), "con el panel abierto: adentro (abajo lo tapaba)")
+        XCTAssertFalse(outside(panel: true, held: true), "con el panel abierto, adentro aunque estuviera abajo")
+        XCTAssertFalse(outside(floats: true), "con «Saltar intro» o «Siguiente episodio» solos bajo el video: adentro")
+        XCTAssertTrue(outside(floats: true, held: true), "con el dedo puesto se queda abajo aunque salga «Saltar intro»")
+        XCTAssertFalse(outside(held: false), "con el dedo puesto se queda adentro aunque se vaya «Saltar intro»")
+        XCTAssertFalse(outside(portrait: false), "acostado (y el Duo abierto): adentro")
+        // El límite exacto de «cabe»: el aviso y su aire arriba y abajo.
+        let exact = CGRect(x: 0, y: 0, width: 402, height: video.maxY + gap + pill.height + gap)
+        XCTAssertTrue(outside(visible: exact), "cabe justo")
+        XCTAssertFalse(outside(visible: CGRect(x: 0, y: 0, width: 402, height: exact.height - 0.5)), "medio punto menos ya no cabe")
+    }
+
     /// Duo abierto y acostado: los botones de la hilera de arriba llegan al centro; el aviso baja justo debajo de ellos.
     func testDropsBelowTheRowWhenAButtonIsInTheWay() {
         let buttons = [CGRect(x: 24, y: 24, width: 44, height: 44), CGRect(x: 640, y: 24, width: 400, height: 44)]

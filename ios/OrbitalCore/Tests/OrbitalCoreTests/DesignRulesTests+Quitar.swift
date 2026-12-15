@@ -44,8 +44,12 @@ extension DesignRulesTests {
         for layer in layers {
             let lines = screen.components(separatedBy: "\n").filter { $0.contains(layer) && $0.contains("if ") }
             XCTAssertFalse(lines.isEmpty, "se encontró dónde se dibuja \(layer))")
-            for line in lines { XCTAssertTrue(line.contains("failed(model)"), "\(layer)) se quita si el video no arranca: \(line)") }
+            for line in lines { XCTAssertTrue(line.contains("failed(model)") || line.contains("if dockOpen(model) {"), "\(layer)) se quita si el video no arranca: \(line)") }
         }
+        // El panel se dibuja con `dockOpen`, la misma condición que lee el aviso del ×2 (X2-D): ahí va su `failed(model)`.
+        let rapido = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/PlayerScreen+Rapido.swift"), encoding: .utf8)
+        XCTAssertTrue(rapido.contains("func dockOpen(_ model: PlayerModel) -> Bool { dockState.subtitleDock && !padlock.locked && !(dockPinned && failed(model)) }"),
+                      "el panel fijo se quita si el video no arranca")
     }
 }
 

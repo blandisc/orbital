@@ -71,13 +71,15 @@ extension DesignRulesTests {
         // PO-B (6 dic 2026): una sola regla de lugar para todas las pantallas y posturas, sin casos por aparato.
         XCTAssertTrue(gestures.contains("SpeedPillPlacement.frame("), "el ×2 se coloca con la regla común (SpeedPillPlacement)")
         XCTAssertTrue(gestures.contains("DS.Gesture.speedPillInset"), "la distancia del ×2 es un token")
-        // La hilera medida al abrir (antes de saber el tamaño de la pantalla) también cuenta: sin ella el aviso se le encimaba.
-        XCTAssertTrue(gestures.contains("topRow.size == .zero || (topRow.size.width > topRow.size.height) == (layoutSize.width > layoutSize.height)"), "el ×2 ve la hilera de arriba aunque se haya medido al abrir")
-        // X2-D (15 dic 2026): de pie va bajo el video si ahí cabe; acostado no cambia (`speedPillUnder` da nil).
-        XCTAssertTrue(gestures.contains("under: speedPillUnder(size: size, origin: origin, visible: visible), gap: DS.Gesture.speedPillBelowVideo"), "X2-D: bajo el video con su aire con nombre")
-        for special in ["WindowMetrics.halves", "if landscape", "guard !landscape", "isPad", "userInterfaceIdiom"] {
-            let place = try XCTUnwrap(gestures.range(of: "func speedPillFrame")).lowerBound
-            let body = gestures[place...].prefix(1400)
+        // La hilera cuenta si se midió en esta misma postura (la guarda la propia medida; antes, sin medir valía cualquiera).
+        XCTAssertTrue(gestures.contains("let sameTurn = topRow.landscape == landscape"), "el ×2 ve la hilera de arriba medida en esta postura")
+        // X2-D (15 dic 2026): de pie va bajo el video si ahí cabe; la decisión es `SpeedPillPlacement.under` (probada con valores).
+        XCTAssertTrue(gestures.contains("under: speedPillUnder(visible: visible), gap: DS.Gesture.speedPillBelowVideo"), "X2-D: bajo el video con su aire con nombre")
+        XCTAssertTrue(gestures.contains("SpeedPillPlacement.under("), "X2-D: la decisión de abajo o adentro es la función común")
+        for special in ["WindowMetrics.halves", "if landscape", "guard !landscape", "isPad", "userInterfaceIdiom", "ThisDevice"] {
+            let place = try XCTUnwrap(gestures.range(of: "func speedPillUnder")).lowerBound
+            let end = try XCTUnwrap(gestures.range(of: "func speedPillInset")).lowerBound
+            let body = gestures[place..<end]
             XCTAssertFalse(body.contains(special), "el lugar del ×2 no tiene casos por aparato ni postura: \(special)")
         }
         let top = try XCTUnwrap(screens.first { $0.name == "PlayerTopNotice.swift" }).lines.joined(separator: "\n")
@@ -99,8 +101,13 @@ extension DesignRulesTests {
         XCTAssertTrue(indicators.contains("guard !reduceMotion, !shown, !locked else { shown = true; return }"), "ya fijo, el ×2 aparece en «2×» sin rodar")
         XCTAssertTrue(indicators.contains(".onAppear { if bornLocked == nil { bornLocked = locked } }"), "ya fijo, el candado no cae otra vez")
         let player = try XCTUnwrap(screens.first { $0.name == "PlayerScreen.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(player.contains("else if !controlsShown && skipIntroFloats(model) {") && player.contains("if let up = model.upNext, upNextFloats(model) {"),
-                      "«Saltar intro» y «Siguiente episodio» solos usan la condición compartida")
-        XCTAssertTrue(rapido.contains("return skipIntroFloats(model) || upNextFloats(model) ?"), "el ×2 les deja el lugar con la misma condición")
+        XCTAssertTrue(player.contains("            if skipIntroFloats(model) {") && player.contains("if let up = model.upNext, upNextFloats(model) {"),
+                      "«Saltar intro» y «Siguiente episodio» solos se dibujan con la condición compartida, completa")
+        XCTAssertTrue(player.contains("let controlsShown = controlsOn(model)") && player.contains("if dockOpen(model) {"),
+                      "los controles y el panel se dibujan con la misma condición que lee el ×2")
+        XCTAssertTrue(rapido.contains("floatsBelow: skipIntroFloats(model) || upNextFloats(model)"), "el ×2 les deja el lugar con la misma condición")
+        // Revisión final: con el dedo puesto no cambia de lugar (cambiar rehace el aviso: «1×→2×» otra vez, el líquido lleno).
+        XCTAssertTrue(rapido.contains("held: drag.fastForwardHolding ? drag.fastForwardPillBelow : nil")
+                      && rapido.contains("drag.fastForwardPillBelow = holding ? below : nil"), "con el dedo puesto, el ×2 se queda donde estaba")
     }
 }

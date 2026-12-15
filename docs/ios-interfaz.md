@@ -2253,12 +2253,14 @@ del video, a la misma distancia de su borde de arriba (`DS.Gesture.speedPillInse
 o sin controles y con «Recortar» (`SpeedPillPlacement`, sin casos por aparato). Acostado en el iPhone cae en el hueco de la
 hilera de ✕; en el Duo abierto y acostado, bajo sus botones. Lejos de los subtítulos y de la barra, que van abajo. **De pie,
 si bajo el video hay negro donde cabe, va ahí, fuera de la imagen** (X2-D, 15 dic 2026), centrado bajo el video y a
-`DS.Gesture.speedPillBelowVideo` de su orilla de abajo y de lo que sigue; si no cabe (los controles a la vista, «Saltar intro» o
-«Siguiente episodio» bajo el video, un video que llena la pantalla) va adentro como siempre. Si los controles salen o se van con el aviso a la vista, **no viaja por encima de la imagen**: se
+`DS.Gesture.speedPillBelowVideo` de su orilla de abajo y de lo que sigue; si no cabe o ahí hay algo (los controles a la vista, el panel de
+«Audio y subtítulos» o «Episodios» abierto, que lo tapaba, «Saltar intro» o «Siguiente episodio» bajo el video, un video que
+llena la pantalla) va adentro como siempre (`SpeedPillPlacement.under`). Con el dedo puesto no cambia de lugar: cambiar
+rehacía el aviso y repetía el «1×→2×». Si los controles salen o se van con el aviso a la vista, **no viaja por encima de la imagen**: se
 desvanece en un lugar y aparece en el otro ya como estaba (sin repetir el «1×→2×» ni dejar caer el candado), con fundido
 también con «Reducir movimiento». «Saltar intro» y «Siguiente episodio» solos usan una sola condición para dibujarse y para
-el aviso (`skipIntroFloats`, `upNextFloats`). Acostado no cambia. *Por qué:* de pie el video es una franja bajita y adentro tapaba la imagen; arriba del video no
-hay negro (va la hilera de ✕). La hilera de ✕ cuenta aunque se haya medido al abrir: antes, en el Duo cerrado, el aviso se le encimaba. Dice con
+el aviso (`skipIntroFloats`, `upNextFloats`), y lo mismo los controles y el panel (`controlsOn`, `dockOpen`). Acostado no cambia. *Por qué:* de pie el video es una franja bajita y adentro tapaba la imagen; arriba del video no
+hay negro (va la hilera de ✕). La hilera de ✕ cuenta si se midió en la misma postura (la medida guarda la suya): antes, en el Duo cerrado, el aviso se le encimaba. Dice con
 ícono y número, sin instrucciones; al soltar fijo se queda menos de 1 s (0,7) y se va solo; quitarlo con el dedo tarda 0,4 s,
 y vuelve con los controles. Mientras sale, no sale otro aviso. *Por qué:* «que solamente dure un par de segundos y que no tape
 mucho tiempo»; en el Duo abierto de pie quedaba muy arriba, lejos de la imagen (6 dic). `testSpeedNoticeIsShortIconOnlyAndAlone`,

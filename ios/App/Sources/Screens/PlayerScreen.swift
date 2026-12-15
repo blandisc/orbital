@@ -245,7 +245,7 @@ struct PlayerScreen: View {
             gestureOverlays
             // En los dos sentidos los controles se esconden solos si no haces nada (un toque los trae); bloqueado, no salen.
             // Abriendo, la barra de arriba (✕ para salir) siempre se ve: antes un toque la escondía y no había cómo cancelar.
-            let controlsShown = (controlsVisible || model.phase == .preparing) && !padlock.locked && !failed(model) && (!dockState.subtitleDock || dockPinned) && ipod == nil
+            let controlsShown = controlsOn(model)
             // Los controles y ±10/botón grande en UN solo bloque con una sola transición: antes eran dos y, si el giro o el
             // ocultamiento caían a la vez, podía quedar el ±10 flotando sin las barras.
             if controlsShown {
@@ -274,14 +274,14 @@ struct PlayerScreen: View {
             if (controlsShown || (ipod != nil && !padlock.locked)) && moreOpen { moreLayer(model) }
             // El iPad de pie lo abre solo y fijo: si el video no arranca («Todavía no está en la nube»), se quita para que el aviso
             // y sus botones («Pedir a la nube», «Cerrar») queden a la vista; antes los tapaba y no había ✕ (recorrido Mac, 16 nov).
-            if dockState.subtitleDock && !padlock.locked && !(dockPinned && failed(model)) { subtitleDockLayer(model).transition(dockTransition) }
+            if dockOpen(model) { subtitleDockLayer(model).transition(dockTransition) }
             // «Saltar intro» no depende de los controles (se esconden a los pocos segundos y con ellos se iba el botón):
             // con los controles escondidos queda solo, abajo a la derecha, como en Netflix o Infuse. Con los controles a la
             // vista (en pausa, o con la ventana de PiP afuera) ya va dentro de ellos: antes salía dos veces.
             // En vertical va justo debajo del video, a la derecha (donde sale con los controles); antes quedaba al pie de la
             // pantalla, lejos de la imagen. Con un error a la vista, no. Solo se queda unos segundos (`skipFloats`); luego se va y
             // vuelve con los controles al tocar la pantalla.
-            else if !controlsShown && skipIntroFloats(model) {
+            if skipIntroFloats(model) {
                 if landscape {
                     VStack { Spacer(); HStack { Spacer(); skipIntro(model) } }.padding(DS.Space.s6).transition(.opacity)
                 } else {
