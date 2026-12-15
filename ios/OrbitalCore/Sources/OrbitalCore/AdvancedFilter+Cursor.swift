@@ -47,13 +47,14 @@ public final class FilterCursor: @unchecked Sendable {
     static let maxPages = 500, maxRounds = 5
     public static let pageSize = 20
     /// Cuántas peticiones a TMDB a la vez, como mucho («Repartido» con países llegaba a 30 juntas y TMDB contestaba 429).
-    static let maxConcurrent = 8
+    public static let maxConcurrent = 8
     /// Cuánto se espera antes de volver a pedir lo que TMDB rechazó por prisa (429), y cuántas veces.
     nonisolated(unsafe) static var retryDelay: UInt64 = 800_000_000   // las pruebas lo acortan
     static let retries = 2
 
-    public init(_ filter: AdvancedFilter, tmdb: Tmdb, count: FilterCount? = nil) {
-        self.filter = filter; self.tmdb = tmdb; self._count = count
+    /// `gate`: un tope compartido con otros cursores (las cuentas de la salida con cero van juntas bajo uno solo).
+    public init(_ filter: AdvancedFilter, tmdb: Tmdb, count: FilterCount? = nil, gate: RequestGate? = nil) {
+        self.filter = filter; self.tmdb = tmdb; self._count = count; self.gate = gate ?? RequestGate()
         let asks = filter.asks
         // «Repartido»: una cuota por década (lo reciente y los países, dentro, por su orden). «Taquilleras»: TMDB no dice
         // cuánto ganó cada una, así que cada búsqueda lleva su cuota y se turnan (unirlas por popularidad mezclaba lo popular
@@ -160,7 +161,7 @@ public final class FilterCursor: @unchecked Sendable {
     /// Lo que dijo la primera página de cada búsqueda (el número cuando las filas usan los mismos parámetros).
     private var totals = FilterCount()
     /// Un solo tope para todo lo de este cursor: el número y las filas juntos no pasan de `maxConcurrent`.
-    private let gate = RequestGate(FilterCursor.maxConcurrent)
+    private let gate: RequestGate
 
     private typealias Answer = Result<(rows: [FilterRow], total: Int, pages: Int), Error>
     /// Esas consultas, siempre con `maxConcurrent` en vuelo como mucho (en cuanto una contesta, sale la que sigue) y con
@@ -287,15 +288,16 @@ extension Tmdb {
 }
 
 /// Un tope de peticiones a la vez: entra una en cuanto sale otra (ventana deslizante, no tandas). Las filas tienen prioridad
-/// sobre el número: los pósters no esperan a que se cuente (revisión 4 del 14 dic 2026).
-actor RequestGate {
+/// sobre el número: los pósters no esperan a que se cuente (revisión 4 del 14 dic 2026). Varios cursores pueden compartir uno
+/// (las cuentas de la salida con cero: entre todas, `maxConcurrent`).
+public actor RequestGate {
     private let limit: Int
     private var inside = 0
     /// Filas que ya se sabe que vienen (aún no llegan al tope): el número espera a que entren.
     private var expected = 0
     private var rowsWaiting: [CheckedContinuation<Void, Never>] = []
     private var countWaiting: [CheckedContinuation<Void, Never>] = []
-    init(_ limit: Int) { self.limit = limit }
+    public init(_ limit: Int = FilterCursor.maxConcurrent) { self.limit = limit }
 
     func expect(_ n: Int) { expected += n }
     /// Ya no vienen más filas de las esperadas.

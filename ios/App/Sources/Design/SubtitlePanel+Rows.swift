@@ -10,6 +10,16 @@ import OrbitalCore
 enum SubtitleLead: Equatable {
     case symbol(String)
     case flag(String)
+    /// Las banderas que ya trae un nombre («🇲🇽» de «🇲🇽 Latino»): las pistas de audio (OL-A: la bandera en la columna, no
+    /// junto a un ícono de bocina).
+    case flags(String)
+
+    /// Un nombre con sus banderas al principio: las banderas a la columna y el nombre solo; sin banderas, el símbolo.
+    static func split(_ name: String, or symbol: String) -> (lead: SubtitleLead, label: String) {
+        let rest = LanguageFlags.withoutFlags(name)
+        let flags = String(name.dropLast(rest.count)).trimmingCharacters(in: .whitespaces)
+        return flags.isEmpty || !name.hasSuffix(rest) ? (.symbol(symbol), name) : (.flags(flags), rest)
+    }
 }
 
 /// Lo que va a la derecha, en la columna fija de la palomita: nada, la palomita (lo elegido), la ruedita (cargando o buscando)
@@ -93,8 +103,10 @@ struct DSListRow: View {
             case .symbol(let symbol):
                 Image(systemName: symbol).font(DS.TextRecipe.label.font).foregroundStyle(dimmed ? DS.textFaint : DS.textMuted)
             case .flag(let code):
-                if let flag = Text.flagMark(code) { flag.font(DS.TextRecipe.labelLarge.font).opacity(dimmed ? DS.Opacity.dimmed : 1) }
+                if let flag = Text.flagMark(code) { flag.font(DS.TextRecipe.label.font).opacity(dimmed ? DS.Opacity.dimmed : 1) }
                 else { Image(systemName: "globe").font(DS.TextRecipe.label.font).foregroundStyle(DS.textMuted) }
+            case .flags(let flags):
+                Text.withFlagImages(flags).font(DS.TextRecipe.label.font).opacity(dimmed ? DS.Opacity.dimmed : 1).accessibilityHidden(true)
             }
         }
         .frame(width: DS.PlayerPanel.rowLead)
@@ -174,64 +186,66 @@ struct SubtitleSteps: View {
     }
 }
 
-/// SI-A «Oyes y lees» (Fer, 14 dic 2026): una de las dos tarjetas grandes de arriba de «Audio y subtítulos». Dice en grande
-/// qué suena o qué lees («🇲🇽 Latino», «Solo carteles») y debajo, en gris, el porqué («Tu audio ya va en español»). La elegida
-/// lleva el anillo de lo elegido y decide qué lista va debajo. Una tarjeta del catálogo (`dsCard`), no una cápsula.
-struct SummaryTile: View {
-    let symbol: String
-    let label: LocalizedStringKey
-    let value: String
-    var detail: String?
-    let selected: Bool
-    /// SI-D3: más bajita (la tarjeta no cabe): «Oyes»/«Lees» se vuelven el ícono junto al idioma y el porqué no se ve; VoiceOver
-    /// sigue diciendo los dos.
-    var compact = false
-    var identifier: String?
-    let action: () -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
+/// Una pestaña de arriba de «Audio y subtítulos» (`DockTabs`).
+enum SubtitleDockTab: Hashable { case heard, read, version }
+
+/// OL-A (Fer, 14 dic 2026: «la tarjeta se ve cruda»; eligió OL-A): las pestañas de «Audio y subtítulos», sobre la misma
+/// superficie de la tarjeta (sin fichas ni anillo). De pie, «Audio» y «Subtítulos» con lo que tienes puesto debajo, en gris y
+/// en una línea («🇲🇽 Latino», «Solo carteles»); acostado, una sola barra «Audio | Subtítulos | Versión» (sin pestañas dentro
+/// de pestañas). La elegida lleva la raya turquesa debajo, que viaja de una a otra. No vibra (el reproductor no vibra).
+struct DockTabs: View {
+    struct Tab: Identifiable {
+        let id: SubtitleDockTab
+        let label: LocalizedStringKey
+        var detail: String?
+        /// Por qué (en «Subtítulos»: «Tu audio ya va en español»): no se ve en la pestaña, pero VoiceOver lo dice con lo puesto.
+        var why: String?
+        let identifier: String
+    }
+    let tabs: [Tab]
+    @Binding var selection: SubtitleDockTab
+    /// Acostado: lo puesto no se ve bajo el nombre (la barra queda de un renglón), pero VoiceOver lo sigue diciendo.
+    var showsDetail = true
+    @Namespace private var markSpace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: DS.Space.s1) {
-                if !compact {
-                    HStack(spacing: DS.Space.s1) {
-                        Image(systemName: symbol).font(DS.TextRecipe.caption.font)
-                        Text(label).recipe(.caption, color: DS.textMuted)
+        HStack(alignment: .top, spacing: DS.Space.s4) {
+            ForEach(tabs) { tab in
+                let on = selection == tab.id
+                Button { withAnimation(DS.Motion.base(reduceMotion)) { selection = tab.id } } label: {
+                    VStack(alignment: .leading, spacing: DS.Space.s1) {
+                        Text(tab.label).recipe(.labelLarge, color: on ? DS.text : DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
+                        if showsDetail, let detail = tab.detail {
+                            Text.flagged(detail).recipe(.footnote, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
+                                .contentTransition(.opacity)
+                        }
+                        ZStack {
+                            Color.clear
+                            // Con «Reducir movimiento» no viaja: se enciende en la nueva.
+                            if on { RoundedRectangle(cornerRadius: DS.Filter.tabMarkHeight / 2, style: .continuous).fill(DS.brandMoon).matchedGeometryEffect(id: reduceMotion ? AnyHashable(tab.id) : AnyHashable("mark"), in: markSpace) }
+                        }
+                        .frame(height: DS.Filter.tabMarkHeight)
                     }
-                    .foregroundStyle(selected ? DS.brandMoon : DS.textMuted)
+                    .fixedSize()
+                    .frame(minHeight: DS.Size.touchTarget)
+                    .contentShape(Rectangle())
                 }
-                HStack(alignment: .firstTextBaseline, spacing: DS.Space.s1) {
-                    if compact { Image(systemName: symbol).font(DS.TextRecipe.caption.font).foregroundStyle(selected ? DS.brandMoon : DS.textMuted) }
-                    Text.flagged(value).recipe(compact ? .labelLarge : .cardTitle, color: DS.text)
-                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).fixedSize(horizontal: false, vertical: true)
-                        .contentTransition(.opacity)
-                }
-                // Compacta, sin el porqué a la vista (le quitaba un renglón a la lista y el video brincaba al cambiar de lado);
-                // VoiceOver lo sigue diciendo.
-                if let detail, !compact {
-                    Text(verbatim: detail).recipe(.footnote, color: DS.textMuted)
-                        .lineLimit(typeSize.isAccessibilitySize ? 4 : 2).fixedSize(horizontal: false, vertical: true)
-                }
+                .buttonStyle(.plain)
+                .pointerHover(.highlight)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(tab.label))
+                .accessibilityValue(Text(verbatim: [tab.detail.map(LanguageFlags.withoutFlags), tab.why].compactMap { $0 }.joined(separator: ", ")))
+                .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                .accessibilityIdentifier(tab.identifier)
             }
-            .padding(DS.Space.s2)
-            .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget, maxHeight: .infinity, alignment: .topLeading)
-            .dsCard(translucent: true, fill: selected ? DS.fillStrong : nil)
-            .dsSelectionRing(selected, radius: DSCardLevel.row.radius)
-            .contentShape(RoundedRectangle(cornerRadius: DSCardLevel.row.radius, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .pointerHover(.highlight)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(label))
-        .accessibilityValue(Text(verbatim: [LanguageFlags.withoutFlags(value), detail].compactMap { $0 }.joined(separator: ", ")))
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityHint(Text("Enseña sus opciones abajo"))
-        .accessibilityIdentifier(identifier ?? "")
     }
 }
 
-/// SI-A: un botón del pie de «Audio y subtítulos» (Tiempo, Tamaño, Una línea, Versión): la tarjeta de acción del catálogo
-/// (`ActionTileLabel`, ícono arriba y nombre abajo), del mismo tamaño que sus vecinos. `active`: el que está abierto.
+/// SI-A + OL-A: un botón del pie de «Audio y subtítulos» (Tiempo, Tamaño, Una línea, Versión): el círculo de vidrio de los
+/// botones del reproductor y de la pausa (`PlayerCircleGlyph`) con su nombre debajo, todos del mismo ancho. `active`: el que
+/// está abierto (su nombre en blanco; turquesa solo la palomita y la raya de la pestaña). Sin acción, apagado.
 struct ToolButton: View, Identifiable {
     let id: String
     let title: String
@@ -245,7 +259,14 @@ struct ToolButton: View, Identifiable {
 
     var body: some View {
         Button { action?() } label: {
-            ActionTileLabel(title: Text(verbatim: title), symbol: symbol, active: active, tint: DS.brandMoon)
+            VStack(spacing: DS.Space.s1) {
+                PlayerCircleGlyph(symbol: symbol)
+                Text(verbatim: title).recipe(.caption, color: active ? DS.text : DS.textMuted)
+                    .lineLimit(2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+            .opacity(action == nil ? DS.Opacity.dimmed : 1)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(action == nil)

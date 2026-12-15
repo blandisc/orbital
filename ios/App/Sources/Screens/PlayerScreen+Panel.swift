@@ -144,7 +144,7 @@ extension PlayerScreen {
             // En horizontal, las pestañas y «Listo» arriba, como en «Audio y subtítulos» (y se vuelve con ellas).
             if landscape {
                 HStack(spacing: DS.Space.s2) {
-                    dockTabs
+                    dockTabs()
                     Spacer(minLength: DS.Space.s2)
                     Button { model.confirmInSync(); withAnimation(DS.Motion.base(reduceMotion)) { dockState.subtitleDock = false; dockState.dockPage = .media } } label: { Text("Listo").font(DS.TextRecipe.label.font) }
                         .dsPrimaryButton(size: .small)

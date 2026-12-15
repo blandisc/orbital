@@ -9,46 +9,85 @@ extension DesignRulesTests {
     static let genreOrderQueryMark = "// genre-order: consulta"
 
     /// El código sin comentarios (`//` y `/* */`): una mención en un comentario no cuenta como uso. Lo que va entre comillas se
-    /// respeta (un `//` dentro de un texto no es comentario). Los renglones se conservan, para decir dónde está cada caso.
+    /// respeta: un `//` o un `/*` dentro de un texto no es comentario, también en un texto de varios renglones (`"""`), en uno
+    /// crudo (`#"…"#`, donde `\` no escapa) y dentro de `\(…)`, donde las comillas abren otro texto. Los renglones se
+    /// conservan, para decir dónde está cada caso.
     static func withoutComments(_ code: String) -> String {
-        var out = "", chars = Array(code), i = 0, inString = false, block = 0
+        enum Mode { case code(depth: Int), text(multi: Bool, hashes: Int) }
+        var out = "", chars = Array(code), i = 0, block = 0
+        var stack: [Mode] = [.code(depth: 0)]
+        func at(_ j: Int) -> Character? { j < chars.count ? chars[j] : nil }
+        func hashes(from j: Int) -> Int { var k = j; while at(k) == "#" { k += 1 }; return k - j }
         while i < chars.count {
-            let c = chars[i], next: Character? = i + 1 < chars.count ? chars[i + 1] : nil
+            let c = chars[i], next = at(i + 1)
             if block > 0 {
                 if c == "*", next == "/" { block -= 1; i += 2; continue }
                 if c == "/", next == "*" { block += 1; i += 2; continue }
                 if c == "\n" { out.append(c) }
                 i += 1; continue
             }
-            if inString {
-                out.append(c)
-                if c == "\\", let next { out.append(next); i += 2; continue }
-                if c == "\"" || c == "\n" { inString = false }
-                i += 1; continue
+            switch stack.last! {
+            case .code(let depth):
+                if c == "/", next == "*" { block = 1; i += 2; continue }
+                if c == "/", next == "/" { while i < chars.count, chars[i] != "\n" { i += 1 }; continue }
+                let h = hashes(from: i)
+                if at(i + h) == "\"" {   // abre un texto: `"`, `"""`, `#"` o `#"""`
+                    let multi = at(i + h + 1) == "\"" && at(i + h + 2) == "\""
+                    let open = h + (multi ? 3 : 1)
+                    out += String(chars[i..<i + open]); i += open
+                    stack.append(.text(multi: multi, hashes: h)); continue
+                }
+                if stack.count > 1 {   // dentro de `\(…)`: el `)` que lo cierra regresa al texto
+                    if c == "(" { stack[stack.count - 1] = .code(depth: depth + 1) }
+                    if c == ")" {
+                        if depth == 0 { stack.removeLast(); out.append(c); i += 1; continue }
+                        stack[stack.count - 1] = .code(depth: depth - 1)
+                    }
+                }
+                out.append(c); i += 1
+            case .text(let multi, let h):
+                if c == "\\", hashes(from: i + 1) == h {
+                    let after = i + 1 + h
+                    if at(after) == "(" { out += String(chars[i...after]); i = after + 1; stack.append(.code(depth: 0)); continue }
+                    let end = min(after, chars.count - 1)
+                    out += String(chars[i...end]); i = end + 1; continue   // un escape: `\"` no cierra
+                }
+                if c == "\"" {
+                    let quotes = multi ? 3 : 1
+                    if (0..<quotes).allSatisfy({ at(i + $0) == "\"" }), hashes(from: i + quotes) >= h {
+                        out += String(chars[i..<i + quotes + h]); i += quotes + h
+                        stack.removeLast(); continue
+                    }
+                }
+                if c == "\n", !multi { stack.removeLast() }   // un texto de un renglón sin cerrar no se come el código de abajo
+                out.append(c); i += 1
             }
-            if c == "\"" { inString = true; out.append(c); i += 1; continue }
-            if c == "/", next == "*" { block = 1; i += 2; continue }
-            if c == "/", next == "/" { while i < chars.count, chars[i] != "\n" { i += 1 }; continue }
-            out.append(c); i += 1
         }
         return out
     }
 
+    /// Lo que recorre o acomoda una lista (y por eso sale en el orden de un `Set`, el del hash).
+    static let genreOrderWalks = "sorted|map|compactMap|flatMap|first|forEach|filter|joined|reduce|enumerated|prefix|dropFirst|lazy"
+
     /// Los renglones de una regla de orden que se encuentran en `code` (sin comentarios; los marcados como consulta no cuentan).
     static func genreOrderProblems(in source: String, file: String) -> [String] {
         let owner = #"(?:\bf|\bfilter|\basked|context\.filter|model\.filter|self)"#
+        let walks = genreOrderWalks
         var patterns = [
-            // El catálogo filtrado por lo marcado, en uno o varios renglones y con `filter {`, `filter({` o `for … where`.
-            #"filterGenres\s*\.\s*filter\s*\(?\s*\{[^}]*\b(?:genres|excluded)\s*\.\s*contains"#,
-            #"filterGenres\s+where[^{]*\b(?:genres|excluded)\s*\.\s*contains"#,
+            // El catálogo filtrado por lo marcado, en uno o varios renglones: `filter {`, `filter({`, `compactMap {`,
+            // `.lazy.filter`, `for … where` o `for … { if … }`.
+            #"filterGenres\s*(?:\.\s*lazy\s*)?\.\s*\w+\s*\(?\s*\{[^}]*\b(?:genres|excluded)\s*\.\s*contains"#,
+            #"\bin\s+(?:Tmdb\s*\.\s*)?filterGenres\s*(?:where[^{]*|\{[^}]*)\b(?:genres|excluded)\s*\.\s*contains"#,
             // Lo marcado del filtro, ordenado o recorrido como conjunto.
-            owner + #"\.(?:genres|excluded)\s*\.\s*(?:sorted|map|compactMap|first|forEach)\b"#,
+            owner + #"\.(?:genres|excluded)\s*\.\s*(?:"# + walks + #")\b"#,
             #"Array\(\s*"# + owner + #"\.(?:genres|excluded)\s*\)"#,
+            #"\bfor\s+[^{]*?\bin\s+"# + owner + #"\.(?:genres|excluded)\b(?!\s*\.)"#,
         ]
         // Dentro del filtro mismo, sin dueño.
         if file.hasPrefix("AdvancedFilter") {
-            patterns.append(#"(?<![\w.])(?:genres|excluded)\s*\.\s*(?:sorted|map|compactMap|first|forEach)\b"#)
+            patterns.append(#"(?<![\w.])(?:genres|excluded)\s*\.\s*(?:"# + walks + #")\b"#)
             patterns.append(#"Array\(\s*(?:genres|excluded)\s*\)"#)
+            patterns.append(#"\bfor\s+[^{]*?\bin\s+(?:genres|excluded)\b(?!\s*\.)"#)
         }
         let lines = source.components(separatedBy: "\n")
         let code = withoutComments(source)
@@ -96,6 +135,24 @@ extension DesignRulesTests {
             "let b = f.genres.sorted()",
             "let c = Array(filter.excluded)",
             "genres.forEach { print($0) }",
+            // Revisión 4: un Set se recorre en el orden del hash.
+            "for g in f.genres { add(g) }",
+            "for g in excluded where g != \"x\" { add(g) }",
+            "let d = Tmdb.filterGenres.compactMap { genres.contains($0.slug) ? $0 : nil }",
+            "let e = Tmdb.filterGenres.lazy.filter { excluded.contains($0.slug) }",
+            "let e2 = f.genres.lazy.filter { $0 != \"x\" }",
+            "for g in Tmdb.filterGenres {\n  if genres.contains(g.slug) { add(g) }\n}",
+            "let h = genres.joined(separator: \", \")",
+            "let i = excluded.filter { $0 != \"x\" }",
+            "let j = genres.reduce(\"\") { $0 + $1 }",
+            "for (n, g) in genres.enumerated() { add(n, g) }",
+            "let k = Array(genres.prefix(2))",
+            // Un texto no tapa lo que sigue: varios renglones con `/*`, una interpolación con `//` y uno crudo con `\`.
+            "let s = \"\"\"\n  /* no es comentario\n  \"\"\"\nlet b = f.genres.sorted()",
+            "let s = \"\\(x ? \"//\" : \"y\")\"; let b = f.genres.sorted()",
+            "let r = #\"\\\"#; let q = \"/*\"; let b = f.genres.sorted()",
+            "let r = #\"\"\"\n  a \\ /* b\n  \"\"\"#\nlet b = f.genres.sorted()",
+            "let s = \"\\(a(\"x\")) /*\"; let b = f.genres.sorted()",
         ]
         for code in bad { XCTAssertFalse(Self.genreOrderProblems(in: code, file: "AdvancedFilter.swift").isEmpty, code) }
         let fine = [
@@ -103,8 +160,14 @@ extension DesignRulesTests {
             "/* f.genres.sorted() */ let x = 1",
             "let s = \"// no es comentario\"; let y = f.chosenGenres",
             "let w = Tmdb.filterGenres.filter { genres.contains($0.slug) } " + Self.genreOrderQueryMark,
+            "let s = \"\"\"\n  hola\n  \"\"\"\n/* f.genres.sorted() */ let y = 1",
+            "let s = \"\\(a(\"x\"))\" // f.genres.sorted()",
+            "let r = #\"a\\\"# // f.genres.sorted()",
+            "if genres.contains(\"terror\") || excluded.isEmpty { for g in chosenGenres { add(g) } }",
         ]
         for code in fine { XCTAssertEqual(Self.genreOrderProblems(in: code, file: "AdvancedFilter.swift"), [], code) }
         XCTAssertEqual(Self.withoutComments("let s = \"a // b\" // c\n/* d\n e */x"), "let s = \"a // b\" \n\nx")
+        XCTAssertEqual(Self.withoutComments("a\"\\(b(\"//\"))\"c // d"), "a\"\\(b(\"//\"))\"c ")
+        XCTAssertEqual(Self.withoutComments("#\"\\\"#/* x */y"), "#\"\\\"#y")
     }
 }
