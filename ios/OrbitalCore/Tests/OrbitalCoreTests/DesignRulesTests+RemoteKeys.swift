@@ -40,4 +40,16 @@ extension DesignRulesTests {
         XCTAssertTrue(sheet.contains("if !holding { settle() }"), "al quedar al día toma su alto una vez")
         XCTAssertTrue(sheet.contains("heldSingle ?? "), "ni cambia de una a dos alturas mientras tanto")
     }
+
+    /// La línea del control dice solo lo que hay en la TV; mientras se pone al día, el texto se recorre con una luz (Fer,
+    /// 15 dic 2026: «no se entiende eso del día, mejor quítalo… pon un indicador de carga muy elegante»).
+    func testElControlNoDiceAlDia() throws {
+        let files = try sources(["Design"])
+        let line = try XCTUnwrap(files.first { $0.name == "RemoteLinkLine.swift" }).lines
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        XCTAssertFalse(line.contains("Al día"), "sin «Al día»")
+        XCTAssertFalse(line.contains("Poniéndose al día"), "sin «Poniéndose al día…»")
+        XCTAssertFalse(line.contains("DSSpinner"), "sin ruedita: la luz va sobre el texto")
+        XCTAssertTrue(line.contains(".dsLoadingSheen(state == .connecting || state == .catchingUp)"), "la luz mientras se pone al día")
+    }
 }

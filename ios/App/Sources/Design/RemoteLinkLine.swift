@@ -4,7 +4,8 @@ import OrbitalModels
 
 /// CT-C (Fer, 14 dic 2026): la línea de arriba del control. Dice siempre qué cree el iPhone que hay en la TV y qué tan al día
 /// está, para no tener que adivinar si «se trabó»:
-/// - **al día**: sin punto (15 dic 2026), «Al día · Reproduciendo en la TV» (el estado primero; «Poniéndose al día…» al volver);
+/// - **al día**: solo lo que hay, «Reproduciendo en la TV», sin punto ni «Al día» (15 dic 2026); al volver a la app, el mismo
+///   texto se recorre con una luz mientras se pone al día (`dsLoadingSheen`), sin «Poniéndose al día…» ni ruedita;
 /// - **esperando**: una orden sin «recibido» pasado medio segundo, solo el punto ámbar;
 /// - **no la tomó**: la TV recibió la tecla pero otra cosa está al frente («El juego está al frente: solo Inicio llega»);
 /// - **sin noticias**: «Sin noticias de la TV hace 9 s», punto ámbar (el control saca su pad básico);
@@ -59,6 +60,7 @@ struct RemoteLinkLine: View {
         HStack(spacing: DS.Space.s2) {
             label.font(DS.TextRecipe.footnote.font).foregroundStyle(calm ? DS.textMuted : DS.text)
                 .lineLimit(lines).minimumScaleFactor(DS.Size.statScale)
+                .dsLoadingSheen(state == .connecting || state == .catchingUp)
             if let dot { Circle().fill(dot).frame(width: DS.Remote.linkDot, height: DS.Remote.linkDot).transition(.opacity).accessibilityHidden(true) }
         }
     }
@@ -67,8 +69,6 @@ struct RemoteLinkLine: View {
         if case .down = state {
             Button("Intentar ya", action: retry).dsSecondaryButton().dsControlSize(.small)
                 .accessibilityIdentifier("remote-link-retry")
-        } else if state == .connecting || state == .catchingUp {
-            DSSpinner(small: true)
         } else if let players, !players.isEmpty {
             RemoteControllers(players: players)
                 .dynamicTypeSize(...DS.Remote.controllersTypeMax)   // van a su tamaño (`fixedSize`): más grandes ensanchaban la hoja del Duo cerrado
@@ -76,7 +76,7 @@ struct RemoteLinkLine: View {
     }
 
     private var isDown: Bool { if case .down = state { true } else { false } }
-    private var calm: Bool { state == .fresh || state == .waiting }
+    private var calm: Bool { state == .fresh || state == .waiting || state == .catchingUp || state == .connecting }
     /// El tipo de estado, sin la hora: lo que cambia y vale la pena anunciar.
     private var kind: Int {
         switch state { case .connecting: 0; case .catchingUp: 1; case .fresh: 2; case .waiting: 3; case .stale: 4; case .down: 5; case .refused: 6 }
@@ -95,8 +95,9 @@ struct RemoteLinkLine: View {
         switch state {
         case .connecting: Text("Conectando con tu Orbital…")
         // El estado primero: es lo que se busca de un vistazo.
-        case .fresh, .waiting: Text("Al día · \(what)")
-        case .catchingUp: Text("Poniéndose al día…")
+        // Solo lo que hay en la TV (Fer, 15 dic 2026: «no se entiende eso del día, mejor quítalo»): mientras se pone al día,
+        // el mismo texto se recorre con una luz (`dsLoadingSheen`) en vez de decirlo.
+        case .fresh, .waiting, .catchingUp: what
         case .stale(let since):
             // Cuenta sola cada segundo: así se nota que el iPhone sigue esperando, no que se congeló. Pasado un minuto, en minutos.
             TimelineView(.periodic(from: since, by: 1)) { context in

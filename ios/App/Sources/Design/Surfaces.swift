@@ -156,6 +156,41 @@ struct DSSpinner: View {
     }
 }
 
+/// Lo que se está poniendo al día, dicho en su lugar: un brillo pasa despacio sobre el texto, como una luz que lo recorre
+/// (Fer, 15 dic 2026: «un indicador de carga muy elegante y que haga sentido ahí»; reemplaza «Poniéndose al día…» y la
+/// ruedita del control). Con «Reducir movimiento» (y en la Mac) el texto se queda tenue en vez de recorrerse.
+struct DSLoadingSheen: ViewModifier {
+    let active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if !active { content }
+        // Sin movimiento («Reducir movimiento», o la Mac, quieta): el texto se queda tenue mientras carga.
+        else if reduceMotion || !ThisDevice.ambientMotion { content.opacity(DS.Sheen.dim) }
+        else {
+            content.overlay {
+                TimelineView(.animation) { time in
+                    let phase = time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: DS.Sheen.period) / DS.Sheen.period
+                    GeometryReader { box in
+                        let band = box.size.width * DS.Sheen.band
+                        LinearGradient(colors: [.clear, DS.text, .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: band)
+                            .offset(x: (box.size.width + band) * phase - band)
+                    }
+                    .mask(content)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+extension View {
+    /// `DSLoadingSheen`: el texto se recorre con una luz mientras `active`.
+    func dsLoadingSheen(_ active: Bool) -> some View { modifier(DSLoadingSheen(active: active)) }
+}
+
 /// El rótulo de un grupo dentro de una hoja, un panel o una lista («Tu idioma», «Otras fuentes»): en mayúsculas chicas, en
 /// gris. Uno solo; el texto se escribe normal (las mayúsculas las pone la pieza).
 struct DSGroupLabel: View {

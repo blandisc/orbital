@@ -129,7 +129,7 @@ extension DS {
         /// OI-8 (auditoría del 20 nov 2026): la ✕ es solo cerrar. Quitar algo (de una lista, un filtro, la búsqueda, el
         /// recordatorio de calificar) es el menos; salir (del video en la TV, del reproductor) es la puerta con la flecha.
         /// Quitar todos los filtros del filtro avanzado (LF-A, 15 dic 2026): volver a empezar.
-        static let clearFilters = "arrow.counterclockwise"
+        static let clearFilters = "eraser"   // borrar lo puesto; las flechas en círculo ya son «otra vez» y «deshacer»
         static let remove = "minus", leave = "rectangle.portrait.and.arrow.right"
         /// «¿Sigues viendo?» › «Salir»: dice «Salir», así que lleva la puerta (la ✕ de la barra dice «Cerrar»).
         static let leavePlayer = leave

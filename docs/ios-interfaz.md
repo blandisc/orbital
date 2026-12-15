@@ -285,14 +285,16 @@ veces se traba» y «los controles aparecen los dos como conectados cuando no lo
 
 - **Lo que el iPhone enseña de la TV nunca se ve más vivo de lo que es.** Arriba del control (hoja y panel) va siempre la
   línea `RemoteLinkLine`, armada de `TVNowModel.link`, con el estado primero:
-  - «Al día · …»: solo con una respuesta de /now (o de una orden del reproductor) pedida después de activar. Al volver a la
-    app o abrir el control dice «Poniéndose al día…»; el «recibido» de una tecla no cuenta.
+  - Al día dice solo lo que hay («Reproduciendo en la TV»), sin «Al día» (15 dic 2026: «no se entiende eso del día, mejor
+    quítalo»): solo con una respuesta de /now (o de una orden del reproductor) pedida después de activar. Al volver a la
+    app o abrir el control, el mismo texto se recorre con una luz mientras se pone al día (`dsLoadingSheen`; con «Reducir
+    movimiento», tenue), sin «Poniéndose al día…» ni ruedita; el «recibido» de una tecla no cuenta.
   - «Sin noticias de la TV hace 9 s»: no se quita con una respuesta suelta, y saca el pad básico abajo.
   - Caída: qué tramo falló, con «Intentar ya».
   - Una tecla que la TV no tomó: a dónde fue, en palabras.
-  - Mientras dice «Poniéndose al día…» la hoja no cambia de alto (15 dic 2026, «le dan ahí ataques de crecimiento»): al
+  - Mientras se pone al día la hoja no cambia de alto (15 dic 2026, «le dan ahí ataques de crecimiento»): al
     quedar al día toma su alto una sola vez (`RemoteSheet.holdsHeight`).
-  - Al día no lleva puntito (15 dic 2026, «no me encanta el puntito»): el punto ámbar o rojo sale solo cuando hay algo
+  - Sin puntito cuando todo va bien (15 dic 2026, «no me encanta el puntito»): el punto ámbar o rojo sale solo cuando hay algo
     que avisar, después del texto, para que el texto no se mueva.
 - Un control de juego que la TV no oye va atenuado, y «wired» no se pinta como cable (puede ser el receptor USB).
 - El control cambia solo según `TVNowModel.mode`. Con un juego abierto, aunque esté en pausa, siempre está «Cerrar».
@@ -959,7 +961,7 @@ tiempo de la hora solo ordenaba.
   público) (`AdvancedFilterRatingMatchTests`).
 - **En el filtro avanzado, los selectores van de orilla a orilla y «Limpiar» es un ícono** (FS-A y LF-A, Fer, 15 dic 2026:
   en el Duo abierto «están pegados a un lado»). «Quiero · No quiero», «Todos · Cualquiera» y el estado de las series van del
-  ancho de la cuadrícula y del botón de abajo (`DSSelector.filling()`); quitar todos los filtros es un botón de ícono junto a
+  ancho de la cuadrícula y del botón de abajo (`DSSelector.filling()`); quitar todos los filtros es un botón de ícono (la goma de borrar) junto a
   «Ver resultados», que se queda con el resto del ancho. `DesignRulesTests.testFilterSelectorsFillTheWidth` lo cuida.
 ### Un aviso que se va solo te deja tocarlo (14 dic 2026)
 
@@ -1397,6 +1399,11 @@ filtros) son uno solo, se quedan quietos y van encima del contenido**: lo que se
 nunca les quita los toques. En Decide el encabezado es el mismo para las dos pestañas, con `zIndex` sobre el contenido, y
 cambia solo lo de abajo. Lo cuidan `testContentGestureNeverCoversSheetControls` y `DecideTabsUITests` (ida y vuelta, después
 de arrastrar una carta y abriendo «Filtros» en las dos pestañas, con tiempos límite).
+
+Lo mismo con el arte: **una imagen solo recibe toques dentro de su marco**. El arte que llena se recorta a la vista, pero
+seguía tomando toques fuera; el «Mejor resultado» de Buscar, ancho en el Duo, se llevaba el toque de «Todo · Películas ·
+Series» (Fer, 15 dic 2026: «toca el póster»). `PosterView` y `CoverCard` llevan su `contentShape`
+(`testArtOnlyTakesTouchesInsideItsFrame`).
 
 ### En una hoja, lo que crece cede ante los controles (13 nov 2026)
 

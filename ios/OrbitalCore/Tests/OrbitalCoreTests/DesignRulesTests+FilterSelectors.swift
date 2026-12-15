@@ -30,3 +30,15 @@ extension DesignRulesTests {
         XCTAssertTrue(tile.contains("f.ratingEither ? \"o ★\""), "el cuadro de Calificación")
     }
 }
+
+extension DesignRulesTests {
+    /// Una imagen solo recibe toques dentro de su marco (Fer, 15 dic 2026: el «Mejor resultado» se llevaba el toque del filtro).
+    func testArtOnlyTakesTouchesInsideItsFrame() throws {
+        let files = try sources(["Design"])
+        let posters = try XCTUnwrap(files.first { $0.name == "Posters.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(posters.contains("content.contentShape(Rectangle())"), "PosterView: los toques en su marco")
+        let editorial = try XCTUnwrap(files.first { $0.name == "Editorial.swift" }).lines.joined(separator: "\n")
+        let cover = try XCTUnwrap(editorial.components(separatedBy: "struct CoverCard").dropFirst().first?.components(separatedBy: "struct WideCard").first)
+        XCTAssertTrue(cover.contains(".contentShape(RoundedRectangle"), "CoverCard: solo su tarjeta recibe el toque")
+    }
+}

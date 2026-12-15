@@ -33,6 +33,10 @@ extension DS {
     }
 
     /// El control completo de la TV (`TouchPad`, `RemoteKey`).
+    /// `DSLoadingSheen`: cuánto tarda la luz en recorrer el texto, qué tan ancha va y qué tan tenue queda sin movimiento.
+    enum Sheen {
+        static let period: Double = 1.8, band: CGFloat = 0.45, dim: Double = 0.55
+    }
     enum Remote {
         /// «Cómo lo ves» (IV-A): cuántas versiones enseña.
         static let versionsShown = 8
