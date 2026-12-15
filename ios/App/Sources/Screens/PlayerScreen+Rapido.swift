@@ -142,9 +142,14 @@ extension PlayerScreen {
     /// Ya fijo y manteniendo (Fernando, 4 dic 2026): sin mover el dedo, en `fastForwardUnlockAfter` se abre el candado con un
     /// clic (vibra) y sigues en ×2 mientras mantienes; al soltar vuelve a la velocidad de antes.
     func emptyLockRing(_ model: PlayerModel) {
-        // Desde donde se ve lleno, no desde 1: con `reach = level / speedLiquidFullAt`, el primer 10 % se veía lleno y quieto.
-        fastForwardProgress = DS.PlayerPanel.speedLiquidFullAt
-        withAnimation(DS.Motion.unlockRing(reduceMotion)) { fastForwardProgress = 0 }
+        // Desde donde se ve lleno (`speedLiquidFullAt`), sin animación, y se vacía al ciclo siguiente: en la misma actualización
+        // SwiftUI nunca dibujaba el lleno y la cápsula salía ya vacía (revisión del 14 dic 2026).
+        var still = Transaction(); still.disablesAnimations = true
+        withTransaction(still) { fastForwardProgress = DS.PlayerPanel.speedLiquidFullAt }
+        DispatchQueue.main.async { [self] in
+            guard drag.fastForwardHolding, drag.fastForwardDrains else { return }
+            withAnimation(DS.Motion.unlockRing(reduceMotion)) { fastForwardProgress = 0 }
+        }
         drag.fastForwardLockTask = Task {
             do { try await Task.sleep(for: .seconds(DS.Timing.fastForwardUnlockAfter)) } catch { return }   // soltaste antes
             guard drag.fastForwardHolding, drag.fastForwardLocked else { return }

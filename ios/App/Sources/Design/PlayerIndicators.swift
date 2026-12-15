@@ -217,7 +217,7 @@ struct DSSpeedPill: View {
     private var level: Double { locked && !unlocking ? 1 : min(1, max(0, progress)) }
     /// Hasta dónde llega el líquido: lleno de orilla a orilla desde `speedLiquidFullAt` (casi lleno asomaba una media luna del
     /// vidrio sin color a la derecha, el mismo margen oscuro que Fer pidió quitar; revisión del 14 dic 2026).
-    private var reach: Double { min(1, level / DS.PlayerPanel.speedLiquidFullAt) }
+    private var reach: Double { SpeedLiquid.reach(level) }
     /// El candado en vez de la ola: fijo y sin el dedo encima para quitarlo.
     private var showsLock: Bool { locked }
 
@@ -253,28 +253,14 @@ struct DSSpeedPill: View {
             // El vidrio mismo también se tiñe según lo lleno: lleno o fijo, es vidrio turquesa hasta el borde.
             ZStack(alignment: .leading) {
                 Capsule().fill(.clear)
-                    .glassEffect(.regular.tint(DS.scrimStrong.mix(with: DS.live, by: level * DS.PlayerPanel.speedGlassTint)).interactive(locked && !holding), in: Capsule())
+                    .glassEffect(.regular.tint(DS.scrimStrong.mix(with: DS.live, by: reach * DS.PlayerPanel.speedGlassTint)).interactive(locked && !holding), in: Capsule())
                     // El vidrio dibuja su contorno oscuro ~1 pt por fuera de su forma: era la raya negra alrededor del color (y, con
                     // un trazo encima, un aro doble). Recortado a su cápsula, el color termina en una sola orilla, la del vidrio.
                     .clipShape(Capsule())
-                // El líquido: un degradado turquesa traslúcido (el vidrio se sigue viendo a través), con su orilla de luz.
-                GeometryReader { box in
-                    LinearGradient(colors: [DS.live.opacity(DS.PlayerPanel.speedLiquidTop), DS.live.opacity(DS.PlayerPanel.speedLiquidBottom)],
-                                   startPoint: .top, endPoint: .bottom)
-                        .overlay(alignment: .trailing) {
-                            // La orilla: una línea de luz turquesa que avanza con el dedo y se apaga al llenarse.
-                            Capsule().fill(DS.live.opacity(level > DS.PlayerPanel.speedLiquidEdgeFrom ? DS.PlayerPanel.speedLiquidEdge * (1 - reach) : 0))
-                                .frame(width: DS.PlayerPanel.speedLiquidEdgeWidth)
-                                .padding(.vertical, DS.Space.s1)
-                        }
-                        // Nace como un círculo en la orilla y se estira: con el ancho proporcional, al empezar salía una rayita
-                        // suelta pegada a la orilla (crítica del 11 dic). Aparece con un fundido corto.
-                        .frame(width: level > 0 ? box.size.height + (box.size.width - box.size.height) * reach : 0)
-                        .clipShape(Capsule())
-                        .opacity(min(1, level / DS.PlayerPanel.speedLiquidFadeIn))
-                }
-                .clipShape(Capsule())
-                .allowsHitTesting(false)
+                // El líquido: un degradado turquesa traslúcido (el vidrio se sigue viendo a través), con su orilla de luz. Al quitar
+                // el candado se vacía con su propia animación (`unlockRing`): el resorte del candado no lo mueve.
+                SpeedLiquid(level: level)
+                    .animation(nil, value: unlocking)
             }
         }
         // El vidrio se desvanece al irse: con la transición de siempre se quitaba de un cuadro a otro (crítica del 11 dic).
@@ -301,6 +287,42 @@ struct DSSpeedPill: View {
 /// Los tres chevrones del ×2, como el ▶▶ de X: una ola de luz que los recorre de izquierda a derecha, sin parar, y cada uno
 /// avanza un poco al prenderse (adelante, adelante, adelante). Dibujados a mano (no un símbolo): trazo redondo y fino, del
 /// mismo peso que el «2×». La ola nace apagada al aparecer y se detiene con «Reducir movimiento».
+/// El líquido del ×2. Su nivel se anima cuadro a cuadro (`Animatable`): lo que se ve pasa por `reach` en cada cuadro, así al
+/// vaciarse desde lleno se ve bajar desde la orilla y no un ancho que se encoge en línea recta (revisión del 14 dic 2026).
+/// Nace y se va como un círculo con fundido (el fundido solo en el último tramo), nunca más angosto que su alto.
+struct SpeedLiquid: View, Animatable {
+    var level: Double
+    nonisolated var animatableData: Double {
+        get { level }
+        set { level = newValue }
+    }
+
+    /// Hasta dónde llega: de orilla a orilla desde `speedLiquidFullAt`. Nunca menos de vacío ni más de lleno, aunque un
+    /// resorte se pase.
+    static func reach(_ level: Double) -> Double { min(1, max(0, level) / DS.PlayerPanel.speedLiquidFullAt) }
+
+    var body: some View {
+        let reach = Self.reach(level)
+        GeometryReader { box in
+            LinearGradient(colors: [DS.live.opacity(DS.PlayerPanel.speedLiquidTop), DS.live.opacity(DS.PlayerPanel.speedLiquidBottom)],
+                           startPoint: .top, endPoint: .bottom)
+                .overlay(alignment: .trailing) {
+                    // La orilla: una línea de luz turquesa que avanza con el dedo y se apaga al verse lleno.
+                    Capsule().fill(DS.live.opacity(level > DS.PlayerPanel.speedLiquidEdgeFrom ? DS.PlayerPanel.speedLiquidEdge * (1 - reach) : 0))
+                        .frame(width: DS.PlayerPanel.speedLiquidEdgeWidth)
+                        .padding(.vertical, DS.Space.s1)
+                }
+                // Nace como un círculo en la orilla y se estira: con el ancho proporcional, al empezar salía una rayita
+                // suelta pegada a la orilla (crítica del 11 dic). Aparece con un fundido corto.
+                .frame(width: level > 0 ? box.size.height + (box.size.width - box.size.height) * reach : 0)
+                .clipShape(Capsule())
+                .opacity(min(1, level / DS.PlayerPanel.speedLiquidFadeIn))
+        }
+        .clipShape(Capsule())
+        .allowsHitTesting(false)
+    }
+}
+
 struct SpeedChevrons: View {
     var running = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

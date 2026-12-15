@@ -10,14 +10,14 @@ extension DesignRulesTests {
     /// Pinta color.
     static func paintsColor(_ s: String) -> Bool {
         if s.contains("Gradient(") || s.contains("glow(") { return true }
-        if s.range(of: #"\.fill\((?!\.clear\))"#, options: .regularExpression) != nil { return true }
+        if s.range(of: #"\.fill\((?!(Color)?\.clear\))"#, options: .regularExpression) != nil { return true }
         if s.range(of: #"Color(\.(?!clear\b)[a-z]|\()"#, options: .regularExpression) != nil { return true }
-        // Un color de `DS` o de `Color` como vista (`DS.live`, `Color.teal`), al empezar.
-        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        if t.range(of: #"^(DS|Color)\.(?!clear\b)[a-z]"#, options: .regularExpression) != nil { return true }
-        // Una forma pintada con `.foregroundStyle(color)` (en un texto o un ícono no es relleno).
-        if t.range(of: #"^(Rectangle|Capsule|Circle|Ellipse|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape)\("#, options: .regularExpression) != nil,
-           t.range(of: #"\.foregroundStyle\((?!\.clear\))"#, options: .regularExpression) != nil { return true }
+        // Un color de `DS` o de `Color` como vista (`DS.live`, `Color.teal`), en cualquier parte donde empieza una vista: al
+        // principio, tras una llave (`ZStack { DS.live }`), tras `in` (`GeometryReader { p in DS.live… }`) o en su renglón.
+        if s.range(of: #"(^|\{|\n|\bin)\s*(DS|Color)\.(?!clear\b)[a-z]"#, options: .regularExpression) != nil { return true }
+        // Una forma pintada con `.foregroundStyle(color)`, en cualquier parte (en un texto o un ícono no es relleno).
+        let shape = #"\b(Rectangle|Capsule|Circle|Ellipse|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape)\([^()]*(\([^()]*\))?[^()]*\)"#
+        if s.range(of: shape + #"[\s\S]*?\.foregroundStyle\((?!\.clear\))"#, options: .regularExpression) != nil { return true }
         return false
     }
 
@@ -59,6 +59,9 @@ extension DesignRulesTests {
         if c.isEmpty || c == ".clear" || c == "Color.clear" || c.contains("glassEffect(") { return false }
         // Un lector de tamaño (`GeometryReader { p in Color.clear.preference(…) }`) no pinta nada.
         if c.hasPrefix("GeometryReader"), !paintsColor(c) { return false }
+        // Una forma vacía (`Capsule().fill(Color.clear)`) o un `Color.clear` con lo suyo encadenado (`.contentShape(…)`).
+        if c.hasPrefix("Color.clear") || c.range(of: #"^(Rectangle|Capsule|Circle|Ellipse|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape)\("#, options: .regularExpression) != nil,
+           !paintsColor(c) { return false }
         if c.contains("Material") && !paintsColor(c) { return false }
         return true
     }
@@ -104,7 +107,8 @@ extension DesignRulesTests {
             if backgrounds.contains(where: backgroundPaints) { out.append(i + 1); continue }
             let mods = modifiers.joined(separator: "\n")
             if mods.contains(".clipShape("), paintsColor(root) || paintsColor(mods.replacingOccurrences(of: ".fill(.clear)", with: ""))
-                || paintsColor(root + "\n" + mods) {
+                || (root.range(of: #"^(Rectangle|Capsule|Circle|Ellipse|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape)\("#, options: .regularExpression) != nil
+                    && mods.range(of: #"\.foregroundStyle\((?!\.clear\))"#, options: .regularExpression) != nil) {
                 out.append(i + 1)
             }
         }
@@ -141,6 +145,10 @@ extension DesignRulesTests {
             ["Color.teal.clipShape(Capsule()).glassEffect(.regular, in: Capsule())"],
             ["Rectangle().foregroundStyle(DS.live).clipShape(Capsule()).glassEffect(.regular, in: Capsule())"],
             ["Capsule()", ".foregroundStyle(DS.live)", ".clipShape(Capsule())", ".glassEffect(.regular, in: Capsule())"],
+            // Revisión de 93ccba782: el color o la forma pintada dentro de un lector de tamaño o de un contenedor.
+            ["Text(a)", ".background(GeometryReader { p in DS.live.frame(width: p.size.width * 0.5) })", ".glassEffect(.regular, in: Capsule())"],
+            ["Text(a)", ".background { GeometryReader { p in Capsule().foregroundStyle(DS.live) } }", ".glassEffect(.regular, in: Capsule())"],
+            ["ZStack { DS.live }", ".clipShape(Capsule())", ".glassEffect(.regular, in: Capsule())"],
         ]
         for (n, sample) in bad.enumerated() {
             XCTAssertEqual(Self.glassOverPaint(sample).count, 1, "el detector ve la forma \(n + 1): \(sample)")
@@ -162,6 +170,9 @@ extension DesignRulesTests {
             "Text(a)", ".background(.clear, in: Capsule())", ".glassEffect(.regular, in: Capsule())",
             "Text(a).foregroundStyle(DS.live).clipShape(Capsule()).glassEffect(.regular, in: Capsule())",
             "Rectangle().foregroundStyle(.clear).clipShape(Capsule()).glassEffect(.regular, in: Capsule())",
+            // Revisión de 93ccba782: una forma con `Color.clear` y un `Color.clear` con su forma de toque no pintan.
+            "Text(a)", ".background(Capsule().fill(Color.clear))", ".glassEffect(.regular, in: Capsule())",
+            "Text(a)", ".background(Color.clear.contentShape(Rectangle()))", ".glassEffect(.regular, in: Capsule())",
         ]
         XCTAssertEqual(Self.glassOverPaint(good), [], "el detector no marca lo que no pinta")
 
@@ -226,15 +237,24 @@ extension DesignRulesTests {
         let value = try XCTUnwrap(Double(tokens[match].split(separator: "=").last!.trimmingCharacters(in: .whitespaces)))
         XCTAssertTrue(value >= 0.8 && value < 1, "lleno un poco antes del final, nunca tan pronto que se vea lleno con el dedo a medio camino: \(value)")
         let indicators = try XCTUnwrap(files.first { $0.name == "PlayerIndicators.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(indicators.contains("private var reach: Double { min(1, level / DS.PlayerPanel.speedLiquidFullAt) }"), "lo que se ve se mide contra el umbral")
+        XCTAssertTrue(indicators.contains("static func reach(_ level: Double) -> Double { min(1, max(0, level) / DS.PlayerPanel.speedLiquidFullAt) }"), "lo que se ve se mide contra el umbral, sin pasarse de vacío ni de lleno")
+        // El nivel se anima cuadro a cuadro (pasa por `reach`), y el resorte del candado no mueve el vaciado.
+        XCTAssertTrue(indicators.contains("struct SpeedLiquid: View, Animatable") && indicators.contains("var animatableData: Double"), "el líquido se anima por nivel, no por ancho")
+        XCTAssertTrue(indicators.contains("SpeedLiquid(level: level)\n                    .animation(nil, value: unlocking)"), "el resorte del candado no mueve el vaciado")
+        XCTAssertTrue(indicators.contains("by: reach * DS.PlayerPanel.speedGlassTint"), "el vidrio se tiñe con lo que se ve: al verse lleno ya es el tinte de fijo")
+        XCTAssertFalse(indicators.contains("level * DS.PlayerPanel.speedGlassTint"), "el tinte no sigue al dedo")
         XCTAssertTrue(indicators.contains("(box.size.width - box.size.height) * reach"), "el ancho del líquido sigue a lo que se ve")
         XCTAssertTrue(indicators.contains("DS.PlayerPanel.speedLiquidEdge * (1 - reach)"), "la línea de luz se apaga cuando se ve lleno (sin trazo sobre la orilla)")
         XCTAssertFalse(indicators.contains("speedLiquidEdge * (1 - level)"), "la línea de luz no sigue al dedo")
         let rapido = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Rapido.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(rapido.contains("full: DS.PlayerPanel.speedLiquidFullAt)"), "el candado cae en el mismo umbral en que se ve lleno")
-        // Ya fijo, mantener para quitarlo vacía desde donde se ve lleno: desde 1, el primer 10 % se veía lleno y quieto.
-        let empty = try XCTUnwrap(rapido.range(of: "func emptyLockRing").map { String(rapido[$0.lowerBound...].prefix(600)) })
-        XCTAssertTrue(empty.contains("fastForwardProgress = DS.PlayerPanel.speedLiquidFullAt"), "quitarlo arranca desde donde se ve lleno")
-        XCTAssertFalse(empty.contains("fastForwardProgress = 1\n"), "quitarlo no arranca desde 1 (tramo muerto)")
+        // Ya fijo, mantener para quitarlo vacía desde donde se ve lleno: primero se dibuja el lleno (sin animación) y se vacía
+        // al ciclo siguiente; en la misma actualización la cápsula salía ya vacía (revisión de 93ccba782).
+        let empty = try XCTUnwrap(rapido.range(of: "func emptyLockRing").map { String(rapido[$0.lowerBound...].prefix(1200)) })
+        XCTAssertTrue(empty.contains("withTransaction(still) { fastForwardProgress = DS.PlayerPanel.speedLiquidFullAt }"), "quitarlo arranca, sin animar, desde donde se ve lleno")
+        XCTAssertTrue(empty.contains("DispatchQueue.main.async { [self] in") && empty.contains("withAnimation(DS.Motion.unlockRing(reduceMotion)) { fastForwardProgress = 0 }"), "y se vacía al ciclo siguiente")
+        // La guía dice el mismo umbral que el token.
+        let doc = try String(contentsOf: repo.appendingPathComponent("docs/ios-interfaz.md"), encoding: .utf8)
+        XCTAssertTrue(doc.contains("llega a su orilla al \(Int((value * 100).rounded())) %"), "la guía del ×2 dice el umbral del token")
     }
 }
