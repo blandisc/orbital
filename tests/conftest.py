@@ -54,6 +54,14 @@ def _no_real_hardware(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_foreground(monkeypatch):
+    """Ninguna prueba mira qué ventana tiene al frente el equipo de verdad: en la máquina Windows de GitHub siempre había
+    otra (no Orbital), la TV le contaba al iPhone «otra ventana» y tres pruebas del control fallaron ahí por días, solo en
+    Windows (15 dic 2026). Las que necesitan otra ventana al frente la fingen con su propio `win`."""
+    monkeypatch.setattr("orbital.windows.foreground", lambda: 0)
+
+
+@pytest.fixture(autouse=True)
 def _no_real_tailscale(monkeypatch):
     """Ninguna prueba le pregunta al Tailscale de verdad del equipo: en la Mac de pruebas, con el túnel cerrado, el QR del
     iPhone no salía y seis pruebas de llaves fallaban solo ahí (1 dic 2026)."""

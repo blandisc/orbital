@@ -10,6 +10,31 @@ index 410bf21b1c..6fb7812e83 100755
    echo "windres = [$(meson_quote $windres)]" >> $cross
    echo "windmc = [$(meson_quote $windmc)]" >> $cross
    if test "$cross_compile" = "yes"; then
+diff --git a/hw/xbox/nv2a/pgraph/vk/display.c b/hw/xbox/nv2a/pgraph/vk/display.c
+index f7d33e46fa..e9ee4f4747 100644
+--- a/hw/xbox/nv2a/pgraph/vk/display.c
++++ b/hw/xbox/nv2a/pgraph/vk/display.c
+@@ -2028,7 +2028,19 @@ static bool ios_begin_present_swapchain(PGRAPHState *pg, uint32_t *image_index)
+         ios_destroy_swapchain(pg);
+         return false;
+     }
+-    if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {
++    /* Orbital: MoltenVK answers SUBOPTIMAL when the CAMetalLayer drawable
++     * changed size after the swapchain was made (Duo unfolding, standing up).
++     * The drawable then no longer matches swapchain_extent, and blitting into
++     * it with the old rect faults on the GPU: the queue comes back as device
++     * lost and the next vkQueueWaitIdle aborts. Skip this frame and rebuild. */
++    if (result == VK_SUBOPTIMAL_KHR) {
++        IOS_SWAPCHAIN_LOG("acquire suboptimal, recreating swapchain");
++        vkWaitForFences(r->device, 1, &d->swapchain_acquire_fence, VK_TRUE,
++                        UINT64_MAX);
++        ios_destroy_swapchain(pg);
++        return false;
++    }
++    if (result != VK_SUCCESS) {
+         IOS_SWAPCHAIN_LOG("vkAcquireNextImageKHR failed result=%d", result);
+         return false;
+     }
 diff --git a/include/tcg/ios-jit.h b/include/tcg/ios-jit.h
 index df7e57e7f2..0db30de89b 100644
 --- a/include/tcg/ios-jit.h
