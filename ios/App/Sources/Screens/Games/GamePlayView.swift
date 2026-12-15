@@ -15,6 +15,9 @@ struct GamePlayView: View {
     @State private var halfOpen = false
     @State private var paused = Demo.has("-demo-game-paused")
     @State private var outerNotice = false
+    /// El tamaño de la pantalla entera (la del juego ignora la zona segura): de pie, el DS mide aquí sus dos pantallas y la
+    /// pausa va del ancho de ellas.
+    @State private var screen: CGSize = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -30,6 +33,7 @@ struct GamePlayView: View {
                     upright(box.size)
                 }
             }
+            .onChange(of: box.size, initial: true) { _, now in screen = now }   // la pantalla entera, como la miden las del DS
             // De lado, arriba al centro (en las esquinas van los gatillos); parado, arriba a la derecha (al centro, la isla).
             .overlay(alignment: landscape ? .top : .topTrailing) {
                 if !paused {
@@ -46,6 +50,7 @@ struct GamePlayView: View {
         .animation(DS.Motion.base(reduceMotion), value: paused)
         .ignoresSafeArea()
         // La pausa, por fuera de lo que ignora la zona segura: su nombre no queda bajo la cámara (Duo cerrado, 14 dic 2026).
+        // Con el DS de pie, del ancho de sus pantallas: el nombre se salía por la orilla de ellas (15 dic 2026).
         .overlay { if paused { pause.gamePauseTransition() } }
         .animation(DS.Motion.base(reduceMotion), value: paused)
         .statusBarHidden()
@@ -65,8 +70,8 @@ struct GamePlayView: View {
 
     /// De lado: el juego a lo alto y, sin mando, los botones encima.
     private var sideways: some View {
-        GameScreen(game: game, aspect: game.layout == .tv ? DS.Games.tvAspect : DS.Games.gbaAspect)
-            .overlay { if showPads { GameTouchPad(layout: game.layout, over: true) } }
+        GameScreen(game: game, aspect: game.layout == .tv ? DS.Games.tvAspect : DS.Games.gbaAspect, paused: paused)
+            .overlay { if showPads { GameTouchPad(layout: game.layout, over: true).pausedAway(paused) } }
     }
 
     /// Parado: el juego arriba y los botones abajo (el iPhone es una Game Boy).
@@ -74,15 +79,15 @@ struct GamePlayView: View {
         VStack(spacing: 0) {
             if game.layout == .dualScreen {
                 // Las dos pantallas del DS, sin quitarle a los botones más de lo que les toca.
-                let each = min(size.width / DS.Games.dsAspect, size.height * DS.Games.uprightGameShare / 2)
-                GameScreen(game: game, aspect: DS.Games.dsAspect, label: "Pantalla de arriba").frame(height: each)
-                GameScreen(game: game, aspect: DS.Games.dsAspect, label: "Pantalla táctil").frame(height: each)
+                let each = Self.dsScreenHeight(size)
+                GameScreen(game: game, aspect: DS.Games.dsAspect, label: "Pantalla de arriba", paused: paused).frame(height: each)
+                GameScreen(game: game, aspect: DS.Games.dsAspect, label: "Pantalla táctil", paused: paused).frame(height: each)
             } else {
                 // Parado, también las de la TV: el juego arriba y los botones abajo, sin taparlo; de lado, a todo lo ancho.
                 let aspect = game.layout == .tv ? DS.Games.tvAspect : DS.Games.gbaAspect
-                GameScreen(game: game, aspect: aspect).frame(height: size.width / aspect)
+                GameScreen(game: game, aspect: aspect, paused: paused).frame(height: size.width / aspect)
             }
-            if showPads { GameTouchPad(layout: game.layout, over: false) } else { Spacer(minLength: 0) }
+            if showPads { GameTouchPad(layout: game.layout, over: false).pausedAway(paused) } else { Spacer(minLength: 0) }
         }
         .padding(.top, DS.Space.s16)
     }
@@ -91,14 +96,14 @@ struct GamePlayView: View {
     private func halves(_ size: CGSize) -> some View {
         VStack(spacing: 0) {
             GameScreen(game: game, aspect: game.layout == .tv ? DS.Games.tvAspect : DS.Games.dsAspect,
-                       label: game.layout == .dualScreen ? "Pantalla de arriba" : nil)
+                       label: game.layout == .dualScreen ? "Pantalla de arriba" : nil, paused: paused)
                 .frame(height: size.height / 2)
             ZStack {
                 if game.layout == .dualScreen {
-                    GameScreen(game: game, aspect: DS.Games.dsAspect, label: "Pantalla táctil")
-                    if showPads { GameTouchPad(layout: .dualScreen, over: true, compact: true) }
+                    GameScreen(game: game, aspect: DS.Games.dsAspect, label: "Pantalla táctil", paused: paused)
+                    if showPads { GameTouchPad(layout: .dualScreen, over: true, compact: true).pausedAway(paused) }
                 } else if showPads {
-                    GameTouchPad(layout: game.layout, over: false)
+                    GameTouchPad(layout: game.layout, over: false).pausedAway(paused)
                 }
             }
             .frame(height: size.height / 2)
@@ -108,6 +113,17 @@ struct GamePlayView: View {
     /// Los botones de la pantalla: sin mando y si no los escondiste en la pausa.
     private var showPads: Bool { !pads.connected && !hidePads }
 
+    /// De pie, el alto de cada pantalla del DS: las dos, sin quitarle a los botones más de lo que les toca.
+    private static func dsScreenHeight(_ size: CGSize) -> CGFloat {
+        min(size.width / DS.Games.dsAspect, size.height * DS.Games.uprightGameShare / 2)
+    }
+
+    /// De pie con el DS, el ancho de sus pantallas: la pausa va de ese ancho (el nombre, alineado con ellas).
+    private var dsWidth: CGFloat? {
+        guard game.layout == .dualScreen, !halfOpen, screen.height > screen.width else { return nil }
+        return Self.dsScreenHeight(screen) * DS.Games.dsAspect
+    }
+
     private var padsHint: Text {
         if pads.connected { return Text("Apagados con mando") }
         return hidePads ? Text("Escondidos") : Text("Prendidos")
@@ -116,7 +132,10 @@ struct GamePlayView: View {
     /// La pausa de Orbital, la misma que la de los juegos que se juegan dentro (`GamePause`, PX-B): sube desde abajo (con el
     /// Duo medio abierto queda en la mitad de abajo) y, acostado, va a la derecha.
     private var pause: some View {
-        GamePauseStage(resume: { paused = false }) {
+        // Acostado, la pantalla del juego va junto a la columna, como la foto congelada de los de verdad: el nombre del arte
+        // pasaba por debajo de ella y se cortaba (15 dic 2026).
+        GamePauseStage(screen: GameScreen(game: game, aspect: game.layout == .tv ? DS.Games.tvAspect : DS.Games.gbaAspect, paused: true),
+                       resume: { paused = false }) {
             GamePause(title: game.title, keys: [
                 GamePauseKey("save", name: Text("Guardado rápido"), symbol: DS.Symbol.saveState, hint: Text("Solo este iPhone")) { paused = false },
             ], more: [
@@ -129,6 +148,7 @@ struct GamePlayView: View {
             }
         }
         .playerSheetTint(art: game.colorArt)   // CL-C: la pausa, del color del juego
+        .environment(\.gamePauseWidth, dsWidth)
     }
 }
 
@@ -141,10 +161,15 @@ private struct GameScreen: View {
     let game: GameItem
     let aspect: CGFloat
     var label: LocalizedStringKey?
+    /// En pausa, sin su letrero: el nombre ya lo dice la pausa, alineado con sus controles (antes salía dos veces, uno al
+    /// centro y otro en la columna).
+    var paused = false
 
     var body: some View {
         GameArt(title: game.title, showsTitle: false)
-            .overlay { Text(label ?? LocalizedStringKey(game.title)).recipe(.title, color: DS.paper) }
+            .overlay {
+                if !paused { Text(label ?? LocalizedStringKey(game.title)).recipe(.title, color: DS.paper).lineLimit(2).minimumScaleFactor(DS.Games.pauseNameShrink).multilineTextAlignment(.center).padding(DS.Space.s4) }
+            }
             .aspectRatio(aspect, contentMode: .fit)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -238,4 +263,10 @@ private struct GameTouchPad: View {
             .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s1)
             .background(DS.fillStrong, in: .capsule)
     }
+}
+
+private extension View {
+    /// En pausa, los botones de la pantalla se van todos por igual (no unos sí y otros a medias detrás de la pausa) y no se
+    /// pueden tocar: la pausa tiene los suyos (15 dic 2026).
+    func pausedAway(_ paused: Bool) -> some View { opacity(paused ? 0 : 1).allowsHitTesting(!paused).accessibilityHidden(paused) }
 }

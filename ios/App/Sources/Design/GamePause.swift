@@ -54,6 +54,7 @@ struct GamePause<Moments: View>: View {
     let moments: Moments
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.gamePauseLayout) private var layout
+    @Environment(\.gamePauseWidth) private var gameWidth
     /// El alto de «Volver» y «Seguir», que crece con la letra: con letra muy grande las dos siguen midiendo igual.
     @ScaledMetric(relativeTo: .subheadline) private var resumeHeight = DS.Games.pauseResume
     /// Con letra muy grande, «Volver» y «Seguir» solo con la palabra y de alto fijo: su alto escalado (~157 pt) se comía la
@@ -133,7 +134,7 @@ struct GamePause<Moments: View>: View {
             actions
         }
         .padding(DS.Games.pauseAir)
-        .frame(maxWidth: DS.Games.pauseWidth, maxHeight: .infinity)
+        .frame(maxWidth: min(DS.Games.pauseWidth, gameWidth ?? .infinity), maxHeight: .infinity)
         .frame(maxWidth: .infinity)
         .background { GamePauseVeil(form: layout.form, headBottom: veilHead, controlsTop: veilControls) }
         .coordinateSpace(.named(GamePauseVeil.space))

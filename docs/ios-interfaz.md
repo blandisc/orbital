@@ -757,7 +757,12 @@ hasta la mitad (`PlanDePausa.achicarNombre`: nunca más chicos que con la letra 
 (`Buzon.tinteEnCurso`; al cerrarlo o sin pedido, el vidrio de siempre). Los pies de foto de «Tus momentos» («hace 3 s», «Guardar ahora»)
 van en dos renglones que se achican con letra muy grande; el accesorio de la barra de pestañas («Jugando en la consola», lo
 que suena en la TV) es una barra fija con tope de letra, y con letra de accesibilidad el arte de la ficha del juego cede como el
-de una película para que «Jugar» quede a la vista. Las fotos de los momentos llevan su orilla fina. La de las consolas (`PausaOrbital`) es igual, del mismo
+de una película para que «Jugar» quede a la vista. **La pausa no se encima con nada**: los botones de la pantalla se van
+todos por igual mientras está abierta, con el DS de pie va del ancho de sus pantallas y acostada el juego va junto a la
+columna, nunca debajo (`testThePauseNeverOverlapsTheGameOrItsButtons`). Lo que en reposo se acomoda arriba de las barras de
+abajo cuenta también con la tira «Jugando en la consola» cuando está (`tabAccessoryRoom`, que pone `bottomAccessory`; `GameHeroFit`): el
+arte de la ficha del juego cede hasta que la fila Favorito · Más · Bajar quede arriba de ellas. Con pocos juegos las cajas de una consola toman lo ancho, y un juego sin arte va
+sobre el color de su consola. Las fotos de los momentos llevan su orilla fina. La de las consolas (`PausaOrbital`) es igual, del mismo
 `PlanDePausa` (un solo turquesa, el mismo velo, «Más» acostada). `DesignRulesTests.testThePauseLooksLikeThePlayerControls`
 cuenta los vidrios y sus formas y falla si vuelve un panel (`testThePauseGlassCheckSeesAPanel` prueba que lo ve).
 

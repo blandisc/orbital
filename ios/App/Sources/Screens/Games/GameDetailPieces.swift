@@ -143,3 +143,30 @@ struct GamePinnedTitle: View {
             .dsChromeType()   // en la barra: con letra muy grande no crece más que ella
     }
 }
+
+/// La ficha del juego en reposo (15 dic 2026): el arte cede hasta que la fila Favorito · Más · Bajar quede arriba de las
+/// barras de abajo, con la tira «Jugando en la consola» si está (`tabAccessoryRoom`; la tapaba, y a «Ajustes para jugar»),
+/// con el tope de la ficha de una película. Lo de abajo se cuenta con la ventana, la barra de pestañas y la tira que dice la
+/// raíz, no midiendo lo que se ve: medirlo hacía un ciclo con las barras y la ficha se congelaba.
+enum GameHeroFit {
+    /// Donde se mide hasta dónde llega la fila (`measuresBelowHero`).
+    static let space = "game-details"
+
+    /// Ancho / alto del arte sin lo que sube detrás de la barra (`extra`); `base` si aún no se midió la fila.
+    static func aspect(width: CGFloat, base: CGFloat, extra: CGFloat, below: CGFloat, accessory: CGFloat, bigType: Bool) -> CGFloat {
+        let cap = bigType ? DS.TitleAction.heroAspectMaxLarge
+            : WindowMetrics.shortPhone ? DS.TitleAction.heroAspectMaxShortPhone : DS.TitleAction.heroAspectMax
+        let room = WindowMetrics.column.height - DS.Toast.clearance - accessory - extra - DS.Layout.titleToContent - below
+        return below > 0 && room > 0 && width > 0 ? min(max(cap, base), max(base, width / room)) : base
+    }
+}
+
+extension View {
+    /// Mide hasta dónde llega esta fila en la ficha (`GameHeroFit.space`). Con umbral: una décima de punto de ida y vuelta
+    /// entre el arte y la fila congelaba la ficha.
+    func measuresBelowHero(_ below: Binding<CGFloat>) -> some View {
+        onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(GameHeroFit.space)).maxY } action: { new in
+            if abs(new - below.wrappedValue) >= 1 { below.wrappedValue = new }
+        }
+    }
+}

@@ -40,6 +40,8 @@ extension DS {
         static let wideWidth: CGFloat = 248
         /// La rejilla de una consola: lo mínimo por caja; caben más en el Duo abierto.
         static let gridMin: CGFloat = 104
+        /// Con pocos juegos (PB-A), cajas más grandes: dos en el iPhone de pie, tres en el Duo cerrado, más con lo ancho.
+        static let gridFewMin: CGFloat = 130
         /// El alto de la puerta de una consola.
         static let consoleHeight: CGFloat = 132
         /// La foto de la consola en su puerta (IC2): hasta este alto, a la izquierda, como en la TV.

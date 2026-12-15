@@ -17,6 +17,8 @@ struct GameDetailView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Lo alto del reloj y la barra: en oscuro el arte sube detrás (como la ficha de una película).
     @State private var topInset: CGFloat = 0
+    @Environment(\.tabAccessoryRoom) private var accessoryRoom
+    @State private var belowHero: CGFloat = 0   // hasta la fila Favorito · Más · Bajar (`GameHeroFit`)
     @Environment(GamesCatalog.self) private var catalog
     @Environment(AppEnvironment.self) private var env
     @State private var problem: GameProblem?
@@ -57,7 +59,7 @@ struct GameDetailView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                             if movieHero { cardHero(game) } else { hero(game) }
-                            details(game).padding(.horizontal, DS.Space.gutter)
+                            details(game).padding(.horizontal, DS.Space.gutter).coordinateSpace(.named(GameHeroFit.space))
                         }
                         .padding(.bottom, DS.Layout.screenBottom)
                     }
@@ -156,7 +158,7 @@ struct GameDetailView: View {
                     GameStatusLine(symbol: "bolt.slash", text: Text("Modo rápido: \(Text(RapidModeSection.status(.problem(missing))))"))
                 }
                 oneDriveLine(game)   // OD-B: junto a «Bajar» y «Jugar», donde decides bajar
-                tiles(game)
+                tiles(game).measuresBelowHero($belowHero)
                 extraRows(game)
                 if let phone = game.phoneGame, phone.partida != nil, game.place == .phone, game.playable {
                     // Fase 6 (PJ1-A cumplido): la fila abre tus partidas de verdad, con la foto de dónde te quedaste.
@@ -306,7 +308,8 @@ struct GameDetailView: View {
         // «Jugando en la consola» (15 dic 2026).
         let base = typeSize.isAccessibilitySize ? DS.TitleAction.heroAspectMaxLarge
             : WindowMetrics.shortPhone ? DS.TitleAction.heroAspectMax : DS.TitleAction.heroAspect
-        let aspect = extra > 0 && width > 0 ? width / (width / base + extra) : base
+        let fit = GameHeroFit.aspect(width: width, base: base, extra: extra, below: belowHero, accessory: accessoryRoom, bigType: typeSize.isAccessibilitySize)
+        let aspect = extra > 0 && width > 0 ? width / (width / fit + extra) : fit
         return BleedArt(url: (game.art.hero ?? game.art.cover)?.absoluteString, title: game.title, aspect: aspect, collapses: true,
                         fallback: game.art.hero == nil ? nil : game.art.cover?.absoluteString, missingSymbol: "gamecontroller", standInPhoto: game.console.photo,
                         fadesTop: false, raised: extra) {

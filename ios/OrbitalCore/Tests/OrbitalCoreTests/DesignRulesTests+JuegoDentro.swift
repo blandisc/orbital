@@ -215,6 +215,42 @@ extension DesignRulesTests {
                       "si lo de arriba se desliza, los avisos van justo encima de «Volver | Seguir» (debajo del nombre quedaban fuera)")
     }
 
+    /// Regla 16 (15 dic 2026, la pasada final de capturas): la pausa no se encima con nada. Los botones de la pantalla se van
+    /// todos por igual (L y R quedaban a todo color, Select y Start a medias detrás de «Guardado rápido»); con el DS de pie va
+    /// del ancho de sus pantallas («Mario Kart DS» se salía por su orilla); acostada, el juego va junto a la columna (su nombre
+    /// pasaba por debajo y se cortaba); y el letrero del juego no sale dos veces. Fuera de la pausa: con pocos juegos las cajas
+    /// toman lo ancho (en el Duo abierto salían dos enormes con el nombre fuera) y un juego sin arte va sobre el color de su
+    /// consola (franja gris).
+    func testThePauseNeverOverlapsTheGameOrItsButtons() throws {
+        let all = try sources([""])
+        func code(_ name: String) throws -> String { try XCTUnwrap(all.first { $0.name == name }, name).lines.joined(separator: "\n") }
+        let play = try code("GamePlayView.swift"), stage = try code("GamePauseStage.swift"), piece = try code("GamePause.swift")
+        XCTAssertEqual(play.components(separatedBy: "GameTouchPad(").count - 1, play.components(separatedBy: ".pausedAway(paused)").count - 1,
+                       "cada juego de botones de la pantalla se va en pausa")
+        XCTAssertTrue(play.contains("func pausedAway(_ paused: Bool) -> some View { opacity(paused ? 0 : 1).allowsHitTesting(!paused)"),
+                      "en pausa, los botones se van todos por igual y no se tocan")
+        XCTAssertTrue(play.contains(".environment(\\.gamePauseWidth, dsWidth)") && play.contains("Self.dsScreenHeight(screen) * DS.Games.dsAspect")
+                        && piece.contains(".frame(maxWidth: min(DS.Games.pauseWidth, gameWidth ?? .infinity), maxHeight: .infinity)"),
+                      "con el DS de pie, la pausa va del ancho de sus pantallas")
+        XCTAssertTrue(play.contains("GamePauseStage(screen: GameScreen(") && stage.contains("if case .lado(let left) = form, let frozen { game(frozen"),
+                      "acostada, el juego de muestra va junto a la columna, como la foto congelada de los de verdad")
+        XCTAssertTrue(play.contains("if !paused { Text(label ?? LocalizedStringKey(game.title))"), "en pausa, el nombre solo en la pausa")
+        let consoles = try code("GamesView.swift")
+        XCTAssertFalse(consoles.contains("count: 2) }"), "con pocos juegos, ni dos columnas fijas")
+        XCTAssertTrue(consoles.contains("GridItem(.adaptive(minimum: DS.Games.gridFewMin)"), "con pocos juegos, tantas cajas como quepan")
+        XCTAssertTrue(try code("Posters.swift").contains(".background { glow(DS.Games.ConsoleTint.color("),
+                      "un juego sin arte va sobre el color de su consola, no sobre gris")
+        // Lo que se acomoda en reposo arriba de las barras de abajo cuenta con la tira «Jugando en la consola» cuando está: la
+        // tira tapaba la fila Favorito · Más · Bajar y «Ajustes para jugar».
+        let projection = try code("Projection.swift"), ficha = try code("GameDetailView.swift"), fit = try code("GameDetailPieces.swift")
+        XCTAssertTrue(projection.contains("environment(\\.tabAccessoryRoom, isEnabled ? DS.Toast.accessoryRoom : 0)"),
+                      "la tira de abajo dice cuánto ocupa a todas las pantallas")
+        XCTAssertTrue(ficha.contains("GameHeroFit.aspect(width: width, base: base, extra: extra, below: belowHero, accessory: accessoryRoom")
+                        && fit.contains("let room = WindowMetrics.column.height - DS.Toast.clearance - accessory - extra - DS.Layout.titleToContent - below"),
+                      "el arte de la ficha del juego cede hasta que la fila de acciones quede arriba de las pestañas y la tira")
+        XCTAssertTrue(fit.contains("if abs(new - below.wrappedValue) >= 1"), "la fila se mide con umbral: sin él la ficha se congelaba")
+    }
+
     /// PV-A (Fer, 14 dic 2026: «Como el reproductor»): la pausa de un juego se ve como los controles del reproductor, controles
     /// sueltos en vidrio oscuro, sin paneles. Falla si vuelve una franja, una barra o una tarjeta de vidrio detrás de varios
     /// controles, o si una tecla deja de ser el círculo del reproductor.

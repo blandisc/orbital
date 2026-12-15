@@ -169,16 +169,26 @@ struct PosterStandIn: View {
     var body: some View {
         if let photo {
             // PU1-A (Fernando, 10 dic 2026): un juego sin arte enseña su consola, difuminada; nunca un mando gris gigante.
+            // Sobre el resplandor del color de su consola (el de su vitrina): sola sobre gris, en el destacado de Juegos y la
+            // ficha quedaba una franja gris (15 dic 2026).
             Image(photo).resizable().scaledToFill().blur(radius: DS.Poster.standInBlur).opacity(DS.Poster.standInPhoto)
-                .frame(maxWidth: .infinity, maxHeight: .infinity).clipped().background(DS.surface).accessibilityHidden(true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+                .background { glow(DS.Games.ConsoleTint.color(String(photo.split(separator: "/").last ?? ""))) }
+                .accessibilityHidden(true)
         } else { generic }
+    }
+
+    /// El resplandor de color de un póster sin arte: fuerte arriba a la izquierda y tenue abajo, sobre la superficie.
+    private func glow(_ tint: Color) -> some View {
+        EllipticalGradient(colors: [tint.opacity(DS.Poster.missingGlow), tint.opacity(DS.Poster.missingBase)],
+                           center: UnitPoint(x: 0.25, y: 0.15), startRadiusFraction: 0, endRadiusFraction: 1)
+            .background(DS.surface)
     }
 
     private var generic: some View {
         GeometryReader { box in
             ZStack(alignment: .bottomLeading) {
-                EllipticalGradient(colors: [hue.opacity(DS.Poster.missingGlow), hue.opacity(DS.Poster.missingBase)],
-                                   center: UnitPoint(x: 0.25, y: 0.15), startRadiusFraction: 0, endRadiusFraction: 1)
+                glow(hue)
                 if box.size.width > box.size.height {
                     film.frame(height: box.size.height * DS.Poster.missingWideIconShare)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)

@@ -23,6 +23,9 @@ struct GamePauseLayout: Equatable {
 
 extension EnvironmentValues {
     @Entry var gamePauseLayout = GamePauseLayout()
+    /// De pie, lo ancho de lo que se ve del juego cuando es más angosto que la pantalla (el DS): la pausa va de ese ancho,
+    /// con el nombre alineado con él; el velo sigue de orilla a orilla. nil: `DS.Games.pauseWidth`.
+    @Entry var gamePauseWidth: CGFloat? = nil
 }
 
 /// Dónde quedó la pausa (abajo, a la izquierda o a la derecha) y, de pie, hasta dónde baja el nombre de arriba: los avisos
@@ -43,8 +46,9 @@ struct GamePauseFormKey: PreferenceKey {
 /// El escenario de la pausa: lee la pantalla, decide la forma (`PlanDePausa.forma`) y deja tocar el juego para seguir.
 /// Acostado y con la foto congelada (los juegos de dentro), el juego se ve grande en lo que deja la barra, con aire.
 struct GamePauseStage<Panel: View>: View {
-    /// El cuadro donde se quedó el juego; sin él (el de muestra y la de regreso), se ve lo que hay atrás.
-    var frozen: Image?
+    /// El cuadro donde se quedó el juego (o, en el de muestra, su pantalla): acostado va junto a la columna, nunca debajo de
+    /// ella. Sin él (la de regreso), se ve lo que hay atrás.
+    var frozen: AnyView?
     let resume: () -> Void
     let panel: Panel
     @Environment(\.verticalSizeClass) private var vertical
@@ -53,7 +57,12 @@ struct GamePauseStage<Panel: View>: View {
     @State private var islandRight = GamePauseLayout.islandRight()
 
     init(frozen: Image? = nil, resume: @escaping () -> Void, @ViewBuilder panel: () -> Panel) {
-        self.frozen = frozen; self.resume = resume; self.panel = panel()
+        self.frozen = frozen.map { AnyView($0.resizable().scaledToFit()) }; self.resume = resume; self.panel = panel()
+    }
+
+    /// El juego de muestra: su pantalla, que ya se acomoda sola, en lugar de la foto congelada.
+    init(screen: some View, resume: @escaping () -> Void, @ViewBuilder panel: () -> Panel) {
+        self.frozen = AnyView(screen); self.resume = resume; self.panel = panel()
     }
 
 
@@ -85,10 +94,10 @@ struct GamePauseStage<Panel: View>: View {
     /// Acostado: el juego congelado, grande, en lo que deja la columna, con aire hasta ella (no pegado). Respeta la zona
     /// segura de los dos lados (la columna ya va dentro de ella, y del otro lado la isla no tapa el juego); solo el fondo
     /// negro llega a las orillas (revisión de PV-A: en el 17 Pro el juego quedaba bajo la isla y encimado con la columna).
-    private func game(_ frozen: Image, barLeft: Bool, side: CGFloat) -> some View {
+    private func game(_ frozen: AnyView, barLeft: Bool, side: CGFloat) -> some View {
         HStack(spacing: 0) {
             if barLeft { Color.clear.frame(width: side + DS.Games.pauseSideGap) }
-            frozen.resizable().scaledToFit().padding(DS.Games.pauseAir).accessibilityLabel(Text("El juego, en pausa"))
+            frozen.padding(DS.Games.pauseAir).accessibilityLabel(Text("El juego, en pausa"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: resume)

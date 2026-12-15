@@ -156,8 +156,13 @@ struct GameConsoleView: View {
 
     /// PB-A: de 1 a 3 juegos no hay nada que ordenar ni filtrar.
     static func isFew(_ count: Int) -> Bool { count <= DS.Games.fewGames }
-    /// PB-A: con pocos, dos columnas: cajas más grandes.
-    private static var fewColumns: [GridItem] { Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2, alignment: .top), count: 2) }
+    /// PB-A: con pocos, cajas más grandes (dos en el iPhone). Con lo ancho, tantas como quepan de `gridFewMin` (y en el Duo
+    /// abierto, por mitad): con dos columnas fijas, en el Duo abierto salían dos cajas enormes con el nombre fuera de la
+    /// pantalla, y en el cerrado el nombre bajo las pestañas (15 dic 2026).
+    private static var fewColumns: [GridItem] {
+        DS.Fold.columns(minimum: DS.Games.gridFewMin, spacing: DS.Space.s2)
+            ?? [GridItem(.adaptive(minimum: DS.Games.gridFewMin), spacing: DS.Space.s2, alignment: .top)]
+    }
 
     /// PC-A: la vitrina de la consola, con tus datos y «Seguir con…» al último que jugaste.
     private func showcase(_ console: GameConsole, _ games: [GameItem]) -> some View {

@@ -277,9 +277,12 @@ extension View {
     @ViewBuilder func bottomAccessory<Content: View>(isEnabled: Bool, @ViewBuilder content: @escaping () -> Content) -> some View {
         // Es una barra fija: su alto no crece, así que su letra tampoco pasa del tope de las barras (con letra muy grande
         // «Elden Ring · Jugando en la consola» se salía y se encimaba sobre «Jugar»; 15 dic 2026).
-        if #available(iOS 26.1, *) { tabViewBottomAccessory(isEnabled: isEnabled) { content().dsChromeType() } } else { self }
+        // Y dice cuánto ocupa (`tabAccessoryRoom`): lo que en reposo va arriba de las barras le aparta su alto (15 dic 2026).
+        if #available(iOS 26.1, *) { environment(\.tabAccessoryRoom, isEnabled ? DS.Toast.accessoryRoom : 0).tabViewBottomAccessory(isEnabled: isEnabled) { content().dsChromeType() } } else { self }
     }
 }
+
+extension EnvironmentValues { @Entry var tabAccessoryRoom: CGFloat = 0 }   // lo que ocupa el accesorio de las pestañas (0 sin él)
 
 // MARK: Póster → ficha con la transición de zoom nativa
 

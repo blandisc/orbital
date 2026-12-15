@@ -339,6 +339,9 @@ extension DS {
         /// se mide (`AppUI.barsTop`), no se supone. Se colocan con `dsNoticePlacement(lift:)`; `DesignTests` lo revisa.
         static let gap = DS.Space.s2
         static let tabBarTop: CGFloat = 83
+        /// Lo que ocupa el accesorio de la barra («Jugando en la consola», lo que suena en la TV) y su aire hasta ella, para lo
+        /// que se acomoda en reposo arriba de las barras (`tabAccessoryRoom`; medido en el 17 Pro y el Duo).
+        static let accessoryRoom: CGFloat = 56
         static let clearance = tabBarTop + gap
     }
 
