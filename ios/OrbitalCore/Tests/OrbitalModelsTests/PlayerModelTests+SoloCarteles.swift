@@ -68,6 +68,33 @@ extension PlayerModelTests {
         XCTAssertFalse(rig.engine.calls.dropFirst(mark).contains("sub 13"), "con audio en inglés no vuelven los carteles en español")
     }
 
+    /// Carteles en inglés elegidos sobre un audio sin idioma («und»); el episodio siguiente suena en inglés etiquetado: es el
+    /// idioma de los carteles, así que vuelven. Antes la regla de los completos (`keepsResumeSubtitle`) pedía el mismo audio
+    /// etiquetado y los tiraba, aunque `signsFit` dijera que sí (revisión de b670ad429, punto 1).
+    func testSoloCartelesInEnglishPickedOnAnUnlabeledAudioComeBackOverEnglish() async throws {
+        let signsEn = MediaTrack(id: 14, kind: .subtitle, language: "eng", title: "Forced", isForced: true)
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.model.subtitlePicks = SubtitlePicks(rig.kv)
+        rig.model.subtitlePicks?.remember(metaID: "tt0386676", SubtitlePick(language: "en", audio: "und", signs: true))
+        await rig.model.begin(rig.request(fromStart: true))
+        await rig.model.handle(rig.playing(0, audio: [eng], subs: [subEn, subEs, signsEn], selectedAudio: 1))
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 14", "suena inglés: vuelven tus carteles en inglés")
+    }
+
+    /// Lo mismo al reanudar el episodio («Continuar»): carteles en inglés tuyos, guardados con un audio «und», y ahora suena
+    /// inglés etiquetado (revisión de b670ad429, punto 1).
+    func testSoloCartelesInEnglishResumeOverEnglishWhenTheSavedAudioHadNoLanguage() async throws {
+        let signsEn = MediaTrack(id: 14, kind: .subtitle, language: "eng", title: "Forced", isForced: true)
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:1", audio: .init(language: "und", title: nil),
+                                                                          subtitle: .init(language: "eng", title: "Forced", chosen: true)), share: false)
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(0, audio: [eng], subs: [subEn, subEs, signsEn], selectedAudio: 1))
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 14", "al reanudar, tus carteles en inglés sobre el inglés")
+    }
+
     /// Sin completos en ese idioma, tocarlo no vuelve a poner los carteles ni los guarda como elegidos: dice que no hay.
     func testTouchingALanguageWithoutFullSubtitlesKeepsWhatWasOn() async throws {
         let rig = try twoSources()

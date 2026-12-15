@@ -577,7 +577,8 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   (`VersionGroup(boxed: false)`, renglones divididos por una raya fina), sin anillo blanco, y turquesa solo la palomita y la
   raya de la pestaña. Las banderas y los íconos van del mismo tamaño en una columna. Tiempo, Tamaño, Una línea y Versión son
   círculos de vidrio con su nombre debajo, los mismos del reproductor y de la pausa (`PlayerCircleGlyph`); sin acción, apagados, fijos bajo la lista con sus «−» «+»: si la lista no cabe
-  (acostado, el Duo cerrado, letra grande) se desliza ella y los círculos quedan enteros.
+  (acostado, el Duo cerrado) se desliza ella y los círculos quedan enteros; si fijos le
+  dejarían menos de dos renglones (el SE acostado con «Tiempo» abierto, letra grande), se desliza todo junto.
   Tiempo y Tamaño abren ahí sus «−» «+» (`DesignRulesTests.testSubtitleDockSaysWhatYouHearAndRead` y
   `testSubtitleDockIsOneSurface`, que lee todas las piezas de la tarjeta y falla si vuelve una caja, un fondo, un contorno, un
   fondo o una capa (con paréntesis o con llaves), un segundo vidrio o un turquesa de más, con su autoprueba

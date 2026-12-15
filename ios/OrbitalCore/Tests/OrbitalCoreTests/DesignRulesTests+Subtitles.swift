@@ -90,9 +90,10 @@ extension DesignRulesTests {
         let listBody = dock.components(separatedBy: "private var list: some View {").last?.components(separatedBy: "@ViewBuilder private var readList").first ?? ""
         XCTAssertFalse(listBody.contains("tools"), "Los círculos no van dentro de la lista que se desliza")
         XCTAssertFalse(listBody.contains("toolPanel("), "Los «−» «+» tampoco: se ven al tocar su círculo")
-        XCTAssertNotNil(dock.range(of: #"\.frame\(maxHeight: tallestList > 0 \? tallestList : nil\)[\s\S]{0,600}toolPanel\(tool\)[\s\S]{0,200}\n\s*tools\n"#,
-                                   options: .regularExpression),
-                        "Los «−» «+» y los círculos van justo bajo el ScrollView de la lista")
+        XCTAssertTrue(dock.contains("if !footerScrolls { footer }") && dock.contains("if footerScrolls { footer }"),
+                      "Los «−» «+» y los círculos, fijos bajo la lista o dentro de ella si no cabe")
+        // Revisión de 943617024, punto 2: fijos, nunca a costa de la lista; si le dejarían menos de dos renglones, se deslizan.
+        XCTAssertTrue(dock.contains("< DS.Size.touchTarget * 2"), "La lista conserva al menos dos renglones tocables")
         // Revisión de 70e2a953b, punto 3: cuentan solo las pistas de este archivo, no las de otra versión.
         XCTAssertTrue(dock.contains(#"if mine.isEmpty {"#) && dock.contains(#""subtitle-dock-audio-video""#) && !dock.contains("if audio.isEmpty"),
                       "«Audio» sin pistas propias dice «Del video ✓», aunque haya idiomas en otra versión")

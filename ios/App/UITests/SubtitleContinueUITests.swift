@@ -89,7 +89,13 @@ final class SubtitleContinueUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Tu audio ya va en español"].exists, "el porqué al final de la lista")
         }
         shot(app, tag + "1-abrir")
-        assertToolsWhole(app, "al abrir")
+        // Al menos un renglón entero a la vista, aunque el pie esté fijo (revisión de 943617024, punto 2).
+        let off = app.buttons["subtitle-dock-off"].frame, card = app.descendants(matching: .any)["subtitle-dock-card"].frame
+        XCTAssertTrue(card.insetBy(dx: -1, dy: -1).contains(off), "«Apagados» entero dentro de la tarjeta (\(off) en \(card))")
+        // `TEST_RUNNER_ORBITAL_BIG_TYPE=1` (letra de accesibilidad puesta en el simulador): si el pie fijo no deja sitio a la
+        // lista, se desliza con ella y no se exige entero.
+        let bigType = ProcessInfo.processInfo.environment["ORBITAL_BIG_TYPE"] != nil
+        if !bigType { assertToolsWhole(app, "al abrir") }
         // SI-D1 + SI-D3: de pie en una pantalla bajita (el Duo cerrado, el SE), compacta: sin título, y los idiomas se tocan sin
         // deslizar (revisión de f4d32c4c7, punto 8).
         if !landscape, screen.height < 700 {
@@ -121,10 +127,13 @@ final class SubtitleContinueUITests: XCTestCase {
         app.buttons["subtitle-dock-size"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-size-steps"].waitForExistence(timeout: 3), "Tamaño abre sus «−» «+»")
         shot(app, tag + "6-tamano")
-        assertToolsWhole(app, "con «Tamaño» abierto")
-        let steps = app.descendants(matching: .any)["subtitle-dock-size-steps"].frame
-        XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-card"].frame.insetBy(dx: -1, dy: -1).contains(steps),
-                      "los «−» «+» de Tamaño, enteros a la vista (\(steps))")
+        if !bigType {
+            assertToolsWhole(app, "con «Tamaño» abierto")
+            let steps = app.descendants(matching: .any)["subtitle-dock-size-steps"].frame
+            XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-card"].frame.insetBy(dx: -1, dy: -1).contains(steps),
+                          "los «−» «+» de Tamaño, enteros a la vista (\(steps))")
+        }
+        assertSomeRowWhole(app, "con «Tiempo» y «Tamaño» abiertos")
         app.buttons["subtitle-dock-off"].tap()
         XCTAssertTrue(read.waitForValue(containing: "Apagados"), "Subtítulos: apagados")
         shot(app, tag + "7-apagados")
@@ -141,6 +150,15 @@ private func assertToolsWhole(_ app: XCUIApplication, _ when: String, file: Stat
         XCTAssertTrue(card.insetBy(dx: -1, dy: -1).contains(circle), "\(id) entero dentro de la tarjeta \(when) (\(circle) en \(card))",
                       file: file, line: line)
     }
+}
+
+/// Con el pie fijo, la lista conserva al menos un renglón entero a la vista (revisión de 943617024, punto 2: el SE acostado
+/// con «Tiempo» abierto dejaba ~45 pt a la lista).
+private func assertSomeRowWhole(_ app: XCUIApplication, _ when: String, file: StaticString = #filePath, line: UInt = #line) {
+    let card = app.descendants(matching: .any)["subtitle-dock-card"].frame.insetBy(dx: -1, dy: -1)
+    let rows = ["subtitle-dock-off", "subtitle-dock-signs", "subtitle-dock-es", "subtitle-dock-en", "subtitle-dock-other"]
+    let whole = rows.filter { app.buttons[$0].exists && card.contains(app.buttons[$0].frame) }
+    XCTAssertFalse(whole.isEmpty, "al menos un renglón entero dentro de la tarjeta \(when)", file: file, line: line)
 }
 
 private extension XCUIElement {

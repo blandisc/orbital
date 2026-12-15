@@ -94,6 +94,8 @@ struct SubtitleDock: View {
     @State private var headerHeight: CGFloat = 0
     @State private var toolsHeight: CGFloat = 0
     @State private var toolPanelHeight: CGFloat = 0
+    /// Lo que mide la tarjeta por dentro (sin su aire): con el pie fijo, lo que le queda a la lista.
+    @State private var cardHeight: CGFloat = 0
     @State private var tool: Tool?
     /// Cerraste «Tiempo» tú: ya no se abre solo mientras la tarjeta siga abierta.
     @State private var timeClosedByYou = false
@@ -113,18 +115,20 @@ struct SubtitleDock: View {
             // Siempre en un ScrollView del alto de la lista (nunca más): si cabe no se mueve; si no (SE, horizontal, letra
             // grande), se desplaza por dentro y nada se corta en la orilla. Antes un `ViewThatFits` lo dibujaba tres veces.
             ScrollView {
-                list.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tallestList = max(tallestList, $0) }
+                VStack(alignment: .leading, spacing: DS.Space.s2) {
+                    list.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tallestList = max(tallestList, $0) }
+                    if footerScrolls { footer }
+                }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: tallestList > 0 ? tallestList : nil)
-            // Los círculos del pie, fijos bajo la lista: cuando la lista no cabe (acostado, el Duo cerrado, letra grande) se
-            // desliza ella y los círculos quedan enteros a la vista; antes se iban con la lista y quedaban cortados en la orilla.
-            // Los «−» «+» de Tiempo o Tamaño, igual: fijos justo arriba de su círculo, a la vista al tocarlo.
-            if let tool, version != nil {
-                toolPanel(tool).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { toolPanelHeight = $0 }
-            }
-            tools
+            .frame(maxHeight: tallestList > 0 ? tallestList + (footerScrolls ? footerHeight : 0) : nil)
+            // Los círculos del pie y los «−» «+» de Tiempo o Tamaño, fijos bajo la lista: cuando la lista no cabe (acostado, el
+            // Duo cerrado) se desliza ella y lo que tocas queda entero a la vista; antes se iba con la lista y quedaba cortado
+            // en la orilla. Si fijos dejarían a la lista menos de dos renglones (el SE acostado con «Tiempo» abierto, letra
+            // grande con los círculos de dos en dos), van dentro de la lista y se desliza todo (revisión de 943617024, punto 2).
+            if !footerScrolls { footer }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
         // Los renglones traen su propio aire a los lados (`DSListRow`): la tarjeta pone el resto, y las pestañas, el porqué y
         // los círculos el mismo, para que todo arranque en la misma columna.
         .padding(.horizontal, DS.Space.s2)
@@ -146,10 +150,28 @@ struct SubtitleDock: View {
         return PlayerLayout.app.compactSubtitleDock(in: space, margins: DS.PlayerPanel.dockMargins, fullHeight: fullHeight)
     }
 
+    /// Los «−» «+» abiertos y los círculos: fijos bajo la lista o, si no cabe, dentro de ella.
+    @ViewBuilder private var footer: some View {
+        if let tool, version != nil {
+            toolPanel(tool).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { toolPanelHeight = $0 }
+        }
+        tools
+    }
+
+    /// Lo que mide el pie (con el aire entre piezas).
+    private var footerHeight: CGFloat {
+        (toolsHeight > 0 ? DS.Space.s2 + toolsHeight : 0) + (tool != nil && version != nil && toolPanelHeight > 0 ? DS.Space.s2 + toolPanelHeight : 0)
+    }
+
+    /// El pie va dentro de la lista cuando fijo le dejaría menos de dos renglones tocables (`DS.Size.touchTarget`).
+    private var footerScrolls: Bool {
+        guard cardHeight > 0, headerHeight > 0 else { return false }
+        return cardHeight - headerHeight - DS.Space.s2 - footerHeight < DS.Size.touchTarget * 2 && cardHeight < need - DS.Space.s4 * 2 - 0.5
+    }
+
     private var need: CGFloat {
         tallestList > 0 && headerHeight > 0
-            ? headerHeight + DS.Space.s2 + tallestList + (toolsHeight > 0 ? DS.Space.s2 + toolsHeight : 0)
-                + (tool != nil && version != nil && toolPanelHeight > 0 ? DS.Space.s2 + toolPanelHeight : 0) + DS.Space.s4 * 2 : 0
+            ? headerHeight + DS.Space.s2 + tallestList + footerHeight + DS.Space.s4 * 2 : 0
     }
 
     // MARK: arriba

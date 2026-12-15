@@ -232,8 +232,11 @@ extension PlayerModel {
         // latino no pasan al siguiente en inglés). Con otro audio decide la regla otra vez (14 dic 2026).
         let yours = sub.chosen == true
         if !yours && (sub.off || !sameEpisode) { return (false, resumed) }
+        // Carteles que elegiste: los decide solo `signsFit` (abajo), no la regla de los completos, que con un audio guardado sin
+        // idioma nunca los dejaba volver (revisión de b670ad429, punto 1).
+        let yourSigns = yours && !sub.off && find(s.subtitleTracks, sub).map(SubtitleFilter.isSigns) == true
         // Guardados con otro audio, o los puso el motor, y ahora suena su mismo idioma (o el tuyo): decide la regla.
-        if !sub.off, !TrackChooser.keepsResumeSubtitle(subtitle: sub.language, savedAudio: choice.audio?.language, nowAudio: nowAudio,
+        if !sub.off, !yourSigns, !TrackChooser.keepsResumeSubtitle(subtitle: sub.language, savedAudio: choice.audio?.language, nowAudio: nowAudio,
                                                        chosen: sub.chosen == true, home: settings.value.uiLanguage) {
             Self.note("subtítulos: los guardados (\(sub.language ?? "?")) no eran tuyos para este audio; suena \(nowAudio ?? "?")")
             return (false, resumed)

@@ -198,8 +198,10 @@ extension PlayerModel {
     /// se pone: decide la regla (13 dic 2026: la elegiste viendo en inglés y el episodio en latino salía con subtítulos).
     func applyRememberedPick(_ s: EngineSnapshot, heard: String?) async -> Bool {
         guard let request, let pick = subtitlePicks?.pick(metaID: request.metaID) else { return false }
-        guard TrackChooser.keepsResumeSubtitle(subtitle: pick.language, savedAudio: pick.audio, nowAudio: heard, chosen: true,
-                                               home: settings.value.uiLanguage) else {
+        // Los carteles los decide solo `signsFit` (abajo): la regla de los completos pide el mismo audio etiquetado y con uno
+        // guardado sin idioma nunca los dejaba volver (revisión de b670ad429, punto 1).
+        guard pick.signs == true || TrackChooser.keepsResumeSubtitle(subtitle: pick.language, savedAudio: pick.audio, nowAudio: heard,
+                                                                     chosen: true, home: settings.value.uiLanguage) else {
             Self.note("subtítulos: la versión que elegiste (\(pick.language)) era para otro audio; suena \(heard ?? "?")")
             return false
         }
