@@ -519,6 +519,7 @@ struct PlayerScreen: View {
             await loadLocalizedEpisodes()
         }
         .task(id: current.videoID) { await watchPictureBars() }   // las rayas pintadas, aparte: tarda hasta medio minuto
+        .playerSheetTint(art: current.poster)   // CL-C: las hojas sobre el video, del color de lo que ves
         .onChange(of: PlayerPresentation.loadKind(model), initial: true) { _, kind in
             presentation.update(kind, playing: model.wantsToPlay, videoID: current.videoID)
         }

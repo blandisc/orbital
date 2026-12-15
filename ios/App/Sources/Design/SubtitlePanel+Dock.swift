@@ -120,7 +120,7 @@ struct SubtitleDock: View {
         // mismo, para que todo arranque en la misma columna.
         .padding(.horizontal, DS.Space.s2)
         .padding(.vertical, DS.Space.s4)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
+        .playerSheetGlass(in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("subtitle-dock-card")
         .onChange(of: need, initial: true) { _, value in onNeed(value) }

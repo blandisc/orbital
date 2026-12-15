@@ -97,6 +97,6 @@ extension DesignRulesTests {
         for haptic in [".sensoryFeedback", "FeedbackGenerator", "Haptics."] { XCTAssertFalse(code.contains(haptic), "el reproductor no vibra (\(haptic))") }
         XCTAssertFalse(code.contains(".sheet("), "en el reproductor la pregunta no es una hoja")
         let piece = try XCTUnwrap(try sources(["Design"]).first { $0.name == "ChoiceSheet.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(piece.contains("var floating = false") && piece.contains(".glassEffect("), "flotando, de vidrio como los paneles del reproductor")
+        XCTAssertTrue(piece.contains("var floating = false") && piece.contains(".playerSheetGlass("), "flotando, de vidrio como los paneles del reproductor")
     }
 }

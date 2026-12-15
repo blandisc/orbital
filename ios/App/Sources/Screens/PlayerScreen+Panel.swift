@@ -165,7 +165,7 @@ extension PlayerScreen {
             }
         }
         .padding(DS.Space.s4)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
+        .playerSheetGlass(in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
         .task(id: empty) { if empty { withAnimation(DS.Motion.base(reduceMotion)) { dockState.dockPage = .media } } }
     }
 

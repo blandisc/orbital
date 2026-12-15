@@ -43,7 +43,7 @@ struct EpisodesPanel: View {
             }
         }
         .padding(DS.Space.s4)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
+        .playerSheetGlass(in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("episodes-panel")
     }
@@ -64,9 +64,11 @@ struct EpisodesPanel: View {
                     else if !available { Text("No descargado").recipe(.caption) }
                 }
                 Spacer(minLength: 0)
+                // CL-C: el que suena, en turquesa (relleno suave y palomita), como lo elegido en las demás hojas.
+                if now { Image(systemName: DS.Symbol.done).font(DS.TextRecipe.label.font).foregroundStyle(DS.brandMoon).accessibilityHidden(true) }
             }
             .padding(DS.Space.s2)
-            .background(now ? DS.fillStrong : .clear, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.rowRadius, style: .continuous))
+            .playerSheetSelected(now)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -72,7 +72,7 @@ struct SubtitleSyncView: View {
             }
         }
         .padding(compact ? DS.Space.s2 : DS.Space.s4)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
+        .playerSheetGlass(in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
     }
 
     private func resultTitle(_ value: Double) -> String {

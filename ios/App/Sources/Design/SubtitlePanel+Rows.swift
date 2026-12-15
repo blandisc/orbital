@@ -65,6 +65,8 @@ struct DSListRow: View {
             }
         }
         .padding(.horizontal, DS.Space.s2)
+        // CL-C: lo elegido, con un relleno turquesa suave además de la palomita.
+        .playerSheetSelected(selected)
         .accessibilityElement(children: .contain)
     }
 

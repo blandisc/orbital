@@ -51,7 +51,7 @@ struct ChoiceSheet: View {
         if floating {
             content
                 .padding(DS.Space.gutter)
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
+                .playerSheetGlass(in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(card.id)
         } else {

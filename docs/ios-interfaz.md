@@ -579,8 +579,8 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   vuelve a «Audio y subtítulos»), y entonces sin el renglón «Versión» de la lista. Tocar una pestaña cambia la lista de abajo: «Subtítulos» (Apagados, Solo
   carteles, los idiomas, Otro idioma y, en gris al final, por qué no hay completos: «Tu audio ya va en español») o «Audio» (las
   pistas y «En otra versión», sin hoja encima; si el video no dice sus pistas propias, un renglón «Del video ✓», aunque haya idiomas en otra versión). Todo va sobre la misma tarjeta de vidrio: sin fichas ni cajas por dentro
-  (`VersionGroup(boxed: false)`, renglones divididos por una raya fina), sin anillo blanco, y turquesa solo la palomita y la
-  raya de la pestaña. Las banderas y los íconos van del mismo tamaño en una columna. **Sin circulitos al pie** (PF-B, Fer,
+  (`VersionGroup(boxed: false)`, renglones divididos por una raya fina), sin anillo blanco, y turquesa solo la palomita, la
+  raya de la pestaña y el relleno suave de lo elegido (CL-C, abajo). Las banderas y los íconos van del mismo tamaño en una columna. **Sin circulitos al pie** (PF-B, Fer,
   14 dic 2026): «Aa», junto al «?», abre «Cómo se ven» en la misma tarjeta, en el lugar de la lista y con «‹» para volver:
   Tamaño y Tiempo en renglones con sus «−» «+», «Acomodar solo» mientras oye y Una línea. La tarjeta queda para elegir
   idioma; de pie, «Versión» es el último renglón de la lista. Sin pie, no hay nada fijo bajo la lista que le quite sitio: cabe en el SE
@@ -600,6 +600,17 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   dice y no toca nada; la lista de versiones y «Probar otra» solo cuentan los completos (`SubtitleFilter.full`,
   `PlayerModelTests+SoloCarteles`). «Cómo se ven» se abre solo mientras oye, no cada vez que abres la tarjeta, y si lo cierras
   se queda cerrado.
+- **Las hojas del reproductor llevan el color de lo que ves** (CL-C, Fer, 14 dic 2026: «un poco más de color, de diferentes
+  colores… con tu sensibilidad artística»). «Audio y subtítulos» (y su página «Versión»), «Episodios», el «⋯» con la
+  velocidad, «Una línea» y las preguntas sobre el video tiñen su vidrio del color del arte (`ArtTint` → `ArtColors.sheet`):
+  cada serie se siente distinta, sin miedo al color, y un arte gris deja el vidrio de siempre. El tono sale de `ArtPalette`
+  con la saturación subida y la luz bajada hasta donde el nombre, el gris de la segunda línea y el turquesa («Viendo») siguen
+  en AA sobre la hoja y sobre lo elegido, con el vidrio sobre una escena negra y una clara (`PlayerSheetTint`,
+  `PlayerSheetTintTests`): los rojos, morados y azules quedan vivos; los amarillos y verdes, hondos (oliva, bosque). Lo
+  elegido va en turquesa: un relleno suave y la palomita. El color tiñe el vidrio mismo (`.regular.tint`), nunca un relleno
+  debajo, así llega hasta la orilla (la regla del vidrio teñido). Es una pieza del sistema (`playerSheetGlass`,
+  `playerSheetSelected`, en `PlayerSheetGlass.swift`) que la pausa de los juegos usará igual
+  (`DesignRulesTests.testPlayerSheetsWearTheColorOfWhatYouWatch`).
 - Al tocar un renglón, su palomita cambia en ese instante. En una lista de Ajustes (`Form`), si la palomita sale un toque
   atrasada es que la fila la leía del modelo: va en los datos de la lista (`DesignRulesTests.testMarkedListsUseOneCheck`, 7 dic 2026).
 - Los botones que van en pareja («−» «+», ‹ ›) usan `DSIconButton(…, steady: true)`: el símbolo va en un marco fijo

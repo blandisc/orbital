@@ -116,7 +116,7 @@ extension DesignRulesTests {
     /// La regla de OL-A sabe ver una caja, un contorno, un vidrio y un turquesa de más (autoprueba: si no los viera, la de
     /// arriba pasaría siempre).
     func testSubtitleDockOneSurfaceCheckSeesABox() {
-        let clean = "VersionGroup(inset: DSListRow.textInset, boxed: false) { rows }\n.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))"
+        let clean = "VersionGroup(inset: DSListRow.textInset, boxed: false) { rows }\n.playerSheetGlass(in: RoundedRectangle(cornerRadius: 24))"
         let rows = "case .check: Image(systemName: DS.Symbol.done).font(f).foregroundStyle(DS.brandMoon)\n"
             + "if on { RoundedRectangle(cornerRadius: 1).fill(DS.brandMoon).matchedGeometryEffect(id: x, in: s) }"
         XCTAssertEqual(Self.oneSurfaceProblems(dock: clean, rows: rows), [], "lo limpio pasa")
@@ -131,6 +131,7 @@ extension DesignRulesTests {
             (clean + " .background(.thinMaterial)", rows, "un fondo de material"),
             (clean, rows + " .overlay(RoundedRectangle(cornerRadius: 8).fill(.white))", "una caja encima"),
             (clean + " .glassEffect(.regular, in: Capsule())", rows, "un segundo vidrio en la tarjeta"),
+            (clean + " .playerSheetGlass(in: Capsule())", rows, "un segundo vidrio teñido en la tarjeta"),
             (clean, rows + " .glassEffect(.regular.interactive(), in: Circle())", "un vidrio en un renglón"),
             ("VersionGroup(inset: DSListRow.textInset) { rows }", rows, "una lista con su caja"),
             (clean + " SummaryTile(", rows, "las fichas de antes"),
@@ -160,7 +161,10 @@ extension DesignRulesTests {
             // no tiene ninguno hoy (revisión de 70e2a953b, punto 4).
             if text.range(of: #"\.(background|overlay)\s*[({]"#, options: .regularExpression) != nil { found.append("\(name): un fondo o una capa") }
         }
-        if dock.components(separatedBy: ".glassEffect(").count - 1 != 1 { found.append("tarjeta: un solo vidrio, el de la tarjeta") }
+        // Un solo vidrio, el de la tarjeta, teñido del color de lo que ves (CL-C, `playerSheetGlass`).
+        if dock.components(separatedBy: ".playerSheetGlass(").count - 1 != 1 || dock.contains(".glassEffect(") {
+            found.append("tarjeta: un solo vidrio, el de la tarjeta")
+        }
         if rows.contains(".glassEffect(") { found.append("piezas: sin vidrio propio (los círculos son PlayerCircleGlyph)") }
         let groups = dock.components(separatedBy: "VersionGroup(").count - 1
         let open = dock.components(separatedBy: "VersionGroup(inset: DSListRow.textInset, boxed: false)").count - 1

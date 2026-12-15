@@ -14,10 +14,13 @@ import OrbitalModels
 struct ArtColors: Equatable {
     var tint: Color
     var accent: Color
+    /// CL-C: el de las hojas del reproductor (`PlayerSheetTint`, más vivo y con el texto en AA); nil si el arte es casi gris.
+    var sheet: Color?
 
     init(_ palette: (tint: ArtPalette.RGB, accent: ArtPalette.RGB)) {
         func color(_ c: ArtPalette.RGB) -> Color { Color(.sRGB, red: Double(c.r) / 255, green: Double(c.g) / 255, blue: Double(c.b) / 255) }  // ds-exception: el color sale del arte (ArtPalette), no es un valor de diseño
         tint = color(palette.tint); accent = color(palette.accent)
+        sheet = PlayerSheetTint.color(fromArtTint: palette.tint).map(color)
     }
 
     /// Sin arte: los neutros de la TV (grafito y casi papel).

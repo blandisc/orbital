@@ -260,8 +260,8 @@ extension PlayerScreen {
                 let room = max(0, geo.size.height - top - DS.Space.s4)
                 let glass = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
                 ViewThatFits(in: .vertical) {
-                    moreMenu(model).glassEffect(.regular, in: glass)
-                    ScrollView { moreMenu(model) }.scrollBounceBehavior(.basedOnSize).frame(height: room).glassEffect(.regular, in: glass)
+                    moreMenu(model).playerSheetGlass(in: glass)
+                    ScrollView { moreMenu(model) }.scrollBounceBehavior(.basedOnSize).frame(height: room).playerSheetGlass(in: glass)
                 }
                 .frame(maxHeight: room, alignment: .top)
                 .padding(.top, top)
