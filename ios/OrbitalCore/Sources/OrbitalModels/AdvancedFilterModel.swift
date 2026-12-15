@@ -412,7 +412,15 @@ public final class AdvancedFilterModel: ObservableModel {
             if rows.isEmpty { exhausted = cursor?.exhausted ?? true; return }   // solo repetidas: la que sigue, en otra vuelta
             prefetchPosters?(rows.prefix(saveData() ? Self.warmCountSaving : Self.warmCount).compactMap(\.poster))
             let found = FilterResultsPage(rows: rows, count: count ?? FilterCount())
-            if asked.hideWatched, let watchedTask { watched = await watchedTask.value }
+            if asked.hideWatched, let watchedTask {
+                // Las fichas ya salen mientras llega lo visto (Trakt); la entrega de abajo se junta con ellas. Antes esperaban a
+                // Trakt para empezar (revisión de rapidez del 15 dic 2026).
+                let ahead = found.rows.map(\.row), tmdb = services.tmdb
+                Task { await withTaskGroup(of: Void.self) { g in
+                    for r in ahead { g.addTask { _ = try? await tmdb.details(kind: r.kind, tmdbID: r.id, urgent: true) } }
+                } }
+                watched = await watchedTask.value
+            }
             guard run == generation else { return }
             // Cada título sale en cuanto llega su detalle (en orden), no cuando llegan los veinte (o los cientos de «Repartido
             // por décadas»): antes la pantalla esperaba a la última ficha para enseñar la primera.
@@ -427,7 +435,7 @@ public final class AdvancedFilterModel: ObservableModel {
                 if !fresh.isEmpty { results += fresh }
             }
             var cut = false
-            _ = await ForYou.streamSuggestions(found.rows, reason: .popular, tmdb: services.tmdb, urgent: page == 1) { [weak self] batch in
+            _ = await ForYou.streamSuggestions(found.rows, reason: .popular, tmdb: services.tmdb, urgent: true) { [weak self] batch in   // todas las páginas: al bajar no hacen fila detrás de Explorar
                 // Cambiaste el filtro: lo que falta de la página se guarda para cuando vuelvas (lo que ya salió no se repite).
                 guard let self, run == self.generation, asked.withoutClock.withCatalogOrder == self.filter.withoutClock.withCatalogOrder else { cut = true; return false }
                 let fresh = batch.filter { !hidden.contains($0.imdb) && asked.fits(kind: $0.kind, runtime: $0.runtime) && have.insert($0.imdb).inserted }

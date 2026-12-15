@@ -119,8 +119,6 @@ extension DS {
         /// partes (Inicio, Explorar, el Top 10, una lista); con su orilla, la pastilla mide 44, como el calendario, «Ver en la
         /// TV» y la cápsula del control y tu foto. En la Mac crece como la letra. Antes eran cuatro: 34, 42, 38 y 32.
         static var cell: CGFloat { Mac.sized(40) }
-        /// En el renglón de un capítulo («Lo que se ve hoy» de Explorar) se asoma `chapterBleed` sobre el aire del rótulo.
-        static let chapterBleed: CGFloat = 9
         /// Lo que llega nace de este tamaño junto a lo que ves (nunca de la nada: antes 0.4, un brinco); al apretar un ícono se
         /// hunde a `pressed` (tantito: es respuesta al dedo, no un golpe).
         static let enterScale: CGFloat = 0.8, pressed = DS.Press.firm   // ds-exception: escala de entrada

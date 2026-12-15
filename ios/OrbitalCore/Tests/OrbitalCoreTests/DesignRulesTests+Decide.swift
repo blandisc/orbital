@@ -344,11 +344,17 @@ extension DesignRulesTests {
     func testSelectorsShareOneSize() throws {
         let files = try sources()
         let head = try file("Collections.swift", in: files)
-        XCTAssertTrue(head.contains("accessory.padding(.vertical, -DS.KindPill.chapterBleed)"), "el control no empuja el aire del rótulo")
+        // El mismo aire arriba y abajo del control: no se asoma sobre el de arriba (chocaba con el póster de encima, 15 dic 2026).
+        XCTAssertFalse(head.contains("chapterBleed"), "el control no se asoma sobre el aire de arriba")
+        XCTAssertNil(head.firstMatch(of: /accessory\.padding\(\.vertical, *-/), "el control no se asoma sobre el aire de arriba")
         // EC-A (3 dic 2026): sin la línea fina; el control va a la derecha del título.
         XCTAssertTrue(head.contains("if !Self.besideTitle { Spacer(minLength: DS.Space.s2) }\n                        accessory"), "con control, va a la derecha del título")
         // Con mucho ancho, junto a su título: en la otra orilla quedaba lejos, del otro lado de las pestañas (15 dic 2026).
         XCTAssertTrue(head.contains("static var besideTitle: Bool { WindowMetrics.column.width >= WindowMetrics.largeSide }"), "con ancho, el control junto a su título")
+        // Un logo redondo no toca su aro: Disney+ va más chico sobre su fondo (Fer, 15 dic 2026).
+        let fan = try file("PlatformFan.swift", in: files)
+        XCTAssertTrue(fan.contains("scale: DS.PlatformFan.roundScale(brand))"), "el logo redondo usa su escala")
+        XCTAssertTrue(try file("Tokens+Home.swift", in: files).contains(#"brand == "disney" ? 0.84"#), "Disney+ no toca su aro")
         let pill = try file("Filters.swift", in: files)
         XCTAssertNil(pill.firstMatch(of: /DS\.KindPill\.(open|closed|dense|chapter)\b/), "la pastilla tiene un solo tamaño")
         let tokens = try file("Tokens+Learn.swift", in: files)
