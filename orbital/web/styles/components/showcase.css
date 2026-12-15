@@ -16,9 +16,9 @@
 /* V3 (ronda 2): en la tele lo que sube también se funde arriba (los pósters se cortaban en seco bajo «Conecta Trakt…»), y la
    enfocada se trae fuera de ese fundido. */
 [data-layout="tv"] .showcase__grid {
-  padding-block: var(--space-12); scroll-padding-block: var(--space-12);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-12)), transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-12)), transparent 100%);
+  padding-block: var(--space-16) var(--space-12); scroll-padding-block: var(--space-16) var(--space-12);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent var(--space-12), var(--mask-solid) var(--space-16), var(--mask-solid) calc(100% - var(--space-12)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, transparent var(--space-12), var(--mask-solid) var(--space-16), var(--mask-solid) calc(100% - var(--space-12)), transparent 100%);
 }
 .showcase__group { flex: none; display: grid; gap: var(--layout-title-to-content); }
 .showcase__tiles {
@@ -74,7 +74,7 @@
 /* IN-3 b (Fer, 15 dic 2026): lo cortado por la orilla de arriba ya no se esconde (dejaba un hueco): se desvanece hacia arriba.
    En la tele el fundido de arriba ya está (V3); en la mano aparece en cuanto bajas, y la enfocada se trae fuera de él. */
 :root:not([data-layout="tv"]) .showcase__grid--scrolled {
-  scroll-padding-block: var(--space-12) var(--space-6);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-6)), transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-6)), transparent 100%);
+  scroll-padding-block: var(--space-16) var(--space-6);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent var(--space-12), var(--mask-solid) var(--space-16), var(--mask-solid) calc(100% - var(--space-6)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, transparent var(--space-12), var(--mask-solid) var(--space-16), var(--mask-solid) calc(100% - var(--space-6)), transparent 100%);
 }

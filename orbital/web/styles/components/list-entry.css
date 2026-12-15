@@ -2,7 +2,7 @@
    encabezado, el nombre con su flecha (EX-5, 15 dic 2026, como el iPhone), y la cuenta va en el dato gris. */
 .list-entry { grid-column: 1 / -1; display: grid; gap: var(--layout-title-to-content); padding: var(--inset-card); background: var(--color-surface-raised); }
 .list-entry__text { display: grid; gap: var(--space-1); min-width: 0; }
-.list-entry__eyebrow { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-entry__eyebrow { display: block; text-wrap: balance; } /* el porqué entero, en dos renglones si hace falta: nunca con «…» (15 dic 2026) */
 .list-entry__title { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .list-entry__chevron { flex: none; color: var(--color-text-muted); }
 .list-entry__chevron .icon { stroke-width: var(--stroke-heavy); }

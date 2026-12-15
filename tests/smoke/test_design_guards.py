@@ -868,7 +868,15 @@ FADE_STATE = """(id) => {
   const stops = [...mask.matchAll(/(rgba?\\([^)]*\\))\\s+([\\d.]+)px/g)].map((m) => [m[1], parseFloat(m[2])]);
   const bottomCut = [...grid.querySelectorAll('.showcase__tiles > *')].filter((t) => t.getBoundingClientRect().bottom > box.bottom + 1
     && t.getBoundingClientRect().top < box.bottom);
-  return { visible: getComputedStyle(card).visibility !== 'hidden', cutTop: r.top < box.top - 1 && r.bottom > box.top + 1,
+  // ¿Algún renglón de texto de la tarjeta cruza la orilla? (solo entonces la autoprueba sin fundido tiene algo que ver).
+  const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+  let crosses = false;
+  for (let n = walker.nextNode(); n && !crosses; n = walker.nextNode()) {
+    if (!n.textContent.trim()) continue;
+    const range = document.createRange(); range.selectNodeContents(n);
+    crosses = [...range.getClientRects()].some((q) => q.top < box.top - 1 && q.bottom > box.top + 1);
+  }
+  return { visible: getComputedStyle(card).visibility !== 'hidden', cutTop: r.top < box.top - 1 && r.bottom > box.top + 1, crosses,
            stops, bottomHidden: bottomCut.every((t) => getComputedStyle(t).visibility === 'hidden') };
 }"""
 
@@ -908,4 +916,5 @@ def test_in3b_a_card_cut_at_the_top_fades_instead_of_hiding(server, size):  # no
     assert solid >= 24, f"el fundido de arriba es muy corto: {state['stops']}"
     assert state["bottomHidden"], "abajo sigue «o entero o nada»"
     assert not [c for c in cut if c["kind"] == "mitad"], cut
-    assert bare, "autoprueba: sin el fundido, el renglón partido sí se ve cortado (la guardia lo ve)"
+    if state["crosses"]:  # con un renglón en la orilla, sin el fundido la guardia sí lo ve partido
+        assert bare, "autoprueba: sin el fundido, el renglón partido sí se ve cortado (la guardia lo ve)"
