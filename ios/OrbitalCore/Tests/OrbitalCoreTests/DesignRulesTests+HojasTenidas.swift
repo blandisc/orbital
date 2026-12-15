@@ -17,7 +17,7 @@ extension DesignRulesTests {
         // El color tiñe el vidrio mismo (llega a la orilla: la regla del vidrio teñido), y lo pone el reproductor con el arte.
         let piece = try text("PlayerSheetGlass.swift")
         XCTAssertTrue(piece.contains(".regular.tint($0.opacity(PlayerSheetTint.alpha))"), "El vidrio se tiñe con .tint, no con un relleno debajo")
-        XCTAssertTrue(try text("PlayerScreen.swift").contains(".playerSheetTint(art: current.poster)") && piece.contains(".environment(\\.playerSheetTint, tint.colors?.sheet)"),
+        XCTAssertTrue(try text("PlayerScreen.swift").contains(".playerSheetTint(art: current.poster)") && piece.contains(".environment(\\.playerSheetTint, Self.demoTint ?? tint.colors?.sheet)"),
                       "El reproductor pone el color de lo que ves")
         // Lo elegido: el relleno turquesa suave vive solo en la pieza (es la tercera excepción de «el turquesa no pinta fondos»).
         XCTAssertTrue(try text("SubtitlePanel+Rows.swift").contains(".playerSheetSelected(selected)"), "Lo elegido de «Audio y subtítulos», en turquesa")

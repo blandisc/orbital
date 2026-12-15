@@ -17,12 +17,13 @@ struct PlayerSheetGlass<S: Shape>: ViewModifier {
     }
 }
 
-/// CL-C: lo elegido en una hoja del reproductor, un relleno turquesa suave detrás del renglón (la palomita la pone el renglón).
+/// CL-C: lo elegido en una hoja del reproductor, un relleno turquesa hondo detrás del renglón, igual sobre cualquier tinte (la
+/// palomita la pone el renglón).
 struct PlayerSheetSelected: ViewModifier {
     let on: Bool
 
     func body(content: Content) -> some View {
-        content.background(on ? DS.brandMoon.opacity(PlayerSheetTint.selectedAlpha) : .clear,
+        content.background(on ? (DS.Palette.color(hex: PlayerSheetTint.selectedFill) ?? .clear).opacity(PlayerSheetTint.selectedAlpha) : .clear,
                            in: RoundedRectangle(cornerRadius: DS.PlayerPanel.rowRadius, style: .continuous))
     }
 }
@@ -35,7 +36,15 @@ struct PlayerSheetTintFromArt: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task(id: art) { await tint.load(art) }
-            .environment(\.playerSheetTint, tint.colors?.sheet)
+            .environment(\.playerSheetTint, Self.demoTint ?? tint.colors?.sheet)
+    }
+
+    /// `-demo-sheet-hue 120`: la demo comparte un solo arte entre las series; para ver la hoja en otro tono (capturas y
+    /// pruebas), el tono a mano.
+    private static var demoTint: Color? {
+        guard Demo.isOn, let hue = Demo.value(after: "-demo-sheet-hue").flatMap(Double.init) else { return nil }
+        let c = PlayerSheetTint.color(hue: hue, saturation: 0.6)
+        return Color(.sRGB, red: Double(c.r) / 255, green: Double(c.g) / 255, blue: Double(c.b) / 255)   // ds-exception: el color sale de PlayerSheetTint, no es un valor de diseño
     }
 }
 
