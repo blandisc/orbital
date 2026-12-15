@@ -561,7 +561,7 @@ Fernando: «ajuste fino, pero ponle más grande el icono del dado». Una puerta 
 tampoco, el nombre sin el dado al lado (el SE: el abanico ya dice qué es); y si ni así (letra grande), el abanico arriba y el
 texto debajo, a todo lo ancho, donde baja de renglón. Lo que va en dos partes («Elige entre tres · Desliza y guarda») va en
 dos renglones, sin el «·». Las puertas chicas de las consolas (Juegos) llevan el nombre en dos renglones si hace falta
-(«Game Boy / Advance») y todas miden lo que eso pide (`doorCompactHeight`). Las puertas de Biblioteca (Descargando, En este iPhone, Mi media) llevan el ícono junto al nombre solo si este cabe en un renglón; si no (tres lado a lado en el Duo abierto o el iPad), el ícono arriba y el texto debajo, entero (15 dic 2026: salía «Descarga / ndo» y «Tus películas…»). Pruebas: `testDoorsSayTheirNameWhole` y, en
+(«Game Boy / Advance») y todas miden lo que eso pide (`doorCompactHeight`). Las puertas de Biblioteca (Descargando, En este iPhone, Mi media) llevan el ícono junto al nombre, en tantas columnas como quepan con su ancho mínimo (`DS.LibraryDoor.minWidth`, crece con tu letra); las que no caben pasan a la fila de abajo, nunca el texto bajo el ícono (15 dic 2026: salía «Descarga / ndo» y «Tus películas…», y Fer: «no me gusta cómo se ve todo el texto abajo»). Solo en el iPhone con la letra más grande el ícono va arriba. Pruebas: `testDoorsSayTheirNameWhole` y, en
 pantalla, `TextoCortadoUITests` y las capturas en el SE.
 
 ### El control de un capítulo no le gana a su rótulo (EX-A, 19 nov 2026, iPhone; tamaño cambiado por SZ1 el 23 nov)

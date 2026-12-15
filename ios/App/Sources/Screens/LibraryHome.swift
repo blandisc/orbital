@@ -23,7 +23,6 @@ struct LibraryHome: View {
     let open: (DownloadsView.Part) -> Void
     private var model: SavedModel { saved.model }
 
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         let follow = env.follow
@@ -34,9 +33,10 @@ struct LibraryHome: View {
         let onDevice = self.ready
         ScrollView {
             LazyVStack(alignment: .leading, spacing: DS.Layout.betweenSections) {   // al volver, se acomoda solo lo que se ve (como Inicio)
-                // En ancho (Mac, iPad) las puertas van lado a lado: a todo lo ancho, el texto quedaba a la izquierda y su flecha a
-                // más de mil puntos (10 dic 2026).
-                (sizeClass == .regular ? AnyLayout(HStackLayout(alignment: .top, spacing: DS.Space.s2)) : AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s2))) {
+                // En ancho (Mac, iPad, Duo abierto) las puertas van lado a lado: a todo lo ancho, el texto quedaba a la izquierda y
+                // su flecha a más de mil puntos (10 dic 2026). Tantas columnas como quepan con el ícono junto al nombre: si no caben
+                // todas, dos y dos (15 dic 2026); en el iPhone, una debajo de otra.
+                DoorGrid(minWidth: doorMin, spacing: DS.Space.s2) {
                     if downloading > 0 {
                         place(.phone, id: "downloading", symbol: "arrow.down.circle.fill", tint: DS.primary, title: Text("Descargando"),
                               detail: Text("\(downloading) bajando"))
@@ -49,7 +49,6 @@ struct LibraryHome: View {
                         savedPlace
                     }
                 }
-                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, DS.Space.gutter)
                 if model.traktLinked {
                     row(Text("Mi lista"), eyebrow: Text("Lo que dejaste pendiente"), tab: .myList, items: board.inList, ready: ready)
@@ -63,7 +62,7 @@ struct LibraryHome: View {
             .refreshOrbitHost()   // la luna de tirar para actualizar (sin ella, jalar actualizaba sin que se viera nada)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .orbitalRefreshable { [model] in await model.load(list: SavedModel.watchlist) }
+        .orbitalRefreshable(when: model.traktLinked) { [model] in await model.load(list: SavedModel.watchlist) }
         .perfTag("library")
         .holdsMacFocus()   // Mac: sin él, cada fila nueva hacía buscar a quién dar el foco (tirones al bajar)
         .task {   // de vuelta a la pestaña no lo vuelve a pedir todo (`loadIfStale`); jalar hacia abajo sí
@@ -125,9 +124,9 @@ struct LibraryHome: View {
         .accessibilityIdentifier("library-place-\(id ?? part.rawValue)")
     }
 
-    /// Una puerta dice su nombre entero (15 dic 2026, Fer en el Duo abierto: «Descarga / ndo» y «Tus películas…»): junto al
-    /// ícono si el nombre cabe en un renglón; si no (tres puertas lado a lado, letra grande), el ícono arriba y el texto debajo,
-    /// a todo lo ancho. Nunca se parte una palabra ni se corta la línea.
+    /// Una puerta dice su nombre entero (15 dic 2026, Fer en el Duo abierto: «Descarga / ndo» y «Tus películas…»), con el ícono
+    /// junto al nombre: `DoorGrid` le da el ancho que pide. Solo si ni a todo lo ancho cabe (el iPhone con la letra más grande),
+    /// el ícono arriba y el texto debajo. Nunca se parte una palabra ni se corta la línea.
     private func placeCard(symbol: String, tint: Color, title: Text, detail: Text) -> some View {
             DSCard {
                 ViewThatFits(in: .horizontal) {
@@ -152,6 +151,8 @@ struct LibraryHome: View {
             .pointerHover(.lift)
     }
 
+    @ScaledMetric(relativeTo: .body) private var doorMin = DS.LibraryDoor.minWidth
+
     private var placeChevron: some View {
         Image(systemName: "chevron.forward").font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textMuted)
     }
@@ -161,5 +162,47 @@ struct LibraryHome: View {
     private func detail(_ id: String, empty: Text) -> Text {
         guard let count = model.listCounts[id], count > 0 else { return empty }
         return count == 1 ? Text("1 título") : Text("\(count) títulos")
+    }
+}
+
+/// Las puertas de Biblioteca en columnas parejas: tantas como quepan con cada puerta en su ancho mínimo (`minWidth`) y su nombre
+/// junto al ícono (lo que la puerta pide, `sizeThatFits` sin propuesta); las que no caben pasan a la fila de abajo. En cada fila,
+/// todas del alto de la más alta.
+private struct DoorGrid: Layout {
+    let minWidth: CGFloat
+    let spacing: CGFloat
+
+    private func columns(_ width: CGFloat, _ doors: Subviews) -> Int {
+        let need = doors.map { max(minWidth, $0.sizeThatFits(.unspecified).width) }.max() ?? 0
+        var count = max(1, doors.count)
+        while count > 1, (width - spacing * CGFloat(count - 1)) / CGFloat(count) < need { count -= 1 }
+        return count
+    }
+
+    private func rows(_ width: CGFloat, _ doors: Subviews) -> (column: CGFloat, heights: [CGFloat], count: Int) {
+        let count = columns(width, doors)
+        let column = (width - spacing * CGFloat(count - 1)) / CGFloat(count)
+        let heights = stride(from: 0, to: doors.count, by: count).map { start in
+            doors[start..<min(start + count, doors.count)].map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }.max() ?? 0
+        }
+        return (column, heights, count)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +)
+        let r = rows(width, subviews)
+        return CGSize(width: width, height: r.heights.reduce(0, +) + spacing * CGFloat(max(0, r.heights.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let r = rows(bounds.width, subviews)
+        var y = bounds.minY
+        for (row, height) in r.heights.enumerated() {
+            for (i, door) in subviews[(row * r.count)..<min((row + 1) * r.count, subviews.count)].enumerated() {
+                door.place(at: CGPoint(x: bounds.minX + CGFloat(i) * (r.column + spacing), y: y),
+                           proposal: ProposedViewSize(width: r.column, height: height))
+            }
+            y += height + spacing
+        }
     }
 }

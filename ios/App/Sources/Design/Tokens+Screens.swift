@@ -6,6 +6,13 @@ import OrbitalCore
 extension DS {
     /// Lo que va a la derecha del título de una sección («Ver todo ›», «Todo ⌄», «📅 Octubre», el switch Películas · Series):
     /// todo del mismo alto que el segmentado del sistema (32 pt a la vista) y con 44 pt para tocar, como pide Apple.
+    /// Las puertas de Biblioteca (Descargando, En este iPhone, Mi media…): lo angosto que puede ser cada una lado a lado (crece
+    /// con tu letra). Con menos, pasan a la fila de abajo en vez de partir el nombre o bajar el texto bajo el ícono (Fer, 15 dic
+    /// 2026: «no me gusta cómo se ve todo el texto abajo»).
+    enum LibraryDoor {
+        static let minWidth: CGFloat = 300
+    }
+
     enum HeaderControl {
         static let height: CGFloat = 32, padding = DS.Space.s2, iconGap = DS.Space.s1
     }

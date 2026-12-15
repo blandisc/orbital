@@ -332,6 +332,9 @@ extension DesignRulesTests {
         XCTAssertTrue(library.contains("ViewThatFits(in: .horizontal)") && library.contains("title.recipe(.cardTitle).fixedSize()"),
                       "la puerta de Biblioteca mide su nombre en un renglón antes de ponerlo junto al ícono")
         XCTAssertFalse(library.contains("detail.recipe(.footnote, color: DS.textMuted).lineLimit"), "la línea de una puerta no se corta")
+        // «No me gusta cómo se ve todo el texto abajo» (Fer, 15 dic 2026): lado a lado, en columnas que dejan el nombre junto al
+        // ícono; si no caben todas, la fila de abajo.
+        XCTAssertTrue(library.contains("DoorGrid(minWidth: doorMin"), "las puertas en columnas con su ancho mínimo, no apretadas en una fila")
     }
 
     /// Todos los selectores miden lo mismo (SZ1, Fernando, 23 nov 2026: «que todos los selectores sean del mismo tamaño»):
