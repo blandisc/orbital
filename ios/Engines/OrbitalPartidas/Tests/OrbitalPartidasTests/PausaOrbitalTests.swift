@@ -221,6 +221,34 @@ final class PausaOrbitalTests: XCTestCase {
                       && consola.contains("PlanDePausa.veloLado"), "el velo pegado a los controles; acostado, del ancho de la columna y el hueco")
     }
 
+    /// CL-C (15 dic 2026): `presentar` (lo que llaman DukeX e iCube) le pasa a la pausa el color del juego en curso, y «Seguir»
+    /// queda en turquesa, nunca del color del juego. Con letra muy grande, cada tecla con su ícono en el círculo y el nombre
+    /// en un renglón que se achica, como en Orbital.
+    @MainActor func testLaPausaDeConsolaTomaElColorYSeguirNo() throws {
+        let raiz = try carpeta()
+        let tinte = [0.2, 0.4, 0.6, 0.85]
+        try Buzon.dejar(PedidoDeJuego(juego: "pikmin", abrir: "GPIE01", nombre: "Pikmin", tinte: tinte), motor: "icube", raiz: raiz)
+        _ = Buzon.tomar(motor: "icube", raiz: raiz)
+        Buzon.jugando("pikmin")
+        defer { Buzon.jugando(nil) }
+        #if canImport(UIKit)   // la pausa es de UIKit; en la Mac queda la cuenta del buzón (BuzonTests) y lo de abajo
+        XCTAssertNotNil(PausaOrbital(juego: "Pikmin", teclas: [], seguir: {}, volver: {}).tinte, "la pausa toma el color sola")
+        Buzon.jugando("otro")
+        XCTAssertNil(PausaOrbital(juego: "Otro", teclas: [], seguir: {}, volver: {}).tinte, "con otro juego abierto, el vidrio de siempre")
+        #else
+        XCTAssertEqual(Buzon.tinteEnCurso, tinte)
+        #endif
+        let consola = try String(contentsOf: repo.appendingPathComponent("ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
+        XCTAssertTrue(consola.contains("congela: congela, tinte: Buzon.tinteEnCurso, seguir:"), "`presentar` pasa el color del juego en curso")
+        let seguir = try XCTUnwrap(consola.range(of: "Button(action: seguir) {")), fin = try XCTUnwrap(consola.range(of: "\"pausa-seguir\""))
+        let pieza = String(consola[seguir.upperBound..<fin.lowerBound])
+        XCTAssertTrue(pieza.contains("PlanDePausa.tinteSeguir") && !pieza.contains("tinte: tinte"), "«Seguir» en turquesa, no del color del juego")
+        XCTAssertTrue(consola.contains(".font(.subheadline.weight(.semibold))\n            .dynamicTypeSize(...Self.letraDelCirculo)"), "el ícono de la tecla, con tope en su círculo")
+        XCTAssertTrue(consola.contains("Text(nombre).font(.subheadline).lineLimit(1).minimumScaleFactor(PlanDePausa.achicarNombre)"), "el nombre de la tecla, en un renglón que se achica")
+        XCTAssertTrue(consola.contains("isAccessibilitySize ? PlanDePausa.achicarNombre : 1"), "el nombre del juego, nunca más chico que con letra normal")
+        XCTAssertGreaterThanOrEqual(PlanDePausa.achicarNombre, 0.5)
+    }
+
     /// PM-A: la B cierra al soltarla (así el juego sigue con la B arriba y nunca la recibe).
     func testLaBCierraAlSoltarla() {
         XCTAssertFalse(MandoDePausa.alCambiar(apretada: true))

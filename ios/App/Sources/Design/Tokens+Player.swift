@@ -313,6 +313,11 @@ extension DS {
     enum Toast {
         /// Con letra muy grande el título del aviso toma hasta estos renglones (en dos quedaba «Este juego no ha guardado; hazlo…»).
         static let bigTypeLines = 4
+        /// Acostado (el reproductor o un juego), menos: con cuatro tapaba media pantalla; el texto se achica un poco si hace falta.
+        static let bigTypeLinesLying = 2
+        /// Regla (15 dic 2026): un aviso de varios renglones nunca va en cápsula: su curva recorta el principio y el final del
+        /// texto. Con letra muy grande, un rectángulo redondeado; si no, la cápsula de siempre.
+        static func shape(bigType: Bool) -> AnyShape { bigType ? AnyShape(.rect(cornerRadius: DS.Radius.sheet, style: .continuous)) : AnyShape(Capsule()) }
         /// AV1: cómo aparece. El ícono salta desde chico, la cápsula crece desde él con rebote y el texto entra al final.
         static let iconStart: CGFloat = 0.3, growStart: CGFloat = 0.96, textSlide: CGFloat = -6, bounce = 0.3
         static let iconPop = 0.3, grow = 0.45

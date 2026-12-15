@@ -127,4 +127,17 @@ enum GamePauseTint {
         guard UIColor(glass).getRed(&r, green: &g, blue: &b, alpha: &a) else { return nil }
         return [Double(r), Double(g), Double(b), PlayerSheetTint.alpha]
     }
+
+    /// Al armar el pedido: si el color del arte aún no llegó (un «Jugar» muy rápido), lo espera un instante con tope
+    /// (`DS.Games.pauseTintWait`); si no alcanza, la pausa va con el vidrio de siempre, nunca con la de otro juego.
+    @MainActor static func forConsole(_ tint: ArtTint, art: String?) async -> [Double]? {
+        if tint.colors == nil, art != nil {
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask { await tint.load(art) }
+                group.addTask { try? await Task.sleep(for: DS.Games.pauseTintWait) }
+                await group.next(); group.cancelAll()
+            }
+        }
+        return forConsole(tint.colors)
+    }
 }

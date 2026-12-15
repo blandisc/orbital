@@ -22,6 +22,9 @@ public enum PlanDePausa {
     public static let iconoVolver: Double = 20
     /// Y lo que se puede achicar «Seguir» en ese renglón antes de cortarse: con letra muy grande, `achicar` no alcanzaba («Se…»).
     public static let achicarSeguir: Double = 0.3
+    /// Con letra muy grande, lo que se achica el nombre del juego, su línea y el de cada tecla: nunca más chico que con la
+    /// letra normal (la muy grande es el doble o más), así se lee entero y no se parte letra por letra.
+    public static let achicarNombre: Double = 0.5
     /// El aire alrededor de los controles y entre la columna y el juego (acostado, el juego no queda pegado a ella).
     public static let aire: Double = 16
     /// PV-A (Fer, 14 dic 2026: «Como el reproductor»): sin paneles. Cada tecla es un círculo de vidrio de este diámetro (el

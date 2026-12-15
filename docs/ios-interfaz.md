@@ -737,7 +737,12 @@ contrario de la isla; ahí tus momentos se abren en el último a todo el ancho d
 de pie, uno encima del otro): el círculo y su ícono no crecen y «Seguir» toma el resto y se achica, siempre entero. Con letra
 así, **todo aviso que flota se lee entero**: deja su ícono y su detalle, y el título va en dos renglones que se achican antes de
 cortarse (el de la app, `Toast`, el ámbar al volver de un juego, y el del juego, `DSToastPill`;
-`testToastsReadWholeWithVeryLargeText`). Las fotos de los momentos llevan su orilla fina. La de las consolas (`PausaOrbital`) es igual, del mismo
+`testToastsReadWholeWithVeryLargeText`). Un aviso de varios renglones nunca va en cápsula: con letra muy grande es un
+rectángulo redondeado (`DS.Toast.shape`), hasta cuatro renglones de pie y dos acostado, para no tapar media pantalla
+(`testPlayerNoticesNeverCoverTheLoadingButton`). Con letra muy grande, el nombre del juego y el de cada tecla se achican
+hasta la mitad (`PlanDePausa.achicarNombre`: nunca más chicos que con la letra normal) y los íconos tienen tope en su círculo, también
+«Todos» y la cápsula de momentos sin fotos. La de las consolas toma el color solo si el juego abierto es el del pedido
+(`Buzon.tinteEnCurso`; al cerrarlo o sin pedido, el vidrio de siempre). Las fotos de los momentos llevan su orilla fina. La de las consolas (`PausaOrbital`) es igual, del mismo
 `PlanDePausa` (un solo turquesa, el mismo velo, «Más» acostada). `DesignRulesTests.testThePauseLooksLikeThePlayerControls`
 cuenta los vidrios y sus formas y falla si vuelve un panel (`testThePauseGlassCheckSeesAPanel` prueba que lo ve).
 

@@ -39,8 +39,18 @@ extension DesignRulesTests {
         XCTAssertTrue(slot.contains(".padding(.trailing, dockCover)") && slot.contains("guard landscape, dockState.subtitleDock") && slot.contains("sideDock(in: screen).panel.minX"),
                       "con el panel abierto, el aviso no queda debajo del panel")
         let controls = try XCTUnwrap(try sources(["Design"]).first { $0.name == "PlayerControls.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(controls.contains("title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(typeSize.isAccessibilitySize ? DS.Toast.bigTypeLines : 2)"),
+        XCTAssertTrue(controls.contains("title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(titleLines)"),
                       "el título del aviso baja a un segundo renglón en vez de cortarse")
+        // Regla (15 dic 2026): un aviso de varios renglones nunca va en cápsula (su curva recortaba las puntas del texto con letra
+        // muy grande); acostado, menos renglones para no tapar media pantalla.
+        let pill = try XCTUnwrap(try sources(["Design"]).first { $0.name == "PlayerIndicators.swift" }).lines.joined(separator: "\n")
+        for (name, file) in [("Toast", controls), ("DSToastPill", pill)] {
+            let from = try XCTUnwrap(file.range(of: "struct \(name): View")), to = try XCTUnwrap(file.range(of: "\n}\n", range: from.upperBound..<file.endIndex))
+            let text = String(file[from.lowerBound..<to.lowerBound])
+            XCTAssertTrue(text.contains("DS.Toast.shape(bigType: typeSize.isAccessibilitySize)"), "\(name): con letra muy grande, rectángulo redondeado")
+            XCTAssertFalse(text.contains(".glassEffect(.regular, in: Capsule())") || text.contains(": .regular, in: Capsule())"), "\(name): el vidrio del aviso no va en cápsula fija")
+        }
+        XCTAssertTrue(controls.contains("vSize == .compact ? DS.Toast.bigTypeLinesLying : DS.Toast.bigTypeLines"), "acostado, menos renglones")
         let gestures = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Gestos.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(gestures.contains("noticeSlot(\n                Toast("), "el aviso con botones pasa por el mismo lugar")
     }

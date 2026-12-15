@@ -163,7 +163,7 @@ extension DesignRulesTests {
         let toast = try XCTUnwrap(design.first { $0.name == "PlayerControls.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(toast.contains("if typeSize.isAccessibilitySize { EmptyView() } else if let art {"), "el aviso de la app, sin ícono con letra muy grande")
         XCTAssertTrue(toast.contains("if let detail, !typeSize.isAccessibilitySize { detail"), "el aviso de la app, sin dato con letra muy grande")
-        XCTAssertTrue(toast.contains(".lineLimit(typeSize.isAccessibilitySize ? DS.Toast.bigTypeLines : 2).minimumScaleFactor(DS.Size.statScale)"),
+        XCTAssertTrue(toast.contains(".lineLimit(titleLines).minimumScaleFactor(DS.Size.statScale)"),
                       "con letra muy grande el título toma más renglones (en dos quedaba «…hazlo…»)")
         for (file, start) in [("PlayerControls.swift", "struct Toast: View"), ("PlayerIndicators.swift", "struct DSToastPill: View"), ("StoryScenes.swift", "struct SceneNotice: View")] {
             let lines = try XCTUnwrap(design.first { $0.name == file }).lines
@@ -235,8 +235,14 @@ extension DesignRulesTests {
         XCTAssertTrue(piece.contains(".lineLimit(2).minimumScaleFactor(headShrink)") && piece.contains(".lineLimit(bigType ? 2 : nil).minimumScaleFactor(headShrink)")
                       && consola.contains(".lineLimit(2).minimumScaleFactor(achicarCabeza)"), "el nombre del juego se achica, no se parte letra por letra")
         XCTAssertTrue(piece.contains(".minimumScaleFactor(DS.Size.statScale).dsChromeType()"), "«Momentos · 2» con tope de letra: con letra muy grande quedaba «M…»")
+        XCTAssertTrue(piece.contains("DS.Symbol.missingGame).font(DS.TextRecipe.secondary.font).foregroundStyle(DS.textMuted).dsChromeType()"),
+                      "sin momentos, el ícono de la cápsula también con tope (con letra muy grande se salía de ella)")
+        XCTAssertTrue(piece.contains("private var headShrink: CGFloat { bigType ? DS.Games.pauseNameShrink : 1 }"), "el nombre, nunca más chico que con letra normal")
+        XCTAssertTrue(piece.contains("let big = inline || typeSize.isAccessibilitySize") && piece.contains(".lineLimit(big ? 1 : 2).minimumScaleFactor(big ? DS.Games.pauseNameShrink : 1)"),
+                      "«Todos» y las teclas: ícono con tope y nombre en un renglón que se achica")
         // Y la de las consolas (`PausaOrbital`): el color va resuelto en el pedido del buzón, con la misma cuenta.
-        XCTAssertTrue(try code("GameLaunchView.swift").contains("tinte: GamePauseTint.forConsole(tint.colors))"), "la pausa de la consola, del color del juego")
+        XCTAssertTrue(try code("GameLaunchView.swift").contains("tinte: await GamePauseTint.forConsole(tint, art: game.colorArt))"), "la pausa de la consola, del color del juego")
+        XCTAssertTrue(stage.contains("group.addTask { try? await Task.sleep(for: DS.Games.pauseTintWait) }"), "un «Jugar» rápido espera el color un instante, con tope")
         XCTAssertTrue(stage.contains("Demo.sheetHue.flatMap(ArtColors.sheetColors(hue:)) ?? colors?.sheet)?.glass") && stage.contains("PlayerSheetTint.alpha]"),
                       "el color de la consola sale de la pieza de las hojas, no de valores copiados")
         XCTAssertEqual(Self.pauseGlassOffenders(stage, kind: .orbital), [], "GamePauseStage: sin vidrio propio")

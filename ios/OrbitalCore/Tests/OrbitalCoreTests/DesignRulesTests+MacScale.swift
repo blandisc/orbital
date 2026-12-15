@@ -23,6 +23,11 @@ extension DesignRulesTests {
         let mac = try XCTUnwrap(files.first { $0.name == "Tokens+Mac.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(mac.contains(".footnote: 15, .caption: 14, .caption2: 13,"), "La letra chica de la Mac no baja de 13 pt")
         XCTAssertTrue(mac.contains("static let systemType: DynamicTypeSize = .xxLarge"), "La letra del sistema crece en la Mac")
+        // 5. (15 dic 2026) En el iPhone la letra crece una sola vez: `relativeTo` ya la hace crecer, así que el tamaño de partida
+        // es el de «Grande». Con el tamaño ya crecido, con letra muy grande un nombre salía de ~150 pt y no servía ningún tope.
+        XCTAssertTrue(mac.contains("UIFont.preferredFont(forTextStyle: style.uiKit, compatibleWith: largeType).pointSize")
+                      && mac.contains("UITraitCollection(preferredContentSizeCategory: .large)"), "La letra crece una vez, no dos")
+        XCTAssertFalse(mac.contains("UIFont.preferredFont(forTextStyle: style.uiKit).pointSize"), "Sin el tamaño ya crecido como partida")
         for step in ["case .mini: return .small", "case .small: return .regular", "case .regular: return .large"] {
             XCTAssertTrue(mac.contains(step), "En la Mac cada control sube un tamaño: \(step)")
         }

@@ -329,26 +329,26 @@ struct Toast: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var vSize
+    // Letra muy grande: renglones en rectángulo (la cápsula recortaba las puntas del texto); acostado, menos (15 dic 2026).
+    private var shape: AnyShape { DS.Toast.shape(bigType: typeSize.isAccessibilitySize) }
+    private var titleLines: Int { typeSize.isAccessibilitySize ? (vSize == .compact ? DS.Toast.bigTypeLinesLying : DS.Toast.bigTypeLines) : 2 }
     @State private var inUse = false   // el dedo o el puntero encima: su tiempo no corre (`noticeInUse`)
     /// AV1 (Fernando, 8 nov; como la TV): primero el ícono, luego la cápsula crece desde él con un rebote y al final el texto.
     @State private var iconIn = false
     @State private var grown = false
     @State private var textIn = false
-
     /// Cuánto se queda según el tono y si trae salida: solo informa, 4 s; con salida, 8 s; si te necesita, hasta que lo toques.
     static func duration(_ tone: DSNotice.Tone, hasAction: Bool) -> UInt64? {
         if hasAction, tone == .warn || tone == .error { return nil }
         return hasAction ? DS.Timing.toastAction : DS.Timing.banner
     }
-
     static func symbol(_ tone: DSNotice.Tone) -> String {
         switch tone { case .info: "info.circle"; case .success: "checkmark.circle"; case .warn: "exclamationmark.triangle"; case .error: "exclamationmark.circle" }
     }
-
     static func color(_ tone: DSNotice.Tone) -> Color {
         switch tone { case .info: DS.textMuted; case .success: DS.success; case .warn: DS.warning; case .error: DS.danger }
     }
-
     /// Lo que hay que hacer (Conectar, Reintentar) va en la cápsula clara; lo opcional (Otra, Ver, Deshacer), en la gris.
     private var prominent: Bool { tone == .warn || tone == .error }
     /// Algo tuyo que acaba de llegar, con su caja (JD-A): su salida va en el color de Orbital.
@@ -373,7 +373,7 @@ struct Toast: View {
             VStack(alignment: .leading, spacing: 0) {
                 // El título y el dato, en dos renglones si hace falta: en un iPhone angosto, o junto al panel abierto, se cortaba
                 // justo lo que importa («Subtítulos ajustados a tu…», 7 dic 2026).
-                title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(typeSize.isAccessibilitySize ? DS.Toast.bigTypeLines : 2).minimumScaleFactor(DS.Size.statScale).fixedSize(horizontal: false, vertical: true)
+                title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(titleLines).minimumScaleFactor(DS.Size.statScale).fixedSize(horizontal: false, vertical: true)
                 if let detail, !typeSize.isAccessibilitySize { detail.recipe(.caption).lineLimit(2).minimumScaleFactor(DS.Size.statScale).fixedSize(horizontal: false, vertical: true) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -411,14 +411,14 @@ struct Toast: View {
         }
         // Más aire por dentro (antes el texto y «Cambiar» casi tocaban el borde).
         .padding(.leading, DS.Space.s4).padding(.trailing, action == nil ? DS.Space.s4 : DS.Space.s2).padding(.vertical, DS.Space.s2)
-        .glassEffect(.regular, in: Capsule())
-        .overlay { if prominent { Capsule().strokeBorder(Self.color(tone).opacity(DS.Toast.toneStroke), lineWidth: DS.Toast.strokeWidth) } }
+        .glassEffect(.regular, in: shape)
+        .overlay { if prominent { shape.stroke(Self.color(tone).opacity(DS.Toast.toneStroke), lineWidth: DS.Toast.strokeWidth * 2).clipShape(shape) } }   // el borde por dentro
         // La cápsula sale del ícono: se descubre de izquierda a derecha y, al llegar, rebota un poco.
         .mask(alignment: .leading) {
-            GeometryReader { geo in Capsule().frame(width: grown ? geo.size.width : min(geo.size.width, geo.size.height)) }
+            GeometryReader { geo in shape.frame(width: grown ? geo.size.width : min(geo.size.width, geo.size.height)) }
         }
         .scaleEffect(grown ? 1 : DS.Toast.growStart, anchor: .leading)
-        .contentShape(Capsule())
+        .contentShape(shape)
         .onTapGesture(perform: dismiss)
         .task {
             if reduceMotion { iconIn = true; grown = true; textIn = true; return }

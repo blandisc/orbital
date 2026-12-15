@@ -512,7 +512,7 @@ struct DSToastPill: View {
         .padding(.vertical, action == nil && iconAction == nil ? DS.Space.s2 : 0)
         .background {
             // El vidrio va detrás y no toma toques (con ↺, solo se toca el botón).
-            Capsule().fill(.clear).glassEffect(dark ? .regular.tint(DS.scrimStrong) : .regular, in: Capsule()).allowsHitTesting(false)
+            Capsule().fill(.clear).glassEffect(dark ? .regular.tint(DS.scrimStrong) : .regular, in: DS.Toast.shape(bigType: typeSize.isAccessibilitySize)).allowsHitTesting(false)
         }
         .environment(\.colorScheme, dark ? .dark : colorScheme)
         .accessibilityElement(children: action == nil && iconAction == nil ? .combine : .contain)

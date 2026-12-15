@@ -28,7 +28,19 @@ final class BuzonTests: XCTestCase {
         let tinte = [0.2, 0.4, 0.6, 0.85]
         try Buzon.dejar(PedidoDeJuego(juego: "pikmin", abrir: "GPIE01", nombre: "Pikmin", tinte: tinte), motor: "icube", raiz: raiz)
         XCTAssertEqual(Buzon.tomar(motor: "icube", raiz: raiz)?.tinte, tinte)
+        Buzon.jugando("pikmin")
         XCTAssertEqual(Buzon.tinteEnCurso, tinte, "la pausa (`PausaOrbital.presentar`) lo usa sin que la app haga nada")
+        Buzon.jugando("otro")
+        XCTAssertNil(Buzon.tinteEnCurso, "abierto otro juego (desde la lista de la app), nunca el color de Pikmin")
+        Buzon.jugando(nil); Buzon.jugando("pikmin")
+        XCTAssertNil(Buzon.tinteEnCurso, "al cerrar el juego, su color se va con él")
+        try Buzon.dejar(PedidoDeJuego(juego: "pikmin", abrir: "GPIE01", nombre: "Pikmin", tinte: tinte), motor: "icube", raiz: raiz)
+        _ = Buzon.tomar(motor: "icube", raiz: raiz)
+        XCTAssertEqual(Buzon.tinteEnCurso, tinte)
+        XCTAssertNil(Buzon.tomar(motor: "icube", raiz: raiz))
+        XCTAssertNil(Buzon.tinteEnCurso, "la app despierta sin pedido: el color de antes no se queda")
+        try Buzon.dejar(PedidoDeJuego(juego: "pikmin", abrir: "GPIE01", nombre: "Pikmin", tinte: tinte), motor: "icube", raiz: raiz)
+        _ = Buzon.tomar(motor: "icube", raiz: raiz)
         XCTAssertEqual(PedidoDeJuego(juego: "a", abrir: nil, nombre: "A", tinte: tinte).fechado(Date()).tinte, tinte, "el reintento no lo pierde")
         XCTAssertNil(PedidoDeJuego(juego: "a", abrir: nil, nombre: "A", tinte: [1, 0]).tinte, "un color a medias no tiñe")
 
@@ -38,6 +50,7 @@ final class BuzonTests: XCTestCase {
         try Data(viejo.utf8).write(to: url)
         XCTAssertEqual(Buzon.tomar(motor: "icube", raiz: raiz)?.abrir, "GPIE01", "un Orbital de antes sigue abriendo")
         XCTAssertNil(Buzon.tinteEnCurso, "y la pausa va con el vidrio de siempre")
+        Buzon.jugando(nil)
     }
 
     func testEachAppSaysWhenItsPermissionEnds() throws {

@@ -67,7 +67,7 @@ public struct PausaOrbital: View {
     /// El alto de «Volver» y «Seguir», que crece con la letra: con letra muy grande las dos siguen midiendo igual.
     @ScaledMetric(relativeTo: .subheadline) private var altoSeguir = PlanDePausa.altoSeguir
     @Environment(\.dynamicTypeSize) private var letra
-    private var achicarCabeza: CGFloat { letra.isAccessibilitySize ? PlanDePausa.achicarSeguir : 1 }
+    private var achicarCabeza: CGFloat { letra.isAccessibilitySize ? PlanDePausa.achicarNombre : 1 }
 
     public init(juego: String, teclas: [TeclaDePausa], linea: String? = nil, congela: Bool = true, tinte: [Double]? = Buzon.tinteEnCurso,
                 seguir: @escaping () -> Void, volver: @escaping () -> Void) {
@@ -267,12 +267,15 @@ public struct PausaOrbital: View {
         // La letra de los círculos del reproductor de Orbital (`PlayerCircleGlyph`: subheadline seminegrita).
         let circulo = Image(systemName: simbolo)
             .font(.subheadline.weight(.semibold))
+            .dynamicTypeSize(...Self.letraDelCirculo)   // con letra muy grande, el ícono no se sale de su círculo (como en Orbital)
             .foregroundStyle(prendida ? Color(MarcaOrbital.luna) : Color(MarcaOrbital.papel))
             .frame(width: PlanDePausa.circulo, height: PlanDePausa.circulo)
             .vidrioDePausa(Circle(), tinte: tinte)
         return Group {
             if lista {
-                HStack(spacing: 12) { circulo; Text(nombre).font(.subheadline); Spacer(minLength: 0) }
+                HStack(spacing: 12) {   // «Sonido» y compañía en un renglón que se achica: se partían letra por letra
+                    circulo; Text(nombre).font(.subheadline).lineLimit(1).minimumScaleFactor(PlanDePausa.achicarNombre); Spacer(minLength: 0)
+                }
             } else {
                 VStack(spacing: 4) { circulo; Text(nombre).font(.caption).lineLimit(2).multilineTextAlignment(.center) }
                     .frame(minWidth: PlanDePausa.circulo)
@@ -332,7 +335,7 @@ public struct PausaOrbital: View {
         var cerrar: () -> Void = {}
         // Las teclas no cierran la pausa (Sonido se prende y se apaga ahí mismo); la que lleva a otra pantalla la cierra con
         // `cerrarAbierta()`.
-        let vista = PausaOrbital(juego: juego, teclas: teclas, linea: linea, congela: congela, seguir: { cerrar(); seguir() },
+        let vista = PausaOrbital(juego: juego, teclas: teclas, linea: linea, congela: congela, tinte: Buzon.tinteEnCurso, seguir: { cerrar(); seguir() },
                                  volver: { cerrar(); volver() })
         let host = UIHostingController(rootView: vista)
         host.view.backgroundColor = .clear

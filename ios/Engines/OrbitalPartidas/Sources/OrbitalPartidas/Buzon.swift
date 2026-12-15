@@ -56,24 +56,35 @@ public enum Buzon {
     /// La app de consola lo llama donde de verdad arranca el juego del pedido (no al tomarlo: tomarlo no es abrirlo, y el
     /// juego puede no arrancar), y con nil al cerrarlo. Cuarta revisión del 14 dic 2026.
     public static func jugando(_ juego: String?) {
-        cerrojo.lock(); _enCurso = juego; cerrojo.unlock()
+        cerrojo.lock(); _enCurso = juego; if juego == nil { _tinte = nil }; cerrojo.unlock()   // al cerrarlo, su color se va con él
     }
     private static let cerrojo = NSLock()
     nonisolated(unsafe) private static var _enCurso: String?
 
     /// La app de consola: toma el pedido (lo borra para que no se abra dos veces). nil si no hay o es viejo.
     public static func tomar(motor: String, raiz: URL? = CarpetaCompartida.juegos, ahora: Date = Date()) -> PedidoDeJuego? {
+        let pedido = leer(motor: motor, raiz: raiz, ahora: ahora)
+        // Sin pedido, el color de antes no se queda (sería el de otro juego).
+        cerrojo.lock(); _tinte = pedido.flatMap { p in p.tinte.map { (p.juego, $0) } }; cerrojo.unlock()
+        return pedido
+    }
+
+    private static func leer(motor: String, raiz: URL?, ahora: Date) -> PedidoDeJuego? {
         guard let url = lugar(motor, raiz: raiz), let datos = try? Data(contentsOf: url) else { return nil }
         try? FileManager.default.removeItem(at: url)
         guard let pedido = try? JSONDecoder().decode(PedidoDeJuego.self, from: datos),
               abs(ahora.timeIntervalSince1970 - pedido.fecha) <= vigencia else { return nil }
-        cerrojo.lock(); _tinteEnCurso = pedido.tinte; cerrojo.unlock()
         return pedido
     }
 
-    /// CL-C: el color del juego del último pedido que tomó la app de consola; la pausa (`PausaOrbital.presentar`) lo usa solo.
-    public static var tinteEnCurso: [Double]? { cerrojo.lock(); defer { cerrojo.unlock() }; return _tinteEnCurso }
-    nonisolated(unsafe) private static var _tinteEnCurso: [Double]?
+    /// CL-C: el color del juego que está abierto (`jugando`), guardado con su juego al tomar el pedido; la pausa
+    /// (`PausaOrbital.presentar`) lo usa sola. nil si el juego abierto no es el del pedido: nunca el color de otro juego.
+    public static var tinteEnCurso: [Double]? {
+        cerrojo.lock(); defer { cerrojo.unlock() }
+        guard let guardado = _tinte, guardado.juego == _enCurso else { return nil }
+        return guardado.color
+    }
+    nonisolated(unsafe) private static var _tinte: (juego: String, color: [Double])?
 }
 
 /// Fase 2: cada app de consola dice su versión y cuándo vence su permiso de Apple (el perfil con que se instaló). Orbital

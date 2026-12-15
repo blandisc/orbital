@@ -136,6 +136,9 @@ extension DS {
         static let pauseBackGlyph = CGFloat(PlanDePausa.iconoVolver)
         /// Y cuánto se achica «Seguir» a su lado antes de cortarse (`PlanDePausa.achicarSeguir`).
         static let pauseResumeShrink = CGFloat(PlanDePausa.achicarSeguir)
+        /// Con letra muy grande, lo que se achica el nombre del juego y el de cada tecla: nunca más chico que con la letra
+        /// normal (`PlanDePausa.achicarNombre`).
+        static let pauseNameShrink = CGFloat(PlanDePausa.achicarNombre)
         /// PV-A: el tinte del vidrio de «Seguir», el mismo de `PausaOrbital` (`PlanDePausa.tinteSeguir`: el fondo con turquesa).
         static let pauseResumeTint = Color(.sRGB, red: PlanDePausa.tinteSeguir.r, green: PlanDePausa.tinteSeguir.g,
                                            blue: PlanDePausa.tinteSeguir.b, opacity: PlanDePausa.tinteSeguir.a)
@@ -156,6 +159,8 @@ extension DS {
         static var momentChip: CGFloat { PlayerPanel.circle - Space.s2 * 2 }
         /// Cuánto se queda «Volviste a un momento · Deshacer» y el aviso de que se borró el más viejo.
         static let undoFor: Duration = .seconds(6)
+        /// CL-C: lo más que «Jugar» espera el color del arte para la pausa de la consola (`GamePauseTint`).
+        static let pauseTintWait: Duration = .milliseconds(500)
         static let momentNoticeFor: Duration = .seconds(3)
         /// Al volver a Orbital, cuánto se espera a la TV antes de irse (lo demás sigue por detrás): un vistazo, no una espera.
         static let exitSyncPeek: Duration = .milliseconds(1200)

@@ -57,7 +57,7 @@ struct GamePause<Moments: View>: View {
     /// 14 dic 2026), «Volver» sigue en su círculo junto a «Seguir», en un renglón.
     private var actionsStacked: Bool { bigType && !layout.form.deLado }
     /// Con letra muy grande, el nombre y la línea de tu partida se achican antes de partirse letra por letra.
-    private var headShrink: CGFloat { bigType ? DS.Games.pauseResumeShrink : 1 }
+    private var headShrink: CGFloat { bigType ? DS.Games.pauseNameShrink : 1 }
     private var actionHeight: CGFloat { bigType ? DS.Games.pauseResume : resumeHeight }
     /// De pie, lo que se mide una vez (no en cada cuadro al deslizar): el marco de lo que se desliza en la pausa
     /// (`GamePauseVeil.space`), el alto de su contenido, el del nombre y dónde empiezan los controles dentro del contenido.
@@ -385,7 +385,7 @@ struct GameMomentStrip: View {
         HStack(spacing: DS.Space.s2) {
             Group {
                 if let last = moments.first { GameMomentPhoto(photo: last.photo, round: true) }
-                else { Image(systemName: DS.Symbol.missingGame).font(DS.TextRecipe.secondary.font).foregroundStyle(DS.textMuted) }
+                else { Image(systemName: DS.Symbol.missingGame).font(DS.TextRecipe.secondary.font).foregroundStyle(DS.textMuted).dsChromeType() }
             }
             .frame(width: DS.Games.momentChip * DS.Games.momentAspect, height: DS.Games.momentChip)
             (layout.form.deLado ? Text("Momentos · \(total)") : Text("Tus momentos · \(total) de \(InsideStates.keep)"))
@@ -430,16 +430,19 @@ private struct GamePauseKeyLabel: View {
     let symbol: String
     var active = false
     var inline = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        // Con letra muy grande el ícono no se sale de su círculo y el nombre se achica (se partía letra por letra, «So / ni…»).
-        let glyph = PlayerCircleGlyph(symbol: symbol, tint: active ? DS.switchOn : DS.text, sheetGlass: true, glyphSize: inline ? DS.Games.pauseBackGlyph : nil)
+        // Con letra muy grande el ícono no se sale de su círculo y el nombre se achica (se partía letra por letra, «So / ni…»),
+        // también debajo del círculo («Todos», en la fila de momentos).
+        let big = inline || typeSize.isAccessibilitySize
+        let glyph = PlayerCircleGlyph(symbol: symbol, tint: active ? DS.switchOn : DS.text, sheetGlass: true, glyphSize: big ? DS.Games.pauseBackGlyph : nil)
         if inline {
-            HStack(spacing: DS.Space.s2) { glyph; name.recipe(.labelLarge).lineLimit(1).minimumScaleFactor(DS.Games.pauseResumeShrink) }
+            HStack(spacing: DS.Space.s2) { glyph; name.recipe(.labelLarge).lineLimit(1).minimumScaleFactor(DS.Games.pauseNameShrink) }
         } else {
             VStack(spacing: DS.Space.s1) {
                 glyph
-                name.recipe(.caption).lineLimit(2).multilineTextAlignment(.center)
+                name.recipe(.caption).lineLimit(big ? 1 : 2).minimumScaleFactor(big ? DS.Games.pauseNameShrink : 1).multilineTextAlignment(.center)
             }
             .frame(minWidth: DS.PlayerPanel.circle)
         }
