@@ -82,6 +82,7 @@ class _Lifecycle(_Pip):
             self._end_loading(target=segment)  # «Cargando…» se desvanece mientras el episodio aparece
         if self._filler(segment):
             return self._fail(segment, filler=True)
+        self._measure_tone(segment.meta)  # CL-C: el color del arte, listo antes de abrir un panel
         tracks = self.mpv.get("track-list")
         tracks = tracks if isinstance(tracks, list) else []  # una respuesta rara de mpv nunca tumba al vigilante
         chapters = self.mpv.get("chapter-list")

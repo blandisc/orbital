@@ -218,6 +218,7 @@ class _State(PlayerScreen):
     iphone_provider: Any
     last_end: dict | None
     logo_provider: Any
+    tone_provider: Any
     memory_of: Any
     menu: player_ui.Panel | None
     mpv: Mpv

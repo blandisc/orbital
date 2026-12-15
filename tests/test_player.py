@@ -148,8 +148,8 @@ def test_audio_menu_lists_tracks_and_switches():
     p.press("x")
     assert p.menu.kind == "tracks" and p.menu.column.key == "audio" and [o["label"] for o in p.menu.options] == [
         "Inglés · 5.1 · Dolby Digital Plus", "Español latino · Estéreo · AAC"]  # TB-51 (V5): el audio con su nombre, no «E-AC3»
-    assert [c.key for c in p.menu.columns] == ["audio", "sub", "size", "sync"]
-    assert p.menu.index == 0 and "Tamaño de los subtítulos" in mpv.overlays[2] and mpv.overlays.get(1) is None
+    assert [c.key for c in p.menu.columns] == ["audio", "sub", "look"]  # SI-A: Audio · Subtítulos · «Aa» (Cómo se ven)
+    assert p.menu.index == 0 and "Aa" in mpv.overlays[2] and mpv.overlays.get(1) is None
     assert ("set_property", "sub-pos", 46) in mpv.sent  # con el panel abierto, los subtítulos suben y se ven encima
     p.press("down")
     p.press("a")
@@ -167,7 +167,7 @@ def test_subtitle_menu_has_off_and_addon_search():
     p.press("x")
     p.press("right")  # columna Subtítulos
     labels = [o["label"] for o in p.menu.options]
-    assert labels[:2] == ["Buscar más subtítulos", "Sin subtítulos"] and "Español · Forzados" in labels and labels[-1].startswith("Buscar en español")
+    assert labels[:2] == ["Buscar más subtítulos", "Apagados"] and "Español · Solo carteles" in labels and labels[-1].startswith("Buscar en español")
     assert p.menu.index == 2  # en la que está puesta («Buscar más subtítulos» va primero)
     p.press("up")
     p.press("a")

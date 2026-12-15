@@ -70,11 +70,40 @@ class _Menus(_Hud):
         self._overlay(4, None)  # la tarjeta vuelve al cerrar el panel
         self._overlay(self.MUTE, None)  # el panel dice «sin sonido» (la píldora se encimaba sobre su etiqueta)
         self._lift_subs(panel.kind == "tracks")  # X: los subtítulos suben, para ver cómo quedan los que eliges
+        self._measure_tone(getattr(self.current, "meta", None) or {})  # por si el video empezó sin medirlo
         self._draw_panel()
 
     def _draw_panel(self) -> None:
         if self.menu is not None:
-            self._overlay(2, player_ui.panel_ass(self.menu, playing=not self._value("pause"), muted=self._live_muted()))
+            self._overlay(2, player_ui.panel_ass(self.menu, playing=not self._value("pause"), muted=self._live_muted(),
+                                                 tone=self._art_tone()))
+
+    # --- CL-C: los paneles con el color de lo que ves ------------------------------------------------------------------
+    def _art_tone(self) -> dict | None:
+        """El tono del arte de lo que ves (`art_tone`), ya medido; None mientras se mide o si no hay (el vidrio de siempre)."""
+        key = ((getattr(self.current, "meta", None) or {}).get("meta_id"))
+        found = self.__dict__.setdefault("_tones", {}).get(key) if key else None
+        return found if isinstance(found, dict) else None
+
+    def _measure_tone(self, meta: dict) -> None:
+        """Mide el tono del arte por detrás, una vez por título (al empezar el video, antes de que abras un panel); si un
+        panel de ese título está abierto cuando llega, se vuelve a pintar con su color."""
+        key = meta.get("meta_id")
+        tones = self.__dict__.setdefault("_tones", {})
+        if not key or not self.tone_provider or key in tones:
+            return
+        tones[key] = self._TONE_BUSY
+
+        def run() -> None:
+            tone = self._safe(self.tone_provider, meta)
+            tones[key] = tone if isinstance(tone, dict) else None
+            current = self.current
+            if self.menu is not None and current is not None and (current.meta or {}).get("meta_id") == key:
+                self._draw_panel()
+
+        threading.Thread(target=run, daemon=True, name="player-tone").start()
+
+    _TONE_BUSY = "busy"
 
     def _live_muted(self) -> bool:
         return self._is_live() and self._muted()
@@ -97,24 +126,18 @@ class _Menus(_Hud):
         if prop == "category":  # la guía de canales: otra categoría, y se pasa a su lista de canales
             self._show_category(value)
             return
-        if prop == "subdelay":  # Sincronía: se queda en el panel (se ajusta paso a paso); vuelve a cero con cada video
+        if prop == "subdelay":  # Tiempo: se queda en el panel (se ajusta paso a paso); vuelve a cero con cada video
             self._set_sub_delay(0.0 if not value else self.sub_delay + value)
-            column = self.menu.find("sync") if self.menu else None
-            if column:
-                column.options = player_ui.sync_options(self.sub_delay)
-                column.index = 0 if value < 0 else 2 if value > 0 else 1
+            self._refresh_look()
             self.toast("Subtítulos a tiempo" if not self.sub_delay else
                        f"Subtítulos {abs(self.sub_delay):.1f} s {'antes' if self.sub_delay < 0 else 'después'}".replace(".", ","), 2)
-            self._draw_panel()
             return
         if prop == "subscale":  # se queda en el panel: ves el cambio y sigues ajustando
             self.sub_scale = value
             self.mpv.command("set_property", "sub-scale", value)
             if self.on_sub_scale:
                 self._safe(self.on_sub_scale, value)
-            for o in self.menu.column.options if self.menu else []:
-                o["current"] = o is option
-            self._draw_panel()
+            self._refresh_look()
             return
         if prop in ("aid", "sid") and self.menu is not None and self.menu.kind == "tracks":
             # Audio o subtítulos: el panel se queda (B lo cierra) para probar otro sin volver a abrirlo.
@@ -168,6 +191,13 @@ class _Menus(_Hud):
                 self._in_background(self.on_switch_source, meta, value, float(position or 0), failed="No pude cambiar de versión")
         else:  # aid / sid
             self._pick_track(option)
+
+    def _refresh_look(self) -> None:
+        """«Cómo se ven» con lo puesto (el tamaño y el tiempo): el foco se queda donde estaba."""
+        column = self.menu.find("look") if self.menu is not None and self.menu.kind == "tracks" else None
+        if column is not None:
+            column.options = player_ui.look_options(self.sub_scale, self.sub_delay)
+            self._draw_panel()
 
     def _pick_track(self, option: dict) -> None:
         """Una pista de audio o de subtítulos (del panel X o del iPhone): se pone, se dice y la serie la recuerda."""

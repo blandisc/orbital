@@ -147,6 +147,8 @@ class _Base:
         self.watch.trakt_library.trakt = lambda: self.foryou.trakt  # y lo de Trakt (el iPhone) a Seguir viendo y Mi lista
         # En pausa, el título estilizado: el mismo logo recortado de la ficha (en blanco si es oscuro).
         self.watch.player.logo_provider = lambda meta: self.foryou.trimmed_logo(str(meta.get("meta_id") or ""))
+        # CL-C: los paneles del reproductor con el color de lo que ves (el tono de su fondo, medido una vez).
+        self.watch.player.tone_provider = lambda meta: cast("Catalog", self).player_tone(meta)
         self.tv = LiveTV(config, TvServices.of(cast("Catalog", self)))  # «TV en vivo»: canales y su salud (no sale a internet hasta que arranca)
         self.events.subscribe(self._on_event)
 
