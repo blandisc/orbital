@@ -222,6 +222,10 @@ def test_a_filler_clip_does_not_mark_the_movie_as_watched(monkeypatch):
     assert not_the_video(MOVIE, 30) and not not_the_video(MOVIE, 9406) and not not_the_video(MOVIE, 0)
     assert not_the_video(EPISODE, 30) and not not_the_video(EPISODE, 22 * 60)
     assert not not_the_video({"kind": "channel"}, 30)
+    # Un corto de verdad (15 dic 2026: «The Skeleton Dance», 5 min) no es relleno si se sabe cuánto dura; el aviso de 30 s sí.
+    short = {**MOVIE, "runtime": 5}
+    assert not not_the_video(short, 331) and not_the_video(short, 30)
+    assert not_the_video({**MOVIE, "runtime": 120}, 331), "una película larga con 5 min de video sigue siendo relleno"
     net, t, s = setup(monkeypatch)
     s.event("stop", MOVIE, 30, 30)
     s.event("start", MOVIE, 60, 7200)

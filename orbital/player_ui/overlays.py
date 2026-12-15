@@ -12,6 +12,7 @@ from . import canvas
 from .canvas import (
     FLAG_GAP,
     FLAG_H,
+    FONT,
     GLYPH,
     LIVE,
     MARGIN,
@@ -362,6 +363,18 @@ def toast_ass(message: str, top: float = NOTICE_Y, *, room_for: str = "") -> str
         # Centrado (antes pegado a la izquierda): si el ancho medido no es exacto, el aire queda igual a los dos lados
         # (Fernando, 16 nov: «aparece descentrado el texto dentro»).
         return "\n".join([glass(x, top, w, 54, 27, "glass-strong"), text(x + w / 2, top + 27, esc(title), TYPE_MD, weight="semi", align=5)])
+    # Con detalle, en un renglón si cabe: el título y, después de un punto medio, el detalle en voz baja (Fernando, 15 dic
+    # 2026: «tienes tanto espacio a lo largo… no deberías tener dobles líneas cuando no sea estrictamente necesario»). Solo
+    # baja a dos renglones si juntos no caben en la mitad de la pantalla.
+    sep = " · "
+    title_w, sep_w, detail_w = (text_width(title, TYPE_MD, "semi"), text_width(sep, TYPE_MD), text_width(detail, TYPE_MD))
+    if title_w + sep_w + detail_w + 44 <= min(room, canvas.W / 2):
+        w = title_w + sep_w + detail_w + 44
+        x = canvas.W - MARGIN - w
+        # Un solo texto con el cambio de letra y color en medio: el espacio lo pone libass, no la medida aproximada; centrado en
+        # la píldora, si la medida se pasa el aire queda igual a los dos lados.
+        line = f"{esc(title)}{{\\fn{FONT}\\1c{SOFT}}}{esc(sep + detail)}"
+        return "\n".join([glass(x, top, w, 54, 27, "glass-strong"), text(x + w / 2, top + 27, line, TYPE_MD, weight="semi", align=5)])
     detail = fit(detail, TYPE_SM, room)
     w = max(text_width(title, TYPE_MD, "semi"), text_width(detail, TYPE_SM)) + 44
     x = canvas.W - MARGIN - w

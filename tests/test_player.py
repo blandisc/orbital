@@ -1607,3 +1607,14 @@ def test_audio_in_your_language_starts_without_subtitles():
     p.fetch_subtitle = lambda url: "C:/cache/subs/es.srt"
     p._ensure_subtitles("es", lambda: asked.append(1) or ["https://subs/es.srt"])
     assert asked == [1]
+
+
+def test_a_notice_with_detail_goes_in_one_line_when_it_fits():
+    """Fernando, 15 dic 2026: «tienes tanto espacio a lo largo… no deberías tener dobles líneas cuando no sea estrictamente
+    necesario». Un aviso con detalle va en un renglón si cabe (un solo texto); solo uno muy largo baja a dos."""
+    from orbital.player_ui import toast_ass
+
+    short = toast_ass("Esa versión todavía no está en la nube · probando otra…")
+    long = toast_ass("No encontré una versión que abra · Revisa tu conexión o elige otra en Y › Versión desde la ficha del título")
+    assert "probando otra" in short and short.count(r"\an5") == 1 and r"\an4" not in short  # un renglón, centrado
+    assert long.count(r"\an4") == 2  # título y detalle, cada uno en su renglón

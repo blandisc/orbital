@@ -59,9 +59,16 @@ TOO_SHORT = {"movie": 20 * 60, "series": 3 * 60}  # s
 
 
 def not_the_video(meta: dict, duration: float) -> bool:
-    """¿Lo que suena dura tan poco que no puede ser esta película o este episodio? (Entonces no cuenta como avance.)"""
+    """¿Lo que suena dura tan poco que no puede ser esta película o este episodio? (Entonces no cuenta como avance.)
+    Si se sabe cuánto dura el título (`runtime`, minutos de Cinemeta), el tope es la mitad de eso cuando el título es más corto
+    que el de siempre: «The Skeleton Dance» (1929) dura 5 min y sus 331 s se tomaban por un relleno, así que Orbital descartaba
+    todas sus versiones y decía que no estaba (Fernando, 15 dic 2026). El aviso de Real-Debrid (~30 s) sigue siendo relleno."""
     try:
-        return bool(duration) and 0 < float(duration) < TOO_SHORT.get(str(meta.get("kind")), 0)
+        limit = TOO_SHORT.get(str(meta.get("kind")), 0)
+        minutes = meta.get("runtime")
+        if isinstance(minutes, (int, float)) and minutes > 0:
+            limit = min(limit, minutes * 60 / 2)
+        return bool(duration) and 0 < float(duration) < limit
     except (TypeError, ValueError):
         return False
 

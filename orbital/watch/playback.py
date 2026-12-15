@@ -122,11 +122,15 @@ class _Playback(_Progress):
         """Lo que el reproductor necesita saber del video (y lo que se le cuenta a Trakt). En pausa
         muestra también los datos y la sinopsis (del episodio, si la hay; si no, de la serie)."""
         detail, facts, description, poster, upcoming = "", "", "", None, ""
+        runtime = None  # minutos de la película, si Cinemeta los sabe (un corto de 5 min no es un relleno: scrobble.not_the_video)
         try:
             info = self.cinemeta.meta(kind, meta_id)
         except cinemeta.CinemetaError:
             info = None
         if info:
+            if kind == "movie":
+                from ..decide import runtime_minutes
+                runtime = runtime_minutes(info.get("runtime"))
             poster = info.get("poster")
             about = cinemeta.describe_meta(info)
             facts = " · ".join(p for p in (about.get("year"), about.get("rating") and f"★ {about['rating']}",
@@ -139,7 +143,7 @@ class _Playback(_Progress):
                 episode = next((e for s in cinemeta.seasons(info) for e in s["episodes"] if e["id"] == video_id), None)
                 description = (episode or {}).get("overview") or description
         return {"kind": kind, "meta_id": meta_id, "video_id": video_id, "title": title, "detail": detail,
-                "facts": facts, "description": description, "poster": poster, "next": upcoming,
+                "facts": facts, "description": description, "poster": poster, "next": upcoming, "runtime": runtime,
                 "source": source.index, "source_label": source_label(source), "binge": source.binge,
                 "source_key": source.key, "source_dub": source.dub, "tried": [source.index],
                 # La copia que ves («…WEB-DL-NTb»): «Probar otros» pone primero los subtítulos hechos para ella.
