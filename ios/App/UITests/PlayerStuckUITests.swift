@@ -25,21 +25,20 @@ final class PlayerStuckUITests: XCTestCase {
     private func button(_ app: XCUIApplication, _ id: String) -> XCUIElement {
         // Los controles se esconden solos: si no están (o van de salida), un toque los trae.
         let b = app.buttons[id]
-        for _ in 0..<3 where !(b.exists && b.isHittable) { app.tap(); _ = b.waitForExistence(timeout: 2); sleep(1) }
+        for _ in 0..<3 where !(b.exists && b.isHittable) { app.tap(); b.waitForHittable(timeout: 3) }
         return b
     }
 
     /// La versión que abre se queda cargando: elegir otra a mano la pone a sonar (antes solo se veía la carga).
     func testChoosingAnotherVersionWhileOneIsStuck() throws {
         let app = try launch()
-        sleep(8)
+        XCTAssertTrue(app.buttons["player-loading"].waitForExistence(timeout: 15), "se queda cargando")
         shot("s1-cargando")
-        XCTAssertTrue(app.buttons["player-close"].exists, "con ✕ a la vista mientras carga")
+        XCTAssertTrue(app.buttons["player-close"].waitForExistence(timeout: 5), "con ✕ a la vista mientras carga")
         button(app, "player-more").tap()
         XCTAssertTrue(app.buttons["player-versions"].waitForExistence(timeout: 5), "«Versión» en el «⋯» mientras carga")
         app.buttons["player-versions"].tap()
         app.buttons["Todas las fuentes"].tap()
-        sleep(1)
         shot("s2-versiones")
         // Otra que ya está en Real-Debrid («4K · DV · 16.6 GB»): se abre su renglón y «Cambiar a esta».
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "4K · DV · 16.6 GB")).firstMatch
@@ -48,9 +47,10 @@ final class PlayerStuckUITests: XCTestCase {
         let change = app.buttons["all-sources-primary"]
         XCTAssertTrue(change.waitForExistence(timeout: 5))
         change.tap()
-        for i in 1...4 { sleep(4); shot("s3-cambiada-\(i * 4)s") }
-        XCTAssertFalse(app.buttons["Cargando"].exists, "ya suena la que elegiste")
-        app.tap(); sleep(1); shot("s3-toque")
+        change.waitForDisappearance(timeout: 5)
+        XCTAssertTrue(app.buttons["Cargando"].waitForDisappearance(timeout: 20), "ya suena la que elegiste")
+        shot("s3-cambiada")
+        app.tap(); app.buttons["player-close"].waitForHittable(timeout: 3); shot("s3-toque")
         // La pantalla de su tamaño: antes, el fondo ambiente la estiraba a 1383 puntos y ✕ y «⋯» quedaban fuera.
         let screen = app.windows.firstMatch.frame
         XCTAssertTrue(screen.contains(app.buttons["player-close"].frame), "✕ dentro de la pantalla (\(app.buttons["player-close"].frame))")
@@ -64,10 +64,14 @@ final class PlayerStuckUITests: XCTestCase {
     /// cargaba para siempre).
     func testAStuckVersionGivesWayOnItsOwn() throws {
         let app = try launch()
-        sleep(20); shot("a1-cargando-20s")
-        XCTAssertTrue(app.buttons["player-close"].exists, "✕ a la vista mientras carga")
-        sleep(40); shot("a2-60s")
-        app.tap(); sleep(1); shot("a3-controles")
+        let start = Date()
+        XCTAssertTrue(app.buttons["player-loading"].waitForExistence(timeout: 15), "se queda cargando")
+        XCTAssertTrue(app.buttons["player-close"].waitForExistence(timeout: 5), "✕ a la vista mientras carga")
+        shot("a1-cargando")
+        // En menos de un minuto da paso sola a otra: se espera a que se vaya la carga, con el minuto como tope.
+        XCTAssertTrue(app.buttons["Cargando"].waitForDisappearance(timeout: max(5, 65 - Date().timeIntervalSince(start))), "dio paso a otra en menos de un minuto")
+        shot("a2-sonando")
+        app.tap(); app.buttons["player-close"].waitForHittable(timeout: 3); shot("a3-controles")
         XCTAssertTrue(app.buttons["Pausa"].waitForExistence(timeout: 5), "ya suena otra versión")
     }
 
@@ -80,13 +84,15 @@ final class PlayerStuckUITests: XCTestCase {
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
         XCUIDevice.shared.orientation = .portrait
         app.launch()
-        sleep(12)
+        _ = app.buttons["player-close"].waitForExistence(timeout: 15)
+        app.buttons["player-loading"].waitForDisappearance(timeout: 20)
         let close = app.buttons["player-close"]
+        close.waitForDisappearance(timeout: 10)   // que se escondan los controles antes de traerlos con un toque
         // Un toque a la vez (dos seguidos los vuelven a esconder), sobre el video: el centro de la pantalla cae en la tarjeta
         // de «Siguiente episodio», que no muestra los controles.
         let video = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.18))
-        for _ in 0..<3 where !close.exists { video.tap(); sleep(2) }
-        XCTAssertTrue(close.exists, "con los controles a la vista")
+        for _ in 0..<3 where !close.exists { video.tap(); _ = close.waitForExistence(timeout: 2) }
+        XCTAssertTrue(close.waitForHittable(timeout: 2), "con los controles a la vista")
         shot("c1-abajo")
         let screen = app.windows.firstMatch.frame
         print("✕ en \(close.frame), pantalla \(screen)")
@@ -98,16 +104,16 @@ final class PlayerStuckUITests: XCTestCase {
     /// subtítulos apagados o prendidos, y al volver de «Versión».
     func testTheSubtitleDockSitsAtTheBottom() throws {
         let app = try launch()
-        sleep(14)
+        app.buttons["player-loading"].waitForDisappearance(timeout: 20)
         button(app, "player-next-subtitle").tap()
         let done = app.buttons["subtitle-dock-done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 5))
-        sleep(1)
+        XCTAssertTrue(done.waitForHittable(timeout: 5))
         let screen = app.windows.firstMatch.frame
         let last = app.buttons["player-version"]
         /// El renglón de abajo («Versión») contra la orilla de abajo (con el área segura y el margen, ~50).
         func checkBottom(_ step: String) {
-            sleep(2)
+            app.waitForSettled(timeout: 5)
+            last.waitForHittable(timeout: 3)
             shot(step)
             let gap = screen.maxY - last.frame.maxY
             print("hueco abajo (\(step)): \(gap)")
@@ -120,7 +126,7 @@ final class PlayerStuckUITests: XCTestCase {
         row("Apagados").tap(); checkBottom("d2-apagados")
         row("Español").tap(); checkBottom("d3-espanol")
         XCTAssertTrue(app.buttons["subtitle-dock-looks"].exists, "«Aa» (Tamaño y Tiempo) a la vista, sin abrir nada")
-        last.tap(); sleep(1); shot("d4-version")
+        last.tap(); _ = app.buttons["version-back"].waitForHittable(timeout: 5); shot("d4-version")
         app.buttons["version-back"].tap(); checkBottom("d5-de-vuelta")
     }
 }

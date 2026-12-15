@@ -38,37 +38,37 @@ final class VoiceRowUITests: XCTestCase {
         say("pon The Office", full: false)
         XCTAssertTrue(app.buttons["voice-episodes"].waitForExistence(timeout: 10), "la respuesta no trae «Elegir episodio»")
         XCTAssertTrue(app.buttons["voice-other"].exists)
-        sleep(1); shot("corta-respuesta")
+        app.waitForSettled(timeout: 5); shot("corta-respuesta")
         // Se pliega sola y deja la respuesta como pista.
         XCTAssertTrue(app.buttons["voice-mic"].waitForExistence(timeout: 12))
-        sleep(1); shot("corta-plegada")
+        app.waitForSettled(timeout: 5); shot("corta-plegada")
     }
 
     func testAnswerInTheFullRemote() {
         say("pon The Office", full: true)
         XCTAssertTrue(app.buttons["voice-episodes"].waitForExistence(timeout: 10))
-        sleep(1); shot("estirado-respuesta")
+        app.waitForSettled(timeout: 5); shot("estirado-respuesta")
         app.buttons["voice-episodes"].tap()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 10), "no abre la lista de episodios")
-        sleep(2); shot("episodios")
+        app.waitForSettled(timeout: 5); shot("episodios")
     }
 
     func testSeveralMatchesInACarousel() {
         say("pon dune", full: true)
         XCTAssertTrue(app.staticTexts["Poniéndose"].waitForExistence(timeout: 10), "las varias no salen en carrusel")
-        sleep(1); shot("estirado-varias-pon")
+        app.waitForSettled(timeout: 5); shot("estirado-varias-pon")
     }
 
     func testSearchShowsTheListToPick() {
         say("busca dune", full: false)
         XCTAssertTrue(app.buttons["voice-choice-play"].firstMatch.waitForExistence(timeout: 10))
-        sleep(1); shot("corta-varias-busca")
+        app.waitForSettled(timeout: 5); shot("corta-varias-busca")
     }
 
     func testWhenItDoesNotArrive() {
         say("pon The Office", full: true, extra: ["-demo-voice-fail", "tunnel"])
         XCTAssertTrue(app.buttons["voice-check-connection"].waitForExistence(timeout: 15), "no dice qué tramo falló")
-        sleep(1); shot("estirado-no-llego")
+        app.waitForSettled(timeout: 5); shot("estirado-no-llego")
     }
 
     /// Sin respuesta de tu Orbital (apagada, otra red), la espera se corta con la X y con el botón de detener (antes se
@@ -78,7 +78,7 @@ final class VoiceRowUITests: XCTestCase {
             say("pon The Office", full: true, extra: ["-demo-voice-fail", "hang"])
             let waiting = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Preguntándole a tu Orbital'")).firstMatch
             XCTAssertTrue(waiting.waitForExistence(timeout: 5), "espera la respuesta (\(way))")
-            sleep(1); shot("estirado-esperando")
+            app.waitForSettled(timeout: 5); shot("estirado-esperando")
             let button = app.buttons[way]
             XCTAssertTrue(button.exists, "con su botón (\(way))")
             button.tap()
@@ -95,6 +95,6 @@ final class VoiceRowUITests: XCTestCase {
         // El rótulo va en mayúsculas («LO ESENCIAL») desde que la guía se rehízo en tarjetas.
         let essentials = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] 'Lo esencial'")).firstMatch
         XCTAssertTrue(essentials.waitForExistence(timeout: 10), "la guía no abre en Lo esencial")
-        sleep(1); shot("guia")
+        app.waitForSettled(timeout: 5); shot("guia")
     }
 }

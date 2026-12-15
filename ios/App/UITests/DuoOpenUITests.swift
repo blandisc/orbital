@@ -127,9 +127,7 @@ extension DuoOpenUITests {
 
 private extension XCUIElement {
     func waitForSelected(timeout: TimeInterval) -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline { if isSelected { return true }; usleep(200_000) }
-        return isSelected
+        waitUntil(timeout) { self.isSelected }
     }
 }
 
@@ -203,7 +201,7 @@ extension DuoOpenUITests {
         let panel = app.descendants(matching: .any)["duo-side-panel"]
         XCTAssertTrue(panel.waitForExistence(timeout: 30), "Versión abre en el panel de la derecha")
         XCTAssertTrue(app.buttons["sources-all"].waitForExistence(timeout: 15))
-        sleep(3)   // que asiente el alto
+        app.waitForSettled()   // que asiente el alto
         XCTAssertGreaterThanOrEqual(panel.frame.minX, fold(app).upperBound, "Versión empieza después del pliegue")
         XCTAssertLessThanOrEqual(panel.frame.maxX, app.windows.firstMatch.frame.maxX)
         EvenAir.assertEven(panel)

@@ -8,12 +8,12 @@ final class RitmoUITests: XCTestCase {
     /// Recorre la pantalla de arriba abajo y junta cada fila una vez.
     private func collect(_ args: [String]) -> [(title: String, head: CGRect, first: CGRect)] {
         let app = DesignProbe.launch(args)
-        sleep(6)
+        app.waitForSettled()
         var seen: [String: (String, CGRect, CGRect)] = [:]
         for _ in 0..<8 {
             for r in DesignProbe.rows(app) where seen[r.title] == nil { seen[r.title] = r }
             app.swipeUp(velocity: .slow)
-            sleep(1)
+            app.waitForSettled(timeout: 5)
         }
         app.terminate()
         return seen.values.sorted { $0.0 < $1.0 }

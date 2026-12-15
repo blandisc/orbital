@@ -11,9 +11,9 @@ final class EncimadosUITests: XCTestCase {
 
     private func check(_ screen: String, _ args: [String]) throws {
         let app = DesignProbe.launch(args)
-        sleep(6)
+        app.waitForSettled()
         var found = Set(try DesignProbe.overlaps(app))
-        app.swipeUp(velocity: .slow); sleep(1)
+        app.swipeUp(velocity: .slow); app.waitForSettled(timeout: 5)
         found.formUnion(try DesignProbe.overlaps(app))
         app.terminate()
         found = found.filter { !Self.heredados.contains("\(screen) · \($0.components(separatedBy: " se enciman").first ?? $0)") }

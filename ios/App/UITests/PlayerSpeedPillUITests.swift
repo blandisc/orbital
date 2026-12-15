@@ -8,8 +8,19 @@ final class PlayerSpeedPillUITests: XCTestCase {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-title", "series:tt0386676", "-demo-open", "play",
                                "-player-ipod", ""]
         app.launch()
-        sleep(10)
+        waitForPlaying(app)
         return app
+    }
+
+    /// Ya suena: se fue la carga y los controles se escondieron solos (a los 4 s de sonar), así el dedo cae sobre el video.
+    private func waitForPlaying(_ app: XCUIApplication) {
+        waitUntil(30) { !app.descendants(matching: .any)["player-loading"].exists && !app.buttons["Cargando"].exists }
+        app.buttons["player-close"].waitForDisappearance(timeout: 10)
+    }
+
+    /// Espera a que la bitácora apunte que el ×2 terminó.
+    private func waitForEnd(_ log: URL) {
+        waitUntil(5) { self.events(log).contains { $0.what == "end" } }
     }
 
     private func shot(_ name: String) {
@@ -24,7 +35,7 @@ final class PlayerSpeedPillUITests: XCTestCase {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-title", "series:tt0386676", "-demo-open", "play",
                                "-player-ipod", ""]
         app.launch()
-        sleep(12)
+        waitForPlaying(app)
         return (app, log)
     }
 
@@ -45,7 +56,7 @@ final class PlayerSpeedPillUITests: XCTestCase {
         let (app, log) = launchLogging()
         defer { try? FileManager.default.removeItem(at: log) }
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)).press(forDuration: 4.0)
-        sleep(2)
+        waitForEnd(log)
         let e = events(log)
         XCTAssertEqual(e.first?.what, "start", "mantener pone el ×2: \(e)")
         let endAt = try XCTUnwrap(e.first { $0.what == "end" }?.t, "al levantar el dedo, el ×2 termina: \(e)")
@@ -60,7 +71,7 @@ final class PlayerSpeedPillUITests: XCTestCase {
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
         let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.52, dy: 0.575))
         from.press(forDuration: 0.45, thenDragTo: to, withVelocity: 20, thenHoldForDuration: 3.5)
-        sleep(2)
+        waitForEnd(log)
         let e = events(log)
         let start = try XCTUnwrap(e.first { $0.what == "start" }?.t, "\(e)")
         let endAt = try XCTUnwrap(e.first { $0.what == "end" }?.t, "\(e)")
@@ -68,8 +79,7 @@ final class PlayerSpeedPillUITests: XCTestCase {
     }
 
     func testHoldAndSlideLocksIt() {
-        let app = launch()
-        sleep(2)   // el giro a horizontal ya terminó
+        let app = launch()   // `launch` ya esperó a que suene: el giro a horizontal ya terminó
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
         let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
         // Con el dedo puesto el aviso ya está fijo (soltar lo deja 1 s y cada consulta tarda): se mira en medio del toque.
@@ -78,7 +88,7 @@ final class PlayerSpeedPillUITests: XCTestCase {
         let probe = expectation(description: "muestreo del aviso")
         DispatchQueue.global().async {
             for i in 0..<24 {
-                usleep(150_000)
+                usleep(150_000)   // espera-fija: ritmo del muestreo mientras el dedo sigue puesto (lo de en medio del toque no se puede esperar)
                 if app.descendants(matching: .any)["speed-pill-locked"].exists { sawLocked = true; self.shot("locked-\(i)") }
                 else if app.descendants(matching: .any)["speed-pill"].exists { sawPill = true; self.shot("holding-\(i)") }
             }
@@ -88,24 +98,23 @@ final class PlayerSpeedPillUITests: XCTestCase {
         wait(for: [probe], timeout: 10)
         XCTAssertTrue(sawPill || sawLocked, "mantener pone el aviso")
         XCTAssertTrue(sawLocked, "mantener y deslizar fija el ×2")
-        sleep(3)
-        XCTAssertFalse(app.descendants(matching: .any)["speed-pill-locked"].exists, "fijo y suelto, el aviso se va solo")
+        XCTAssertTrue(app.descendants(matching: .any)["speed-pill-locked"].waitForDisappearance(timeout: 5), "fijo y suelto, el aviso se va solo")
     }
 
     /// El candado que se abre (Fer, 8 dic 2026): con el ×2 fijo, poner el dedo abre el candado; un toque cortado a medias no
     /// lo quita ni lo deja trabado (sigue fijo y el candado vuelve a cerrarse). `ORBITAL_SPEED_SHOTS` deja capturas.
     func testLockOpensOnHoldAndAHalfHoldKeepsItLocked() {
         let app = launch()
-        sleep(2)
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
         from.press(forDuration: 0.6, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)), withVelocity: 1500, thenHoldForDuration: 0.3)
-        sleep(2)
+        // Fijo y suelto, el aviso se va solo: se espera a que se vaya para que el muestreo vea solo el del toque a medias.
+        app.descendants(matching: .any)["speed-pill-locked"].waitForDisappearance(timeout: 5)
         let empty = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.62))   // lejos de play y de los botones
         var sawOpen = false
         let probe = expectation(description: "muestreo")
         DispatchQueue.global().async {
             for i in 0..<10 {
-                usleep(120_000)
+                usleep(120_000)   // espera-fija: ritmo del muestreo mientras el dedo sigue puesto (lo de en medio del toque no se puede esperar)
                 if app.descendants(matching: .any)["speed-pill-locked"].exists { sawOpen = true; self.shot("open-\(i)") }
             }
             probe.fulfill()
@@ -127,17 +136,16 @@ final class PlayerSpeedPillUITests: XCTestCase {
         XCUIDevice.shared.orientation = orientation
         let (app, log) = launchLogging()
         defer { try? FileManager.default.removeItem(at: log); XCUIDevice.shared.orientation = .portrait }
-        sleep(2)
         // Los controles a la vista (un toque) para medir también contra los botones de arriba.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        sleep(1)
+        _ = app.buttons["player-close"].waitForExistence(timeout: 3)
         let close = app.buttons["player-close"], more = app.buttons["player-more"]
         let buttons = [close, more].filter { $0.exists }.map(\.frame)
         var pillFrame: CGRect?
         let probe = expectation(description: "aviso")
         DispatchQueue.global().async {
             for _ in 0..<16 {
-                usleep(200_000)
+                usleep(200_000)   // espera-fija: ritmo del muestreo mientras el dedo sigue puesto (lo de en medio del toque no se puede esperar)
                 let pill = app.descendants(matching: .any)["speed-pill"]
                 if pill.exists { pillFrame = pill.frame; self.shot("place-\(orientation.rawValue)"); break }
             }
@@ -158,11 +166,10 @@ final class PlayerSpeedPillUITests: XCTestCase {
     /// de play/pausa a la vista.
     func testOnePlayPauseAfterTwoFingerTap() {
         let app = launch()
-        sleep(2)
         let query = app.buttons.matching(NSPredicate(format: "label == 'Pausa' OR label == 'Continuar'"))
         // En el iPad la ventana mide 0 para XCUITest: ahí, dos dedos sobre la app.
         if app.windows.firstMatch.frame.isEmpty { app.twoFingerTap() } else { app.windows.firstMatch.twoFingerTap() }
-        usleep(300_000)
+        _ = query.firstMatch.waitForExistence(timeout: 1)
         shot("dos-dedos")
         let flash = query.allElementsBoundByIndex.filter(\.isHittable)
         XCTAssertLessThanOrEqual(flash.count, 1, "tras dos dedos, un solo play/pausa")
@@ -170,9 +177,9 @@ final class PlayerSpeedPillUITests: XCTestCase {
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let videoPoint = flash.first.map { origin.withOffset(CGVector(dx: $0.frame.midX, dy: $0.frame.minY - 40)) }
             ?? app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        sleep(2)
+        waitUntil(3) { query.allElementsBoundByIndex.filter(\.isHittable).isEmpty }   // que se vaya el destello
         videoPoint.tap()
-        sleep(1)
+        _ = app.buttons["player-close"].waitForExistence(timeout: 3)
         shot("controles")
         let playPause = query.allElementsBoundByIndex.filter(\.isHittable)
         // En el iPad de pie, dos dedos al centro de la pantalla caen en el panel de audio; el toque lo cierra en vez de abrir los
@@ -186,16 +193,16 @@ final class PlayerSpeedPillUITests: XCTestCase {
     func testRecordSpeedPillDemo() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["ORBITAL_SPEED_DEMO"] != nil || FileManager.default.fileExists(atPath: "/tmp/orbital-speed-demo"))
         let app = launch()
-        sleep(2)
+        sleep(2)   // espera-fija: grabación de video (solo con /tmp/orbital-speed-demo), el ritmo es para que se vea
         let at = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
         FileManager.default.createFile(atPath: "/tmp/orbital-speed-demo-go", contents: nil)
-        sleep(1)
+        sleep(1)   // espera-fija: grabación de video (solo con /tmp/orbital-speed-demo), el ritmo es para que se vea
         at.press(forDuration: 2.5)
-        sleep(2)
+        sleep(2)   // espera-fija: grabación de video (solo con /tmp/orbital-speed-demo), el ritmo es para que se vea
         at.press(forDuration: 0.6, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)), withVelocity: 300, thenHoldForDuration: 0.6)
-        sleep(3)
+        sleep(3)   // espera-fija: grabación de video (solo con /tmp/orbital-speed-demo), el ritmo es para que se vea
         at.press(forDuration: 1.4)
-        sleep(2)
+        sleep(2)   // espera-fija: grabación de video (solo con /tmp/orbital-speed-demo), el ritmo es para que se vea
     }
 
     /// Solo para grabar el antes y después de brillo y volumen: subir y bajar el brillo (hasta debajo del mínimo del iPhone) a
@@ -203,19 +210,19 @@ final class PlayerSpeedPillUITests: XCTestCase {
     func testRecordBrightnessVolumeDemo() throws {
         try XCTSkipUnless(FileManager.default.fileExists(atPath: "/tmp/orbital-speed-demo"))
         let app = launch()
-        sleep(2)
+        sleep(2)   // espera-fija: grabación de video (solo con /tmp/orbital-speed-demo), el ritmo es para que se vea
         func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
         FileManager.default.createFile(atPath: "/tmp/orbital-speed-demo-go", contents: nil)
-        sleep(1)
+        sleep(1)   // espera-fija: grabación de video (solo con /tmp/orbital-speed-demo), el ritmo es para que se vea
         at(0.22, 0.5).press(forDuration: 0.05, thenDragTo: at(0.22, 0.2), withVelocity: 120, thenHoldForDuration: 0.5)
-        sleep(1)
+        sleep(1)   // espera-fija: grabación de video (solo con /tmp/orbital-speed-demo), el ritmo es para que se vea
         at(0.22, 0.2).press(forDuration: 0.05, thenDragTo: at(0.22, 0.95), withVelocity: 90, thenHoldForDuration: 1.2)
-        sleep(1)
+        sleep(1)   // espera-fija: grabación de video (solo con /tmp/orbital-speed-demo), el ritmo es para que se vea
         at(0.22, 0.8).press(forDuration: 0.05, thenDragTo: at(0.22, 0.55), withVelocity: 90, thenHoldForDuration: 0.6)
-        sleep(2)
+        sleep(2)   // espera-fija: grabación de video (solo con /tmp/orbital-speed-demo), el ritmo es para que se vea
         at(0.78, 0.6).press(forDuration: 0.05, thenDragTo: at(0.78, 0.25), withVelocity: 120, thenHoldForDuration: 0.6)
-        sleep(1)
+        sleep(1)   // espera-fija: grabación de video (solo con /tmp/orbital-speed-demo), el ritmo es para que se vea
         at(0.78, 0.25).press(forDuration: 0.05, thenDragTo: at(0.78, 0.9), withVelocity: 120, thenHoldForDuration: 0.8)
-        sleep(2)
+        sleep(2)   // espera-fija: grabación de video (solo con /tmp/orbital-speed-demo), el ritmo es para que se vea
     }
 }

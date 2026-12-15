@@ -45,7 +45,7 @@ final class OneSelectorUITests: XCTestCase {
         let name = app.descendants(matching: .any)["kind-name"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 3), "dice «Series»")
         XCTAssertEqual(name.label, "Series")
-        sleep(1)
+        app.waitForSettled(timeout: 5)
         XCTAssertEqual(series.frame.minX, before.minX, accuracy: 1, "el ícono no se mueve al elegirlo")
         XCTAssertEqual(series.frame.minY, before.minY, accuracy: 1, "el ícono no se mueve al elegirlo")
         XCTAssertLessThanOrEqual(name.frame.maxX, app.buttons["kind-all"].firstMatch.frame.minX, "el nombre, a la izquierda de la pastilla")

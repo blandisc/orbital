@@ -54,7 +54,7 @@ final class ExplorarUITests: XCTestCase {
 
     func test1_ElOrdenYSinRepetir() {
         launch()
-        sleep(4)
+        app.waitForSettled()
         let (order, picks) = collect()
         report("orden: \(order.sorted { $0.value < $1.value }.map(\.key))")
         report("películas: \(picks)")
@@ -78,13 +78,14 @@ final class ExplorarUITests: XCTestCase {
         XCTAssertTrue(seasonList().waitForExistence(timeout: 40), "sale la de temporada")
         let before = seasonList().identifier
         report("temporada antes: \(before)")
-        sleep(32)
+        // El turno se acaba a los 25 s (`-demo-turn-ends-in`): se espera a que cambie, no un tiempo fijo.
+        waitUntil(45) { seasonList().exists && seasonList().identifier != before }
         XCTAssertTrue(seasonList().waitForExistence(timeout: 20))
         let after = seasonList().identifier
         report("temporada después: \(after)")
         XCTAssertNotEqual(before, after, "NS-A: la de temporada cambia de turno")
         if after != "list-more-simpsons-navidad" {   // la portada sale en uno de los dos turnos
-            sleep(30)
+            waitUntil(40) { seasonList().identifier == "list-more-simpsons-navidad" }
             report("temporada, otro turno: \(seasonList().identifier)")
         }
         let cover = any("explore-season")
@@ -95,8 +96,7 @@ final class ExplorarUITests: XCTestCase {
         XCTAssertTrue(chip.exists, "trae capítulos")
         report("cápsula: \(chip.identifier) \(chip.label) \(chip.frame)")
         chip.tap()
-        sleep(3)
-        XCTAssertFalse(cover.isHittable, "la cápsula abre el capítulo")
+        XCTAssertTrue(waitUntil(5) { !cover.isHittable }, "la cápsula abre el capítulo")
         let b = XCTAttachment(screenshot: app.screenshot()); b.lifetime = .keepAlways; add(b)
     }
 
@@ -111,8 +111,7 @@ final class ExplorarUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(more.frame.height, 44, "se toca con el dedo")
         XCTAssertTrue(more.staticTexts.containing(NSPredicate(format: "label ENDSWITH 'películas'")).firstMatch.exists, "dice cuántas tiene")
         more.tap()
-        sleep(3)
-        XCTAssertFalse(more.isHittable, "abre la lista entera")
+        XCTAssertTrue(waitUntil(5) { !more.isHittable }, "abre la lista entera")
         let a = XCTAttachment(screenshot: app.screenshot()); a.lifetime = .keepAlways; add(a)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(more.waitForExistence(timeout: 5), "vuelve a Explorar")

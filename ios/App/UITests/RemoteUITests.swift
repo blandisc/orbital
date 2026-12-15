@@ -46,8 +46,7 @@ final class RemoteUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         let top = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         top.press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
-        sleep(2)
-        XCTAssertFalse(pad.exists, "se cerró")
+        XCTAssertTrue(pad.waitForDisappearance(timeout: 5), "se cerró")
         XCTAssertFalse(app.staticTexts["Estira hacia arriba para el control completo"].exists, "y no quedó la hoja corta vacía")
     }
 
@@ -71,18 +70,19 @@ final class RemoteUITests: XCTestCase {
         app.launch()
         let toggle = app.buttons["remote-pad-button"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 20), "reproduciendo, el botón para moverte por la TV")
-        sleep(2)
+        app.waitForSettled(timeout: 8)
         let top = toggle.frame.minY
         shot(app, "control-1-botones")
         toggle.tap()
-        usleep(150_000); shot(app, "control-2-a-medias")
+        usleep(150_000); shot(app, "control-2-a-medias")   // espera-fija: la captura es a media animación, a propósito
         let pad = app.descendants(matching: .any)["Pad de la TV"]
         XCTAssertTrue(pad.waitForExistence(timeout: 5), "llega el pad")
-        sleep(1); shot(app, "control-3-pad")
+        app.waitForSettled(timeout: 5); shot(app, "control-3-pad")
         XCTAssertEqual(toggle.frame.minY, top, accuracy: 2, "la hoja se queda del mismo alto con el pad")
         XCTAssertTrue(app.buttons["remote-back"].isHittable, "y sus teclas se tocan")
         toggle.tap()
-        sleep(1)
+        _ = pad.waitForDisappearance(timeout: 5)
+        app.waitForSettled(timeout: 5)
         XCTAssertEqual(toggle.frame.minY, top, accuracy: 2, "y al volver a los botones también")
         XCTAssertFalse(pad.exists, "el pad se fue")
     }

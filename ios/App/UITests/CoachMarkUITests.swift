@@ -42,13 +42,14 @@ final class CoachMarkUITests: XCTestCase {
         let search = app.tabBars.buttons["Buscar"]
         for _ in 0..<4 where !search.exists { app.swipeDown(velocity: .fast) }
         search.tap()
-        sleep(3)
+        sleep(3)   // espera-fija: se observa un rato que el aviso NO sale
         XCTAssertFalse(coach("advanced-search").exists, "uno por apertura, y «Saltar avisos» los calla")
     }
 
     func testExploreCoachOnlyInTheMosaic() {
         launch(["-demo-tab", "1", "-demo-mode", "lists"])
-        sleep(4)
+        app.waitForSettled()
+        sleep(2)   // espera-fija: se observa un rato que el aviso NO sale
         XCTAssertFalse(coach("explore").exists, "en las listas no hay pósters que acercar")
     }
 

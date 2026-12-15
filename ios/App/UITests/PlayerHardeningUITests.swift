@@ -9,7 +9,9 @@ final class PlayerHardeningUITests: XCTestCase {
                                "-demo-player-portrait", "-player-ipod", ""]   // sin el modo iPod que haya quedado de otra prueba
         XCUIDevice.shared.orientation = .portrait
         app.launch()
-        sleep(9)
+        // Ya suena: se fue la carga y los controles se escondieron solos.
+        waitUntil(30) { !app.descendants(matching: .any)["player-loading"].exists && !app.buttons["Cargando"].exists }
+        app.buttons["player-close"].waitForDisappearance(timeout: 10)
         return app
     }
 
@@ -17,9 +19,8 @@ final class PlayerHardeningUITests: XCTestCase {
     /// dedos no recorta y el «⋯» no ofrece «Imagen».
     func testPinchInPortraitDoesNotCrop() {
         let app = launch()
-        sleep(5)   // que se escondan los controles
+        app.buttons["player-close"].waitForDisappearance(timeout: 6)   // que se escondan los controles
         app.pinch(withScale: 2, velocity: 1)
-        sleep(1)
         if !app.buttons["player-more"].waitForExistence(timeout: 2) { app.tap() }
         app.buttons["player-more"].tap()
         XCTAssertTrue(app.buttons["player-speed"].waitForExistence(timeout: 5), "el «⋯» abierto")
@@ -29,9 +30,9 @@ final class PlayerHardeningUITests: XCTestCase {
     func testBackFromBackgroundThePlayerIsStillThere() {
         let app = launch()
         XCUIDevice.shared.press(.home)
-        sleep(3)
+        sleep(3)   // espera-fija: un rato fuera de la app (lo que se prueba es volver)
         app.activate()
-        sleep(6)
+        app.waitForSettled(timeout: 10)
         if !app.buttons["player-close"].exists { app.tap() }   // trae los controles
         XCTAssertTrue(app.buttons["player-close"].waitForExistence(timeout: 5), "el reproductor sigue abierto")
         let bigButton = app.buttons["Pausa"].exists || app.buttons["Seguir viendo"].exists || app.buttons["Cargando"].exists

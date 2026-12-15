@@ -44,7 +44,7 @@ final class SavedListMenuUITests: XCTestCase {
         let save = app.alerts.buttons["Guardar"]
         expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: save)
         waitForExpectations(timeout: 5)
-        sleep(1)
+        XCTAssertTrue(save.waitForHittable(timeout: 5))
         save.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Con Ana'")).firstMatch.waitForExistence(timeout: 5)
                       || app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Con Ana'")).firstMatch.exists

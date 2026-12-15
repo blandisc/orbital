@@ -29,11 +29,11 @@ final class TitleStatusUITests: XCTestCase {
         XCTAssertTrue(watched.waitForExistence(timeout: 20), "las pestañas tienen «Vistas»")
         watched.tap()
         XCTAssertTrue(app.buttons["Historial"].waitForExistence(timeout: 10), "Vistas trae su historial adentro")
-        sleep(2)
+        app.waitForSettled()
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = "vistas"; a.lifetime = .keepAlways; add(a)
         app.buttons["saved-tab-mylist"].tap()
         XCTAssertTrue(app.buttons["list-edit"].waitForExistence(timeout: 10), "regresa a Mi lista")
-        sleep(2)
+        app.waitForSettled()
         let b = XCTAttachment(screenshot: app.screenshot()); b.name = "milista"; b.lifetime = .keepAlways; add(b)
     }
 
@@ -45,13 +45,14 @@ final class TitleStatusUITests: XCTestCase {
         let watched = app.buttons["saved-tab-watched"]
         XCTAssertTrue(watched.waitForExistence(timeout: 20))
         watched.tap()
-        sleep(1)   // la cuadrícula de Mi lista se va
+        app.waitForSettled(timeout: 5)   // la cuadrícula de Mi lista se va
         let poster = app.buttons.matching(identifier: "title-link").firstMatch
         XCTAssertTrue(poster.waitForExistence(timeout: 10), "hay pósters en Vistas")
         poster.press(forDuration: 1.2)
         let options = app.buttons.matching(NSPredicate(format: "label == 'Mi lista' AND identifier != 'saved-tab-mylist'"))
         XCTAssertTrue(options.firstMatch.waitForExistence(timeout: 5), "el menú «Mover a…» ofrece «Mi lista»")
-        sleep(1)   // que el menú termine de abrir
+        waitUntil(5) { options.allElementsBoundByIndex.contains(where: \.isHittable) }   // que el menú termine de abrir
+        app.waitForSettled(timeout: 5)
         // La del menú, la que se puede tocar (detrás puede quedar otra «Mi lista» que no está a la vista).
         let move = options.allElementsBoundByIndex.first(where: \.isHittable) ?? options.firstMatch
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = "mover"; a.lifetime = .keepAlways; add(a)

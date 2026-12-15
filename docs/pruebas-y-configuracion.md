@@ -135,6 +135,10 @@ actualización. La CI sí las corre todas. Lo demás que espera a un hilo no usa
 cumple o vence un tope amplio (`eventually` en `tests/test_player.py`). Para correr solo las de reloj:
 `python -m pytest -q -m reloj`.
 
+En las pruebas de interfaz del iPhone (`ios/App/UITests`) se espera a que aparezca lo que importa, no un tiempo fijo
+(`waitForExistence`, `waitUntil`, `waitForSettled` en `Esperas.swift`); un `sleep` solo se queda si mide un tiempo de
+verdad y lleva `espera-fija: <porqué>` en el mismo renglón (`UITestFixedWaitTests` lo vigila; PR4-B, 15 dic 2026).
+
 ## El contrato con el iPhone (`tests/fixtures/contract`)
 
 La TV y la app del iPhone hablan por el puerto público. Para que un cambio en la TV no rompa al iPhone sin que nadie se

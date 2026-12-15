@@ -11,7 +11,7 @@ final class MatchDeckSwipeUITests: XCTestCase {
         app.launch()
         let deck = app.descendants(matching: .any).matching(identifier: "match-deck").firstMatch
         XCTAssertTrue(deck.waitForExistence(timeout: 25))
-        sleep(4)
+        app.waitForSettled()
         let shot = { (n: String) in let a = XCTAttachment(screenshot: app.screenshot()); a.name = n; a.lifetime = .keepAlways; self.add(a) }
         shot("antes")
         let count = app.descendants(matching: .any).matching(identifier: "match-saved-count").firstMatch
@@ -22,7 +22,7 @@ final class MatchDeckSwipeUITests: XCTestCase {
         let cardY = info.exists ? (info.frame.minY - 60) / app.frame.height : 0.45
         let mid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: cardY))
         mid.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: cardY + 0.02)), withVelocity: .fast, thenHoldForDuration: 0)
-        sleep(2)
+        waitUntil(5) { (count.exists ? count.label : "") != before }
         shot("derecha")
         let after = count.exists ? count.label : ""
         XCTAssertNotEqual(before, after, "a la derecha guarda (antes «\(before)», después «\(after)»)")

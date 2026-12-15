@@ -27,7 +27,8 @@ final class SearchAndDownloadsUndoUITests: XCTestCase {
         field.typeText("matrix")
         let first = app.buttons.matching(identifier: "title-link").firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 25), "resultados de «matrix»")
-        sleep(3)   // la ficha de las dos exactas (tope de 1.5 s) y se reacomoda
+        // La ficha de las dos exactas (tope de 1.5 s) y se reacomoda.
+        waitUntil(5) { app.buttons.matching(identifier: "title-link").firstMatch.label.range(of: #"^(The )?Matrix\b"#, options: .regularExpression) != nil }
         XCTAssertTrue(app.buttons.matching(identifier: "title-link").firstMatch.label.range(of: #"^(The )?Matrix\b"#, options: .regularExpression) != nil,   // con títulos en español, «Matrix»
                      
                       "«Mejor resultado»: \(app.buttons.matching(identifier: "title-link").firstMatch.label)")

@@ -86,11 +86,12 @@ final class ChaosRegressionUITests: XCTestCase {
     /// tiraba la app 3 de 3 veces (la ficha armaba su barra sin el entorno de la app); ahora abre el menú del póster.
     func testInicioMantenerPresionadoSugerencia() {
         launch(tab: 0)
-        sleep(6)
+        app.waitForSettled()
         for _ in 0..<2 { app.swipeUp(velocity: .slow) }
-        sleep(2)
+        var poster: XCUICoordinate?
+        waitUntil(5) { poster = aPoster(onlyLinks: true); return poster != nil }
         shot("repro-antes")
-        guard let p = aPoster(onlyLinks: true) else { XCTFail("sin póster"); return }
+        guard let p = poster else { XCTFail("sin póster"); return }
         p.press(forDuration: 1.3)
         XCTAssertTrue(app.buttons["Descargar"].waitForExistence(timeout: 5), "no abrió el menú del póster")
         shot("repro-menu")
@@ -107,14 +108,12 @@ final class ChaosRegressionUITests: XCTestCase {
         let card = app.buttons["paraTi-decide"]
         XCTAssertTrue(card.waitForExistence(timeout: 20))
         for _ in 0..<5 { if card.exists && card.isHittable { card.tap() } }
-        sleep(2)
-        alive("ráfaga en la tarjeta")
-        shot("rafaga-mazo")
         let close = app.buttons["decide-close"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
+        alive("ráfaga en la tarjeta")
+        shot("rafaga-mazo")
         close.tap()
-        sleep(2)
-        XCTAssertFalse(app.buttons["decide-close"].exists, "quedó una hoja apilada debajo")
+        XCTAssertTrue(app.buttons["decide-close"].waitForDisappearance(timeout: 5), "quedó una hoja apilada debajo")
         XCTAssertTrue(card.waitForExistence(timeout: 5), "vuelve a Explorar")
         // Pasar 30 cartas muy rápido.
         card.tap()
@@ -122,7 +121,6 @@ final class ChaosRegressionUITests: XCTestCase {
         let deck = any("match-deck")
         XCTAssertTrue(deck.waitForExistence(timeout: 10))
         for i in 0..<30 { if deck.exists { i % 2 == 0 ? deck.swipeLeft(velocity: .fast) : deck.swipeRight(velocity: .fast) } }
-        sleep(1)
         alive("30 cartas")
         shot("mazo-30-cartas")
         if app.buttons["decide-close"].exists { app.buttons["decide-close"].tap() }
@@ -134,14 +132,13 @@ final class ChaosRegressionUITests: XCTestCase {
         let door = app.buttons["browse-filters"]
         XCTAssertTrue(door.waitForExistence(timeout: 20))
         for _ in 0..<4 { if door.isHittable { door.tap() } }
-        sleep(2)
+        app.waitForSettled(timeout: 5)
         alive("ráfaga en la puerta")
         shot("rafaga-puerta")
         for _ in 0..<6 {
             app.swipeDown(velocity: .fast)
             if door.waitForExistence(timeout: 3), door.isHittable { door.tap() }
         }
-        sleep(1)
         alive("abrir y cerrar el cajón")
         shot("cajon-abrir-cerrar")
     }
@@ -152,13 +149,12 @@ final class ChaosRegressionUITests: XCTestCase {
     func testDesplazarMuyRapido() {
         for (t, name) in [(0, "inicio"), (1, "explorar")] {
             launch(tab: t)
-            sleep(4)
+            app.waitForSettled()
             for _ in 0..<15 { app.swipeUp(velocity: 4000) }
             shot("rapido-\(name)-abajo")
             alive("abajo \(name)")
             notBlank("abajo de \(name)")
             for _ in 0..<15 { app.swipeDown(velocity: 4000) }
-            sleep(1)
             for _ in 0..<3 { app.swipeUp(velocity: .slow) }
             // Estantes de lado.
             let mid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
@@ -178,7 +174,7 @@ final class ChaosRegressionUITests: XCTestCase {
         // El mosaico ya no sale como `otherElements` (tanda 4): se busca por su identificador en cualquier tipo.
         let mosaic = app.descendants(matching: .any)["mosaic"]
         XCTAssertTrue(mosaic.waitForExistence(timeout: 10))
-        sleep(2)
+        XCTAssertTrue(app.buttons.matching(identifier: "mosaic-tile").firstMatch.waitForExistence(timeout: 10))
         // Verticales y en diagonal: un arrastre de lado (a cualquier lado) es el gesto que regresa a Explorar
         // (`DS.Mosaic.swipeBack`) y saldría del mosaico a propósito.
         let pts: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [(0.5, 0.8, 0.5, 0.1), (0.5, 0.1, 0.5, 0.9), (0.1, 0.9, 0.9, 0.1), (0.9, 0.1, 0.1, 0.9), (0.9, 0.9, 0.1, 0.1)]
@@ -189,17 +185,15 @@ final class ChaosRegressionUITests: XCTestCase {
             }
         }
         mosaic.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()   // tocar a media inercia
-        sleep(2)
         alive("mosaico en ráfaga")
+        XCTAssertTrue(app.buttons.matching(identifier: "mosaic-tile").firstMatch.waitForExistence(timeout: 5), "el mosaico se quedó sin piezas")
         shot("mosaico-rafaga")
-        XCTAssertTrue(app.buttons.matching(identifier: "mosaic-tile").firstMatch.exists, "el mosaico se quedó sin piezas")
         // Salir y entrar 5 veces seguidas.
         for _ in 0..<5 {
             let back = app.buttons["paraTi-back"]
             if back.exists && back.isHittable { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
             if walk.waitForExistence(timeout: 5) { walk.tap() }
         }
-        sleep(3)
         alive("mosaico 5 veces")
         XCTAssertTrue(app.buttons.matching(identifier: "mosaic-tile").firstMatch.waitForExistence(timeout: 10), "tras entrar 5 veces el mosaico no tiene piezas")
         shot("mosaico-5-veces")
@@ -219,37 +213,36 @@ final class ChaosRegressionUITests: XCTestCase {
         XCTAssertTrue(ruler.waitForExistence(timeout: 10))
         // Tocar el extremo derecho (años muy recientes) y arrastrar hasta fuera de la pantalla.
         ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
-        sleep(1); shot("epoca-toque-derecha")
+        shot("epoca-toque-derecha")
         ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: ruler.coordinate(withNormalizedOffset: CGVector(dx: 1.4, dy: 0.5)), withVelocity: 3000, thenHoldForDuration: 0.1)
-        sleep(1); shot("epoca-arrastre-fuera-derecha")
+        shot("epoca-arrastre-fuera-derecha")
         print("CHAOS ruler value derecha: \(String(describing: ruler.value)) · era: \(app.buttons["filter-era"].label)")
         // Encoger la ventana hasta un solo año (orilla izquierda contra la derecha).
         ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: ruler.coordinate(withNormalizedOffset: CGVector(dx: 1.2, dy: 0.5)), withVelocity: 3000, thenHoldForDuration: 0.1)
-        sleep(1); shot("epoca-un-anio")
+        shot("epoca-un-anio")
         print("CHAOS ruler value un año: \(String(describing: ruler.value)) · era: \(app.buttons["filter-era"].label)")
         // Al otro extremo.
         ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: ruler.coordinate(withNormalizedOffset: CGVector(dx: -0.5, dy: 0.5)), withVelocity: 6000, thenHoldForDuration: 0.1)
-        sleep(1); shot("epoca-izquierda")
+        shot("epoca-izquierda")
         print("CHAOS ruler value izquierda: \(String(describing: ruler.value)) · era: \(app.buttons["filter-era"].label)")
         // Décadas: la última dos veces (elige y quita), y luego la primera.
         let decades = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'filter-decade-'"))
         let all = decades.allElementsBoundByIndex
         if let last = all.last, let first = all.first {
-            last.tap(); sleep(1); shot("epoca-ultima-decada")
+            last.tap(); shot("epoca-ultima-decada")
             print("CHAOS última década: \(last.identifier) → \(app.buttons["filter-era"].label)")
-            last.tap(); sleep(1)
+            last.tap()
             print("CHAOS última década otra vez: \(app.buttons["filter-era"].label)")
-            first.tap(); sleep(1)
+            first.tap()
             for _ in 0..<10 { last.tap(); first.tap() }   // ráfaga
-            sleep(1)
             shot("epoca-rafaga-decadas")
         }
         alive("Época en los extremos")
         app.buttons["filter-results"].tap()
-        sleep(5)
+        waitForResults()
         alive("resultados con Época extrema")
         notBlank("resultados con Época extrema")
         shot("epoca-resultados")
@@ -269,7 +262,7 @@ final class ChaosRegressionUITests: XCTestCase {
             app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'filter-decade-'")).firstMatch.tap()   // la década más vieja
         }
         if app.buttons["filter-rating"].exists {
-            app.buttons["filter-rating"].tap(); sleep(1)
+            app.buttons["filter-rating"].tap()
             let slider = any("filter-tmdb-slider")   // el deslizador del público, hasta Excelente
             // Es una regla propia (no un deslizador del sistema): se arrastra hasta casi el final.
             if slider.waitForExistence(timeout: 3) {
@@ -278,12 +271,12 @@ final class ChaosRegressionUITests: XCTestCase {
         }
         let genres = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'browse-filter-genre' OR identifier == 'filter-genre'"))
         if genres.firstMatch.exists {
-            genres.firstMatch.tap(); sleep(1)
+            genres.firstMatch.tap()
             for g in app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'filter-genre-'")).allElementsBoundByIndex.prefix(4) where g.isHittable { g.tap() }
         }
         shot("sin-resultados-cajon")
         app.buttons["filter-results"].tap()
-        sleep(8)
+        waitForResults()
         alive("sin resultados")
         shot("sin-resultados")
         let results = app.buttons.matching(identifier: "filter-result").count
@@ -291,7 +284,7 @@ final class ChaosRegressionUITests: XCTestCase {
         if results == 0 { notBlank("sin resultados debería decir algo") }
         // Y volver al cajón para quitarlo todo.
         app.navigationBars.buttons.firstMatch.tap()
-        sleep(2)
+        app.waitForSettled(timeout: 5)
         alive("volver de sin resultados")
         shot("sin-resultados-vuelta")
     }
@@ -303,14 +296,21 @@ final class ChaosRegressionUITests: XCTestCase {
     /// Modo claro en las pantallas nuevas.
     func testModoClaro() {
         launch(tab: 0, appearance: "light")
-        sleep(6)
+        app.waitForSettled()
         shot("claro-inicio")
-        tab("Explorar"); sleep(4); shot("claro-explorar")
-        app.buttons["paraTi-walk-mosaic"].tap(); sleep(2); shot("claro-mosaico")
+        tab("Explorar")
+        XCTAssertTrue(app.buttons["paraTi-walk-mosaic"].waitForExistence(timeout: 10)); shot("claro-explorar")
+        app.buttons["paraTi-walk-mosaic"].tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "mosaic-tile").firstMatch.waitForExistence(timeout: 10)); shot("claro-mosaico")
         if app.buttons["paraTi-back"].exists { app.buttons["paraTi-back"].tap() }
-        tab("Buscar"); sleep(2)
-        app.buttons["browse-filters"].tap(); sleep(2); shot("claro-filtro")
-        if app.buttons["filter-era"].exists { app.buttons["filter-era"].tap(); sleep(1); shot("claro-epoca") }
+        tab("Buscar")
+        XCTAssertTrue(app.buttons["browse-filters"].waitForExistence(timeout: 10))
+        app.buttons["browse-filters"].tap()
+        XCTAssertTrue(any("advanced-filter").waitForExistence(timeout: 10)); shot("claro-filtro")
+        if app.buttons["filter-era"].exists {
+            app.buttons["filter-era"].tap()
+            _ = any("filter-year-ruler").waitForExistence(timeout: 5); shot("claro-epoca")
+        }
         alive("modo claro")
     }
 
@@ -321,22 +321,25 @@ final class ChaosRegressionUITests: XCTestCase {
     /// Mantener presionado un póster de Inicio y de Explorar: sale el menú, se cierra y se usan sus acciones.
     func testMenusContextuales() {
         launch(tab: 0)
-        sleep(6)
+        app.waitForSettled()
         for name in ["inicio", "explorar"] {
-            if name == "explorar" { tab("Explorar"); sleep(4); for _ in 0..<2 { app.swipeUp(velocity: .slow) } }
-            guard let p = aPoster() else { print("CHAOS sin póster en \(name)"); continue }
+            if name == "explorar" { tab("Explorar"); app.waitForSettled(); for _ in 0..<2 { app.swipeUp(velocity: .slow) } }
+            var poster: XCUICoordinate?
+            waitUntil(5) { poster = aPoster(); return poster != nil }
+            guard let p = poster else { print("CHAOS sin póster en \(name)"); continue }
             p.press(forDuration: 1.3)
-            sleep(1)
+            let menu = app.collectionViews.buttons.firstMatch
+            _ = menu.waitForExistence(timeout: 3)
             shot("menu-\(name)")
             let items = app.buttons.allElementsBoundByIndex.filter { $0.exists && $0.isHittable }.map(\.label)
             print("CHAOS menú \(name): \(items.prefix(20))")
             // Cerrar tocando fuera y volver a abrir y tocar la primera acción.
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
-            sleep(1)
+            menu.waitForDisappearance(timeout: 3)
             if let p2 = aPoster() {
-                p2.press(forDuration: 1.3); sleep(1)
+                p2.press(forDuration: 1.3)
                 let menuItem = app.collectionViews.buttons.firstMatch
-                if menuItem.exists { print("CHAOS acción: \(menuItem.label)"); menuItem.tap(); sleep(2) }
+                if menuItem.waitForExistence(timeout: 3) { print("CHAOS acción: \(menuItem.label)"); menuItem.tap(); app.waitForSettled(timeout: 5) }
                 shot("menu-\(name)-accion")
             }
             alive("menú \(name)")
@@ -358,14 +361,20 @@ final class ChaosRegressionUITests: XCTestCase {
         ]
         for screen in screens {
             launch(tab: screen.tab, xxxl + screen.extra)
-            sleep(6)
+            app.waitForSettled()
             for _ in 0..<screen.scrolls { app.swipeUp(velocity: .slow) }
-            sleep(1)
+            app.waitForSettled(timeout: 5)
             shot("xxxl-\(screen.name)")
             alive("letra máxima: \(screen.name)")
             XCTAssertEqual(offscreen(), [], "con letra máxima se sale de la pantalla: \(screen.name)")
             app.terminate()
         }
+    }
+
+    /// Espera la pantalla de resultados del filtro: se va «Ver resultados» y salen resultados o un aviso de que no hay.
+    private func waitForResults() {
+        _ = app.buttons["filter-results"].waitForDisappearance(timeout: 10)
+        app.waitForSettled(timeout: 10)
     }
 
     /// Textos y botones a la vista (no los de un carrusel horizontal, que siguen fuera a propósito) que cruzan una orilla.

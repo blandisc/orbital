@@ -8,7 +8,7 @@ final class CentradoUITests: XCTestCase {
 
     private func check(_ screen: String, _ args: [String]) {
         let app = DesignProbe.launch(args)
-        sleep(6)
+        app.waitForSettled()
         let width = app.frame.width
         let pieces = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex).map { ($0.label, $0.frame) }
             .filter { $0.1.width > 8 && $0.1.height > 8 && app.frame.contains($0.1) }

@@ -11,7 +11,9 @@ final class PlayerPinchUITests: XCTestCase {
                                "-player-ipod", ""]   // sin el modo iPod que haya quedado de otra prueba
         XCUIDevice.shared.orientation = orientation
         app.launch()
-        sleep(12)   // que arranque el video y se escondan los controles
+        // Que arranque el video (se va la carga) y se escondan los controles.
+        waitUntil(30) { !app.descendants(matching: .any)["player-loading"].exists && !app.buttons["Cargando"].exists }
+        app.buttons["player-close"].waitForDisappearance(timeout: 10)
         return app
     }
 
@@ -44,7 +46,7 @@ final class PlayerPinchUITests: XCTestCase {
             let shot = XCUIScreen.main.screenshot()
             widths.append(pictureWidth(shot))
             if let folder { try? shot.pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/\(name)-\(i).png")) }
-            usleep(60_000)
+            usleep(60_000)   // espera-fija: ritmo de la ráfaga de capturas (mide cómo se mueve la imagen en el tiempo)
         }
         return widths
     }
@@ -57,7 +59,9 @@ final class PlayerPinchUITests: XCTestCase {
         let rawFit = burst("\(orientation.rawValue)-completa")
         app.pinch(withScale: 2.5, velocity: 1.5)
         let rawOpened = burst("\(orientation.rawValue)-llenar")
-        sleep(2)
+        // Que se asiente el «llenar»: el mismo ancho en dos capturas seguidas.
+        var lastWidth = -1
+        waitUntil(3) { let w = pictureWidth(XCUIScreen.main.screenshot()); defer { lastWidth = w }; return w == lastWidth }
         app.pinch(withScale: 0.4, velocity: -0.6)
         let rawClosed = burst("\(orientation.rawValue)-volver")
         print("pellizco \(orientation.rawValue): completa \(rawFit) · llenar \(rawOpened) · volver \(rawClosed)")

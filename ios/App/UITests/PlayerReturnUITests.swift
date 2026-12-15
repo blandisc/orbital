@@ -39,6 +39,13 @@ final class PlayerReturnUITests: XCTestCase {
         return b
     }
 
+    /// Que se vaya la carga y suene unos segundos (el punto ya avanzó).
+    private func waitForPlaying(_ app: XCUIApplication) {
+        _ = app.buttons["player-close"].waitForExistence(timeout: 10)
+        app.buttons["player-loading"].waitForDisappearance(timeout: 30)
+        sleep(3)   // espera-fija: que el video avance unos segundos antes de pausar o salir
+    }
+
     /// «12:34 / 25:00» → 754.
     private func position(_ app: XCUIApplication) -> Double? {
         guard let value = app.descendants(matching: .any)["player-scrub"].value as? String,
@@ -52,12 +59,12 @@ final class PlayerReturnUITests: XCTestCase {
     /// pantalla de carga ni volver a empezar.
     func testPlayRightAfterALongTimeAwayGoesOnAtTheSamePoint() throws {
         let app = try launch(["-demo-title", "series:tt0386676", "-demo-open", "play", "-demo-player-portrait"])
-        sleep(9)
+        waitForPlaying(app)
         bigButton(app, "Pausa").tap()
         XCTAssertTrue(app.buttons["Seguir viendo"].waitForExistence(timeout: 5), "en pausa")
         let before = try XCTUnwrap(position(app), "se lee dónde va")
         XCUIDevice.shared.press(.home)
-        sleep(away)
+        sleep(away)   // espera-fija: el rato fuera de la app (más de lo que iOS deja vivo el video) es lo que se prueba
         app.activate()
         let back = Date()
         let play = bigButton(app, "Seguir viendo")
@@ -85,19 +92,19 @@ final class PlayerReturnUITests: XCTestCase {
     /// pausa (no arranca solo); tocar play un rato después suena de inmediato, sin la pantalla de carga (Fer, 8 dic 2026).
     func testALongPauseAwayReopensQuietlyAndStaysPaused() throws {
         let app = try launch(["-demo-title", "series:tt0386676", "-demo-open", "play", "-demo-player-portrait"])
-        sleep(9)
+        waitForPlaying(app)
         bigButton(app, "Pausa").tap()
         XCTAssertTrue(app.buttons["Seguir viendo"].waitForExistence(timeout: 5), "en pausa")
         let before = try XCTUnwrap(position(app), "se lee dónde va")
         XCUIDevice.shared.press(.home)
-        sleep(max(away, 35))
+        sleep(max(away, 35))   // espera-fija: el rato fuera de la app (más de lo que aguanta el motor) es lo que se prueba
         app.activate()
         // El rearmado en silencio: ni carga a la vista ni arranque solo mientras se reabre.
         var sawLoading = false
         let back = Date()
         while Date().timeIntervalSince(back) < 6 {
             if app.buttons["Cargando"].exists { sawLoading = true }
-            usleep(200_000)
+            usleep(200_000)   // espera-fija: se mira 6 s que no salga la carga ni arranque solo
         }
         let play = bigButton(app, "Seguir viendo")
         XCTAssertTrue(play.exists, "sigue en pausa: no arrancó solo")
@@ -126,13 +133,13 @@ final class PlayerReturnUITests: XCTestCase {
     func testAStallWithTheScreenOffRecoversOnItsOwn() throws {
         try XCTSkipUnless(env["STALL_TEST"] == "1", "necesita el servidor con ATORAR")
         let app = try launch(["-demo-title", "series:tt0386676", "-demo-open", "play", "-demo-player-portrait"])
-        sleep(6)
+        waitForPlaying(app)
         _ = bigButton(app, "Pausa")
         let before = try XCTUnwrap(position(app), "ya suena")
         XCUIDevice.shared.press(.home)
-        sleep(150)
+        sleep(150)   // espera-fija: con la pantalla apagada el atoro tiene que pasar y destrabarse solo
         app.activate()
-        sleep(2)
+        app.waitForSettled(timeout: 5)
         _ = bigButton(app, "Pausa")
         let now = try XCTUnwrap(position(app))
         shot("atoro-de-vuelta")
@@ -144,16 +151,17 @@ final class PlayerReturnUITests: XCTestCase {
     func testTheRandomSimpsonsEpisodeStaysWhenYouLeaveAndComeBack() throws {
         let app = try launch(["-demo-free-tabs", "-demo-open", "control-simpsons"])
         let title = app.descendants(matching: .any)["player-title"]
-        for _ in 0..<10 where !title.exists { sleep(2); if !title.exists { app.tap() } }
+        for _ in 0..<10 where !title.exists { _ = title.waitForExistence(timeout: 2); if !title.exists { app.tap() } }
         XCTAssertTrue(title.waitForExistence(timeout: 5), "el episodio al azar ya suena")
         let episode = title.label
-        sleep(4)
+        app.buttons["player-loading"].waitForDisappearance(timeout: 30)
+        sleep(3)   // espera-fija: que suene unos segundos antes de salir
         _ = bigButton(app, "Pausa")
         let before = try XCTUnwrap(position(app))
         XCUIDevice.shared.press(.home)
-        sleep(min(away, 15))
+        sleep(min(away, 15))   // espera-fija: el rato fuera de la app es lo que se prueba
         app.activate()
-        sleep(3)
+        app.waitForSettled(timeout: 10)
         _ = bigButton(app, "Pausa")
         shot("simpson-de-vuelta")
         XCTAssertTrue(title.exists, "el reproductor sigue abierto")
@@ -168,12 +176,12 @@ final class PlayerReturnUITests: XCTestCase {
     func testClosingTheRandomEpisodeGoesBackHomeAndStaysThere() throws {
         let app = try launch(["-demo-free-tabs", "-demo-open", "control-simpsons"])
         let title = app.descendants(matching: .any)["player-title"]
-        for _ in 0..<10 where !title.exists { sleep(2); if !title.exists { app.tap() } }
+        for _ in 0..<10 where !title.exists { _ = title.waitForExistence(timeout: 2); if !title.exists { app.tap() } }
         XCTAssertTrue(title.waitForExistence(timeout: 5), "el episodio al azar ya suena")
         let close = app.buttons["player-close"].firstMatch
         if !(close.exists && close.isHittable) { app.tap() }
         close.tap()
-        sleep(8)   // más de lo que tarda la ruleta en girar y abrir otro
+        sleep(8)   // espera-fija: se mira más de lo que tarda la ruleta en girar y abrir otro (que NO pase)
         shot("simpson-cerrado")
         XCTAssertFalse(title.exists, "el reproductor se cerró y no se abrió otro")
         XCTAssertFalse(app.buttons["Cancelar"].exists, "y la ruleta se fue con él")

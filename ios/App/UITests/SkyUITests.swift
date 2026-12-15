@@ -22,7 +22,7 @@ final class SkyUITests: XCTestCase {
         for appearance in ["dark", "light"] {
             let app = launch(tab: 2, appearance: appearance)
             XCTAssertTrue(app.navigationBars["Buscar"].waitForExistence(timeout: 20), "está Buscar")
-            sleep(3)
+            app.waitForSettled()
             shot(app, "buscar-\(appearance)")
             app.terminate()
         }
@@ -32,7 +32,7 @@ final class SkyUITests: XCTestCase {
         for appearance in ["dark", "light"] {
             let app = launch(tab: 1, appearance: appearance, extra: ["-demo-open", "watching"])
             XCTAssertTrue(app.descendants(matching: .any)["watching-period"].waitForExistence(timeout: 20), "se abre «Lo que ves»")
-            sleep(3)
+            app.waitForSettled()
             shot(app, "lo-que-ves-\(appearance)")
             app.terminate()
         }

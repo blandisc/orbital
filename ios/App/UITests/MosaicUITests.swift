@@ -17,7 +17,23 @@ final class MosaicUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(mosaic.waitForExistence(timeout: 20), "el mosaico aparece")
         XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 20), "con piezas")
-        sleep(2)
+        if !idle { waitForStill() }   // con el vaivén nunca se queda quieto
+    }
+
+    /// Espera a que el mosaico se quede quieto: la misma pieza en el mismo lugar en dos vistazos seguidos.
+    private func waitForStill(_ timeout: TimeInterval = 5) {
+        var last = CGRect.null
+        waitUntil(timeout) {
+            let now = tiles.firstMatch.frame
+            defer { last = now }
+            return now == last
+        }
+    }
+
+    /// El pie de la pieza elegida ya salió y el mosaico dejó de moverse.
+    private func waitForChosen() {
+        _ = app.descendants(matching: .any).matching(identifier: "mosaic-caption-open").firstMatch.waitForExistence(timeout: 3)
+        waitForStill()
     }
 
     private var mosaic: XCUIElement { app.otherElements["mosaic"] }
@@ -69,13 +85,20 @@ final class MosaicUITests: XCTestCase {
         let walk = app.buttons["paraTi-walk-mosaic"]
         func snap(_ name: String) { let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
         XCTAssertTrue(walk.waitForExistence(timeout: 20)); walk.tap()
-        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 20)); sleep(9); snap("1-reposo")
-        app.buttons["paraTi-back"].tap(); sleep(1)
-        XCTAssertTrue(walk.waitForExistence(timeout: 10)); walk.tap(); sleep(2); snap("2-vuelta-listas")
-        app.tabBars.buttons.element(boundBy: 0).tap(); sleep(2)
-        app.tabBars.buttons.element(boundBy: 1).tap(); sleep(2); snap("3-vuelta-pestana")
-        if let tile = tiles.allElementsBoundByIndex.first(where: \.isHittable) { tile.tap(); sleep(1); tile.tap(); sleep(3)
-            app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(2); snap("4-vuelta-ficha") }
+        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 20)); sleep(9); snap("1-reposo")   // espera-fija: el reposo empieza tras unos segundos quieto, eso es lo que se prueba
+        app.buttons["paraTi-back"].tap()
+        XCTAssertTrue(walk.waitForExistence(timeout: 10)); walk.tap()
+        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 10)); snap("2-vuelta-listas")
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        waitUntil(5) { app.tabBars.buttons.element(boundBy: 0).isSelected }
+        app.tabBars.buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 10)); snap("3-vuelta-pestana")
+        if let tile = tiles.allElementsBoundByIndex.first(where: \.isHittable) {
+            tile.tap(); waitForChosen(); tile.tap()
+            let back = app.navigationBars.buttons.element(boundBy: 0)
+            _ = back.waitForExistence(timeout: 5)
+            back.tap()
+            XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 10)); snap("4-vuelta-ficha") }
     }
 
     /// El muro de pósters detrás de «Para ti» está ahí en cuanto vuelves del mosaico o de otra pestaña, y es el mismo de antes
@@ -95,29 +118,30 @@ final class MosaicUITests: XCTestCase {
         XCTAssertTrue(walk.waitForExistence(timeout: 30))
         // Con los pósters ya bajados (la primera vez llegan de la red).
         var before = 0.0
-        for _ in 0..<20 { before = wall(app.screenshot()); if before > 0.12 { break }; sleep(1) }
+        waitUntil(20) { before = wall(app.screenshot()); return before > 0.12 }
         // Que lleguen todos los pósters: si llegan más distintos, el muro se arma otra vez con todos (es a propósito, ver
         // `CoverWall`). En el Duo tardan más y la prueba tomaba el muro de antes de que llegaran.
         var wallBefore = probe.label
-        for _ in 0..<10 { sleep(2); if probe.label == wallBefore { break }; wallBefore = probe.label }
+        for _ in 0..<10 { sleep(2); if probe.label == wallBefore { break }; wallBefore = probe.label }   // espera-fija: el muro se da por armado cuando no cambia en 2 s
         _ = snap("a-listas")
         XCTAssertGreaterThan(before, 0.12, "el muro se ve antes de entrar al mosaico")
 
-        walk.tap(); XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 20)); sleep(3)
+        walk.tap(); XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 20)); app.waitForSettled(timeout: 5)
         app.buttons["paraTi-back"].tap()
         XCTAssertTrue(walk.waitForExistence(timeout: 5))
         let back = wall(snap("b-de-vuelta"))
         XCTAssertGreaterThan(back, before * 0.6, "al volver del mosaico el muro ya está (antes: \(before), al volver: \(back))")
         XCTAssertEqual(probe.label, wallBefore, "y es el mismo muro, sin revolver")
 
-        app.tabBars.buttons.element(boundBy: 0).tap(); sleep(2)
+        app.tabBars.buttons.element(boundBy: 0).tap()
+        waitUntil(5) { app.tabBars.buttons.element(boundBy: 0).isSelected }
         app.tabBars.buttons.element(boundBy: 1).tap()
         XCTAssertTrue(walk.waitForExistence(timeout: 5))
         let tab = wall(snap("c-vuelta-pestana"))
         XCTAssertGreaterThan(tab, before * 0.6, "al volver de otra pestaña también (antes: \(before), al volver: \(tab))")
         XCTAssertEqual(probe.label, wallBefore, "el mismo muro tras cambiar de pestaña")
         print("muro (variación de brillo): antes \(before), de vuelta del mosaico \(back), de vuelta de otra pestaña \(tab)")
-        sleep(5); _ = snap("d-despues")
+        _ = snap("d-despues")
     }
 
     /// Qué tan variado es el brillo de una franja de la captura (de `top` a `bottom`, en puntos): un muro de pósters da
@@ -153,11 +177,11 @@ final class MosaicUITests: XCTestCase {
         launch()
         let p = probe()
         drag(fromY: 0.8, toY: 0.3)
-        sleep(1)
+        waitUntil(3) { rise(of: p) > 150 }
         XCTAssertGreaterThan(rise(of: p), 150, "al arrastrar hacia arriba el mosaico baja")
         let q = probe()
         drag(fromY: 0.8, toY: 0.3)
-        sleep(1)
+        waitUntil(3) { rise(of: q) > 150 }
         XCTAssertGreaterThan(rise(of: q), 150, "y sigue bajando (no se atora tras el primer arrastre)")
     }
 
@@ -170,12 +194,12 @@ final class MosaicUITests: XCTestCase {
             return XCTFail("ninguna pieza a la vista")
         }
         tile.tap()   // la elige (un segundo toque la abriría)
-        sleep(1)
+        waitForChosen()
         let p = probe()
         // Desde arriba del pie de la elegida (va de ~0.7 a ~0.85 del mosaico, con «Más» y ▶): un arrastre que empieza en el
         // pie es del pie.
         drag(fromY: 0.62, toY: 0.12)
-        sleep(1)
+        waitUntil(3) { rise(of: p) > 150 }
         XCTAssertGreaterThan(rise(of: p), 150, "con una pieza elegida, arrastrar también baja el mosaico (no se queda pegado)")
         XCTAssertTrue(mosaic.exists, "y no abrió la ficha")
     }
@@ -188,11 +212,11 @@ final class MosaicUITests: XCTestCase {
             return XCTFail("no hay una pieza a media pantalla")
         }
         tile.tap()
-        sleep(1)
+        waitForChosen()
         let p = probe()
         let from = tile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -300)))
-        sleep(1)
+        waitUntil(3) { rise(of: p) > 150 }
         XCTAssertGreaterThan(rise(of: p), 150, "arrastrar desde la pieza elegida baja el mosaico")
         XCTAssertTrue(mosaic.exists, "y no la abre")
     }
@@ -202,14 +226,14 @@ final class MosaicUITests: XCTestCase {
         let p = probe()
         let finger = mosaic.frame.height * 0.15
         drag(fromY: 0.7, toY: 0.55, hold: 0.01, velocity: .fast)
-        sleep(2)
+        waitUntil(3) { rise(of: p) > finger * 1.4 }
         XCTAssertGreaterThan(rise(of: p), finger * 1.4, "un deslizamiento corto y rápido sigue con inercia, más allá de lo que movió el dedo")
     }
 
     func testIdleTheMosaicMovesByItself() {
         launch(idle: true)
         let p = probe()
-        sleep(8)
+        waitUntil(10) { abs(rise(of: p)) > 20 }
         // Una columna sube y la de junto baja («Marea lenta», 1 nov 2026): cuenta que se mueva, no hacia dónde.
         XCTAssertGreaterThan(abs(rise(of: p)), 20, "quieto unos segundos, el mosaico se mueve solo")
     }

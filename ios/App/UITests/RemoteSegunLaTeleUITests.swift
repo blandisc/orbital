@@ -42,7 +42,7 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         let pad = any(app, "Pad de la TV")
         XCTAssertTrue(pad.waitForExistence(timeout: 10), "el pad")
         XCTAssertFalse(any(app, "remote-echo").exists, "en reposo no repite lo enfocado (8b755afc)")
-        sleep(2)   // «Seguir viendo» cargaba tarde: se espera antes de afirmar que no está
+        sleep(2)   // espera-fija: «Seguir viendo» cargaba tarde; se observa un rato que NO aparece
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "remote-send-")).firstMatch.exists,
                        "«Seguir viendo» ya no va en el control: está en Inicio")
         let start = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
@@ -83,7 +83,7 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         }
         XCTAssertTrue(sheet.exists, "la hoja del control")
         XCTAssertTrue(line(app, contains: "Nada sonando en la TV"))
-        sleep(2)   // que asiente el alto
+        app.waitForSettled(timeout: 5)   // que asiente el alto
         assertEvenBottom(app, sheet)
         let toggle = app.buttons["remote-keyboard-toggle"]
         guard toggle.exists else {
@@ -94,14 +94,14 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         toggle.tap()
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
-        sleep(1)
+        app.waitForSettled(timeout: 5)
         // Con el teclado arriba: lo último del control queda arriba del teclado, no debajo.
         let field = any(app, "remote-type-field").frame
         print("AIRE-CONTROL teclado: campo \(field) teclado \(keyboard.frame)")
         XCTAssertLessThanOrEqual(field.maxY, keyboard.frame.minY + 1, "el campo quedó debajo del teclado")
         toggle.tap()
         XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
-        sleep(2)
+        app.waitForSettled(timeout: 5)
         assertEvenBottom(app, sheet)
     }
 
@@ -114,7 +114,7 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
             throw XCTSkip("Duo abierto: el control es el panel de la mitad derecha")
         }
         XCTAssertTrue(sheet.exists, "la hoja del control")
-        sleep(2)
+        app.waitForSettled(timeout: 5)
         // Que de verdad se deslice: antes de arrastrar, lo último queda debajo de la orilla de la hoja.
         let hidden = ["remote-type-field", "remote-pageright"].map { any(app, $0) }.filter(\.exists).map(\.frame.maxY).max() ?? 0
         guard hidden > sheet.frame.maxY else {
@@ -125,7 +125,7 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
             sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
                 .press(forDuration: 0.05, thenDragTo: sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
         }
-        sleep(2)
+        app.waitForSettled(timeout: 5)
         let last = ["remote-type-field", "remote-pageright"].map { any(app, $0) }.filter(\.exists).map(\.frame)
         let lowest = try XCTUnwrap(last.max(by: { $0.maxY < $1.maxY }), "nada al pie del control")
         let window = app.windows.firstMatch.frame

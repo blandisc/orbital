@@ -50,7 +50,7 @@ final class ScreensUITests: XCTestCase {
         let field = revealSearchField()
         XCTAssertTrue(field.exists, "la barra a la vista al abrir")
         XCTAssertTrue(field.isHittable)
-        app.swipeUp(); sleep(1)
+        app.swipeUp(); app.waitForSettled(timeout: 3)
         XCTAssertTrue(field.exists && field.isHittable, "al bajar, la barra sigue")
         app.swipeDown(); app.swipeDown()
         XCTAssertTrue(waitUntil { field.exists && field.isHittable && field.frame.width > 200 }, "al subir, sigue completa")
@@ -65,7 +65,7 @@ final class ScreensUITests: XCTestCase {
         XCTAssertTrue(empty.waitForExistence(timeout: 20), "el vacío de Descargas")
         let title = app.navigationBars.staticTexts["En este iPhone"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5), "el título")
-        sleep(1)
+        title.waitForStillFrame()
         let before = title.frame
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
         let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
@@ -165,7 +165,8 @@ final class ScreensUITests: XCTestCase {
             app.launch()
             let title = app.navigationBars.staticTexts["Biblioteca"].firstMatch
             XCTAssertTrue(title.waitForExistence(timeout: 20), "el título (\(drive))")
-            sleep(3)
+            app.waitForSettled(timeout: 5)
+            title.waitForStillFrame()
             let before = title.frame
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
             let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
@@ -196,15 +197,15 @@ final class ScreensUITests: XCTestCase {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-tab", "2", "-demo-no-idle"] + (tv ? ["-demo-tv-now"] : [])
         app.launch()
         XCTAssertTrue(revealSearchField().exists, "la barra a la vista al abrir")
-        sleep(2)
+        app.waitForSettled(timeout: 5)
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
         let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
         for _ in 0..<8 { from.press(forDuration: 0.05, thenDragTo: to, withVelocity: 500, thenHoldForDuration: 0.1) }
-        sleep(2)
+        app.waitForSettled(timeout: 5)
         // La barra de abajo: con la lupa (iOS 27) o con el campo (iOS 26).
         let tab = app.tabBars.buttons["Buscar"], field = app.searchFields.firstMatch
         let barShown = { (tab.exists && tab.isHittable) || (field.exists && field.isHittable && field.frame.minY > self.app.frame.midY) }
-        XCTAssertTrue(barShown(), "en el fondo, la barra sigue a la vista")
+        XCTAssertTrue(waitUntil(3) { barShown() }, "en el fondo, la barra sigue a la vista")
         to.press(forDuration: 0.05, thenDragTo: from, withVelocity: 400, thenHoldForDuration: 0.3)
         XCTAssertTrue(waitUntil { barShown() }, "al subir con el dedo, sigue")
     }
@@ -268,13 +269,13 @@ final class ScreensUITests: XCTestCase {
         app.launch()
         let tab = app.tabBars.buttons["Buscar"]
         XCTAssertTrue(tab.waitForExistence(timeout: 20), "la lupa en la barra")
-        sleep(2)   // que termine de llegar Inicio
+        app.waitForSettled()   // que termine de llegar Inicio
         let spot = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: tab.frame.midX, dy: tab.frame.midY))
-        spot.tap(); Thread.sleep(forTimeInterval: 0.3); spot.tap()   // dos toques seguidos
+        spot.tap(); Thread.sleep(forTimeInterval: 0.3); spot.tap()   // dos toques seguidos; espera-fija: el rato entre los dos toques es lo que se prueba
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "el campo con el teclado")
-        if let text { app.typeText(text); sleep(4) }
+        if let text { app.typeText(text); app.waitForSettled(timeout: 8) }
         let field = app.searchFields.firstMatch
-        app.swipeUp(); sleep(1); app.swipeUp()
+        app.swipeUp(); app.swipeUp()
         XCTAssertTrue(waitUntil { field.exists && field.isHittable }, "al bajar, el campo sigue")
     }
 
@@ -286,7 +287,7 @@ final class ScreensUITests: XCTestCase {
     private func secondTapOpensTheField(minimized: Bool) {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-tab", "0", "-demo-free-tabs", "-demo-no-idle"]
         app.launch()
-        if minimized { sleep(3); app.swipeUp(); sleep(1); shot("g-minimized") }
+        if minimized { app.waitForSettled(); app.swipeUp(); app.waitForSettled(timeout: 3); shot("g-minimized") }
         let tab = app.tabBars.buttons["Buscar"]
         XCTAssertTrue(tab.waitForExistence(timeout: 20), "la lupa en la barra")
         // El mismo punto de la pantalla las dos veces (la lupa se vuelve el campo al abrir Buscar).
@@ -302,11 +303,5 @@ final class ScreensUITests: XCTestCase {
     private func shot(_ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["SHOTS"] else { return }
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
-    }
-
-    private func waitUntil(_ timeout: TimeInterval = 5, _ check: () -> Bool) -> Bool {
-        let end = Date().addingTimeInterval(timeout)
-        while Date() < end { if check() { return true }; RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
-        return check()
     }
 }

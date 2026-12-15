@@ -14,39 +14,37 @@ final class WidgetGalleryUITests: XCTestCase {
         let base = ["-demo", "-demo-mute", "-demo-widget", "sample", "-demo-no-idle", "-demo-console", "-demo-trakt", "-demo-mode", "lists"]
         app.launchArguments = base + ["-demo-tab", "0"]
         app.launch()
-        sleep(15)
+        sleep(15)   // espera-fija: la app baja y reduce las imágenes del widget en segundo plano; no hay nada a la vista que lo diga
         app.terminate()
         app.launchArguments = base + ["-demo-tab", "1"]
         app.launch()
-        sleep(20)
+        sleep(20)   // espera-fija: igual, las listas del mosaico se guardan para el widget sin señal en la pantalla
         XCUIDevice.shared.press(.home)
-        sleep(2)
+        XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 10))
 
         // Mantener presionado un hueco de la pantalla de inicio: entra a editar.
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(forDuration: 1.6)
-        sleep(1)
         let edit = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["Edit", "Editar"])).firstMatch
-        if edit.waitForExistence(timeout: 4) { edit.tap(); sleep(1) }
+        if edit.waitForExistence(timeout: 4) { edit.tap() }
         let add = springboard.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'widget'")).firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5), "no apareció «Agregar widget»")
         add.tap()
-        sleep(2)
         let search = springboard.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5), "no apareció la búsqueda de widgets")
         search.tap()
         search.typeText("Orbital")
-        sleep(2)
-        shot("busqueda")
         // El primer resultado bajo el buscador es Orbital (lo único que coincide). Se toca por su lugar: en iOS 27 el renglón no
         // se deja encontrar por su nombre (con «contiene» o «igual» se tocaba Contactos, de la lista sin filtrar).
         XCTAssertTrue(springboard.staticTexts["Orbital"].firstMatch.waitForExistence(timeout: 6), "Orbital no salió en la búsqueda de widgets")
+        shot("busqueda")
         let first = search.frame.maxY + 40
         springboard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: springboard.frame.width / 2, dy: first)).tap()
-        sleep(3)
+        _ = search.waitForDisappearance(timeout: 5)
+        springboard.waitForSettled(timeout: 8)
         for page in 0..<14 {
             shot("galeria-\(page)")
             springboard.swipeLeft()
-            sleep(2)
+            springboard.waitForSettled(timeout: 5)
         }
     }
 
@@ -56,14 +54,15 @@ final class WidgetGalleryUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-demo-mute", "-demo-tv-now", "-demo-no-idle"]
         app.launch()
-        sleep(12)
+        sleep(12)   // espera-fija: la actividad nace sola de la TV de mentira, sin nada en la app que lo avise
         XCUIDevice.shared.press(.home)
-        sleep(3)
+        XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 10))
+        springboard.waitForSettled(timeout: 8)
         shot("tv-isla")
         XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
-        sleep(2)
+        sleep(2)   // espera-fija: la pantalla apagada no deja nada que esperar en el árbol
         XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))   // la pantalla se enciende bloqueada
-        sleep(3)
+        springboard.waitForSettled(timeout: 8)
         shot("tv-bloqueo")
     }
 

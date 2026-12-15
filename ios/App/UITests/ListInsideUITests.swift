@@ -55,7 +55,7 @@ final class ListInsideUITests: XCTestCase {
             let from = drama.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: middle - any.frame.midY)))
         }
-        sleep(1)
+        app.waitForSettled(timeout: 5)
         shot(app, "genero-todos")
         let results = app.buttons["filter-results"]
         // Primero que llegue la cuenta de «Todos» (antes de eso el botón dice «Ver resultados» y comparar no probaba nada).
@@ -94,7 +94,6 @@ final class ListInsideUITests: XCTestCase {
         // Al bajar, el nombre sale de la pantalla y pasa a la barra de arriba.
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
         from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -400)))
-        sleep(1)
         XCTAssertTrue(app.navigationBars.staticTexts["Navidad"].waitForExistence(timeout: 5), "el nombre en la barra al bajar")
         shot(app, "lista-navidad-abajo")
     }

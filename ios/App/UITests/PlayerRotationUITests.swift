@@ -8,12 +8,7 @@ final class PlayerRotationUITests: XCTestCase {
     }
 
     private func wait(_ app: XCUIApplication, landscape: Bool, timeout: TimeInterval = 6) -> Bool {
-        let end = Date().addingTimeInterval(timeout)
-        while Date() < end {
-            if isLandscape(app) == landscape { return true }
-            usleep(250_000)
-        }
-        return isLandscape(app) == landscape
+        waitUntil(timeout) { isLandscape(app) == landscape }
     }
 
     func testThePlayerFollowsTheDeviceAndTheLockFreezesIt() {
@@ -21,11 +16,11 @@ final class PlayerRotationUITests: XCTestCase {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-title", "series:tt0386676", "-demo-open", "play"]
         XCUIDevice.shared.orientation = .portrait
         app.launch()
-        sleep(9)
+        waitUntil(30) { !app.descendants(matching: .any)["player-loading"].exists && !app.buttons["Cargando"].exists }   // ya suena
         XCTAssertTrue(wait(app, landscape: false), "abre como está el teléfono (vertical)")
 
         XCUIDevice.shared.orientation = .landscapeLeft
-        sleep(1)
+        _ = wait(app, landscape: true, timeout: 3)
         XCUIDevice.shared.orientation = .portrait
         XCTAssertTrue(wait(app, landscape: false), "al poner el teléfono vertical, el video se pone vertical")
 
@@ -38,9 +33,9 @@ final class PlayerRotationUITests: XCTestCase {
         let lock = app.buttons["player-lock"]
         XCTAssertTrue(lock.waitForExistence(timeout: 5))
         lock.tap()
-        sleep(1)
+        lock.waitForDisappearance(timeout: 3)
         XCUIDevice.shared.orientation = .portrait
-        sleep(3)
+        sleep(3)   // espera-fija: se mira 3 s que NO gire (bloqueado)
         XCTAssertTrue(isLandscape(app), "bloqueado no gira")
 
         app.tap()   // la cápsula de arriba vuelve, ahora con «Desbloquear»

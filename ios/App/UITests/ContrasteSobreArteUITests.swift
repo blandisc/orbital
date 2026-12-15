@@ -14,10 +14,22 @@ final class ContrasteSobreArteUITests: XCTestCase {
         "Juegos · portada · Lo último que jugaste, Luigi's Mansion 3",
     ]
 
+    /// Espera a que la pantalla se quede quieta: el árbol ya no cambia y la imagen es la misma durante ~1,5 s (el arte ya
+    /// llegó y nada se mueve), para medir el contraste sobre lo que de verdad se ve.
+    private func waitForStillScreen(_ app: XCUIApplication, timeout: TimeInterval = 15) {
+        app.waitForSettled(timeout: timeout)
+        var last = Data(), since = Date()
+        waitUntil(timeout) {
+            let now = app.screenshot().pngRepresentation
+            if now != last { last = now; since = Date() }
+            return Date().timeIntervalSince(since) >= 1.5
+        }
+    }
+
     /// Una pantalla: cómo se abre, qué pieza tiene el arte (o la parte de arriba de la pantalla) y su nombre para la falla.
     private func check(_ screen: String, _ args: [String], piece: String? = nil, top: CGFloat = 0.55) throws {
         var app = DesignProbe.launch(args)
-        sleep(6)
+        waitForStillScreen(app)
         let region: CGRect
         if let piece {
             let el = app.descendants(matching: .any).matching(identifier: piece).firstMatch
@@ -33,7 +45,7 @@ final class ContrasteSobreArteUITests: XCTestCase {
         guard let normal = DesignProbe.screen(app) else { return XCTFail("sin captura") }
         app.terminate()
         app = DesignProbe.launch(args + ["-ds-sin-texto"])
-        sleep(6)
+        waitForStillScreen(app)
         guard let hidden = DesignProbe.screen(app) else { return XCTFail("sin captura") }
         app.terminate()
         var bad: [String] = []

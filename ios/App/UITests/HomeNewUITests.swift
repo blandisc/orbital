@@ -49,7 +49,7 @@ final class HomeNewUITests: XCTestCase {
         let movies = app.buttons["kind-movie"].firstMatch
         XCTAssertTrue(movies.waitForExistence(timeout: 5), "abierta, con Películas")
         movies.tap()
-        sleep(1)
+        app.waitForSettled(timeout: 5)
         shot("peliculas")
         for _ in 0..<8 { app.swipeUp(velocity: .slow) }
         XCTAssertFalse(app.buttons["home-channels-add"].exists, "con Películas no hay Canales")
@@ -72,8 +72,8 @@ final class HomeNewUITests: XCTestCase {
         let row = app.buttons[add.identifier]
         add.tap()
         // Con el buscador activo, iOS usa el primer toque para cerrarlo: si no cambió, un segundo toque.
-        sleep(1); shot("tras-toque")
-        if !row.isSelected { row.tap(); sleep(1); shot("tras-segundo-toque") }
+        waitUntil(2) { row.isSelected }; shot("tras-toque")
+        if !row.isSelected { row.tap(); waitUntil(3) { row.isSelected }; shot("tras-segundo-toque") }
         XCTAssertTrue(row.isSelected, "ya es canal")
         shot("anadido")
     }
@@ -90,12 +90,12 @@ final class HomeNewUITests: XCTestCase {
         let pick = app.buttons[id]
         XCTAssertEqual(pick.value as? String, "Es canal")
         pick.tap()
-        sleep(1)
+        waitUntil(5) { pick.value as? String == "No es canal" }
         XCTAssertTrue(pick.exists, "se queda en su lugar")
         XCTAssertEqual(pick.value as? String, "No es canal")
         shot("quitado")
         pick.tap()
-        sleep(1)
+        waitUntil(5) { pick.value as? String == "Es canal" }
         XCTAssertEqual(pick.value as? String, "Es canal", "un toque más lo regresa")
     }
 

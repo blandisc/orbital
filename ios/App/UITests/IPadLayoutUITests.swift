@@ -22,6 +22,12 @@ final class IPadLayoutUITests: XCTestCase {
 
     override func tearDown() { XCUIDevice.shared.orientation = .portrait }
 
+    /// Ya suena: se fue la carga y los controles se escondieron solos.
+    private func waitForPlaying() {
+        waitUntil(30) { !app.descendants(matching: .any)["player-loading"].exists && !app.buttons["Cargando"].exists }
+        app.buttons["player-close"].waitForDisappearance(timeout: 10)
+    }
+
     private func open(_ args: [String], _ orientation: UIDeviceOrientation) {
         app.terminate()
         XCUIDevice.shared.orientation = orientation
@@ -30,7 +36,7 @@ final class IPadLayoutUITests: XCTestCase {
     }
 
     private func shot(_ name: String) {
-        sleep(4)
+        app.waitForSettled(timeout: 8)
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/ipad-\(name).png"))
     }
 
@@ -58,7 +64,6 @@ final class IPadLayoutUITests: XCTestCase {
                       "tocar Buscar no abrió el buscador")
         shot("buscar-toque")
         any("Explorar").tap()
-        sleep(2)
         shot("explorar-toque")
     }
 
@@ -68,15 +73,15 @@ final class IPadLayoutUITests: XCTestCase {
         open(["-demo-tab", "1"], .portrait)
         let menu = app.buttons["paraTi-sections"]
         XCTAssertTrue(menu.waitForExistence(timeout: 30), "falta el índice de Explorar")
-        sleep(8)   // que lleguen las colecciones de TMDB
+        app.waitForSettled()   // que lleguen las colecciones de TMDB
         for name in ["Géneros", "Premios", "Temporadas", "Plataformas"] {
             menu.tap()
             let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
             XCTAssertTrue(item.waitForExistence(timeout: 5), "falta \(name) en el índice")
             item.tap()
-            sleep(2)
-            shot("indice-\(name)")
             let head = app.staticTexts.matching(NSPredicate(format: "label == %@", name)).firstMatch
+            waitUntil(5) { head.exists && head.isHittable }
+            shot("indice-\(name)")
             XCTAssertTrue(head.exists && head.isHittable, "\(name): el salto no deja ver su grupo")
         }
     }
@@ -118,7 +123,7 @@ final class IPadLayoutUITests: XCTestCase {
         open(["-demo-tv-now", "-demo-open", "remote"], .landscapeLeft)
         let inicio = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Inicio")).firstMatch
         XCTAssertTrue(inicio.waitForExistence(timeout: 30), "la app abre")
-        sleep(3)
+        app.waitForSettled(timeout: 5)
         XCTAssertFalse(app.buttons["remote-panel-close"].exists, "sin el panel del control")
         let type = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Escribir en la TV' OR placeholderValue CONTAINS 'Escribir en la TV'")).firstMatch
         XCTAssertFalse(type.exists, "sin el control de la TV")
@@ -183,18 +188,18 @@ final class IPadLayoutUITests: XCTestCase {
             // `ORBITAL_TOUR_PORTRAIT=1`: todo de pie (el iPad vertical); sin él, acostado salvo las «-pie».
             let portrait = ProcessInfo.processInfo.environment["ORBITAL_TOUR_PORTRAIT"] != nil
             open(args, portrait || name.hasSuffix("-pie") ? .portrait : .landscapeLeft)
-            sleep(name.hasPrefix("reproductor") || ["decidir", "match"].contains(name) ? 12 : 8)
-            if name.hasPrefix("reproductor") { app.tap(); sleep(1) }
-            if name == "subtitulos-pie" { sleep(4) }
+            if name.hasPrefix("reproductor") || name.hasPrefix("subtitulos") { waitForPlaying() } else { app.waitForSettled() }
+            if name.hasPrefix("reproductor") { app.tap(); _ = app.buttons["player-close"].waitForExistence(timeout: 3) }
+            if name == "subtitulos-pie" { app.waitForSettled(timeout: 6) }
             FileManager.default.createFile(atPath: "\(dir)/ready_\(name)", contents: nil)
-            for _ in 0..<60 where !FileManager.default.fileExists(atPath: "\(dir)/done_\(name)") { sleep(1) }
+            waitUntil(60) { FileManager.default.fileExists(atPath: "\(dir)/done_\(name)") }
         }
     }
 
     /// El reproductor en horizontal (como se ve una película en el iPad).
     func testPlayerInLandscape() {
         open(["-demo-title", "series:tt0386676", "-demo-open", "play"], .landscapeLeft)
-        sleep(8)
+        waitForPlaying()
         app.tap()
         // Horizontal de verdad: el panel de «Audio y subtítulos» va a la derecha y no sale la rueda del modo iPod.
         XCTAssertFalse(app.descendants(matching: .any)["ipod-center"].exists, "en horizontal no va el modo iPod")

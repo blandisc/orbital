@@ -7,7 +7,7 @@ final class TeclasCentradasUITests: XCTestCase {
 
     func testLaTintaDeCadaGlifoVaAlCentro() throws {
         let app = DesignProbe.launch(["-demo-tab", "0", "-ds-galeria-glifos"])
-        sleep(3)
+        app.waitForSettled()
         let names = ["count", "count-2", "rank-1", "rank-10", "player-circle", "mosaic-door"]
         var bad: [String] = []
         guard let p = DesignProbe.screen(app) else { return XCTFail("sin captura") }

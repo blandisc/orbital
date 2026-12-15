@@ -28,7 +28,7 @@ final class ParaTiBUITests: XCTestCase {
         for id in ["match-save", "match-discard", "match-play"] {
             XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 5), "está \(id)")
         }
-        sleep(2)
+        app.waitForSettled()
         shot("mazo")
     }
 

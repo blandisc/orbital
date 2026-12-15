@@ -27,6 +27,15 @@ final class DecidePolishUITests: XCTestCase {
     /// El selector de tipo de la hoja (Explorar, abajo, tiene el suyo).
     private func kindButton(_ app: XCUIApplication, _ id: String) -> XCUIElement { any(app, "decide-kind").buttons["kind-" + id].firstMatch }
     private func number(_ label: String) -> Int? { label.split(whereSeparator: { !$0.isNumber }).first.flatMap { Int($0) } }
+    /// Espera a que estas piezas dejen de moverse (los mismos marcos en dos vistazos seguidos).
+    private func waitForStill(_ items: [XCUIElement], timeout: TimeInterval = 5) {
+        var last: [CGRect] = []
+        waitUntil(timeout) {
+            let now = items.map { $0.exists ? $0.frame : .null }
+            defer { last = now }
+            return now == last
+        }
+    }
     private func open(_ app: XCUIApplication) {
         XCTAssertTrue(any(app, "decide-shuffle").waitForExistence(timeout: 30), "la hoja de Decide abre en «Elige entre tres»")
     }
@@ -53,7 +62,7 @@ final class DecidePolishUITests: XCTestCase {
         app.buttons["decide-filters"].tap()
         let done = app.buttons["decide-more-done"]
         XCTAssertTrue(done.waitForExistence(timeout: 8), "la hoja de filtros abre")
-        sleep(4)   // los datos de Cinemeta de la demo
+        app.waitForSettled(timeout: 8)   // los datos de Cinemeta de la demo
         shot(app, "filtros-1-arriba")
         XCTAssertFalse(app.buttons["decide-filters-clear"].exists, "sin nada puesto, «Quitar filtros» no está")
         let times = ["short", "hour", "long"].map { app.buttons["decide-time-\($0)"] }
@@ -63,6 +72,7 @@ final class DecidePolishUITests: XCTestCase {
         XCTAssertEqual(times[0].frame.minX, moods[0].frame.minX, accuracy: 1, "Duración y Ánimo empiezan en la misma orilla")
         XCTAssertEqual(times[2].frame.maxX, moods[3].frame.maxX, accuracy: 1, "y terminan en la misma")
         let top = app.staticTexts["decide-filters-count"]
+        waitUntil(5) { number(top.label) != nil && number(top.label) == number(done.label) }
         let before = number(top.label)
         XCTAssertEqual(before, number(done.label), "arriba («\(top.label)») = «\(done.label)»")
         // Calificación: no dice 0 si hay opciones arriba, y elegirla cuadra con arriba y con «Ver N».
@@ -73,27 +83,29 @@ final class DecidePolishUITests: XCTestCase {
         XCTAssertLessThanOrEqual(seven.frame.maxY, done.frame.minY, "«Ver N» no tapa la baldosa")
         shot(app, "filtros-2-calificacion")
         seven.tap()
-        sleep(1)
+        let clear = app.buttons["decide-filters-clear"]
+        waitUntil(5) { clear.exists && number(top.label) == number(done.label) }
         let after = number(top.label)
         XCTAssertEqual(after, number(done.label), "con 7+, arriba = «Ver N»")
         XCTAssertEqual(seven.value as? String, after.map { "\($0) opciones" }, "la baldosa elegida dice lo mismo que arriba")
         if let before, let after { XCTAssertLessThanOrEqual(after, before) }
-        let clear = app.buttons["decide-filters-clear"]
         XCTAssertTrue(clear.waitForExistence(timeout: 3), "con algo puesto, «Quitar filtros» aparece")
         shot(app, "filtros-3-puesto")
         clear.tap()
-        sleep(1)
+        waitUntil(5) { !clear.exists && number(top.label) == before }
         XCTAssertEqual(number(top.label), before, "«Quitar filtros» regresa la cuenta")
         XCTAssertFalse(clear.exists, "y se va")
         // Lo de más abajo: según quién, Letterboxd, premios, géneros y épocas, parejos.
-        app.swipeUp(velocity: .slow); sleep(1); shot(app, "filtros-4-medio")
+        app.swipeUp(velocity: .slow)
         let sources = ["imdb", "trakt", "tmdb"].map { app.buttons["decide-source-\($0)"] }
+        waitForStill(sources); shot(app, "filtros-4-medio")
         checkRow(sources, window: window, "Según")
-        app.swipeUp(velocity: .slow); sleep(1); shot(app, "filtros-5-premios")
-        app.swipeUp(velocity: .slow); sleep(1); shot(app, "filtros-6-generos")
+        app.swipeUp(velocity: .slow); waitForStill([done]); shot(app, "filtros-5-premios")
+        app.swipeUp(velocity: .slow)
+        waitForStill(["comedy", "drama", "action"].map { app.buttons["decide-genre-\($0)"] }); shot(app, "filtros-6-generos")
         let genres = ["comedy", "drama", "action", "thriller", "horror", "sci-fi"].map { app.buttons["decide-genre-\($0)"] }.filter { $0.exists && $0.isHittable }
         checkRow(genres, window: window, "Géneros")
-        app.swipeUp(velocity: .slow); sleep(1); shot(app, "filtros-7-abajo")
+        app.swipeUp(velocity: .slow); waitForStill([done]); shot(app, "filtros-7-abajo")
         done.tap()
         XCTAssertTrue(any(app, "decide-shuffle").waitForExistence(timeout: 8), "«Ver N» regresa a los tres")
     }
@@ -103,7 +115,7 @@ final class DecidePolishUITests: XCTestCase {
     func testElEncabezadoNoBrincaYCuadra() {
         let app = launch(["-demo-tab", "1", "-demo-mode", "lists", "-demo-open", "decide"])
         open(app)
-        sleep(2)
+        waitForStill([any(app, "decide-close"), app.buttons["decide-filters"], any(app, "decide-kind"), app.buttons["decide-watch"]])
         let window = app.windows.firstMatch.frame
         let close = any(app, "decide-close"), filters = app.buttons["decide-filters"], kind = any(app, "decide-kind")
         let trioTab = app.buttons["Elige entre tres"], deckTab = app.buttons["Desliza y guarda"]
@@ -124,7 +136,7 @@ final class DecidePolishUITests: XCTestCase {
         shot(app, "trio-encabezado")
         deckTab.tap()
         XCTAssertTrue(any(app, "match-deck").waitForExistence(timeout: 8))
-        sleep(2)
+        waitForStill([close, filters, kind, trioTab, deckTab, any(app, "match-info")])
         shot(app, "mazo-encabezado")
         // La hoja crece (los tres van en una hoja corta, el mazo en la alta) y la corta se dibuja a escala: se compara la
         // posición de cada pieza respecto a la ✕ y al centro, con un margen del 5 % por la escala.
@@ -148,26 +160,28 @@ final class DecidePolishUITests: XCTestCase {
     func testCambiarDeTipoYRegresarConservaLoMismo() {
         let app = launch(["-demo-tab", "1", "-demo-mode", "lists", "-demo-open", "decide"])
         open(app)
-        sleep(2)
+        waitForStill([app.buttons["decide-chosen"], any(app, "decide-shuffle")])
         func trio() -> [String] {
             app.buttons.matching(NSPredicate(format: "identifier IN %@", ["decide-chosen", "decide-option"])).allElementsBoundByIndex.map(\.label)
         }
         let first = trio(), chosen = app.buttons["decide-chosen"].label
         XCTAssertEqual(first.count, 3)
-        kindButton(app, "movie").tap(); sleep(2)
-        kindButton(app, "series").tap(); sleep(2)
-        kindButton(app, "all").tap(); sleep(2)
+        kindButton(app, "movie").tap(); app.waitForSettled(timeout: 4)
+        kindButton(app, "series").tap(); app.waitForSettled(timeout: 4)
+        kindButton(app, "all").tap()
+        waitUntil(5) { trio() == first }
         XCTAssertEqual(trio(), first, "regresan los mismos tres")
         XCTAssertEqual(app.buttons["decide-chosen"].label, chosen, "y la misma elegida")
         // El mazo: empieza por el cartel elegido y, de regreso, esa carta vuelve a ser la elegida.
         app.buttons["Desliza y guarda"].tap()
         let info = any(app, "match-info")
         XCTAssertTrue(info.waitForExistence(timeout: 8))
-        sleep(1)
+        waitUntil(3) { info.label.contains(chosen) }
         XCTAssertTrue(info.label.contains(chosen), "el mazo empieza por el cartel elegido («\(chosen)»; arriba: «\(info.label)»)")
         let topBefore = info.label
-        kindButton(app, "movie").tap(); sleep(2)
-        kindButton(app, "all").tap(); sleep(2)
+        kindButton(app, "movie").tap(); app.waitForSettled(timeout: 4)
+        kindButton(app, "all").tap()
+        waitUntil(5) { info.label == topBefore }
         XCTAssertEqual(info.label, topBefore, "ir y volver de tipo no rebaraja el mazo")
         app.buttons["Elige entre tres"].tap()
         XCTAssertTrue(any(app, "decide-shuffle").waitForExistence(timeout: 8))
@@ -179,7 +193,7 @@ final class DecidePolishUITests: XCTestCase {
     func testCadaBotonHaceLoSuyo() {
         let app = launch(["-demo-tab", "1", "-demo-mode", "lists", "-demo-open", "decide"])
         open(app)
-        sleep(2)
+        waitForStill([app.buttons["decide-chosen"], any(app, "decide-shuffle")])
         func trio() -> [String] {
             app.buttons.matching(NSPredicate(format: "identifier IN %@", ["decide-chosen", "decide-option"])).allElementsBoundByIndex.map(\.label)
         }
@@ -187,39 +201,43 @@ final class DecidePolishUITests: XCTestCase {
         let shuffle = any(app, "decide-shuffle")
         shuffle.tap()
         // A medio camino: la cascada de salida y entrada.
-        usleep(120_000); shot(app, "barajar-medio-1")
-        usleep(150_000); shot(app, "barajar-medio-2")
-        sleep(2)
+        usleep(120_000); shot(app, "barajar-medio-1")   // espera-fija: captura a media cascada (mide ese instante)
+        usleep(150_000); shot(app, "barajar-medio-2")   // espera-fija: captura a media cascada (mide ese instante)
+        waitUntil(5) { trio().count == 3 && trio() != first }
         XCTAssertNotEqual(trio(), first, "Barajar da otros tres")
         // Tocar otro cartel lo elige.
         let other = app.buttons["decide-option"].firstMatch
         let name = other.label
-        other.tap(); sleep(1)
+        other.tap()
+        waitUntil(3) { app.buttons["decide-chosen"].label == name }
         XCTAssertEqual(app.buttons["decide-chosen"].label, name, "tocar un cartel lo elige")
         // ⋯ › Hoy no: se va y se puede deshacer.
         any(app, "decide-more").tap()
         let today = app.buttons["Hoy no"]
         XCTAssertTrue(today.waitForExistence(timeout: 3), "«⋯» ofrece «Hoy no»")
-        today.tap(); sleep(1)
+        today.tap()
+        waitUntil(3) { !trio().contains(name) }
         XCTAssertFalse(trio().contains(name), "«Hoy no» la quita")
         let undo = app.buttons["Deshacer"].firstMatch
         XCTAssertTrue(undo.waitForExistence(timeout: 3), "con «Deshacer»")
         shot(app, "trio-hoy-no")
-        undo.tap(); sleep(1)
+        undo.tap()
+        waitUntil(3) { trio().contains(name) }
         XCTAssertTrue(trio().contains(name), "«Deshacer» la regresa")
         // El mazo: Paso, Para hoy y Guardar mandan la carta y se deshacen.
         app.buttons["Desliza y guarda"].tap()
         let info = any(app, "match-info")
-        XCTAssertTrue(info.waitForExistence(timeout: 8)); sleep(1)
+        XCTAssertTrue(info.waitForExistence(timeout: 8)); waitForStill([info])
         for id in ["match-discard", "match-save", "match-tonight"] {
             let before = info.label
             app.buttons[id].tap()
-            usleep(200_000); shot(app, "mazo-\(id)-medio")
-            sleep(2)
+            usleep(200_000); shot(app, "mazo-\(id)-medio")   // espera-fija: captura a media salida de la carta
+            waitUntil(5) { info.label != before }
             XCTAssertNotEqual(info.label, before, "\(id): la carta sale y sube la siguiente")
             let back = app.buttons["Deshacer"].firstMatch
             XCTAssertTrue(back.waitForExistence(timeout: 3), "\(id): con «Deshacer»")
-            back.tap(); sleep(2)
+            back.tap()
+            waitUntil(5) { info.label == before }
             XCTAssertEqual(info.label, before, "\(id): «Deshacer» la regresa")
         }
     }

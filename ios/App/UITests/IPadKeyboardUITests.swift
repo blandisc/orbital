@@ -34,7 +34,7 @@ final class IPadKeyboardUITests: XCTestCase {
     func testTabShortcuts() {
         open(["-demo-tab", "0"])
         XCTAssertTrue(app.descendants(matching: .any)["Inicio"].waitForExistence(timeout: 30))
-        sleep(3)
+        app.waitForSettled(timeout: 5)
         app.typeKey("2", modifierFlags: .command)
         XCTAssertTrue(tab("Explorar").waitForExistence(timeout: 5), "⌘2 no abrió Explorar")
         app.typeKey("3", modifierFlags: .command)
@@ -43,7 +43,7 @@ final class IPadKeyboardUITests: XCTestCase {
         XCTAssertTrue(tab("Inicio").waitForExistence(timeout: 5), "⌘1 no regresó a Inicio")
         app.typeKey("f", modifierFlags: .command)
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5), "⌘F no abrió Buscar")
-        sleep(2)
+        app.waitForSettled(timeout: 3)
         shot("buscar")
     }
 
@@ -56,13 +56,13 @@ final class IPadKeyboardUITests: XCTestCase {
         open(["-demo-tmdb", "-demo-trakt", "-demo-title", "movie:tt1160419"])
         let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Continuar' OR label BEGINSWITH 'Ver'")).firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 30), "la ficha no abrió")
-        sleep(4)
+        app.waitForSettled(timeout: 6)
         app.typeKey("d", modifierFlags: .command)
         XCTAssertTrue(app.staticTexts["Guardar en…"].waitForExistence(timeout: 8), "⌘D no abrió «Guardar en…»")
         shot("guardar")
         cancel()
         XCTAssertTrue(app.staticTexts["Guardar en…"].waitForNonExistence(timeout: 5), "Esc no cerró la hoja")
-        sleep(2)
+        app.waitForSettled(timeout: 4)
         app.typeKey("v", modifierFlags: [.command, .option])
         let info = app.buttons["sources-info"]   // la ⓘ del encabezado de «Versión»
         XCTAssertTrue(info.waitForExistence(timeout: 8), "⌥⌘V no abrió «Versión»")
@@ -82,14 +82,14 @@ final class IPadKeyboardUITests: XCTestCase {
         for (name, args) in [("inicio", ["-demo-tab", "0"]), ("biblioteca", ["-demo-tab", "3", "-demo-trakt"]),
                              ("ficha", ["-demo-tmdb", "-demo-title", "movie:tt1160419"])] {
             open(args)
-            sleep(8)
+            app.waitForSettled()
             for step in 1...6 {
                 app.typeKey(XCUIKeyboardKey.tab, modifierFlags: [])
-                sleep(1)
+                app.waitForSettled(timeout: 2)
                 if [1, 3, 6].contains(step) { shot("foco-\(name)-tab\(step)") }
             }
             app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
-            sleep(1)
+            app.waitForSettled(timeout: 2)
             shot("foco-\(name)-flecha")
             XCTAssertEqual(app.state, .runningForeground, "\(name): la app se cerró al mover el foco")
         }

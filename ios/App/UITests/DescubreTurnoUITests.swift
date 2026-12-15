@@ -39,7 +39,8 @@ final class DescubreTurnoUITests: XCTestCase {
     func test1_DosListasYElAire() {
         launch()
         XCTAssertTrue(strips.firstMatch.waitForExistence(timeout: 30), "sale Descubre")
-        sleep(3)
+        waitUntil(10) { stripIDs().filter { !$0.contains("simpsons") }.count >= 2 }
+        app.waitForSettled(timeout: 5)
         let ids = stripIDs()
         report("tiras: \(ids)")
         XCTAssertEqual(ids.filter { !$0.contains("simpsons") }.count, 2, "2 listas famosas por turno (más la de temporada)")
@@ -59,12 +60,13 @@ final class DescubreTurnoUITests: XCTestCase {
     func test3_CambiaElTurno() {
         launch(["-demo-turn-ends-in", "25"])
         XCTAssertTrue(strips.firstMatch.waitForExistence(timeout: 30))
-        sleep(2)
+        waitUntil(10) { stripIDs().filter { !$0.contains("simpsons") }.count >= 2 }
         let before = stripIDs()
         let momentBefore = app.descendants(matching: .any)["home-moment"].value as? String
         report("antes: \(before) momento=\(momentBefore ?? "-")")
         shot("turno-antes")
-        sleep(32)
+        // El turno se acaba a los 25 s (`-demo-turn-ends-in`): se espera a que cambien las tiras, no un tiempo fijo.
+        waitUntil(45) { let now = stripIDs(); return now.count >= 2 && now != before }
         let after = stripIDs()
         // el momento está debajo de Descubre
         let moment = app.descendants(matching: .any)["home-moment"]
@@ -87,7 +89,7 @@ final class DescubreTurnoUITests: XCTestCase {
             for _ in 0..<6 where !moment.exists { app.swipeUp(velocity: .slow) }
             _ = moment.waitForExistence(timeout: 15)
             let a = moment.value as? String ?? "-"
-            sleep(15)
+            waitUntil(25) { (moment.value as? String ?? "-") != a }   // el turno se acaba a los 12 s
             let b = moment.value as? String ?? "-"
             report("vuelta \(i): \(a) → \(b) · tiras \(stripIDs())")
             seen += [a, b]
@@ -103,24 +105,22 @@ final class DescubreTurnoUITests: XCTestCase {
         XCTAssertTrue(picker.waitForExistence(timeout: 20), "está «Año en que naciste»")
         shot("perfil")
         picker.tap()
-        sleep(1)
         let year = app.buttons["1997"]
         for _ in 0..<12 where !(year.exists && year.isHittable) { app.swipeUp(velocity: .slow) }
         shot("menu-anos")
         XCTAssertTrue(year.exists, "está 1997 en el menú")
         year.tap()
-        sleep(1)
+        waitUntil(3) { (picker.value as? String ?? "").contains("1997") || picker.label.contains("1997") }
         report("picker: \(picker.value as? String ?? "-") label \(picker.label)")
         shot("perfil-con-ano")
         app.buttons["Listo"].firstMatch.tap()
-        sleep(1)
+        app.navigationBars.buttons.element(boundBy: 0).waitForHittable()
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        sleep(2)
         let moment = app.descendants(matching: .any)["home-moment"]
         var seen: [String] = []
         for _ in 0..<8 where !moment.exists { app.swipeUp(velocity: .slow) }
         seen.append(moment.value as? String ?? "-")
-        sleep(25)
+        waitUntil(35) { (moment.value as? String ?? "-") != seen[0] }   // el turno se acaba a los 20 s
         for _ in 0..<4 where !moment.exists { app.swipeUp(velocity: .slow) }
         seen.append(moment.value as? String ?? "-")
         let texts = moment.staticTexts.allElementsBoundByIndex.prefix(4).map(\.label)
@@ -135,7 +135,7 @@ final class DescubreTurnoUITests: XCTestCase {
         for _ in 0..<8 where !moment.exists { app.swipeUp(velocity: .slow) }
         _ = moment.waitForExistence(timeout: 15)
         let a = moment.value as? String ?? "-"
-        sleep(20)
+        waitUntil(30) { (moment.value as? String ?? "-") != a }   // el turno se acaba a los 15 s
         let b = moment.value as? String ?? "-"
         report("año guardado: \(a) → \(b) · textos \(moment.staticTexts.allElementsBoundByIndex.prefix(4).map(\.label))")
         shot("momento-ano-guardado")

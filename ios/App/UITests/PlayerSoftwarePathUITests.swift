@@ -22,8 +22,20 @@ final class PlayerSoftwarePathUITests: XCTestCase {
         _ = row.waitForExistence(timeout: 5)
         let label = row.label
         app.buttons["player-more"].tap()
-        sleep(1)
+        row.waitForDisappearance(timeout: 3)
         return label
+    }
+
+    /// Que se vaya la carga (el video ya suena).
+    private func waitForPlaying(_ app: XCUIApplication, timeout: TimeInterval = 30) {
+        _ = app.buttons["player-close"].waitForExistence(timeout: 10)
+        app.buttons["player-loading"].waitForDisappearance(timeout: timeout)
+    }
+
+    /// Trae los controles con un toque si no están, y espera la barra.
+    private func showControls(_ app: XCUIApplication) {
+        let scrub = app.descendants(matching: .any)["player-scrub"]
+        if !scrub.exists { app.tap(); _ = scrub.waitForExistence(timeout: 2) }
     }
 
     func testA43MkvPlaysRotatesAndComesBack() throws {
@@ -34,24 +46,25 @@ final class PlayerSoftwarePathUITests: XCTestCase {
                                "-demo-video", video] + (tag == "software" ? ["-demo-software-path"] : [])
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
-        sleep(12)
+        waitForPlaying(app)
         shot("\(tag)-1-horizontal")
         XCTAssertFalse(app.buttons["Cargando"].exists, "ya suena (no se quedó cargando)")
 
-        sleep(5)   // que se escondan los controles
+        app.buttons["player-close"].waitForDisappearance(timeout: 10)   // que se escondan los controles
         app.pinch(withScale: 2, velocity: 1)   // «Recortar» en horizontal
-        sleep(2)
         shot("\(tag)-2-horizontal-recortar")
 
         XCUIDevice.shared.orientation = .portrait
-        sleep(4)
+        waitUntil(5) { let f = app.windows.firstMatch.frame; return f.height > f.width }
+        app.waitForSettled(timeout: 5)
         shot("\(tag)-3-vertical")
         XCTAssertFalse(zoomLabel(app).contains("Llenar"), "al girar a vertical, el cuadro completo (parado no hay zoom)")
 
         XCUIDevice.shared.press(.home)
-        sleep(3)
+        sleep(3)   // espera-fija: el rato fuera de la app es lo que se prueba
         app.activate()
-        sleep(6)
+        app.waitForSettled(timeout: 10)
+        waitForPlaying(app, timeout: 20)
         shot("\(tag)-4-de-vuelta")
         if !app.buttons["player-close"].exists { app.tap() }
         XCTAssertTrue(app.buttons["player-close"].waitForExistence(timeout: 5), "el reproductor sigue abierto")
@@ -66,9 +79,10 @@ final class PlayerSoftwarePathUITests: XCTestCase {
                                "-demo-versions", "-demo-video", video]
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
-        sleep(30)   // que suene y se baje un tramo
+        waitForPlaying(app)
+        sleep(15)   // espera-fija: que suene un tramo, para arrastrar hacia atrás sobre lo ya visto
         shot("still-0-sonando")
-        if !app.otherElements["player-scrub"].exists && !app.sliders["player-scrub"].exists { app.tap(); sleep(1) }
+        showControls(app)
         let bar = app.otherElements["player-scrub"].exists ? app.otherElements["player-scrub"] : app.sliders["player-scrub"]
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
         let at = shownTime(app)
@@ -81,7 +95,7 @@ final class PlayerSoftwarePathUITests: XCTestCase {
 
     /// Lo que dice la barra de avance («2:07 / 9:59»), con los controles a la vista.
     private func shownTime(_ app: XCUIApplication) -> Double {
-        if !app.otherElements["player-scrub"].exists && !app.sliders["player-scrub"].exists { app.tap(); sleep(1) }
+        showControls(app)
         let element = app.otherElements["player-scrub"].exists ? app.otherElements["player-scrub"] : app.sliders["player-scrub"]
         let text = (element.value as? String) ?? ""
         let first = text.components(separatedBy: " / ").first ?? ""
@@ -98,14 +112,17 @@ final class PlayerSoftwarePathUITests: XCTestCase {
                                "-demo-player-portrait", "-demo-video", video] + (tag == "software" ? ["-demo-software-path"] : [])
         XCUIDevice.shared.orientation = .portrait
         app.launch()
-        sleep(30)
+        waitForPlaying(app)
+        sleep(10)   // espera-fija: que el video avance unos segundos antes de salir
         let before = shownTime(app)
         shot("\(tag)-fondo-1-antes")
         XCTAssertGreaterThan(before, 5, "ya iba avanzando")
         XCUIDevice.shared.press(.home)
-        sleep(5)
+        sleep(5)   // espera-fija: el rato fuera de la app es lo que se prueba
         app.activate()
-        for i in 1...4 { sleep(5); shot("\(tag)-fondo-2-vuelta-\(i * 5)s") }
+        app.waitForSettled(timeout: 10)
+        waitForPlaying(app, timeout: 20)
+        shot("\(tag)-fondo-2-vuelta")
         let after = shownTime(app)
         shot("\(tag)-fondo-3-despues")
         XCTAssertGreaterThanOrEqual(after, before - 2, "sigue donde iba (\(before) → \(after)), no desde 0:00")
@@ -120,7 +137,7 @@ final class PlayerSoftwarePathUITests: XCTestCase {
             + (env["DEMO_SOFTWARE"] == "1" ? ["-demo-software-path"] : [])
         XCUIDevice.shared.orientation = .portrait
         app.launch()
-        sleep(12)
+        waitForPlaying(app)
         return app
     }
 
@@ -131,15 +148,16 @@ final class PlayerSoftwarePathUITests: XCTestCase {
     func testPausedReturnThenPlay() throws {
         _ = try XCTUnwrap(env["DEMO_VIDEO"])
         let app = launch("0.5")
-        if !app.buttons["Pausa"].exists { app.tap(); sleep(1) }
-        app.buttons["Pausa"].tap(); sleep(1)
+        if !app.buttons["Pausa"].exists { app.tap(); app.buttons["Pausa"].waitForHittable(timeout: 3) }
+        app.buttons["Pausa"].tap(); _ = app.buttons["Seguir viendo"].waitForExistence(timeout: 3)
         shot("p1-pausado")
-        XCUIDevice.shared.press(.home); sleep(6); app.activate(); sleep(3)
+        XCUIDevice.shared.press(.home); sleep(6); app.activate()   // espera-fija: el rato fuera de la app es lo que se prueba
+        app.waitForSettled(timeout: 10)
         shot("p2-de-vuelta")
-        if !app.buttons["Seguir viendo"].exists { app.tap(); sleep(1) }
+        if !app.buttons["Seguir viendo"].exists { app.tap(); app.buttons["Seguir viendo"].waitForHittable(timeout: 3) }
         shot("p3-con-controles")
-        app.buttons["Seguir viendo"].tap(); sleep(1)
-        shot("p4-play-1s"); sleep(4); shot("p5-play-5s")
+        app.buttons["Seguir viendo"].tap(); _ = app.buttons["Pausa"].waitForExistence(timeout: 3)
+        shot("p4-play"); sleep(4); shot("p5-play-4s-despues")   // espera-fija: la captura mide cómo sigue a los 4 s de play
     }
     func testRaiseVideoByDragging() throws {
         _ = try XCTUnwrap(env["DEMO_VIDEO"])
@@ -154,9 +172,9 @@ final class PlayerSoftwarePathUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: mid, withVelocity: 40, thenHoldForDuration: 0.6)
         shot("r2-un-poco")
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: 300, thenHoldForDuration: 0.2)
-        shot("r3-arriba-0s"); sleep(1); shot("r4-arriba-1s")
+        shot("r3-arriba-0s"); sleep(1); shot("r4-arriba-1s")   // espera-fija: que no brinque al soltarlo se mira 1 s después
         // Al soltar ya se ven los controles: un toque solo si no (otro toque los escondería).
-        if !app.buttons["player-close"].exists { app.tap(); sleep(1) }
+        if !app.buttons["player-close"].exists { app.tap(); app.buttons["player-close"].waitForHittable(timeout: 3) }
         shot("r5-controles")
         XCTAssertTrue(app.buttons["player-close"].exists, "con la barra de ✕")
         XCTAssertLessThan(app.buttons["player-close"].frame.maxY, app.windows.firstMatch.frame.maxY, "✕ dentro de la pantalla")

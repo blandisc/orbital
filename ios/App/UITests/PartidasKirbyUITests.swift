@@ -48,10 +48,10 @@ final class PartidasKirbyUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 20))
         row.tap()
         XCTAssertTrue(app.staticTexts["En la TV"].waitForExistence(timeout: 10))
-        sleep(2)
+        app.waitForSettled(timeout: 8)
         shot("3a-partidas-antes")
         let bring = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Traer de Archivos")).firstMatch
-        for _ in 0..<4 where !(bring.exists && bring.isHittable) { app.staticTexts["En la TV"].swipeUp(); sleep(1) }
+        for _ in 0..<4 where !(bring.exists && bring.isHittable) { app.staticTexts["En la TV"].swipeUp(); _ = bring.waitForHittable(timeout: 1) }
         XCTAssertTrue(bring.waitForExistence(timeout: 5), "Traer de Archivos")
         bring.tap()
         let file = text(app, "Pokemon Esmeralda delta")
@@ -61,9 +61,9 @@ final class PartidasKirbyUITests: XCTestCase {
                 // La pestaña «Explorar» del selector de Archivos, por su nombre (no por un punto de la pantalla).
                 let explorar = app.buttons.matching(NSPredicate(format: "label IN %@ OR identifier IN %@",
                                                                 ["Explorar", "Browse"], ["Explorar", "Browse"])).firstMatch
-                if explorar.waitForExistence(timeout: 5) { explorar.tap(); sleep(2) }
+                if explorar.waitForExistence(timeout: 5) { explorar.tap(); _ = onMy.waitForExistence(timeout: 5) }
             }
-            if onMy.waitForExistence(timeout: 5) { onMy.tap(); sleep(2) }
+            if onMy.waitForExistence(timeout: 5) { onMy.tap() }
         }
         XCTAssertTrue(file.waitForExistence(timeout: 8), "el .sav en Archivos")
         shot("3b-archivos")
@@ -73,7 +73,7 @@ final class PartidasKirbyUITests: XCTestCase {
         app.buttons["Usar esta partida"].tap()
         XCTAssertTrue(text(app, "llegó de tu iPhone").waitForExistence(timeout: 15), "la de ahora vino del iPhone")
         XCTAssertEqual(app.state, .runningForeground, "la app sigue abierta (antes se cerraba aquí)")
-        sleep(2)
+        app.waitForSettled(timeout: 5)
         shot("3d-gano")
         // La TV recibió dos: primero la de antes (distinta) y luego la que llega; la de antes queda entre sus anteriores.
         let despues = try await control()
@@ -85,7 +85,7 @@ final class PartidasKirbyUITests: XCTestCase {
             XCTAssertEqual(despues.history.first, deAntes, "la de antes, la anterior más nueva")
         }
         let anterior = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Anterior")).firstMatch
-        for _ in 0..<4 where !(anterior.exists && anterior.isHittable) { app.staticTexts["En la TV"].swipeUp(); sleep(1) }
+        for _ in 0..<4 where !(anterior.exists && anterior.isHittable) { app.staticTexts["En la TV"].swipeUp(); _ = anterior.waitForHittable(timeout: 1) }
         XCTAssertTrue(anterior.waitForExistence(timeout: 5), "la de antes se puede regresar desde Partidas")
         shot("3e-anteriores")
     }

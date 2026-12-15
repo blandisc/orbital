@@ -23,7 +23,7 @@ final class SavedSelectionUITests: XCTestCase {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = "elegidas"; a.lifetime = .keepAlways; add(a)
         app.buttons["Quitar"].tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Quitadas de'")).firstMatch.waitForExistence(timeout: 5), "un solo aviso")
-        sleep(1)
+        waitUntil(5) { app.buttons.matching(identifier: "title-link").count == before - 2 }
         XCTAssertEqual(app.buttons.matching(identifier: "title-link").count, before - 2, "salen las dos")
         let b = XCTAttachment(screenshot: app.screenshot()); b.name = "quitadas"; b.lifetime = .keepAlways; add(b)
     }
@@ -50,8 +50,8 @@ final class SavedSelectionUITests: XCTestCase {
         let movies = app.buttons["kind-movie"].firstMatch
         XCTAssertTrue(movies.waitForExistence(timeout: 5))
         movies.tap()
-        sleep(1)
         let after = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'elegidas de'")).firstMatch
+        waitUntil(5) { after.exists && after.label != before }
         XCTAssertTrue(after.waitForExistence(timeout: 5))
         XCTAssertNotEqual(after.label, before, "las series escondidas dejan de contar")
         let parts = after.label.components(separatedBy: " elegidas de ")

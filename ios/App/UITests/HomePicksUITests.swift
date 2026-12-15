@@ -23,7 +23,7 @@ final class HomePicksUITests: XCTestCase {
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let before = first.frame.minX
         origin.withOffset(CGVector(dx: app.frame.width * 0.85, dy: y)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: app.frame.width * 0.2, dy: y)))
-        sleep(1)
+        waitUntil(5) { first.frame.minX < before - 40 }
         XCTAssertLessThan(first.frame.minX, before - 40, "la fila se desliza (antes \(before), después \(first.frame.minX))")
         // Tocar un póster a la vista, también abajo, abre su ficha.
         guard let visible = app.buttons.matching(identifier: "title-link").allElementsBoundByIndex

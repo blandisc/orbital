@@ -22,7 +22,7 @@ final class IPhoneUnchangedUITests: XCTestCase {
     }
 
     private func shot(_ name: String) {
-        sleep(2)
+        app.waitForSettled(timeout: 5)
         let device = "\(Int(width))x\(Int(app.windows.firstMatch.frame.height))"
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/iphone-\(device)-\(name).png"))
     }

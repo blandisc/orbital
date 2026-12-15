@@ -42,7 +42,6 @@ final class SubtitleContinueUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = args + ["-demo-persist-fresh"]   // de cero: nada guardado de otra corrida
         app.launch()
-        sleep(5)
         let read = try openDock(app)
         XCTAssertTrue(app.buttons["subtitle-dock-signs"].waitForExistence(timeout: 8), "el video de prueba trae carteles en español")
         // Con audio latino y nada guardado, la regla pone solo los carteles (la queja de Fer), y la tarjeta lo dice con su nombre.
@@ -58,7 +57,8 @@ final class SubtitleContinueUITests: XCTestCase {
         if !(close.exists && close.isHittable) { app.tap() }
         XCTAssertTrue(close.waitForExistence(timeout: 5) && close.isHittable, "un toque trae los controles")
         close.tap()
-        sleep(2)
+        close.waitForDisappearance(timeout: 5)   // cerrado (y guardado lo que pusiste) antes de terminar la app
+        app.waitForSettled(timeout: 3)
         app.terminate()
         // «Continuar»: el mismo título otra vez, con lo guardado.
         app.launchArguments = args + ["-demo-persist"]
@@ -78,7 +78,6 @@ final class SubtitleContinueUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = args + ["-demo-persist-fresh"]
         app.launch()
-        sleep(5)
         let read = try openDock(app), heard = app.buttons["subtitle-dock-heard"]
         XCTAssertTrue(app.buttons["subtitle-dock-signs"].waitForExistence(timeout: 8), "el video de prueba trae carteles en español")
         XCTAssertTrue(value(heard).contains("Latino"), "Audio: latino (\(value(heard)))")
@@ -124,7 +123,7 @@ final class SubtitleContinueUITests: XCTestCase {
         app.buttons["subtitle-dock-looks"].tap()
         let sizeSteps = app.descendants(matching: .any)["subtitle-dock-size-steps"]
         XCTAssertTrue(sizeSteps.waitForExistence(timeout: 3), "«Aa» abre Tamaño con sus «−» «+»")
-        sleep(1)
+        waitUntil(3) { sizeSteps.isHittable && app.descendants(matching: .any)["subtitle-dock-card"].frame.insetBy(dx: -1, dy: -1).contains(sizeSteps.frame) }
         let looksCard = app.descendants(matching: .any)["subtitle-dock-card"].frame.insetBy(dx: -1, dy: -1)
         XCTAssertTrue(sizeSteps.isHittable && looksCard.contains(sizeSteps.frame), "Tamaño, entero y tocable (\(sizeSteps.frame) en \(looksCard))")
         let timeSteps = app.descendants(matching: .any)["subtitle-dock-time-steps"]
@@ -138,7 +137,7 @@ final class SubtitleContinueUITests: XCTestCase {
         assertSomeRowWhole(app, "de vuelta en la lista")
         app.buttons["subtitle-dock-off"].tap()
         XCTAssertTrue(read.waitForValue(containing: "Apagados"), "Subtítulos: apagados")
-        sleep(1)
+        waitUntil(3) { app.descendants(matching: .any)["subtitle-dock-card"].frame.insetBy(dx: -1, dy: -1).contains(app.buttons["subtitle-dock-off"].frame) }
         // Lo que tocaste se queda a la vista: el pie que sale y vuelve no baja la lista (revisión de 105580d57, punto 2).
         XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-card"].frame.insetBy(dx: -1, dy: -1).contains(app.buttons["subtitle-dock-off"].frame),
                       "«Apagados» sigue entero a la vista tras tocarlo")

@@ -24,38 +24,38 @@ final class FlowCaptureUITests: GuideUITestCase {
     func settings(rd: String) {
         launch(["-demo-open", "settings", "-demo-rd", rd, "-demo-trakt", "-demo-no-tv"])
         XCTAssertTrue(row("Cuentas").waitForExistence(timeout: 20))
-        sleep(2)
+        app.waitForSettled()
     }
 
     func test2Settings() {
         settings(rd: "premium")
         shot("15-ajustes")
-        open("Cuentas"); wait("Premium"); sleep(1); shot("16-cuentas-real-debrid")
-        app.swipeUp(); sleep(1); shot("20-stremio-respaldo")
+        open("Cuentas"); wait("Premium"); app.waitForSettled(); shot("16-cuentas-real-debrid")
+        app.swipeUp(); app.waitForSettled(); shot("20-stremio-respaldo")
         app.swipeDown()
-        open("Trakt"); sleep(2); shot("19-trakt-principal")
-        app.navigationBars.buttons.firstMatch.tap(); sleep(1)
-        app.navigationBars.buttons.firstMatch.tap(); sleep(1)
-        open("Complementos"); wait("Torrentio"); sleep(1); shot("21-complementos")
-        app.buttons["Ordenar"].tap(); sleep(1); shot("22-complementos-ordenar")
-        app.buttons["Listo"].tap(); sleep(1)
+        open("Trakt"); app.waitForSettled(); shot("19-trakt-principal")
+        app.navigationBars.buttons.firstMatch.tap(); app.waitForSettled()
+        app.navigationBars.buttons.firstMatch.tap(); app.waitForSettled()
+        open("Complementos"); wait("Torrentio"); app.waitForSettled(); shot("21-complementos")
+        app.buttons["Ordenar"].tap(); app.waitForSettled(); shot("22-complementos-ordenar")
+        app.buttons["Listo"].tap(); app.waitForSettled()
         // «Agregar» solo sale si falta uno de los de Orbital (Fase 3); «Pegar dirección» ya no existe (C9).
         if app.buttons["addons-add"].exists {
-            app.buttons["addons-add"].tap(); sleep(1); shot("23-complementos-agregar")
-            app.tap(); sleep(1)
+            app.buttons["addons-add"].tap(); app.waitForSettled(); shot("23-complementos-agregar")
+            app.tap(); app.waitForSettled()
         }
-        app.navigationBars.buttons.firstMatch.tap(); sleep(1)
+        app.navigationBars.buttons.firstMatch.tap(); app.waitForSettled()
         let learn = app.buttons["settings-learn"]
         for _ in 0..<6 where !(learn.exists && learn.isHittable) { app.swipeUp() }
-        learn.tap(); sleep(1); shot("25-aprende-orbital")
+        learn.tap(); app.waitForSettled(); shot("25-aprende-orbital")
         let guide = app.buttons["settings-guide"]
         for _ in 0..<4 where !(guide.exists && guide.isHittable) { app.swipeUp() }
-        guide.tap(); wait("Todo lo que quieres ver, en un solo lugar."); sleep(1); shot("26-guia-desde-ajustes")
+        guide.tap(); wait("Todo lo que quieres ver, en un solo lugar."); app.waitForSettled(); shot("26-guia-desde-ajustes")
     }
 
     func test3DebridSoonAndExpired() {
-        settings(rd: "14"); open("Cuentas"); wait("Premium"); sleep(1); shot("17-real-debrid-14-dias")
-        settings(rd: "expired"); open("Cuentas"); wait("Venció"); sleep(1); shot("18-real-debrid-vencido")
+        settings(rd: "14"); open("Cuentas"); wait("Premium"); app.waitForSettled(); shot("17-real-debrid-14-dias")
+        settings(rd: "expired"); open("Cuentas"); wait("Venció"); app.waitForSettled(); shot("18-real-debrid-vencido")
     }
 
     /// En pantallas con muchos elementos (Inicio, Buscar) solo se buscan textos: buscar en todo tarda demasiado.
@@ -64,18 +64,18 @@ final class FlowCaptureUITests: GuideUITestCase {
     }
 
     func test4OutsideTheGuide() {
-        launch(["-demo-notice", "rd-vencido", "-demo-rd", "expired"]); sleep(6); shot("27-ver-con-real-debrid-vencido")
-        launch(["-demo-signed-out"]); sleep(8); shot("28-inicio-sin-stremio")
-        launch(["-demo-tab", "2"]); sleep(10); shot("29-buscar-tendencia-trakt")
-        launch(["-demo-tab", "1", "-demo-mode", "lists", "-demo-shelf", "critics"]); sleep(12); shot("30-para-ti-aprobadas-por-la-critica")
+        launch(["-demo-notice", "rd-vencido", "-demo-rd", "expired"]); app.waitForSettled(); shot("27-ver-con-real-debrid-vencido")
+        launch(["-demo-signed-out"]); app.waitForSettled(); shot("28-inicio-sin-stremio")
+        launch(["-demo-tab", "2"]); app.waitForSettled(); shot("29-buscar-tendencia-trakt")
+        launch(["-demo-tab", "1", "-demo-mode", "lists", "-demo-shelf", "critics"]); app.waitForSettled(); shot("30-para-ti-aprobadas-por-la-critica")
     }
 
     /// Con tu Orbital conectada, Trakt se abre y se desconecta en Cuentas (antes decía «Desde tu Orbital» y no se tocaba).
     func test6TraktWithOrbital() {
         launch(["-demo-open", "settings", "-demo-rd", "premium", "-demo-trakt"])
-        XCTAssertTrue(row("Cuentas").waitForExistence(timeout: 20)); sleep(2)
-        open("Cuentas"); wait("Premium"); sleep(1); shot("32-cuentas-trakt-con-orbital")
-        open("Trakt"); sleep(2); shot("33-trakt-con-orbital")
+        XCTAssertTrue(row("Cuentas").waitForExistence(timeout: 20)); app.waitForSettled()
+        open("Cuentas"); wait("Premium"); app.waitForSettled(); shot("32-cuentas-trakt-con-orbital")
+        open("Trakt"); app.waitForSettled(); shot("33-trakt-con-orbital")
         XCTAssertTrue(app.buttons["Desconectar Trakt"].waitForExistence(timeout: 5), "con tu Orbital, Trakt también se desconecta aquí")
     }
 
@@ -91,6 +91,6 @@ final class FlowCaptureUITests: GuideUITestCase {
         XCTAssertTrue(seen.waitForExistence(timeout: 15), "un episodio visto")
         seen.press(forDuration: 1.2)
         XCTAssertTrue(app.buttons["Marcar como no visto"].waitForExistence(timeout: 5), "el episodio visto ofrece desmarcarlo")
-        sleep(1); shot("31-episodio-marcar-como-no-visto")
+        app.waitForSettled(); shot("31-episodio-marcar-como-no-visto")
     }
 }

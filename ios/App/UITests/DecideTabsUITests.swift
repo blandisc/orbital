@@ -31,7 +31,7 @@ final class DecideTabsUITests: XCTestCase {
                 // Arrastrar una carta y soltarla antes del umbral (regresa), y luego regresar de pestaña.
                 let mid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
                 mid.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.56)), withVelocity: .slow, thenHoldForDuration: 0)
-                sleep(1)
+                app.waitForSettled(timeout: 5)   // que la carta regrese a su lugar
             }
             shot(app, "mazo-\(round)")
             XCTAssertTrue(trioTab.waitForExistence(timeout: 4) && trioTab.isHittable, "vuelta \(round): «Elige entre tres» se puede tocar")
@@ -51,7 +51,7 @@ final class DecideTabsUITests: XCTestCase {
         deckTab.tap()
         let pass = app.descendants(matching: .any)["match-discard"].firstMatch
         XCTAssertTrue(pass.waitForExistence(timeout: 8), "el mazo con su «Paso»")
-        for _ in 0..<2 { pass.tap(); sleep(1) }
+        for _ in 0..<2 { XCTAssertTrue(pass.waitForHittable(timeout: 5)); pass.tap() }
         // Cada carta del montón tiene su «match-info»: la de arriba es la última que se dibuja (`firstMatch` era la de abajo).
         let infos = app.descendants(matching: .any).matching(identifier: "match-info")
         XCTAssertTrue(infos.firstMatch.waitForExistence(timeout: 4))
@@ -83,7 +83,7 @@ final class DecideTabsUITests: XCTestCase {
         let info = app.descendants(matching: .any).matching(identifier: "match-info").firstMatch
         let pass = app.descendants(matching: .any)["match-discard"].firstMatch, play = app.buttons["match-play"]
         XCTAssertTrue(info.waitForExistence(timeout: 10) && pass.waitForExistence(timeout: 5), "la carta con sus datos y sus botones")
-        sleep(1)
+        app.waitForSettled(timeout: 5)
         shot(app, "mazo-abierto")
         XCTAssertLessThanOrEqual(info.frame.maxY, pass.frame.minY + 1, "los datos de la carta no se enciman con los botones")
         XCTAssertLessThanOrEqual(play.frame.maxY, app.windows.firstMatch.frame.maxY, "los botones caben en la pantalla")
@@ -118,7 +118,7 @@ final class DecideTabsUITests: XCTestCase {
         filters.tap()
         let done = app.buttons["decide-more-done"]
         XCTAssertTrue(done.waitForExistence(timeout: 8), "la hoja de filtros abre")
-        sleep(3)   // que lleguen los datos de Cinemeta de la demo
+        app.waitForSettled(timeout: 8)   // que lleguen los datos de Cinemeta de la demo
         shot(app, "filtros-arriba")
         let moods = ["light", "intense", "think", "together"].map { app.buttons["decide-mood-\($0)"] }.filter { $0.exists }
         XCTAssertGreaterThanOrEqual(moods.count, 2, "las baldosas de ánimo")
@@ -130,17 +130,17 @@ final class DecideTabsUITests: XCTestCase {
         XCTAssertTrue(seven.waitForExistence(timeout: 5))
         // «Ver N» va fijo abajo y lo de debajo se ve a través: se sube hasta que la baldosa quede por encima (en el SE, sin
         // esto, el toque caía en «Ver N» y cerraba los filtros).
-        for _ in 0..<3 where !seven.isHittable || seven.frame.maxY > done.frame.minY - 4 { app.swipeUp(velocity: .slow); sleep(1) }
+        for _ in 0..<3 where !seven.isHittable || seven.frame.maxY > done.frame.minY - 4 { app.swipeUp(velocity: .slow); app.waitForSettled(timeout: 3) }
         if seven.isEnabled {
             seven.tap()
-            sleep(1)
+            app.waitForSettled(timeout: 5)
             shot(app, "filtros-7")
             let label = app.staticTexts["decide-filters-count"].label
             let top = label.split(whereSeparator: { !$0.isNumber }).first.map(String.init)
             let ver = done.label.split(whereSeparator: { !$0.isNumber }).first.map(String.init)
             if let top, let ver { XCTAssertEqual(top, ver, "arriba («\(label)») y «\(done.label)» dicen lo mismo") }
         }
-        app.swipeUp(); sleep(1); shot(app, "filtros-medio")
-        app.swipeUp(); sleep(1); shot(app, "filtros-abajo")
+        app.swipeUp(); app.waitForSettled(timeout: 3); shot(app, "filtros-medio")
+        app.swipeUp(); app.waitForSettled(timeout: 3); shot(app, "filtros-abajo")
     }
 }

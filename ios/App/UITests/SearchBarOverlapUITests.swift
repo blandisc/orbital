@@ -19,22 +19,22 @@ final class SearchBarOverlapUITests: XCTestCase {
         app.launch()
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 30), "Buscar abre con su campo")
-        sleep(2)
+        app.waitForSettled()
         shot(app, "0-arriba")
         let window = app.windows.firstMatch
         let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
         // Bajar bastante, luego subir un poco (la barra regresa).
         start.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
-        sleep(1)
+        app.waitForSettled(timeout: 5)
         start.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
-        sleep(1); shot(app, "1-abajo")
+        app.waitForSettled(timeout: 5); shot(app, "1-abajo")
         let up = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
         up.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
-        sleep(1); shot(app, "2-subiendo")
+        app.waitForSettled(timeout: 5); shot(app, "2-subiendo")
         up.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
-        sleep(1); shot(app, "3-mas-arriba")
+        app.waitForSettled(timeout: 5); shot(app, "3-mas-arriba")
         up.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
-        sleep(1); shot(app, "4-hasta-arriba")
+        app.waitForSettled(timeout: 5); shot(app, "4-hasta-arriba")
         // Lo que se ve bajo el campo no queda tapado: ningún elemento tocable empieza por arriba de su orilla de abajo.
         if field.exists && field.isHittable {
             let covered = app.buttons.allElementsBoundByIndex.filter { b in

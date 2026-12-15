@@ -65,7 +65,7 @@ final class MacFlowsUITests: XCTestCase {
         let strip = app.descendants(matching: .any)["mac-tabs"].firstMatch
         XCTAssertTrue(strip.waitForExistence(timeout: 15), "sin la cápsula de pestañas de la Mac")
         strip.buttons[name].firstMatch.tap()
-        sleep(2)
+        app.waitForSettled(timeout: 5)
     }
 
     /// Buscar desde la cápsula de la lupa y abrir el primer resultado que se llame así.
@@ -96,7 +96,7 @@ final class MacFlowsUITests: XCTestCase {
         let video = app.otherElements["player"].firstMatch
         _ = video.waitForExistence(timeout: 15)
         XCTAssertTrue(video.exists || app.buttons["player-close"].waitForExistence(timeout: 10), "no abrió el reproductor")
-        sleep(seconds)
+        sleep(seconds)   // espera-fija: el video tiene que correr más de 20 s para que cuente como visto
         shot("reproductor")
         if withEscape {
             app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
@@ -108,7 +108,7 @@ final class MacFlowsUITests: XCTestCase {
             close.tap()
         }
         XCTAssertTrue(gone(app.otherElements["player"].firstMatch, 10), "el reproductor no se cerró")
-        sleep(2)
+        app.waitForSettled(timeout: 5)
         shot("reproductor-cerrado")
     }
 
@@ -129,7 +129,7 @@ final class MacFlowsUITests: XCTestCase {
         if saved.waitForExistence(timeout: 5) { saved.tap() }
         let myList = button("saved-tab-mylist")
         myList.tap()
-        sleep(2)
+        app.waitForSettled(timeout: 5)
     }
 
     func savedPoster(_ name: String) -> XCUIElement {
@@ -148,7 +148,7 @@ final class MacFlowsUITests: XCTestCase {
     /// Variación: saltarla a medias, volver a abrirla desde Ajustes (por tu foto) y ahora sí terminarla.
     func testGuideCloseHalfwayAndReopen() {
         launch(["-demo-first-run", "-demo-signed-out", "-demo-no-tv"])
-        wait("Todo lo que quieres ver, en un solo lugar.", 25); sleep(3)
+        wait("Todo lo que quieres ver, en un solo lugar.", 25); button("guide-next").waitForHittable()
         button("guide-next").tap()
         wait("Sigue donde te quedaste")   // v3: en la Mac no hay paso de la TV
         button("guide-skip-all").tap()
@@ -172,7 +172,7 @@ final class MacFlowsUITests: XCTestCase {
     }
 
     private func walkGuideFromWelcome() {
-        wait("Todo lo que quieres ver, en un solo lugar.", 25); sleep(3)
+        wait("Todo lo que quieres ver, en un solo lugar.", 25); button("guide-next").waitForHittable()
         shot("guia-1-bienvenida")
         button("guide-next").tap(); wait("Sigue donde te quedaste")   // v3: Trakt, luego tu nube
         button("guide-skip").tap(); wait("Para ver aquí, conecta un servicio de nube")
@@ -211,7 +211,6 @@ final class MacFlowsUITests: XCTestCase {
         try XCTSkipIf(true, "pendiente: la demo no tiene una versión que arranque para este título")
         launch(Self.canPlay)
         app.typeKey("2", modifierFlags: .command)
-        sleep(3)
         let poster = app.buttons.matching(identifier: "title-link").element(boundBy: 2)
         XCTAssertTrue(poster.waitForExistence(timeout: 25), "Explorar sin pósters")
         let name = poster.label.components(separatedBy: ",").first ?? poster.label
@@ -220,7 +219,7 @@ final class MacFlowsUITests: XCTestCase {
         playFromTitle()
         watchAndClose(withEscape: false)
         app.typeKey("1", modifierFlags: .command)
-        sleep(2)
+        waitUntil(5) { app.buttons["Inicio"].firstMatch.isSelected }
         shot("cmd1-tras-reproductor")
         XCTAssertTrue(app.buttons["Inicio"].firstMatch.isSelected, "⌘1 no llevó a Inicio después de cerrar el reproductor con Esc")
         continueRailHas(name)
@@ -238,7 +237,6 @@ final class MacFlowsUITests: XCTestCase {
         shot("guardada")
         // En la Mac las pestañas solo están en las pantallas de arriba (como la tele): desde la ficha, «Atrás» y luego Biblioteca.
         app.buttons["BackButton"].firstMatch.tap()
-        sleep(1)
         openMyList()
         // El Trakt de la demo guarda lo nuevo con su IMDb por nombre (con Trakt de verdad llega «The Matrix»).
         let matrix = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Matrix' OR label CONTAINS 'tt0133093'")).firstMatch
@@ -265,7 +263,7 @@ final class MacFlowsUITests: XCTestCase {
                 break
             }
             app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])   // ya guardado: el menú dice «Quitar de Mi lista»
-            sleep(1)
+            app.buttons["Quitar de Mi lista"].firstMatch.waitForDisappearance(timeout: 3)
         }
         XCTAssertFalse(name.isEmpty, "ningún póster de Explorar ofreció «Guardar»")
         wait("Guardada en Mi lista", 8)
@@ -323,9 +321,9 @@ final class MacFlowsUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 8), "«Deshacer» no la regresó")
         shot("deshecho-seguir-viendo")
         remove()
-        sleep(12)   // pasa el aviso y el plazo para deshacer: ahora sí sale del aparato
-        app.typeKey("3", modifierFlags: .command); sleep(2)
-        app.typeKey("1", modifierFlags: .command); sleep(3)
+        sleep(12)   // espera-fija: pasa el aviso y el plazo para deshacer: ahora sí sale del aparato
+        app.typeKey("3", modifierFlags: .command); waitUntil(5) { !head.exists }
+        app.typeKey("1", modifierFlags: .command); _ = head.waitForExistence(timeout: 10); app.waitForSettled(timeout: 5)
         XCTAssertFalse(card.exists, "The Office volvió a Seguir viendo al regresar")
         shot("seguir-viendo-sin-the-office")
     }

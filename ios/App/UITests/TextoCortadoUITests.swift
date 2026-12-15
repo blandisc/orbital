@@ -16,7 +16,6 @@ final class TextoCortadoUITests: XCTestCase {
 
     func testElMedidorEncuentraTresCortesConocidos() throws {
         let app = DesignProbe.launch(["-demo-tab", "0", "-ds-autoprueba-cortes"])
-        sleep(4)
         let panel = app.descendants(matching: .any).matching(identifier: "ds-cortes-autoprueba").firstMatch
         XCTAssertTrue(panel.waitForExistence(timeout: 15))
         let inside = try cuts(app).filter { panel.frame.insetBy(dx: -1, dy: -1).contains($0.frame) }
@@ -25,7 +24,7 @@ final class TextoCortadoUITests: XCTestCase {
 
     private func check(_ screen: String, _ args: [String]) throws {
         let app = DesignProbe.launch(args + ["-ds-medir-cortes"])
-        sleep(6)
+        app.waitForSettled()
         let found = try cuts(app).filter { app.frame.intersects($0.frame) }
         let labels = app.staticTexts.allElementsBoundByIndex.map { ($0.label, $0.frame) }
         let named = found.map { c -> String in

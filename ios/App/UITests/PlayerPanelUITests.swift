@@ -7,7 +7,7 @@ final class PlayerPanelUITests: XCTestCase {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-title", "series:tt0386676", "-demo-open", "play"]
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
-        sleep(9)
+        _ = app.buttons["Cargando"].waitForDisappearance(timeout: 20)
         // Una sola entrada: el botón de subtítulos de la barra (ya no hay «Audio y subtítulos» en el «⋯»).
         let subtitles = app.buttons["player-next-subtitle"]
         if !subtitles.waitForExistence(timeout: 3) { app.tap() }
@@ -17,7 +17,8 @@ final class PlayerPanelUITests: XCTestCase {
         let versionTab = app.buttons["Versión"]
         XCTAssertTrue(versionTab.waitForExistence(timeout: 5), "abre «Audio y subtítulos» con su pestaña «Versión»")
         XCTAssertTrue(app.buttons["Audio y subtítulos"].exists)
-        sleep(1)   // que el panel termine de entrar: un toque a media animación cae donde la pestaña aún no está
+        XCTAssertTrue(versionTab.waitForHittable(timeout: 5))   // que el panel termine de entrar: un toque a media animación no cae
+        app.waitForSettled(timeout: 5)
         versionTab.tap()
         _ = app.buttons["Por idioma"].waitForExistence(timeout: 5)
         XCTAssertTrue(app.buttons["Por idioma"].exists, "la pestaña «Versión», por idioma o todas las fuentes")
@@ -78,7 +79,7 @@ final class PlayerPanelUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
         XCTAssertTrue(app.buttons["Ahora no"].waitForExistence(timeout: 15), "la tarjeta del siguiente episodio")
-        sleep(2)
+        app.waitForSettled(timeout: 5)
         if let folder = ProcessInfo.processInfo.environment["SHOTS"] {
             try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/upnext-cinta.png"))
         }
@@ -96,8 +97,7 @@ final class PlayerPanelUITests: XCTestCase {
                                "-demo-player-state", "upnext"]
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
-        sleep(9)
-        XCTAssertTrue(app.buttons["Ahora no"].waitForExistence(timeout: 10), "la tarjeta del siguiente episodio")
+        XCTAssertTrue(app.buttons["Ahora no"].waitForExistence(timeout: 20), "la tarjeta del siguiente episodio")
         app.tap()
         if !app.buttons["player-more"].waitForExistence(timeout: 3) { app.tap() }
         let more = app.buttons["player-more"]
@@ -105,7 +105,7 @@ final class PlayerPanelUITests: XCTestCase {
         more.tap()
         let lock = app.buttons["player-lock"]
         XCTAssertTrue(lock.waitForExistence(timeout: 3), "el «⋯» abre con Bloquear")
-        sleep(6)   // más que lo que tardan los controles en esconderse: el globo sigue abierto
+        sleep(6)   // espera-fija: más que lo que tardan los controles en esconderse; se mide que el globo sigue abierto
         XCTAssertTrue(lock.exists, "con el «⋯» abierto los controles no se esconden")
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); shot.name = "player-more"; shot.lifetime = .keepAlways; add(shot)
         lock.tap()
@@ -128,7 +128,7 @@ final class PlayerPanelUITests: XCTestCase {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-title", "series:tt0386676", "-demo-open", "play"]
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
-        sleep(9)
+        _ = app.buttons["Cargando"].waitForDisappearance(timeout: 20)
         if !app.buttons["player-more"].waitForExistence(timeout: 3) { app.tap() }
         XCTAssertTrue(app.buttons["player-more"].waitForExistence(timeout: 5))
         app.buttons["player-more"].tap()   // el zoom va en el «⋯», con el modo puesto a la derecha
@@ -145,9 +145,9 @@ final class PlayerPanelUITests: XCTestCase {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-title", "series:tt0386676", "-demo-open", "play", "-demo-player-portrait"]
         XCUIDevice.shared.orientation = .portrait
         app.launch()
-        sleep(8)
+        _ = app.buttons["Cargando"].waitForDisappearance(timeout: 20)
         let more = app.buttons["player-more"]
-        if !more.isHittable { app.tap() }
+        if !more.waitForHittable(timeout: 3) { app.tap() }
         XCTAssertTrue(more.waitForExistence(timeout: 10))
         more.tap()
         XCTAssertTrue(app.buttons["player-lock"].waitForExistence(timeout: 5))

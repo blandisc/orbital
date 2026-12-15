@@ -29,7 +29,7 @@ final class RelatedTitlesUITests: XCTestCase {
         let wait = XCTNSPredicateExpectation(predicate: gone, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [wait], timeout: 25), .completed, "la sugerencia abre su propia ficha", file: file, line: line)
         for _ in 0..<6 {
-            usleep(500_000)
+            usleep(500_000)   // espera-fija: se mira 3 s que la ficha nueva se quede (que NO regrese)
             XCTAssertFalse(tapped.exists && tapped.isHittable, "y se queda ahí (no regresa a la ficha de donde salió)", file: file, line: line)
         }
     }

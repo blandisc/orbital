@@ -48,6 +48,12 @@ class GuideUITestCase: XCTestCase {
         return found
     }
 
+    /// La bienvenida entra con su animación: se espera a que «Siguiente» se pueda tocar y la pantalla quede quieta.
+    func welcomeSettled() {
+        waitUntil(10) { app.buttons.matching(identifier: "guide-next").allElementsBoundByIndex.contains { $0.isHittable } }
+        app.waitForSettled(timeout: 8)
+    }
+
     /// El botón que sigue (el de la página a la vista), dentro de la pantalla y tocable.
     func nextButton(file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let buttons = app.buttons.matching(identifier: "guide-next")
@@ -78,7 +84,7 @@ class GuideUITestCase: XCTestCase {
     /// De la bienvenida a tu nube (v3, 18 nov 2026): la TV y Trakt se dejan para después.
     func toTheCloud() {
         launch(["-demo-first-run", "-demo-signed-out", "-demo-no-tv"])
-        wait("Todo lo que quieres ver, en un solo lugar.", 20); sleep(4)
+        wait("Todo lo que quieres ver, en un solo lugar.", 20); welcomeSettled()
         next(); wait("¿Ya usas Orbital en la TV?")
         app.buttons["guide-skip"].firstMatch.tap(); wait("Sigue donde te quedaste")
         app.buttons["guide-skip"].firstMatch.tap(); wait("Para ver aquí, conecta un servicio de nube")
@@ -89,7 +95,7 @@ class GuideUITestCase: XCTestCase {
     func walkTheGuide(capture: Bool) {
         let c: (String) -> Void = { name in if capture { self.shot(name) } }
         launch(["-demo-first-run", "-demo-signed-out", "-demo-no-tv"])
-        wait("Todo lo que quieres ver, en un solo lugar.", 20); sleep(4); c("01-bienvenida")
+        wait("Todo lo que quieres ver, en un solo lugar.", 20); welcomeSettled(); c("01-bienvenida")
         next(); wait("¿Ya usas Orbital en la TV?"); c("02-tv")
         app.buttons["guide-skip"].firstMatch.tap(); wait("Sigue donde te quedaste"); c("03-trakt")
         next(); wait("Esperando a que lo apruebes"); c("04-trakt-codigo")   // TK-C3: «Conectar Trakt» abre el código
@@ -149,7 +155,7 @@ final class OnboardingUITests: GuideUITestCase {
         wait("Todo lo que quieres ver, en un solo lugar.")
         // Fernando, 18 nov 2026: desde Aprende es la guía de práctica, «que no registres cosas»: lo dice arriba.
         XCTAssertTrue(app.descendants(matching: .any)["guide-practice"].firstMatch.waitForExistence(timeout: 5), "dice que es de práctica")
-        sleep(4)
+        welcomeSettled()
         // La TV de práctica: «Sí, conectar mi TV» conecta de mentira (sin cámara ni código) y sigue.
         next(); wait("¿Ya usas Orbital en la TV?")
         next(); wait("Listo, trajimos lo de tu TV", 10)

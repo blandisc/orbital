@@ -14,7 +14,7 @@ final class DiscoveryTourUITests: XCTestCase {
     }
 
     private func shot(_ name: String) {
-        sleep(3)
+        app.waitForSettled(timeout: 6)
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/\(name).png"))
     }
 
