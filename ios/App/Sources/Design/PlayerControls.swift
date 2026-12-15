@@ -24,11 +24,11 @@ struct PlayerCircleGlyph: View {
     let symbol: String
     /// El color del glifo: el de siempre o, prendido, turquesa (las teclas de la pausa de los juegos).
     var tint: Color = DS.text
+    var sheetGlass = false   // CL-C: en la pausa de los juegos, el vidrio del color de lo que juegas (como las hojas del reproductor)
     var body: some View {
-        Image(systemName: symbol).font(DS.TextRecipe.secondary.font.weight(DS.Weight.strong)).foregroundStyle(tint)
+        let glyph = Image(systemName: symbol).font(DS.TextRecipe.secondary.font.weight(DS.Weight.strong)).foregroundStyle(tint)
             .frame(width: DS.PlayerPanel.circle, height: DS.PlayerPanel.circle)
-            .glassEffect(.regular.interactive(), in: Circle())
-            .contentShape(Circle())
+        Group { if sheetGlass { glyph.playerSheetGlass(in: Circle()) } else { glyph.glassEffect(.regular.interactive(), in: Circle()) } }.contentShape(Circle())
     }
 }
 
@@ -327,6 +327,7 @@ struct Toast: View {
     let dismiss: () -> Void
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var inUse = false   // el dedo o el puntero encima: su tiempo no corre (`noticeInUse`)
     /// AV1 (Fernando, 8 nov; como la TV): primero el ícono, luego la cápsula crece desde él con un rebote y al final el texto.
     @State private var iconIn = false
@@ -357,7 +358,7 @@ struct Toast: View {
         // (sin «›»: la flecha es para ir a otra pantalla).
         HStack(spacing: DS.Space.s2) {
             Group {
-                if let art {
+                if typeSize.isAccessibilitySize { EmptyView() } else if let art {   // letra muy grande: sin ícono ni dato, como DSToastPill
                     RemoteImage(url: art, maxPoints: DS.Toast.art) { phase in
                         if case .success(let image) = phase { image.resizable().scaledToFit() } else { DS.fillStrong }
                     }
@@ -371,8 +372,8 @@ struct Toast: View {
             VStack(alignment: .leading, spacing: 0) {
                 // El título y el dato, en dos renglones si hace falta: en un iPhone angosto, o junto al panel abierto, se cortaba
                 // justo lo que importa («Subtítulos ajustados a tu…», 7 dic 2026).
-                title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                if let detail { detail.recipe(.caption).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
+                title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(2).minimumScaleFactor(DS.Size.statScale).fixedSize(horizontal: false, vertical: true)
+                if let detail, !typeSize.isAccessibilitySize { detail.recipe(.caption).lineLimit(2).minimumScaleFactor(DS.Size.statScale).fixedSize(horizontal: false, vertical: true) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .opacity(textIn ? 1 : 0).offset(x: textIn ? 0 : DS.Toast.textSlide)

@@ -128,6 +128,7 @@ struct GamePlayView: View {
                 EmptyView()
             }
         }
+        .playerSheetTint(art: game.colorArt)   // CL-C: la pausa, del color del juego
     }
 }
 

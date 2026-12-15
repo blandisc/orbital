@@ -111,3 +111,8 @@ extension View {
     /// Cómo entra y sale la pausa de un juego (`GamePauseStage`).
     func gamePauseTransition() -> some View { modifier(GamePauseTransition()) }
 }
+
+extension GameItem {
+    /// CL-C: el arte que da color a la pausa (`playerSheetTint(art:)`), el mismo que tiñe el telón al abrir el juego.
+    var colorArt: String? { (art.cover ?? art.hero)?.absoluteString }
+}

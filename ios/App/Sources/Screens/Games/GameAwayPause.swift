@@ -23,6 +23,7 @@ struct GameAwayPause: View {
             GamePauseStage(frozen: photo, resume: resume) {
                 GamePause(title: game.title, keys: [], resume: resume, back: stay) { EmptyView() }
             }
+            .playerSheetTint(art: game.colorArt)   // CL-C: la pausa, del color del juego
         }
         .statusBarHidden()
         .accessibilityElement(children: .contain)

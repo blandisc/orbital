@@ -294,7 +294,7 @@ struct SceneNotice: View {
     var body: some View {
         HStack(spacing: DS.Space.s2) {
             Image(systemName: symbol).foregroundStyle(DS.fresh)
-            text.recipe(.footnote, color: DS.text).lineLimit(2)
+            text.recipe(.footnote, color: DS.text).lineLimit(2).minimumScaleFactor(DS.Size.statScale)   // letra muy grande: se achica, no «…»
             Spacer(minLength: 0)
         }
         .padding(DS.Space.s2)

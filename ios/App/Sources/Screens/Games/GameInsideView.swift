@@ -275,6 +275,7 @@ struct GameInsideView: View {
                     .disabled(!gate.canOpenMoment)
             }
         }
+        .playerSheetTint(art: game.colorArt)   // CL-C: la pausa, del color del juego
     }
 
     private var saveLine: InsideGame.SaveLine {

@@ -157,6 +157,19 @@ extension DesignRulesTests {
                       "el detalle en dos renglones y se achica; con letra muy grande, solo el título")
         XCTAssertTrue(pill.contains("            }\n            .fixedSize(horizontal: false, vertical: true)   // con letra muy grande"),
                       "el aviso toma el alto de sus dos renglones")
+        // Regla 16 (15 dic 2026): el aviso de la app (`Toast`, el ámbar al volver de un juego) se cortaba en «E…» con letra muy
+        // grande. Todo aviso que flota se lee entero: sin ícono ni dato con letra muy grande, y lo que tiene tope de renglones se achica.
+        let design = try sources(["Design"])
+        let toast = try XCTUnwrap(design.first { $0.name == "PlayerControls.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(toast.contains("if typeSize.isAccessibilitySize { EmptyView() } else if let art {"), "el aviso de la app, sin ícono con letra muy grande")
+        XCTAssertTrue(toast.contains("if let detail, !typeSize.isAccessibilitySize { detail"), "el aviso de la app, sin dato con letra muy grande")
+        for (file, start) in [("PlayerControls.swift", "struct Toast: View"), ("PlayerIndicators.swift", "struct DSToastPill: View"), ("StoryScenes.swift", "struct SceneNotice: View")] {
+            let lines = try XCTUnwrap(design.first { $0.name == file }).lines
+            let from = try XCTUnwrap(lines.firstIndex { $0.hasPrefix(start) }, start)
+            let to = lines[(from + 1)...].firstIndex { $0.hasPrefix("struct ") || $0.hasPrefix("extension ") } ?? lines.endIndex
+            let cut = lines[from..<to].filter { $0.contains(".lineLimit(") && !$0.contains(".minimumScaleFactor(") }
+            XCTAssertEqual(cut, [], "\(start): con tope de renglones y sin achicarse, la letra muy grande lo corta en «…»")
+        }
     }
 
     func testGameNoticesWaitWhileHeldAndFadeOut() throws {
@@ -210,10 +223,17 @@ extension DesignRulesTests {
         let consola = try String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
         // Sin paneles: cada vidrio es un círculo o una cápsula, recortado a su forma, y no hay otros.
         XCTAssertEqual(Self.pauseGlassOffenders(piece, kind: .orbital), [], "GamePause: solo círculos y cápsulas de vidrio")
+        // CL-C (Fer, 14 dic 2026): la pausa, del color de lo que juegas, con la pieza de las hojas del reproductor.
+        XCTAssertFalse(piece.contains(".glassEffect(.regular.interactive(), in:"), "GamePause: el vidrio gris de siempre ya no; va `playerSheetGlass`")
+        XCTAssertEqual(piece.components(separatedBy: "sheetGlass: true)").count - 1, 2, "las teclas y «Guardar momento», en el vidrio teñido")
+        for host in ["GameInsideView.swift", "GamePlayView.swift", "GameAwayPause.swift"] {
+            XCTAssertTrue(try code(host).contains(".playerSheetTint(art: game.colorArt)"), "\(host): la pausa toma el color del juego")
+        }
         XCTAssertEqual(Self.pauseGlassOffenders(stage, kind: .orbital), [], "GamePauseStage: sin vidrio propio")
         XCTAssertEqual(Self.pauseGlassOffenders(consola, kind: .consola), [], "PausaOrbital: solo vidrioDePausa(Circle()) y vidrioDePausa(Capsule())")
-        XCTAssertEqual(piece.components(separatedBy: ".glassEffect(").count - 1, 4,
-                       "GamePause: «Volver» (cápsula y, de lado, círculo), «Seguir» y la cápsula de momentos (las teclas usan el círculo del reproductor)")
+        XCTAssertEqual(piece.components(separatedBy: ".playerSheetGlass(in:").count - 1, 3,
+                       "GamePause: «Volver» (cápsula y, de lado, círculo) y la cápsula de momentos, teñidos (las teclas usan el círculo del reproductor)")
+        XCTAssertEqual(piece.components(separatedBy: ".glassEffect(").count - 1, 1, "GamePause: «Seguir», el único con su propio tinte")
         XCTAssertEqual(stage.components(separatedBy: ".glassEffect(").count - 1, 0)
         XCTAssertEqual(consola.components(separatedBy: ".vidrioDePausa(").count - 1, 4, "PausaOrbital: la tecla, «Volver» (círculo y cápsula) y «Seguir»")
         for (name, text) in [("GamePause", piece), ("GamePauseStage", stage), ("PausaOrbital", consola)] {
@@ -242,17 +262,18 @@ extension DesignRulesTests {
                       && piece.contains("if layout.form.deLado {   // acostado, también con letra muy grande (AX1-B)")
                       && piece.contains(".resizable().scaledToFit().fontWeight(DS.Weight.strong)\n                                .frame(width: DS.Games.pauseBackGlyph, height: DS.Games.pauseBackGlyph)")
                       && !piece.contains("resumeRow")
-                      && piece.contains("Label(\"Seguir\", systemImage: \"play.fill\").recipe(.labelLarge, color: DS.text)\n                    .lineLimit(1).minimumScaleFactor(bigType ? DS.Games.pauseResumeShrink : DS.Size.statScale)")
+                      && piece.contains("actionLabel(\"Seguir\", symbol: \"play.fill\")\n                    .lineLimit(1).minimumScaleFactor(bigType ? DS.Games.pauseResumeShrink : DS.Size.statScale)")
                       && piece.contains("private var actionHeight: CGFloat { bigType ? DS.Games.pauseResume : resumeHeight }"),
                       "con letra muy grande, de pie «Volver» encima de «Seguir» y acostado en su círculo al lado, sin el alto escalado")
         // MD1-B (Fer, 14 dic 2026): acostado, el último momento llena el ancho de la columna.
         XCTAssertTrue(piece.contains("if layout.form.deLado { wide(last) } else { row }")
                       && piece.contains("GameMomentButton(moment: last, open: open, delete: delete, caption: false)"),
                       "acostado, el último momento a todo lo ancho, con cuándo fue y «Todos» debajo")
-        XCTAssertTrue(piece.contains("recipe(.labelLarge, color: DS.text)\n                    .lineLimit(1).minimumScaleFactor(bigType ? DS.Games.pauseResumeShrink : DS.Size.statScale)")
-                      && piece.contains("recipe(.labelLarge, color: DS.text)\n                        .lineLimit(1).minimumScaleFactor(DS.Size.statScale)"),
+        XCTAssertTrue(piece.contains("symbol: \"play.fill\")\n                    .lineLimit(1).minimumScaleFactor(bigType ? DS.Games.pauseResumeShrink : DS.Size.statScale)")
+                      && piece.contains("symbol: \"arrow.uturn.backward\")\n                        .lineLimit(1).minimumScaleFactor(DS.Size.statScale)"),
                       "«Seguir» y «Volver» en un renglón que se achica (acostado con letra muy grande se partían letra por letra)")
-        XCTAssertEqual(piece.components(separatedBy: ".labelStyle(GamePauseActionLabel(wordOnly: bigType))").count - 1, 2,
+        XCTAssertTrue(piece.contains("if bigType { Text(title).recipe(.labelLarge, color: DS.text) } else { Label(title, systemImage: symbol).recipe(.labelLarge, color: DS.text) }")
+                      && piece.components(separatedBy: "actionLabel(\"").count - 1 == 2,
                        "con letra muy grande, «Volver» y «Seguir» solo con la palabra (el ícono la cortaba)")
         // El velo acostado va del lado del juego y se voltea con la columna; los avisos de giro los enciende la pausa misma.
         XCTAssertTrue(piece.contains(".background { GamePauseVeil(form: layout.form).padding(left ? .trailing : .leading, -DS.Games.pauseSideVeil) }"),
@@ -262,8 +283,8 @@ extension DesignRulesTests {
                       && stage.contains(".onDisappear { Orientation.endDeviceNotifications() }"),
                       "la pausa enciende sus propios avisos de giro (la de regreso de una consola se abre sin el juego)")
         XCTAssertTrue(stage.contains("guard await Task.nap(for: DS.Games.pauseRotateSettle) else { return }"), "vuelve a ver la isla cuando termina de girar")
-        XCTAssertTrue(piece.contains("Label(\"Volver\", systemImage: \"arrow.uturn.backward\").recipe(.labelLarge, color: DS.text)")
-                      && piece.contains("Label(\"Seguir\", systemImage: \"play.fill\").recipe(.labelLarge, color: DS.text)"),
+        XCTAssertTrue(piece.contains("actionLabel(\"Volver\", symbol: \"arrow.uturn.backward\")")
+                      && piece.contains("actionLabel(\"Seguir\", symbol: \"play.fill\")"),
                       "«Volver» y «Seguir» con la misma letra: la jerarquía la da el turquesa")
         XCTAssertTrue(piece.contains(".accessibilityLabel(key.name)"), "VoiceOver dice el nombre de la tecla, no su ícono")
         XCTAssertTrue(piece.contains(".accessibilityValue(expanded ? Text(\"Abierta\") : Text(\"Cerrada\"))"), "la cápsula dice si está abierta")
@@ -292,7 +313,7 @@ extension DesignRulesTests {
             if code.contains("RoundedRectangle") || code.contains(".rect(") || code.contains("Material") { offenders.append(line) }
             switch kind {
             case .orbital:
-                guard code.contains(".glassEffect(") else { continue }
+                guard code.contains(".glassEffect(") || code.contains(".playerSheetGlass(") else { continue }
                 let shape = code.contains("in: Circle())") ? "Circle()" : code.contains("in: Capsule())") ? "Capsule()" : nil
                 let next = i + 1 < lines.count ? lines[i + 1] : ""
                 if shape == nil || !next.contains(".clipShape(\(shape ?? ""))") { offenders.append(line) }

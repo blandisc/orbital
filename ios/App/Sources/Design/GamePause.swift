@@ -245,19 +245,18 @@ struct GamePause<Moments: View>: View {
                         .frame(width: actionHeight, height: actionHeight)
                         .background {
                             Circle().fill(.clear)
-                                .glassEffect(.regular.interactive(), in: Circle())   // sobre el juego, como el reproductor
+                                .playerSheetGlass(in: Circle())   // sobre el juego, del color de lo que juegas (CL-C)
                                 .clipShape(Circle())
                         }
                         .contentShape(Circle())
                 } else {
-                    Label("Volver", systemImage: "arrow.uturn.backward").recipe(.labelLarge, color: DS.text)
+                    actionLabel("Volver", symbol: "arrow.uturn.backward")
                         .lineLimit(1).minimumScaleFactor(DS.Size.statScale)   // con letra muy grande, un renglón que se achica
-                        .labelStyle(GamePauseActionLabel(wordOnly: bigType))
                         .padding(.horizontal, DS.Space.s4).padding(.vertical, actionsStacked ? DS.Space.s2 : 0)
                         .frame(maxWidth: actionsStacked ? .infinity : nil, minHeight: actionHeight)
                         .background {
                             Capsule().fill(.clear)
-                                .glassEffect(.regular.interactive(), in: Capsule())   // sobre el juego, como el reproductor
+                                .playerSheetGlass(in: Capsule())   // sobre el juego, del color de lo que juegas (CL-C)
                                 .clipShape(Capsule())
                         }
                         .contentShape(Capsule())
@@ -269,9 +268,8 @@ struct GamePause<Moments: View>: View {
             .accessibilityHint(Text("Sigues justo aquí al volver"))
             .accessibilityIdentifier("pause-back")
             Button(action: resume) {
-                Label("Seguir", systemImage: "play.fill").recipe(.labelLarge, color: DS.text)
+                actionLabel("Seguir", symbol: "play.fill")
                     .lineLimit(1).minimumScaleFactor(bigType ? DS.Games.pauseResumeShrink : DS.Size.statScale)   // acostado con letra muy grande se partía letra por letra
-                    .labelStyle(GamePauseActionLabel(wordOnly: bigType))
                     .padding(.horizontal, DS.Space.s4)   // con letra muy grande, la palabra no toca la orilla de la cápsula
                     .padding(.vertical, actionsStacked ? DS.Space.s2 : 0)
                     .frame(maxWidth: .infinity, minHeight: actionHeight)
@@ -332,7 +330,7 @@ struct GameMomentStrip: View {
                     .accessibilityHint(expanded ? Text("Esconde tus momentos") : Text("Muestra tus momentos"))
                     .accessibilityIdentifier("pause-moments")
                 Spacer(minLength: 0)   // «Guardar» en la orilla
-                Button(action: save) { PlayerCircleGlyph(symbol: DS.Symbol.saveState) }
+                Button(action: save) { PlayerCircleGlyph(symbol: DS.Symbol.saveState, sheetGlass: true) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Guardar un momento"))
                     .accessibilityHint(full ? Text("Reemplaza el más viejo") : Text(verbatim: ""))
@@ -393,7 +391,7 @@ struct GameMomentStrip: View {
         .frame(minHeight: DS.PlayerPanel.circle)
         .background {
             Capsule().fill(.clear)
-                .glassEffect(.regular.interactive(), in: Capsule())   // sobre el juego, como el reproductor
+                .playerSheetGlass(in: Capsule())   // sobre el juego, del color de lo que juegas (CL-C)
                 .clipShape(Capsule())
         }
         .contentShape(Capsule())
@@ -429,7 +427,7 @@ private struct GamePauseKeyLabel: View {
     var inline = false
 
     var body: some View {
-        let glyph = PlayerCircleGlyph(symbol: symbol, tint: active ? DS.switchOn : DS.text)
+        let glyph = PlayerCircleGlyph(symbol: symbol, tint: active ? DS.switchOn : DS.text, sheetGlass: true)
         if inline {
             HStack(spacing: DS.Space.s2) { glyph; name.recipe(.labelLarge) }
         } else {
@@ -442,11 +440,10 @@ private struct GamePauseKeyLabel: View {
     }
 }
 
-/// «Volver» y «Seguir»: con letra muy grande, solo la palabra (el ícono, del tamaño de la letra, no dejaba lugar y la cortaba).
-private struct GamePauseActionLabel: LabelStyle {   // ds-exception: escoge entre los dos nativos (palabra sola o con ícono)
-    let wordOnly: Bool
-    func makeBody(configuration: Configuration) -> some View {
-        if wordOnly { configuration.title } else { Label { configuration.title } icon: { configuration.icon } }
+private extension GamePause {
+    /// «Volver» y «Seguir»: con letra muy grande, solo la palabra (el ícono, del tamaño de la letra, no dejaba lugar y la cortaba).
+    @ViewBuilder func actionLabel(_ title: LocalizedStringKey, symbol: String) -> some View {
+        if bigType { Text(title).recipe(.labelLarge, color: DS.text) } else { Label(title, systemImage: symbol).recipe(.labelLarge, color: DS.text) }
     }
 }
 

@@ -103,7 +103,7 @@ struct GameLaunchView: View {
                 DSIconButton(symbol: "xmark", label: "Cerrar", size: .regular) { close(nil) }.shownKeyboardShortcut(.cancelAction).padding(DS.Space.gutter)
             }
         }
-        .task { await tint.load((game.art.cover ?? game.art.hero)?.absoluteString) }
+        .task { await tint.load(game.colorArt) }
         // Un solo intento a la vez y ligado al telón: al cerrarlo («No abrir», ✕) se cancela. Antes «Reintentar» o «Jugar así»
         // lanzaban tareas sueltas y el juego se abría aunque ya hubieras cerrado (revisión del 11 dic 2026).
         .task(id: attempt) { await open(phone) }

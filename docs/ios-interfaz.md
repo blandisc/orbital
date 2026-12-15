@@ -720,12 +720,16 @@ ancho de la columna), así el juego no queda apagado; cada tecla en el círculo 
 (`PlayerCircleGlyph`) con su nombre debajo, en columnas iguales y prendida en turquesa; «Todos» es una tecla más; tus
 momentos, una cápsula con la última foto (redonda como ella; sin ninguno, solo el ícono) y la cuenta, que se abre en los tres
 últimos, con «Guardar» en su círculo en la orilla; «Volver» y «Seguir» con la misma letra y del mismo alto («Seguir» ancho,
-de vidrio teñido de turquesa hasta su orilla, la regla del ×2). Acostado, el juego respeta la isla y no se encima con la
+de vidrio teñido de turquesa hasta su orilla, la regla del ×2); los demás vidrios toman el color del juego con la pieza de las
+hojas del reproductor (CL-C, Fer, 14 dic 2026; `playerSheetGlass`, el color de la portada; la de las consolas sigue gris porque
+no tiene la portada). Acostado, el juego respeta la isla y no se encima con la
 columna (el velo se apaga en el hueco entre los dos), y al girar el iPhone de un lado al otro la columna se pasa al lado
 contrario de la isla; ahí tus momentos se abren en el último a todo el ancho de la columna, con cuándo fue y «Todos» debajo
 (MD1-B, Fer, 14 dic 2026), y con letra muy grande «Volver» sigue en su círculo junto a «Seguir», en un renglón (AX1-B;
 de pie, uno encima del otro): el círculo y su ícono no crecen y «Seguir» toma el resto y se achica, siempre entero. Con letra
-así, los avisos dejan su ícono y su detalle y el título va en dos renglones. Las fotos de los momentos llevan su orilla fina. La de las consolas (`PausaOrbital`) es igual, del mismo
+así, **todo aviso que flota se lee entero**: deja su ícono y su detalle, y el título va en dos renglones que se achican antes de
+cortarse (el de la app, `Toast`, el ámbar al volver de un juego, y el del juego, `DSToastPill`;
+`testToastsReadWholeWithVeryLargeText`). Las fotos de los momentos llevan su orilla fina. La de las consolas (`PausaOrbital`) es igual, del mismo
 `PlanDePausa` (un solo turquesa, el mismo velo, «Más» acostada). `DesignRulesTests.testThePauseLooksLikeThePlayerControls`
 cuenta los vidrios y sus formas y falla si vuelve un panel (`testThePauseGlassCheckSeesAPanel` prueba que lo ve).
 
