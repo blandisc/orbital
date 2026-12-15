@@ -17,3 +17,16 @@ extension DesignRulesTests {
         XCTAssertFalse(sheet.contains("Button(\"Limpiar\")"), "sin la cápsula de texto «Limpiar»")
     }
 }
+
+extension DesignRulesTests {
+    /// Con los dos puntajes y «Cualquiera», todo lo que dice lo puesto dice «o» (el cajón, el cuadro y los resultados).
+    func testLosDosPuntajesDicenYoO() throws {
+        let files = try sources(["Design", "Screens"])
+        let editor = try XCTUnwrap(files.first { $0.name == "FilterRatingEditor.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(editor.contains("f.ratingMatch == .any ? Text(\"\\(tmdb) o \\(stars)\")"), "el resumen de los resultados")
+        XCTAssertTrue(editor.contains("filter.ratingMatch == .any ? \"o\" : \"y\""), "el resumen del cajón")
+        XCTAssertTrue(editor.contains("DSSelector<AdvancedFilter.RatingMatch>"), "el selector «Las dos · Cualquiera»")
+        let tile = try XCTUnwrap(files.first { $0.name == "FilterTile.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(tile.contains("f.ratingEither ? \"o ★\""), "el cuadro de Calificación")
+    }
+}

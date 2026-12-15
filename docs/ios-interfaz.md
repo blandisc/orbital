@@ -953,6 +953,10 @@ tiempo de la hora solo ordenaba.
 - La hoja lleva ✕; con letra de accesibilidad la cuenta baja bajo el título y la hoja se abre completa si no cabe.
 
 
+- **Con los dos puntajes, tú dices si deben pasar los dos o basta uno** (Fer, 15 dic 2026: «en los dos servicios o en
+  cualquiera de los dos»). Con el público y los cinéfilos puestos sale «Las dos · Cualquiera» y su línea, como en los
+  géneros; lo puesto se dice con «y» o con «o» («7+ o ★3.8+»). Con «Cualquiera» se piden también las series (entran por el
+  público) (`AdvancedFilterRatingMatchTests`).
 - **En el filtro avanzado, los selectores van de orilla a orilla y «Limpiar» es un ícono** (FS-A y LF-A, Fer, 15 dic 2026:
   en el Duo abierto «están pegados a un lado»). «Quiero · No quiero», «Todos · Cualquiera» y el estado de las series van del
   ancho de la cuadrícula y del botón de abajo (`DSSelector.filling()`); quitar todos los filtros es un botón de ícono junto a

@@ -144,7 +144,12 @@ extension AdvancedFilter {
         let scale = market * (ask.recent ? Self.recentScale : 1)
         func floor(_ movie: Int, _ tv: Int) -> Int { max(10, Int((Double(series ? tv : movie) * scale).rounded())) }
         var rating = minRating
-        if let lb = activeLetterboxd { rating = max(rating ?? 0, Self.tmdbFloor(letterboxd: lb)) }
+        if let lb = activeLetterboxd {
+            // «Cualquiera»: se pide lo que podría pasar por uno u otro (el piso más bajo) y Letterboxd se revisa después;
+            // las series, que Letterboxd no califica, solo por el público.
+            if ratingEither, let t = minRating { rating = series ? t : min(t, Self.tmdbFloor(letterboxd: lb)) }
+            else { rating = max(rating ?? 0, Self.tmdbFloor(letterboxd: lb)) }
+        }
         var votes: (min: Int?, max: Int?) = (floor(100, 50), nil)
         var order = "popularity.desc"
         // Cada «Qué tan conocida» va por popularidad dentro de su rango: así salen las joyas que sí se reconocen, no la de

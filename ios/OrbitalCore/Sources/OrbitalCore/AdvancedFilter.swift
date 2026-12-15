@@ -17,6 +17,9 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
     /// BA-G (Fer, 14 dic 2026): con varios géneros, salen las que los tienen todos (Y, `with_genres` con «,») o las que tienen
     /// cualquiera de ellos (O, con «|»). Como en la TV.
     public enum GenreMatch: String, Sendable, CaseIterable, Codable { case all, any }
+    /// Con los dos puntajes puestos: que pase en los dos o en cualquiera (Fer, 15 dic 2026: «que tenga un puntaje arriba de
+    /// esto en los dos servicios o en cualquiera de los dos»).
+    public enum RatingMatch: String, Sendable, CaseIterable, Codable { case all, any }
 
     public var format: Format = .all
     public var seriesStatus: SeriesStatus = .any
@@ -42,6 +45,7 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
     public var minRating: Double?
     /// Calificación mínima en Letterboxd, 0.5–5 (nil: cualquiera). Letterboxd es de películas: con ella solo salen películas.
     public var minLetterboxd: Double?
+    public var ratingMatch: RatingMatch = .all
     public var fame: Fame = .any
     /// Países de origen (ISO 3166, «MX») y estudios (ids de TMDB).
     public var countries: Set<String> = []
@@ -150,7 +154,8 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
         // «Que acabe antes de las…» con menos de una hora: no cabe ninguna película (antes se pedían películas de 60 minutos
         // o más y de 40 o menos a la vez, y salía «Nada con esos filtros» sin decir por qué).
         // Solo el mínimo de Letterboxd deja solo películas (Letterboxd no califica series); su orden no (ordenar no quita nada).
-        let onlyMovies = activeLetterboxd != nil
+        // Con «Cualquiera» (los dos puestos) una serie entra por el puntaje del público.
+        let onlyMovies = activeLetterboxd != nil && !ratingEither
         if noMovieFits { return format == .movie || onlyMovies || fame == .blockbusters || onlyMovieGenres ? [] : ["series"] }
         if onlyMovies { return ["movie"] }
         switch format {
@@ -253,6 +258,15 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
     /// El mínimo de Letterboxd que de verdad filtra: con «Series» no cuenta (Letterboxd no califica series), así que ni se
     /// enseña puesto ni suma al «Filtros · N». Una sola fuente para el mosaico, el resumen y la cuenta.
     public var activeLetterboxd: Double? { format == .series ? nil : minLetterboxd }
+    /// Los dos puntajes puestos y basta uno (`ratingMatch`).
+    public var ratingEither: Bool { ratingMatch == .any && minRating != nil && activeLetterboxd != nil }
+    /// Si un resultado pasa los puntajes que se revisan después de pedirlo (Letterboxd; con «Cualquiera», también el del público).
+    public func passesRatings(_ s: Suggestion) -> Bool {
+        guard let lb = activeLetterboxd else { return true }
+        let byLetterboxd = (s.letterboxdRating ?? 0) >= lb
+        guard ratingEither, let t = minRating else { return byLetterboxd }
+        return byLetterboxd || (s.tmdbRating ?? 0) >= t
+    }
 
     /// Lo menos que dura una película (sin esto «Corta» traía cortometrajes de 5 minutos).
     static let featureMinutes = 60
@@ -287,7 +301,7 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
 
 extension AdvancedFilter {
     private enum Keys: String, CodingKey {
-        case format, seriesStatus, genres, genreOrder, genreMatch, excluded, excludedOrder, years, length, endsBy, spread, minRating, minLetterboxd, fame, countries, studios, awards,
+        case format, seriesStatus, genres, genreOrder, genreMatch, excluded, excludedOrder, years, length, endsBy, spread, minRating, minLetterboxd, ratingMatch, fame, countries, studios, awards,
              providers, region, hideWatched, sort
     }
 
@@ -309,6 +323,7 @@ extension AdvancedFilter {
         spread = try c.decodeIfPresent(Bool.self, forKey: .spread) ?? spread
         minRating = try c.decodeIfPresent(Double.self, forKey: .minRating)
         minLetterboxd = try c.decodeIfPresent(Double.self, forKey: .minLetterboxd)
+        ratingMatch = c.saved(RatingMatch.self, .ratingMatch) ?? ratingMatch
         fame = c.saved(Fame.self, .fame) ?? fame
         countries = try c.decodeIfPresent(Set<String>.self, forKey: .countries) ?? countries
         studios = try c.decodeIfPresent(Set<Int>.self, forKey: .studios) ?? studios
@@ -325,7 +340,7 @@ extension AdvancedFilter {
         try c.encode(format, forKey: .format); try c.encode(seriesStatus, forKey: .seriesStatus)
         try c.encode(genres, forKey: .genres); try c.encode(genreOrder, forKey: .genreOrder); try c.encode(genreMatch, forKey: .genreMatch); try c.encode(excluded, forKey: .excluded); try c.encode(excludedOrder, forKey: .excludedOrder); try c.encodeIfPresent(years, forKey: .years)
         try c.encode(length, forKey: .length); try c.encode(endsBy, forKey: .endsBy); try c.encode(spread, forKey: .spread)
-        try c.encodeIfPresent(minRating, forKey: .minRating); try c.encodeIfPresent(minLetterboxd, forKey: .minLetterboxd); try c.encode(fame, forKey: .fame)
+        try c.encodeIfPresent(minRating, forKey: .minRating); try c.encodeIfPresent(minLetterboxd, forKey: .minLetterboxd); try c.encode(ratingMatch, forKey: .ratingMatch); try c.encode(fame, forKey: .fame)
         try c.encode(countries, forKey: .countries); try c.encode(studios, forKey: .studios); try c.encode(awards, forKey: .awards)
         try c.encode(providers, forKey: .providers); try c.encode(region, forKey: .region)
         try c.encode(hideWatched, forKey: .hideWatched); try c.encode(sort, forKey: .sort)

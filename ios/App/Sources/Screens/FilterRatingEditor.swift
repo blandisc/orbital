@@ -28,6 +28,20 @@ struct FilterRatingEditor: View {
             }
             Divider().overlay(DS.hairline)
             letterboxdSection
+            if filter.minRating != nil, filter.activeLetterboxd != nil { ratingMatch.transition(.opacity) }
+        }
+        .animation(DS.Motion.fade, value: filter.minRating != nil && filter.activeLetterboxd != nil)
+    }
+
+    /// Con los dos puestos: que pase en los dos o en cualquiera (Fer, 15 dic 2026), como «Todos · Cualquiera» de los géneros.
+    private var ratingMatch: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s1) {
+            DSSelector<AdvancedFilter.RatingMatch>(choices: [(.all, "Las dos"), (.any, "Cualquiera")],
+                                                   selection: Binding(get: { filter.ratingMatch }, set: { m in edit { $0.ratingMatch = m } }))
+                .filling()
+                .accessibilityIdentifier("filter-rating-match")
+            (filter.ratingMatch == .any ? Text("Que pase en al menos una") : Text("Que pase en las dos a la vez"))
+                .recipe(.footnote, color: DS.textMuted)
         }
     }
 
@@ -54,6 +68,7 @@ struct FilterRatingEditor: View {
                 .contentTransition(.numericText())
                 .animation(DS.Motion.fade, value: filter.minRating)
                 .animation(DS.Motion.fade, value: filter.minLetterboxd)
+                .animation(DS.Motion.fade, value: filter.ratingMatch)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -67,7 +82,7 @@ struct FilterRatingEditor: View {
         case let (t?, nil): return line(t, RatingSlider.tmdb, prefix: "", whose: Text("del público"))
         case let (nil, l?): return line(l, RatingSlider.letterboxd, prefix: "★", whose: Text("de los cinéfilos"))
         case let (t?, l?):
-            let and = Text("y").foregroundStyle(DS.textMuted)
+            let and = Text(filter.ratingMatch == .any ? "o" : "y").foregroundStyle(DS.textMuted)
             return Text("\(Text(verbatim: RatingLevels.short(t) + "+")) \(and) \(Text(verbatim: "★" + RatingLevels.short(l) + "+"))")
         }
     }
@@ -131,7 +146,9 @@ enum RatingLevels {
             return word(v, in: presets).map { Text("\($0) · \(number)") } ?? number
         }
         switch (f.minRating, f.activeLetterboxd) {
-        case let (t?, l?): return Text("\(Text(verbatim: short(t) + "+")) y \(Text(verbatim: "★" + short(l) + "+"))")
+        case let (t?, l?):
+            let tmdb = Text(verbatim: short(t) + "+"), stars = Text(verbatim: "★" + short(l) + "+")
+            return f.ratingMatch == .any ? Text("\(tmdb) o \(stars)") : Text("\(tmdb) y \(stars)")
         case let (t?, nil): return one(t, tmdb, "")
         case let (nil, l?): return one(l, letterboxd, "★")
         default: return nil
