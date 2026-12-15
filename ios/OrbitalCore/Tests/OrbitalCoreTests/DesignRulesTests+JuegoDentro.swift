@@ -117,9 +117,8 @@ extension DesignRulesTests {
         let all = try sources(["Screens", "Platform"])
         for s in all {
             let code = s.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
-            if s.name == "RapidLaunch.swift" || s.name == "GameInsideView.swift" {
-                XCTAssertEqual(code.components(separatedBy: "endBackgroundTask(").count - 1, s.name == "GameInsideView.swift" ? 1 : 0, "\(s.name): usa `TareaDeFondo`, que la cierra una sola vez (solo ella llama a iOS)")
-            }
+            // `TareaDeFondo` vive en GameSession.swift (salió de GameInsideView por su tope de renglones).
+            if ["RapidLaunch.swift", "GameInsideView.swift", "GameSession.swift"].contains(s.name) { XCTAssertEqual(code.components(separatedBy: "endBackgroundTask(").count - 1, s.name == "GameSession.swift" ? 1 : 0, "\(s.name): usa `TareaDeFondo`, que la cierra una sola vez (solo ella llama a iOS)") }
         }
         let pads = try XCTUnwrap(all.first { $0.name == "GamePads.swift" }).lines.joined(separator: "\n")
         XCTAssertFalse(pads.contains("pads.first?.light") || pads.contains("guard let pad = pads.first"), "vibración y luz al mando del jugador 1 (`playerOne`)")

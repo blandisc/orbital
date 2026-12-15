@@ -582,21 +582,3 @@ private struct EngineScreen: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController { controller }
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
 }
-
-/// Tiempo pedido a iOS al irse a segundo plano, que se devuelve exactamente una vez: lo cierra quien termina primero
-/// (el trabajo o iOS al quedarse sin tiempo). Cerrarla dos veces es un error de iOS.
-@MainActor final class TareaDeFondo {
-    private var id = UIBackgroundTaskIdentifier.invalid
-
-    init(nombre: String) {
-        id = UIApplication.shared.beginBackgroundTask(withName: nombre) { [weak self] in
-            MainActor.assumeIsolated { self?.terminar() }
-        }
-    }
-
-    func terminar() {
-        guard id != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(id)
-        id = .invalid
-    }
-}
