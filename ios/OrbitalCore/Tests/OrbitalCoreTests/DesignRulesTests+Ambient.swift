@@ -30,6 +30,15 @@ extension DesignRulesTests {
                 && !f.lines.contains { $0.contains(".refreshOrbitHost(") }
         }.map(\.path)
         XCTAssertEqual(hostless, [], "Con orbitalRefreshable, el contenido lleva .refreshOrbitHost(): si no, la luna no se ve")
+        // BM-2 (Fer, 15 dic 2026: «que salga el símbolo de Orbital… un espacio vacío donde salga y que luego la imagen
+        // regrese»): una sola pieza para todas las pantallas. La marca va siempre al frente del contenido (detrás, el muro de
+        // Explorar la tapaba) y lo que sube detrás de la barra se apaga al jalar (`pullClearsAbove`).
+        let refresh = try XCTUnwrap(try sources().first { $0.path.hasSuffix("RefreshOrbit.swift") }).lines.joined(separator: "\n")
+        let host = try XCTUnwrap(refresh.range(of: "private struct RefreshOrbitHost").map { String(refresh[$0.lowerBound...].prefix(1200)) })
+        XCTAssertTrue(host.contains(".overlay(alignment: .top) { moon }") && !host.contains("var front"),
+                      "la marca de actualizar va al frente en todas las pantallas, sin variantes por pantalla")
+        let cover = try XCTUnwrap(try sources().first { $0.path.hasSuffix("ParaTiB.swift") }).lines.joined(separator: "\n")
+        XCTAssertTrue(cover.contains(".pullClearsAbove(DS.ParaTiB.coverBleedUp)"), "el muro de Explorar deja el hueco de la luna al jalar")
     }
 
     /// Las pestañas llevan el mismo encabezado (HB1, Fernando, 23 nov 2026: «Explorar es diferente a Biblioteca y Buscar…

@@ -65,31 +65,45 @@ struct RefreshOrbit: View {
     nonisolated static var page: String { "refresh-page" }
 }
 
-/// El arte de orilla a orilla que abre una lista (la portada de Inicio): al jalar para actualizar se estira desde abajo y llena
-/// el hueco que se abre arriba, también mientras la luna gira; entre la barra y el arte nunca se asoma el fondo (Fer, 14 dic
-/// 2026: «rebota el carrusel principal, pero deja un leve espacio entre el carrusel y la barra»). `above`: el aire de la página
-/// sobre el arte, que también cubre (el arte llega a la barra también quieto). Solo si es lo primero de la lista: con una
-/// tarjeta arriba (un aviso) el hueco se abre sobre ella, no sobre el arte. Sigue al dedo, no es una animación: igual con
-/// «Reducir movimiento». El carrusel que lo contiene no debe recortar hacia arriba (`heroClip`).
-private struct PullStretch: ViewModifier {
+/// El arte de orilla a orilla que abre una lista (la portada de Inicio) llega a la barra quieto: cubre el aire de arriba de la
+/// página (`above`), así entre la barra y el arte no se asoma el fondo (Fer, 14 dic 2026). Al jalar para actualizar ya no se
+/// estira: se va con el contenido y arriba se abre un hueco vacío donde sale la marca de Orbital; al terminar, el arte regresa
+/// a su lugar (BM-2, Fer, 15 dic 2026: «que salga el símbolo de Orbital… un espacio vacío donde salga y que luego la imagen
+/// regrese»). Solo si es lo primero de la lista. El carrusel que lo contiene no debe recortar hacia arriba (`heroClip`).
+private struct ReachesBar: ViewModifier {
     let above: CGFloat
-    @Environment(RefreshPull.self) private var state: RefreshPull?
 
     func body(content: Content) -> some View {
-        let gap = (state?.distance ?? 0) + (state?.refreshing == true ? DS.Refresh.slot : 0) + above
-        content.visualEffect { [gap, above] view, proxy in
+        content.visualEffect { [above] view, proxy in
             let leads = proxy.frame(in: .named(RefreshPull.page)).minY <= above + 1
-            return view.scaleEffect(leads ? 1 + gap / max(1, proxy.size.height) : 1, anchor: .bottom)
+            return view.scaleEffect(leads ? 1 + above / max(1, proxy.size.height) : 1, anchor: .bottom)
         }
     }
 }
 
-/// El hueco de la luna, detrás del contenido de la lista (no alrededor de la lista: una capa encima o detrás de ella le impedía
-/// a iOS esconder la barra de búsqueda al desplazar). Mientras jalas, la luna va al centro del espacio que se abre arriba; mientras
-/// actualiza, el contenido baja un poco y la luna gira en ese hueco.
+/// Lo que sube detrás de la barra (el muro de Explorar) se apaga mientras jalas y mientras la luna gira: arriba queda el hueco
+/// vacío con la marca, como en las demás pantallas; al terminar, vuelve (BM-2). `height`: cuánto sube sobre su lugar. Sigue al
+/// dedo (no es una animación), así que vale igual con «Reducir movimiento».
+private struct PullClearsAbove: ViewModifier {
+    let height: CGFloat
+    @Environment(RefreshPull.self) private var state: RefreshPull?
+
+    func body(content: Content) -> some View {
+        let gone = state?.refreshing == true ? 1 : (state?.pull ?? 0)
+        content.mask(alignment: .top) {
+            VStack(spacing: 0) {
+                Rectangle().opacity(1 - gone).frame(height: height)   // ds-exception: lo que se apaga sigue al dedo (cuánto jalas)
+                Rectangle()
+            }
+        }
+    }
+}
+
+/// El hueco de la luna, en el contenido de la lista (no alrededor de la lista: una capa encima o detrás de ella le impedía
+/// a iOS esconder la barra de búsqueda al desplazar). Mientras jalas, la luna va al centro del espacio vacío que se abre arriba;
+/// mientras actualiza, el contenido baja un poco y la luna gira en ese hueco. Siempre al frente (no recibe toques): detrás, el
+/// muro de Explorar la tapaba (BM-2, 15 dic 2026; en Inicio iba al frente desde RF1).
 private struct RefreshOrbitHost: ViewModifier {
-    /// RF1 (25 nov 2026): al frente cuando arriba hay una portada que la taparía (Inicio); la luna no recibe toques.
-    var front = false
     @Environment(RefreshPull.self) private var state: RefreshPull?
 
     func body(content: Content) -> some View {
@@ -97,10 +111,9 @@ private struct RefreshOrbitHost: ViewModifier {
         // El hueco mientras actualiza se abre corriendo el contenido, no cambiando su alto: así, al regresar, la página no se
         // vuelve a acomodar entera (en Inicio se trababa el regreso, Fernando, 25 nov 2026).
         content
-            .coordinateSpace(.named(RefreshPull.page))   // `pullStretch`: ¿lo estirable es lo primero de la lista?
+            .coordinateSpace(.named(RefreshPull.page))   // `reachesBar`: ¿el arte es lo primero de la lista?
             .offset(y: refreshing ? DS.Refresh.slot : 0)
-            .background(alignment: .top) { if !front { moon } }
-            .overlay(alignment: .top) { if front { moon } }
+            .overlay(alignment: .top) { moon }
     }
 
     @ViewBuilder private var moon: some View {
@@ -203,12 +216,14 @@ extension View {
     func orbitalRefreshable(beyond: CGFloat?, onBeyond: @escaping () -> Void, _ action: @escaping @Sendable () async -> Void) -> some View {
         modifier(OrbitalRefreshable(action: action, beyond: beyond, onBeyond: onBeyond))
     }
-    /// El arte que abre la lista se estira al jalar y llena el hueco hasta la barra (`PullStretch`). nil: quieto.
-    @ViewBuilder func pullStretch(above: CGFloat?) -> some View {
-        if let above { modifier(PullStretch(above: above)) } else { self }
+    /// El arte que abre la lista llega a la barra quieto y al jalar deja el hueco de la luna (`ReachesBar`). nil: no cubre.
+    @ViewBuilder func reachesBar(above: CGFloat?) -> some View {
+        if let above { modifier(ReachesBar(above: above)) } else { self }
     }
+    /// Lo que sube `height` sobre su lugar se apaga al jalar y deja el hueco de la luna (`PullClearsAbove`).
+    func pullClearsAbove(_ height: CGFloat) -> some View { modifier(PullClearsAbove(height: height)) }
     /// Donde se pinta la luna de `orbitalRefreshable`: el contenido de la lista (lo de adentro del `ScrollView`).
-    func refreshOrbitHost(front: Bool = false) -> some View { modifier(RefreshOrbitHost(front: front)) }
+    func refreshOrbitHost() -> some View { modifier(RefreshOrbitHost()) }
     /// Lo mismo en una `List` (Descargas, Historial, Series que sigues): la luna detrás de la lista y, mientras actualiza, la
     /// lista baja su hueco. Una sola carga en toda la app (Fernando, 23 nov 2026: en Descargas salía la ruedita del sistema).
     func orbitalRefreshableList(_ action: @escaping @Sendable () async -> Void) -> some View {

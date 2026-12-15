@@ -109,7 +109,7 @@ struct DSGlyphGallery: View {
             ("rank-10", AnyView(DSRankBadge(rank: 10))),
             ("player-circle", AnyView(PlayerCircleGlyph(symbol: "xmark"))),
             ("list-filter", AnyView(ListFilterGlyph(active: false).font(DS.TextRecipe.section.font).foregroundStyle(DS.text))),
-            ("mosaic-door", AnyView(MosaicDoorBadge(count: 96).fixedSize())),
+            ("mosaic-door", AnyView(MosaicDoorBadge(count: 96, action: {}).fixedSize())),
         ]
         ScrollView {
             VStack(spacing: DS.Space.s4) {

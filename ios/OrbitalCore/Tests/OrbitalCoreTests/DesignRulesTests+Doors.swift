@@ -46,7 +46,15 @@ extension DesignRulesTests {
             }
         }
         let cover = try file("ParaTiB.swift", in: files)
-        XCTAssertTrue(cover.contains("MosaicDoorBadge(count: count)"), "La portada lleva su chapa con cuántas piezas trae")
+        XCTAssertTrue(cover.contains("MosaicDoorBadge(count: count, action: walk)"), "La portada lleva su chapa con cuántas piezas trae")
+        // BM-1 (Fer, 15 dic 2026: «hay un botón y ese botón no lo veo»): la chapa es un botón propio que se ve sobre los
+        // pósters (vidrio oscuro, cuadrícula rellena, sombra) y VoiceOver lo nombra; no una calcomanía escondida en el muro.
+        let badge = try XCTUnwrap(cover.range(of: "struct MosaicDoorBadge").map { String(cover[$0.lowerBound...].prefix(1400)) })
+        XCTAssertTrue(badge.contains("Button(action: action)") && badge.contains(".accessibilityLabel(Text(\"Abrir el mosaico\"))"),
+                      "la chapa del mosaico es un botón con nombre para VoiceOver")
+        XCTAssertTrue(badge.contains(".glassEffect(.regular.tint(DS.scrimStrong)") && badge.contains(".symbolVariant(.fill)") && badge.contains(".shadow("),
+                      "la chapa se distingue de los pósters: vidrio oscuro, ícono relleno y sombra")
+        XCTAssertFalse(badge.contains("accessibilityHidden(true)"), "la chapa no se esconde de VoiceOver")
         // PU4-A (Fernando, 10 dic 2026): la chapa es un círculo con la cuadrícula, como en Inicio; el nombre lo dice VoiceOver.
         XCTAssertTrue(cover.contains("Image(systemName: DS.Symbol.mosaic)") && cover.contains("in: Circle()")
                       && cover.contains(".accessibilityLabel(Text(\"Pasea por tus \\(count)\"))"),
