@@ -43,7 +43,10 @@ extension PlayerScreen {
                 // Pegado abajo y del alto que pide; el video se acomoda justo arriba (`videoRect`), sin hueco negro. Si ni así
                 // cabe (SE, letra grande), se desplaza por dentro.
                 let top = rect.maxY + DS.Space.s4
+                // Lo que queda bajo el video en su tamaño (no lo que ya pidió la tarjeta): así no brinca de un modo a otro.
+                let room = geo.size.height - PlayerLayout.app.portraitHeight(in: geo.size, aspect: portraitAspect) - DS.Space.s4 - DS.Space.s2 * 2
                 dockContent(model)
+                    .environment(\.compactSubtitleDock, room < DS.PlayerPanel.dockCompactBelow)
                     .frame(maxWidth: DS.PlayerPanel.dockWidth)
                     .frame(maxHeight: max(0, geo.size.height - top - DS.Space.s2), alignment: .bottom)
                     .padding(.horizontal, DS.Space.gutter)

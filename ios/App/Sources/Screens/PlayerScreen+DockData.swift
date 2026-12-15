@@ -17,9 +17,9 @@ extension PlayerScreen {
         // SI-A: «Solo carteles» con su nombre (antes «Español · forzados · 2 de 4», que confundía). Puestos, ningún idioma lleva ✓.
         let home = SubtitleLanguage.code(ui) ?? "es"
         let playing = on.flatMap { code in model.subtitleVersions(language: code).first { $0.id == model.selectedVersionID } }
-        let signsOn = !off && playing.map(isSignsOnly) == true
-        let signs = signsOn ? playing : signsVersion(model, language: home)
-        let full = { (code: String) in model.subtitleVersions(language: code).filter { !isSignsOnly($0) } }
+        let signsOn = !off && playing?.signsOnly == true
+        let signs = signsOn ? playing : model.signsVersion(language: home)
+        let full = { (code: String) in model.fullSubtitleVersions(language: code) }
         var codes = ["es", "en"]
         if let on, !codes.contains(on) { codes.append(on) }
         // Sin conexión: también los idiomas que sí hay (los del video y los guardados con la descarga), y los que no, apagados.
@@ -66,13 +66,13 @@ extension PlayerScreen {
         // Lo que lees, y por qué: con el audio ya en el idioma de los carteles, lo dice («Tu audio ya va en español»).
         let read: SubtitleDock.Summary = off ? .init(value: tr("Apagados"), detail: tr("Sin subtítulos"))
             : signsOn ? .init(value: tr("Solo carteles"), detail: playing.map { v in
-                SubtitleLanguage.code(heardCode) == v.language ? String(format: tr("Tu audio ya va en %@"), name(v.language).lowercased(with: locale)) : name(v.language) })
+                SubtitleLanguage.code(heardCode) == v.language ? String(format: tr("Tu audio ya va en %@"), ui.hasPrefix("es") ? name(v.language).lowercased(with: locale) : name(v.language)) : name(v.language) })
             : .init(value: on.map { LanguageFlags.flagged(name($0), $0) } ?? tr("Subtítulos"),
                     detail: version.map { LanguageFlags.withoutFlags($0.title) } ?? tr("Cargando subtítulos"))
         let close = { model.confirmInSync(); withAnimation(DS.Motion.base(reduceMotion)) { dockState.subtitleDock = false; dockState.dockPage = .media } }
         return SubtitleDock(
             choices: choices,
-            pick: { code in Task { if code.isEmpty { await model.selectSubtitle(nil) } else { await pickFullSubtitles(code, model, versions: full(code)) } } },
+            pick: { code in Task { if code.isEmpty { await model.selectSubtitle(nil) } else { await pickFullSubtitles(code, model) } } },
             otherLanguage: { dockState.dockLanguages = true },
             offlineNote: offline ? tr(current.localFile != nil ? "Sin conexión: solo los subtítulos del video y los guardados con la descarga." : "Sin conexión: solo los subtítulos del video.") : nil,
             version: version, loading: !off && !signsOn && (at == nil || model.loadingSubtitle), step: step,
@@ -105,26 +105,13 @@ extension PlayerScreen {
             })
     }
 
-    /// Tocar un idioma pone sus subtítulos completos (la mejor versión que no sea de solo carteles). Si no hay, como siempre:
-    /// los busca, y si tampoco, lo dice.
-    func pickFullSubtitles(_ code: String, _ model: PlayerModel, versions: [SubtitleVersion]) async {
-        if let best = versions.first { await model.selectVersion(best) } else { await pickSubtitleLanguage(code, model) }
-    }
-
-    /// SI-A: una versión de solo carteles (forzados): lo que se dice o se lee en otro idioma.
-    func isSignsOnly(_ v: SubtitleVersion) -> Bool { versionKind(v)?.symbol == DS.Symbol.forcedSubtitles }
-
-    /// Los carteles de ese idioma que trae el video (o la descarga), aunque la lista de versiones los esconda; nil si no hay.
-    func signsVersion(_ model: PlayerModel, language: String) -> SubtitleVersion? {
-        if let saved = model.subtitleVersions(language: language).first(where: isSignsOnly) { return saved }
-        return model.snapshot.subtitleTracks
-            .first { SubtitleLanguage.code($0.language) == language && Self.isSignsTrack($0) }
-            .map { SubtitleVersion(origin: .embedded($0), language: language, match: 0) }
-    }
-
-    /// Una pista del video de solo carteles: marcada como forzada, o con el nombre que lo dice.
-    static func isSignsTrack(_ track: MediaTrack) -> Bool {
-        track.isForced || (track.title ?? "").range(of: #"forc|forz|sign|song|carteles"#, options: [.regularExpression, .caseInsensitive]) != nil
+    /// Tocar un idioma pone sus subtítulos completos, nunca los de solo carteles (SI-A). Si no hay, los busca; si tampoco,
+    /// lo dice y no toca nada (antes volvía a poner los carteles sin avisar).
+    func pickFullSubtitles(_ code: String, _ model: PlayerModel) async {
+        guard !(await model.chooseFullLanguage(code)) else { return }
+        let ui = env.services.appSettings.uiLanguage
+        let name = Locale(identifier: ui).localizedString(forLanguageCode: code)?.capitalized ?? code
+        await toast(String(format: Strings.tr(model.subtitlesOffline ? "Sin conexión: no hay subtítulos en %@ en esta descarga" : "No encontré subtítulos en %@", language: ui), name))
     }
 
     /// En horizontal: «Audio y subtítulos · Versión» arriba del panel, en el lugar del título (con «Listo» a la derecha).
@@ -162,7 +149,7 @@ extension PlayerScreen {
     func subtitleVersionsSheet(_ model: PlayerModel) -> some View {
         let uiLanguage = env.services.appSettings.uiLanguage
         let code = currentSubtitleCode(model).flatMap { $0 == "CC" ? nil : $0 } ?? "es"
-        let versions = model.subtitleVersions(language: code)
+        let versions = model.fullSubtitleVersions(language: code)   // sin los carteles (SI-A): el conteo cuadra con el panel
         let locale = Locale(identifier: uiLanguage)
         let name = LanguageFlags.flagged(locale.localizedString(forLanguageCode: code)?.capitalized(with: locale) ?? code, code)
         return NavigationStack {
@@ -206,7 +193,7 @@ extension PlayerScreen {
         }
         switch v.origin {
         case .embedded(let track) where SubtitleFilter.hides(track):
-            return Self.isSignsTrack(track) ? (DS.Symbol.forcedSubtitles, tr("Forzados")) : (DS.Symbol.hearingImpaired, tr("Para sordos"))
+            return SubtitleFilter.isSigns(track) ? (DS.Symbol.forcedSubtitles, tr("Forzados")) : (DS.Symbol.hearingImpaired, tr("Para sordos"))
         case .internet(let option) where option.hearingImpaired: return (DS.Symbol.hearingImpaired, tr("Para sordos"))
         case .internet(let option) where option.foreignOnly: return (DS.Symbol.forcedSubtitles, tr("Forzados"))
         default: return nil

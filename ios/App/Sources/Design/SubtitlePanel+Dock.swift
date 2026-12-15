@@ -90,6 +90,7 @@ struct SubtitleDock: View {
     @State private var tool: Tool?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.compactSubtitleDock) private var compactRoom
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
@@ -107,8 +108,8 @@ struct SubtitleDock: View {
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
         .accessibilityElement(children: .contain)
         .onChange(of: need, initial: true) { _, value in onNeed(value) }
-        // Mientras vuelve a oír, «Tiempo» se abre solo: así se ve su avance.
-        .onChange(of: listening != nil, initial: true) { _, on in if on { tool = .time } }
+        // Mientras vuelve a oír, o si no pudo acomodarlos sola («Acomodar solo»), «Tiempo» se abre solo: así se ve.
+        .onChange(of: listening != nil || listenAgain != nil, initial: true) { _, on in if on { tool = .time } }
     }
 
     private var need: CGFloat {
@@ -117,23 +118,40 @@ struct SubtitleDock: View {
 
     // MARK: arriba
 
-    private var header: some View {
-        HStack(spacing: DS.Space.s2) {
-            if let tabs { tabs } else { Text("Audio y subtítulos").recipe(.cardTitle).accessibilityAddTraits(.isHeader) }
-            Spacer(minLength: DS.Space.s2)
-            if let help { help }
-            Button(action: done) { Text("Listo").font(DS.TextRecipe.label.font) }
-                .dsPrimaryButton(size: .small)
-                .accessibilityIdentifier("subtitle-dock-done")
+    /// SI-D1 + SI-D3 (Fer, 14 dic 2026): cuando la tarjeta no cabe (el Duo cerrado, `\.compactSubtitleDock`), sin el título
+    /// «Audio y subtítulos»: las dos tarjetas, más bajitas, van arriba con «?» y «Listo» a su derecha. Con letra de
+    /// accesibilidad o en horizontal (pestañas), como siempre.
+    private var compact: Bool { compactRoom && tabs == nil && !typeSize.isAccessibilitySize }
+
+    @ViewBuilder private var header: some View {
+        if compact {
+            HStack(alignment: .center, spacing: DS.Space.s2) {
+                summaries
+                if let help { help }
+                doneButton
+            }
+        } else {
+            HStack(spacing: DS.Space.s2) {
+                if let tabs { tabs } else { Text("Audio y subtítulos").recipe(.cardTitle).accessibilityAddTraits(.isHeader) }
+                Spacer(minLength: DS.Space.s2)
+                if let help { help }
+                doneButton
+            }
+            .frame(minHeight: DS.Size.touchTarget)
         }
-        .frame(minHeight: DS.Size.touchTarget)
+    }
+
+    private var doneButton: some View {
+        Button(action: done) { Text("Listo").font(DS.TextRecipe.label.font) }
+            .dsPrimaryButton(size: .small)
+            .accessibilityIdentifier("subtitle-dock-done")
     }
 
     // MARK: la lista
 
     private var list: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            summaries
+            if !compact { summaries }
             if side == .read { readList } else { heardList }
             if let tool, version != nil { toolPanel(tool) }
             tools
@@ -143,9 +161,9 @@ struct SubtitleDock: View {
     /// «Oyes» y «Lees», lado a lado; con letra muy grande, una sobre otra.
     private var summaries: some View {
         let pair = Group {
-            SummaryTile(symbol: DS.Symbol.audioTrack, label: "Oyes", value: heard.value, detail: heard.detail, selected: side == .heard,
+            SummaryTile(symbol: DS.Symbol.audioTrack, label: "Oyes", value: heard.value, detail: heard.detail, selected: side == .heard, compact: compact,
                         identifier: "subtitle-dock-heard") { choose(.heard) }
-            SummaryTile(symbol: DS.Symbol.subtitleVersion, label: "Lees", value: read.value, detail: read.detail, selected: side == .read,
+            SummaryTile(symbol: DS.Symbol.subtitleVersion, label: "Lees", value: read.value, detail: read.detail, selected: side == .read, compact: compact,
                         identifier: "subtitle-dock-read") { choose(.read) }
         }
         return Group {
@@ -164,7 +182,7 @@ struct SubtitleDock: View {
                 languageRow(choice)
                 // «Solo carteles» justo debajo de «Apagados»: son las dos formas de leer poco.
                 if choice.id.isEmpty, let signs {
-                    DSListRow(lead: .symbol(DS.Symbol.forcedSubtitles), title: Text("Solo carteles"), detail: Text(verbatim: signs.detail),
+                    DSListRow(lead: .symbol(DS.Symbol.forcedSubtitles), title: Text("Solo carteles"), detail: compact ? nil : Text(verbatim: signs.detail),
                               mark: signs.selected ? .check : .none, identifier: "subtitle-dock-signs", action: signs.pick, selected: signs.selected)
                 }
             }
@@ -254,7 +272,9 @@ struct SubtitleDock: View {
         var all: [ToolButton] = []
         if let delay, version != nil {
             all.append(ToolButton(id: "subtitle-dock-time", title: delay == 0 ? Strings.tr("Tiempo", language: language) : SubtitleSyncWords.amount(delay, language),
-                                  symbol: DS.Symbol.subtitleSync, active: tool == .time, spoken: Strings.tr("Tiempo", language: language)) { toggle(.time) })
+                                  symbol: DS.Symbol.subtitleSync, active: tool == .time,
+                                  value: delay == 0 ? Strings.tr("A tiempo", language: language) : SubtitleSyncWords.amount(delay, language),
+                                  spoken: Strings.tr("Tiempo", language: language)) { toggle(.time) })
         }
         if version != nil {
             all.append(ToolButton(id: "subtitle-dock-size", title: Strings.tr("Tamaño", language: language), symbol: DS.Symbol.subtitleSize,
@@ -323,4 +343,10 @@ struct SubtitleDock: View {
                                                            canBack: smaller != nil, canForward: larger != nil, step: change)),
                            spoken: sizeName, adjust: change)
     }
+}
+
+extension EnvironmentValues {
+    /// SI-D1 + SI-D3: la tarjeta de «Audio y subtítulos» no cabe bajo el video (el Duo cerrado): va compacta. Lo decide el
+    /// reproductor con el lugar que queda (`DS.PlayerPanel.dockCompactBelow`).
+    @Entry var compactSubtitleDock = false
 }

@@ -9,7 +9,8 @@ final class SubtitleContinueUITests: XCTestCase {
 
     private func openDock(_ app: XCUIApplication) -> XCUIElement {
         let subtitles = app.buttons["player-next-subtitle"]
-        for _ in 0..<3 where !app.buttons["subtitle-dock-done"].exists {
+        _ = subtitles.waitForExistence(timeout: 15)   // en el Duo abierto el video tarda más en salir
+        for _ in 0..<5 where !app.buttons["subtitle-dock-done"].exists {
             if !(subtitles.exists && subtitles.isHittable) { app.tap(); _ = subtitles.waitForExistence(timeout: 3) }
             if subtitles.exists && subtitles.isHittable { subtitles.tap() }
             _ = app.buttons["subtitle-dock-done"].waitForExistence(timeout: 3)
@@ -60,6 +61,10 @@ final class SubtitleContinueUITests: XCTestCase {
     /// SI-A «Oyes y lees» (Fer, 14 dic 2026): arriba qué oyes y qué lees; tocar una tarjeta cambia la lista; se cambia el audio,
     /// los subtítulos, solo carteles y apagados sin salir de la tarjeta; Tiempo y Tamaño abren sus «−» «+».
     func testHearAndReadCard() throws {
+        // `TEST_RUNNER_ORBITAL_LANDSCAPE=1`: la misma prueba acostado (la tarjeta va a la derecha del video).
+        let landscape = ProcessInfo.processInfo.environment["ORBITAL_LANDSCAPE"] != nil
+        XCUIDevice.shared.orientation = landscape ? .landscapeLeft : .portrait
+        let tag = landscape ? "h-" : ""
         let app = XCUIApplication()
         app.launchArguments = args + ["-demo-persist-fresh"]
         app.launch()
@@ -68,15 +73,15 @@ final class SubtitleContinueUITests: XCTestCase {
         try XCTSkipUnless(read.waitForExistence(timeout: 8) && app.buttons["subtitle-dock-signs"].waitForExistence(timeout: 8), "sin el video de prueba en el simulador")
         XCTAssertTrue(value(heard).contains("Latino"), "Oyes: latino (\(value(heard)))")
         XCTAssertTrue(value(read).contains("Solo carteles") && value(read).contains("Tu audio ya va en español"), "Lees: solo carteles y su porqué (\(value(read)))")
-        shot(app, "1-abrir")
+        shot(app, tag + "1-abrir")
         // El audio, ahí mismo: tocar «Oyes» enseña las pistas.
         heard.tap()
         let english = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'subtitle-dock-audio-' AND label CONTAINS 'Inglés'")).firstMatch
         XCTAssertTrue(english.waitForExistence(timeout: 5), "las pistas de audio en la misma tarjeta")
-        shot(app, "2-oyes")
+        shot(app, tag + "2-oyes")
         english.tap()
         XCTAssertTrue(heard.waitForValue(containing: "Inglés"), "Oyes: inglés (\(value(heard)))")
-        shot(app, "3-audio-ingles")
+        shot(app, tag + "3-audio-ingles")
         let latino = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'subtitle-dock-audio-' AND label CONTAINS 'Latino'")).firstMatch
         latino.tap()
         XCTAssertTrue(heard.waitForValue(containing: "Latino"), "de vuelta al latino")
@@ -84,16 +89,16 @@ final class SubtitleContinueUITests: XCTestCase {
         read.tap()
         app.buttons["subtitle-dock-es"].tap()
         XCTAssertTrue(read.waitForValue(containing: "Español"), "Lees: español completos (\(value(read)))")
-        shot(app, "4-espanol-completos")
+        shot(app, tag + "4-espanol-completos")
         app.buttons["subtitle-dock-signs"].tap()
         XCTAssertTrue(read.waitForValue(containing: "Solo carteles"), "Lees: solo carteles")
-        shot(app, "5-solo-carteles")
+        shot(app, tag + "5-solo-carteles")
         app.buttons["subtitle-dock-size"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-size-steps"].waitForExistence(timeout: 3), "Tamaño abre sus «−» «+»")
-        shot(app, "6-tamano")
+        shot(app, tag + "6-tamano")
         app.buttons["subtitle-dock-off"].tap()
         XCTAssertTrue(read.waitForValue(containing: "Apagados"), "Lees: apagados")
-        shot(app, "7-apagados")
+        shot(app, tag + "7-apagados")
         app.buttons["subtitle-dock-done"].tap()
         XCTAssertTrue(app.buttons["subtitle-dock-done"].waitForNonExistence(timeout: 5), "«Listo» la cierra")
     }

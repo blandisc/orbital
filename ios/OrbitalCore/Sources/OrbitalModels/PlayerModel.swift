@@ -138,7 +138,7 @@ public final class PlayerModel: ObservableModel {
     /// «Probar otra»: la siguiente del mismo idioma que no hayas probado (y se vuelve a preguntar).
     public func tryAnotherVersion() async {
         guard let id = selectedVersionID, let current = allSubtitleVersions.first(where: { $0.id == id }) else { return }
-        let versions = subtitleVersions(language: current.language)
+        let versions = fullSubtitleVersions(language: current.language)   // nunca cae en los carteles (SI-A)
         let untried = versions.first { !triedVersionIDs.contains($0.id) && $0.id != id }
         guard let next = untried ?? SubtitleVersions.next(after: id, in: versions), next.id != id else { return }
         await selectVersion(next)

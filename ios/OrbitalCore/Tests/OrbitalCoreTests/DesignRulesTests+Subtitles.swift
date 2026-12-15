@@ -41,8 +41,10 @@ extension DesignRulesTests {
         XCTAssertTrue(dock.contains("heardList") && dock.contains("pickAudio"), "El audio se elige dentro de la tarjeta")
         XCTAssertFalse(dock.contains("PanelGroupTitle(title: \"Ajustes\")"), "Sin el grupo «Ajustes» de diez renglones: botones al pie")
         XCTAssertTrue(dock.contains("ToolButton("), "Tiempo, Tamaño, Una línea y Versión: botones del catálogo")
+        // SI-D1 + SI-D3 (Fer, 14 dic 2026): si no cabe (el Duo cerrado), sin título y con las tarjetas más bajitas.
+        XCTAssertTrue(dock.contains("compactSubtitleDock") && dock.contains("compact: compact"), "Compacta solo cuando no cabe")
         let data = try XCTUnwrap(files.first { $0.name == "PlayerScreen+DockData.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(data.contains("isSignsOnly"), "Un idioma tocado pone sus subtítulos completos, no los carteles")
+        XCTAssertTrue(data.contains("chooseFullLanguage") && data.contains("fullSubtitleVersions"), "Un idioma tocado pone sus subtítulos completos, no los carteles")
         check(hits(#"dockAudio\b|func audioSheet"#, in: files), "El audio ya no abre otra hoja encima de la tarjeta (SI-A)")
         let rows = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Rows.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(rows.contains("ActionTileLabel("), "Los botones del pie son la tarjeta de acción del catálogo")

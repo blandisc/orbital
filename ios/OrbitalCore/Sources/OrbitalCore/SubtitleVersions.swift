@@ -82,6 +82,12 @@ public enum SubtitleFilter {
     public static func hides(_ option: SubtitleOption) -> Bool {
         option.hearingImpaired || option.foreignOnly || matches(option.release)
     }
+    /// Una pista de solo carteles: marcada como forzada, o con el nombre que lo dice («Forzados», «Signs & Songs»).
+    public static func isSigns(_ track: MediaTrack) -> Bool {
+        track.isForced || (track.title ?? "").range(of: #"forc|forz|sign|song|carteles"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+    /// Las versiones completas (sin las de solo carteles): las que pone tocar un idioma, «Probar otra» y la lista de versiones.
+    public static func full(_ versions: [SubtitleVersion]) -> [SubtitleVersion] { versions.filter { !$0.signsOnly } }
     static func matches(_ text: String?) -> Bool {
         guard let text, !text.isEmpty else { return false }
         return text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
@@ -124,6 +130,15 @@ public struct SubtitleVersion: Sendable, Equatable, Identifiable {
         }
     }
     public var traits: ReleaseTraits { ReleaseTraits.parse(name) }
+    /// SI-A: solo carteles (forzados): lo que se dice o se lee en otro idioma, no la película entera. Del video (marcada como
+    /// forzada o con el nombre que lo dice), guardado con una descarga o de internet.
+    public var signsOnly: Bool {
+        if let saved { return saved.foreignOnly }
+        switch origin {
+        case .embedded(let t): return SubtitleFilter.isSigns(t)
+        case .internet(let o): return o.foreignOnly
+        }
+    }
 }
 
 public enum SubtitleVersions {
@@ -320,17 +335,21 @@ public struct SubtitlePick: Sendable, Equatable, Codable {
     /// El audio que sonaba cuando la elegiste: con otro audio en el idioma de estos subtítulos (o en el tuyo) ya no se ponen
     /// solos (13 dic 2026). nil en lo guardado antes: cuenta como elegida con otro audio.
     public var audio: String?
-    public init(language: String, group: String? = nil, name: String? = nil, audio: String? = nil) {
-        self.language = language; self.group = group; self.name = name; self.audio = audio
+    /// SI-A: elegiste «Solo carteles» (true); en el siguiente episodio vuelven los carteles, no los completos. nil: completos
+    /// (y lo guardado antes).
+    public var signs: Bool?
+    public init(language: String, group: String? = nil, name: String? = nil, audio: String? = nil, signs: Bool? = nil) {
+        self.language = language; self.group = group; self.name = name; self.audio = audio; self.signs = signs
     }
 
     public init(_ version: SubtitleVersion, audio: String? = nil) {
-        self.init(language: version.language, group: version.traits.group, name: version.name, audio: audio)
+        self.init(language: version.language, group: version.traits.group, name: version.name, audio: audio, signs: version.signsOnly ? true : nil)
     }
 
-    /// La versión que mejor le va a lo que elegiste: el mismo nombre, el mismo grupo o, si no, la primera de la lista.
+    /// La versión que mejor le va a lo que elegiste: el mismo nombre, el mismo grupo o, si no, la primera de la lista. Solo
+    /// entre las de su clase: si elegiste los carteles, carteles; si no, completos.
     public func best(in versions: [SubtitleVersion]) -> SubtitleVersion? {
-        let same = versions.filter { $0.language == language }
+        let same = versions.filter { $0.language == language && $0.signsOnly == (signs == true) }
         if let name, let exact = same.first(where: { $0.name == name }) { return exact }
         if let group, let g = same.first(where: { $0.traits.group == group }) { return g }
         return same.first

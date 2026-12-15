@@ -41,6 +41,35 @@ extension PlayerModel {
         return "track-\(id)"
     }
 
+    /// SI-A: las versiones completas de un idioma (sin las de solo carteles).
+    public func fullSubtitleVersions(language: String) -> [SubtitleVersion] {
+        SubtitleFilter.full(subtitleVersions(language: language))
+    }
+
+    /// SI-A: los carteles de ese idioma (del video, de la descarga o de internet), aunque la lista los esconda; nil si no hay.
+    public func signsVersion(language: String) -> SubtitleVersion? {
+        if let listed = subtitleVersions(language: language).first(where: \.signsOnly) { return listed }
+        return snapshot.subtitleTracks
+            .first { SubtitleLanguage.code($0.language) == language && SubtitleFilter.isSigns($0) }
+            .map { SubtitleVersion(origin: .embedded($0), language: language, match: 0) }
+    }
+
+    /// SI-A: tocar un idioma pone sus subtítulos completos, nunca los carteles. Si no hay todavía, se buscan; si tampoco,
+    /// false (y no se toca nada: quien llama avisa).
+    public func chooseFullLanguage(_ language: String) async -> Bool {
+        var versions = fullSubtitleVersions(language: language)
+        if versions.isEmpty {
+            subtitleTicket += 1
+            let ticket = subtitleTicket
+            if foundSubtitles == nil { await searchSubtitles() }
+            guard ticket == subtitleTicket else { return true }   // mientras buscaba elegiste otro: ese gana
+            versions = fullSubtitleVersions(language: language)
+        }
+        guard let best = versions.first else { return false }
+        await selectVersion(best)
+        return true
+    }
+
     /// Busca en internet una sola vez por video (sin tocar «Buscar»).
     public func ensureSubtitleSearch() async {
         guard foundSubtitles == nil, !subtitleSearchFailed else { return }
@@ -125,7 +154,7 @@ extension PlayerModel {
         if let back = versionBeforeOff, subtitleVersions(language: back.language).contains(where: { $0.id == back.id }) {
             await selectVersion(back); return back
         }
-        if let request, let pick = subtitlePicks?.pick(metaID: request.metaID), let best = pick.best(in: subtitleVersions(language: pick.language)) {
+        if let request, let pick = subtitlePicks?.pick(metaID: request.metaID), let best = pick.signs == true ? signsVersion(language: pick.language) : pick.best(in: fullSubtitleVersions(language: pick.language)) {
             await selectVersion(best); return best
         }
         let language = languages.first { !subtitleVersions(language: $0).isEmpty } ?? languages.first
@@ -174,12 +203,20 @@ extension PlayerModel {
             return false
         }
         knownSubtitleIDs = Set(s.subtitleTracks.map(\.id))
+        // SI-A: elegiste «Solo carteles»: vuelven los carteles de ese idioma (la lista los esconde si no están puestos), no los
+        // completos. Si este episodio no los trae, decide la regla.
+        if pick.signs == true {
+            guard let signs = signsVersion(language: pick.language) else { return false }
+            await apply(signs)
+            subtitleChosenByYou = true
+            return true
+        }
         let ticket = subtitleTicket   // si tocas otros mientras se busca, ganan los tuyos (14 dic 2026)
-        let embedded = subtitleVersions(language: pick.language)
+        let embedded = fullSubtitleVersions(language: pick.language)
         // Una pista del video igual a la elegida, o el video no trae ese idioma: se busca también en internet.
         let exact = embedded.first { (pick.name != nil && $0.name == pick.name) || (pick.group != nil && $0.traits.group == pick.group) }
         if exact == nil && (pick.group != nil || pick.name != nil || embedded.isEmpty) { await ensureSubtitleSearch() }
-        guard ticket == subtitleTicket, request.videoID == self.request?.videoID, let best = pick.best(in: subtitleVersions(language: pick.language)) else { return false }
+        guard ticket == subtitleTicket, request.videoID == self.request?.videoID, let best = pick.best(in: fullSubtitleVersions(language: pick.language)) else { return false }
         await apply(best)
         subtitleChosenByYou = true
         return true

@@ -138,6 +138,9 @@ extension DS {
         static let voiceOverStep: Double = 0.1
         /// Subtítulos rápidos: ancho máximo del panel.
         static let dockWidth: CGFloat = 560
+        /// SI-D1 + SI-D3: en vertical, si bajo el video quedan menos de estos puntos para «Audio y subtítulos» (el Duo cerrado, el
+        /// SE), la tarjeta va compacta: sin título y con las tarjetas «Oyes» y «Lees» más bajitas. En el 17 Pro queda ~520.
+        static let dockCompactBelow: CGFloat = 460
         /// iPad de pie, panel fijo: lo que se aparta bajo el video para la barra de avance y sus botones antes de medirlos (al
         /// abrir aún no se han medido).
         static let pinnedControlsMin: CGFloat = 120

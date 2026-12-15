@@ -183,6 +183,8 @@ struct SummaryTile: View {
     let value: String
     var detail: String?
     let selected: Bool
+    /// SI-D3: más bajita (la tarjeta no cabe): «Oyes»/«Lees» se vuelven el ícono junto al idioma; VoiceOver los sigue diciendo.
+    var compact = false
     var identifier: String?
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -190,14 +192,19 @@ struct SummaryTile: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
-                HStack(spacing: DS.Space.s1) {
-                    Image(systemName: symbol).font(DS.TextRecipe.caption.font)
-                    Text(label).recipe(.caption, color: DS.textMuted)
+                if !compact {
+                    HStack(spacing: DS.Space.s1) {
+                        Image(systemName: symbol).font(DS.TextRecipe.caption.font)
+                        Text(label).recipe(.caption, color: DS.textMuted)
+                    }
+                    .foregroundStyle(selected ? DS.brandMoon : DS.textMuted)
                 }
-                .foregroundStyle(selected ? DS.brandMoon : DS.textMuted)
-                Text.flagged(value).recipe(.cardTitle, color: DS.text)
-                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).fixedSize(horizontal: false, vertical: true)
-                    .contentTransition(.opacity)
+                HStack(alignment: .firstTextBaseline, spacing: DS.Space.s1) {
+                    if compact { Image(systemName: symbol).font(DS.TextRecipe.caption.font).foregroundStyle(selected ? DS.brandMoon : DS.textMuted) }
+                    Text.flagged(value).recipe(compact ? .labelLarge : .cardTitle, color: DS.text)
+                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).fixedSize(horizontal: false, vertical: true)
+                        .contentTransition(.opacity)
+                }
                 if let detail {
                     Text(verbatim: detail).recipe(.footnote, color: DS.textMuted)
                         .lineLimit(typeSize.isAccessibilitySize ? 4 : 2).fixedSize(horizontal: false, vertical: true)
