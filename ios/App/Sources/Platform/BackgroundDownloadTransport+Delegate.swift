@@ -64,11 +64,11 @@ extension BackgroundDownloadTransport {
         }
     }
 
-    func retryPart(_ id: String, part: Int, token: String?) {
+    func retryPart(_ id: String, part: Int, token: String?, message: String = DownloadMessages.forStatus(429)) {
         let key = "\(id)#\(part)"
         let attempt = lock.withLock { () -> Int in throttled[key, default: 0] += 1; return throttled[key]! }
         guard attempt <= Self.throttleRetries else {
-            return failParts(id, token: token, status: 429, message: DownloadMessages.forStatus(429))
+            return failParts(id, token: token, status: 429, message: message)
         }
         Task {
             _ = await Task.nap(nanoseconds: UInt64(min(30, 2 << min(attempt, 4))) * 1_000_000_000)

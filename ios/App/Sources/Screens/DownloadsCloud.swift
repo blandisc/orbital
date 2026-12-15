@@ -120,7 +120,8 @@ struct CloudSheets {
     var explaining = false
 }
 
-/// Pone las hojas de la nube en Descargas y la pone al día al abrir (y al jalar la lista).
+/// Pone las hojas de la nube en Descargas y la pone al día al abrir. «En este iPhone» no se jala para actualizar: lo de la
+/// nube se pone al día solo (15 dic 2026).
 struct CloudSheetsHost: ViewModifier {
     @Environment(AppEnvironment.self) private var env
     @Binding var sheets: CloudSheets
@@ -129,7 +130,6 @@ struct CloudSheetsHost: ViewModifier {
     func body(content: Content) -> some View {
         let model = env.services.debridRequests
         content
-            .orbitalRefreshableList { if active { await model.refresh() } }
             .task(id: active) {
                 guard active else { return }
                 _ = await DebridRequestNotifier.permission(); await model.refresh(); await model.loadActiveCount()

@@ -2224,6 +2224,20 @@ Lo que muestra una actividad en vivo en la isla abierta cabe completo, sin corta
 que cada actividad usa en la isla sus propias medidas, más chicas que las de la pantalla bloqueada (26 nov 2026: la pausa de
 «Viendo en la TV» salía a la mitad). Lo vigila `DesignRulesTests.testTheOpenIslandFitsWhole`.
 
+### Jalar para actualizar, solo donde hay algo que traer
+
+Jalar hacia abajo actualiza solo donde lo de la pantalla viene de internet y cambia sin que hagas nada: Inicio, Explorar, Juegos
+y lo tuyo de Trakt (Mi lista, Viendo, Vistas, Historial, Series que sigues, listas). Lo que vive en el aparato (En este iPhone,
+tus colecciones) no se jala, y Biblioteca solo con Trakt (Fer, 15 dic 2026: «aparece en En este iPhone… no tiene sentido»).
+La marca de Orbital mide 52 con su luna de 10, en un hueco de 84. `testPullToRefreshOnlyWhereSomethingComesFromTheInternet`
+lleva la lista.
+
+### Una descarga no se traba al final
+
+Un pedazo que se queda sin datos se vuelve a pedir solo, desde lo que ya trae; cuando iOS vence su tarea se le contesta en ese
+momento (Fer, 15 dic 2026: «siempre aparece un error descargando… se traba en los últimos segundos»).
+`testADownloadDoesNotStallAtTheEndNorLeaveAnError`.
+
 ### Una descarga, un aviso
 
 Una descarga tiene un solo aviso en la pantalla bloqueada y nunca dice «En espera» mientras baja (15 dic 2026: salían dos y

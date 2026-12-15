@@ -227,6 +227,8 @@ private struct OrbitalRefreshable: ViewModifier {
     /// MO1: la puerta más allá de «actualizar» (cuánto hay que jalar y qué abre). Sin ella, solo actualiza.
     var beyond: CGFloat?
     var onBeyond: (() -> Void)?
+    /// Si en este momento hay algo que traer de internet (Biblioteca, solo con Trakt). Apagado, jalar solo rebota.
+    var enabled = true
     @State private var state = RefreshPull()
     @State private var armed = false
     @State private var interacting = false
@@ -238,6 +240,7 @@ private struct OrbitalRefreshable: ViewModifier {
             // Cuánto se jala por encima del inicio (en puntos), sin contar la barra de arriba.
             .onScrollGeometryChange(for: CGFloat.self) { geo in geo.contentInsets.top } action: { _, top in state.top = top }
             .onScrollGeometryChange(for: CGFloat.self) { geo in max(0, -(geo.contentOffset.y + geo.contentInsets.top)) } action: { _, distance in
+                guard enabled else { return }   // sin nada que traer, ni luna ni toque: solo el rebote de la lista
                 state.distance = distance
                 state.pull = min(1, distance / DS.Refresh.threshold)
                 // Solo con el dedo puesto, y nunca al entrar por la puerta: el rebote de la lista al soltar volvía a armarla, se
@@ -268,7 +271,7 @@ private struct OrbitalRefreshable: ViewModifier {
     }
 
     private func start() {
-        guard !state.refreshing else { return }
+        guard enabled, !state.refreshing else { return }
         state.spunAt = .now
         state.settledAt = nil
         withAnimation(DS.Motion.snap(reduceMotion) ?? DS.Motion.fade) { state.refreshing = true }
@@ -297,7 +300,15 @@ private struct OrbitalRefreshable: ViewModifier {
 extension View {
     /// Tirar para actualizar con la marca de Orbital (`RefreshOrbit`), en lugar de `.refreshable`, en la lista. Su contenido
     /// lleva `.refreshOrbitHost()`, donde se pinta la luna.
+    ///
+    /// Solo donde lo de la pantalla viene de internet y cambia sin que tú hagas nada (Inicio, Explorar, Juegos, lo tuyo de
+    /// Trakt). Lo que vive en el aparato no se jala (Fer, 15 dic 2026: «aparece en En este iPhone… no tiene sentido»):
+    /// `testPullToRefreshOnlyWhereSomethingComesFromTheInternet` lleva la lista.
     func orbitalRefreshable(_ action: @escaping @Sendable () async -> Void) -> some View { modifier(OrbitalRefreshable(action: action)) }
+    /// Lo mismo, solo mientras `when` (Biblioteca: con Trakt trae tus listas; sin él, solo son puertas).
+    func orbitalRefreshable(when enabled: Bool, _ action: @escaping @Sendable () async -> Void) -> some View {
+        modifier(OrbitalRefreshable(action: action, enabled: enabled))
+    }
     /// MO1: lo mismo, con una puerta más allá: jalar poco actualiza; jalar hasta `beyond` (con el dedo puesto) y soltar llama
     /// `onBeyond` y no actualiza (la portada de Explorar abre el mosaico). `beyond` nil: sin puerta.
     func orbitalRefreshable(beyond: CGFloat?, onBeyond: @escaping () -> Void, _ action: @escaping @Sendable () async -> Void) -> some View {

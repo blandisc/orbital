@@ -2,10 +2,11 @@ import SwiftUI
 
 extension DS {
     /// La marca de jalar para actualizar (`RefreshOrbit`, 15 dic 2026: «pule ese ícono»). Del tamaño de la marca de la barra
-    /// de Inicio, en un hueco que le deja aire. Los ángulos de la luna van en grados sobre su órbita: 0 a la derecha, 90 al
+    /// de Inicio, en un hueco que le deja aire. Segunda pulida (Fer, 15 dic 2026: «pule la animación»): en el iPhone la marca
+    /// se perdía (40 pt, luna de 7) y el hueco le quedaba justo; ahora 52 con luna de 10, en un hueco de 84. Los ángulos de la luna van en grados sobre su órbita: 0 a la derecha, 90 al
     /// frente (abajo, delante del planeta), −90 detrás.
     enum Refresh {
-        static let mark: CGFloat = 40, moon: CGFloat = 7, orbit: CGFloat = 0.5, orbitSquash: CGFloat = 0.4
+        static let mark: CGFloat = 52, moon: CGFloat = 10, orbit: CGFloat = 0.5, orbitSquash: CGFloat = 0.4
         /// El umbral (puntos), lo chica que empieza la marca y qué tan rápido aparece (entera a dos tercios del jalón).
         static let threshold: CGFloat = 80, startScale: CGFloat = 0.6, fadeIn: CGFloat = 1.5
         /// Una vuelta de la luna mientras actualiza: calmada, no una ruedita.
@@ -28,6 +29,6 @@ extension DS {
         /// Lo menos que gira la luna al actualizar (RF3): una vuelta, aunque la red conteste antes.
         static let minimumSpin: Duration = .milliseconds(1400)
         /// El hueco que se abre arriba mientras actualiza (la marca y su aire).
-        static let slot: CGFloat = 60
+        static let slot: CGFloat = 84
     }
 }

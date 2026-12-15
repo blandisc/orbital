@@ -77,7 +77,7 @@ final class DownloadContinuation {
             // Pedida pero sin arrancar en unos segundos: iOS no la va a dar; la de Orbital vuelve para que haya un aviso.
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(10))
-                guard let self, self.task == nil else { return }
+                guard let self, self.task == nil, self.submitted else { return }   // ya terminó (rápida): su aviso ya volvió
                 await self.onEnded()
             }
         } catch { NSLog("Orbital: sin tarea continua para las descargas (%@)", String(describing: error)) }
@@ -88,13 +88,16 @@ final class DownloadContinuation {
         self.task = task
         task.progress.totalUnitCount = Self.units
         Task { await onStarted() }
+        // iOS la vence (le pareció atorada): se le contesta en ese momento, no después de mover las descargas de carril (lo
+        // que tardaba ese cambio hacía que iOS la diera por fallida y avisara «error»), y la próxima tanda puede pedir otra
+        // (15 dic 2026, Fer: «siempre aparece un error descargando… a veces se traba en los últimos segundos»).
         task.expirationHandler = { [weak self] in
-            Task { @MainActor in
+            MainActor.assumeIsolated {
                 guard let self, self.task != nil else { return }
                 self.task = nil
-                await self.onExpired()
-                await self.onEnded()
+                self.submitted = false
                 task.setTaskCompleted(success: false)
+                Task { await self.onExpired(); await self.onEnded() }
             }
         }
     }

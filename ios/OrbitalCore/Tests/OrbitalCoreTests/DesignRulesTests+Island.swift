@@ -44,4 +44,23 @@ extension DesignRulesTests {
         XCTAssertTrue(activity.contains("waiting: Self.saysWaiting(pending, backgrounded: backgrounded)"), "«En espera» pasa por saysWaiting")
         XCTAssertTrue(activity.contains("(backgrounded || !$0.waitingForNetwork)"), "en segundo plano, «En espera» es solo la pausa")
     }
+
+    /// Una descarga no se traba al final ni deja a iOS avisando «error» (Fer, 15 dic 2026: «siempre aparece un error
+    /// descargando… a veces se traba en los últimos segundos»): un pedazo sin datos se vuelve a pedir solo, desde lo que trae (no
+    /// se tiran todos), y cuando iOS vence su tarea se le contesta en ese momento, antes de mover nada de carril.
+    func testADownloadDoesNotStallAtTheEndNorLeaveAnError() throws {
+        let app = repo.appendingPathComponent("ios/App/Sources")
+        let lane = try SourceCache.text(app.appendingPathComponent("Platform/BackgroundDownloadTransport+Carril.swift"))
+        let finish = try XCTUnwrap(lane.components(separatedBy: "func finishStream(").dropFirst().first?.components(separatedBy: "\n    func ").first)
+        let timeout = try XCTUnwrap(finish.range(of: "NSURLErrorTimedOut"), "un pedazo sin datos tiene su camino")
+        let retry = try XCTUnwrap(finish.range(of: "return retryPart(id, part: part"), "se reintenta solo ese pedazo")
+        let fail = try XCTUnwrap(finish.range(of: "failParts("))
+        XCTAssertTrue(timeout.lowerBound < retry.lowerBound && retry.lowerBound < fail.lowerBound, "antes de tirar todos los pedazos")
+        let continuation = try SourceCache.text(app.appendingPathComponent("Platform/DownloadContinuation.swift"))
+        let expiry = try XCTUnwrap(continuation.components(separatedBy: "task.expirationHandler = {").dropFirst().first?.prefix(400))
+        let done = try XCTUnwrap(expiry.range(of: "task.setTaskCompleted(success: false)"))
+        let moves = try XCTUnwrap(expiry.range(of: "onExpired()"))
+        XCTAssertLessThan(done.lowerBound, moves.lowerBound, "a iOS se le contesta antes de cambiar de carril")
+        XCTAssertTrue(expiry.contains("self.submitted = false"), "vencida, la próxima tanda puede pedir otra")
+    }
 }

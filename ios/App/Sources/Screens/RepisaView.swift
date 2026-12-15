@@ -73,15 +73,13 @@ struct RepisaView: View {
                 shelf(Text("Premios"), symbol: "trophy", model.collections.filter { $0.family == .award }, model)
                 shelf(Text("Listas famosas"), symbol: "list.star", model.collections.filter { $0.family == .list }, model)
             }
-            .refreshOrbitHost()   // la luna de tirar para actualizar
             .padding(.horizontal, DS.Space.gutter)
             .padding(.bottom, DS.Layout.screenBottom)
         }
         .background(Backdrop())
         .dsNavigationTitle("Colecciones")
         .navigationDestination(for: String.self) { id in RepisaCollectionView(id: id, onOpenTitle: onOpenTitle) }
-        .task { await model.load() }
-        .orbitalRefreshable { await model.load() }
+        .task { await model.load() }   // tus colecciones salen de lo que ves: no se jalan para actualizar (15 dic 2026)
     }
 
     private func shelf(_ title: Text, symbol: String, _ items: [CanonCollection], _ model: RepisaModel) -> some View {

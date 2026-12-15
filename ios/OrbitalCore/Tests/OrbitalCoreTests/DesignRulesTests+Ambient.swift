@@ -21,6 +21,23 @@ extension DesignRulesTests {
     /// Cargar se ve igual en toda la app (Fernando, 23 nov 2026: en Descargas salía la ruedita del sistema y en Inicio la luna
     /// de Orbital): tirar para actualizar es siempre `orbitalRefreshable` (o `orbitalRefreshableList` en una lista), nunca
     /// `.refreshable` del sistema.
+    /// Jalar para actualizar solo donde lo de la pantalla viene de internet y cambia sin que hagas nada (Fer, 15 dic 2026:
+    /// «aparece en En este iPhone y le das para abajo y actualiza. No tiene sentido»). Lo que vive en el aparato (tus
+    /// descargas, tus colecciones) no se jala; Biblioteca, solo con Trakt (sin él son puertas). Una pantalla nueva que quiera
+    /// jalar entra a esta lista a propósito.
+    func testPullToRefreshOnlyWhereSomethingComesFromTheInternet() throws {
+        let allowed: Set<String> = ["HomeView.swift", "BrowseView.swift", "Games/GamesHome.swift", "LibraryHome.swift", "LibrarySavedView.swift",
+                                    "SavedListScreen.swift", "SavedPileContent.swift", "SavedListsContent.swift", "WatchingView.swift",
+                                    "ListsView.swift", "HistoryScreen.swift", "FollowedSeriesView.swift"]
+        let pulls = try sources().filter { !$0.path.contains("RefreshOrbit") }.filter { f in
+            f.lines.contains { ($0.contains(".orbitalRefreshable") || $0.contains(".orbitalRefreshableList")) && !$0.contains("func ") }
+        }.map(\.path)
+        let extra = pulls.filter { p in !allowed.contains { p.hasSuffix("/" + $0) } }
+        XCTAssertEqual(extra, [], "Jalar para actualizar donde no hay nada que traer de internet")
+        let library = try XCTUnwrap(try sources().first { $0.path.hasSuffix("LibraryHome.swift") }).lines.joined(separator: "\n")
+        XCTAssertTrue(library.contains(".orbitalRefreshable(when: model.traktLinked)"), "Biblioteca se jala solo con Trakt")
+    }
+
     func testPullToRefreshIsAlwaysTheOrbit() throws {
         let used = try sources().filter { !$0.path.contains("RefreshOrbit") }.flatMap { f in f.lines.filter { $0.contains(".refreshable {") || $0.contains(".refreshable{") }.map { "\(f.path): \($0)" } }
         XCTAssertEqual(used, [], "Tirar para actualizar con la ruedita del sistema: usa orbitalRefreshable / orbitalRefreshableList")

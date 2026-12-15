@@ -128,6 +128,8 @@ public enum DownloadEvent: Sendable, Equatable {
 }
 
 public enum DownloadMessages {
+    /// Un pedazo se quedó sin datos (se vuelve a pedir solo ese).
+    public static let stalled = "El servidor dejó de mandar datos. Se vuelve a intentar."
     /// Lo que se le dice a la persona cuando el servidor contesta con un error (nunca «HTTP 403» a secas).
     public static func forStatus(_ status: Int) -> String {
         switch status {
