@@ -28,7 +28,7 @@ from .. import flags
 from . import canvas
 from .canvas import FS, TEXT
 from .draw import text_width
-from .labels import language, sub_kind, track_label
+from .labels import language, sub_kind
 
 # Las teclas que puede nombrar un aviso y el glifo del pie que les toca (`draw.glyph`, `draw.DPAD_LABELS`).
 KEYS = {"A": "A", "B": "B", "X": "X", "Y": "Y", "LB": "LB", "RB": "RB", "LT": "LT", "RT": "RT", "S": "S",
@@ -101,27 +101,43 @@ def resolve(message: str) -> str:
 
 
 # --- las pistas (PI-C) ------------------------------------------------------------------------------------------------
+SPANISH_NAMES = {"mx": "Español latino", "es": "Castellano", "esmx": "Español"}  # como en Tus idiomas
+
+UNTAGGED = {"audio": "Audio original", "sub": "Subtítulos"}  # una pista que no dice su idioma («Pista 3»)
+
+
+def track_name(kind: str, track: dict) -> tuple[str | None, str]:
+    """(bandera, nombre) de una pista, sacados de lo mismo: la variante del español sale de las palabras que eligen la
+    bandera (`flags.LATINO`, `flags.CASTELLANO`: «Latino», «Spanish (Latin America)», «Latinoamérica», «México», «España»,
+    «Español (España)»), así que nunca dicen cosas distintas. «Español latino» o «Castellano»; «Español» solo si de verdad
+    no se sabe cuál, y los mismos nombres para el audio y los subtítulos. Sin idioma: «Audio original», nunca «Pista 1»."""
+    code = str(track.get("lang") or "")
+    flag = flags.flag_for(code, str(track.get("title") or ""))
+    if kind != "audio" and sub_kind(track) == "forced":
+        name = "Solo carteles"
+    elif flag in SPANISH_NAMES and code.strip().lower().replace("_", "-").split("-")[0] in ("es", "spa"):
+        name = SPANISH_NAMES[flag]
+    else:
+        name = language(code)
+    return flag, name or UNTAGGED["audio" if kind == "audio" else "sub"]
+
+
 def track_line(kind: str, track: dict | None) -> str:
-    """El renglón de una pista, en fichas: «{audio}{flag:mx} Español latino», «{cc}{flag:us} Inglés», «{cc}{soft}Sin
+    """El renglón de una pista, en fichas: «{audio}{flag:mx}Español latino», «{cc}{flag:us}Inglés», «{cc}{soft}Sin
     subtítulos». Lo mismo al empezar (PI-C) que al cambiar de pista: sin frases."""
     icon = "{audio}" if kind == "audio" else "{cc}"
     if not isinstance(track, dict):
         return f"{icon}{{soft}}{'Sin audio' if kind == 'audio' else 'Sin subtítulos'}"
-    hint = str(track.get("title") or "")
-    flag = flags.flag_for(track.get("lang"), hint)
-    name = ("Solo carteles" if kind != "audio" and sub_kind(track) == "forced"
-            else track_label(track).split(" · ")[0] or language(track.get("lang")) or "Sin idioma")
-    name = SHORT_NAMES.get(name, name)
+    flag, name = track_name(kind, track)
     return f"{icon}{'{flag:' + flag + '}' if flag else ''}{name}"
 
 
-SHORT_NAMES = {"Español castellano": "Castellano"}  # como en Tus idiomas: «Español latino» y «Castellano»
-
-
-def spoken(line: str) -> str:
-    """Lo que dice un renglón de pista, para la línea en ámbar: «castellano», «latino», «inglés»."""
+def spoken(line: str, reason: str = "") -> str:
+    """Lo que dice un renglón de pista, para la línea en ámbar. Si lo que no hubo ya habla del español («No hay latino»),
+    sin repetir «español» («se puso castellano»); si no, entero («No hay en inglés · se puso español latino»)."""
     name = DECOR.sub("", str(line or "")).strip().lower()
-    return name.removeprefix("español ") if name.startswith("español ") else name
+    about_spanish = any(w in str(reason or "").lower() for w in ("latino", "castellano", "español"))
+    return name.removeprefix("español ") if about_spanish and name.startswith("español ") else name
 
 
 def selected(tracks: list[dict], kind: str) -> dict | None:

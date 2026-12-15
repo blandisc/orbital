@@ -113,7 +113,7 @@ def test_each_subtitle_keeps_its_own_sync_and_b_leaves_the_last_one():
     p.press("b")
     assert p._try is None and mpv.overlays[p.TRY] is None
     assert sids(mpv)[-1] == 5  # B deja el último que probaste, como el iPhone
-    assert "Español · Subtítulo 2 · Listo" in mpv.overlays[3]  # PI-C: el idioma con su ícono y su bandera, y lo que pasó
+    assert "· opción 2" in mpv.overlays[3]  # PI-C: la pista con su ícono y su bandera, y cuál de las opciones
 
 
 def test_a_keeps_it_and_the_title_remembers_it_with_its_sync():
@@ -131,7 +131,7 @@ def test_a_keeps_it_and_the_title_remembers_it_with_its_sync():
     assert remembered and set(remembered) == {("subtitles", "spa")}  # cada cambio, al momento
     assert kept[-1] == {"off": False, "lang": "spa", "title": "Castellano", "url": "", "delay": .5, "delay_source": "rd:abc",
                         "chosen": True}  # «Probar otros»: los elegiste tú (SA-2)
-    assert "Subtítulo 2" in mpv.overlays[3]
+    assert "opción 2 · 0,5 s después" in mpv.overlays[3]
     # «Continuar» con esa misma versión: los mismos subtítulos y su sincronía.
     q, qmpv, _ = trial_player()
     q.segment = player.Segment({"source_key": "rd:abc"}, "Dune", "u")
@@ -390,7 +390,8 @@ def test_the_loading_notice_sits_in_the_middle_and_says_why_when_it_lasts():
     import re
     assert player_ui.buffer_words(1, 0.4) == ("Cargando", "")
     title, detail = player_ui.buffer_words(6, 0.4)
-    assert title == "Va lento" and "0,4 Mbps" in detail and player_ui.button("Y", "Versión") in detail  # el botón, como en el pie
+    assert title == "Va lento" and player_ui.button("Y", "Versión") in detail  # el botón, como en el pie
+    assert "Mbps" not in detail and player_ui.buffer_words(7, 3.1) == (title, detail)  # sin cifra: no tiembla a cada vistazo
     assert player_ui.buffer_words(9, 0.4, switching=True)[1] == "Busco otra versión más rápida"
     ass = player_ui.buffer_ass(40, 1, 0.4)
     placed = [(float(x), float(y)) for x, y in re.findall(r"\\pos\(([\d.]+),([\d.]+)\)", ass) if float(x) or float(y)]  # el texto

@@ -123,6 +123,7 @@ from .overlays import NOTICE_Y as NOTICE_Y
 from .overlays import PIP_BUTTON as PIP_BUTTON
 from .overlays import PIP_PLAY as PIP_PLAY
 from .overlays import STILL_BOX as STILL_BOX
+from .overlays import TRACK_CHANGE as TRACK_CHANGE
 from .overlays import TRY_H as TRY_H
 from .overlays import TRY_ROWS as TRY_ROWS
 from .overlays import TRY_TOUCH_H as TRY_TOUCH_H
@@ -149,11 +150,13 @@ from .overlays import skip_ass as skip_ass
 from .overlays import speaker as speaker
 from .overlays import sub_trial_ass as sub_trial_ass
 from .overlays import toast_ass as toast_ass
+from .overlays import toast_bottom as toast_bottom
 from .overlays import toast_seconds as toast_seconds
 from .overlays import try_items as try_items
 from .overlays import try_pills as try_pills
 from .overlays import upnext_ass as upnext_ass
 from .overlays import volume_ass as volume_ass
+from .overlays import volume_top as volume_top
 from .panels import ADDON_MARKS as ADDON_MARKS
 from .panels import CELL_ICON as CELL_ICON
 from .panels import CELL_STATES as CELL_STATES

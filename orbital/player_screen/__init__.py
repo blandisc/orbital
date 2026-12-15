@@ -48,4 +48,4 @@ class PlayerScreen(_Live):
         if extra and extra[0].get("first") and not player_ui.TOUCH and not PlayerScreen.subs_taught:
             PlayerScreen.subs_taught = True  # la primera vez (en esta Orbital): cómo se llega directo
             key = player_ui.button("S" if player_ui.KEYBOARD else "X")
-            self.toast(f"Para probar subtítulos sin abrir esto: {'oprime' if player_ui.KEYBOARD else 'mantén'} {key}", 4)
+            self.toast(f"{'Oprime' if player_ui.KEYBOARD else 'Mantén'} {key} · probar subtítulos", 4)

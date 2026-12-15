@@ -228,7 +228,7 @@ class _Tracks(_UpNext):
         if self.subtitle_search is not None and self._meta_now().get("video_id"):
             # Fase 3 (28 nov 2026): el mejor de internet (tu copia exacta, tu versión, los más bajados) y 3 de respaldo,
             # en su hilo; si no hay en tu idioma, la TV y el iPhone lo dicen («No hay en español; hay en inglés»).
-            self.background(lambda: self.auto_pick_subtitles(lang))
+            self._subs_job(lambda: self.auto_pick_subtitles(lang))
             return
         try:
             urls = fallback_subs()
@@ -263,13 +263,45 @@ class _Tracks(_UpNext):
                 return  # mientras se bajaba se abrió otro video: ya no van
             self.mpv.command("sub-add", path, "select", title, lang)
             if done:
-                self.toast(done)
-            elif (seg := self.segment) is not None:  # llegaron solos mientras se ven las pistas al empezar (PI-C): que lo diga
-                self._safe(lambda: self._tracks_notice(seg, refresh=True))
+                self.toast(done, player_ui.TRACK_CHANGE)
             if path != url:  # de internet: se pone a tiempo solo (ST2)
                 self.auto_sync(path)
 
-        self.background(work)
+        if done:
+            self.background(work)
+        else:  # los que se ponen solos al empezar: las pistas esperan a que lleguen (PI-C)
+            self._subs_job(work)
+
+    def _subs_job(self, work) -> None:
+        """Bajar los subtítulos que se ponen solos (en su hilo). Mientras bajan, las pistas al empezar no dicen «Sin
+        subtítulos» (`_subs_pending`); al terminar (lleguen o no), si las pistas siguen a la vista, se vuelven a pintar."""
+        playback = self.current
+        self._subs_fetching = playback
+
+        def run() -> None:
+            try:
+                work()
+            finally:
+                if self.__dict__.get("_subs_fetching") is playback:
+                    self._subs_fetching = None
+                segment = self.segment
+                if segment is not None and self.current is playback:
+                    self._safe(lambda: self._tracks_notice(segment, refresh=True))
+
+        self.background(run)
+
+    def _selected_sub(self) -> dict | None:
+        tracks = self.mpv.get("track-list")
+        return player_ui.mentions.selected(tracks if isinstance(tracks, list) else [], "sub")
+
+    def _say_audio(self, track: dict | None, sub_before: dict | None) -> None:
+        """El audio que se puso, como al empezar; si con él cambiaron los subtítulos (SA-1: los siguen), los dos renglones
+        (PI-C). Mientras bajan los de internet, solo el audio: llegarán con su aviso."""
+        lines = [player_ui.track_line("audio", track)]
+        sub = self._selected_sub()
+        if (sub or {}).get("id") != (sub_before or {}).get("id") and (sub is not None or not self._subs_pending()):
+            lines.append(player_ui.track_line("sub", sub))
+        self.toast("\n".join(lines), player_ui.TRACK_CHANGE)
 
     def auto_sync(self, path: str, force: bool = False) -> None:
         """ST2: oye la película y, si ese subtítulo de internet va corrido, lo pone a tiempo con un aviso. Solo mientras
@@ -290,7 +322,7 @@ class _Tracks(_UpNext):
             self.sub_delay = round(delay + shift, 1)
             self.mpv.command("set_property", "sub-delay", self.sub_delay)
             state["shift"] = shift
-            self.toast(f"Subtítulos ajustados a tu copia ({shift:+.1f} s)".replace(".", ","), 3.0)
+            self.toast("{cc}Acomodados · " + player_ui.delay_label(self.sub_delay).lower(), 3.0)
 
         def progress(heard: float) -> None:  # la raya del renglón: se pinta de nuevo cada 5 % (no a cada vistazo)
             if int(heard * 20) != int(state["heard"] * 20) and mine():
@@ -388,6 +420,7 @@ class _Tracks(_UpNext):
             if pick is False:
                 return False
             if isinstance(pick, int) and not isinstance(pick, bool):
+                sub_before = self._selected_sub()
                 self.mpv.command("set_property", "aid", pick)
                 self._audio_chosen = True
                 segment = self.segment
@@ -396,18 +429,24 @@ class _Tracks(_UpNext):
                     asked = asked if isinstance(asked, dict) else {}
                     segment.meta["asked"] = {**asked, "audio": "es", "spanish": variant}
                 picked = next((t for t in tracks if isinstance(t, dict) and t.get("id") == pick), None)
-                self.toast(player_ui.track_line("audio", picked or {"type": "audio", "lang": variant}))  # PI-C
+                # PI-C: el doblaje que pediste, con su nombre y su bandera («pon latino» → «Español latino»), aunque la pista
+                # no lo diga en su título.
+                self._say_audio({**(picked or {"type": "audio"}), "lang": variant}, sub_before)
                 return True
         codes = {c.lower() for c in build_lang_list(lang)}
         track = next((t for t in tracks if t.get("type") == kind and str(t.get("lang") or "").lower() in codes), None)
         if track is None:
             return False
+        sub_before = self._selected_sub()
         self.mpv.command("set_property", "aid" if kind == "audio" else "sid", track["id"])
         if kind == "audio":
             self._audio_chosen = True  # por voz también es tuyo (SA-2)
         else:
             self._sub_chosen = True
-        self.toast(player_ui.track_line(kind, track))  # PI-C: con su ícono y su bandera, como al empezar
+        if kind == "audio":
+            self._say_audio(track, sub_before)  # PI-C: con su ícono y su bandera, como al empezar
+        else:
+            self.toast(player_ui.track_line(kind, track), player_ui.TRACK_CHANGE)
         return True
 
     def add_subtitles(self, url: str, lang: str) -> None:
@@ -417,7 +456,7 @@ class _Tracks(_UpNext):
     def subtitles_off(self) -> None:
         self.mpv.command("set_property", "sid", "no")
         self._sub_chosen = True  # «quita los subtítulos»: apagados a mano (SA-2)
-        self.toast(player_ui.track_line("sub", None))
+        self.toast(player_ui.track_line("sub", None), player_ui.TRACK_CHANGE)
 
     def stop(self) -> None:
         current = self.current  # una sola lectura: el vigilante puede ponerlo en None a la mitad

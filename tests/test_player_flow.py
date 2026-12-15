@@ -574,7 +574,7 @@ def test_a_chosen_version_that_does_not_open_goes_back_to_the_one_playing():
     failed = {**meta, "source": 2, "back_to": 1, "tried": [2]}
     assert watch.Watch._source_failed(fake, failed, 610.0, True) is True
     assert loaded[-1][0] == 1 and loaded[-1][1]["start"] == 610.0
-    assert "sigues con la de antes" in loaded[-1][1]["message"]
+    assert "vuelves a la de antes" in loaded[-1][1]["message"]
 
 
 def _wait_for(cond):

@@ -82,7 +82,27 @@ class _Extras(_Input):
         """La cápsula del volumen; con el dedo, con sus botones − y + (V2-A) y un rato más a la vista para tocarlos.
         `touch=False`: desde el iPhone, sin los botones y el rato normal (V7-A)."""
         touch = player_ui.TOUCH if touch is None else touch
-        self._show_notice(player_ui.volume_ass(level, muted=muted, touch=touch), 4.0 if touch else 1.6, layer=self.VOLUME)
+        seconds = 4.0 if touch else 1.6
+        self._volume_shown = (level, muted, touch, time.monotonic() + seconds)
+        self._place_volume(seconds)
+
+    def _place_volume(self, seconds: float | None = None) -> None:
+        """La cápsula del volumen, bajo el aviso de arriba a la derecha si hay uno a la vista (su orilla medida: con letra
+        muy grande baja más); si con el aviso no cabe, el aviso se quita (lo que estás moviendo es el volumen)."""
+        shown = self.__dict__.get("_volume_shown")
+        now = time.monotonic()
+        if not shown or (seconds is None and now >= shown[3]):
+            return
+        level, muted, touch, until = shown
+        reach = self.__dict__.get("_toast_reach")
+        bottom = reach[0] if reach and now < reach[1] else None
+        top = player_ui.volume_top(bottom)
+        if top is None:  # no caben los dos
+            self._overlay(self.TOAST, None)
+            self._toast_reach = None
+            top = None  # su lugar de siempre
+        self._show_notice(player_ui.volume_ass(level, muted=muted, touch=touch, top=top),
+                          seconds if seconds is not None else max(.1, until - now), layer=self.VOLUME)
 
     def volume_tap(self, x: float, y: float) -> bool:
         """Un toque en − o + de la cápsula (V2-A). True si tocó uno."""

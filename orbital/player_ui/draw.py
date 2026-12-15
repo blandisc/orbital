@@ -156,24 +156,26 @@ ICON_PATHS: dict[str, list[tuple[str, float]]] = {
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 
 
-def icon(name: str, cx: float, cy: float, size: float, color: str = TEXT, alpha: str = "00") -> str:
-    """Un ícono de `ICON_PATHS` centrado en (cx, cy), de `size` de lado en el lienzo, del color de su texto."""
+def icon(name: str, cx: float, cy: float, size: float, color: str = TEXT, alpha: str = "00", *, weight: float = 1.0) -> str:
+    """Un ícono de `ICON_PATHS` centrado en (cx, cy), de `size` de lado en el lienzo, del color de su texto. `weight`: el
+    trazo, más grueso (los avisos sobre el video: `notice.ICON_STROKE`)."""
     k = size / 24
+    t = k * weight  # el grueso de los trazos
     ox, oy = cx - 12 * k, cy - 12 * k
 
     def place(path: str) -> str:
         n = iter(range(10 ** 6))
         return _NUMBER.sub(lambda m: f"{(ox if next(n) % 2 == 0 else oy) + float(m.group()) * k:.1f}", path)
 
-    out = [_shape(place(path), color, "FF", outline=color, width=stroke * k / 2, outline_alpha=alpha) if stroke
+    out = [_shape(place(path), color, "FF", outline=color, width=stroke * t / 2, outline_alpha=alpha) if stroke
            else _shape(place(path), color, alpha) for path, stroke in ICON_PATHS[name]]
     if name == "doubt":
         out.append(f"{{\\an5\\pos({cx:.0f},{cy + .5 * k:.0f})\\fn{FONT}\\fs{size * .8:.0f}\\b1\\bord0\\shad0\\1c{color}\\1a&H{alpha}&}}?")
     elif name == "audio":  # las dos ondas, a la derecha de la bocina
-        out += [arc(cx + 1 * k, cy, 4.2 * k, 1.8 * k, -48.0, 48.0, color, alpha),
-                arc(cx + 1 * k, cy, 8.0 * k, 1.8 * k, -52.0, 52.0, color, alpha)]
+        out += [arc(cx + 1 * k, cy, 4.2 * k, 1.8 * t, -48.0, 48.0, color, alpha),
+                arc(cx + 1 * k, cy, 8.0 * k, 1.8 * t, -52.0, 52.0, color, alpha)]
     elif name == "cc":  # las dos «C», abiertas a la derecha
-        out += [arc(cx + (x - 12) * k, cy, 2.5 * k, 1.7 * k, 45.0, 315.0, color, alpha) for x in (9.3, 15.3)]
+        out += [arc(cx + (x - 12) * k, cy, 2.5 * k, 1.7 * t, 45.0, 315.0, color, alpha) for x in (9.3, 15.3)]
     elif name == "addon-comet":  # la «C»: abierta a la derecha
         out.append(arc(cx, cy, 4.2 * k, 1.8 * k, 42.0, 318.0, color, alpha))
     elif name == "resume":  # el arco abierto arriba a la izquierda y la punta que regresa (a la izquierda)
@@ -354,28 +356,37 @@ def fit(value: str, size: int, width: float, weight: str = "regular") -> str:
     return value.rstrip(" ,.;:·") + "…"
 
 
-# La cruceta (14 dic 2026, Fernando: «▲» parecía el triángulo de PlayStation): la cruz entera, tenue, y la flecha llena en cada
-# brazo que cuenta. La misma figura que la interfaz (web/js/components/glyph.js · dpadSvg, que también entiende «↕»), en una
+# La cruceta (14 dic 2026, Fernando: «▲» parecía el triángulo de PlayStation): la cruz entera, tenue, y en cada
+# brazo que cuenta, el brazo lleno con su flecha calada (15 dic 2026, tras la crítica: la flecha sola sobre la cruz tenue no se
+# leía en el aviso). La misma cruz que la interfaz (web/js/components/glyph.js · dpadSvg, que también entiende «↕»), en una
 # cuadrícula de 16. Cada una tiene su tecla en `KEY_NAMES`: con teclado se ve la flecha del teclado, no la cruz.
 DPAD_LABELS = {"◀ ▶": ("left", "right"), "↑ ↓": ("up", "down"), "▲ ▼": ("up", "down"), "↕": ("up", "down"),
                "▲": ("up",), "▼": ("down",), "◀": ("left",), "▶": ("right",)}
 DPAD_CROSS = [(5.7, 1.6), (10.3, 1.6), (10.3, 5.7), (14.4, 5.7), (14.4, 10.3), (10.3, 10.3), (10.3, 14.4), (5.7, 14.4),
               (5.7, 10.3), (1.6, 10.3), (1.6, 5.7), (5.7, 5.7)]
-DPAD_ARROWS = {"up": [(8, 1.9), (10.6, 5.2), (5.4, 5.2)], "down": [(8, 14.1), (5.4, 10.8), (10.6, 10.8)],
-               "left": [(1.9, 8), (5.2, 5.4), (5.2, 10.6)], "right": [(14.1, 8), (10.8, 10.6), (10.8, 5.4)]}
-DPAD_DIM = .24  # la cruz, tenue: lo que cuenta son las flechas
+# El brazo que cuenta, lleno de la orilla al centro, con su flecha calada (en lo oscuro) para que se lea hacia dónde.
+DPAD_ARMS = {"up": [(5.7, 1.6), (10.3, 1.6), (10.3, 8), (5.7, 8)], "down": [(5.7, 8), (10.3, 8), (10.3, 14.4), (5.7, 14.4)],
+             "left": [(1.6, 5.7), (8, 5.7), (8, 10.3), (1.6, 10.3)], "right": [(8, 5.7), (14.4, 5.7), (14.4, 10.3), (8, 10.3)]}
+DPAD_NOTCH = {"up": [(8, 2.9), (9.7, 5.6), (6.3, 5.6)], "down": [(8, 13.1), (6.3, 10.4), (9.7, 10.4)],
+              "left": [(2.9, 8), (5.6, 6.3), (5.6, 9.7)], "right": [(13.1, 8), (10.4, 9.7), (10.4, 6.3)]}
+DPAD_DIM = .35  # la cruz, tenue pero a la vista: lo que cuenta es el brazo lleno
+DPAD_SIZE = .88  # la cuadrícula de la cruz, de lo que mide el disco: la cruz (12,8 de 16) queda en ~70 % del aro
 
 
 def dpad(cx: float, cy: float, size: float, directions: tuple[str, ...], color: str = TEXT) -> str:
-    """La cruceta dibujada: la cruz tenue de `size` de lado y la flecha de cada dirección, llena."""
+    """La cruceta dibujada: la cruz tenue de `size` de lado, el brazo de cada dirección lleno y su flecha calada."""
     k = size / 16
 
     def path(points: list[tuple[float, float]]) -> str:
         pts = [f"{cx + (px - 8) * k:.1f} {cy + (py - 8) * k:.1f}" for px, py in points]
         return "m " + pts[0] + " l " + " ".join(pts[1:])
 
-    arrows = " ".join(path(DPAD_ARROWS[d]) for d in directions)
-    return "\n".join([_shape(path(DPAD_CROSS), color, _alpha(DPAD_DIM)), _shape(arrows, color)])
+    arms = " ".join(path(DPAD_ARMS[d]) for d in directions)
+    notches = " ".join(path(DPAD_NOTCH[d]) for d in directions)
+    return "\n".join([_shape(path(DPAD_CROSS), color, _alpha(DPAD_DIM)), _shape(arms, color), _shape(notches, SHADE, _alpha(.8))])
+
+
+FACE_LETTER = .55  # la letra de un botón del mando (A, B, X, Y, LB…), de lo que mide su disco: seminegrita, que se lea
 
 
 def glyph(x: float, cy: float, label: str, size: int = 34, *, solid: bool = False) -> tuple[str, float]:
@@ -393,10 +404,11 @@ def glyph(x: float, cy: float, label: str, size: int = 34, *, solid: bool = Fals
         return "\n".join(parts), w
     if label in DPAD_LABELS:  # la cruceta: su cruz con las flechas que cuentan, en un disco como los demás botones
         return "\n".join([rrect(x, cy - size / 2, size, size, size / 2, *disc, outline=color, width=2),
-                          dpad(x + size / 2, cy, size * .72, DPAD_LABELS[label], color)]), size
-    w = size if len(label) == 1 else max(size, text_width(label, int(size * .44), "bold") + size * .6)
+                          dpad(x + size / 2, cy, size * DPAD_SIZE, DPAD_LABELS[label], color)]), size
+    font = round(size * FACE_LETTER)
+    w = size if len(label) == 1 else max(size, text_width(label, font, "semi") + size * .6)
     parts = [rrect(x, cy - size / 2, w, size, size / 2, *disc, outline=color, width=2),
-             text(x + w / 2, cy, esc(label), int(size * .44), color, weight="bold", align=5)]
+             text(x + w / 2, cy, esc(label), font, color, weight="semi", align=5)]
     return "\n".join(parts), w
 
 

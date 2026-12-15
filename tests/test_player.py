@@ -716,9 +716,9 @@ def test_the_dpad_is_a_cross_not_a_playstation_triangle():
         assert "◀" not in ass and "▲" not in ass and "↑" not in ass, ass  # ningún triángulo de texto
         assert width == 34  # del tamaño de un botón de cara
         shapes = [ln for ln in ass.splitlines() if r"\p1}" in ln]
-        assert len(shapes) == 3, ass  # el disco, la cruz tenue y las flechas
-        assert shapes[2].count("m ") == arrows
-    assert draw.dpad(0, 0, 16, ("up",)).count("m ") == 2  # la cruz y una flecha
+        assert len(shapes) == 4, ass  # el disco, la cruz tenue, los brazos llenos y sus flechas caladas
+        assert shapes[2].count("m ") == arrows and shapes[3].count("m ") == arrows
+    assert draw.dpad(0, 0, 16, ("up",)).count("m ") == 3  # la cruz, un brazo y su flecha
     player_ui.set_input("keyboard")
     try:
         assert "← →" in player_ui.glyph(0, 50, "◀ ▶", 34)[0]  # con teclado, la tecla de siempre
@@ -735,7 +735,7 @@ def test_with_a_keyboard_every_dpad_label_says_its_arrow_keys():
     assert draw.DPAD_LABELS["↕"] == ("up", "down")
     assert set(draw.DPAD_LABELS) <= set(player_ui.KEY_NAMES), "cada forma de la cruceta tiene su tecla"
     with_pad = [ln for ln in player_ui.glyph(0, 50, "↕", 34)[0].splitlines() if r"\p1}" in ln]
-    assert len(with_pad) == 3  # con mando: el disco, la cruz y las flechas
+    assert len(with_pad) == 4  # con mando: el disco, la cruz, los brazos y sus flechas
     player_ui.set_input("keyboard")
     try:
         for label, keys in (("↑ ↓", "↑ ↓"), ("▲ ▼", "↑ ↓"), ("↕", "↑ ↓"), ("▲", "↑"), ("▼", "↓"), ("◀", "←"), ("▶", "→")):
@@ -771,7 +771,7 @@ def test_the_memory_watchdog_reopens_a_channel_and_only_warns_in_a_video():
     movie = player.Segment({"kind": "movie"}, "Interstellar", "u")
     movie.playing = True
     p._check_memory(p.current, movie)
-    assert len(reopened) == 1 and "mucha memoria" in (mpv.overlays.get(3) or "") + "".join(str(v) for v in mpv.overlays.values())
+    assert len(reopened) == 1 and "Si se pone lento, sal y vuelve" in (mpv.overlays.get(3) or "")
     p.memory_of = lambda pid: 900  # por debajo del tope: nada
     p.current = player.Playback("Otro", types.SimpleNamespace(pid=44), 0, {})
     p._check_memory(p.current, live)

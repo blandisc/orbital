@@ -190,8 +190,8 @@ class _Playback(_Progress):
         except Exception:  # noqa: BLE001 — el aviso nunca tumba lo que ya arrancó
             log.exception("No pude revisar si tu idioma está para pedir")
             notice = None
-        if notice:  # PI-C: lo dice el aviso de las pistas al empezar, en ámbar («No está en latino al instante · se puso…»)
-            self.__dict__.setdefault("_request_reasons", {})[video_id] = notice
+        if notice:  # PI-C: lo dice el aviso de las pistas al empezar, en ámbar («El latino tarda en llegar · se puso…»)
+            self._late_reason(video_id, self._request_reason(prefs))
         return {"source": source.public(), "label": source_label(source), **({"notice": notice} if notice else {})}
 
     def play_source(self, kind: str, meta_id: str, video_id: str, index: int, title: str, keep: bool = False,
@@ -203,6 +203,8 @@ class _Playback(_Progress):
         para esta vez (audio, doblaje, subtítulos), que siguen el respaldo, otra versión y el siguiente episodio.
         `chosen`: la elegiste tú (en «Versión» de la ficha, o «Continuar» con la que habías elegido), no la app."""
         self.sessions.revealing = False
+        # Cada arranque empieza sin razón ámbar pendiente: la de un arranque anterior (que llegó tarde) no se cuela aquí.
+        (self.__dict__.get("_request_reasons") or {}).pop(video_id, None)
         saved_prefs, saved_subs = self.language_for(meta_id)
         prefs = prefs or saved_prefs
         subtitles = saved_subs if subtitles is None else subtitles
@@ -409,7 +411,7 @@ class _Playback(_Progress):
             if previous is not None:
                 log.info("La versión elegida de %s no abrió: de vuelta a %s", title, source_label(previous))
                 if self._load_in_player(meta["kind"], meta["meta_id"], meta["video_id"], title, previous, start=position,
-                                        message="Esa versión no abrió · sigues con la de antes", tried=meta.get("tried"),
+                                        message="Esa versión no abrió · vuelves a la de antes", tried=meta.get("tried"),
                                         chosen=bool(meta.get("back_chosen"))):
                     return True
         if alive and meta.get("source") is not None:
@@ -445,7 +447,7 @@ class _Playback(_Progress):
         self.events.publish({"type": "toast", "ok": False,
                       "message": f"No pude reproducir {title}", "detail": "Prueba otra versión desde la ficha (Y)"})
         if alive:
-            self.player.toast(f"No pude reproducir {title} · {player_ui.button('Y', 'Versión')} para probar otra", 6)
+            self.player.toast(f"No abrió ninguna versión · {player_ui.button('Y', 'Versión')} para elegir", 6)
         return False
 
     def _scares_for(self, meta: dict) -> list[tuple[float, bool, str]]:
@@ -520,7 +522,8 @@ class _Playback(_Progress):
     def _tracks_seen(self, meta: dict, tracks: list[dict]) -> str | None:
         """El reproductor abrió una fuente y vio sus pistas: se recuerda (la próxima vez sale «Comprobado»); en español,
         se pone la pista del doblaje que prefieres si el archivo trae los dos; y, si no trae lo que pediste, por qué, en
-        corto: «No hay latino», «No hay en español», «Real-Debrid no dejó bajar latino», «No está en latino al instante».
+        corto: «No hay latino», «No hay en español», «El latino no está disponible» (tu nube no la dejó bajar), «El latino
+        tarda en llegar» (hay que pedirlo).
         El reproductor lo pone en ámbar bajo las pistas, con lo que se puso (PI-C: «No hay latino · se puso castellano»).
         None: nada que avisar (o las pistas no dicen su idioma: no se sabe, no se avisa)."""
         key = meta.get("source_key")
@@ -547,8 +550,27 @@ class _Playback(_Progress):
         spanish_here = any(str(c).startswith("es") for c in langs)
         want = variant if variant and spanish_here else streams.LANG_NAMES.get(prefs.audio, prefs.audio).lower()
         if self._blocked_in_cloud(found, prefs):  # la de tu idioma existe, pero tu nube no la dejó bajar (version_note)
-            return f"{getattr(self, 'debrid_name', 'Real-Debrid')} no dejó bajar {variant or want}"
+            return f"El {variant or want} no está disponible"  # tu nube no la dejó bajar (sin nombrarla: no es jerga)
         return f"No hay {want}" if variant and spanish_here else f"No hay en {want}"
+
+    @staticmethod
+    def _request_reason(prefs: streams.Preferences) -> str:
+        """LN1 en corto, para la línea ámbar: «El latino tarda en llegar» (hay que pedirlo a la nube). `notice` de la API
+        («No está en latino al instante») no cambia: lo dice el iPhone."""
+        want = WANTED_NAMES.get(prefs.spanish or "") if prefs.audio == "es" else None
+        return f"El {want or streams.LANG_NAMES.get(prefs.audio, prefs.audio).lower()} tarda en llegar"
+
+    def _late_reason(self, video_id: str, reason: str) -> None:
+        """La razón ámbar se calcula mientras el video ya arranca: si el reproductor ya dijo las pistas, las vuelve a decir
+        con ella (`tracks_reason`); si no, la toma `_tracks_seen` al ver las pistas. Nunca se queda para otro arranque."""
+        reasons = self.__dict__.setdefault("_request_reasons", {})
+        reasons[video_id] = reason
+        late = getattr(self.player, "tracks_reason", None)
+        try:
+            if callable(late) and late(video_id, reason) is True:
+                reasons.pop(video_id, None)  # ya la dijo el reproductor
+        except Exception:  # noqa: BLE001 — el aviso nunca tumba lo que ya arrancó
+            log.exception("No pude pasar la razón al reproductor")
 
     def _blocked_in_cloud(self, found: list, prefs: streams.Preferences) -> bool:
         """Lo de `wanted_blocked`, sin salir a internet (el reproductor espera): de lo ya buscado, la de tu idioma está y tu

@@ -329,6 +329,7 @@ BUFFER_Y = 196  # debajo de los avisos: el volumen se acomoda debajo
 
 lines_of = notice.lines_of
 toast_ass = notice.toast_ass
+toast_bottom = notice.toast_bottom
 
 
 BUFFER_SLOW_AFTER = 5.0  # CA-1: a partir de cuántos segundos de espera el aviso dice qué pasa y qué hacer
@@ -341,8 +342,8 @@ def buffer_words(waited: float, mbps: float | None, switching: bool = False) -> 
         return "Cargando", "Busco otra versión más rápida"
     if waited < BUFFER_SLOW_AFTER:
         return "Cargando", ""
-    speed = f" · {mbps:.1f} Mbps".replace(".", ",") if mbps is not None and math.isfinite(mbps) else ""
-    return "Va lento", f"La versión baja despacio{speed} · {mentions.button('Y', 'Versión')}"
+    # Sin los Mbps en el renglón: la cifra cambiaba a cada vistazo y el aviso temblaba (y se volvía a difuminar su velo).
+    return "Va lento", f"La versión baja despacio · {mentions.button('Y', 'Versión')}"
 
 
 def buffer_ass(percent: float | None, waited: float = 0.0, mbps: float | None = None, switching: bool = False) -> str:
@@ -355,9 +356,16 @@ def buffer_ass(percent: float | None, waited: float = 0.0, mbps: float | None = 
     return notice.buffer_ass(title, detail, fraction)
 
 
+TRACK_CHANGE = 2.5  # s: el aviso de una pista que cambia (audio o subtítulos, del panel, del iPhone, de la voz)
+
+
 def toast_seconds(message: str, seconds: float) -> float:
-    """Lo que dura un aviso: lo pedido, pero nunca menos de lo que tarda en leerse (≈ 3,5 palabras por segundo, tope 6 s)."""
-    return max(seconds, min(6.0, 1.2 + len(str(message).split()) / 3.5))
+    """Lo que dura un aviso: lo pedido, pero nunca menos de lo que tarda en leerse (≈ 3,5 palabras por segundo, tope 6 s).
+    Cada ícono, bandera o botón cuenta como una palabra (el ojo también los lee)."""
+    value = str(message)
+    marks = sum(1 for m in mentions.ANY.finditer(value) if m.group(4) != "soft")
+    words = len(mentions.ANY.sub(" ", value).split()) + marks
+    return max(seconds, min(6.0, 1.2 + words / 3.5))
 
 
 def quit_hold_ass(progress: float, key: str = "B", label: str = "Salir") -> str:
@@ -395,7 +403,19 @@ VOLUME_TOP = 200  # playback.VOLUME_BOOST_MAX: el tope del Extra
 VOLUME_NORMAL = 2 / 3  # dónde queda el 100 en el riel: lo de arriba es el Extra
 
 
-def volume_ass(volume: float, muted: bool = False, touch: bool = False) -> str:
+VOLUME_H = 330  # el alto de la cápsula del volumen
+
+
+def volume_top(notice_bottom: float | None = None) -> float | None:
+    """Dónde empieza la cápsula del volumen: bajo «Cargando…» y, si hay un aviso arriba a la derecha, bajo su orilla de
+    verdad (`notice.bottom`), para que nunca se encimen; None si con el aviso no cabe (el aviso se quita)."""
+    top = float(BUFFER_Y + 80)
+    if notice_bottom is not None:
+        top = max(top, notice_bottom + 24)
+    return top if top + VOLUME_H <= H - 160 else None
+
+
+def volume_ass(volume: float, muted: bool = False, touch: bool = False, top: float | None = None) -> str:
     """El volumen: una cápsula vertical en el borde derecho, a media altura (como en las TV): el nivel arriba, la barra
     que se llena de abajo arriba y la bocina abajo, con sus ondas según el nivel (o una ✕ en silencio: la barra se apaga).
     El 100 (el de Windows) queda a dos tercios con una rayita; arriba, el «Extra» hasta 200 en ámbar y la palabra EXTRA
@@ -408,8 +428,8 @@ def volume_ass(volume: float, muted: bool = False, touch: bool = False) -> str:
         level = 0.0
     if not math.isfinite(level):
         level = 0.0
-    w, h = 84, 330
-    x, y = canvas.W - MARGIN + 20 - w, BUFFER_Y + 80  # debajo de «Cargando…» y del anillo de «Salir»
+    w, h = 84, VOLUME_H
+    x, y = canvas.W - MARGIN + 20 - w, BUFFER_Y + 80 if top is None else top  # debajo de «Cargando…», «Salir» y del aviso
     track_w, track_top, track_h = 14, y + 70, 170
     track_x = x + (w - track_w) / 2
     normal_h = track_h * VOLUME_NORMAL

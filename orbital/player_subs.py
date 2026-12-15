@@ -441,9 +441,11 @@ class SubtitleTrial:
         meta = getattr(self.current, "meta", None) or {}
         if good and here is not None and here.get("release") and self.on_good_release and meta.get("kind") == "series":
             self._safe(self.on_good_release, meta, here["release"])
-        line = player_ui.track_line("sub", {"type": "sub", "lang": trial["lang"]})  # PI-C: el ícono y la bandera
+        tracks = self.mpv.get("track-list")
+        put = player_ui.mentions.selected(tracks if isinstance(tracks, list) else [], "sub")  # la que quedó, con su título
+        line = player_ui.track_line("sub", put or {"type": "sub", "lang": trial["lang"]})  # PI-C: el ícono y la bandera
         sync = "" if abs(self.sub_delay) < .05 else f" · {player_ui.delay_label(self.sub_delay)}"
         if here is None:
-            self.toast(f"{{cc}}Como estaban{sync}", 2.5)
+            self.toast(f"{{cc}}Como estaban{sync}", player_ui.TRACK_CHANGE)
         else:
-            self.toast(f"{line} · Subtítulo {trial['index'] + 1} · {'Este va bien' if good else 'Listo'}{sync}", 2.5)
+            self.toast(f"{line} · opción {trial['index'] + 1}{sync}", player_ui.TRACK_CHANGE)  # «{cc}{flag:mx}Español latino · opción 3»

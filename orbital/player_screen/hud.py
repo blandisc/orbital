@@ -226,4 +226,10 @@ class _Hud(_Cards):
             self.hide_hud()
 
     def toast(self, text: str, seconds: float = 1.6) -> None:
-        self._show_notice(player_ui.toast_ass(text), player_ui.toast_seconds(text, seconds))
+        seconds = player_ui.toast_seconds(text, seconds)
+        self._toast_serial = self.__dict__.get("_toast_serial", 0) + 1  # cuál aviso está a la vista (las pistas, en fila)
+        self._show_notice(player_ui.toast_ass(text), seconds)
+        self._toast_reach = (player_ui.toast_bottom(text), time.monotonic() + seconds)
+        place = getattr(self, "_place_volume", None)
+        if place is not None:
+            place()  # el volumen a la vista se baja bajo el aviso: nunca encimados

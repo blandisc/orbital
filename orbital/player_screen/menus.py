@@ -129,8 +129,7 @@ class _Menus(_Hud):
         if prop == "subdelay":  # Tiempo: se queda en el panel (se ajusta paso a paso); vuelve a cero con cada video
             self._set_sub_delay(0.0 if not value else self.sub_delay + value)
             self._refresh_look()
-            self.toast("Subtítulos a tiempo" if not self.sub_delay else
-                       f"Subtítulos {abs(self.sub_delay):.1f} s {'antes' if self.sub_delay < 0 else 'después'}".replace(".", ","), 2)
+            self.toast("{cc}" + player_ui.delay_label(self.sub_delay), 2)  # «{cc}0,5 s antes», «{cc}A tiempo»
             return
         if prop == "autosync":  # RP-1 c «Acomodar solo»: se queda en el panel, y su casilla dice en qué va
             if not option.get("idle"):
@@ -208,6 +207,7 @@ class _Menus(_Hud):
         """Una pista de audio o de subtítulos (del panel X o del iPhone): se pone, se dice y la serie la recuerda."""
         prop, value = option["action"]
         meta = getattr(self.current, "meta", None) or {}
+        sub_before = self._selected_sub()
         self.mpv.command("set_property", prop, value)
         if prop == "sid":
             self._sub_chosen = True  # SA-2: tuyos (o «sin subtítulos» a mano): viajan con «Continuar» como `chosen`
@@ -215,11 +215,15 @@ class _Menus(_Hud):
             self._audio_chosen = True
             self._safe(self.follow_audio)  # SA-1: los subtítulos siguen al audio (español sin; inglés con inglés)
         # PI-C (Fernando, 15 dic 2026: «en especial cuando cambias el letrero de subtítulos»): la misma línea que al empezar,
-        # el ícono, la bandera y el idioma; sin frase.
+        # el ícono, la bandera y el idioma; sin frase. Si con el audio cambiaron los subtítulos, los dos renglones.
         tracks = self.mpv.get("track-list")
         track = next((t for t in tracks if isinstance(t, dict) and t.get("id") == value), None) if isinstance(tracks, list) else None
-        self.toast(player_ui.track_line("audio" if prop == "aid" else "sub", track or (None if value == "no" else {
-            "type": "audio" if prop == "aid" else "sub", "lang": option.get("lang")})))
+        track = track or (None if value == "no" else {"type": "audio" if prop == "aid" else "sub", "lang": option.get("lang"),
+                                                       "title": option.get("label") or ""})
+        if prop == "aid":
+            self._say_audio(track, sub_before)
+        else:
+            self.toast(player_ui.track_line("sub", track), player_ui.TRACK_CHANGE)
         if self.on_language and self.current is not None:  # que la serie lo recuerde
             lang = "" if value == "no" else option.get("lang")
             if prop == "aid" and lang is not None:  # «spa · Latino»: que la serie recuerde el doblaje, no solo «español»
@@ -271,9 +275,9 @@ class _Menus(_Hud):
             log.exception("No pude buscar subtítulos")
             urls = []
         if urls:
-            self.add_sub(urls[0], "Subtítulos", lang, done=f"Subtítulos: {player_ui.language(lang)}")
+            self.add_sub(urls[0], "Subtítulos", lang, done=player_ui.track_line("sub", {"type": "sub", "lang": lang}))
         else:
-            self.toast("No encontré subtítulos en tu addon", 2.5)
+            self.toast("No encontré subtítulos en tus complementos", 2.5)
 
     def _menu_press(self, button: str) -> None:
         panel = self.menu

@@ -35,15 +35,17 @@ def candidate_id(url: str) -> str:
     return "u:" + hashlib.sha1(url.encode("utf-8")).hexdigest()[:12]
 
 
-def missing_notice(langs: list[str], lang: str, offline: bool) -> str:
-    """«No hay en español; hay en inglés»: lo que dice la TV y la API si no hay subtítulos en tu idioma."""
+def missing_notice(langs: list[str], lang: str, offline: bool, *, player: bool = False) -> str:
+    """«No hay en español; hay en inglés»: lo que dice la API (el iPhone lo muestra tal cual) si no hay subtítulos en tu
+    idioma. `player`: el aviso del reproductor, con el patrón de todos sus avisos («No hay en español · hay en inglés»,
+    «Sin internet · solo los del video»)."""
     name = (player_ui.language(lang) or lang).lower()
     others = [c for c in dict.fromkeys(langs) if c and c != lang]
     if others:
         first = "en" if "en" in others else others[0]
-        return f"No hay en {name}; hay en {(player_ui.language(first) or first).lower()}"
+        return f"No hay en {name}{' · ' if player else '; '}hay en {(player_ui.language(first) or first).lower()}"
     if offline:
-        return "Sin internet: solo los subtítulos del video"
+        return "Sin internet · solo los del video" if player else "Sin internet: solo los subtítulos del video"
     return f"No encontré subtítulos en {name}"
 
 
@@ -198,16 +200,15 @@ class SubtitleChoices(SubtitleTrial):
             self.mpv.command("set_property", "sid", "no")
             self._sub_chosen = True  # apagados a mano (SA-2)
             self._remember_subtitle("")
-            self.toast(player_ui.track_line("sub", None), 2)
+            self.toast(player_ui.track_line("sub", None), player_ui.TRACK_CHANGE)
             return self.subtitle_choices()
         candidates, how = self._choices()
         chosen = next((c for c in candidates if c["id"] == ident), None)
         if chosen is None:
             raise ValueError("Ese subtítulo ya no está")
         self._put_choice(ident, how[ident], chosen["label"])
-        line = player_ui.track_line("sub", {"type": "sub", "lang": chosen.get("lang")}) if chosen.get("lang") else \
-            "{cc}" + (chosen["language"] or "Subtítulos")
-        self.toast(f"{line} · {chosen['badge']}" if chosen["badge"] else line, 2.5)
+        line = player_ui.track_line("sub", {"type": "sub", "lang": chosen.get("lang"), "title": chosen.get("language") or ""})
+        self.toast(f"{line} · {chosen['badge']}" if chosen["badge"] else line, player_ui.TRACK_CHANGE)
         return self.subtitle_choices()
 
     def reject_subtitle(self) -> dict:
@@ -253,7 +254,7 @@ class SubtitleChoices(SubtitleTrial):
         self._set_sub_delay(value)
         self._remember_subtitle("")
         self._refresh_look()
-        self.toast(f"Subtítulos: {player_ui.delay_label(self.sub_delay).lower()}", 2)
+        self.toast("{cc}" + player_ui.delay_label(self.sub_delay), 2)  # «{cc}0,5 s antes», «{cc}A tiempo»
         return {"delay": self.sub_delay, "delay_label": player_ui.delay_label(self.sub_delay)}
 
     # --- el mejor al empezar (fase 3) ---------------------------------------------------------------------------------
@@ -267,10 +268,11 @@ class SubtitleChoices(SubtitleTrial):
             return
         best, fallbacks = subtitle_lib.auto_pick(options, lang, self._release_wanted(), self._bad_keys(), FALLBACKS)
         if best is None:
-            notice = missing_notice([c for c in (subtitle_lib.language(o.get("lang")) for o in options) if c], lang, offline)
+            found = [c for c in (subtitle_lib.language(o.get("lang")) for o in options) if c]
+            notice = missing_notice(found, lang, offline)
             self._sub_auto = {"playback": playback, "fallbacks": [], "notice": notice}
             if options:  # sin nada configurado (ni complementos ni OpenSubtitles) no se avisa a cada video
-                self.toast(notice, 5)
+                self.toast(missing_notice(found, lang, offline, player=True), 5)
             return
         self._sub_auto = {"playback": playback, "fallbacks": [o["url"] for o in fallbacks], "notice": None}
         for option in [best, *fallbacks]:
