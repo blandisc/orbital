@@ -96,6 +96,8 @@ struct SubtitleDock: View {
     @State private var toolPanelHeight: CGFloat = 0
     /// Lo que mide la tarjeta por dentro (sin su aire): con el pie fijo, lo que le queda a la lista.
     @State private var cardHeight: CGFloat = 0
+    /// Acabas de abrir «Tiempo» o «Tamaño» y el pie aún está fijo: si abrirlo lo pasa a la lista, la lista baja hasta él (una vez).
+    @State private var revealFooter = false
     @State private var tool: Tool?
     /// Cerraste «Tiempo» tú: ya no se abre solo mientras la tarjeta siga abierta.
     @State private var timeClosedByYou = false
@@ -122,14 +124,20 @@ struct SubtitleDock: View {
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                // Al abrir «Tiempo» o «Tamaño» con el pie dentro de la lista (o al pasar a ella por abrirlo), la lista baja hasta
-                // el pie: lo que tocaste y sus «−» «+» quedan a la vista (revisión de 46de5e73c, punto 2).
-                .onChange(of: footerScrolls && tool != nil) { _, show in
-                    if show { withAnimation(DS.Motion.base(reduceMotion)) { proxy.scrollTo(Self.footerID, anchor: .bottom) } }
-                }
+                // Solo al ABRIR «Tiempo» o «Tamaño» con el pie dentro de la lista (o si abrirlo lo pasa a ella), la lista baja hasta
+                // el pie: lo que tocaste y sus «−» «+» quedan a la vista (revisión de 46de5e73c, punto 2). Una vez: si después el
+                // pie sale y vuelve (tocar un idioma lo deja sin círculos mientras carga), la lista no se mueve (revisión de
+                // 105580d57, punto 2).
                 .onChange(of: tool) { _, open in
-                    if open != nil, footerScrolls { withAnimation(DS.Motion.base(reduceMotion)) { proxy.scrollTo(Self.footerID, anchor: .bottom) } }
+                    guard open != nil else { revealFooter = false; return }
+                    if footerScrolls { reveal(proxy) } else { revealFooter = true }
                 }
+                .onChange(of: footerScrolls) { _, inList in
+                    if inList, revealFooter { reveal(proxy) }
+                    revealFooter = false
+                }
+                // Si abrirlo no movió el pie, el aviso no se queda guardado para un cambio de después.
+                .task(id: revealFooter) { if revealFooter { _ = await Task.nap(for: DS.Motion.tabSettle); revealFooter = false } }
             }
             .frame(maxHeight: tallestList > 0 ? tallestList + (footerScrolls ? footerHeight : 0) : nil)
             // Los círculos del pie y los «−» «+» de Tiempo o Tamaño, fijos bajo la lista: cuando la lista no cabe (acostado, el
@@ -163,6 +171,11 @@ struct SubtitleDock: View {
     }
 
     private static let footerID = "subtitle-dock-footer"
+
+    /// Baja la lista hasta el pie (con lo que acabas de abrir).
+    private func reveal(_ proxy: ScrollViewProxy) {
+        withAnimation(DS.Motion.base(reduceMotion)) { proxy.scrollTo(Self.footerID, anchor: .bottom) }
+    }
 
     /// Los «−» «+» abiertos y los círculos: fijos bajo la lista o, si no cabe, dentro de ella.
     @ViewBuilder private var footer: some View {

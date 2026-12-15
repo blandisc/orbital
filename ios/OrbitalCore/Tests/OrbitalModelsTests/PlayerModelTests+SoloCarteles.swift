@@ -122,6 +122,18 @@ extension PlayerModelTests {
         XCTAssertFalse(rig.engine.calls.contains("sub 14"), "al reanudar con el doblaje en español: sin tus carteles en inglés")
     }
 
+    /// Con la app en inglés, los completos en inglés que elegiste oyendo japonés vuelven en un episodio doblado al español: el
+    /// español no es tu idioma, así que no los vuelve sobrantes (revisión de 105580d57: «Este va bien» tomaba el español por tuyo).
+    func testPickedEnglishVersionComesBackOverASpanishDubWhenTheAppIsInEnglish() async throws {
+        let rig = try twoSources()
+        rig.settings.update { $0.uiLanguage = "en"; $0.audio = "es"; $0.subtitles = "es" }
+        rig.model.subtitlePicks = SubtitlePicks(rig.kv)
+        rig.model.subtitlePicks?.remember(metaID: "tt0386676", SubtitlePick(language: "en", audio: "jpn"))
+        await rig.model.begin(rig.request(fromStart: true))
+        await rig.model.handle(rig.playing(0, audio: [spa], subs: [subEn, subEs], selectedAudio: 2))
+        XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 10", "tus completos en inglés, no la regla")
+    }
+
     /// Sin completos en ese idioma, tocarlo no vuelve a poner los carteles ni los guarda como elegidos: dice que no hay.
     func testTouchingALanguageWithoutFullSubtitlesKeepsWhatWasOn() async throws {
         let rig = try twoSources()

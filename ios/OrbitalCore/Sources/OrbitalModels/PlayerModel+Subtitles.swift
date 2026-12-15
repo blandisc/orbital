@@ -201,7 +201,7 @@ extension PlayerModel {
         // Los carteles los decide solo `signsFit` (abajo): la regla de los completos pide el mismo audio etiquetado y con uno
         // guardado sin idioma nunca los dejaba volver (revisión de b670ad429, punto 1).
         guard pick.signs == true || TrackChooser.keepsResumeSubtitle(subtitle: pick.language, savedAudio: pick.audio, nowAudio: heard,
-                                                                     chosen: true) else {
+                                                                     chosen: true, home: settings.value.uiLanguage) else {
             Self.note("subtítulos: la versión que elegiste (\(pick.language)) era para otro audio; suena \(heard ?? "?")")
             return false
         }

@@ -98,7 +98,16 @@ extension DesignRulesTests {
         // Revisión de 46de5e73c, punto 2: al abrir «Tiempo» con el pie dentro de la lista, la lista baja hasta él; y el alto del
         // pie no se borra con `onDisappear` (podía llegar tras la medida nueva).
         XCTAssertTrue(dock.contains("proxy.scrollTo(Self.footerID, anchor: .bottom)"), "Lo que abriste queda a la vista")
-        XCTAssertFalse(dock.contains("onDisappear { toolsHeight = 0 }"), "El alto del pie se borra solo si no hay círculos")
+        XCTAssertFalse(dock.contains("onDisappear { toolsHeight = 0 }"), "El alto del pie no se borra al desaparecer")
+        XCTAssertTrue(dock.contains(".onChange(of: toolButtons.isEmpty, initial: true) { _, empty in if empty { toolsHeight = 0 } }"),
+                      "El alto del pie se borra solo si no quedan círculos")
+        // Revisión de 105580d57, punto 2: la lista baja al pie solo al ABRIR una herramienta, una vez; no cuando el pie sale y
+        // vuelve (tocar un idioma lo deja sin círculos mientras carga).
+        XCTAssertTrue(dock.contains(".onChange(of: tool) { _, open in") && dock.contains("if footerScrolls { reveal(proxy) } else { revealFooter = true }"),
+                      "Al abrir «Tiempo» o «Tamaño», la lista baja al pie")
+        XCTAssertTrue(dock.contains("if inList, revealFooter { reveal(proxy) }") && dock.contains("revealFooter = false"),
+                      "Si abrirlo pasa el pie a la lista, baja una sola vez")
+        XCTAssertFalse(dock.contains("onChange(of: footerScrolls && tool != nil)"), "El pie que sale y vuelve no mueve la lista")
         // Revisión de 70e2a953b, punto 3: cuentan solo las pistas de este archivo, no las de otra versión.
         XCTAssertTrue(dock.contains(#"if mine.isEmpty {"#) && dock.contains(#""subtitle-dock-audio-video""#) && !dock.contains("if audio.isEmpty"),
                       "«Audio» sin pistas propias dice «Del video ✓», aunque haya idiomas en otra versión")

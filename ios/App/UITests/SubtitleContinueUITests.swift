@@ -143,6 +143,10 @@ final class SubtitleContinueUITests: XCTestCase {
         assertSomeRowWhole(app, "con «Tiempo» y «Tamaño» abiertos")
         app.buttons["subtitle-dock-off"].tap()
         XCTAssertTrue(read.waitForValue(containing: "Apagados"), "Subtítulos: apagados")
+        sleep(1)
+        // Lo que tocaste se queda a la vista: el pie que sale y vuelve no baja la lista (revisión de 105580d57, punto 2).
+        XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-card"].frame.insetBy(dx: -1, dy: -1).contains(app.buttons["subtitle-dock-off"].frame),
+                      "«Apagados» sigue entero a la vista tras tocarlo")
         shot(app, tag + "7-apagados")
         app.buttons["subtitle-dock-done"].tap()
         XCTAssertTrue(app.buttons["subtitle-dock-done"].waitForNonExistence(timeout: 5), "«Listo» la cierra")
