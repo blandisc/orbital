@@ -136,6 +136,11 @@ extension DS {
         static let markInset = DS.Space.s1 / 2
         /// El aire entre la orilla de la pastilla y el nombre de lo elegido (KT2).
         static let nameInset = DS.Space.s2
+        /// KT-B (Fernando, 15 dic 2026): la rayita gris entre el nombre de lo elegido y el primer ícono, para que «Series» no
+        /// se lea como el nombre de la película. Delgada (`rule`), de la mitad del alto del círculo (`ruleHeight`) y con
+        /// `ruleInset` de aire a cada lado.
+        static let rule = DS.Stroke.regular, ruleInset = DS.Space.s1
+        static var ruleHeight: CGFloat { cell / 2 }
         /// La pastilla abre, viaja y se recoge con las curvas de siempre (`DS.Motion.grow`/`fold`), a este paso: más pausada,
         /// para que se sienta suave (Fernando, 13 nov 2026).
         static let pace = 0.8   // ds-exception: velocidad relativa de una animación

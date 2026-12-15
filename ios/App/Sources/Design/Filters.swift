@@ -369,19 +369,26 @@ struct KindPill: View {
             // Justo del ancho del nombre que dice (Fernando, 14 nov: «que no haya más espacio del que necesitamos»): antes
             // se apartaba el lugar de «Películas» y con «Todo» sobraba un hueco. El ancho cambia con el mismo resorte con que
             // viaja el círculo; donde la pastilla va a la derecha (Guardado), los íconos ni se mueven.
+            // KT-B: la rayita no se funde con el nombre (se queda quieta mientras cambia la palabra) y sin nombre no hay raya.
             if let chosen {
-                Text(chosen).id(kind).transition(.opacity.animation(DS.Motion.fade))
-                    .modifier(KindName())
+                HStack(spacing: 0) {
+                    Text(chosen).id(kind).transition(.opacity.animation(DS.Motion.fade))
+                        .modifier(KindName())
+                    KindRule()
+                }
             }
         } else if open, naming, let chosen {
             let left = max(0, CGFloat(picked) * (cell + spacing) - spacing)
-            Text(chosen)
-                .modifier(KindName())
-                .frame(minWidth: left)   // centrado en el lugar que dejan las otras (Fernando, 14 nov: «muy pegado a la derecha»)
-                .transition(.asymmetric(
-                    insertion: .scale(scale: DS.KindPill.enterScale, anchor: .trailing).combined(with: .opacity)
-                        .animation(DS.Motion.fade),
-                    removal: .opacity.animation(DS.Motion.fadeQuick)))
+            HStack(spacing: 0) {
+                Text(chosen)
+                    .modifier(KindName())
+                    .frame(minWidth: max(0, left - KindRule.width))   // centrado en el lugar que dejan las otras (Fernando, 14 nov: «muy pegado a la derecha»)
+                KindRule()
+            }
+            .transition(.asymmetric(
+                insertion: .scale(scale: DS.KindPill.enterScale, anchor: .trailing).combined(with: .opacity)
+                    .animation(DS.Motion.fade),
+                removal: .opacity.animation(DS.Motion.fadeQuick)))
         }
     }
 
@@ -418,6 +425,20 @@ struct KindPill: View {
             guard !Task.isCancelled else { return }
             withAnimation(fold) { open = false; naming = false }
         }
+    }
+}
+
+/// KT-B (Fernando, 15 dic 2026: «la pastilla cámbiala en todos lados que se vea así»): la rayita delgada y gris entre el
+/// nombre de lo elegido y el primer ícono. Separa la palabra de los íconos: sin ella «Series» se leía como el nombre de la
+/// película. Va en el renglón (no encima), así con letra grande empuja y no se encima; VoiceOver no la lee.
+private struct KindRule: View {
+    /// Lo que ocupa a lo ancho, con su aire.
+    static var width: CGFloat { DS.KindPill.rule + DS.KindPill.ruleInset * 2 }
+    var body: some View {
+        Capsule().fill(DS.textFaint)
+            .frame(width: DS.KindPill.rule, height: DS.KindPill.ruleHeight)
+            .padding(.horizontal, DS.KindPill.ruleInset)
+            .accessibilityHidden(true)
     }
 }
 

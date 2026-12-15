@@ -29,8 +29,41 @@ extension DesignRulesTests {
                       "Los nombres del selector se achican en vez de cortarse")
         XCTAssertTrue(selector.contains(".font(DS.TextRecipe.cardTitle.font)\n                .lineLimit(1)"),
                       "La cifra del selector (Mi lista · 11) va en un renglón: con letra grande se partía en «1» sobre «1»")
-        XCTAssertTrue(filters.contains(".frame(minWidth: left)"),
+        XCTAssertTrue(filters.contains(".frame(minWidth: max(0, left - KindRule.width))"),
                       "En Inicio, el nombre ocupa lo que había a la izquierda de lo elegido: centrado en ese lugar; con Series el círculo no brinca a la orilla (KT2)")
+    }
+
+    /// KT-B (Fernando, 15 dic 2026: «la pastilla cámbiala en todos lados que se vea así»): entre el nombre de lo elegido y el
+    /// primer ícono va una rayita delgada y gris, para que «Series» no se lea como el nombre de la película. Vive en la pieza
+    /// (`KindPill`), así sale igual en Inicio, Explorar, el Top 10, Guardado, Buscar y el mazo; ninguna pantalla arma su propia
+    /// pastilla de tipo. Regla en `docs/ios-interfaz.md` § «Un solo selector».
+    func testKindPillSeparatesNameFromIcons() throws {
+        let files = try sources(["Design", "Screens"])
+        let filters = try XCTUnwrap(files.first { $0.name == "Filters.swift" }).lines.joined(separator: "\n")
+        let slot = try XCTUnwrap(filters.range(of: "private func nameSlot(")).upperBound
+        let slotEnd = try XCTUnwrap(filters.range(of: "private static let names", range: slot..<filters.endIndex)).lowerBound
+        let nameSlot = filters[slot..<slotEnd]
+        XCTAssertEqual(nameSlot.components(separatedBy: "KindRule()").count - 1, 2,
+                       "La rayita va después del nombre en la pastilla abierta y en el momento de Inicio (KT-B)")
+        XCTAssertTrue(nameSlot.contains("if let chosen {\n                HStack(spacing: 0) {"), "Sin nombre no hay raya suelta (KT-B)")
+        let rule = try XCTUnwrap(filters.range(of: "private struct KindRule: View {")).upperBound
+        let ruleBody = filters[rule...].prefix(600)
+        for piece in ["DS.KindPill.rule,", "height: DS.KindPill.ruleHeight", ".padding(.horizontal, DS.KindPill.ruleInset)",
+                      ".accessibilityHidden(true)", "DS.textFaint"] {
+            XCTAssertTrue(ruleBody.contains(piece), "La rayita usa sus tokens y VoiceOver no la lee: falta \(piece)")
+        }
+        // Una sola pastilla de tipo: `KindPill` solo se arma desde `DSKindFilter`, y ninguna pantalla junta a mano los íconos
+        // de película y serie en botones (los menús de ⊜ en `ListControls` dicen su nombre y no son pastilla).
+        var stray: [String] = []
+        for file in files where file.name != "Filters.swift" {
+            for (i, line) in file.lines.enumerated() where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                if line.contains("KindPill(") { stray.append("\(file.name):\(i + 1)") }
+                if file.name != "ListControls.swift", line.contains("KindGlyph.movie") || line.contains("KindGlyph.series") || line.contains("KindGlyph.all") {
+                    stray.append("\(file.name):\(i + 1)")
+                }
+            }
+        }
+        XCTAssertEqual(stray, [], "Pastilla de tipo hecha a mano: usa `DSKindFilter`")
     }
 
     /// El renglón de controles de una lista decide con el ancho que le dan (con «Series» en la pastilla, un `HStack` a mano se
