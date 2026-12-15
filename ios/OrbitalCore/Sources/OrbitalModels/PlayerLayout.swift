@@ -135,14 +135,24 @@ public struct PlayerLayout: Sendable {
 /// su borde de arriba a `inset` del borde de arriba de esa parte. Si ahí tocaría un botón de la hilera de arriba (✕, subtítulos,
 /// «⋯», se vea o no la hilera), baja justo debajo de ella, a `belowRow`. Nunca se sale de la parte visible del video.
 /// Antes cada postura tenía su cálculo y en el Duo abierto de pie quedaba arriba, lejos de la imagen (Fernando, 6 dic 2026).
+/// X2-D (Fernando, 15 dic 2026: «vamos con tus sugerencias»): de pie, si bajo el video hay negro donde cabe, va ahí, fuera de
+/// la imagen, centrado bajo el video y con su borde de arriba a `gap` de la orilla de abajo del video (donde va la agarradera).
+/// Cabe si deja `gap` de aire también con lo de abajo (`under`: el nombre si se ven los controles, si no el final de lo
+/// visible). Si no cabe (video que llena la pantalla, controles a la vista) va adentro como antes. Acostado `under` es nil.
 public enum SpeedPillPlacement {
     /// - Parameters:
     ///   - video: el recuadro del video (puede ser más grande que la pantalla con el zoom).
     ///   - visible: lo que se ve de la pantalla sin la isla ni el indicador de inicio (el área segura), en las mismas coordenadas.
     ///   - pill: lo que mide el aviso.
     ///   - buttons: los botones de la hilera de arriba, en las mismas coordenadas (vacío si no se han medido).
-    public static func frame(video: CGRect, visible: CGRect, pill: CGSize, buttons: [CGRect], inset: CGFloat, belowRow: CGFloat) -> CGRect {
+    ///   - under: de pie, dónde empieza lo que va bajo el video; nil acostado (ahí nunca va fuera).
+    ///   - gap: el aire entre el aviso y el video, y entre el aviso y lo de abajo, cuando va fuera.
+    public static func frame(video: CGRect, visible: CGRect, pill: CGSize, buttons: [CGRect], inset: CGFloat, belowRow: CGFloat,
+                             under: CGFloat? = nil, gap: CGFloat = 0) -> CGRect {
         let shown = video.intersection(visible).isNull ? visible : video.intersection(visible)
+        if let under, video.maxY < visible.maxY, video.maxY + gap + pill.height + gap <= min(under, visible.maxY) {
+            return CGRect(x: shown.midX - pill.width / 2, y: video.maxY + gap, width: pill.width, height: pill.height)
+        }
         var frame = CGRect(x: shown.midX - pill.width / 2, y: shown.minY + inset, width: pill.width, height: pill.height)
         let hit = buttons.filter { !$0.isEmpty && $0.intersects(frame) }
         if let bottom = hit.map(\.maxY).max() { frame.origin.y = bottom + belowRow }

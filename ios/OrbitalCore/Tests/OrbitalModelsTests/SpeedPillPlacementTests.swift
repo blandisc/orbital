@@ -32,6 +32,42 @@ final class SpeedPillPlacementTests: XCTestCase {
         }
     }
 
+    /// X2-D (15 dic 2026): de pie, con negro bajo el video, el aviso va ahí, fuera de la imagen, centrado y a `gap` del video;
+    /// si no cabe (los controles a la vista, un video que llena la pantalla) va adentro como antes, y acostado no cambia.
+    func testPortraitGoesBelowTheVideoWhenThereIsRoom() {
+        let gap: CGFloat = 16
+        func at(_ video: CGRect, _ visible: CGRect, under: CGFloat?, _ buttons: [CGRect] = []) -> CGRect {
+            SpeedPillPlacement.frame(video: video, visible: visible, pill: pill, buttons: buttons, inset: inset, belowRow: below, under: under, gap: gap)
+        }
+        let row = [CGRect(x: 16, y: 8, width: 44, height: 44), CGRect(x: 186, y: 8, width: 200, height: 44)]
+        // (nombre, video, visible, dónde empieza el nombre con los controles): medidos en el simulador (15 dic 2026), el SE calculado.
+        let portrait: [(String, CGRect, CGRect, CGFloat)] = [
+            ("17 Pro de pie", CGRect(x: 0, y: 60, width: 402, height: 226), CGRect(x: 0, y: 0, width: 402, height: 778), 305),
+            ("SE de pie", CGRect(x: 0, y: 60, width: 375, height: 211), CGRect(x: 0, y: 0, width: 375, height: 647), 290),
+            ("Duo cerrado de pie", CGRect(x: 0, y: 60, width: 466, height: 262), CGRect(x: 0, y: 0, width: 466, height: 562), 341),
+        ]
+        for (name, video, visible, title) in portrait {
+            let out = at(video, visible, under: visible.maxY, row)
+            XCTAssertEqual(out.midX, video.midX, accuracy: 0.5, "\(name): centrado bajo el video")
+            XCTAssertEqual(out.minY, video.maxY + gap, accuracy: 0.5, "\(name): a su aire de la orilla de abajo del video")
+            XCTAssertFalse(out.intersects(video), "\(name): sin tapar la imagen")
+            XCTAssertTrue(visible.contains(out), "\(name): dentro de la pantalla")
+            // Con los controles, el nombre va justo bajo el video: no cabe y va adentro como antes.
+            let inside = at(video, visible, under: title, row)
+            XCTAssertEqual(inside, place(video, visible, row), "\(name): con los controles, adentro como antes")
+            XCTAssertTrue(video.contains(inside), "\(name): adentro del video")
+        }
+        // Un video que llena la pantalla de pie: no hay negro, va adentro.
+        let full = CGRect(x: -300, y: 0, width: 1383, height: 778), screen = CGRect(x: 0, y: 0, width: 402, height: 778)
+        XCTAssertEqual(at(full, screen, under: screen.maxY), place(full, screen))
+        // El Duo abierto de pie es más ancho que alto: cuenta como acostado y no cambia (medido en el simulador).
+        let duo = CGRect(x: 0, y: 82, width: 951, height: 519), open = CGRect(x: 0, y: 82, width: 951, height: 553)
+        XCTAssertEqual(at(duo, open, under: nil), place(duo, open))
+        // Acostado no cambia aunque una película ancha deje negro abajo.
+        let wide = CGRect(x: 62, y: 30, width: 750, height: 313), side = CGRect(x: 62, y: 0, width: 750, height: 381)
+        XCTAssertEqual(at(wide, side, under: nil), place(wide, side))
+    }
+
     /// Duo abierto y acostado: los botones de la hilera de arriba llegan al centro; el aviso baja justo debajo de ellos.
     func testDropsBelowTheRowWhenAButtonIsInTheWay() {
         let buttons = [CGRect(x: 24, y: 24, width: 44, height: 44), CGRect(x: 640, y: 24, width: 400, height: 44)]

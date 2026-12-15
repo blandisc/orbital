@@ -71,6 +71,10 @@ extension DesignRulesTests {
         // PO-B (6 dic 2026): una sola regla de lugar para todas las pantallas y posturas, sin casos por aparato.
         XCTAssertTrue(gestures.contains("SpeedPillPlacement.frame("), "el ×2 se coloca con la regla común (SpeedPillPlacement)")
         XCTAssertTrue(gestures.contains("DS.Gesture.speedPillInset"), "la distancia del ×2 es un token")
+        // La hilera medida al abrir (antes de saber el tamaño de la pantalla) también cuenta: sin ella el aviso se le encimaba.
+        XCTAssertTrue(gestures.contains("topRow.size == .zero || (topRow.size.width > topRow.size.height) == (layoutSize.width > layoutSize.height)"), "el ×2 ve la hilera de arriba aunque se haya medido al abrir")
+        // X2-D (15 dic 2026): de pie va bajo el video si ahí cabe; acostado no cambia (`speedPillUnder` da nil).
+        XCTAssertTrue(gestures.contains("under: speedPillUnder(size: size, origin: origin, visible: visible), gap: DS.Gesture.speedPillBelowVideo"), "X2-D: bajo el video con su aire con nombre")
         for special in ["WindowMetrics.halves", "if landscape", "guard !landscape", "isPad", "userInterfaceIdiom"] {
             let place = try XCTUnwrap(gestures.range(of: "func speedPillFrame")).lowerBound
             let body = gestures[place...].prefix(1400)

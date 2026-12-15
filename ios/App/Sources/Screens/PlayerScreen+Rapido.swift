@@ -39,6 +39,8 @@ extension PlayerScreen {
             .fixedSize()
             .onGeometryChange(for: CGSize.self) { $0.size } action: { speedPillSize = $0 }
             .position(x: frame.midX, y: frame.midY)
+            // Si los controles salen o se van con el aviso a la vista, se mueve con el resorte del aviso, no de golpe.
+            .animation(DS.Motion.speedMorph(reduceMotion), value: frame)
         }
         // Las mismas coordenadas que el video (que acostado ignora el área segura).
         .ignoresSafeArea(edges: landscape ? .all : [])
@@ -60,16 +62,35 @@ extension PlayerScreen {
     }
 
     /// Dónde va el aviso, en coordenadas locales (`SpeedPillPlacement`, PO-B).
+    /// X2-D: de pie, dónde empieza lo que va bajo el video: el nombre si se ven los controles; sin ellos, «Saltar intro» o
+    /// «Siguiente episodio» si salen solos ahí (a `s4` del video, del mismo lado), y si no nada (el final de la pantalla).
+    /// Acostado (y en el iPod), nil: ahí el aviso no cambia de lugar.
+    func speedPillUnder(size: CGSize, origin: CGPoint, visible: CGRect) -> CGFloat? {
+        guard !landscape, ipod == nil else { return nil }
+        let model = holder.model
+        if (controlsVisible || model.phase == .preparing) && !padlock.locked {
+            let top = controlsBand.bottom - origin.y
+            return top.isFinite ? top : 0   // sin medir: no cabe, va adentro
+        }
+        let skip = model.skipFloats && model.skipIntroTo != nil && !failed(model)
+        let next = model.upNext != nil && !dockState.subtitleDock && !model.phase.isFailed && model.phase != .preparing && !model.stillWatchingPrompt
+        return skip || next ? videoRect(in: size).maxY + DS.Space.s4 : visible.maxY
+    }
+
     func speedPillFrame(in geo: GeometryProxy) -> CGRect {
         let size = geo.size, origin = geo.frame(in: .global).origin
         // Lo visible: acostado, la pantalla sin la isla ni el indicador de inicio; de pie, este lector ya respeta el área segura.
         let safe = landscape ? Self.windowSafeArea : UIEdgeInsets()
         let visible = CGRect(x: safe.left, y: safe.top, width: max(0, size.width - safe.left - safe.right), height: max(0, size.height - safe.top - safe.bottom))
-        // La hilera solo cuenta si se midió en esta misma pantalla (tras girar, la medida vieja ya no sirve).
-        let buttons = topRow.size == layoutSize ? [topRow.close, topRow.buttons].map { $0.offsetBy(dx: -origin.x, dy: -origin.y) } : []
+        // La hilera cuenta si se midió en esta misma orientación (tras girar, la medida vieja ya no sirve y se vuelve a medir).
+        // Antes pedía el mismo tamaño exacto, pero la medida se queda con el tamaño de cuando se midió (al abrir, `.zero`; en
+        // el Duo cerrado, otro): no contaba y el aviso se le encimaba a los botones (15 dic 2026).
+        let sameTurn = topRow.size == .zero || (topRow.size.width > topRow.size.height) == (layoutSize.width > layoutSize.height)
+        let buttons = sameTurn ? [topRow.close, topRow.buttons].map { $0.offsetBy(dx: -origin.x, dy: -origin.y) } : []
         let pill = speedPillSize == .zero ? CGSize(width: DS.Size.touchTarget * 3, height: DS.Size.touchTarget) : speedPillSize
         let frame = SpeedPillPlacement.frame(video: videoRect(in: size), visible: visible, pill: pill, buttons: buttons,
-                                             inset: speedPillInset(size), belowRow: DS.Gesture.speedPillBelowRow)
+                                             inset: speedPillInset(size), belowRow: DS.Gesture.speedPillBelowRow,
+                                             under: speedPillUnder(size: size, origin: origin, visible: visible), gap: DS.Gesture.speedPillBelowVideo)
         speedLog(String(format: "pill=%.0f,%.0f %.0fx%.0f visible=%.0f,%.0f %.0fx%.0f %@", frame.minX, frame.minY, frame.width, frame.height,
                         visible.minX, visible.minY, visible.width, visible.height, geometryNote))
         return frame

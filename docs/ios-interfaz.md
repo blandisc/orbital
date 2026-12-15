@@ -2209,7 +2209,12 @@ El aviso del ×2 también cuenta (VX-C · PO-A, 3 dic 2026; lugar PO-B, 6 dic 20
 del video, a la misma distancia de su borde de arriba (`DS.Gesture.speedPillInset`), y si ahí tocaría un botón de la hilera de
 ✕ baja justo debajo de ella**: la misma regla en el iPhone, el Duo cerrado y abierto, el iPad y la Mac, de pie y acostado, con
 o sin controles y con «Recortar» (`SpeedPillPlacement`, sin casos por aparato). Acostado en el iPhone cae en el hueco de la
-hilera de ✕; en el Duo abierto y acostado, bajo sus botones. Lejos de los subtítulos y de la barra, que van abajo. Dice con
+hilera de ✕; en el Duo abierto y acostado, bajo sus botones. Lejos de los subtítulos y de la barra, que van abajo. **De pie,
+si bajo el video hay negro donde cabe, va ahí, fuera de la imagen** (X2-D, 15 dic 2026), centrado bajo el video y a
+`DS.Gesture.speedPillBelowVideo` de su orilla de abajo y de lo que sigue; si no cabe (los controles a la vista, «Saltar intro» o
+«Siguiente episodio» bajo el video, un video que llena la pantalla) va adentro como siempre y, si los controles salen o se van con el aviso a la vista, se mueve con su
+resorte. Acostado no cambia. *Por qué:* de pie el video es una franja bajita y adentro tapaba la imagen; arriba del video no
+hay negro (va la hilera de ✕). La hilera de ✕ cuenta aunque se haya medido al abrir: antes, en el Duo cerrado, el aviso se le encimaba. Dice con
 ícono y número, sin instrucciones; al soltar fijo se queda menos de 1 s (0,7) y se va solo; quitarlo con el dedo tarda 0,4 s,
 y vuelve con los controles. Mientras sale, no sale otro aviso. *Por qué:* «que solamente dure un par de segundos y que no tape
 mucho tiempo»; en el Duo abierto de pie quedaba muy arriba, lejos de la imagen (6 dic). `testSpeedNoticeIsShortIconOnlyAndAlone`
