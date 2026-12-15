@@ -67,6 +67,10 @@ extension DesignRulesTests {
         XCTAssertLessThanOrEqual(DownloadPlan.stallSeconds, 10)
         let transport = try SourceCache.text(app.appendingPathComponent("Platform/BackgroundDownloadTransport.swift"))
         XCTAssertTrue(transport.contains("fast.timeoutIntervalForRequest = DownloadPlan.stallSeconds"), "el carril rápido usa esa medida")
+        // Fuera de la app no baja a prioridad de fondo (caía a ~1 MB/s y el aviso de iOS parecía trabado).
+        XCTAssertTrue(transport.contains("queue.qualityOfService = .userInitiated"), "fuera de la app, la escritura sigue al frente")
+        XCTAssertEqual(transport.components(separatedBy: "task.priority = URLSessionTask.highPriority").count - 1,
+                       transport.components(separatedBy: "foregroundSession.dataTask(with:").count - 1, "cada conexión rápida va al frente")
         XCTAssertTrue(finish.contains("message: DownloadMessages.stalled, now: true)"), "un pedazo atorado no espera para reintentar")
         // Un pedazo que gotea (0,1 MB/s cuando la descarga fue a 40) se vuelve a pedir; con toda la red lenta, no.
         XCTAssertTrue(DownloadPlan.isDripping(rate: 100_000, siblings: [], peak: 40_000_000), "el último pedazo, solo")

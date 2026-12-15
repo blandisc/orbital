@@ -125,6 +125,10 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         fast.urlCache = nil
         let queue = OperationQueue()
         queue.maxConcurrentOperationCount = 1   // cada pedazo escribe en orden (ya sin juntar nada aquí al final)
+        // Lo pediste tú: al salir de la app (con la tarea continua de iOS) la escritura no baja a prioridad de fondo. Sin
+        // esto, fuera de la app la descarga caía de 10–40 MB/s a ~1 MB/s en segundos y el aviso de iOS parecía trabado
+        // (bitácora del iPhone de Fer, 15 dic 2026).
+        queue.qualityOfService = .userInitiated
         foregroundSession = URLSession(configuration: fast, delegate: self, delegateQueue: queue)
     }
 
@@ -395,6 +399,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         if request.value(forHTTPHeaderField: "User-Agent") == nil { request.setValue("Orbital", forHTTPHeaderField: "User-Agent") }
         request.setValue("bytes=\(part.start + have)-\(part.end)", forHTTPHeaderField: "Range")
         let task = foregroundSession.dataTask(with: request)
+        task.priority = URLSessionTask.highPriority   // la pediste tú: no cede ante lo de fondo
         task.taskDescription = "\(id)#\(token)#\(i)"
         lock.withLock {
             streams[id, default: [:]][i] = Stream(task: task, handle: handle, got: have)
@@ -439,6 +444,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         request.allowsCellularAccess = allowsCellular()
         if request.value(forHTTPHeaderField: "User-Agent") == nil { request.setValue("Orbital", forHTTPHeaderField: "User-Agent") }
         let task = foregroundSession.dataTask(with: request)
+        task.priority = URLSessionTask.highPriority   // la pediste tú: no cede ante lo de fondo
         task.taskDescription = "\(id)#\(token)#-1"
         lock.withLock {
             contexts[id] = context; saveContexts()

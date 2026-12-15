@@ -2240,7 +2240,8 @@ Un pedazo que se queda sin datos se nota pronto (antes de que iOS dé por atorad
 ya, solo, desde lo que ya trae; uno que gotea (a menos de 1/8 de sus compañeros que bajan en ese momento, o de lo mejor que
 dio esa descarga cuando va solo) también; si todos van lentos a la vez (saliste de la app, la red), no se toca ninguno: al
 salir iOS los frena juntos y volver a pedirlos todos dejaba la descarga a la mitad (Fer, 15 dic 2026: «se trabó la mitad»).
-Cuando iOS vence su tarea se le contesta en ese momento (Fer, 15 dic 2026: «siempre aparece un error descargando… se traba en
+Fuera de la app, con la tarea de iOS, las conexiones no bajan a prioridad de fondo (caían a ~1 MB/s y el aviso de iOS parecía
+trabado). Cuando iOS vence su tarea se le contesta en ese momento (Fer, 15 dic 2026: «siempre aparece un error descargando… se traba en
 los últimos segundos»). `testADownloadDoesNotStallAtTheEndNorLeaveAnError`.
 
 ### Lo que baja se ve al momento en la pantalla donde estás
