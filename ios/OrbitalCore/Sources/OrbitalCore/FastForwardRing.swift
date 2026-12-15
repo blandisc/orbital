@@ -10,12 +10,15 @@ public enum FastForwardRing {
     ///   - drains: el toque empezó con el ×2 ya fijo (mantener para quitarlo).
     ///   - moved: cuánto se movió el dedo desde donde empezó a contar.
     ///   - distance: lo que hay que mover para llenar o vaciar.
-    public static func step(locked: Bool, drains: Bool, moved: Double, distance: Double) -> Step? {
+    ///   - full: desde qué tanto se ve lleno (`DS.PlayerPanel.speedLiquidFullAt`). Lo que se ve lleno queda fijo: el candado
+    ///     cae ahí, no después (revisión del 14 dic 2026: al 90 % ya se veía lleno y, al soltar, volvía a 1×). Al quitarlo, se
+    ///     vacía desde ese mismo punto, así el primer tramo del dedo ya se nota.
+    public static func step(locked: Bool, drains: Bool, moved: Double, distance: Double, full: Double = 1) -> Step? {
         let share = min(1, abs(moved) / distance)
         if locked {
             guard drains, share > 0 else { return nil }
-            return share >= 1 ? .unlock : .drain(1 - share)
+            return share >= 1 ? .unlock : .drain(full * (1 - share))
         }
-        return share >= 1 ? .lock : .fill(share)
+        return share >= full ? .lock : .fill(share)
     }
 }

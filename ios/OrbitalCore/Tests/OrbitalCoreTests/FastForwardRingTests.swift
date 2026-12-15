@@ -9,6 +9,19 @@ final class FastForwardRingTests: XCTestCase {
         XCTAssertNil(FastForwardRing.step(locked: true, drains: false, moved: 200, distance: 80))
     }
 
+    /// Lo que se ve lleno queda fijo (revisión del 14 dic 2026): con el líquido lleno al 90 %, el candado cae ahí; antes caía
+    /// al 100 % y, si soltabas viéndolo lleno, volvía a 1×. Al quitarlo, se vacía desde ese mismo punto: el primer tramo del
+    /// dedo ya se nota (no hay un 10 % muerto).
+    func testItLocksWhereItLooksFull() {
+        XCTAssertEqual(FastForwardRing.step(locked: false, drains: false, moved: 68, distance: 80, full: 0.9), .fill(0.85))
+        XCTAssertEqual(FastForwardRing.step(locked: false, drains: false, moved: 72, distance: 80, full: 0.9), .lock)
+        guard case .drain(let left)? = FastForwardRing.step(locked: true, drains: true, moved: 4, distance: 80, full: 0.9) else {
+            return XCTFail("moverlo un poco ya lo vacía")
+        }
+        XCTAssertLessThan(left / 0.9, 1, "el primer tramo al quitarlo ya se ve: lo que se ve baja de lleno")
+        XCTAssertEqual(FastForwardRing.step(locked: true, drains: true, moved: 80, distance: 80, full: 0.9), .unlock)
+    }
+
     /// Un toque nuevo con el ×2 fijo: moverlo lo vacía y, vacío, lo suelta.
     func testANewTouchDrainsALockedRing() {
         XCTAssertEqual(FastForwardRing.step(locked: true, drains: true, moved: -20, distance: 80), .drain(0.75))

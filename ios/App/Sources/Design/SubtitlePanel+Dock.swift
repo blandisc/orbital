@@ -3,16 +3,15 @@ import OrbitalCore
 import OrbitalModels
 
 /// «Audio y subtítulos»: un panel chico sobre el video (no una hoja que lo tapa), para arreglarlos sin dejar de ver la escena.
-/// SI-A (Fer, 14 dic 2026: «Implementa la nueva tarjeta de acuerdo a tus recomendaciones»; antes: «se siente como que no
-/// parte del app… más fácil, sencillo, vistoso, pero sin perder ninguna funcionalidad») con el estilo OL-A (Fer, 14 dic 2026:
-/// «se ve cruda»; eligió OL-A): una sola superficie de vidrio, sin cajas por dentro ni anillo blanco. Arriba, fijas, las
-/// pestañas y «?» «Listo»; debajo, lo que se desplaza por dentro si no cabe:
-/// - Las pestañas «Audio» y «Subtítulos», con lo que tienes puesto debajo en gris (acostado, «Audio | Subtítulos | Versión»).
-/// - Subtítulos: Apagados, Solo carteles, un renglón por idioma (el elegido con ✓, su versión en gris y ‹ 1 de 2 ›), «Otro
-///   idioma» y, en gris al final, por qué no hay completos («Tu audio ya va en español»).
-/// - Audio: las pistas de este archivo con ✓ y, aparte, los idiomas que solo trae otra versión (antes, otra hoja encima).
-/// - Al pie, cuatro círculos de vidrio con su nombre: Tiempo y Tamaño (abren sus «−» «+»), Una línea y Versión.
-/// Sigue S1: renglones con palomita sobre la tarjeta, divididos por una raya fina; sin cápsulas ni acordeones.
+/// SI-A «Oyes y lees» (Fer, 14 dic 2026: «Implementa la nueva tarjeta de acuerdo a tus recomendaciones»; antes: «se siente como
+/// que no parte del app… más fácil, sencillo, vistoso, pero sin perder ninguna funcionalidad»). Arriba el título (o las
+/// pestañas, en horizontal) y «Listo», fijos; debajo, lo que se desplaza por dentro si no cabe:
+/// - Dos tarjetas grandes: «Oyes» (el audio que suena) y «Lees» (los subtítulos, «Solo carteles» con su nombre). Juntas dicen
+///   por qué no hay subtítulos completos. Tocar una cambia la lista de abajo.
+/// - Lees: Apagados, Solo carteles, un renglón por idioma (el elegido con ✓, su versión en gris y ‹ 1 de 2 ›), «Otro idioma».
+/// - Oyes: las pistas de este archivo con ✓ y, aparte, los idiomas que solo trae otra versión (antes, otra hoja encima).
+/// - Al pie, cuatro botones con ícono: Tiempo y Tamaño (abren sus «−» «+»), Una línea y Versión.
+/// Sigue S1: renglones con palomita, sin cápsulas ni acordeones.
 struct SubtitleDock: View {
     /// Un idioma de subtítulos (o «Apagados», con id vacío).
     struct LanguagePick: Identifiable {
@@ -29,8 +28,7 @@ struct SubtitleDock: View {
     }
     /// La versión puesta del idioma elegido: su nombre, por qué está ahí («Misma versión») y «2 de 9».
     struct Version: Equatable { let title: String; let reason: String?; let index: Int; let count: Int }
-    /// Lo que va bajo una pestaña («🇲🇽 Latino», «Solo carteles») y, en los subtítulos, por qué («Tu audio ya va en español»,
-    /// en gris al final de la lista).
+    /// Lo que dice una de las dos tarjetas de arriba: «🇲🇽 Latino» y «2 pistas»; «Solo carteles» y «Tu audio ya va en español».
     struct Summary: Equatable { let value: String; var detail: String? }
     /// «Solo carteles» (lo que se dice o se lee en otro idioma): si está puesto, qué dice debajo y cómo se pone.
     struct Signs { let selected: Bool; let detail: String; let pick: () -> Void }
@@ -51,7 +49,7 @@ struct SubtitleDock: View {
     var loading = false
     let step: (Int) -> Void
     let allVersions: () -> Void
-    /// Lo que va bajo las pestañas «Audio» y «Subtítulos».
+    /// Las dos tarjetas de arriba.
     var heard = Summary(value: "")
     var read = Summary(value: "")
     var signs: Signs?
@@ -79,9 +77,7 @@ struct SubtitleDock: View {
     let done: () -> Void
     /// El idioma de la app (para los textos armados con números).
     var language = "es"
-    /// Qué lista va abajo (vive en el reproductor: acostado, la barra «Audio | Subtítulos | Versión» la cambia desde fuera).
-    @Binding var side: Side
-    /// Acostado: la barra de tres pestañas del reproductor, en el lugar de las dos de aquí.
+    /// En horizontal: las pestañas «Audio y subtítulos · Versión» en el lugar del título.
     var tabs: AnyView?
     /// El «?» de la lección de idiomas (AF2-B), junto a «Listo».
     var help: AnyView?
@@ -92,6 +88,7 @@ struct SubtitleDock: View {
     /// y el video no brinca (revisión de f4d32c4c7, punto 10).
     @State private var tallestList: CGFloat = 0
     @State private var headerHeight: CGFloat = 0
+    @State private var side = Side.read
     @State private var tool: Tool?
     /// Cerraste «Tiempo» tú: ya no se abre solo mientras la tarjeta siga abierta.
     @State private var timeClosedByYou = false
@@ -116,10 +113,7 @@ struct SubtitleDock: View {
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: tallestList > 0 ? tallestList : nil)
         }
-        // Los renglones traen su propio aire a los lados (`DSListRow`): la tarjeta pone el resto, y las pestañas, el porqué y
-        // los círculos el mismo, para que todo arranque en la misma columna.
-        .padding(.horizontal, DS.Space.s2)
-        .padding(.vertical, DS.Space.s4)
+        .padding(DS.Space.s4)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
         .accessibilityElement(children: .contain)
         .onChange(of: need, initial: true) { _, value in onNeed(value) }
@@ -142,32 +136,27 @@ struct SubtitleDock: View {
 
     // MARK: arriba
 
-    /// SI-D1 + SI-D3 (Fer, 14 dic 2026): cuando la tarjeta completa no cabe bajo el video (el Duo cerrado, el SE), la misma
-    /// tarjeta, más bajita: sin el porqué al final ni la segunda línea de «Solo carteles». Acostado (pestañas de fuera), nunca.
-    /// Con letra de accesibilidad también va compacta si no cabe.
+    /// SI-D1 + SI-D3 (Fer, 14 dic 2026): cuando la tarjeta no cabe (el Duo cerrado, `\.compactSubtitleDock`), sin el título
+    /// «Audio y subtítulos»: las dos tarjetas, más bajitas, van arriba con «?» y «Listo» a su derecha. Con letra de
+    /// En horizontal (pestañas), como siempre. Con letra de accesibilidad también va compacta si no cabe: las tarjetas ya se
+    /// apilan y la completa no dejaba ver ningún idioma.
     private var compact: Bool { (openedCompact ?? fitsCompact) && tabs == nil }
 
-    /// OL-A: las pestañas y, a la derecha, «?» y «Listo». Si no caben en un renglón (letra muy grande), «?» y «Listo» arriba.
-    private var header: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: DS.Space.s2) { tabBar; Spacer(minLength: DS.Space.s2); actions }
-            VStack(alignment: .leading, spacing: DS.Space.s1) { HStack(spacing: DS.Space.s2) { Spacer(minLength: 0); actions }; tabBar }
-        }
-        .padding(.horizontal, DS.Space.s2)
-    }
-
-    private var actions: some View {
-        HStack(spacing: DS.Space.s2) {
-            if let help { help }
-            doneButton
-        }
-    }
-
-    @ViewBuilder private var tabBar: some View {
-        if let tabs { tabs } else {
-            DockTabs(tabs: [.init(id: .heard, label: "Audio", detail: heard.value, identifier: "subtitle-dock-heard"),
-                            .init(id: .read, label: "Subtítulos", detail: read.value, why: read.detail, identifier: "subtitle-dock-read")],
-                     selection: Binding(get: { side == .heard ? .heard : .read }, set: { side = $0 == .heard ? .heard : .read }))
+    @ViewBuilder private var header: some View {
+        if compact {
+            HStack(alignment: .center, spacing: DS.Space.s2) {
+                summaries
+                if let help { help }
+                doneButton
+            }
+        } else {
+            HStack(spacing: DS.Space.s2) {
+                if let tabs { tabs } else { Text("Audio y subtítulos").recipe(.cardTitle).accessibilityAddTraits(.isHeader) }
+                Spacer(minLength: DS.Space.s2)
+                if let help { help }
+                doneButton
+            }
+            .frame(minHeight: DS.Size.touchTarget)
         }
     }
 
@@ -181,14 +170,33 @@ struct SubtitleDock: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
+            if !compact { summaries }
             if side == .read { readList } else { heardList }
             if let tool, version != nil { toolPanel(tool) }
-            tools.padding(.horizontal, DS.Space.s2)
+            tools
         }
     }
 
-    @ViewBuilder private var readList: some View {
-        VersionGroup(inset: DSListRow.textInset, boxed: false) {
+    /// «Oyes» y «Lees», lado a lado; con letra muy grande, una sobre otra.
+    private var summaries: some View {
+        let pair = Group {
+            SummaryTile(symbol: DS.Symbol.audioTrack, label: "Oyes", value: heard.value, detail: heard.detail, selected: side == .heard, compact: compact,
+                        identifier: "subtitle-dock-heard") { choose(.heard) }
+            SummaryTile(symbol: DS.Symbol.subtitleVersion, label: "Lees", value: read.value, detail: read.detail, selected: side == .read, compact: compact,
+                        identifier: "subtitle-dock-read") { choose(.read) }
+        }
+        return Group {
+            if typeSize.isAccessibilitySize { VStack(spacing: DS.Space.s2) { pair } }
+            else { HStack(alignment: .top, spacing: DS.Space.s2) { pair }.fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+
+    private func choose(_ next: Side) {
+        withAnimation(DS.Motion.base(reduceMotion)) { side = next }
+    }
+
+    private var readList: some View {
+        VersionGroup(inset: DSListRow.textInset) {
             ForEach(choices) { choice in
                 languageRow(choice)
                 // «Solo carteles» justo debajo de «Apagados»: son las dos formas de leer poco.
@@ -204,30 +212,22 @@ struct SubtitleDock: View {
                             identifier: "subtitle-dock-offline")
             }
         }
-        // Por qué no hay completos, en gris al final (antes, en la ficha de arriba). Compacta o acostada (donde el alto es de la
-        // pantalla y cortaba los círculos del pie), no se ve; VoiceOver lo dice en la pestaña.
-        if !compact, tabs == nil, let why = read.detail {
-            Text(verbatim: why).recipe(.footnote, color: DS.textMuted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, DS.Space.s2)
-        }
     }
 
     /// Las pistas de este archivo y, aparte, los idiomas que solo trae otra versión (con el ícono de cambiar de versión).
     @ViewBuilder private var heardList: some View {
         let mine = audio.filter { !$0.other }, others = audio.filter(\.other)
-        VersionGroup(inset: DSListRow.textInset, boxed: false) {
+        VersionGroup(inset: DSListRow.textInset) {
             ForEach(mine) { a in
-                let row = SubtitleLead.split(a.title, or: DS.Symbol.audioTrack)
-                DSListRow(lead: row.lead, title: Text(verbatim: row.label), mark: a.selected ? .check : .none,
+                DSListRow(lead: .symbol(DS.Symbol.audioTrack), title: Text.flagged(a.title), mark: a.selected ? .check : .none,
                           identifier: "subtitle-dock-audio-\(a.id)", action: { pickAudio(a) }, selected: a.selected)
             }
         }
         if !others.isEmpty {
-            PanelGroupTitle(title: "En otra versión").padding(.horizontal, DS.Space.s2)
-            VersionGroup(inset: DSListRow.textInset, boxed: false) {
+            PanelGroupTitle(title: "En otra versión")
+            VersionGroup(inset: DSListRow.textInset) {
                 ForEach(others) { o in
-                    let row = SubtitleLead.split(o.title, or: DS.Symbol.switchVersion)
-                    DSListRow(lead: row.lead, title: Text(verbatim: row.label), detail: o.detail.map { Text(verbatim: $0) },
+                    DSListRow(lead: .symbol(DS.Symbol.switchVersion), title: Text.flagged(o.title), detail: o.detail.map { Text(verbatim: $0) },
                               mark: .opens, identifier: "subtitle-dock-audio-other-\(o.id)", action: { pickAudio(o) },
                               hint: "Abre otra versión del video en el mismo punto")
                 }
@@ -269,7 +269,7 @@ struct SubtitleDock: View {
     // MARK: el pie
 
     /// Tiempo y Tamaño (solo con subtítulos puestos), Una línea (si la versión trae frases) y Versión (si hay otras): cuatro
-    /// círculos con su nombre, del mismo ancho; con letra grande, dos y dos.
+    /// botones con ícono, del mismo tamaño; con letra grande, dos y dos.
     @ViewBuilder private var tools: some View {
         let buttons = toolButtons
         if !buttons.isEmpty {
@@ -317,7 +317,7 @@ struct SubtitleDock: View {
 
     /// Lo que abre «Tiempo» (sincronía y «Acomodar solo») o «Tamaño», encima de los botones.
     private func toolPanel(_ open: Tool) -> some View {
-        VersionGroup(inset: DSListRow.textInset, boxed: false) {
+        VersionGroup(inset: DSListRow.textInset) {
             switch open {
             case .time:
                 if let delay { syncRow(delay) }

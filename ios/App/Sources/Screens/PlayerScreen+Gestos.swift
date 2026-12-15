@@ -376,7 +376,7 @@ extension PlayerScreen {
         case "fastforward-half", "fastforward-almost":
             // Manteniendo y a medio llenar (o casi lleno), quieto: para revisar de cerca la orilla del líquido contra el vidrio (14 dic).
             hideTask?.cancel(); controlsVisible = false
-            let share: CGFloat = kind == "fastforward-half" ? 0.5 : 0.95
+            let share: CGFloat = kind == "fastforward-half" ? 0.5 : 0.87   // casi lleno: antes del candado (cae en `speedLiquidFullAt`)
             Task { @MainActor in
                 guard await Task.nap(for: DemoBeat.seconds(1)) else { return }
                 holdFastForward(model)

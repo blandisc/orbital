@@ -63,8 +63,7 @@ final class PlayerPanelUITests: XCTestCase {
         app.launch()
         let done = app.buttons["subtitle-dock-done"]
         XCTAssertTrue(done.waitForExistence(timeout: 20), "abre «Audio y subtítulos» bajo el video")
-        XCTAssertTrue(app.buttons["subtitle-dock-heard"].exists && app.buttons["subtitle-dock-read"].exists,
-                      "con sus pestañas «Audio» y «Subtítulos», sin título (OL-A)")
+        XCTAssertTrue(app.staticTexts["Audio y subtítulos"].exists, "con su título")
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "«Listo» la cierra")
     }

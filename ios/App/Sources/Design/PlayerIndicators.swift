@@ -263,7 +263,7 @@ struct DSSpeedPill: View {
                                    startPoint: .top, endPoint: .bottom)
                         .overlay(alignment: .trailing) {
                             // La orilla: una línea de luz turquesa que avanza con el dedo y se apaga al llenarse.
-                            Capsule().fill(DS.live.opacity(level > DS.PlayerPanel.speedLiquidEdgeFrom ? DS.PlayerPanel.speedLiquidEdge * (1 - level) : 0))
+                            Capsule().fill(DS.live.opacity(level > DS.PlayerPanel.speedLiquidEdgeFrom ? DS.PlayerPanel.speedLiquidEdge * (1 - reach) : 0))
                                 .frame(width: DS.PlayerPanel.speedLiquidEdgeWidth)
                                 .padding(.vertical, DS.Space.s1)
                         }

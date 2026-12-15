@@ -10,8 +10,6 @@ final class PlayerDockState {
     /// Subtítulos rápidos (el panel chico sobre el video) y su lista de idiomas.
     var subtitleDock = false
     var dockPage: PlayerScreen.DockPage = .media
-    /// «Audio» o «Subtítulos» (OL-A): qué lista enseña «Audio y subtítulos». Al abrirla, siempre «Subtítulos».
-    var dockSide: SubtitleDock.Side = .read
     /// Las temporadas de la serie que suena, para «Episodios» (se leen al abrirlo: son cientos de episodios).
     var episodeSeasons: [Season] = []
     /// Viendo un archivo descargado, los episodios que también están bajados (los demás no se pueden poner).

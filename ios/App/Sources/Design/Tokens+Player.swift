@@ -139,7 +139,7 @@ extension DS {
         /// Subtítulos rápidos: ancho máximo del panel.
         static let dockWidth: CGFloat = 560
         /// SI-D1 + SI-D3: el alto de la tarjeta completa de «Audio y subtítulos» con la letra normal (crece con la tuya). Si bajo
-        /// un video 16:9 no cabe (el Duo cerrado, el SE), va compacta: con las pestañas «Audio» y «Subtítulos» más bajitas. En el 17 Pro
+        /// un video 16:9 no cabe (el Duo cerrado, el SE), va compacta: sin título y con «Oyes» y «Lees» más bajitas. En el 17 Pro
         /// quedan ~520.
         static let dockCompactBelow: CGFloat = 460
         /// Lo que se aparta alrededor de la tarjeta en vertical: el aire bajo el video y el de abajo (`PlayerScreen+Panel`).

@@ -161,7 +161,8 @@ extension PlayerScreen {
         guard drag.fastForwardHolding, drag.isFastForwarding else { return }
         let start = drag.fastForwardMoveStart ?? 0   // desde donde apoyaste el dedo (o desde donde se abrió el candado)
         switch FastForwardRing.step(locked: drag.fastForwardLocked, drains: drag.fastForwardDrains,
-                                    moved: Double(translationY - start), distance: Double(DS.Gesture.fastForwardLockDrag)) {
+                                    moved: Double(translationY - start), distance: Double(DS.Gesture.fastForwardLockDrag),
+                                    full: DS.PlayerPanel.speedLiquidFullAt) {
         case .fill(let share): fastForwardProgress = share
         case .lock:
             fastForwardProgress = 1

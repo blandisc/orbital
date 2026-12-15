@@ -1960,6 +1960,17 @@
         }
       }
     },
+    "%lld pistas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tracks"
+          }
+        }
+      }
+    },
     "%lld por delante · %lld fuertes": {
       "extractionState": "manual",
       "localizations": {
@@ -15455,6 +15466,17 @@
         }
       }
     },
+    "Enseña sus opciones abajo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows its options below"
+          }
+        }
+      }
+    },
     "Entendido": {
       "extractionState": "manual",
       "localizations": {
@@ -19251,6 +19273,17 @@
         }
       }
     },
+    "Hay otro idioma en otra versión": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another language in another version"
+          }
+        }
+      }
+    },
     "Hay pistas del idioma, pero no seguras. Mantén presionado para ver por qué.": {
       "extractionState": "manual",
       "localizations": {
@@ -22226,6 +22259,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read the biography"
+          }
+        }
+      }
+    },
+    "Lees": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You read"
           }
         }
       }
@@ -29980,6 +30024,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Other languages"
+          }
+        }
+      }
+    },
+    "Oyes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You hear"
           }
         }
       }
@@ -47262,6 +47317,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "One line"
+          }
+        }
+      }
+    },
+    "Una sola pista": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just one track"
           }
         }
       }

@@ -20,17 +20,11 @@ struct VersionGroupHeader: View {
 
 /// Un grupo de renglones en una sola tarjeta, con una raya fina entre uno y otro (como Música o TV de Apple).
 /// `inset`: dónde empieza la raya (bajo el texto, no bajo el ícono); los renglones de «Audio y subtítulos» llevan su columna
-/// de ícono o bandera más ancha (`DSListRow.separatorInset`). `boxed` en falso: sin tarjeta propia, los renglones sobre la
-/// superficie de quien los tiene (OL-A, «Audio y subtítulos»: una sola superficie, sin cajas por dentro).
+/// de ícono o bandera más ancha (`DSListRow.separatorInset`).
 struct VersionGroup<Content: View>: View {
     var inset: CGFloat = DS.Space.s2 + DS.Version.mark
-    var boxed = true
     @ViewBuilder let content: Content
     var body: some View {
-        if boxed { stack.dsCard(translucent: true) } else { stack }
-    }
-
-    private var stack: some View {
         VStack(spacing: 0) {
             Group(subviews: content) { rows in
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
@@ -39,6 +33,7 @@ struct VersionGroup<Content: View>: View {
                 }
             }
         }
+        .dsCard(translucent: true)
     }
 }
 

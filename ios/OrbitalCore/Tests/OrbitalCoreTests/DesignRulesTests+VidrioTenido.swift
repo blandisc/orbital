@@ -1,81 +1,156 @@
 import XCTest
 
 /// El color de un vidrio llega a su borde (Fer, 14 dic 2026, sobre el ×2: «en vez de que el vidrio sea el que agarre color,
-/// hay un margen que queda del color del vidrio, como negro»). Un relleno metido dentro del vidrio (recortado o pintado de
+/// hay un margen que queda del color del vidrio, como negro»). Un relleno pintado dentro del vidrio (un color recortado o de
 /// fondo y luego `.glassEffect`) deja la orilla del vidrio oscura: un anillo entre el color y el borde. El relleno va encima
 /// del vidrio, con su misma forma y sin margen (el vidrio sobre una forma vacía, atrás), o el vidrio se tiñe con `.tint`.
+/// «Pintado» es color: un degradado, un `.fill` que no es vacío, un `Color`, un color de `DS`. Un texto o un ícono recortado,
+/// o un material, no pintan.
 extension DesignRulesTests {
-    /// Los renglones (desde 1) donde un `.glassEffect(` cae sobre algo que ya trae color recortado o pintado de fondo.
+    /// Pinta color.
+    static func paintsColor(_ s: String) -> Bool {
+        if s.contains("Gradient(") || s.contains("glow(") { return true }
+        if s.range(of: #"\.fill\((?!\.clear\))"#, options: .regularExpression) != nil { return true }
+        if s.range(of: #"Color(\.(?!clear\b)[a-z]|\()"#, options: .regularExpression) != nil { return true }
+        return false
+    }
+
+    /// Lo que va dentro de cada `.background(…)`, `.background { … }` o `.background(alignment: …) { … }` del texto.
+    static func backgroundContents(_ text: String) -> [String] {
+        let chars = Array(text)
+        var out: [String] = []
+        func group(from start: Int) -> (String, Int)? {   // del `(` o `{` en `start` a su cierre
+            var depth = 0, j = start
+            while j < chars.count {
+                if chars[j] == "(" || chars[j] == "{" { depth += 1 }
+                if chars[j] == ")" || chars[j] == "}" { depth -= 1; if depth == 0 { return (String(chars[(start + 1)..<j]), j) } }
+                j += 1
+            }
+            return (String(chars[min(start + 1, chars.count)...]), chars.count)
+        }
+        var search = text.startIndex
+        while let r = text.range(of: ".background", range: search..<text.endIndex) {
+            search = r.upperBound
+            var i = text.distance(from: text.startIndex, to: r.upperBound)
+            var parts: [String] = []
+            while true {
+                while i < chars.count, chars[i] == " " || chars[i] == "\n" { i += 1 }
+                guard i < chars.count, chars[i] == "(" || chars[i] == "{", let (inner, end) = group(from: i) else { break }
+                parts.append(inner)
+                i = end + 1
+                if chars[i - 1] == "}" { break }   // tras las llaves ya no sigue nada del fondo
+            }
+            out.append(parts.joined(separator: "\n"))
+        }
+        return out
+    }
+
+    /// Un fondo pinta color, salvo que sea vacío, un material o un vidrio (`.background { Capsule().fill(.clear).glassEffect… }`).
+    static func backgroundPaints(_ content: String) -> Bool {
+        var c = content.replacingOccurrences(of: #"alignment:\s*\.[a-zA-Z]+,?"#, with: "", options: .regularExpression)
+        c = c.trimmingCharacters(in: .whitespacesAndNewlines)
+        if c.isEmpty || c == ".clear" || c == "Color.clear" || c.contains("glassEffect(") { return false }
+        if c.contains("Material") && !paintsColor(c) { return false }
+        return true
+    }
+
+    /// Los renglones (desde 1) donde un `.glassEffect(` cae sobre color pintado: un fondo de color, o algo pintado y recortado
+    /// en la vista misma que lleva el vidrio. Lo de adentro de esa vista (un renglón con su fondo, una marca con margen) no.
     static func glassOverPaint(_ raw: [String]) -> [Int] {
         let code = raw.map { line -> String in
             let t = line.trimmingCharacters(in: .whitespaces)
             return t.hasPrefix("//") ? "" : t
         }
-        /// Pinta color: un degradado, un `.fill` que no es vacío, o un `.background(` de color (DS., Color, un brillo).
-        func paints(_ s: String) -> Bool {
-            if s.contains("Gradient(") { return true }
-            if s.contains(".fill(") && !s.contains(".fill(.clear)") { return true }
-            if let r = s.range(of: ".background(") {
-                let rest = s[r.upperBound...]
-                return !rest.hasPrefix(".clear") && !rest.hasPrefix("Color.clear") && !rest.hasPrefix(")")
-            }
-            return false
-        }
-        /// Lo que va antes del vidrio, en el mismo renglón o en el modificador de arriba, trae color dentro de él.
-        func breaks(_ before: String) -> Bool {
-            if before.contains(".clipShape(") { return true }
-            if before.contains(".background("), paints(before) { return true }
-            return false
-        }
+        func count(_ l: String, _ set: Set<Character>) -> Int { l.filter { set.contains($0) }.count }
         var out: [Int] = []
         for (i, line) in code.enumerated() {
-            guard let glass = line.range(of: ".glassEffect(") ?? line.range(of: "glassEffect(") else { continue }
-            let before = String(line[..<glass.lowerBound])
-            // Un vidrio sobre una forma vacía (`Capsule().fill(.clear).glassEffect(`) es el bueno.
-            if before.contains(".fill(.clear)") || before.contains("Color.clear") { continue }
-            if !before.isEmpty {
-                if breaks(before) { out.append(i + 1) }
-                continue
-            }
-            // El vidrio en su propio renglón: el modificador de arriba.
+            guard let glass = line.range(of: "glassEffect(") else { continue }
+            let before = String(line[..<glass.lowerBound]).trimmingCharacters(in: .whitespaces)
+            // Lo inmediato antes del vidrio: si es una forma vacía, el vidrio va atrás y es el bueno.
             var j = i - 1
             while j >= 0, code[j].isEmpty { j -= 1 }
-            guard j >= 0 else { continue }
-            let previous = code[j]
-            if previous.hasSuffix(".fill(.clear)") || previous.hasSuffix("Color.clear") { continue }
-            if previous == "}" || previous.hasPrefix("}") {
-                // Un bloque `.background { … }` de varios renglones.
-                var depth = 0, k = j, block: [String] = []
-                while k >= 0 {
-                    depth += code[k].filter { $0 == "}" }.count - code[k].filter { $0 == "{" }.count
-                    block.append(code[k])
-                    if depth <= 0 { break }
-                    k -= 1
+            let same = before.hasSuffix(".") ? String(before.dropLast()) : before
+            let immediate = same.isEmpty ? (j >= 0 ? code[j] : "") : same
+            if immediate.hasSuffix(".fill(.clear)") || immediate.hasSuffix("Color.clear") { continue }
+            // La cadena de la vista que lleva el vidrio, hacia arriba: sus modificadores, sus fondos (con su bloque) y su raíz.
+            var modifiers = [same], backgrounds = backgroundContents(same), root = same.hasPrefix(".") || same.isEmpty ? "" : same
+            if root.isEmpty {
+                var depth = 0, pending: [String] = [], k = i - 1
+                while k >= 0, i - k < 80 {
+                    let l = code[k]; k -= 1
+                    if l.isEmpty { continue }
+                    depth += count(l, [")", "}"]) - count(l, ["(", "{"])
+                    if depth > 0 { pending.insert(l, at: 0); continue }
+                    if depth < 0 { break }   // salimos del bloque que contiene a la vista
+                    let block = ([l] + pending).joined(separator: "\n")
+                    pending = []
+                    if l.hasPrefix(".") || l.hasPrefix("}") || l.hasPrefix(")") {
+                        if l.hasPrefix(".background") { backgrounds += backgroundContents(block) } else { modifiers.append(l) }
+                    } else {
+                        root = block
+                        break
+                    }
                 }
-                let opens = block.last ?? ""
-                if opens.contains(".background"), block.contains(where: paints), !block.contains(where: { $0.contains("glassEffect(") }) {
-                    out.append(i + 1)
-                }
-                continue
             }
-            if breaks(previous) { out.append(i + 1) }
+            if backgrounds.contains(where: backgroundPaints) { out.append(i + 1); continue }
+            let mods = modifiers.joined(separator: "\n")
+            if mods.contains(".clipShape("), paintsColor(root) || paintsColor(mods.replacingOccurrences(of: ".fill(.clear)", with: "")) {
+                out.append(i + 1)
+            }
         }
         return out
     }
 
+    /// Los archivos que entran en la regla: el catálogo, las pantallas y las piezas de la pausa de los motores.
+    func glassRuleFiles() throws -> [Source] {
+        var files = try sources(["Design", "Screens"])
+        let engines = repo.appendingPathComponent("ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas")
+        for name in ["PausaOrbital.swift", "BotonOrbitalVista.swift"] {
+            let text = try String(contentsOf: engines.appendingPathComponent(name), encoding: .utf8)
+            files.append(Source(path: "Engines/OrbitalPartidas/\(name)", lines: text.components(separatedBy: "\n")))
+        }
+        return files
+    }
+
     func testGlassFillsReachTheGlassEdge() throws {
         // El detector ve las formas de romper la regla, en un renglón o en varios, con cualquier sangría.
-        XCTAssertEqual(Self.glassOverPaint(["x.background(glow(a).clipShape(card)).glassEffect(.regular, in: card)"]), [1])
-        XCTAssertEqual(Self.glassOverPaint(["  x", "      .background(glow(a).clipShape(card))", "  .glassEffect(.regular, in: card)"]), [3])
-        XCTAssertEqual(Self.glassOverPaint(["x", ".background(DS.fill)", ".glassEffect(.regular, in: card)"]), [3])
-        XCTAssertEqual(Self.glassOverPaint(["fill", "   .clipShape(Capsule())", "// por qué", "", ".glassEffect(.regular, in: Capsule())"]), [5])
-        XCTAssertEqual(Self.glassOverPaint(["x", ".background(alignment: .leading) {", "LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)", "}", ".glassEffect(.regular, in: Capsule())"]), [5])
-        XCTAssertEqual(Self.glassOverPaint(["Capsule().fill(.clear).glassEffect(.regular, in: Capsule())", "Capsule().fill(.clear)", "    .glassEffect(.regular, in: Capsule())",
-                                            ".background { Capsule().fill(.clear).glassEffect(.regular, in: Capsule()) }", "Text(a)", ".glassEffect(.regular, in: Capsule())"]), [])
+        let bad: [[String]] = [
+            ["x.background(glow(a).clipShape(card)).glassEffect(.regular, in: card)"],
+            ["  x", "      .background(glow(a).clipShape(card))", "  .glassEffect(.regular, in: card)"],
+            ["x", ".background(DS.fill)", ".glassEffect(.regular, in: card)"],
+            ["LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)", "   .clipShape(Capsule())", "// por qué", "", ".glassEffect(.regular, in: Capsule())"],
+            ["x", ".background(alignment: .leading) {", "LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)", "}", ".glassEffect(.regular, in: Capsule())"],
+            // Las cuatro de la revisión del 14 dic: fondo de color de un renglón con llaves, en el renglón del vidrio, de varios
+            // renglones con paréntesis, y un `Color.clear` que no es lo inmediato antes del vidrio.
+            ["Text(a)", ".background { DS.live }", ".glassEffect(.regular, in: Capsule())"],
+            ["Text(a).background { Color.teal }.glassEffect(.regular, in: Capsule())"],
+            ["Text(a)", ".background(", "    LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)", ")", ".glassEffect(.regular, in: Capsule())"],
+            ["Text(a).overlay(Color.clear).background(DS.fill).glassEffect(.regular, in: Capsule())"],
+        ]
+        for (n, sample) in bad.enumerated() {
+            XCTAssertEqual(Self.glassOverPaint(sample).count, 1, "el detector ve la forma \(n + 1): \(sample)")
+        }
+        let good: [String] = [
+            "Capsule().fill(.clear).glassEffect(.regular, in: Capsule())", "Capsule().fill(.clear)", "    .glassEffect(.regular, in: Capsule())",
+            ".background { Capsule().fill(.clear).glassEffect(.regular, in: Capsule()) }", "Text(a)", ".glassEffect(.regular, in: Capsule())",
+            // Lo que no pinta: un texto recortado y un material (revisión del 14 dic: se marcaban de más).
+            "Text(a)", ".clipShape(Capsule())", ".glassEffect(.regular, in: Capsule())",
+            "Text(a)", ".background(.ultraThinMaterial)", ".glassEffect(.regular, in: Capsule())",
+            // Los gemelos limpios de las cuatro formas nuevas: vacío con llaves, en el mismo renglón, material de varios
+            // renglones y un `Color.clear` de fondo detrás de otro modificador.
+            "Text(a)", ".background { Color.clear }", ".glassEffect(.regular, in: Capsule())",
+            "Text(a).background { Color.clear }.glassEffect(.regular, in: Capsule())",
+            "Text(a)", ".background(", "    .ultraThinMaterial", ")", ".glassEffect(.regular, in: Capsule())",
+            "Text(a).overlay(Color.clear).background(Color.clear).glassEffect(.regular, in: Capsule())",
+        ]
+        XCTAssertEqual(Self.glassOverPaint(good), [], "el detector no marca lo que no pinta")
 
         // Heredados, con su motivo. Cada uno existe y de verdad rompe la regla: así la lista solo baja.
-        let inherited: [String: String] = [:]   // la pausa de los juegos salió con PV-A (14 dic 2026)
-        let files = try sources(["Design", "Screens"])
+        // A propósito: una marca con su margen dentro del vidrio no es un relleno que deba llegar a la orilla.
+        let inherited: [String: String] = [
+            "Filters.swift": "a propósito: el círculo blanco de lo elegido lleva su margen (`DS.KindPill.markInset`), nunca toca la orilla",
+        ]
+        let files = try glassRuleFiles()
         var offenders: [String] = []
         for file in files {
             let hits = Self.glassOverPaint(file.lines)
@@ -88,21 +163,54 @@ extension DesignRulesTests {
         for name in inherited.keys { XCTAssertTrue(files.contains { $0.name == name }, "\(name) ya no existe: quítalo de los heredados") }
         XCTAssertEqual(offenders, [], "el color de un vidrio llega a su borde: el relleno va encima del vidrio (vidrio atrás en una forma vacía) o el vidrio se tiñe con .tint, no recortado ni pintado dentro de él")
 
+        // La regla escrita dice lo mismo que la lista: sin heredados que ya salieron (la pausa salió con PV-A).
+        let doc = try String(contentsOf: repo.appendingPathComponent("docs/ios-interfaz.md"), encoding: .utf8)
+        let rule = try XCTUnwrap(doc.range(of: "**El color de un vidrio llega a su borde**").map { String(doc[$0.lowerBound...].prefix(1400)) })
+        XCTAssertFalse(rule.contains("heredado"), "la regla no nombra heredados: la lista de la prueba está vacía de ellos")
+        XCTAssertTrue(rule.contains("PausaOrbital"), "la regla dice que también vigila la pausa de los juegos")
+
         // El ×2: el vidrio atrás en una cápsula vacía, recortado a ella (su contorno oscuro asoma ~1 pt por fuera de su forma),
-        // y nada de aro, borde ni sombra encima para tapar algo (un trazo dejó un aro doble, 14 dic 2026).
+        // y nada de aro, borde ni sombra encima para tapar algo (un trazo dejó un aro doble, 14 dic 2026): ni en la cápsula,
+        // ni en su candado, ni donde el reproductor la pone.
         let indicators = try XCTUnwrap(files.first { $0.name == "PlayerIndicators.swift" }).lines.map { $0.trimmingCharacters(in: .whitespaces) }
-        let start = try XCTUnwrap(indicators.firstIndex { $0.hasPrefix("struct DSSpeedPill") })
-        let end = try XCTUnwrap(indicators[start...].firstIndex { $0.hasPrefix("struct SpeedChevrons") })
-        let pill = Array(indicators[start..<end]).filter { !$0.hasPrefix("//") && !$0.isEmpty }
+        func block(_ lines: [String], from: String, to: String) throws -> [String] {
+            let start = try XCTUnwrap(lines.firstIndex { $0.hasPrefix(from) }, from)
+            let end = try XCTUnwrap(lines[(start + 1)...].firstIndex { $0.hasPrefix(to) }, to)
+            return Array(lines[start..<end]).filter { !$0.hasPrefix("//") && !$0.isEmpty }
+        }
+        let pill = try block(indicators, from: "struct DSSpeedPill", to: "struct SpeedChevrons")
+        let lock = try block(indicators, from: "struct SpeedLock", to: "/// Un aviso breve")
+        let rapido = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Rapido.swift" }).lines.map { $0.trimmingCharacters(in: .whitespaces) }
+        let host = try block(rapido, from: "var speedPill: some View", to: "/// Sale de arriba")
         let glass = try XCTUnwrap(pill.firstIndex { $0.contains("glassEffect(") }, "el ×2 tiene su vidrio")
         XCTAssertTrue(pill[glass].contains("DS.scrimStrong.mix(with: DS.live"), "el vidrio del ×2 se tiñe al llenarse")
         XCTAssertTrue(glass > 0 && pill[glass - 1].hasSuffix(".fill(.clear)"), "el vidrio del ×2 va atrás, en una cápsula vacía")
         XCTAssertTrue(pill[glass + 1].hasPrefix(".clipShape("), "el vidrio del ×2 va recortado a su cápsula: sin contorno oscuro por fuera del color")
-        for forbidden in [".stroke(", ".strokeBorder(", ".border(", ".shadow("] {
-            XCTAssertFalse(pill.contains { $0.contains(forbidden) }, "el ×2 no lleva aro, borde ni sombra: el color termina en la orilla del vidrio (\(forbidden))")
+        for (name, part) in [("la cápsula", pill), ("el candado", lock), ("donde se pone", host)] {
+            for forbidden in [".stroke(", ".strokeBorder(", ".border(", ".shadow("] {
+                XCTAssertFalse(part.contains { $0.contains(forbidden) }, "el ×2 (\(name)) no lleva aro, borde ni sombra: el color termina en la orilla del vidrio (\(forbidden))")
+            }
+            XCTAssertFalse(part.contains { $0.contains(".overlay") && $0.contains("stroke") }, "el ×2 (\(name)) no lleva un aro encima")
         }
-        // La columna de brillo y volumen: el vidrio atrás también (su orilla oscura es a propósito, para escenas blancas).
+        // La columna de brillo y volumen: el vidrio atrás también (su orilla gris es a propósito, para escenas blancas).
         let gauge = indicators.joined(separator: "\n")
         XCTAssertTrue(gauge.contains("style: .continuous).fill(.clear)\n.glassEffect(.regular.tint(DS.scrimStrong)"), "la columna de brillo y volumen: el vidrio atrás")
+    }
+
+    /// Lo que se ve lleno queda fijo (revisión del 14 dic 2026): el líquido llega a la orilla en `speedLiquidFullAt` y el
+    /// candado cae en ese mismo punto; la línea de luz del líquido se apaga con lo que se ve, no con lo que lleva el dedo.
+    func testSpeedPillLooksFullWhereItLocks() throws {
+        let files = try sources(["Design", "Screens"])
+        let tokens = try XCTUnwrap(files.first { $0.name == "Tokens+Player.swift" }).lines.joined(separator: "\n")
+        let match = try XCTUnwrap(tokens.range(of: #"speedLiquidFullAt: Double = [0-9.]+"#, options: .regularExpression), "el umbral tiene nombre")
+        let value = try XCTUnwrap(Double(tokens[match].split(separator: "=").last!.trimmingCharacters(in: .whitespaces)))
+        XCTAssertTrue(value >= 0.8 && value < 1, "lleno un poco antes del final, nunca tan pronto que se vea lleno con el dedo a medio camino: \(value)")
+        let indicators = try XCTUnwrap(files.first { $0.name == "PlayerIndicators.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(indicators.contains("private var reach: Double { min(1, level / DS.PlayerPanel.speedLiquidFullAt) }"), "lo que se ve se mide contra el umbral")
+        XCTAssertTrue(indicators.contains("(box.size.width - box.size.height) * reach"), "el ancho del líquido sigue a lo que se ve")
+        XCTAssertTrue(indicators.contains("DS.PlayerPanel.speedLiquidEdge * (1 - reach)"), "la línea de luz se apaga cuando se ve lleno (sin trazo sobre la orilla)")
+        XCTAssertFalse(indicators.contains("speedLiquidEdge * (1 - level)"), "la línea de luz no sigue al dedo")
+        let rapido = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Rapido.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(rapido.contains("full: DS.PlayerPanel.speedLiquidFullAt)"), "el candado cae en el mismo umbral en que se ve lleno")
     }
 }
