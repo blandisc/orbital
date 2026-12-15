@@ -38,10 +38,12 @@ test("OE-A y SG-E: Temporada, la saga, Para hoy, Descubre, el momento, «Ver tod
   assert.deepEqual(visibleCollections(items, false).map((c) => c.id),
     ["canon:navidad-100", "canon:hoy-animo-reir", "canon:afi", "moment:x", MORE_LISTS.id, "award:oscar"]);
   const swift = read("ios/App/Sources/Screens/ListsView.swift");
-  const order = ["ExploreWeekly(section: .season)", "ExploreWeekly(section: .today)", "ExploreWeekly(section: .discover)", "HomeMoment(", "AllListsLink()", "CollectionsCardLoader()"]
+  const order = ["ExploreWeekly(section: .season)", "ExploreWeekly(section: .today)", "ExploreWeekly(section: .discover)", "HomeMoment(", "CollectionsCardLoader()"]
     .map((s) => swift.indexOf(s));
   assert.ok(order.every((n) => n >= 0), `faltan partes de OE-A en el iPhone: ${order}`);
   assert.deepEqual(order, [...order].sort((a, b) => a - b), "el iPhone no va en el orden de OE-A");
+  // Fer, 14 dic 2026: el iPhone ya no tiene «Ver todas las listas» (la TV sigue; docs/producto/paridad-registro.md).
+  assert.ok(!swift.includes("AllListsLink"), "«Ver todas las listas» volvió a Explorar del iPhone");
 });
 
 test("una entrada da opciones, no conteo: «Ver la lista completa ›» y cuántas tiene, sin «Te faltan»", () => {

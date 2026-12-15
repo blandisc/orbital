@@ -18,31 +18,25 @@ extension HomeItem {
     }
 }
 
-/// SG-A en Inicio, justo después de «Seguir viendo» (SG-D1, Fernando, 7 dic 2026): la saga, solo si te faltan una o dos
-/// (`Saga.pick`).
+/// SG-A en Explorar (SG-E, Fer, 9 dic 2026: salió de Inicio): la saga, solo si te faltan una o dos (`Saga.pick`).
+/// Sin saga no se dibuja nada: ni un bloque vacío, que en la pila de Explorar sumaba otro aire entre secciones (Fer, 14 dic
+/// 2026: «encima de "Para hoy" hay mucho espacio»). La carga la pide la pantalla (`ExploreEntradas.load`).
 struct HomeSaga: View {
     @Environment(AppEnvironment.self) private var env
-    @State private var model = ModelObserver(SagaModel(AppEnvironment.shared.services))
+    @State private var model = Self.shared
+    @MainActor static let shared = ModelObserver(SagaModel(AppEnvironment.shared.services))
     @Environment(\.titleName) private var titleName
-    /// El aire sobre la saga (`DS.Layout.betweenSections`, o 0 si no hay nada arriba): va en un bloque sin aire propio.
-    var lead: CGFloat = DS.Layout.betweenSections
     let onOpen: (TitleRoute) -> Void
     /// «Ya no me interesa la saga» también con la de la demostración.
     @State private var dismissed = false
 
     var body: some View {
-        // Un VStack (no un Group): vacío sigue existiendo y su `.task` corre.
-        VStack(spacing: 0) {
-            if let saga = (dismissed ? nil : Self.demoSaga) ?? model.model.saga {
-                SagaRow(saga: saga, open: { onOpen(route($0)) }, play: { p in Task { await env.play(suggestion(p)) } },
-                        markWatched: { p in Task { if await env.markWatched(suggestion(p)) { model.model.markedWatched(p.imdb) } } },
-                        dismiss: { dismissed = true; model.model.dismiss() }, wide: HomeBoard.duo)
-                    .padding(.top, lead)
-                    .onAppear { if !dismissed, Self.demoSaga == nil { model.model.noteShown() } }   // la saga se cansa (Motor.sagaTired)
-            }
-            // Sin saga no hay nada: el bloque que la contiene no tiene aire propio, así que no queda un hueco doble.
+        if let saga = (dismissed ? nil : Self.demoSaga) ?? model.model.saga {
+            SagaRow(saga: saga, open: { onOpen(route($0)) }, play: { p in Task { await env.play(suggestion(p)) } },
+                    markWatched: { p in Task { if await env.markWatched(suggestion(p)) { model.model.markedWatched(p.imdb) } } },
+                    dismiss: { dismissed = true; model.model.dismiss() }, wide: HomeBoard.duo)
+                .onAppear { if !dismissed, Self.demoSaga == nil { model.model.noteShown() } }   // la saga se cansa (Motor.sagaTired)
         }
-        .task { await model.model.load() }
     }
 
     /// La saga de `-demo-saga N` (títulos reales de la demostración).
@@ -63,5 +57,17 @@ struct HomeSaga: View {
 
     private func route(_ p: SagaPart) -> TitleRoute {
         TitleRoute(kind: "movie", metaID: p.imdb, title: p.title, poster: String(format: ForYou.metahubPoster, p.imdb))
+    }
+}
+
+/// Las piezas de Explorar que se cargan solas y pueden quedar vacías (la saga, «Retoma tus series», «Llega pronto»): sin
+/// contenido no existen en la pila (si existieran vacías, la pila les daría su aire y el hueco saldría doble), así que su carga
+/// la pide la pantalla, no la pieza.
+@MainActor enum ExploreEntradas {
+    static func load() async {
+        async let saga: Void = HomeSaga.shared.model.load()
+        async let retoma: Void = HomeRetoma.shared.model.load()
+        async let soon: Void = ComingSoonShelf.load()
+        _ = await (saga, retoma, soon)
     }
 }

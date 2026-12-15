@@ -103,7 +103,9 @@ Fernando: «"Guardar / Viendo" como que tiene muy poco espacio abajo… establec
   `DS.Layout` (8 del rótulo a lo suyo, 24 entre listas, 32 entre secciones); una fila con fondo lo dibuja hacia fuera
   (`DS.Collections.ambientBleed`) en vez de sumar relleno al hueco; una fila que va más cerca de la de arriba (en Inicio,
   «Seguir viendo» bajo la portada) va con ella en un bloque sin aire propio y usa su token directo, nunca restando el del
-  stack. `DesignRulesTests.testEverySectionStackUsesTheLayoutRhythm`.
+  stack. Una pieza que puede quedar vacía (la saga, «Retoma tus series», «Llega pronto») vacía no existe: un bloque vacío
+  también recibe su aire y el hueco sale doble (Fer, 14 dic 2026: «encima de "Para hoy" hay mucho espacio»); su carga la pide
+  la pantalla. `DesignRulesTests.testEverySectionStackUsesTheLayoutRhythm`.
 - **Si el contenido puede tener un renglón más** (un nombre que parte en dos), el contenedor lo contempla: crece con su aire
   intacto (alto *mínimo*, no fijo).
 - **Tarjeta de acción** (ícono + nombre, **en un solo renglón**): una sola pieza, `ActionTileLabel` (`Design/TitleActions.swift`),
@@ -2299,7 +2301,8 @@ el final del gesto no cuenta como otro gesto. Tocar una carta abre lo que muestr
   `tests/fixtures/motor/explorar-sin-repetir.json`.
 - El orden, igual en la TV: Temporada (una por turno entre las de fechas que tocan: Navidad en Springfield con su portada
   `SeasonCover`, Las 100 de Navidad y la que se arma sola con Temporadas de TMDB), Para hoy (dos recetas de ánimo por turno),
-  Descubre (dos famosas por turno), el momento, «Ver todas las listas» y Colecciones (el único lugar con avance).
+  Descubre (dos famosas por turno), el momento y Colecciones (el único lugar con avance). «Ver todas las listas» salió del
+  iPhone (Fer, 14 dic 2026); la TV la conserva (pendiente en `docs/producto/paridad-registro.md`).
 - Cada lista entra con `ListEntry`: porqué, qué es, fuente, ~6 sin ver y «Ver la lista completa ›» con cuántas tiene.
 
 ## Una sola manera de armar una fila (3 dic 2026)

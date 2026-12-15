@@ -372,7 +372,7 @@ struct BrowseView: View {
         let columns = fold?.count ?? max(1, Int((room + gap) / (DS.Poster.railWidth + gap)))
         // Los que caben y crecen lo justo para llegar a la orilla (con el ancho fijo quedaba un hueco a la derecha).
         let width = fold == nil ? (room - CGFloat(columns - 1) * gap) / CGFloat(columns) : (DS.Fold.cardHalf - CGFloat(columns / 2 - 1) * gap) / CGFloat(columns / 2)
-        return VStack(alignment: .leading, spacing: DS.Space.s2) {
+        return VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: Text("Lo más popular hoy"), eyebrow: Text("Para empezar")).padding(.horizontal, DS.Space.gutter)
             LazyVGrid(columns: fold ?? Array(repeating: GridItem(.fixed(width), spacing: gap), count: columns), alignment: .leading, spacing: DS.Space.s4) {
                 ForEach(model.popular.prefix(Self.fullRows(model.popular.count, columns: columns, rows: Self.wallRows(posterWidth: width))).map(PopularGridView.suggestion)) { s in

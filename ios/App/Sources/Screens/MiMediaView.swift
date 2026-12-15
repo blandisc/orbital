@@ -121,7 +121,7 @@ struct MiMediaView<Top: View>: View {
 
     private func grid(_ model: MiMediaModel) -> some View {
         let shown = model.shown
-        return VStack(alignment: .leading, spacing: DS.Space.s2) {
+        return VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             if !shown.isEmpty {
                 DSSectionHead(title: model.filter == .series ? Text("Series") : model.filter == .movies ? Text("Películas") : Text("Todo"), count: shown.count, level: .section)
                     .padding(.horizontal, DS.Space.gutter)

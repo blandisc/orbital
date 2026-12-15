@@ -290,8 +290,8 @@ struct ListsView: View {
         }
         .navigationDestination(for: PopularRoute.self) { _ in PopularGridView(model: catalog.model) }
         .task { if catalog.model.popular.isEmpty, !catalog.model.isLoading { await catalog.model.load() } }   // casi siempre ya llegó
+        .task { await ExploreEntradas.load() }   // la saga, «Retoma» y «Llega pronto»: vacías no existen en la pila
         .navigationDestination(for: WeeklyListRoute.self) { route in WeeklyListView(id: route.id) }
-        .navigationDestination(for: AllListsRoute.self) { _ in AllListsView() }   // LR-A: «Ver todas las listas»   // «Descubre» por dentro: una lista normal
         .navigationDestination(for: ShelfRoute.self) { route in
             ListGridView(observer: observer, collections: collections, shelfID: route.id)
         }
@@ -321,15 +321,14 @@ struct ListsView: View {
     /// uno que aún no se ha armado (dentro de una caja, `scrollTo` no lo encontraba y «Temporadas» no bajaba).
     @ViewBuilder private var rest: some View {
                     // «Esta semana»: listas famosas que rotan y especiales de temporada (ED-B y ED-C, Fernando, 23 nov 2026).
-                    // OE-A (Fernando, 8 dic 2026), igual en la TV: Temporada, Para hoy, Descubre, el momento, «Ver todas las
-                    // listas» y Colecciones (con su avance). Ninguna película se repite entre ellas (`RepisaModel.exploreEntries`).
+                    // OE-A (Fernando, 8 dic 2026), igual en la TV: Temporada, Para hoy, Descubre, el momento y Colecciones (con su
+                    // avance; «Ver todas las listas» salió el 14 dic 2026). Ninguna película se repite entre ellas (`RepisaModel.exploreEntries`).
                     ExploreWeekly(section: .season)
                     // SG-E (Fer, 9 dic 2026): la saga salió de Inicio y vive aquí, entre dos listas y lejos del momento.
-                    HomeSaga(lead: 0, onOpen: { openSaga = $0 }).id("saga")   // `-demo-shelf saga` baja hasta aquí
+                    HomeSaga(onOpen: { openSaga = $0 }).id("saga")   // `-demo-shelf saga` baja hasta aquí
                     ExploreWeekly(section: .today)
                     ExploreWeekly(section: .discover).modifier(SectionSpy(section: .weekly, tracker: activeSection))
                     HomeMoment(onShown: { model.noteShown("moment", ids: $0) })   // el momento, después de «Descubre»: lejos de la saga (entre ellas, filas normales)
-                    AllListsLink()
                     if collections.model.traktLinked {
                         VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                             DSChapterHead(label: Text("Colecciones"), symbol: "books.vertical")
@@ -436,7 +435,7 @@ struct ListsView: View {
     /// Estudios: A24, Pixar, Ghibli… cada uno con sus tres películas más vistas y su nombre al frente.
     private var studiosSection: some View {
         let covers = Self.spread(collections.model.studios.map(\.id), from: collections.model.studioItems)
-        return VStack(alignment: .leading, spacing: DS.Space.s2) {
+        return VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSChapterHead(label: Text("Estudios"), symbol: CollectionSection.studios.symbol)
             CenteredCarousel(items: collections.model.studios.map { StudioItem(id: $0.id, name: $0.name) }, id: \.id, cardWidth: DS.PlatformFan.width) { studio in
                 NavigationLink(value: CollectionRoute(kind: .studio, id: String(studio.id))) {
@@ -456,39 +455,40 @@ struct ListsView: View {
     private var seasonsSection: some View {
         let language = env.services.appSettings.uiLanguage
         let countdown = collections.model.seasonCountdown
-        return VStack(alignment: .leading, spacing: DS.Space.s2) {
-            DSChapterHead(label: Text("Temporadas"), symbol: CollectionSection.seasons.symbol)
-            if let now = countdown.first {
-                NavigationLink(value: CollectionRoute(kind: .season, id: now.season.slug)) {
-                    SeasonFeature(slug: now.season.slug, name: Strings.tr(now.season.title, language: language), blurb: Strings.tr(now.season.blurb, language: language),
-                                  days: now.days, posters: (collections.model.seasonItems[now.season.slug] ?? []).map(\.poster),
-                                  tint: DS.Collections.season(now.season.slug))
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, DS.Space.gutter)
-                .accessibilityIdentifier("season-now")
-                .task { await collections.model.loadSeason(now.season.slug) }
-            }
-            DSSectionHead(title: Text("Próximas temporadas"), eyebrow: Text("Lo que viene")).padding(.horizontal, DS.Space.gutter)   // D5-B (Fer, 11 dic 2026): subsección de «Temporadas», con su porqué
-                .padding(.top, DS.Space.s2)
-            // Una línea de tiempo (Fernando, 31 oct 2026, decisión 7A): un punto por temporada con cuánto falta, la línea las une.
-            let lastSlug = countdown.last?.season.slug
-            let covers = Self.spread(countdown.dropFirst().map(\.season.slug), from: collections.model.seasonItems)
-            CenteredCarousel(items: countdown.dropFirst().map { SeasonStop(season: $0.season, days: $0.days) }, id: \.season.slug,
-                             cardWidth: DS.PlatformFan.width,
-                             header: { AnyView(SeasonTimelineStop(days: $0.days, last: $0.season.slug == lastSlug)) }) { stop in
-                let season = stop.season
-                let name = Strings.tr(season.title, language: language)
-                NavigationLink(value: CollectionRoute(kind: .season, id: season.slug)) {
-                    CollectionCard(title: Text(verbatim: name), detail: Text(verbatim: Strings.tr(season.blurb, language: language)), name: name,
-                                   posters: covers[season.slug] ?? [],
-                                   tint: DS.Collections.season(season.slug), captioned: false) {
-                        CollectionIconEmblem(slug: season.slug, name: name)
+        return VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {   // a su subsección, 24 (antes 8 + 8 a mano)
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                DSChapterHead(label: Text("Temporadas"), symbol: CollectionSection.seasons.symbol)
+                if let now = countdown.first {
+                    NavigationLink(value: CollectionRoute(kind: .season, id: now.season.slug)) {
+                        SeasonFeature(slug: now.season.slug, name: Strings.tr(now.season.title, language: language), blurb: Strings.tr(now.season.blurb, language: language),
+                                      days: now.days, posters: (collections.model.seasonItems[now.season.slug] ?? []).map(\.poster),
+                                      tint: DS.Collections.season(now.season.slug))
                     }
+                    .buttonStyle(.plain).padding(.horizontal, DS.Space.gutter)
+                    .accessibilityIdentifier("season-now")
+                    .task { await collections.model.loadSeason(now.season.slug) }
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("season-\(season.slug)")
-                .task { await collections.model.loadSeason(season.slug) }
+            }
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                DSSectionHead(title: Text("Próximas temporadas"), eyebrow: Text("Lo que viene")).padding(.horizontal, DS.Space.gutter)   // D5-B (Fer, 11 dic 2026): subsección de «Temporadas», con su porqué
+                // Una línea de tiempo (Fernando, 31 oct 2026, decisión 7A): un punto por temporada con cuánto falta, la línea las une.
+                let lastSlug = countdown.last?.season.slug, covers = Self.spread(countdown.dropFirst().map(\.season.slug), from: collections.model.seasonItems)
+                CenteredCarousel(items: countdown.dropFirst().map { SeasonStop(season: $0.season, days: $0.days) }, id: \.season.slug,
+                                 cardWidth: DS.PlatformFan.width,
+                                 header: { AnyView(SeasonTimelineStop(days: $0.days, last: $0.season.slug == lastSlug)) }) { stop in
+                    let season = stop.season
+                    let name = Strings.tr(season.title, language: language)
+                    NavigationLink(value: CollectionRoute(kind: .season, id: season.slug)) {
+                        CollectionCard(title: Text(verbatim: name), detail: Text(verbatim: Strings.tr(season.blurb, language: language)), name: name,
+                                       posters: covers[season.slug] ?? [],
+                                       tint: DS.Collections.season(season.slug), captioned: false) {
+                            CollectionIconEmblem(slug: season.slug, name: name)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("season-\(season.slug)")
+                    .task { await collections.model.loadSeason(season.slug) }
+                }
             }
         }
     }
@@ -506,7 +506,7 @@ struct ListsView: View {
     /// rectángulo, y «Nueva lista» al final como una más. Antes, una fila que se deslizaba (se veían dos y media).
     private func listTiles(label: Text, symbol: String, cards: [ListCardItem], create: (() -> Void)?) -> some View {
         let columns = DS.Saved.listColumns(forWidth: WindowMetrics.column.width)
-        return VStack(alignment: .leading, spacing: DS.Space.s2) {
+        return VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSChapterHead(label: label, symbol: symbol)
             LazyVGrid(columns: DS.Fold.grid(columns, spacing: DS.Space.s2),
                       alignment: .leading, spacing: DS.Space.s4) {
@@ -531,7 +531,7 @@ struct ListsView: View {
     private var genresSection: some View {
         let language = env.services.appSettings.uiLanguage
         let covers = Self.spread(collections.model.genres.map(\.slug), from: collections.model.genreCharts.mapValues(\.items))
-        return VStack(alignment: .leading, spacing: DS.Space.s2) {
+        return VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSChapterHead(label: Text("Géneros"), symbol: CollectionSection.genres.symbol)
             CenteredCarousel(items: collections.model.genres, id: \.slug, cardWidth: DS.PlatformFan.width) { genre in
                 let name = Strings.tr(genre.title, language: language)

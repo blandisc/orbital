@@ -272,7 +272,8 @@ final class DesignRulesTests: XCTestCase {
         let files = try sources()
         var problems: [String] = []
         for file in files where !isPlayer(file) && !isArt(file) {
-            for (i, line) in file.lines.enumerated() where line.range(of: #"^\s*(Lazy)?VStack\("#, options: .regularExpression) != nil {
+            // También el que la pieza devuelve (`return VStack(`): «Estudios» y «Temporadas» se escapaban con `DS.Space.s2`.
+            for (i, line) in file.lines.enumerated() where line.range(of: #"^\s*(return\s+)?(Lazy)?VStack\("#, options: .regularExpression) != nil {
                 // `DS.Space.s1`: el rótulo y su cuenta pegados (una sola pieza), no el aire entre listas.
                 guard !line.contains("ds-exception:"), !line.contains("DS.Layout."), !line.contains("spacing: DS.Space.s1") else { continue }
                 let next = file.lines[(i + 1)..<min(file.lines.count, i + 4)]
@@ -286,7 +287,8 @@ final class DesignRulesTests: XCTestCase {
         // Ni se resta el aire del stack para acomodar una fila (antes, Inicio: `betweenSubsections - betweenSections` bajo la
         // portada y `-betweenSections` sin saga): la fila va en un bloque sin aire propio y usa su token directo.
         problems += hits(#"-\s*DS\.Layout\.between(Sections|Subsections)\b"#, in: files, unless: "ds-exception:")
-        check(problems, "Stack con rótulo de sección sin DS.Layout, o aire sumado a mano entre listas")
+        problems += emptyHosts(in: files)
+        check(problems, "Stack con rótulo de sección sin DS.Layout, aire sumado a mano entre listas, o pieza vacía que deja hueco")
     }
 
     // MARK: 12 · Hojas, cerrar y mayúsculas

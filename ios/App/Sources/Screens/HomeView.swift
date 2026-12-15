@@ -512,7 +512,7 @@ struct HomeView: View {
         let items = spotlightItems(model)
         let current = min(heroSlot ?? 0, max(0, items.count - 1))
         let next = items.indices.filter { $0 != current }.sorted { ($0 - current + items.count) % items.count < ($1 - current + items.count) % items.count }
-        return VStack(alignment: .leading, spacing: DS.Space.s2) {
+        return VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             DSSectionHead(title: Text("Lo que sigue"), eyebrow: Text("En la portada")).padding(.horizontal, DS.Space.gutter)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: DS.Space.s2) {
@@ -541,7 +541,7 @@ struct HomeView: View {
     /// con su forma: el destacado en carrusel, lo que sigues en panorámicas, lo pendiente en fichas y Mi lista en pósters).
     private func watchlist(_ model: HomeModel, items: [Suggestion]) -> some View {
         let language = env.services.appSettings.uiLanguage
-        return VStack(alignment: .leading, spacing: DS.Space.s2) {
+        return VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
             NavigationLink(value: HomeListRoute(id: "watchlist")) {
                 DSSectionHead(title: Text("Mi lista"), count: items.count, chevron: true, eyebrow: Text("Lo que dejaste pendiente"))
             }

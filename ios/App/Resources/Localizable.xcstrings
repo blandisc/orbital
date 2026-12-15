@@ -42801,17 +42801,6 @@
         }
       }
     },
-    "Todas las listas": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All lists"
-          }
-        }
-      }
-    },
     "Todas · %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -48448,17 +48437,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "See all"
-          }
-        }
-      }
-    },
-    "Ver todas las listas": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See all lists"
           }
         }
       }

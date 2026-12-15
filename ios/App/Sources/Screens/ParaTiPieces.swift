@@ -317,28 +317,30 @@ struct ForYouBand: View {
 
 /// EN5 en Explorar: «Llega pronto» (los estrenos de cine de tu país), cada uno con «Avísame». Sin clave de TMDB, nada.
 struct ComingSoonShelf: View {
-    @State private var model = ModelObserver(ComingSoonModel(AppEnvironment.shared.services))
+    @State private var model = Self.shared
+    @MainActor static let shared = ModelObserver(ComingSoonModel(AppEnvironment.shared.services))
     @Environment(AppEnvironment.self) private var env
 
     var body: some View {
         let m = model.model
-        VStack(spacing: 0) {   // vacío sigue existiendo: su `.task` corre
-            if !m.items.isEmpty {
-                Shelf(title: Text("Llega pronto"), eyebrow: Text("Estrenos en cines")) {
-                    ForEach(m.items) { r in ComingSoonEntry(release: r, model: m) { toggle(r) } }
-                }
+        // Sin estrenos no existe (ni vacío: la pila le daría su aire y el hueco saldría doble); la carga, `ExploreEntradas.load`.
+        if !m.items.isEmpty {
+            Shelf(title: Text("Llega pronto"), eyebrow: Text("Estrenos en cines")) {
+                ForEach(m.items) { r in ComingSoonEntry(release: r, model: m) { toggle(r) } }
             }
         }
-        .task {
-            await m.load()
-            #if DEBUG
-            if Demo.isOn {   // la Mac no tiene clave de TMDB: estrenos de ejemplo para ver la fila
-                m.showDemo(DemoHTTPClient.demoIMDb.prefix(5).enumerated().map { i, pair in
-                    UpcomingRelease(tmdbID: 900 + i, title: pair.1, poster: String(format: ForYou.metahubPoster, pair.0), backdrop: nil, date: Date().addingTimeInterval(Double(3 + i * 6) * 86_400))
-                })
-            }
-            #endif
+    }
+
+    static func load() async {
+        let m = shared.model
+        await m.load()
+        #if DEBUG
+        if Demo.isOn {   // la Mac no tiene clave de TMDB: estrenos de ejemplo para ver la fila
+            m.showDemo(DemoHTTPClient.demoIMDb.prefix(5).enumerated().map { i, pair in
+                UpcomingRelease(tmdbID: 900 + i, title: pair.1, poster: String(format: ForYou.metahubPoster, pair.0), backdrop: nil, date: Date().addingTimeInterval(Double(3 + i * 6) * 86_400))
+            })
         }
+        #endif
     }
 
     /// La campana (Fernando, 4 dic 2026): picarla la guarda (vibra leve y se prende en turquesa, sin aviso abajo); picarla otra

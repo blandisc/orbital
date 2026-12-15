@@ -1,7 +1,7 @@
 import XCTest
 
 /// Descubre por turno (LR-A, LN-A) y el momento que rota (ME-A), con toques: 2 listas con sus tres renglones, el aire entre
-/// ellas, «Ver todas las listas» con las 8, el cambio de turno con `-demo-turn-ends-in` y el año en Tu perfil.
+/// ellas, el cambio de turno con `-demo-turn-ends-in` y el año en Tu perfil.
 final class DescubreTurnoUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -50,39 +50,10 @@ final class DescubreTurnoUITests: XCTestCase {
         }
         let frames = ids.map { app.descendants(matching: .any)[$0].firstMatch.frame }
         for i in 1..<max(1, frames.count) { report("hueco tira \(i-1)→\(i): \(frames[i].minY - frames[i-1].maxY) pt (\((frames[i].minY - frames[i-1].maxY) * 3) px)") }
-        let all = app.buttons["weekly-all-lists"]
-        if all.exists, let last = frames.last { report("hueco tira→Ver todas: \(all.frame.minY - last.maxY) pt; alto botón \(all.frame.height)") }
         let head = app.staticTexts["Descubre"].firstMatch
         if head.exists, let first = frames.first { report("rótulo Descubre maxY \(head.frame.maxY) → primera tira \(first.minY): \(first.minY - head.frame.maxY) pt") }
         shot("descubre")
         if let first = ids.first { let s = app.descendants(matching: .any)[first].firstMatch; add(XCTAttachment(screenshot: s.screenshot())) }
-    }
-
-    func test2_VerTodasLasListas() {
-        launch()
-        let all = app.buttons["weekly-all-lists"]
-        for _ in 0..<6 where !(all.exists && all.isHittable) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(all.waitForExistence(timeout: 20), "está «Ver todas las listas»")
-        all.tap()
-        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'all-lists-'"))
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 15))
-        sleep(2)
-        var ids: [String] = []
-        for _ in 0..<3 { for r in rows.allElementsBoundByIndex where !ids.contains(r.identifier) { ids.append(r.identifier) }; app.swipeUp() }
-        report("todas: \(ids.count) \(ids)")
-        XCTAssertEqual(ids.count, 8, "son 8")
-        shot("todas")
-        for id in ids {
-            for _ in 0..<4 where !(app.buttons[id].exists && app.buttons[id].isHittable) { app.swipeUp() }
-            if !app.buttons[id].isHittable { for _ in 0..<4 where !app.buttons[id].isHittable { app.swipeDown() } }
-            app.buttons[id].tap()
-            sleep(2)
-            let opened = !app.buttons[id].exists || !app.buttons[id].isHittable
-            report("\(id) abre: \(opened) · título: \(app.navigationBars.firstMatch.identifier)")
-            XCTAssertTrue(opened, "\(id) abre")
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 5), "volvió a la lista")
-        }
     }
 
     func test3_CambiaElTurno() {

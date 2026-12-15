@@ -5,14 +5,15 @@ import OrbitalModels
 /// «Retoma tus series» en Explorar (RT-A · RC-1 · RU-1, Fernando, 5 dic 2026): las series que dejaste a medias hace más de
 /// dos meses (`DroppedRule`), en una tira con su avance y dónde ibas. Tocar una abre su ficha; mantener, «No me interesa».
 struct HomeRetoma: View {
-    @State private var model = ModelObserver(RetomaModel(AppEnvironment.shared.services))
+    @State private var model = Self.shared
+    @MainActor static let shared = ModelObserver(RetomaModel(AppEnvironment.shared.services))
     @Environment(\.titleName) private var titleName
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        // Un VStack (no un Group): vacío sigue existiendo y su `.task` corre.
-        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-            if !model.model.series.isEmpty {
+        // Sin series no existe (ni vacío: la pila le daría su aire y el hueco saldría doble); la carga, `ExploreEntradas.load`.
+        if !model.model.series.isEmpty {
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSSectionHead(title: Text("Retoma tus series"), eyebrow: Text("Las dejaste a medias"))
                     .padding(.horizontal, DS.Space.gutter)
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -27,10 +28,9 @@ struct HomeRetoma: View {
                 .scrollTargetBehavior(.viewAligned)
                 .pagingArrows()
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("home-retoma")
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("home-retoma")
-        .task { await model.model.load() }
     }
 
     @Environment(\.dynamicTypeSize) private var typeSize

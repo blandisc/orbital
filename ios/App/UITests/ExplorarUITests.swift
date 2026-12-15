@@ -30,7 +30,7 @@ final class ExplorarUITests: XCTestCase {
     /// Las películas de cada entrada y del momento, bajando por Explorar (lo perezoso solo existe en pantalla).
     private func collect() -> (order: [String: CGFloat], picks: [String: [String]]) {
         var order: [String: CGFloat] = [:], picks: [String: [String]] = [:]
-        let parts = ["explore-season", "explore-today", "explore-discover", "home-moment", "weekly-all-lists"]
+        let parts = ["explore-season", "explore-today", "explore-discover", "home-moment"]
         let entries = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'list-entry-' OR identifier BEGINSWITH 'season-cover-' OR identifier == 'home-moment' OR identifier == 'explore-season'"))
         var offset: CGFloat = 0
         for _ in 0..<14 {
@@ -58,9 +58,10 @@ final class ExplorarUITests: XCTestCase {
         let (order, picks) = collect()
         report("orden: \(order.sorted { $0.value < $1.value }.map(\.key))")
         report("películas: \(picks)")
-        let sequence = ["explore-season", "explore-today", "explore-discover", "home-moment", "weekly-all-lists", "colecciones"].filter { order[$0] != nil }
+        let sequence = ["explore-season", "explore-today", "explore-discover", "home-moment", "colecciones"].filter { order[$0] != nil }
         XCTAssertEqual(sequence, sequence.sorted { order[$0]! < order[$1]! }, "OE-A: el orden")
-        XCTAssertTrue(sequence.contains("explore-discover") && sequence.contains("weekly-all-lists"), "Descubre y «Ver todas las listas» salen")
+        XCTAssertTrue(sequence.contains("explore-discover"), "Descubre sale")
+        XCTAssertFalse(any("weekly-all-lists").exists, "sin «Ver todas las listas» (Fer, 14 dic 2026)")
         let all = picks.values.flatMap { $0 }
         var seen = Set<String>(), repeated: [String] = []
         for n in all where !seen.insert(n).inserted { repeated.append(n) }
