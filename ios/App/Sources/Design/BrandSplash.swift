@@ -35,6 +35,8 @@ struct LaunchSplash: View {
     @State private var markRect = CGRect.zero
     private let size = DS.Splash.wordSize
 
+    private static let space = "entrada"
+
     struct Goal: Equatable { var frame: CGRect; var parts: LogoParts }
 
     var body: some View {
@@ -46,6 +48,9 @@ struct LaunchSplash: View {
                 .offset(flight.offset)
                 .opacity(handedOff || leaving && goal == nil ? 0 : 1)
         }
+        // Por dentro de `ignoresSafeArea`: así empieza en la esquina de la ventana y mide igual que Inicio en `.global`
+        // (por fuera empezaba bajo la hora y aterrizaba ~60 pt abajo).
+        .coordinateSpace(.named(Self.space))
         .ignoresSafeArea()
         .allowsHitTesting(!revealed)
         .accessibilityHidden(true)
@@ -79,7 +84,7 @@ struct LaunchSplash: View {
                 MarkRing().mask { MarkRingSpine().trim(from: 0, to: drawn || still ? 1 : 0).stroke(style: MarkRingSpine.reveal(unit)) }
             }
             .frame(width: mark, height: mark)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if !leaving { markRect = $0 } }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { if !leaving { markRect = $0 } }
             .scaleEffect(markIn || still ? 1 : DS.Splash.markFrom)
             // En el vuelo se va lo que Inicio no lleva (el planeta en un iPhone angosto).
             .opacity((markIn || still) && !(leaving && goal?.parts == .word) ? 1 : 0)
@@ -99,12 +104,12 @@ struct LaunchSplash: View {
                     .offset(x: moonIn || still ? 0 : size * DS.Brand.moonFromX, y: moonIn || still ? 0 : size * DS.Brand.moonFromY)
                     .opacity(moonIn || still ? 1 : 0)
             }
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if !leaving { wordRect = $0 } }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { if !leaving { wordRect = $0 } }
             .opacity(leaving && goal?.parts == .mark ? 0 : 1)
         }
         .foregroundStyle(DS.text)
         .fixedSize()
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if !leaving { natural = $0 } }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { if !leaving { natural = $0 } }
     }
 
     private func run() async {
@@ -115,7 +120,7 @@ struct LaunchSplash: View {
         if reduceMotion {
             _ = await Task.nap(for: .seconds(DS.Splash.still))
             await wait(until: { ui.homeReady || ui.homeLogoFrame == nil }, upTo: DS.Splash.contentWait)
-            ui.splashing = false   // el de Inicio ya en su lugar, debajo del fundido
+            ui.splashCovers = false; ui.splashing = false   // Inicio ya en su lugar, debajo del fundido
             withAnimation(.easeOut(duration: DS.Splash.fade)) { revealed = true; handedOff = true }
             _ = await Task.nap(for: .seconds(DS.Splash.fade))
             Perf.mark("splash.done")
@@ -135,6 +140,7 @@ struct LaunchSplash: View {
         await wait(until: { ui.homeReady || ui.homeLogoFrame == nil }, upTo: DS.Splash.contentWait)
         Perf.mark("splash.leave")
         goal = ui.homeLogoFrame.map { Goal(frame: $0, parts: ui.homeLogoParts) }
+        ui.splashCovers = false   // Inicio se pinta ya, todavía debajo del fondo opaco que empieza a abrirse
         withAnimation(DS.Splash.leave) { leaving = true }
         withAnimation(DS.Splash.reveal) { revealed = true }
         _ = await Task.nap(for: .seconds(DS.Splash.leaveSeconds))

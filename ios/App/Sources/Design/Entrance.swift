@@ -19,7 +19,8 @@ private struct Entrance: ViewModifier {
         let screen = id.split(separator: ":").first ?? Substring(id), now = CACurrentMediaTime()
         let first = Self.opened[screen] ?? now
         if Self.opened[screen] == nil { Self.opened[screen] = now }
-        let late = now - first > DS.Motion.entranceWindow
+        // Lo que llega tapado por la entrada de la app ya está: al abrirse el fondo, Inicio no se mueve (EN-A).
+        let late = now - first > DS.Motion.entranceWindow || AppEnvironment.shared.ui.splashCovers
         if late { Self.seen.insert(id) }
         _shown = State(initialValue: late || Self.seen.contains(id))
         #if MAC_DRIVE

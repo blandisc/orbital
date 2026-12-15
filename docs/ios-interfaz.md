@@ -1216,12 +1216,16 @@ abrirse el fondo, Inicio ya no se mueve.**
   con el mismo resorte. El vuelo dura 0.8 s (`leaveSeconds`: con 0.62 el resorte aún iba ~6 pt antes de llegar) y al llegar el de
   Inicio aparece debajo y el que voló se desvanece encima (`handoff`, 120 ms).
 - La luna cae a los 250 ms con resorte 0.5 s y rebote 0.3: se asienta antes del vuelo (850 ms).
+- **Lo que está tapado no se pinta** (15 dic 2026). Mientras el fondo opaco de la entrada cubre Inicio, Inicio no se pinta
+  (`AppUI.splashCovers`, `MainTabs().opacity`): pintarlo ahí, sin que se viera, dejaba la pose sin cuadros ~400 ms (3 de 3
+  en el 17 Pro, en Release; ni el hilo principal ni la app se trababan: era el dibujo). Se destapa al despegar, todavía bajo el
+  fondo que se empieza a abrir, y lo que llega tapado no hace su entrada escalonada (`Entrance`): al abrirse, ya está.
 - `AppMark` no repite su entrada si ya hubo una en este arranque (`AppUI.brandEntered`).
 - En un iPhone angosto (< 400 pt, sin el planeta en Inicio) aterriza la palabra y el planeta se desvanece en el vuelo
   (`AppUI.homeLogoParts`); con algo en la TV junto a la hora (solo el planeta), aterriza el planeta.
 - Con «Reducir movimiento»: el logotipo quieto desde el primer cuadro, 500 ms y un fundido de 300 ms a Inicio ya cargado.
-- Prueba: `DesignRulesTests+Entrada` (el orden de los tiempos, las compuertas y su tope, el destino al despegar, `AppMark`
-  sin repetir la entrada). Para medir los ms reales en Release: `-perf` deja `splash.pose`, `splash.leave` y `splash.done`.
+- Prueba: `DesignRulesTests+Entrada` (el orden de los tiempos, las compuertas y su tope, el destino al despegar, Inicio
+  tapado sin pintarse, `AppMark` sin repetir la entrada). Para medir los ms reales en Release: `-perf` deja `splash.pose`, `splash.leave` y `splash.done`.
 
 ### Lo que cambia se ve al momento (27 nov 2026)
 

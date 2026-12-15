@@ -104,6 +104,9 @@ final class AppUI {
     var homeReady = false
     /// La entrada ya se vio en este arranque: el logotipo de Inicio no repite la suya (anillo y luna) al aparecer.
     var brandEntered = false
+    /// La entrada tapa Inicio con su fondo opaco (de que arranca hasta que el logotipo despega): Inicio no se pinta debajo.
+    /// Pintarlo ahí, sin que nadie lo viera, le quitaba cuadros a la pose (EN-A, 15 dic 2026).
+    var splashCovers = false
 }
 
 /// La vista recién marcada que pasa a otro día (gestor ola 3).

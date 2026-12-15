@@ -34,7 +34,7 @@ struct RootView: View {
         let splash = wanted && !Self.launched
         Self.launched = true
         _splashing = State(wrappedValue: splash)
-        if splash { env.ui.splashing = true; env.ui.brandEntered = true }   // el logotipo de Inicio no repite la entrada
+        if splash { env.ui.splashing = true; env.ui.brandEntered = true; env.ui.splashCovers = true }   // EN-A: sin repetir la entrada; Inicio no se pinta tapado
         _session = State(wrappedValue: ModelObserver(env.session))
         _services = State(wrappedValue: ModelObserver(env.services))
     }
@@ -43,7 +43,7 @@ struct RootView: View {
     /// cuerpo: de una sola pieza, el Swift de la CI (Xcode 26.3) no lo alcanzaba a revisar.
     @ViewBuilder private func presented() -> some View {
         // Se entra sin cuenta de Stremio: lo tuyo vive en el teléfono (y viaja por Trakt). Stremio se conecta en Ajustes, como respaldo.
-        withPrompts(withCovers(MainTabs().onAppear { Perf.mark("app.tabs") }
+        withPrompts(withCovers(MainTabs().opacity(splashing && ui.splashCovers ? 0 : 1).onAppear { Perf.mark("app.tabs") }
         .environment(\.playerZoom, playerZoom)
         .background(DS.bg.ignoresSafeArea())
         .overlay { DownloadFlightLayer(flight: ui.downloadFlight, libraryCenter: { [ui] in ui.libraryTabCenter }).ignoresSafeArea() }

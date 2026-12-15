@@ -54,6 +54,14 @@ extension DesignRulesTests {
         XCTAssertTrue(brand.contains(".onChange(of: ui.homeLogoFrame)"), "si Inicio se mueve en el vuelo, el destino lo sigue")
         XCTAssertTrue(brand.contains("let still = reduceMotion"), "con «Reducir movimiento», todo puesto desde el primer cuadro")
         XCTAssertTrue(brand.contains("quiet >= DS.Splash.quietFrames"), "las compuertas esperan a la app desocupada: si no, la marca se mueve a tirones")
+        // Inicio no se pinta debajo del fondo opaco: pintarlo ahí, sin que se viera, le quitaba ~400 ms de cuadros a la pose
+        // (medido en Release el 15 dic, 3 de 3 en el 17 Pro). Se destapa al despegar, todavía bajo el fondo que se abre.
+        XCTAssertLessThan(try at("ui.splashCovers = false", in: motion), try at("leaving = true", in: motion), "Inicio se pinta al despegar")
+        XCTAssertTrue(run.contains("ui.splashCovers = false; ui.splashing = false"), "con «Reducir movimiento», antes del fundido")
+        let root = try appFile("Screens/RootView.swift")
+        XCTAssertTrue(root.contains("MainTabs().opacity(splashing && ui.splashCovers ? 0 : 1)"), "Inicio tapado no se pinta (y sin entrada vuelve solo)")
+        XCTAssertTrue(root.contains("env.ui.splashCovers = true"))
+        XCTAssertTrue(try appFile("Design/Entrance.swift").contains("|| AppEnvironment.shared.ui.splashCovers"), "lo que llega tapado ya está: Inicio no se mueve al abrirse")
     }
 
     /// El logotipo de Inicio no repite la entrada si ya se vio, dice dónde está también sin el planeta (iPhone angosto) y qué
