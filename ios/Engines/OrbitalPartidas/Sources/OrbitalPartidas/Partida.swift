@@ -148,22 +148,18 @@ public enum PartidaHash {
         !files.isEmpty && files.values.allSatisfy { sinReloj($0).allSatisfy { $0 == 0x00 || $0 == 0xFF } }
     }
 
-    /// Los tamaños de la memoria de cada consola y el reloj que puede traer al final (16 bytes en GBA, 44 o 48 en GB/GBC, 122
-    /// en DS). Los mismos que `PartidaDeOtraApp.tamanos` (OrbitalCore), y una prueba de allá los compara: cámbialos juntos.
-    static let tamanos: [String: (base: Set<Int>, reloj: Set<Int>)] = [
-        "gba": ([512, 2 * 1024, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024], [0, 16]),
-        "gb": ([512, 2 * 1024, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024], [0, 44, 48]),
-        "nds": ([512, 8 * 1024, 32 * 1024, 64 * 1024, 256 * 1024, 512 * 1024, 1024 * 1024, 2048 * 1024, 4096 * 1024, 8192 * 1024],
-                [0, 122]),
+    // reloj-de-la-TV: inicio (copia de `orbital/saves.py › CLOCK_TAILS`; OrbitalCore tiene la misma y una prueba lo compara)
+    /// La cola del reloj del cartucho → los tamaños de la partida sin ella: 16 bytes en GBA, 44 o 48 en GB/GBC, 122 en DS.
+    static let colasDelReloj: [Int: Set<Int>] = [
+        16: tamanosConReloj, 44: tamanosConReloj, 48: tamanosConReloj,
+        122: [512, 8 * 1024, 32 * 1024, 64 * 1024, 256 * 1024, 512 * 1024, 1024 * 1024, 2048 * 1024, 4096 * 1024, 8192 * 1024],
     ]
+    static let tamanosConReloj: Set<Int> = [512, 2 * 1024, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024]
+    // reloj-de-la-TV: fin
 
-    /// La partida sin la cola del reloj, si mide como una partida con reloj de alguna consola; si no, tal cual.
+    /// La partida sin la cola del reloj, si mide como una partida con reloj; si no, tal cual. Solo para «en blanco».
     static func sinReloj(_ datos: Data) -> Data {
-        for medidas in tamanos.values {
-            for extra in medidas.reloj where extra > 0 && medidas.base.contains(datos.count - extra) {
-                return datos.prefix(datos.count - extra)
-            }
-        }
+        for (cola, tamanos) in colasDelReloj where tamanos.contains(datos.count - cola) { return datos.prefix(datos.count - cola) }
         return datos
     }
 }

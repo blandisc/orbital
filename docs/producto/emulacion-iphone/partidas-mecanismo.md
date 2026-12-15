@@ -133,7 +133,7 @@ lugar a lo que ya viaja. Falta del lado del iPhone que iCube (al reconstruirlo, 
 ## Reglas que no se rompen (14 dic 2026, Kirby)
 
 - Nunca se abre en silencio una partida más vieja que la de la TV: si la TV contesta, el juego espera su partida (hasta 8 s, con «No abrir») y, si llega tarde, lo dice. `TraerATiempoTests`.
-- Una partida en blanco (toda en 0x00 o 0xFF) nunca viaja encima de una con datos, ni hacia la TV ni hacia el iPhone. `EnBlancoTests`.
+- Una partida en blanco (solo 0x00 y 0xFF, sin contar el reloj del cartucho, igual que la TV) nunca viaja encima de una con datos, ni hacia la TV ni hacia el iPhone; y si abres sin partida y la de la TV no llega, lo que juegues no se manda callado: se pregunta. `EnBlancoTests`, `TraerATiempoTests`.
 - Traer una partida de otra app nunca pierde la que tenías: queda como anterior aquí y en la TV. `ImportarTests`.
 
 Qué pasó con Kirby (2–12 dic): la ficha gastaba hasta 3 s preguntándole a la TV, al telón le quedaban 0.3 s, la bajada se

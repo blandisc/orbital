@@ -182,9 +182,73 @@ final class TraerATiempoTests: XCTestCase {
         XCTAssertEqual(aqui, deLaTV, "la nueva la trajo a tiempo")
         await laVieja.value
         try await Task.sleep(for: .seconds(1.3))   // la bajada de la vieja termina tarde
-        XCTAssertEqual(avisos.last, Textos.tvTarde, "la de la vieja sí llegó tarde")
+        XCTAssertEqual(vieja.ultimo[partida.id], OrbitalPartidas.tvTardeNota, "la de la vieja sí llegó tarde")
+        XCTAssertFalse(avisos.contains(Textos.tvTarde), "pero no se dice «juegas la del iPhone»: la nueva ya la trajo (ronda 3)")
         XCTAssertEqual(defaults.string(forKey: "OrbitalPartidas.\(partida.id)"), hash, "lo que acordó la nueva sigue ahí")
         vieja.detener(); nueva.detener()
+    }
+
+    /// Ronda 3, H1: abre en blanco con la bajada lenta, juegas, sales (la pantalla detiene la sesión) y la bajada llega con
+    /// la sesión ya detenida. Al abrir otra vez no se manda lo jugado desde cero encima de la buena: se pregunta.
+    func testABlankOpenWhoseSessionWasStoppedStillAsks() async throws {
+        let guardado = root.appendingPathComponent("Kirby & The Amazing Mirror (USA).sav")
+        try FileManager.default.removeItem(at: guardado)
+        let files = [tvSave: deLaTV]
+        let hash = PartidaHash.of(files), zip = StoredZip.make(files)
+        let puts = Contador()
+        TVFalsa.responder = { req in
+            if req.httpMethod == "PUT" { puts.sumar(); return (200, [:], Data(#"{"hash":"subida"}"#.utf8)) }
+            if req.url?.path.hasSuffix("/bundle") == true { return (200, ["Content-Type": "application/zip"], zip) }
+            return (200, ["Content-Type": "application/json"], Data(#"{"hash":"\#(hash)","updated":1}"#.utf8))
+        }
+        TVFalsa.demora = { req in req.url?.path.hasSuffix("/bundle") == true ? 1.0 : 0 }
+        defer { TVFalsa.demora = { _ in 0 } }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TVFalsa.self]
+        let tv = PartidasTV(link: TVLink(base: "https://tv.falsa", key: "llave"), session: URLSession(configuration: config))
+        let defaults = UserDefaults(suiteName: "traer-\(UUID().uuidString)")!
+        defaults.set(hash, forKey: "OrbitalPartidas.\(partida.id)")   // lo acordado es la de la TV
+        let a = sync(defaults: defaults)
+        await a.antesDeJugar(espera: .milliseconds(200), traer: .milliseconds(400), tv: tv)
+        try Data("jugaste desde cero".utf8).write(to: guardado)
+        await a.alSalir(tv: tv, espera: .seconds(2))
+        a.detener()
+        try await Task.sleep(for: .seconds(1))   // la bajada llega con la sesión detenida
+        var preguntas = 0
+        let b = sync(defaults: defaults)
+        b.preguntar = { _, _, _ in preguntas += 1; return nil }
+        await b.alAbrir(tv: tv)
+        XCTAssertEqual(puts.valor, 0, "lo jugado desde cero no sube encima de la buena")
+        XCTAssertEqual(preguntas, 1, "se pregunta cuál seguir")
+        b.detener()
+    }
+
+    /// Ronda 3, M1: abre en blanco y la TV no contesta (`info` falla). Juegas; al salir, con la TV de vuelta, no se manda
+    /// encima: se pregunta al abrir.
+    func testABlankOpenWithoutTVDoesNotSendOnExit() async throws {
+        let guardado = root.appendingPathComponent("Kirby & The Amazing Mirror (USA).sav")
+        try FileManager.default.removeItem(at: guardado)
+        let files = [tvSave: deLaTV]
+        let hash = PartidaHash.of(files)
+        let puts = Contador()
+        var contesta = false
+        TVFalsa.responder = { req in
+            guard contesta else { return (-1004, [:], Data()) }   // la TV apagada
+            if req.httpMethod == "PUT" { puts.sumar(); return (200, [:], Data(#"{"hash":"subida"}"#.utf8)) }
+            return (200, ["Content-Type": "application/json"], Data(#"{"hash":"\#(hash)","updated":1}"#.utf8))
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TVFalsa.self]
+        let tv = PartidasTV(link: TVLink(base: "https://tv.falsa", key: "llave"), session: URLSession(configuration: config))
+        let defaults = UserDefaults(suiteName: "traer-\(UUID().uuidString)")!
+        defaults.set(hash, forKey: "OrbitalPartidas.\(partida.id)")
+        let s = sync(defaults: defaults)
+        await s.antesDeJugar(espera: .milliseconds(300), tv: tv)
+        try Data("jugaste sin TV".utf8).write(to: guardado)
+        contesta = true
+        await s.alSalir(tv: tv, espera: .seconds(2))
+        XCTAssertEqual(puts.valor, 0, "no se manda encima de la de la TV")
+        s.detener()
     }
 
     private func abrirEnBlancoSinLaDeLaTV(bundle: TimeInterval, falla: Bool, aviso: String) async throws {

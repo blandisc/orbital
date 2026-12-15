@@ -41,7 +41,6 @@ struct GameSavesView: View {
                             whereYouLeft(saves, game)
                             onTV(saves)
                         }
-                        Text("La TV guarda las últimas 10. Regresar a una no borra las demás.").recipe(.footnote, color: DS.textMuted)
                         if SaveImport.target(game) != nil { fromOtherApp }
                     }
                     .dsSheetContent()
@@ -141,6 +140,10 @@ struct GameSavesView: View {
                     Text("Para ver las anteriores, pon la versión nueva de Orbital en la TV.").recipe(.footnote, color: DS.textMuted)
                 } else if tv.history?.isEmpty == true {
                     Text("Todavía no hay anteriores: la TV guarda una cada vez que la cambia.").recipe(.footnote, color: DS.textMuted)
+                } else {
+                    // Va con las anteriores, no como sección suelta: tenía el aire de una sección y dejaba un hueco (Duo,
+                    // 14 dic 2026), y sin anteriores repetía lo de arriba.
+                    Text("La TV guarda las últimas 10. Regresar a una no borra las demás.").recipe(.footnote, color: DS.textMuted)
                 }
             }
             if let problem = saves.problem { GameStatusLine(symbol: "exclamationmark.circle", text: Text(problem)) }

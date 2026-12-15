@@ -79,9 +79,11 @@ import SwiftUI
     /// de adentro, «Traer de Archivos» y Partidas le hablan a esa dirección. Sin la bandera, la demo no tiene TV.
     static func demoTV() {
         guard Demo.isOn else { return }
-        EngineLink.publica = false   // la Orbital de mentira de la demo no pisa esta (ni el llavero)
-        if let base = Demo.value(after: "-demo-partidas-tv") { TVLink.save(TVLink(base: base, key: "demo")) }
-        else if TVLink.load()?.key == "demo" { TVLink.save(nil) }   // solo la de mentira: la de tu TV nunca se toca
+        // La demo no lee ni escribe el llavero que comparten las apps de consola: su TV vive en memoria, y sin la bandera no
+        // tiene ninguna (antes, con una TV de verdad guardada, la demo subía a ella).
+        EngineLink.publica = false
+        TVLink.soloEnMemoria = true
+        TVLink.enMemoria = Demo.value(after: "-demo-partidas-tv").map { TVLink(base: $0, key: "demo") }
     }
 
     /// Respondiste «¿De qué juego es?».

@@ -59,19 +59,26 @@ struct PartidaDeOtraAppTests {
         #expect(PartidaDelMotor.vacia(Data(repeating: 0xFF, count: 128 * 1024) + reloj), "sin consola: las medidas de todas")
     }
 
-    /// `PartidaHash.tamanos` (OrbitalPartidas, que no ve OrbitalCore) es copia de `PartidaDeOtraApp.tamanos`: si cambia una y
-    /// no la otra, «en blanco» deja de ser lo mismo en el iPhone y en la app de consola.
-    @Test func theEngineUsesTheSameSizes() throws {
+    /// `PartidaHash.colasDelReloj` (OrbitalPartidas, que no ve OrbitalCore) es copia de `PartidaDeOtraApp.colasDelReloj`: si
+    /// cambia una y no la otra, «en blanco» deja de ser lo mismo en el iPhone y en la app de consola.
+    @Test func theEngineUsesTheSameClockTable() throws {
         let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         func tabla(_ ruta: String) throws -> String {
             let texto = try String(contentsOf: ios.appendingPathComponent(ruta), encoding: .utf8)
-            let inicio = try #require(texto.range(of: "static let tamanos"))
-            let fin = try #require(texto.range(of: "\n    ]\n", range: inicio.upperBound..<texto.endIndex))
+            let inicio = try #require(texto.range(of: "// reloj-de-la-TV: inicio"))
+            let fin = try #require(texto.range(of: "// reloj-de-la-TV: fin", range: inicio.upperBound..<texto.endIndex))
             return String(texto[inicio.lowerBound..<fin.upperBound])
         }
         #expect(try tabla("OrbitalCore/Sources/OrbitalCore/PartidaDeOtraApp.swift")
                 == tabla("Engines/OrbitalPartidas/Sources/OrbitalPartidas/Partida.swift"))
+    }
+
+    /// Ronda 3: la tabla del reloj (la de la TV, con 2 KB) es solo para «en blanco». Un .sav de 2 KB no es de GBA.
+    @Test func twoKilobytesIsNotAGBASave() {
+        var dos = Data(count: 2 * 1024); dos[0] = 9
+        #expect(PartidaDeOtraApp.revisar(dos, consola: "gba") == .tamano(2 * 1024))
+        #expect(PartidaDeOtraApp.revisar(dos, consola: "gb") == nil, "en GB/GBC sí")
     }
 
     /// Kirby otra vez (14 dic 2026): si la TV contesta, abrir espera a la de la TV como si la hubieras elegido; si no se sabe, la espera corta (JR) y la prórroga de `antesDeJugar(traer:)`.

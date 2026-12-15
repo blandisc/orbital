@@ -103,17 +103,22 @@ final class EnBlancoTests: XCTestCase {
         let bloque = py[inicio.upperBound..<fin.lowerBound]
         let entrada = try NSRegularExpression(pattern: #"(\d+): (_GB_SIZES|frozenset\(\{([^}]*)\}\))"#)
         let texto = String(bloque)
-        var casos = 0
+        struct Par: Hashable { let tamano, cola: Int }
+        var tv = Set<Par>()
         for m in entrada.matches(in: texto, range: NSRange(texto.startIndex..., in: texto)) {
             let cola = Int(texto[Range(m.range(at: 1), in: texto)!])!
             let medidas = m.range(at: 3).location == NSNotFound ? gb : tamanos(texto[Range(m.range(at: 3), in: texto)!])
             for tamano in medidas {
+                tv.insert(Par(tamano: tamano, cola: cola))
                 let datos = Data(count: tamano) + Data(repeating: 7, count: cola)
                 XCTAssertTrue(PartidaHash.enBlanco([nombre: datos]), "\(tamano) + reloj de \(cola), como en la TV")
-                casos += 1
             }
         }
-        XCTAssertGreaterThan(casos, 20, "se leyó la tabla de la TV")
+        // Todas las colas del bloque se leyeron, y los pares son exactamente los mismos en los dos sentidos (ronda 3).
+        let colasEnLaTV = try NSRegularExpression(pattern: #"(\d+):"#).numberOfMatches(in: texto, range: NSRange(texto.startIndex..., in: texto))
+        XCTAssertEqual(Set(tv.map(\.cola)).count, colasEnLaTV, "se leyó cada cola de la TV")
+        let aqui = Set(PartidaHash.colasDelReloj.flatMap { cola, tamanos in tamanos.map { Par(tamano: $0, cola: cola) } })
+        XCTAssertEqual(aqui, tv, "la tabla del iPhone es la de la TV, ni un par más ni uno menos")
     }
 
     /// Al salir con la de aquí en blanco y la TV con datos (y sin cambios allá): antes `.mandar` la subía. Ya no sube nada.

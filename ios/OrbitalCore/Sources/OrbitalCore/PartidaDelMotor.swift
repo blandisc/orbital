@@ -57,10 +57,10 @@ public enum PartidaDelMotor {
     }
 
     /// Una partida sin nada: sin bytes, o solo 0x00 y 0xFF (así nace la memoria de un cartucho), sin contar el reloj del
-    /// cartucho al final (`PartidaDeOtraApp.tamanos`; de `consola`, o de cualquiera si no se sabe). Igual que la TV
-    /// (`orbital/saves.py › is_blank`) y que `PartidaHash.enBlanco` (revisión del 14 dic 2026).
-    public static func vacia(_ datos: Data, consola: String? = nil) -> Bool {
-        PartidaDeOtraApp.sinReloj(datos, consola: consola).allSatisfy { $0 == 0x00 || $0 == 0xFF }
+    /// cartucho al final (`PartidaDeOtraApp.colasDelReloj`). Igual que la TV (`orbital/saves.py › is_blank`) y que
+    /// `PartidaHash.enBlanco` (revisión del 14 dic 2026).
+    public static func vacia(_ datos: Data) -> Bool {
+        PartidaDeOtraApp.sinReloj(datos).allSatisfy { $0 == 0x00 || $0 == 0xFF }
     }
 }
 
@@ -100,7 +100,7 @@ public final class VigiaDePartida: Sendable {
     public static let ventanaDeBase: TimeInterval = 60
 
     public init(conocida: Data?, avisaElNucleo: Bool) {
-        let nuevo = conocida.map { PartidaDelMotor.vacia($0) } ?? true
+        let nuevo = conocida.map(PartidaDelMotor.vacia) ?? true
         estado = OSAllocatedUnfairLock(initialState: Estado(conocida: conocida, sinBase: !avisaElNucleo && nuevo))
         self.avisaElNucleo = avisaElNucleo
     }

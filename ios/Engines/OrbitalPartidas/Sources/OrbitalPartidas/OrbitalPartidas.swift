@@ -20,7 +20,13 @@ public struct TVLink: Codable, Sendable, Equatable {
          kSecAttrAccount as String: account, kSecAttrAccessGroup as String: accessGroup]
     }
 
+    /// La demostración de Orbital: la TV vive solo en memoria y el llavero compartido (que leen las apps de consola) nunca se
+    /// lee ni se escribe (ronda 3 de la revisión del 14 dic 2026: la demo escribía ahí y, sin su TV de mentira, usaba la tuya).
+    nonisolated(unsafe) public static var soloEnMemoria = false
+    nonisolated(unsafe) public static var enMemoria: TVLink?
+
     public static func load() -> TVLink? {
+        if soloEnMemoria { return enMemoria }
         var q = query
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -31,6 +37,7 @@ public struct TVLink: Codable, Sendable, Equatable {
 
     /// Lo llama Orbital cada vez que abre con la TV conectada (y con nil al desconectarla); en las pruebas, a mano.
     public static func save(_ link: TVLink?) {
+        if soloEnMemoria { enMemoria = link; return }
         guard let link, let data = try? JSONEncoder().encode(link) else { SecItemDelete(query as CFDictionary); return }
         if SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecItemNotFound {
             var add = query
@@ -361,10 +368,18 @@ public final class OrbitalPartidas {
         defaults.set(hash, forKey: "OrbitalPartidas.\(id)")
         Self.acuerdos[id, default: 0] += 1
     }
-    /// Cuántas veces se acordó cada partida en este proceso (todas las sesiones). Una sesión vieja que llega tarde solo olvida
-    /// si nadie acordó mientras: la nueva suele acordar la misma huella, así que comparar la huella no basta (revisión de
-    /// ace35574f).
+    /// Cuántas veces se acordó cada partida en este proceso (todas las sesiones): una sesión vieja que llega tarde sabe si
+    /// otra ya la trajo (la nueva suele acordar la misma huella, así que comparar la huella no basta; revisión de ace35574f).
     static private(set) var acuerdos: [String: Int] = [:]
+    /// La de aquí ya es la de la TV (`importar` trajo la misma): se acuerda como si se hubiera mandado, con su cuenta, su
+    /// `PartidaEstado` y la elección cumplida.
+    func yaEsLaDeLaTV(_ partida: Partida, _ remota: TVPartida) {
+        acordar(partida.id, remota.hash)
+        Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
+        ultimo[partida.id] = "al día"
+        informar(partida, remota)
+    }
+
     private func olvidar(_ id: String) { defaults.removeObject(forKey: "OrbitalPartidas.\(id)") }
 
     /// Al abrir: lo que diga `PartidaPaso` para cada partida.
@@ -557,7 +572,7 @@ public final class OrbitalPartidas {
             ultimo[partida.id] = "pendiente para la próxima vez que abras"
             return
         }
-        /// Los acuerdos al empezar: si una sesión nueva acuerda mientras esta espera, esta no lo olvida (revisión de ace35574f).
+        /// Los acuerdos al empezar: si otra sesión acuerda mientras esta espera, esta no avisa que «llegó tarde» (ya llegó).
         let acuerdosAntes = Self.acuerdos[partida.id]
         var remota: TVPartida?
         /// Lo que tiene la TV al terminar: tras mandar, la de aquí (no la de antes, que haría creer que hay que elegir).
@@ -566,14 +581,23 @@ public final class OrbitalPartidas {
         do {
             let aqui = try partida.read()
             let hashAqui = PartidaHash.of(aqui)
+            // Al abrir sin partida aquí (o en blanco) se olvida lo acordado antes de todo: si la de la TV no llega (tarde, con
+            // error, sin TV, la sesión detenida…), lo que juegues y lo de la TV quedan distintos de lo acordado y se pregunta
+            // en vez de mandar callado encima de la buena (Kirby, y rondas 2 y 3 de la revisión del 14 dic 2026: olvidarlo
+            // solo cuando no llegaba dejaba fuera la sesión detenida, `info` sin TV y `traer` con error). Si llega, se acuerda.
+            let enBlancoAqui = aqui.isEmpty || PartidaHash.enBlanco(aqui)
+            if alAbrir, enBlancoAqui { olvidar(partida.id) }
             remota = try await tv.info(partida.id)
             guard let remota else { return }
             var paso = PartidaPaso.decidir(aqui: hashAqui, tv: remota.hash, acordada: acordada(partida.id))
             // La de aquí en blanco (el núcleo la creó al abrir sin partida, o la de la TV no llegó a tiempo) nunca sube encima
             // de la de la TV: al abrir se trae la de la TV; al salir no se manda nada. Así pasó con Kirby: abrir no esperó,
             // el juego creó una en blanco y al salir `.mandar` la subió (2–12 dic 2026).
-            let enBlancoAqui = aqui.isEmpty || PartidaHash.enBlanco(aqui)
-            if paso != .nada, enBlancoAqui, !remota.hash.isEmpty, remota.blank != true {
+            // Las dos en blanco: no hay nada que cuidar; lo que juegues se manda (como si la TV no tuviera).
+            if enBlancoAqui, remota.blank == true {
+                acordar(partida.id, remota.hash); ultimo[partida.id] = "las dos en blanco"; return
+            }
+            if paso != .nada, enBlancoAqui, !remota.hash.isEmpty {
                 guard alAbrir else { ultimo[partida.id] = Self.enBlancoNota; return }
                 paso = .traer
             }
@@ -617,22 +641,19 @@ public final class OrbitalPartidas {
                 ultimo[partida.id] = "mandada a la TV"; quienMando[partida.id] = alAbrir
             case .traer where alAbrir:
                 alargarPlazo()
-                // Si no llega (tarde o con error) y aquí no había nada, se olvida lo acordado: lo que juegues ahora y lo de la
-                // TV quedan distintos de lo acordado, y al salir se pregunta en vez de mandar callado encima de la buena
-                // (revisión del 14 dic 2026: el mismo camino que Kirby, al borrar y volver a bajar el juego).
-                let noLlego = { [self] (nota: String, titulo: String) in
-                    ultimo[partida.id] = nota
-                    if enBlancoAqui, !detenida, Self.acuerdos[partida.id] == acuerdosAntes { olvidar(partida.id) }
-                    // Se dice (antes, nada; Kirby, 14 dic 2026). No si cerraste el telón (detenida) ni si iOS quitó el tiempo.
-                    if !detenida, !vencido() { avisar(titulo, Textos.tvTardeDetalle) }
+                // No llegó (tarde o con error): se dice (antes, nada; Kirby, 14 dic 2026). No si cerraste el telón (detenida),
+                // si iOS quitó el tiempo ni si otra sesión ya la trajo mientras (entonces «juegas la del iPhone» sería falso).
+                let noLlego = { [self] (titulo: String) in
+                    ultimo[partida.id] = Self.tvTardeNota
+                    if !detenida, !vencido(), Self.acuerdos[partida.id] == acuerdosAntes { avisar(titulo, Textos.tvTardeDetalle) }
                 }
                 let files: [String: Data]
                 do { files = try await tv.bajar(partida.id) } catch {
-                    noLlego("la de la TV no llegó: se pregunta al abrir", Textos.tvNoLlego)
+                    noLlego(Textos.tvNoLlego)
                     break
                 }
                 guard puedeEscribir() else {
-                    noLlego(Self.tvTardeNota, Textos.tvTarde)
+                    noLlego(Textos.tvTarde)
                     break
                 }
                 try traer(partida, files, respaldo: aqui, fecha: remota.updated, remota: remota)

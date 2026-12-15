@@ -53,23 +53,27 @@ public enum PartidaDeOtraApp {
 
     /// Los tamaños de la memoria de cada consola. GBA: EEPROM, SRAM y Flash; GB/GBC: la RAM del cartucho; DS: las de sus
     /// cartuchos. Cada uno puede traer el reloj al final: 16 bytes en GBA (mGBA), 44 o 48 en GB/GBC, 122 en DS (DeSmuME).
-    /// `PartidaHash.tamanos` (OrbitalPartidas) es copia de esta tabla, y `PartidaDeOtraAppTests` lo comprueba.
+    /// Solo para decir si el archivo es de esa consola; «en blanco» usa `colasDelReloj`, la de la TV (ronda 3: con los 2 KB de
+    /// la TV aquí, un .sav de 2 KB pasaba por partida de GBA).
     static let tamanos: [String: (base: Set<Int>, reloj: Set<Int>)] = [
-        "gba": ([512, 2 * 1024, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024], [0, 16]),
+        "gba": ([512, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024], [0, 16]),
         "gb": ([512, 2 * 1024, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024], [0, 44, 48]),
         "nds": ([512, 8 * 1024, 32 * 1024, 64 * 1024, 256 * 1024, 512 * 1024, 1024 * 1024, 2048 * 1024, 4096 * 1024, 8192 * 1024],
                 [0, 122]),
     ]
 
-    /// La partida sin la cola del reloj, si mide como una partida con reloj de `consola` (o de cualquiera, sin consola); si
-    /// no, tal cual.
-    static func sinReloj(_ datos: Data, consola: String? = nil) -> Data {
-        let medidas = consola.map { tamanos[clave($0)].map { [$0] } ?? [] } ?? Array(tamanos.values)
-        for medida in medidas {
-            for extra in medida.reloj where extra > 0 && medida.base.contains(datos.count - extra) {
-                return datos.prefix(datos.count - extra)
-            }
-        }
+    // reloj-de-la-TV: inicio (copia de `orbital/saves.py › CLOCK_TAILS`; OrbitalCore tiene la misma y una prueba lo compara)
+    /// La cola del reloj del cartucho → los tamaños de la partida sin ella: 16 bytes en GBA, 44 o 48 en GB/GBC, 122 en DS.
+    static let colasDelReloj: [Int: Set<Int>] = [
+        16: tamanosConReloj, 44: tamanosConReloj, 48: tamanosConReloj,
+        122: [512, 8 * 1024, 32 * 1024, 64 * 1024, 256 * 1024, 512 * 1024, 1024 * 1024, 2048 * 1024, 4096 * 1024, 8192 * 1024],
+    ]
+    static let tamanosConReloj: Set<Int> = [512, 2 * 1024, 8 * 1024, 32 * 1024, 64 * 1024, 128 * 1024]
+    // reloj-de-la-TV: fin
+
+    /// La partida sin la cola del reloj, si mide como una partida con reloj; si no, tal cual. Solo para «en blanco».
+    static func sinReloj(_ datos: Data) -> Data {
+        for (cola, tamanos) in colasDelReloj where tamanos.contains(datos.count - cola) { return datos.prefix(datos.count - cola) }
         return datos
     }
 
@@ -84,6 +88,6 @@ public enum PartidaDeOtraApp {
         } else if datos.isEmpty || datos.count > 32 * 1024 * 1024 {
             return .tamano(datos.count)
         }
-        return PartidaDelMotor.vacia(datos, consola: consola) ? .vacia : nil
+        return PartidaDelMotor.vacia(datos) ? .vacia : nil
     }
 }

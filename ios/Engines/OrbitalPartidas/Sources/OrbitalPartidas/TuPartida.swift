@@ -243,14 +243,16 @@ extension OrbitalPartidas {
         defer { sync.detener() }
         // La de aquí de antes, a la TV primero, si la TV no la tiene ya (la TV guarda la suya entre las anteriores al recibirla).
         let remota = try? await tv.info(partida.id)
-        // La TV ya tiene esta misma: nada que subir (antes la volvía a mandar y quedaba repetida entre las anteriores).
-        let nueva = PartidaHash.of([nombre: datos])
-        if remota?.hash == nueva {
-            defaults.set(nueva, forKey: "OrbitalPartidas.\(partida.id)")   // acordada, como al mandarla
-            return .enLaTV
-        }
-        if !antes.isEmpty, let remota, remota.hash != PartidaHash.of(antes) {
+        let nueva = PartidaHash.of([nombre: datos]), deAntes = PartidaHash.of(antes)
+        // La de aquí de antes, a la TV primero, si la TV no la tiene ya y no es la misma que llega (la TV guarda la suya entre
+        // las anteriores al recibirla). Aunque la TV ya tenga la que llega: si no, la de antes se perdía (ronda 3, 14 dic 2026).
+        if !antes.isEmpty, let remota, remota.hash != deAntes, deAntes != nueva {
             _ = try? await tv.subir(partida.id, antes, base: nil, force: true, jugada: antesFecha)
+        } else if let remota, remota.hash == nueva {
+            // La TV ya tiene esta misma y no hay otra que cuidar: nada que subir (antes la volvía a mandar y quedaba repetida
+            // entre las anteriores). Se acuerda como si se hubiera mandado.
+            sync.yaEsLaDeLaTV(partida, remota)
+            return .enLaTV
         }
         return await sync.forzar(partida, .aqui, tv: tv) ? .enLaTV : .soloAqui
     }

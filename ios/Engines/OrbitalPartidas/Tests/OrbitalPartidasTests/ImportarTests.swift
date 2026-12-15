@@ -96,6 +96,22 @@ final class ImportarTests: XCTestCase {
         XCTAssertTrue(subidas.isEmpty, "ni la de antes ni la nueva: ya están en la TV")
     }
 
+    /// Ronda 3, M2: la TV ya tiene la que llega pero la del iPhone era otra: la del iPhone sube primero (queda entre las
+    /// anteriores de la TV) y luego la que llega vuelve a ser la de ahora.
+    func testAnOlderDifferentPhoneSaveIsKeptEvenIfTheTVHasTheNewOne() async throws {
+        try deAqui.write(to: root.appendingPathComponent("juego/\(nombre)"))
+        _ = try await importar(tv: tv(actual: deDelta))
+        XCTAssertEqual(subidas.map(\.datos), [deAqui, deDelta], "la de antes no se pierde")
+    }
+
+    /// Ronda 3, M2: si no hay nada que subir, se acuerda con la cuenta (como al mandarla), no escribiendo a un lado.
+    func testAgreeingWithoutUploadingCounts() async throws {
+        try deDelta.write(to: root.appendingPathComponent("juego/\(nombre)"))
+        let antes = OrbitalPartidas.acuerdos[partida.id] ?? 0
+        _ = try await importar(tv: tv(actual: deDelta))
+        XCTAssertEqual(OrbitalPartidas.acuerdos[partida.id] ?? 0, antes + 1)
+    }
+
     /// Sin TV queda aquí y sube sola la próxima vez.
     func testWithoutTVItStaysHere() async throws {
         let resultado = try await importar(tv: nil)
