@@ -185,6 +185,8 @@ extension PlayerScreen {
             }
             withAnimation(nil) { fastForwardProgress = share }
         case .unlock:
+            // El dedo lo soltó antes que el tiempo: la tarea del tiempo ya no va (si no, quitaba un candado nuevo a los 0.4 s).
+            drag.fastForwardLockTask?.cancel(); drag.fastForwardDrainStart = nil
             fastForwardProgress = 0
             withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = false }
             drag.fastForwardDrains = false   // después del candado (si no, un instante se ve lleno)

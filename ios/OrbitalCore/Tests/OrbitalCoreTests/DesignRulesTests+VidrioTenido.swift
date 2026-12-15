@@ -299,6 +299,10 @@ extension DesignRulesTests {
         XCTAssertTrue(rapido.contains("full: DS.PlayerPanel.speedLiquidFullAt, deadZone:"), "el candado cae en el mismo umbral en que se ve lleno")
         // Al quitarlo, el dedo y el tiempo lo vacían a la vez: el dedo solo cancela el tiempo cuando ya va adelante.
         XCTAssertTrue(rapido.contains("FastForwardRing.draining(") && rapido.contains("guard drain.fingerLeads else { break }") && rapido.contains("reduceMotion: reduceMotion)"), "mover el dedo poco no cancela el candado ni lo vuelve a llenar")
+        // Soltarlo con el dedo cancela el tiempo: con «Reducir movimiento» el dedo nunca va adelante y la tarea seguía viva,
+        // así que quitaba el candado que volvías a poner (revisión de 87ab9a48c).
+        let unlockCase = try XCTUnwrap(rapido.range(of: "case .unlock:").map { String(rapido[$0.upperBound...].prefix(while: { $0 != "}" }).prefix(400)) })
+        XCTAssertTrue(unlockCase.contains("drag.fastForwardLockTask?.cancel()") && unlockCase.contains("drag.fastForwardDrainStart = nil"), "soltarlo con el dedo cancela la tarea del tiempo")
         // Quitarlo no depende del orden en que dibuja SwiftUI: la pantalla solo dice «vacío», y el aviso se vacía solo desde
         // lleno (revisión de 6cd5cd2d3).
         let empty = try XCTUnwrap(rapido.range(of: "func emptyLockRing").map { String(rapido[$0.lowerBound...].prefix(700)) })
