@@ -38,4 +38,21 @@ public enum FastForwardRing {
 
     /// El aviso del ×2 que nace mientras lo quitas va lleno su primer cuadro y se vacía desde ahí.
     public static func visible(startsFull: Bool, reach: Double) -> Double { startsFull ? 1 : min(1, max(0, reach)) }
+
+    /// Lo que se ve del líquido con el dedo en `level`: lleno justo donde cae el candado (`full`, `speedLiquidFullAt`), nunca
+    /// más que lleno ni menos que vacío (15 dic 2026: antes la cuenta vivía en la vista y solo se cuidaba su texto).
+    public static func reach(level: Double, full: Double) -> Double { min(1, max(0, level) / max(full, .ulpOfOne)) }
+
+    /// El ancho del líquido en una cápsula de `width` × `height`: vacío no se dibuja; desde el primer poquito es un círculo
+    /// (el alto) y crece con lo que se ve hasta el ancho entero.
+    public static func liquidWidth(width: Double, height: Double, reach: Double) -> Double {
+        let reach = min(1, max(0, reach))
+        return reach > 0 ? height + (width - height) * reach : 0
+    }
+
+    /// La línea de luz de la orilla del líquido: aparece pasado `from` y se apaga al verse lleno (sin trazo sobre la orilla).
+    public static func edgeLight(reach: Double, strength: Double, from: Double) -> Double {
+        let reach = min(1, max(0, reach))
+        return reach > from ? strength * (1 - reach) : 0
+    }
 }

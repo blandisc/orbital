@@ -73,7 +73,7 @@ struct RemoteSheet: View {
 
     /// Una sola altura: sin nada en la TV, o si la corta topa igual que la completa (letra muy grande en pantalla baja).
     /// La hoja completa cabe sin deslizarse (con letra grande puede no caber: `maxHeightFitted`).
-    private var fullFits: Bool { large && (measuredFull ?? fullHeight) < DS.Remote.maxHeightFitted }
+    private var fullFits: Bool { RemoteRules.fullFits(large: large, measured: measuredFull, estimate: fullHeight, limit: DS.Remote.maxHeightFitted) }
     private var singleHeight: Bool { tvNow.model.now == nil || compactHeight >= fullHeight }
 
     var body: some View {
@@ -110,7 +110,7 @@ struct RemoteSheet: View {
                 // que a los lados. Respetar ahí el lugar de la barrita dejaba 56 pt muertos abajo contra 23 a los lados (AX-L,
                 // 17 Pro, 14 dic 2026: la hoja de iOS 27 ya flota arriba de la barrita).
                 .ignoresSafeArea(.container, edges: large ? .bottom : [])
-                .contentMargins(.bottom, large && !fullFits ? DS.Remote.sheetFloatFoot : 0, for: .scrollContent)
+                .contentMargins(.bottom, RemoteRules.scrollFoot(large: large, fullFits: fullFits, foot: DS.Remote.sheetFloatFoot), for: .scrollContent)
             }
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -409,7 +409,7 @@ struct RemoteSheet: View {
     /// Escribir en la TV: si no tiene un campo abierto, abre su búsqueda con ese texto.
     func typing(_ model: TVNowModel, autoFocus: Bool) -> some View {
         RemoteTextField(text: $text, autoFocus: autoFocus, editing: $editing) {
-            guard Date().timeIntervalSince(submittedAt) > 1 else { return }
+            guard RemoteRules.sendsSearch(last: submittedAt, now: Date()) else { return }
             submittedAt = Date()
             let typed = text
             sentText = text   // lo que espera mandarse ya va aquí (no reemplaza el campo después de buscar)

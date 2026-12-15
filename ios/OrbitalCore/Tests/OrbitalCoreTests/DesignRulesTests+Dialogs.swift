@@ -38,6 +38,19 @@ extension DesignRulesTests {
         check(problems, "Diálogo del sistema con `ds-exception:` sin su porqué")
     }
 
+    /// Lo que ya es tarjeta de la app no vuelve a la pregunta ni a la alerta del sistema, en un solo lugar (15 dic 2026: antes
+    /// cada prueba de abajo lo revisaba por su lado).
+    func testAppCardsNeverGoBackToSystemDialogs() throws {
+        let screens = try sources(["Screens"])
+        let cards = ["DebridTVSection.swift": "la clave de la TV", "SavedListMenu.swift": "abrir una lista con el enlace",
+                     "TitleView+Acciones.swift": "«Ya lo viste»", "SourcesSheet.swift": "«Versión»", "PlayerScreen.swift": "el reproductor"]
+        for (name, what) in cards {
+            let file = try XCTUnwrap(screens.first { $0.name == name }, "falta \(name)")
+            let code = file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+            XCTAssertFalse(code.contains("confirmationDialog(") || code.contains(".alert("), "\(name): \(what) no vuelve a los diálogos del sistema")
+        }
+    }
+
     /// Confirmar un cambio que no borra ni desconecta (pasar o usar la clave de la TV, abrir una lista con el enlace) también
     /// es tarjeta (Fernando, 21 nov 2026: «sale un anuncio de sistema muy feo. Mejor que salga una card de abajo»).
     func testConfirmingAChangeIsAnAppCard() throws {
@@ -47,7 +60,6 @@ extension DesignRulesTests {
             XCTAssertTrue(code.contains(".choiceSheet(item:"), "\(name): la confirmación es una `ChoiceSheet`")
             XCTAssertFalse(code.contains("ds-exception: confirma un cambio") || code.contains("ds-exception: confirma reemplazar"), "\(name): confirmar un cambio ya no es excepción")
         }
-        XCTAssertFalse(try sources(["Screens"]).first { $0.name == "DebridTVSection.swift" }!.lines.joined().contains("confirmationDialog("))
     }
 
     /// El episodio que ya viste abre su tarjeta (EV1, 13 nov), no la pregunta del sistema.
@@ -55,7 +67,6 @@ extension DesignRulesTests {
         let file = try XCTUnwrap(try sources(["Screens"]).first { $0.name == "TitleView+Acciones.swift" })
         let code = file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         XCTAssertTrue(code.contains("struct RewatchCard") && code.contains(".choiceSheet(item:"), "«Ya lo viste» es una `ChoiceSheet`")
-        XCTAssertFalse(code.contains("confirmationDialog("), "«Ya lo viste» no vuelve a la pregunta del sistema")
         let piece = try XCTUnwrap(try sources(["Design"]).first { $0.name == "ChoiceSheet.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(piece.contains(".fittedSheet()") && piece.contains(".dsSheetContent("), "la tarjeta mide lo que trae y tiene el aire de las hojas")
         XCTAssertTrue(piece.contains("WatchedOption("), "sus renglones son los de «¿Cuándo la viste?»")
@@ -74,7 +85,6 @@ extension DesignRulesTests {
         let code = file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         XCTAssertTrue(code.contains(".choiceSheet(item: $seriesAsk)") && code.contains(".choiceSheet(item: $waiting)"), "las dos preguntas de «Versión» son `ChoiceSheet`")
         XCTAssertTrue(code.contains("forSeries: ask.code") && code.contains("forSeries: nil"), "«Sí, desde aquí» y «Solo este episodio» hacen lo de siempre")
-        XCTAssertFalse(code.contains("confirmationDialog(") || code.contains(".alert("), "«Versión» no vuelve a los diálogos del sistema")
         XCTAssertFalse(code.contains("\"Esperar a que llegue\"") || code.contains("\"Cancelar\""), "sin «Cancelar»: la tarjeta se cierra deslizándola, tocando fuera o con Esc")
     }
 
@@ -84,7 +94,6 @@ extension DesignRulesTests {
     func testPlayerQuestionsAreFloatingCards() throws {
         let screens = try sources(["Screens"])
         let player = try XCTUnwrap(screens.first { $0.name == "PlayerScreen.swift" }).lines.joined(separator: "\n")
-        XCTAssertFalse(player.contains("confirmationDialog(") || player.contains(".alert("), "el reproductor no vuelve a los diálogos del sistema")
         XCTAssertTrue(player.contains("questionLayer(model)"), "las preguntas van en el escenario del reproductor")
         XCTAssertTrue(player.contains("dismissPlayerQuestion()"), "Esc cierra primero la pregunta, no el reproductor")
         let file = try XCTUnwrap(screens.first { $0.name == "PlayerScreen+Preguntas.swift" })

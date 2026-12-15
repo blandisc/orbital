@@ -31,7 +31,7 @@ extension RemoteSheet {
             .frame(minHeight: panelHeight, alignment: .top)
             // Abajo, el mismo margen que a los lados: el lugar de la barrita de inicio también es del panel (Fer, 11 dic 2026:
             // «el espacio abajo en la tarjeta del control», Duo abierto; quedaban ~41 pt abajo contra 16 a los lados).
-            .padding(.bottom, DS.Space.s4 - panelBottomInset)
+            .padding(.bottom, RemoteRules.panelBottomPadding(margin: DS.Space.s4, homeInset: panelBottomInset))
         }
         // La columna del panel no llega abajo (iOS le guarda el lugar de la barra de abajo): el panel sí, hasta el margen seguro.
         .ignoresSafeArea(.container, edges: .bottom)

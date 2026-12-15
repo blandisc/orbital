@@ -10,7 +10,7 @@ extension DesignRulesTests {
         XCTAssertTrue(remote.contains("typeSize >= .xxxLarge") && remote.contains("ViewThatFits(in: .horizontal)")
                       && remote.contains("keyShape: .icon"),
                       "RemoteKey, con letra muy grande, pasa a solo el ícono si el nombre no cabe (ViewThatFits)")
-        XCTAssertTrue(remote.contains(".accessibilityShowsLargeContentViewer()"), "solo el ícono: mantener el dedo dice el nombre")
+        // Solo el ícono: mantener el dedo dice el nombre (`DesignTests.testFixedBarsStopGrowingWithTheText`).
         // Las teclas del control salen de `RemoteKey`, no de otra etiqueta que se corte por su lado.
         let keyLabels = files.filter { $0.name.hasPrefix("RemoteSheet") || $0.name == "TVCards.swift" }
             .flatMap { file in file.lines.filter { $0.contains("ActionTileLabel(style: .key") }.map { "\(file.name): \($0)" } }

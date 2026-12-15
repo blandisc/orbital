@@ -275,7 +275,8 @@ extension DesignRulesTests {
         let value = try XCTUnwrap(Double(tokens[match].split(separator: "=").last!.trimmingCharacters(in: .whitespaces)))
         XCTAssertTrue(value >= 0.8 && value < 1, "lleno un poco antes del final, nunca tan pronto que se vea lleno con el dedo a medio camino: \(value)")
         let indicators = try XCTUnwrap(files.first { $0.name == "PlayerIndicators.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(indicators.contains("static func reach(_ level: Double) -> Double { min(1, max(0, level) / DS.PlayerPanel.speedLiquidFullAt) }"), "lo que se ve se mide contra el umbral, sin pasarse de vacío ni de lleno")
+        // Lo que se ve lleno, el ancho y la línea de luz son cuentas probadas con valores (`FastForwardRingTests.testTheLiquidLooksFullWhereItLocks`).
+        XCTAssertTrue(indicators.contains("FastForwardRing.reach(level: level, full: DS.PlayerPanel.speedLiquidFullAt)"), "lo que se ve se mide contra el umbral del candado")
         // El nivel se anima cuadro a cuadro (pasa por `reach`), y el resorte del candado no mueve el vaciado.
         XCTAssertTrue(indicators.contains("struct SpeedLiquid: View, Animatable") && indicators.contains("var animatableData: Double"), "el líquido se anima por nivel, no por ancho")
         // Anima lo que se ve (no el nivel): de lleno a vacío ya baja desde la orilla, aunque los dos cambios lleguen juntos.
@@ -292,9 +293,7 @@ extension DesignRulesTests {
         XCTAssertTrue(indicators.contains("_startsFull = State(initialValue: unlocking)") && indicators.contains("withAnimation(DS.Motion.unlockRing(reduceMotion)) { startsFull = false }"), "nace lleno si lo estás quitando")
         XCTAssertTrue(indicators.contains("by: visibleReach * DS.PlayerPanel.speedGlassTint"), "el vidrio se tiñe con lo que se ve: al verse lleno ya es el tinte de fijo")
         XCTAssertFalse(indicators.contains("level * DS.PlayerPanel.speedGlassTint"), "el tinte no sigue al dedo")
-        XCTAssertTrue(indicators.contains("(box.size.width - box.size.height) * reach"), "el ancho del líquido sigue a lo que se ve")
-        XCTAssertTrue(indicators.contains("DS.PlayerPanel.speedLiquidEdge * (1 - reach)"), "la línea de luz se apaga cuando se ve lleno (sin trazo sobre la orilla)")
-        XCTAssertFalse(indicators.contains("speedLiquidEdge * (1 - level)"), "la línea de luz no sigue al dedo")
+        XCTAssertTrue(indicators.contains("FastForwardRing.edgeLight(reach: reach"), "la línea de luz sale de lo que se ve, no del dedo")
         let rapido = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Rapido.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(rapido.contains("full: DS.PlayerPanel.speedLiquidFullAt, deadZone:"), "el candado cae en el mismo umbral en que se ve lleno")
         // Al quitarlo, el dedo y el tiempo lo vacían a la vez: el dedo solo cancela el tiempo cuando ya va adelante.

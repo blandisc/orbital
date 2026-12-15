@@ -10,9 +10,9 @@ extension DesignRulesTests {
         XCTAssertFalse(field.contains("focused = wants"), "que la TV deje el campo no esconde el teclado")
         // La hoja y sus modos (CT-C, 14 dic 2026: RemoteSheet+Modes.swift).
         let sheet = try text("RemoteSheet.swift") + "\n" + text("RemoteSheet+Modes.swift")
-        XCTAssertTrue(sheet.contains("editing && (model.mode == .menu || model.mode == .idle) ? TVNowModel.Mode.typing"), "con el teclado arriba, el control no cambia de forma")
+        XCTAssertTrue(sheet.contains("model.mode.shown(editing: editing)"), "con el teclado arriba, el control no cambia de forma")
         XCTAssertTrue(sheet.contains("remote-close-game") && sheet.contains("model.game(\"close\")"), "el control cierra un juego")
-        XCTAssertTrue(sheet.contains("timeIntervalSince(submittedAt) > 1"), "un «Buscar» repetido al instante no sale")
+        XCTAssertTrue(sheet.contains("RemoteRules.sendsSearch(last: submittedAt"), "un «Buscar» repetido al instante no sale")
         // Fer (11 dic 2026): el teclado se baja con un botón, y el control no se queda en «escribir» si la TV deja la búsqueda.
         XCTAssertTrue(field.contains("if !now { focused = false }"), "el teclado del control no baja cuando la TV deja la búsqueda")
         // Fer (14 dic 2026: «cuando le piques el iconito del teclado, oculte el teclado o lo muestre»): el ícono del campo es un

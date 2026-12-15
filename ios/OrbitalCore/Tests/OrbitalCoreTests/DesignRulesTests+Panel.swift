@@ -17,17 +17,17 @@ extension DesignRulesTests {
         XCTAssertTrue(code.contains("RemotePanelIdle("), "Con la tele en reposo, lo de arriba informa (Seguir viendo o las frases de la voz)")
         XCTAssertFalse(code.contains("Spacer()"), "Nada de un hueco: lo que sobra lo absorbe el pad, no un `Spacer`")
         // Abajo, el mismo margen que a los lados (Fer, 11 dic 2026, Duo abierto): el lugar de la barrita de inicio es del control.
-        XCTAssertTrue(code.contains(".padding(.bottom, DS.Space.s4 - panelBottomInset)"), "El panel termina a 16 pt del borde, como a los lados, no arriba de la barrita")
+        // Las cuentas (margen de abajo, cuándo cabe la completa, su pie, el alto del pad) se prueban con valores en
+        // `RemoteRulesTests`; aquí, que el control las use.
+        XCTAssertTrue(code.contains("RemoteRules.panelBottomPadding(margin: DS.Space.s4"), "El panel termina a 16 pt del borde, como a los lados, no arriba de la barrita")
 
         // La hoja vive en RemoteSheet.swift y sus modos (CT-C, 14 dic 2026) en RemoteSheet+Modes.swift.
         let sheet = try XCTUnwrap(files.first { $0.name == "RemoteSheet.swift" })
         let modes = try XCTUnwrap(files.first { $0.name == "RemoteSheet+Modes.swift" })
         let sheetCode = (sheet.lines + modes.lines).joined(separator: "\n")
         XCTAssertTrue(sheetCode.contains("if let close { panel(model, close: close) }"), "El panel (iPad) y la hoja (iPhone) se separan por `close`")
-        XCTAssertTrue(sheetCode.contains("maxHeight: growing ? .infinity : DS.Remote.padHeightFitted"), "En la hoja el pad conserva su alto de siempre")
+        XCTAssertTrue(sheetCode.contains("RemoteRules.padMaxHeight(growing: growing"), "En la hoja el pad conserva su alto de siempre")
         XCTAssertTrue(sheetCode.contains("edges: large ? .bottom : []"), "La hoja completa usa el lugar de la barrita: sin hueco abajo")
-        XCTAssertTrue(sheetCode.contains("large && (measuredFull ?? fullHeight) < DS.Remote.maxHeightFitted"), "cuándo cabe la completa")
-        XCTAssertTrue(sheetCode.contains(".contentMargins(.bottom, large && !fullFits ? DS.Remote.sheetFloatFoot : 0, for: .scrollContent)"),
-                      "La que se desliza (letra grande) deja su pie al final: lo último no queda pegado a la orilla ni debajo de la barrita")
+        XCTAssertTrue(sheetCode.contains("RemoteRules.fullFits(") && sheetCode.contains("RemoteRules.scrollFoot("), "cuándo cabe la completa, y la que se desliza deja su pie al final")
     }
 }

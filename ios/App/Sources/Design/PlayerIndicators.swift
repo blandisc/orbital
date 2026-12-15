@@ -311,7 +311,7 @@ struct SpeedLiquid: View, Animatable {
 
     /// Hasta dónde llega lo que lleva el dedo: de orilla a orilla desde `speedLiquidFullAt`. Nunca menos de vacío ni más de
     /// lleno, aunque un resorte se pase.
-    static func reach(_ level: Double) -> Double { min(1, max(0, level) / DS.PlayerPanel.speedLiquidFullAt) }
+    static func reach(_ level: Double) -> Double { FastForwardRing.reach(level: level, full: DS.PlayerPanel.speedLiquidFullAt) }
 
     var body: some View {
         let reach = min(1, max(0, reach))
@@ -320,13 +320,13 @@ struct SpeedLiquid: View, Animatable {
                            startPoint: .top, endPoint: .bottom)
                 .overlay(alignment: .trailing) {
                     // La orilla: una línea de luz turquesa que avanza con el dedo y se apaga al verse lleno.
-                    Capsule().fill(DS.live.opacity(reach > DS.PlayerPanel.speedLiquidEdgeFrom ? DS.PlayerPanel.speedLiquidEdge * (1 - reach) : 0))
+                    Capsule().fill(DS.live.opacity(FastForwardRing.edgeLight(reach: reach, strength: DS.PlayerPanel.speedLiquidEdge, from: DS.PlayerPanel.speedLiquidEdgeFrom)))
                         .frame(width: DS.PlayerPanel.speedLiquidEdgeWidth)
                         .padding(.vertical, DS.Space.s1)
                 }
                 // Nace como un círculo en la orilla y se estira: con el ancho proporcional, al empezar salía una rayita
                 // suelta pegada a la orilla (crítica del 11 dic). Aparece con un fundido corto.
-                .frame(width: reach > 0 ? box.size.height + (box.size.width - box.size.height) * reach : 0)
+                .frame(width: FastForwardRing.liquidWidth(width: box.size.width, height: box.size.height, reach: reach))
                 .clipShape(Capsule())
                 .opacity(min(1, reach / DS.PlayerPanel.speedLiquidFadeIn))
         }

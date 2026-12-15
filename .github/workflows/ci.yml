@@ -184,11 +184,12 @@ jobs:
         # El motor completo necesita el iPhone; esta parte no. Si alguien cambia universal.js o cómo se le contesta, falla aquí.
         run: swift test --package-path ios/Engines/OrbitalJIT
 
-      - name: Partidas de las apps de consola, el buzón y la tarjeta de GameCube
+      - name: Partidas de las apps de consola (el paquete completo)
         if: steps.ios.outputs.ios == 'true'
-        # Que iCube junte la partida que manda Orbital y no una fija (2 dic 2026). Solo estas: el resto del paquete tuvo una
-        # falla intermitente en 1 de 4 corridas en la Mac y no se suma hasta saber cuál.
-        run: swift test --package-path ios/Engines/OrbitalPartidas --filter "TarjetaGameCubeTests|BuzonTests"
+        # Todo el paquete desde el 15 dic 2026 (antes solo TarjetaGameCubeTests y BuzonTests, por una falla intermitente en 1
+        # de 4 corridas). Con `ios/scripts/pruebas-swift.sh` corren varias a la vez y las pocas que fallen por tiempo se repiten
+        # solas, una tras otra: una falla de verdad vuelve a fallar y queda en rojo. ~240 pruebas, menos de un minuto.
+        run: ios/scripts/pruebas-swift.sh ios/Engines/OrbitalPartidas
 
   # Si todo lo demás pasó en `main`, la etiqueta `tv-estable` se mueve a este commit. La TV se actualiza desde esa
   # etiqueta, así que nunca recibe un commit que la CI no aprobó. Los commits que fallan no la tocan.

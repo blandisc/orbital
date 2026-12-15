@@ -30,10 +30,8 @@ extension DesignRulesTests {
             let text = try XCTUnwrap(all.first { $0.path.hasSuffix(name) }).lines.joined(separator: "\n")
             XCTAssertTrue(text.contains(".clearsFold()"), "\(name): el nombre bajo la portada no esquiva el pliegue (`clearsFold`)")
         }
-        for name in ["DownloadsView.swift", "BrowseView.swift", "Games/GamesHome.swift", "ParaTiView.swift"] {
-            let text = try XCTUnwrap(all.first { $0.path.hasSuffix(name) }).lines.joined(separator: "\n")
-            XCTAssertTrue(text.contains(".dsTabTitle("), "\(name): el título centrado cae en el pliegue del Duo")
-        }
+        // Que cada pestaña ponga su título con `dsTabTitle` (a la izquierda, fuera del pliegue) lo cuida
+        // `testEveryTabShowsItsBigTitleAtRest`.
         // El selector (Guardado: Mi lista · Viendo · Vistas · Listas) cabe en la mitad izquierda: «Listas» caía en el pliegue.
         let selector = try XCTUnwrap(all.first { $0.path.hasSuffix("Design/Selector.swift") }).lines.joined(separator: "\n")
         XCTAssertTrue(selector.contains("DS.Fold.half"), "el selector cruza el pliegue del Duo")

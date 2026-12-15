@@ -150,13 +150,30 @@ final class FastForwardRingTests: XCTestCase {
     /// Lo que se va y lo que entra no se enciman, y nada brinca de la nada (crítica del 11 dic 2026): la ola se va antes de
     /// que entre el candado, el candado no se encoge al cerrarse y el líquido nace como un círculo con un fundido, no como
     /// una rayita pegada a la orilla.
+    /// Lo que se ve lleno es donde cae el candado (`speedLiquidFullAt`): nunca más que lleno ni menos que vacío; el líquido nace
+    /// como un círculo (no una rayita) y llega al ancho entero, y la línea de luz se apaga al verse lleno.
+    func testTheLiquidLooksFullWhereItLocks() {
+        let full = 0.9
+        XCTAssertEqual(FastForwardRing.reach(level: full, full: full), 1, "lleno justo donde se fija")
+        XCTAssertEqual(FastForwardRing.reach(level: 0.45, full: full), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(FastForwardRing.reach(level: 1.3, full: full), 1, "un resorte que se pasa no lo desborda")
+        XCTAssertEqual(FastForwardRing.reach(level: -0.2, full: full), 0, "ni lo deja en negativo")
+        XCTAssertEqual(FastForwardRing.liquidWidth(width: 120, height: 40, reach: 0), 0, "vacío no se dibuja")
+        XCTAssertEqual(FastForwardRing.liquidWidth(width: 120, height: 40, reach: 0.01), 40.8, accuracy: 1e-9, "desde el primer poquito, un círculo")
+        XCTAssertEqual(FastForwardRing.liquidWidth(width: 120, height: 40, reach: 1), 120, "lleno, de orilla a orilla")
+        XCTAssertEqual(FastForwardRing.liquidWidth(width: 120, height: 40, reach: 2), 120, "nunca más ancho que la cápsula")
+        XCTAssertEqual(FastForwardRing.edgeLight(reach: 1, strength: 0.6, from: 0.05), 0, "lleno, sin trazo sobre la orilla")
+        XCTAssertEqual(FastForwardRing.edgeLight(reach: 0.02, strength: 0.6, from: 0.05), 0, "apenas empieza, sin línea")
+        XCTAssertEqual(FastForwardRing.edgeLight(reach: 0.5, strength: 0.6, from: 0.05), 0.3, accuracy: 1e-9, "a medias, se ve")
+    }
+
     func testSpeedPillPiecesDoNotOverlapOrPop() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("App/Sources")
         let indicators = try SourceCache.text(root.appendingPathComponent("Design/PlayerIndicators.swift"))
         let tokens = try SourceCache.text(root.appendingPathComponent("Design/Tokens.swift"))
         XCTAssertTrue(indicators.contains(".animation(DS.Motion.speedMorph(reduceMotion)?.delay(DesignTokens.Motion.fast))"), "el candado entra cuando la ola ya se fue")
-        XCTAssertTrue(indicators.contains("box.size.height + (box.size.width - box.size.height) * reach"), "el líquido nace como círculo")
+        XCTAssertTrue(indicators.contains("FastForwardRing.liquidWidth("), "el ancho del líquido sale de la cuenta probada (`testTheLiquidLooksFullWhereItLocks`)")
         XCTAssertTrue(indicators.contains(".opacity(min(1, reach / DS.PlayerPanel.speedLiquidFadeIn))"), "el líquido aparece con fundido")
         XCTAssertFalse(tokens.contains(".replace.downUp"), "el candado no se encoge al cerrarse")
         // Fija, la cápsula se ciñe al candado (sin aire de sobra a la derecha).

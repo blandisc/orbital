@@ -15,7 +15,7 @@ import OrbitalModels
 /// que ya tenías bajo el dedo.
 extension RemoteSheet {
     @ViewBuilder func full(_ model: TVNowModel) -> some View {
-        let mode = editing && (model.mode == .menu || model.mode == .idle) ? TVNowModel.Mode.typing : model.mode
+        let mode = model.mode.shown(editing: editing)
         VStack(spacing: DS.Remote.groupGap) {
             if model.remoteOutdated { DSNotice(text: "Actualiza tu Orbital para usar el control completo.", tone: .warn) }
             voice(model).remoteMorph("voice", in: morph)
@@ -302,7 +302,7 @@ extension RemoteSheet {
         TouchPad(selectLabel: model.legend["select"], echo: echo) { action in collapse(); Task { await model.press(action) } }
             .animation(DS.Motion.base(reduceMotion), value: model.legend["select"])
             // Por el alto de la pantalla (en un SE, más bajito); en el panel del iPad crece con lo que le sobra (`growing`).
-            .frame(minHeight: DS.Remote.padHeightFitted, maxHeight: growing ? .infinity : DS.Remote.padHeightFitted)
+            .frame(minHeight: DS.Remote.padHeightFitted, maxHeight: RemoteRules.padMaxHeight(growing: growing, fitted: DS.Remote.padHeightFitted))
         if contextKeys {
             HStack(spacing: DS.Space.s2) {
                 key(model, "chevron.backward", "back", Text("Atrás"), .back, hold: .home)   // mantener: al inicio

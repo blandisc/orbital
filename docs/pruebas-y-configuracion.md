@@ -99,6 +99,8 @@ Qué corre:
   versión de Xcode fija (`XCODE_VERSION` arriba del archivo). Corre varias a la vez con `ios/scripts/pruebas-swift.sh` (las
   pocas que fallen se repiten solas, una tras otra) y solo cuando el cambio toca algo que esas pruebas leen (`ios/`,
   `design/`, `tests/fixtures/`, la paleta y `docs/ios-interfaz.md`): un cambio solo de la TV las salta y el job queda en verde.
+  Con las mismas condiciones corre también el paquete `ios/Engines/OrbitalPartidas` completo (~240 pruebas, menos de un
+  minuto) con el mismo script; desde el 15 dic 2026, antes solo dos de sus clases.
 - **macOS, app del iPhone:** XcodeGen genera el proyecto y `xcodebuild` compila la app para el simulador, sin firma, en
   Debug y en Release, solo cuando cambia algo en `ios/`. Usa un `Secrets.xcconfig` con claves vacías (las reales no están en git). Desde el 11 nov 2026 es **obligatorio** y
   corre en su propia revisión, «App del iPhone» (`.github/workflows/iphone-app.yml`): si la app no compila, esa revisión
@@ -113,6 +115,16 @@ nunca recibe algo que la CI no aprobó. Para ver dónde está: `git fetch origin
 Si la TV ya vio la etiqueta una vez (lo recuerda en `git config orbital.stableseen`) y un día no la encuentra, no se
 actualiza desde la punta de `main`: lo dice en la bitácora y en la pantalla de actualización, y espera a que la etiqueta
 vuelva. Solo una TV que nunca la vio (una instalación vieja) sigue usando `main`.
+
+### Qué cuida una regla de diseño
+
+**Una regla cuida lo que la persona nota; las frases exactas solo mientras la zona se trabaja.** Cuando una zona ya está
+quieta, sus pruebas dejan de revisar que el código diga una frase exacta (se rompen al reescribir aunque nada cambie para
+quien usa la app) y pasan a una de estas: la cuenta en una función pura de `OrbitalCore`/`OrbitalModels` probada con
+valores (`SpeedPillPlacement`, `RemoteRules`, `NoticeClock`, `FastForwardRing.reach`), un token con su valor, o una regla
+de estructura («la pantalla usa la pieza compartida X», «no hay valores a mano»). Cada cosa se cuida en una sola prueba, la
+que mejor la nombra; las demás la citan en un comentario. Antes de quitar o cambiar una comprobación, rómpela a mano en una
+copia y confirma que alguna prueba sigue fallando.
 
 ### Pruebas que dependen del reloj (`@pytest.mark.reloj`)
 

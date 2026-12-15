@@ -18,9 +18,9 @@ extension DesignRulesTests {
         XCTAssertGreaterThanOrEqual(seconds, 8, "La pastilla de calificar dura al menos lo que su aviso en la TV (8 s)")
 
         let host = try code("RatingReminderHost.swift")
-        for pause in ["!inUse", "!covered", "!voiceOver", "!busy"] {
-            XCTAssertTrue(host.contains(pause), "Su tiempo no corre con \(pause.dropFirst()) (el dedo o el puntero, otro aviso encima, VoiceOver)")
-        }
+        // Cuándo corre su tiempo lo decide `NoticeClock.runs` (probada con valores en `RemoteRulesTests`): no con el dedo o el
+        // puntero, otro aviso encima, calificando, la fila abierta ni VoiceOver.
+        XCTAssertTrue(host.contains("NoticeClock.runs(") && host.contains("Task.nap(for: DS.Rating.reminderHold)"), "Su tiempo corre con la regla común")
         XCTAssertTrue(host.contains(".noticeInUse { inUse = $0 }"), "El dedo o el puntero sobre la pastilla detienen su tiempo")
         XCTAssertTrue(host.contains("busy = false; inUse = false"), "Al irse (tapada o calificada) nada se queda «en uso»: si no, ya no se iría")
         XCTAssertTrue(host.contains("@GestureState private var touching"), "El dedo se suelta solo si el gesto se cancela")
@@ -32,8 +32,11 @@ extension DesignRulesTests {
         XCTAssertTrue(host.contains(".animation(DS.Motion.leave(reduceMotion), value: tucked)"), "Al irse sola se funde con `DS.Motion.leave`")
         XCTAssertTrue(host.contains("model.current == nil ? DS.Motion.leave(reduceMotion)"), "Al calificar la última, también se funde")
         let motion = try code("Tokens+Player.swift")
-        XCTAssertTrue(motion.contains("static func leave(_ reduce: Bool) -> Animation { .easeInOut(duration: DesignTokens.Motion.enter) }"),
-                      "El fundido de salida es suave (el tiempo de entrada) y nunca nil: con «Reducir movimiento» también se funde")
+        // El fundido de salida nunca es nil (devuelve `Animation`, no `Animation?`) ni mira «Reducir movimiento», y dura lo de entrar.
+        let leave = try XCTUnwrap(motion.range(ofRegex: #"static func leave\(_ reduce: Bool\) -> Animation \{[^\n]*"#).map { String(motion[$0]) },
+                                  "El fundido de salida devuelve una animación, nunca nil")
+        XCTAssertFalse(leave.contains("reduce ?") || leave.contains("nil"), "Con «Reducir movimiento» también se funde: \(leave)")
+        XCTAssertTrue(leave.contains("DesignTokens.Motion.enter"), "El fundido de salida dura lo de entrar (suave)")
 
         // El aviso de siempre (`Toast`): su tiempo no corre con el dedo o el puntero encima ni con VoiceOver, y vuelve a correr si
         // VoiceOver se apaga (`task(id:)`).

@@ -15,9 +15,9 @@ extension DesignRulesTests {
         let bar = try text("HomeView+BarHeader.swift", in: files)
         XCTAssertTrue(bar.contains("static var headerInBar: Bool { WindowMetrics.shortPhone || WindowMetrics.duoInner }"),
                       "solo en el Duo: cerrado y, desde el 30 nov 2026, también abierto (el 17 Pro no cambia)")
-        XCTAssertTrue(bar.contains("AppMark(small: true, markOnly: tvNow.model.now != nil)"), "con el logo completo (solo el planeta si la TV reproduce algo)")
-        XCTAssertTrue(bar.contains("ToolbarItem(placement: .topBarTrailing)") && bar.contains(".keepsVisible()")
-                      && bar.contains("visibilityPriority(.high)"), "tu foto y el control, a la derecha y siempre a la vista")
+        // El logo (completo, o solo el planeta con algo en la TV): `testDuoHeaderKeepsItsMarkAndTheHeroHasNoEyebrow`.
+        let right = try XCTUnwrap(bar.range(of: "ToolbarItem(placement: .topBarTrailing)"), "tu foto y el control, a la derecha")
+        XCTAssertTrue(bar[right.upperBound...].contains(".keepsVisible()") && bar.contains("visibilityPriority(.high)"), "tu foto y el control, siempre a la vista")
         XCTAssertFalse(bar.contains("ToolbarItem(placement: .topBarLeading) {\n            HStack"), "nunca a la izquierda")
         XCTAssertTrue(bar.contains("static var kindOnHero: Bool { headerInBar || WindowMetrics.phoneLayout }")
                       && bar.contains("if Self.kindOnHero {\n            DSKindFilter(kind: kindBinding, menu: true"),

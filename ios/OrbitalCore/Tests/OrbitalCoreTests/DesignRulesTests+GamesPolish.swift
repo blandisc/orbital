@@ -79,7 +79,7 @@ extension DesignRulesTests {
     func testThePadHomeButtonGoesBackToOrbital() throws {
         let files = try sources(["Screens", "Platform"])
         let pads = try XCTUnwrap(files.first { $0.name == "GamePads.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(pads.contains("buttonHome") && pads.contains("VigiaDeInicio("), "el botón de inicio del mando no se mira")
+        XCTAssertTrue(pads.contains("buttonHome"), "el botón de inicio del mando no se mira")   // que lo vigile `VigiaDeInicio` lo cuida HomeButtonRuleTests
         let inside = try XCTUnwrap(files.first { $0.name == "GameInsideView.swift" }).lines.joined(separator: "\n")
         // PM-A (14 dic 2026): el mismo botón la cierra si ya está abierta (`homePressed`).
         XCTAssertEqual(inside.components(separatedBy: "GamePads.onHome(pad) { homePressed() }").count
@@ -87,6 +87,6 @@ extension DesignRulesTests {
                        "el botón de inicio abre la pausa con el mando que se conecta y con el que ya estaba")
         XCTAssertTrue(inside.contains("if paused { closePause() } else { askPause() }"), "abierta, el botón de inicio la cierra")
         XCTAssertTrue(inside.contains("Para la pausa, pica"), "el aviso de mando conectado no dice qué hace el botón")
-        XCTAssertTrue(inside.contains("GamePads.stopHome()"), "al salir del juego el botón de inicio no vuelve a ser de iOS")
+        // Al salir, el botón de inicio vuelve a ser de iOS: `HomeButtonRuleTests.testLeavingStopsTheWatch`.
     }
 }

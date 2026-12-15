@@ -52,7 +52,7 @@ struct RatingReminderHost: View {
         // Cada título nuevo en la pastilla (o volver a la app) le da otra vez su tiempo; con la fila abierta, el dedo o el puntero
         // encima, tapada por otro aviso o con VoiceOver (como los avisos, `Toast`), no se va sola.
         .task(id: "\(model.current?.imdb ?? "")|\(tucked)|\(showQueue)|\(busy)|\(inUse)|\(covered)|\(voiceOver)") {
-            guard model.current != nil, !tucked, !showQueue, !busy, !inUse, !covered, !voiceOver else { return }
+            guard NoticeClock.runs(shown: model.current != nil && !tucked, open: showQueue, busy: busy, inUse: inUse, covered: covered, voiceOver: voiceOver) else { return }
             _ = await Task.nap(for: DS.Rating.reminderHold)
             if !Task.isCancelled { tucked = true }
         }
