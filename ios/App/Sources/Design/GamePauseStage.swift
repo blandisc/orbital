@@ -15,6 +15,9 @@ struct GamePauseLayout: Equatable {
     /// Pantalla baja (el Duo cerrado, 466 × 678; el SE): no caben cinco teclas con su nombre y la barra tapa medio juego, así que lo
     /// de vez en cuando va en «Más».
     var tight = false
+
+    /// La isla queda del lado de arriba del aparato: con la pantalla girada a la izquierda, a la derecha.
+    @MainActor static func islandRight() -> Bool { AppWindows.scene?.effectiveGeometry.interfaceOrientation == .landscapeLeft }
 }
 
 extension EnvironmentValues {
@@ -41,13 +44,14 @@ struct GamePauseStage<Panel: View>: View {
     let resume: () -> Void
     let panel: Panel
     @Environment(\.verticalSizeClass) private var vertical
+    /// De qué lado quedó la isla. Se vuelve a leer al girar: de un lado al otro el tamaño no cambia y la columna se quedaba
+    /// junto a la isla (revisión de PV-A, 14 dic 2026).
+    @State private var islandRight = GamePauseLayout.islandRight()
 
     init(frozen: Image? = nil, resume: @escaping () -> Void, @ViewBuilder panel: () -> Panel) {
         self.frozen = frozen; self.resume = resume; self.panel = panel()
     }
 
-    /// La isla queda del lado de arriba del aparato: con la pantalla girada a la izquierda, a la derecha.
-    private var islandRight: Bool { AppWindows.scene?.effectiveGeometry.interfaceOrientation == .landscapeLeft }
 
     var body: some View {
         GeometryReader { box in
@@ -61,23 +65,32 @@ struct GamePauseStage<Panel: View>: View {
             }
             .environment(\.gamePauseLayout, GamePauseLayout(form: form, sideWidth: side, tight: box.size.height <= DS.Games.pauseShort))
         }
+        // Los avisos de giro, también cuando la pausa se abre sin el juego (la de regreso de una app de consola).
+        .onAppear { Orientation.beginDeviceNotifications() }
+        .onDisappear { Orientation.endDeviceNotifications() }
+        .onReceive(NotificationCenter.default.publisher(for: Orientation.deviceDidRotate)) { _ in
+            Task { @MainActor in
+                islandRight = GamePauseLayout.islandRight()
+                try? await Task.sleep(for: DS.Games.pauseRotateSettle)   // la pantalla termina de girar después del aviso
+                islandRight = GamePauseLayout.islandRight()
+            }
+        }
         .environment(\.colorScheme, .dark)
     }
 
-    /// Acostado: el juego congelado, grande, en lo que deja la barra, con aire hasta ella (no pegado).
+    /// Acostado: el juego congelado, grande, en lo que deja la columna, con aire hasta ella (no pegado). Respeta la zona
+    /// segura de los dos lados (la columna ya va dentro de ella, y del otro lado la isla no tapa el juego); solo el fondo
+    /// negro llega a las orillas (revisión de PV-A: en el 17 Pro el juego quedaba bajo la isla y encimado con la columna).
     private func game(_ frozen: Image, barLeft: Bool, side: CGFloat) -> some View {
         HStack(spacing: 0) {
-            if barLeft { Color.clear.frame(width: side + DS.Space.s2) }
-            ZStack {
-                DS.video
-                frozen.resizable().scaledToFit().padding(DS.Games.pauseAir).accessibilityLabel(Text("El juego, en pausa"))
-            }
-            .contentShape(Rectangle())
-            .onTapGesture(perform: resume)
-            if !barLeft { Color.clear.frame(width: side + DS.Space.s2) }
+            if barLeft { Color.clear.frame(width: side + DS.Games.pauseSideGap) }
+            frozen.resizable().scaledToFit().padding(DS.Games.pauseAir).accessibilityLabel(Text("El juego, en pausa"))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: resume)
+            if !barLeft { Color.clear.frame(width: side + DS.Games.pauseSideGap) }
         }
-        .background(DS.video)
-        .ignoresSafeArea()
+        .background { DS.video.ignoresSafeArea() }
     }
 }
 

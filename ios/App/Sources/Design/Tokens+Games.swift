@@ -127,21 +127,29 @@ extension DS {
         /// El aire de la pausa alrededor de sus controles (PZ-C, el mismo plan que `PausaOrbital`).
         static let pauseAir = CGFloat(PlanDePausa.aire)
         /// Lo alto hasta donde la pausa junta Trucos, Piel y Botones en «Más» (el Duo cerrado mide 678; el SE, 667).
-        static let pauseShort: CGFloat = 700
+        static let pauseShort = CGFloat(PlanDePausa.altoCorto)
         /// El botón de Orbital en un juego: de la orilla de la zona segura a lo que se toca (`BotonOrbitalMedida.aire`).
         static let orbitalButtonInset: CGFloat = BotonOrbitalMedida.aire
         /// El alto del botón «Seguir» de la pausa: lo que se toca 9 de cada 10 veces, grande.
         static let pauseResume = CGFloat(PlanDePausa.altoSeguir)
-        /// PV-A: cuánto turquesa toma el vidrio de «Seguir» (el mismo `PlanDePausa.turquesa` de `PausaOrbital`).
-        static let pauseResumeTint = PlanDePausa.turquesa
+        /// PV-A: el tinte del vidrio de «Seguir», el mismo de `PausaOrbital` (`PlanDePausa.tinteSeguir`: el fondo con turquesa).
+        static let pauseResumeTint = Color(.sRGB, red: PlanDePausa.tinteSeguir.r, green: PlanDePausa.tinteSeguir.g,
+                                           blue: PlanDePausa.tinteSeguir.b, opacity: PlanDePausa.tinteSeguir.a)
         /// MO-B: la foto de un momento (la proporción del GBA) y lo mínimo de ancho de cada una en «Tus momentos».
         static let momentAspect: CGFloat = 3.0 / 2.0
         static let momentMin: CGFloat = 76
-        /// PV-A: el velo de la pausa de pie: suave arriba hasta aquí (el nombre) y, abajo, firme desde `pauseVeilFrom` hasta
-        /// `pauseVeilFull` (los controles se leen sobre un juego claro; con el velo suave, el vidrio tomaba el color del juego).
-        static let pauseVeilTop = PlanDePausa.veloHasta, pauseVeilFrom = PlanDePausa.veloDesde, pauseVeilFull = PlanDePausa.veloPleno
-        /// PV-A: lo alto de la última foto dentro de la cápsula «Tus momentos».
-        static let momentChip: CGFloat = 28
+        /// PV-A: el velo de la pausa va pegado a sus controles (`PlanDePausa.veloAntes`): de pie, empieza esto antes de ellos y
+        /// llega pleno en su orilla (acostado se apaga en `pauseSideVeil`).
+        static let pauseVeilLead = CGFloat(PlanDePausa.veloAntes)
+        /// Acostado: el aire entre la columna y el juego congelado (además del `pauseAir` del juego), y lo que el velo se
+        /// apaga más allá de la columna: justo ese hueco, así nunca oscurece la orilla del juego.
+        static let pauseSideGap = CGFloat(PlanDePausa.huecoLado)
+        static let pauseSideVeil = CGFloat(PlanDePausa.veloLado)
+        /// Lo que tarda la pantalla en terminar de girar de un lado al otro: la pausa vuelve a ver dónde quedó la isla.
+        static let pauseRotateSettle = PlanDePausa.asentarGiro
+        /// PV-A: lo alto de la última foto dentro de la cápsula «Tus momentos»: el círculo menos su aire (`Space.s2` arriba y
+        /// abajo), así la foto es concéntrica con la cápsula.
+        static var momentChip: CGFloat { PlayerPanel.circle - Space.s2 * 2 }
         /// Cuánto se queda «Volviste a un momento · Deshacer» y el aviso de que se borró el más viejo.
         static let undoFor: Duration = .seconds(6)
         static let momentNoticeFor: Duration = .seconds(3)

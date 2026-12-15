@@ -329,6 +329,7 @@ enum Textos {
     }
     /// «Volver» junto a «Seguir» (VoiceOver dice «Volver a Orbital»).
     static var volverCorto: String { ingles ? "Back" : "Volver" }
+    static var mas: String { ingles ? "More" : "Más" }
     static var guardarMomento: String { ingles ? "Save this moment" : "Guardar este momento" }
     static var botones: String { ingles ? "Buttons" : "Botones" }
     static var sonido: String { ingles ? "Sound" : "Sonido" }

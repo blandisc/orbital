@@ -115,13 +115,78 @@ final class PausaOrbitalTests: XCTestCase {
         XCTAssertFalse(consola.contains("\"xmark\"") || consola.contains("0.94"), "sin la ✕ ni el fondo al 94 %")
         XCTAssertFalse(orbital.contains("DS.scrim.ignoresSafeArea()") || escenario.contains("DS.scrim.ignoresSafeArea()"), "sin velo: el juego a la vista")
         // PV-A: «Seguir» toma el mismo turquesa y las teclas son círculos del mismo tamaño en las dos.
-        XCTAssertTrue(tokens.contains("pauseResumeTint = PlanDePausa.turquesa") && consola.contains("PlanDePausa.turquesa"), "el turquesa de «Seguir», del plan")
+        XCTAssertTrue(tokens.contains("PlanDePausa.tinteSeguir.r") && consola.contains("PlanDePausa.tinteSeguir"), "el turquesa de «Seguir», del plan")
+        XCTAssertFalse(consola.contains("PlanDePausa.turquesa)"), "un solo turquesa: no el de la luna a media luz")
+        XCTAssertTrue(tokens.contains("pauseShort = CGFloat(PlanDePausa.altoCorto)") && tokens.contains("pauseVeilLead = CGFloat(PlanDePausa.veloAntes)"),
+                      "lo bajo de la pantalla y el velo, del plan")
+        XCTAssertTrue(tokens.contains("pauseSideVeil = CGFloat(PlanDePausa.veloLado)") && tokens.contains("pauseSideGap = CGFloat(PlanDePausa.huecoLado)")
+                      && tokens.contains("pauseRotateSettle = PlanDePausa.asentarGiro"), "acostado, el mismo velo y el mismo giro en las dos")
+        XCTAssertEqual(PlanDePausa.veloLado, PlanDePausa.huecoLado + PlanDePausa.aire, "el velo de lado llega justo a la orilla del juego")
         XCTAssertTrue(consola.contains("PlanDePausa.circulo") && consola.contains("vidrioDePausa(Circle())"), "las teclas, círculos de vidrio")
         XCTAssertFalse(consola.contains("vidrioDePausa(forma)") || consola.contains("RoundedRectangle(cornerRadius: PlanDePausa"), "sin paneles: ni franja ni barra")
         for (nombre, texto) in [("PausaOrbital", consola), ("GameInsideView", try leer("App/Sources/Screens/Games/GameInsideView.swift")),
                                 ("GameAwayPause", try leer("App/Sources/Screens/Games/GameAwayPause.swift"))] {
             XCTAssertTrue(texto.contains("MandoDePausa.tomar") && texto.contains("MandoDePausa.soltar()"), "\(nombre): B cierra la pausa y luego vuelve al juego")
         }
+    }
+
+    /// Revisión de PV-A: «Seguir» tiene un solo turquesa, el fondo de la pausa mezclado con la luna; la app de consola lo
+    /// ponía a media luz y se veía más claro que en Orbital.
+    func testUnSoloTurquesaParaSeguir() {
+        let t = PlanDePausa.tinteSeguir, f = MarcaOrbital.fondoProfundo, l = MarcaOrbital.luna
+        XCTAssertEqual(t.r, (f.r + l.r) / 2, accuracy: 0.001)
+        XCTAssertEqual(t.g, (f.g + l.g) / 2, accuracy: 0.001)
+        XCTAssertEqual(t.b, (f.b + l.b) / 2, accuracy: 0.001)
+        XCTAssertEqual(t.a, (PlanDePausa.veloAbajo + 1) / 2, accuracy: 0.001, "casi opaco, no a media luz")
+    }
+
+    /// Revisión de PV-A: las teclas van en columnas iguales (los centros parejos aunque «Acelerar ×3» sea más ancho).
+    func testLasTeclasVanEnColumnasIguales() {
+        let tres = PlanDePausa.columnas(ancho: 300, mayor: 80, cuantas: 3, espacio: 8)
+        XCTAssertEqual(tres.cuantas, 3)
+        XCTAssertEqual(tres.celda, (300 - 16) / 3, accuracy: 0.001, "el ancho se reparte parejo")
+        let angosta = PlanDePausa.columnas(ancho: 200, mayor: 80, cuantas: 4, espacio: 8)
+        XCTAssertEqual(angosta.cuantas, 2, "las que caben con la más ancha; el resto abajo")
+        XCTAssertEqual(angosta.celda, 96, accuracy: 0.001)
+        XCTAssertEqual(PlanDePausa.columnas(ancho: nil, mayor: 80, cuantas: 3, espacio: 8).cuantas, 3)
+    }
+
+    /// «Más» como en Orbital: con lo de vez en cuando junto, solo las primeras sueltas; un «Más» de una sola no se hace.
+    func testMasJuntaSoloSiHayMasDeUna() {
+        XCTAssertEqual(PlanDePausa.sueltas(de: 4, junta: true), 2)
+        XCTAssertEqual(PlanDePausa.sueltas(de: 3, junta: true), 3, "un «Más» con una sola tecla no vale")
+        XCTAssertEqual(PlanDePausa.sueltas(de: 4, junta: false), 4)
+        XCTAssertEqual(PlanDePausa.sueltas(de: 5, siempre: 2, junta: true), 2)
+    }
+
+    /// Revisión de PV-A: la pausa de las apps de consola se ve como la de Orbital, también acostada.
+    func testLaDeConsolaSeVeComoLaDeOrbital() throws {
+        let consola = try String(contentsOf: repo.appendingPathComponent("ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
+        // PZ-C: acostada, «Volver | Seguir» abajo, en el rincón del pulgar (columna de alto completo; con letra grande se desliza).
+        XCTAssertTrue(consola.contains("Spacer(minLength: 0)\n            acciones(deLado: true)") && consola.contains("ViewThatFits(in: .vertical)"),
+                      "acostada, las acciones van abajo")
+        XCTAssertTrue(consola.contains("PlanDePausa.juntaEnMas(") && consola.contains("PlanDePausa.sueltas(") && consola.contains("Menu {"),
+                      "acostada junta lo de vez en cuando en «Más», como Orbital")
+        XCTAssertTrue(consola.contains("deLado ? .subheadline.weight(.semibold) : .headline"), "el nombre con la letra de Orbital (de lado, más chica)")
+        XCTAssertTrue(consola.contains("@ScaledMetric(relativeTo: .subheadline) private var altoSeguir = PlanDePausa.altoSeguir")
+                      && consola.contains(".frame(width: altoSeguir, height: altoSeguir).vidrioDePausa(Circle())")
+                      && consola.contains(".frame(maxWidth: .infinity, minHeight: altoSeguir)"),
+                      "de lado, «Volver» del alto de «Seguir», también con letra muy grande")
+        XCTAssertTrue(consola.contains("Image(systemName: \"arrow.uturn.backward\").font(.subheadline.weight(.semibold))"),
+                      "de lado, el ícono de «Volver» con la letra de «Seguir» (labelLarge en Orbital)")
+        XCTAssertFalse(consola.contains(".body.weight("), "la letra de los círculos es la de Orbital (subheadline seminegrita), no body")
+        XCTAssertTrue(consola.contains("let circulo = Image(systemName: simbolo)\n            .font(.subheadline.weight(.semibold))"),
+                      "las teclas con la letra de `PlayerCircleGlyph`")
+        XCTAssertTrue(consola.contains("Toggle(isOn: Binding(get: { activa(tecla) }"), "una tecla que se prende, en «Más», dice si está prendida")
+        XCTAssertTrue(consola.contains("Task.sleep(for: PlanDePausa.asentarGiro)") && !consola.contains(".milliseconds("),
+                      "el tiempo del giro, del plan")
+        XCTAssertTrue(consola.contains("Label(Textos.volverCorto, systemImage: \"arrow.uturn.backward\").font(.subheadline.weight(.semibold))"),
+                      "«Volver» con la letra de siempre…")
+        XCTAssertTrue(consola.contains("Label(Textos.seguir, systemImage: \"play.fill\").font(.subheadline.weight(.semibold))"), "…y «Seguir» con la misma")
+        XCTAssertTrue(consola.contains(".accessibilityLabel(Text(tecla.nombre))"), "VoiceOver dice el nombre de la tecla, no su ícono")
+        XCTAssertTrue(consola.contains("PlanDePausa.columnas("), "las teclas en columnas iguales")
+        XCTAssertTrue(consola.contains("PlanDePausa.veloAntes") && consola.contains(".padding(izquierda ? .trailing : .leading, -lado)")
+                      && consola.contains("PlanDePausa.veloLado"), "el velo pegado a los controles; acostado, del ancho de la columna y el hueco")
     }
 
     /// PM-A: la B cierra al soltarla (así el juego sigue con la B arriba y nunca la recibe).

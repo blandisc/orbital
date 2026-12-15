@@ -46,7 +46,15 @@ public struct PausaOrbital: View {
     let congela: Bool
     /// Las teclas que se alternaron desde que se abrió la pausa.
     @State private var cambiadas: Set<String> = []
+    /// De pie, en la pausa (`espacio`): dónde acaba el nombre y dónde empiezan los controles (el velo va pegado a ellos).
+    @State private var finCabeza: CGFloat = 0
+    @State private var inicioControles: CGFloat = 0
     @Environment(\.verticalSizeClass) private var alto
+    /// De qué lado quedó la isla; se vuelve a leer al girar (de un lado al otro el tamaño no cambia: la columna se quedaba
+    /// junto a la isla, como en Orbital).
+    @State private var islaALaDerecha = Self.leerIsla()
+    /// El alto de «Volver» y «Seguir», que crece con la letra: con letra muy grande las dos siguen midiendo igual.
+    @ScaledMetric(relativeTo: .subheadline) private var altoSeguir = PlanDePausa.altoSeguir
     @Environment(\.dynamicTypeSize) private var letra
 
     public init(juego: String, teclas: [TeclaDePausa], linea: String? = nil, congela: Bool = true, seguir: @escaping () -> Void,
@@ -61,13 +69,15 @@ public struct PausaOrbital: View {
     public var body: some View {
         GeometryReader { caja in
             let forma = PlanDePausa.forma(altoCompacto: alto == .compact && caja.size.width > caja.size.height, islaALaDerecha: islaALaDerecha)
+            let junta = PlanDePausa.juntaEnMas(letraGrande: letra.isAccessibilitySize, duoCerrado: Double(caja.size.height) <= PlanDePausa.altoCorto,
+                                               forma: forma)
+            let sueltas = PlanDePausa.sueltas(de: teclas.count, junta: junta)
             ZStack {
                 // Tocar el juego sigue, como en Orbital.
                 Color.clear.contentShape(Rectangle()).onTapGesture(perform: seguir).accessibilityHidden(true)
-                velo(forma)
                 switch forma {
-                case .abajo: dePie
-                case .lado(let izquierda): acostada(izquierda: izquierda, ancho: PlanDePausa.anchoDeLado(pantalla: caja.size.width))
+                case .abajo: dePie(sueltas: sueltas)
+                case .lado(let izquierda): acostada(izquierda: izquierda, ancho: PlanDePausa.anchoDeLado(pantalla: caja.size.width), sueltas: sueltas)
                 }
             }
         }
@@ -75,24 +85,47 @@ public struct PausaOrbital: View {
         .foregroundStyle(Color(MarcaOrbital.papel))
         .environment(\.colorScheme, .dark)
         .background { Button(Textos.cerrar, action: seguir).keyboardShortcut(.cancelAction).hidden() }
+        .onAppear { UIDevice.current.beginGeneratingDeviceOrientationNotifications() }
+        .onDisappear { UIDevice.current.endGeneratingDeviceOrientationNotifications() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+            Task { @MainActor in
+                islaALaDerecha = Self.leerIsla()
+                try? await Task.sleep(for: PlanDePausa.asentarGiro)   // la pantalla termina de girar después del aviso
+                islaALaDerecha = Self.leerIsla()
+            }
+        }
     }
 
-    private var islaALaDerecha: Bool { Escena.actual?.interfaceOrientation == .landscapeLeft }
+    /// Donde se miden el nombre, los controles y el velo (no la ventana: no se relee en cada cuadro, como en Orbital).
+    nonisolated private static let espacio = "pausa-orbital"
+    private static func leerIsla() -> Bool { Escena.actual?.interfaceOrientation == .landscapeLeft }
     private var aire: CGFloat { CGFloat(PlanDePausa.aire) }
+    private var antes: CGFloat { CGFloat(PlanDePausa.veloAntes) }
+    /// Acostado: lo que el velo se apaga más allá de la columna, el hueco hasta el juego (el mismo de Orbital).
+    private var lado: CGFloat { CGFloat(PlanDePausa.veloLado) }
 
-    /// El velo para leer sobre un juego claro (el `ArtVeil` de Orbital): de pie, arriba suave y abajo firme; de lado, del
-    /// lado de las teclas.
-    @ViewBuilder private func velo(_ forma: PlanDePausa.Forma) -> some View {
+    /// El velo para leer sobre un juego claro (el `ArtVeil` de Orbital, con los mismos valores), pegado a lo que deja leer: de
+    /// pie, suave bajo el nombre y firme desde `veloAntes` antes de los controles hasta abajo; acostado, del ancho de la columna
+    /// y su margen.
+    private func velo(_ forma: PlanDePausa.Forma) -> some View {
         let arriba = Color(MarcaOrbital.fondoProfundo, PlanDePausa.veloArriba), abajo = Color(MarcaOrbital.fondoProfundo, PlanDePausa.veloAbajo)
-        Group {
+        return GeometryReader { caja in
+            let marco = caja.frame(in: .named(Self.espacio))
             switch forma {
             case .abajo:
-                LinearGradient(stops: [.init(color: arriba, location: 0), .init(color: .clear, location: PlanDePausa.veloHasta),
-                                       .init(color: .clear, location: PlanDePausa.veloDesde), .init(color: abajo, location: PlanDePausa.veloPleno),
-                                       .init(color: abajo, location: 1)],
-                               startPoint: .top, endPoint: .bottom)
+                ZStack {
+                    LinearGradient(stops: [.init(color: arriba, location: 0), .init(color: .clear, location: parte(finCabeza + antes, en: marco))],
+                                   startPoint: .top, endPoint: .bottom)
+                    if inicioControles > 0 {
+                        LinearGradient(stops: [.init(color: .clear, location: parte(inicioControles - antes, en: marco)),
+                                               .init(color: abajo, location: parte(inicioControles, en: marco)), .init(color: abajo, location: 1)],
+                                       startPoint: .top, endPoint: .bottom)
+                    }
+                }
             case .lado(let izquierda):
-                LinearGradient(colors: [arriba, .clear], startPoint: izquierda ? .leading : .trailing, endPoint: izquierda ? .trailing : .leading)
+                let pleno = Double(max(marco.width - lado, 0) / max(marco.width, 1))
+                LinearGradient(stops: [.init(color: abajo, location: 0), .init(color: abajo, location: pleno), .init(color: .clear, location: 1)],
+                               startPoint: izquierda ? .leading : .trailing, endPoint: izquierda ? .trailing : .leading)
             }
         }
         .ignoresSafeArea()
@@ -100,86 +133,136 @@ public struct PausaOrbital: View {
         .accessibilityHidden(true)
     }
 
-    private var dePie: some View {
+    /// Dónde cae esta altura de la pantalla en el velo (0 arriba, 1 abajo).
+    private func parte(_ y: CGFloat, en marco: CGRect) -> Double {
+        Double(min(max((y - marco.minY) / max(marco.height, 1), 0), 1))
+    }
+
+    private func dePie(sueltas: Int) -> some View {
         VStack(alignment: .leading, spacing: aire) {
-            cabeza.frame(maxWidth: .infinity, alignment: .leading)
+            cabeza(deLado: false).frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.espacio)).maxY } action: { finCabeza = $0 }
             Spacer(minLength: 0)
-            fila(lista: letra.isAccessibilitySize)
-            acciones(deLado: false)
+            VStack(alignment: .leading, spacing: aire) {
+                fila(lista: letra.isAccessibilitySize, sueltas: sueltas)
+                acciones(deLado: false)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.espacio)).minY } action: { inicioControles = $0 }
         }
         .padding(aire)
         .frame(maxWidth: PlanDePausa.anchoBarra, maxHeight: .infinity)
         .frame(maxWidth: .infinity)
+        .background { velo(.abajo) }
+        .coordinateSpace(name: Self.espacio)   // la de iOS 16 (las apps de consola aún la usan)
     }
 
-    private func acostada(izquierda: Bool, ancho: Double) -> some View {
-        HStack(spacing: 0) {
+    /// Acostado, como en Orbital (PZ-C): la columna de alto completo, el nombre y las teclas arriba y «Volver | Seguir» abajo,
+    /// en el rincón del pulgar; si no cabe (letra grande), se desliza.
+    private func acostada(izquierda: Bool, ancho: Double, sueltas: Int) -> some View {
+        let columna = VStack(alignment: .leading, spacing: aire) {
+            cabeza(deLado: true)
+            fila(lista: letra.isAccessibilitySize, sueltas: sueltas)
+            Spacer(minLength: 0)
+            acciones(deLado: true)
+        }
+        .padding(aire)
+        return HStack(spacing: 0) {
             if !izquierda { Spacer(minLength: 0) }
-            ScrollView {
-                VStack(alignment: .leading, spacing: aire) {
-                    cabeza
-                    fila(lista: letra.isAccessibilitySize)
-                    acciones(deLado: true)
-                }
-                .padding(aire)
+            ViewThatFits(in: .vertical) {
+                columna.frame(maxHeight: .infinity, alignment: .top)
+                ScrollView { columna }
             }
             .frame(width: ancho)
+            .frame(maxHeight: .infinity)
+            .background { velo(.lado(izquierda: izquierda)).padding(izquierda ? .trailing : .leading, -lado) }
             if izquierda { Spacer(minLength: 0) }
         }
     }
 
-    private var cabeza: some View {
+    /// El nombre y la línea de tu partida, con la letra de Orbital (de lado, más chica).
+    private func cabeza(deLado: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(juego).font(.title3.weight(.semibold)).lineLimit(2)
+            Text(juego).font(deLado ? .subheadline.weight(.semibold) : .headline).lineLimit(2)
             if let linea { Text(linea).font(.footnote).foregroundStyle(Color(MarcaOrbital.papel, 0.7)) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
 
-    /// Las teclas: cada una en su círculo de vidrio con el nombre debajo (prendida, en turquesa); con letra grande, en lista
-    /// con el nombre al lado. Acostado caben tres por renglón.
-    private func fila(lista: Bool) -> some View {
-        let orden = lista ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(FlowDePausa(espacio: 8))
+    private func activa(_ tecla: TeclaDePausa) -> Bool { tecla.alterna ? tecla.activa != cambiadas.contains(tecla.id) : tecla.activa }
+
+    private func tocar(_ tecla: TeclaDePausa) {
+        if tecla.alterna { cambiadas.formSymmetricDifference([tecla.id]) }
+        tecla.accion()
+    }
+
+    /// Las teclas: cada una en su círculo de vidrio con el nombre debajo (prendida, en turquesa), en columnas iguales; las que
+    /// no van sueltas, en «Más» (`PlanDePausa.juntaEnMas`, como en Orbital). Con letra grande, en lista con el nombre al lado.
+    private func fila(lista: Bool, sueltas: Int) -> some View {
+        let orden = lista ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(FlowDePausa(espacio: 8))
+        let juntas = Array(teclas.dropFirst(sueltas))
         return orden {
-            ForEach(teclas) { tecla in
-                let activa = tecla.alterna ? tecla.activa != cambiadas.contains(tecla.id) : tecla.activa
-                Button {
-                    if tecla.alterna { cambiadas.formSymmetricDifference([tecla.id]) }
-                    tecla.accion()
-                } label: {
-                    let circulo = Image(systemName: activa ? tecla.simbolo : tecla.simboloApagada ?? tecla.simbolo)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(activa && tecla.alterna ? Color(MarcaOrbital.luna) : Color(MarcaOrbital.papel))
-                        .frame(width: PlanDePausa.circulo, height: PlanDePausa.circulo)
-                        .vidrioDePausa(Circle())
-                    if lista {
-                        HStack(spacing: 12) { circulo; Text(tecla.nombre).font(.subheadline); Spacer(minLength: 0) }
-                    } else {
-                        VStack(spacing: 4) { circulo; Text(tecla.nombre).font(.caption).lineLimit(2).multilineTextAlignment(.center) }
-                            .frame(minWidth: PlanDePausa.circulo)
-                    }
+            ForEach(teclas.prefix(sueltas)) { tecla in
+                Button { tocar(tecla) } label: {
+                    etiqueta(nombre: tecla.nombre, simbolo: activa(tecla) ? tecla.simbolo : tecla.simboloApagada ?? tecla.simbolo,
+                             prendida: activa(tecla) && tecla.alterna, lista: lista)
                 }
                 .contentShape(Rectangle())
-                .accessibilityAddTraits(activa ? .isSelected : [])
+                .accessibilityLabel(Text(tecla.nombre))   // el nombre, no el ícono
+                .accessibilityAddTraits(activa(tecla) ? .isSelected : [])
                 .accessibilityIdentifier("pausa-\(tecla.id)")
+            }
+            if !juntas.isEmpty {
+                Menu {
+                    ForEach(juntas) { tecla in
+                        if tecla.alterna {
+                            // Sonido y Botones también en «Más» dicen si están prendidos (con su palomita, y VoiceOver lo dice).
+                            Toggle(isOn: Binding(get: { activa(tecla) }, set: { _ in tocar(tecla) })) {
+                                Label(tecla.nombre, systemImage: activa(tecla) ? tecla.simbolo : tecla.simboloApagada ?? tecla.simbolo)
+                            }
+                        } else {
+                            Button { tocar(tecla) } label: { Label(tecla.nombre, systemImage: tecla.simbolo) }
+                        }
+                    }
+                } label: {
+                    etiqueta(nombre: Textos.mas, simbolo: "ellipsis", prendida: false, lista: lista)
+                }
+                .accessibilityLabel(Text(Textos.mas))
+                .accessibilityIdentifier("pausa-mas")
             }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// «Volver» (sale directo; de lado, solo su círculo) y «Seguir», ancho, de vidrio con turquesa, en el rincón del pulgar.
+    private func etiqueta(nombre: String, simbolo: String, prendida: Bool, lista: Bool) -> some View {
+        // La letra de los círculos del reproductor de Orbital (`PlayerCircleGlyph`: subheadline seminegrita).
+        let circulo = Image(systemName: simbolo)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(prendida ? Color(MarcaOrbital.luna) : Color(MarcaOrbital.papel))
+            .frame(width: PlanDePausa.circulo, height: PlanDePausa.circulo)
+            .vidrioDePausa(Circle())
+        return Group {
+            if lista {
+                HStack(spacing: 12) { circulo; Text(nombre).font(.subheadline); Spacer(minLength: 0) }
+            } else {
+                VStack(spacing: 4) { circulo; Text(nombre).font(.caption).lineLimit(2).multilineTextAlignment(.center) }
+                    .frame(minWidth: PlanDePausa.circulo)
+            }
+        }
+    }
+
+    /// «Volver» (sale directo; de lado, solo su círculo, del alto de «Seguir») y «Seguir», ancho, de vidrio con el turquesa de
+    /// `PlanDePausa.tinteSeguir`, en el rincón del pulgar. Las dos con la misma letra: la jerarquía la da el turquesa.
     private func acciones(deLado: Bool) -> some View {
         HStack(spacing: 8) {
             Button(action: volver) {
                 Group {
                     if deLado {
-                        Image(systemName: "arrow.uturn.backward").font(.body.weight(.semibold))
-                            .frame(width: PlanDePausa.circulo, height: PlanDePausa.circulo).vidrioDePausa(Circle())
+                        Image(systemName: "arrow.uturn.backward").font(.subheadline.weight(.semibold))
+                            .frame(width: altoSeguir, height: altoSeguir).vidrioDePausa(Circle())
                     } else {
-                        Label(Textos.volverCorto, systemImage: "arrow.uturn.backward").font(.body.weight(.semibold))
-                            .padding(.horizontal, 16).frame(minHeight: PlanDePausa.altoSeguir).vidrioDePausa(Capsule())
+                        Label(Textos.volverCorto, systemImage: "arrow.uturn.backward").font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 16).frame(minHeight: altoSeguir).vidrioDePausa(Capsule())
                     }
                 }
                 .contentShape(Capsule())
@@ -187,9 +270,10 @@ public struct PausaOrbital: View {
             .accessibilityLabel(Textos.volver)
             .accessibilityIdentifier("pausa-volver")
             Button(action: seguir) {
-                Label(Textos.seguir, systemImage: "play.fill").font(.title3.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: PlanDePausa.altoSeguir)
-                    .vidrioDePausa(Capsule(), tinte: Color(MarcaOrbital.luna, PlanDePausa.turquesa))
+                let t = PlanDePausa.tinteSeguir
+                Label(Textos.seguir, systemImage: "play.fill").font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: altoSeguir)
+                    .vidrioDePausa(Capsule(), tinte: Color(.sRGB, red: t.r, green: t.g, blue: t.b, opacity: t.a))
                     .contentShape(Capsule())
             }
             .accessibilityIdentifier("pausa-seguir")
@@ -249,46 +333,47 @@ extension View {
                     .clipShape(forma)
             }
         } else {
-            background(forma.fill(tinte ?? Color(MarcaOrbital.tecla, 0.8)).background(forma.fill(.ultraThinMaterial)))
+            background(forma.fill(tinte ?? Color(MarcaOrbital.tecla, PlanDePausa.veloAbajo)))
         }
     }
 }
 
-/// Las teclas en renglones: las que caben en el ancho, y el resto abajo (acostado, tres por renglón).
+/// Las teclas en columnas iguales (los centros quedan parejos aunque un nombre sea más largo, como en Orbital): tantas por
+/// renglón como quepan con la más ancha, y el resto abajo.
 struct FlowDePausa: Layout {
     var espacio: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let filas = acomodar(ancho: proposal.width ?? .infinity, subviews: subviews)
-        let alto = filas.map { $0.alto }.reduce(0, +) + espacio * CGFloat(max(filas.count - 1, 0))
-        return CGSize(width: proposal.width ?? filas.map { $0.ancho }.max() ?? 0, height: alto)
+        let (n, celda) = columnas(ancho: proposal.width, subviews: subviews)
+        let altos = renglones(n: n, subviews: subviews)
+        return CGSize(width: proposal.width ?? (celda * CGFloat(n) + espacio * CGFloat(max(n - 1, 0))),
+                      height: altos.reduce(0, +) + espacio * CGFloat(max(altos.count - 1, 0)))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (n, celda) = columnas(ancho: bounds.width, subviews: subviews)
+        let altos = renglones(n: n, subviews: subviews)
         var y = bounds.minY
-        for fila in acomodar(ancho: bounds.width, subviews: subviews) {
-            var x = bounds.minX
-            for i in fila.indices {
-                let tam = subviews[i].sizeThatFits(.unspecified)
-                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(tam))
-                x += tam.width + espacio
+        for (r, alto) in altos.enumerated() {
+            for c in 0 ..< n where r * n + c < subviews.count {
+                let x = bounds.minX + CGFloat(c) * (celda + espacio) + celda / 2
+                subviews[r * n + c].place(at: CGPoint(x: x, y: y), anchor: .top, proposal: ProposedViewSize(width: celda, height: nil))
             }
-            y += fila.alto + espacio
+            y += alto + espacio
         }
     }
 
-    private func acomodar(ancho: CGFloat, subviews: Subviews) -> [(indices: [Int], ancho: CGFloat, alto: CGFloat)] {
-        var filas: [(indices: [Int], ancho: CGFloat, alto: CGFloat)] = []
-        var actual: [Int] = [], x: CGFloat = 0, alto: CGFloat = 0
-        for (i, vista) in subviews.enumerated() {
-            let tam = vista.sizeThatFits(.unspecified)
-            if !actual.isEmpty, x + espacio + tam.width > ancho {
-                filas.append((actual, x, alto)); actual = []; x = 0; alto = 0
-            }
-            x += (actual.isEmpty ? 0 : espacio) + tam.width; alto = max(alto, tam.height); actual.append(i)
+    /// Cuántas columnas caben con la tecla más ancha y lo ancho de cada una (el ancho se reparte parejo).
+    func columnas(ancho: CGFloat?, subviews: Subviews) -> (Int, CGFloat) {
+        let mayor = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        let c = PlanDePausa.columnas(ancho: ancho.map(Double.init), mayor: Double(mayor), cuantas: subviews.count, espacio: Double(espacio))
+        return (c.cuantas, CGFloat(c.celda))
+    }
+
+    private func renglones(n: Int, subviews: Subviews) -> [CGFloat] {
+        stride(from: 0, to: subviews.count, by: n).map { inicio in
+            subviews[inicio ..< min(inicio + n, subviews.count)].map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
         }
-        if !actual.isEmpty { filas.append((actual, x, alto)) }
-        return filas
     }
 }
 #endif

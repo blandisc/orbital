@@ -92,6 +92,7 @@ TRANSLATIONS = {
     "Momentos · %@": "Moments · %@",
     "Esconde tus momentos": "Hides your moments",
     "Muestra tus momentos": "Shows your moments",
+    "Abierta": "Open", "Cerrada": "Closed",
     "Volver aquí": "Go back here", "Volviste a ese momento": "You went back to that moment",
     "Volviste a ese momento. «Deshacer» está arriba.": "You went back to that moment. “Undo” is at the top.",
     "Vuelve a este momento": "Goes back to this moment", "¿Borrar este momento?": "Delete this moment?",

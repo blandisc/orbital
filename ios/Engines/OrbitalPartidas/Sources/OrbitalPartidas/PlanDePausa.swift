@@ -24,10 +24,30 @@ public enum PlanDePausa {
     public static let circulo: Double = 44
     /// Cuánto turquesa toma el vidrio de «Seguir» (hasta su orilla, como el ×2 del reproductor).
     public static let turquesa: Double = 0.5
-    /// El velo sobre el juego para leer el nombre y los controles (el `ArtVeil` de Orbital): arriba suave hasta `veloHasta`;
-    /// abajo, firme desde `veloDesde` hasta `veloPleno` (con un velo suave, el vidrio tomaba el color de un juego claro).
+    /// El tinte de «Seguir», uno solo para las dos piezas: el fondo de la pausa (`veloAbajo`) mezclado con el turquesa de
+    /// Orbital (`MarcaOrbital.luna`) en `turquesa`. Antes la app de consola ponía el turquesa a media luz y se veía más claro.
+    public static let tinteSeguir: (r: Double, g: Double, b: Double, a: Double) = {
+        let fondo = MarcaOrbital.fondoProfundo, luna = MarcaOrbital.luna
+        func mezcla(_ de: Double, _ a: Double) -> Double { de + (a - de) * turquesa }
+        return (mezcla(fondo.r, luna.r), mezcla(fondo.g, luna.g), mezcla(fondo.b, luna.b), mezcla(veloAbajo, 1))
+    }()
+    /// El velo sobre el juego para leer el nombre y los controles (el `ArtVeil` de Orbital): suave (`veloArriba`) bajo el
+    /// nombre y firme (`veloAbajo`) bajo los controles. Va pegado a ellos, no a partes fijas de la pantalla: de pie empieza
+    /// `veloAntes` arriba de los controles y llega pleno en su orilla (el juego no queda apagado); el de arriba se acaba
+    /// `veloAntes` abajo del nombre; acostado, cubre la columna y se apaga en `veloLado` más allá de ella.
     public static let veloArriba: Double = 0.62, veloAbajo: Double = 0.92
-    public static let veloHasta: Double = 0.3, veloDesde: Double = 0.35, veloPleno: Double = 0.8
+    public static let veloAntes: Double = 48
+    /// Acostado: el hueco entre la columna y el juego (además del `aire` del juego) y lo que el velo se apaga más allá de la
+    /// columna, justo ese hueco: nunca oscurece la orilla del juego. El mismo en las dos piezas.
+    public static let huecoLado: Double = 8
+    public static let veloLado: Double = huecoLado + aire
+    /// Lo que tarda la pantalla en terminar de girar de un lado al otro después del aviso: la pausa vuelve a ver dónde quedó
+    /// la isla (de un lado al otro el tamaño no cambia y la columna se quedaba junto a ella).
+    public static let asentarGiro: Duration = .milliseconds(400)
+    /// Lo alto hasta donde la pausa junta lo de vez en cuando en «Más» (el Duo cerrado mide 678; el SE, 667).
+    public static let altoCorto: Double = 700
+    /// Las teclas que siempre van sueltas (Sonido y Acelerar en Orbital): las primeras de la lista.
+    public static let sueltasSiempre = 2
 
     /// Dónde van los controles.
     public enum Forma: Equatable, Sendable {
@@ -51,6 +71,20 @@ public enum PlanDePausa {
     /// letra grande, en el Duo cerrado y acostado. Sonido y Acelerar siempre van sueltos.
     public static func juntaEnMas(letraGrande: Bool, duoCerrado: Bool, forma: Forma) -> Bool {
         letraGrande || duoCerrado || forma.deLado
+    }
+
+    /// Cuántas de `total` teclas van sueltas: todas, o las primeras `siempre` cuando se junta lo demás en «Más». Un «Más» con
+    /// una sola tecla no se hace (va suelta).
+    public static func sueltas(de total: Int, siempre: Int = sueltasSiempre, junta: Bool) -> Int {
+        junta && total > siempre + 1 ? siempre : total
+    }
+
+    /// Las teclas en columnas iguales: cuántas caben por renglón con la más ancha (`mayor`) y lo ancho de cada una, repartiendo
+    /// el ancho parejo (los centros quedan parejos aunque un nombre sea más largo). Sin ancho, una por tecla.
+    public static func columnas(ancho: Double?, mayor: Double, cuantas: Int, espacio: Double) -> (cuantas: Int, celda: Double) {
+        guard let ancho, ancho.isFinite, cuantas > 0 else { return (max(cuantas, 1), mayor) }
+        let n = max(1, min(cuantas, Int((ancho + espacio) / (mayor + espacio))))
+        return (n, (ancho - espacio * Double(n - 1)) / Double(n))
     }
 
     /// Lo ancho de la columna de lado en una pantalla de este ancho.

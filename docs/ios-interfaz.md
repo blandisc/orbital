@@ -690,11 +690,16 @@ encabezado de «Tus momentos», a la vista aunque todavía no haya ninguno; arri
 14 dic 2026). `DesignRulesTests.testThePauseSaysJustTheGameAndSavesWithTheMoments` lo cuida.
 **La pausa de un juego se ve como los controles del reproductor: controles sueltos en vidrio oscuro, sin paneles** (PV-A,
 Fer, 14 dic 2026: «Como el reproductor»). Sin franja ni barra ni brillos: el nombre y la línea de tu partida arriba sobre el
-velo del reproductor (`ArtVeil`); cada tecla en el círculo de los botones del reproductor (`PlayerCircleGlyph`) con su nombre
-debajo, prendida en turquesa; tus momentos, una cápsula con la última foto y la cuenta que se abre en los tres últimos y
-«Todos», con «Guardar» en su círculo al lado; «Volver» en cápsula (de lado, solo el círculo) y «Seguir» ancho, de vidrio
-teñido de turquesa hasta su orilla (la regla del ×2). La pausa respeta la zona segura (en el Duo cerrado el nombre quedaba
-bajo la cámara). `DesignRulesTests.testThePauseLooksLikeThePlayerControls` falla si vuelve un panel.
+velo del reproductor (`ArtVeil`), pegado a lo que deja leer (de pie, firme desde un poco antes de los controles; acostado, del
+ancho de la columna), así el juego no queda apagado; cada tecla en el círculo de los botones del reproductor
+(`PlayerCircleGlyph`) con su nombre debajo, en columnas iguales y prendida en turquesa; «Todos» es una tecla más; tus
+momentos, una cápsula con la última foto (redonda como ella; sin ninguno, solo el ícono) y la cuenta, que se abre en los tres
+últimos, con «Guardar» en su círculo en la orilla; «Volver» y «Seguir» con la misma letra y del mismo alto («Seguir» ancho,
+de vidrio teñido de turquesa hasta su orilla, la regla del ×2). Acostado, el juego respeta la isla y no se encima con la
+columna (el velo se apaga en el hueco entre los dos), y al girar el iPhone de un lado al otro la columna se pasa al lado
+contrario de la isla. Las fotos de los momentos llevan su orilla fina. La de las consolas (`PausaOrbital`) es igual, del mismo
+`PlanDePausa` (un solo turquesa, el mismo velo, «Más» acostada). `DesignRulesTests.testThePauseLooksLikeThePlayerControls`
+cuenta los vidrios y sus formas y falla si vuelve un panel (`testThePauseGlassCheckSeesAPanel` prueba que lo ve).
 
 Lo que se juega dentro de Orbital es de Orbital: ni la piel, ni la ficha, ni la cortina, ni la lista dicen «con Delta»
 (Fer, 2 dic 2026: «que diga Orbital en vez de Delta»). La piel estándar se llama «Orbital». La misma prueba falla si alguien

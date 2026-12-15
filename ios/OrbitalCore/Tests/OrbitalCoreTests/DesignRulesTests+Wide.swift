@@ -198,10 +198,12 @@ extension DesignRulesTests {
     /// todo se ve medio feo»). Y en la Mac los íconos del tipo van de línea (el rollo relleno se veía como bloque).
     func testMacGlassControlsHaveABase() throws {
         let files = try sources(["Design", "Screens"])
-        let player = ["PlayerControls.swift", "SubtitlePanel.swift", "PlayerIndicators.swift",   // ↺ del aviso de la imagen: va sobre el video
-                      "GamePause.swift"]   // PV-A: los controles de la pausa van sobre el juego, como los del reproductor
+        let player = ["PlayerControls.swift", "SubtitlePanel.swift", "PlayerIndicators.swift"]   // ↺ del aviso de la imagen: va sobre el video
+        // PV-A: en la pausa de un juego, solo los renglones marcados (van sobre el juego, como los del reproductor), no el archivo.
+        let overGame = "// sobre el juego, como el reproductor"
         for file in files where !player.contains(file.name) {
             for (i, line) in file.lines.enumerated() where line.contains(".glassEffect(.regular.interactive(), in: Capsule())") || line.contains(".glassEffect(.regular.interactive(), in: Circle())") {
+                if file.name == "GamePause.swift", line.contains(overGame) { continue }
                 let next = i + 1 < file.lines.count ? file.lines[i + 1] : ""
                 XCTAssertTrue(next.contains(".macPillBase("), "\(file.name):\(i + 1): un control de vidrio sin su base en la Mac")
             }

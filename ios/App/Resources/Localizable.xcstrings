@@ -2770,6 +2770,17 @@
         }
       }
     },
+    "Abierta": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        }
+      }
+    },
     "Abierto": {
       "extractionState": "manual",
       "localizations": {
@@ -7678,6 +7689,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Middle"
+          }
+        }
+      }
+    },
+    "Cerrada": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closed"
           }
         }
       }

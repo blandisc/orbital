@@ -24,7 +24,8 @@ struct ArtVeil: View {
     var kind: Kind = .bottom
     /// `bottom`: dónde empieza a oscurecer (0 arriba, 1 abajo). `top`: dónde se acaba. `both`: dónde queda claro.
     var at: Double = 0.5
-    /// `bottom`: dónde llega a su color pleno (1: hasta abajo; menos, si el texto ocupa más alto).
+    /// `bottom`: dónde llega a su color pleno (1: hasta abajo; menos, si el texto ocupa más alto). `leading`: hasta dónde se
+    /// queda pleno antes de apagarse (1: se apaga desde la orilla).
     var until: Double = 1
     var strength: Strength = .strong
 
@@ -41,7 +42,8 @@ struct ArtVeil: View {
         case .full:
             LinearGradient(colors: [DS.scrim, color], startPoint: .top, endPoint: .bottom)   // ds-exception: la pieza del velo
         case .leading:
-            LinearGradient(colors: [color, .clear], startPoint: .leading, endPoint: .trailing)
+            LinearGradient(stops: [.init(color: color, location: 0), .init(color: color, location: until < 1 ? until : 0), .init(color: .clear, location: 1)],
+                           startPoint: .leading, endPoint: .trailing)
         case .heroFoot:
             let v = DS.Backdrop.heroFootVeil
             LinearGradient(stops: [.init(color: DS.backdropDeep.opacity(v.foot), location: 0), .init(color: DS.backdropDeep.opacity(v.mid), location: v.midAt),   // ds-exception: la pieza del velo

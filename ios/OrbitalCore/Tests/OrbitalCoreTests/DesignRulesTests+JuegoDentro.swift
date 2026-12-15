@@ -1,4 +1,5 @@
 import XCTest
+import OrbitalCore
 
 /// Una sola pausa de juego, oscura y con la salida a la vista (docs/ios-interfaz.md). 2 dic: Fer no encontraba cómo volver del
 /// menú de un juego. 3 dic (PX-B): la pausa clara no se leía sobre un juego claro, y la de muestra y la de dentro eran dos.
@@ -183,24 +184,93 @@ extension DesignRulesTests {
     func testThePauseLooksLikeThePlayerControls() throws {
         let all = try sources([""])
         func code(_ name: String) throws -> String { try XCTUnwrap(all.first { $0.name == name }, name).lines.joined(separator: "\n") }
-        let piece = try code("GamePause.swift"), stage = try code("GamePauseStage.swift")
+        let piece = try code("GamePause.swift"), stage = try code("GamePauseStage.swift"), moments = try code("GameMoments.swift")
         let consola = try String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
+        // Sin paneles: cada vidrio es un círculo o una cápsula, recortado a su forma, y no hay otros.
+        XCTAssertEqual(Self.pauseGlassOffenders(piece, kind: .orbital), [], "GamePause: solo círculos y cápsulas de vidrio")
+        XCTAssertEqual(Self.pauseGlassOffenders(stage, kind: .orbital), [], "GamePauseStage: sin vidrio propio")
+        XCTAssertEqual(Self.pauseGlassOffenders(consola, kind: .consola), [], "PausaOrbital: solo vidrioDePausa(Circle()) y vidrioDePausa(Capsule())")
+        XCTAssertEqual(piece.components(separatedBy: ".glassEffect(").count - 1, 4,
+                       "GamePause: «Volver» (cápsula y, de lado, círculo), «Seguir» y la cápsula de momentos (las teclas usan el círculo del reproductor)")
+        XCTAssertEqual(stage.components(separatedBy: ".glassEffect(").count - 1, 0)
+        XCTAssertEqual(consola.components(separatedBy: ".vidrioDePausa(").count - 1, 4, "PausaOrbital: la tecla, «Volver» (círculo y cápsula) y «Seguir»")
         for (name, text) in [("GamePause", piece), ("GamePauseStage", stage), ("PausaOrbital", consola)] {
-            XCTAssertFalse(text.contains("gamePauseGlass") || text.contains("GamePauseGlass") || text.contains("vidrioDePausa(forma)"),
-                           "\(name): sin franja ni barra de vidrio (PV-A)")
-            // Un panel es un vidrio en un rectángulo redondeado; en la pausa el vidrio va en círculos y cápsulas (y en «Todos»).
-            let panels = text.components(separatedBy: "\n").filter { $0.contains("glassEffect(") && $0.contains("RoundedRectangle") && !$0.contains("DS.Radius.sm") }
-            XCTAssertTrue(panels.isEmpty, "\(name): sin paneles de vidrio detrás de varios controles: \(panels)")
             XCTAssertFalse(text.contains("RadialGradient(") || text.contains("dsSecondaryButton"), "\(name): sin brillos ni cajitas")
         }
         XCTAssertTrue(piece.contains("PlayerCircleGlyph(symbol: symbol, tint:"), "cada tecla es el círculo de los botones del reproductor")
-        XCTAssertTrue(piece.contains("ArtVeil(kind:"), "el nombre y los controles se leen sobre el velo del reproductor (`ArtVeil`), nunca un degradado a mano")
-        XCTAssertFalse(piece.contains("LinearGradient("), "el velo es `ArtVeil`")
+        XCTAssertTrue(piece.contains("GamePauseKeyLabel(name: Text(\"Todos\")"), "«Todos» es una tecla más, no una cajita")
+        XCTAssertTrue(piece.contains("ArtVeil(kind:") && !piece.contains("LinearGradient("), "el velo es `ArtVeil`, nunca un degradado a mano")
         XCTAssertTrue(piece.contains("Tus momentos · \\(total) de \\(InsideStates.keep)") && piece.contains("Momentos · \\(total)"),
                       "tus momentos son una cápsula con la cuenta (de lado, corta)")
-        XCTAssertTrue(piece.contains("DS.scrimStrong.mix(with: DS.switchOn, by: DS.Games.pauseResumeTint)"), "«Seguir» es vidrio teñido de turquesa")
+        XCTAssertTrue(piece.contains(".glassEffect(.regular.tint(DS.Games.pauseResumeTint).interactive(), in: Capsule())"), "«Seguir» es vidrio teñido de turquesa")
         let play = try code("GamePlayView.swift")
         XCTAssertTrue(play.contains(".overlay { if paused { pause.gamePauseTransition() } }"),
                       "la pausa de muestra respeta la zona segura (en el Duo cerrado el nombre quedaba bajo la cámara)")
+        // Revisión de PV-A (14 dic 2026).
+        XCTAssertEqual(piece.components(separatedBy: ".frame(maxWidth: .infinity, alignment: big ? .leading : .center)").count - 1, 2,
+                       "las teclas (y «Más») en columnas iguales: los centros parejos")
+        XCTAssertTrue(piece.contains("Spacer(minLength: 0)   // «Guardar» en la orilla"), "«Guardar» en la orilla derecha")
+        XCTAssertTrue(piece.contains("@ScaledMetric(relativeTo: .subheadline) private var resumeHeight = DS.Games.pauseResume")
+                      && piece.contains(".frame(width: resumeHeight, height: resumeHeight)") && piece.contains(".frame(maxWidth: .infinity, minHeight: resumeHeight)"), "de lado, «Volver» del alto de «Seguir»")
+        XCTAssertTrue(piece.contains("Label(\"Volver\", systemImage: \"arrow.uturn.backward\").recipe(.labelLarge, color: DS.text)")
+                      && piece.contains("Label(\"Seguir\", systemImage: \"play.fill\").recipe(.labelLarge, color: DS.text)"),
+                      "«Volver» y «Seguir» con la misma letra: la jerarquía la da el turquesa")
+        XCTAssertTrue(piece.contains(".accessibilityLabel(key.name)"), "VoiceOver dice el nombre de la tecla, no su ícono")
+        XCTAssertTrue(piece.contains(".accessibilityValue(expanded ? Text(\"Abierta\") : Text(\"Cerrada\"))"), "la cápsula dice si está abierta")
+        XCTAssertTrue(piece.contains("GameMomentPhoto(photo: last.photo, round: true)") && !piece.contains("GameMomentPhoto(photo: moments.first?.photo)"),
+                      "la foto de la cápsula, redonda como ella; sin momentos, solo el ícono")
+        XCTAssertTrue(moments.components(separatedBy: ".strokeBorder(DS.hairline, lineWidth: DS.Stroke.hairline)").count - 1 == 2, "las fotos con su orilla: no se pierden en un juego oscuro")
+        XCTAssertTrue(piece.contains("controlsTop: veilControls") && piece.contains("-DS.Games.pauseSideVeil)"),
+                      "el velo pegado a los controles (de pie) y a la columna (acostado), no a partes fijas de la pantalla")
+        XCTAssertEqual(stage.components(separatedBy: "ignoresSafeArea").count - 1, 1, "acostado, el juego respeta la zona segura (la isla); solo el fondo llega a la orilla")
+        XCTAssertTrue(stage.contains(".background { DS.video.ignoresSafeArea() }"))
+        // El velo de las consolas, con los valores del `ArtVeil` de Orbital (suave bajo el nombre, firme bajo los controles).
+        let plan = try String(contentsOf: Self.iosRoot.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PlanDePausa.swift"), encoding: .utf8)
+        XCTAssertTrue(plan.contains("veloArriba: Double = \(DesignTokens.Opacity.scrim), veloAbajo: Double = \(DesignTokens.Opacity.scrimStrong)"),
+                      "el velo de PausaOrbital tiene los valores del de Orbital")
+    }
+
+    /// Qué de la pausa no es un control suelto de vidrio: un vidrio que no es círculo ni cápsula, un vidrio sin recortar (el
+    /// tinte no llega a la orilla), un rectángulo redondeado o un material (un panel). En la de las consolas, el vidrio solo va
+    /// en `vidrioDePausa` y se llama con un círculo o una cápsula escritos ahí (no una forma guardada en una variable).
+    enum PauseKind { case orbital, consola }
+    static func pauseGlassOffenders(_ text: String, kind: PauseKind) -> [String] {
+        let lines = text.components(separatedBy: "\n")
+        var offenders: [String] = []
+        for (i, line) in lines.enumerated() {
+            let code = line.components(separatedBy: "//").first ?? line
+            if code.contains("RoundedRectangle") || code.contains(".rect(") || code.contains("Material") { offenders.append(line) }
+            switch kind {
+            case .orbital:
+                guard code.contains(".glassEffect(") else { continue }
+                let shape = code.contains("in: Circle())") ? "Circle()" : code.contains("in: Capsule())") ? "Capsule()" : nil
+                let next = i + 1 < lines.count ? lines[i + 1] : ""
+                if shape == nil || !next.contains(".clipShape(\(shape ?? ""))") { offenders.append(line) }
+            case .consola:
+                if code.contains(".glassEffect("), !code.contains("in: forma)") { offenders.append(line) }
+                if code.contains(".vidrioDePausa("), !code.contains(".vidrioDePausa(Circle()") && !code.contains(".vidrioDePausa(Capsule()") {
+                    offenders.append(line)
+                }
+            }
+        }
+        return offenders
+    }
+
+    /// La prueba de arriba de verdad ve un panel: el viejo (una forma guardada en una variable, vidrio grande) y uno de la
+    /// consola; y deja pasar un control suelto bien hecho.
+    func testThePauseGlassCheckSeesAPanel() {
+        let oldPanel = """
+            let shape = RoundedRectangle(cornerRadius: DS.Games.pauseRadius, style: .continuous)
+            content.background { shape.fill(.clear).glassEffect(.regular.tint(DS.scrimStrong), in: shape) }
+            """
+        XCTAssertEqual(Self.pauseGlassOffenders(oldPanel, kind: .orbital).count, 2)
+        XCTAssertEqual(Self.pauseGlassOffenders("x.glassEffect(.regular, in: .rect(cornerRadius: 20))\n.clipShape(Capsule())", kind: .orbital).count, 2,
+                       "un panel redondeado: la forma y el vidrio que no es círculo ni cápsula")
+        XCTAssertEqual(Self.pauseGlassOffenders("Capsule().fill(.clear)\n.glassEffect(.regular.interactive(), in: Capsule())\n.padding()", kind: .orbital).count, 1,
+                       "sin recortar, el tinte no llega a la orilla")
+        XCTAssertEqual(Self.pauseGlassOffenders("let panel = Capsule()\nvista.vidrioDePausa(panel)", kind: .consola).count, 1)
+        XCTAssertEqual(Self.pauseGlassOffenders("vista.background(.ultraThinMaterial)", kind: .consola).count, 1)
+        XCTAssertEqual(Self.pauseGlassOffenders("Capsule().fill(.clear)\n.glassEffect(.regular.interactive(), in: Capsule())\n.clipShape(Capsule())", kind: .orbital), [])
+        XCTAssertEqual(Self.pauseGlassOffenders("x.vidrioDePausa(Circle())\ny.vidrioDePausa(Capsule(), tinte: t)", kind: .consola), [])
     }
 }
