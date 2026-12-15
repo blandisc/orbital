@@ -18,6 +18,7 @@ struct GameMomentsGallery: View {
     let open: (GameMoment) -> Void
     let delete: (GameMoment) -> Void
     let save: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollView {
@@ -29,7 +30,7 @@ struct GameMomentsGallery: View {
                     Button(action: save) {
                         VStack(alignment: .leading, spacing: DS.Space.s1) {
                             GameMomentPhoto(photo: nil, saveSlot: true)
-                            Text("Guardar ahora").recipe(.caption, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
+                            Text("Guardar ahora").recipe(.caption, color: DS.textMuted).momentCaption(big: typeSize.isAccessibilitySize)
                         }
                     }
                     .buttonStyle(.plain)
@@ -51,6 +52,7 @@ struct GameMomentButton: View {
     /// Con cuándo fue debajo; sin él cuando quien lo usa lo pone al lado de otra cosa (acostado, junto a «Todos»).
     var caption = true
     @State private var confirming = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button { open(moment) } label: {
@@ -58,7 +60,7 @@ struct GameMomentButton: View {
                 GameMomentPhoto(photo: moment.photo)
                 if caption {
                     Text(moment.date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
-                        .recipe(.caption, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.statScale)   // acostado, la celda es angosta
+                        .recipe(.caption, color: DS.textMuted).momentCaption(big: typeSize.isAccessibilitySize)   // acostado, la celda es angosta
                 }
             }
         }
@@ -112,5 +114,14 @@ struct GameMomentPhoto: View {
             else if !saveSlot { card.strokeBorder(DS.hairline, lineWidth: DS.Stroke.hairline) }
         }
         .accessibilityHidden(true)
+    }
+}
+
+private extension View {
+    /// Lo que va debajo de una foto de momento (cuándo fue, «Guardar ahora»): en su celda angosta, un renglón que se achica;
+    /// con letra muy grande, hasta dos y más achicado, nunca más chico que con la letra normal (en «Tus momentos» quedaba
+    /// «hace…» y «Guard…», 15 dic 2026).
+    func momentCaption(big: Bool) -> some View {
+        lineLimit(big ? 2 : 1).minimumScaleFactor(big ? DS.Games.pauseNameShrink : DS.Size.statScale).fixedSize(horizontal: false, vertical: true)
     }
 }

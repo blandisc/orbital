@@ -237,6 +237,13 @@ extension DesignRulesTests {
         XCTAssertTrue(piece.contains(".minimumScaleFactor(DS.Size.statScale).dsChromeType()"), "«Momentos · 2» con tope de letra: con letra muy grande quedaba «M…»")
         XCTAssertTrue(piece.contains("DS.Symbol.missingGame).font(DS.TextRecipe.secondary.font).foregroundStyle(DS.textMuted).dsChromeType()"),
                       "sin momentos, el ícono de la cápsula también con tope (con letra muy grande se salía de ella)")
+        // Regla 16 (15 dic 2026): con letra muy grande, «Tus momentos» cortaba «hace…» y «Guard…», y el accesorio de la barra
+        // («Elden Ring · Jugando en la consola») se salía y se encimaba sobre «Jugar».
+        XCTAssertEqual(moments.components(separatedBy: ".momentCaption(big: typeSize.isAccessibilitySize)").count - 1, 2, "los pies de foto de los momentos se leen enteros")
+        XCTAssertTrue(try code("Projection.swift").contains("tabViewBottomAccessory(isEnabled: isEnabled) { content().dsChromeType() }"),
+                      "el accesorio de la barra de pestañas es una barra fija: su letra tiene tope")
+        XCTAssertTrue(try code("GameDetailView.swift").contains("let base = typeSize.isAccessibilitySize ? DS.TitleAction.heroAspectMaxLarge"),
+                      "con letra de accesibilidad el arte de la ficha del juego cede, como en la de una película: «Jugar» a la vista")
         XCTAssertTrue(piece.contains("private var headShrink: CGFloat { bigType ? DS.Games.pauseNameShrink : 1 }"), "el nombre, nunca más chico que con letra normal")
         XCTAssertTrue(piece.contains("let big = inline || typeSize.isAccessibilitySize") && piece.contains(".lineLimit(big ? 1 : 2).minimumScaleFactor(big ? DS.Games.pauseNameShrink : 1)"),
                       "«Todos» y las teclas: ícono con tope y nombre en un renglón que se achica")

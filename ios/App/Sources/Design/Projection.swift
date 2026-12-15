@@ -275,7 +275,9 @@ struct TVAccessory: View {
 extension View {
     /// El accesorio de la barra de pestañas solo mientras hay algo que enseñar (`isEnabled` es de iOS 26.1; en 26.0 no se pone).
     @ViewBuilder func bottomAccessory<Content: View>(isEnabled: Bool, @ViewBuilder content: @escaping () -> Content) -> some View {
-        if #available(iOS 26.1, *) { tabViewBottomAccessory(isEnabled: isEnabled, content: content) } else { self }
+        // Es una barra fija: su alto no crece, así que su letra tampoco pasa del tope de las barras (con letra muy grande
+        // «Elden Ring · Jugando en la consola» se salía y se encimaba sobre «Jugar»; 15 dic 2026).
+        if #available(iOS 26.1, *) { tabViewBottomAccessory(isEnabled: isEnabled) { content().dsChromeType() } } else { self }
     }
 }
 

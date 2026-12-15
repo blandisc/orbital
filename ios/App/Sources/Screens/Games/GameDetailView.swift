@@ -14,6 +14,7 @@ struct GameDetailView: View {
     @State private var celebrating = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Lo alto del reloj y la barra: en oscuro el arte sube detrás (como la ficha de una película).
     @State private var topInset: CGFloat = 0
     @Environment(GamesCatalog.self) private var catalog
@@ -301,7 +302,10 @@ struct GameDetailView: View {
         let width = WindowMetrics.column.width
         // En el teléfono ancho y bajo (el Duo cerrado) el arte cede, como en la ficha de una película: si no, «Jugar» quedaba
         // tapado por la tira «Jugando en la consola» y las pestañas (8 dic 2026).
-        let base = WindowMetrics.shortPhone ? DS.TitleAction.heroAspectMax : DS.TitleAction.heroAspect
+        // Con letra de accesibilidad cede como en la de una película (`heroAspectMaxLarge`): «Jugar» quedaba debajo de la tira
+        // «Jugando en la consola» (15 dic 2026).
+        let base = typeSize.isAccessibilitySize ? DS.TitleAction.heroAspectMaxLarge
+            : WindowMetrics.shortPhone ? DS.TitleAction.heroAspectMax : DS.TitleAction.heroAspect
         let aspect = extra > 0 && width > 0 ? width / (width / base + extra) : base
         return BleedArt(url: (game.art.hero ?? game.art.cover)?.absoluteString, title: game.title, aspect: aspect, collapses: true,
                         fallback: game.art.hero == nil ? nil : game.art.cover?.absoluteString, missingSymbol: "gamecontroller", standInPhoto: game.console.photo,

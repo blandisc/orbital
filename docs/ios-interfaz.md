@@ -742,7 +742,10 @@ rectángulo redondeado (`DS.Toast.shape`), hasta cuatro renglones de pie y dos a
 (`testPlayerNoticesNeverCoverTheLoadingButton`). Con letra muy grande, el nombre del juego y el de cada tecla se achican
 hasta la mitad (`PlanDePausa.achicarNombre`: nunca más chicos que con la letra normal) y los íconos tienen tope en su círculo, también
 «Todos» y la cápsula de momentos sin fotos. La de las consolas toma el color solo si el juego abierto es el del pedido
-(`Buzon.tinteEnCurso`; al cerrarlo o sin pedido, el vidrio de siempre). Las fotos de los momentos llevan su orilla fina. La de las consolas (`PausaOrbital`) es igual, del mismo
+(`Buzon.tinteEnCurso`; al cerrarlo o sin pedido, el vidrio de siempre). Los pies de foto de «Tus momentos» («hace 3 s», «Guardar ahora»)
+van en dos renglones que se achican con letra muy grande; el accesorio de la barra de pestañas («Jugando en la consola», lo
+que suena en la TV) es una barra fija con tope de letra, y con letra de accesibilidad el arte de la ficha del juego cede como el
+de una película para que «Jugar» quede a la vista. Las fotos de los momentos llevan su orilla fina. La de las consolas (`PausaOrbital`) es igual, del mismo
 `PlanDePausa` (un solo turquesa, el mismo velo, «Más» acostada). `DesignRulesTests.testThePauseLooksLikeThePlayerControls`
 cuenta los vidrios y sus formas y falla si vuelve un panel (`testThePauseGlassCheckSeesAPanel` prueba que lo ve).
 
