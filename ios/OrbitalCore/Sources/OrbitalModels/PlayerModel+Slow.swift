@@ -124,7 +124,11 @@ extension PlayerModel {
             let prefs = titlePrefs.languages(for: request.metaID, settings: settings.value, onCellular: onCellular()).prefs
             let finder = finder, kind = request.kind, videoID = request.videoID
             let fresh: [Source]? = await Deadline.within(slow.refreshLimit, or: nil) {
-                try? await finder.find(kind: kind, videoID: videoID, prefs: prefs, fresh: true)
+                // Sin lista fresca se usa la que había; el porqué queda en la bitácora.
+                do { return try await finder.find(kind: kind, videoID: videoID, prefs: prefs, fresh: true) } catch {
+                    Self.note("versión lenta: no llegó la lista fresca (\(error.localizedDescription)); uso la que había")
+                    return nil
+                }
             }
             guard mine == generation, !closing else { return }
             if let fresh, !fresh.isEmpty { sourceChoices = fresh; choicesAt = clock() }

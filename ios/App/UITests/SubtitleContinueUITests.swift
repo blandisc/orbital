@@ -89,6 +89,7 @@ final class SubtitleContinueUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["Tu audio ya va en español"].exists, "el porqué al final de la lista")
         }
         shot(app, tag + "1-abrir")
+        assertToolsWhole(app, "al abrir")
         // SI-D1 + SI-D3: de pie en una pantalla bajita (el Duo cerrado, el SE), compacta: sin título, y los idiomas se tocan sin
         // deslizar (revisión de f4d32c4c7, punto 8).
         if !landscape, screen.height < 700 {
@@ -120,11 +121,25 @@ final class SubtitleContinueUITests: XCTestCase {
         app.buttons["subtitle-dock-size"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-size-steps"].waitForExistence(timeout: 3), "Tamaño abre sus «−» «+»")
         shot(app, tag + "6-tamano")
+        assertToolsWhole(app, "con «Tamaño» abierto")
+        let steps = app.descendants(matching: .any)["subtitle-dock-size-steps"].frame
+        XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-card"].frame.insetBy(dx: -1, dy: -1).contains(steps),
+                      "los «−» «+» de Tamaño, enteros a la vista (\(steps))")
         app.buttons["subtitle-dock-off"].tap()
         XCTAssertTrue(read.waitForValue(containing: "Apagados"), "Subtítulos: apagados")
         shot(app, tag + "7-apagados")
         app.buttons["subtitle-dock-done"].tap()
         XCTAssertTrue(app.buttons["subtitle-dock-done"].waitForNonExistence(timeout: 5), "«Listo» la cierra")
+    }
+}
+
+/// Los círculos del pie, enteros dentro de la tarjeta (acostado se iban con la lista y quedaban cortados en la orilla).
+private func assertToolsWhole(_ app: XCUIApplication, _ when: String, file: StaticString = #filePath, line: UInt = #line) {
+    let card = app.descendants(matching: .any)["subtitle-dock-card"].frame
+    for id in ["subtitle-dock-time", "subtitle-dock-size"] {
+        let circle = app.buttons[id].frame
+        XCTAssertTrue(card.insetBy(dx: -1, dy: -1).contains(circle), "\(id) entero dentro de la tarjeta \(when) (\(circle) en \(card))",
+                      file: file, line: line)
     }
 }
 

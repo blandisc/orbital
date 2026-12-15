@@ -576,7 +576,8 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   pistas y «En otra versión», sin hoja encima; si el video no dice sus pistas propias, un renglón «Del video ✓», aunque haya idiomas en otra versión). Todo va sobre la misma tarjeta de vidrio: sin fichas ni cajas por dentro
   (`VersionGroup(boxed: false)`, renglones divididos por una raya fina), sin anillo blanco, y turquesa solo la palomita y la
   raya de la pestaña. Las banderas y los íconos van del mismo tamaño en una columna. Tiempo, Tamaño, Una línea y Versión son
-  círculos de vidrio con su nombre debajo, los mismos del reproductor y de la pausa (`PlayerCircleGlyph`); sin acción, apagados.
+  círculos de vidrio con su nombre debajo, los mismos del reproductor y de la pausa (`PlayerCircleGlyph`); sin acción, apagados, fijos bajo la lista con sus «−» «+»: si la lista no cabe
+  (acostado, el Duo cerrado, letra grande) se desliza ella y los círculos quedan enteros.
   Tiempo y Tamaño abren ahí sus «−» «+» (`DesignRulesTests.testSubtitleDockSaysWhatYouHearAndRead` y
   `testSubtitleDockIsOneSurface`, que lee todas las piezas de la tarjeta y falla si vuelve una caja, un fondo, un contorno, un
   fondo o una capa (con paréntesis o con llaves), un segundo vidrio o un turquesa de más, con su autoprueba

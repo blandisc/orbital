@@ -92,6 +92,8 @@ struct SubtitleDock: View {
     /// y el video no brinca (revisión de f4d32c4c7, punto 10).
     @State private var tallestList: CGFloat = 0
     @State private var headerHeight: CGFloat = 0
+    @State private var toolsHeight: CGFloat = 0
+    @State private var toolPanelHeight: CGFloat = 0
     @State private var tool: Tool?
     /// Cerraste «Tiempo» tú: ya no se abre solo mientras la tarjeta siga abierta.
     @State private var timeClosedByYou = false
@@ -115,6 +117,13 @@ struct SubtitleDock: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: tallestList > 0 ? tallestList : nil)
+            // Los círculos del pie, fijos bajo la lista: cuando la lista no cabe (acostado, el Duo cerrado, letra grande) se
+            // desliza ella y los círculos quedan enteros a la vista; antes se iban con la lista y quedaban cortados en la orilla.
+            // Los «−» «+» de Tiempo o Tamaño, igual: fijos justo arriba de su círculo, a la vista al tocarlo.
+            if let tool, version != nil {
+                toolPanel(tool).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { toolPanelHeight = $0 }
+            }
+            tools
         }
         // Los renglones traen su propio aire a los lados (`DSListRow`): la tarjeta pone el resto, y las pestañas, el porqué y
         // los círculos el mismo, para que todo arranque en la misma columna.
@@ -122,6 +131,7 @@ struct SubtitleDock: View {
         .padding(.vertical, DS.Space.s4)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("subtitle-dock-card")
         .onChange(of: need, initial: true) { _, value in onNeed(value) }
         .onAppear { if openedCompact == nil { openedCompact = fitsCompact } }
         // Mientras oye, «Tiempo» se abre solo (así se ve); y cuando deja de oír sin poder decidir («Acomodar solo»), una vez.
@@ -137,7 +147,9 @@ struct SubtitleDock: View {
     }
 
     private var need: CGFloat {
-        tallestList > 0 && headerHeight > 0 ? headerHeight + DS.Space.s2 + tallestList + DS.Space.s4 * 2 : 0
+        tallestList > 0 && headerHeight > 0
+            ? headerHeight + DS.Space.s2 + tallestList + (toolsHeight > 0 ? DS.Space.s2 + toolsHeight : 0)
+                + (tool != nil && version != nil && toolPanelHeight > 0 ? DS.Space.s2 + toolPanelHeight : 0) + DS.Space.s4 * 2 : 0
     }
 
     // MARK: arriba
@@ -164,8 +176,6 @@ struct SubtitleDock: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             if side == .read { readList } else { heardList }
-            if let tool, version != nil { toolPanel(tool) }
-            tools.padding(.horizontal, DS.Space.s2)
         }
     }
 
@@ -273,6 +283,9 @@ struct SubtitleDock: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, DS.Space.s2)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { toolsHeight = $0 }
+            .onDisappear { toolsHeight = 0 }
         }
     }
 

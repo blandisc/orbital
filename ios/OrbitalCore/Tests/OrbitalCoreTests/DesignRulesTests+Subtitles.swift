@@ -85,6 +85,14 @@ extension DesignRulesTests {
         XCTAssertTrue(panel.contains("DockTopBar(tabs: AnyView(dockTabs(model)), help: AnyView(LessonHelpButton(") && dock.contains("DockTopBar(tabs:"),
                       "La página «Versión» acostada usa la fila de arriba de la tarjeta, con «?»")
         XCTAssertFalse(panel.contains("dockTabs()"), "Las pestañas siempre con lo puesto (VoiceOver)")
+        // Los círculos del pie nunca quedan cortados: van fijos bajo la lista que se desliza, no dentro de ella (r3b: acostado
+        // se iban con la lista y quedaban a medias en la orilla de la tarjeta).
+        let listBody = dock.components(separatedBy: "private var list: some View {").last?.components(separatedBy: "@ViewBuilder private var readList").first ?? ""
+        XCTAssertFalse(listBody.contains("tools"), "Los círculos no van dentro de la lista que se desliza")
+        XCTAssertFalse(listBody.contains("toolPanel("), "Los «−» «+» tampoco: se ven al tocar su círculo")
+        XCTAssertNotNil(dock.range(of: #"\.frame\(maxHeight: tallestList > 0 \? tallestList : nil\)[\s\S]{0,600}toolPanel\(tool\)[\s\S]{0,200}\n\s*tools\n"#,
+                                   options: .regularExpression),
+                        "Los «−» «+» y los círculos van justo bajo el ScrollView de la lista")
         // Revisión de 70e2a953b, punto 3: cuentan solo las pistas de este archivo, no las de otra versión.
         XCTAssertTrue(dock.contains(#"if mine.isEmpty {"#) && dock.contains(#""subtitle-dock-audio-video""#) && !dock.contains("if audio.isEmpty"),
                       "«Audio» sin pistas propias dice «Del video ✓», aunque haya idiomas en otra versión")
