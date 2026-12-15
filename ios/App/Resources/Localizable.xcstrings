@@ -53148,6 +53148,17 @@
           }
         }
       }
+    },
+    "Ver todos los capítulos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all episodes"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

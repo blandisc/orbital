@@ -28,4 +28,12 @@ extension DesignRulesTests {
         XCTAssertTrue(box.contains(".overlay(alignment: .bottom) { art }"), "la caja va abajo de su hueco, junto a su nombre")
         XCTAssertEqual(offenders, [], "la caja de un juego, en la forma de su consola y con la portada completa")
     }
+
+    /// En los capítulos de una serie, «Descargado», el anillo y «⋯» comparten columna: el ícono de la orilla va en su espacio de 44
+    /// (15 dic 2026: «Descargado» se pegaba a la orilla y el «⋯» de los demás iba más adentro).
+    func testEpisodeRowIconsShareOneColumn() throws {
+        let source = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/EpisodeRows.swift"))
+        XCTAssertTrue(source.contains("unwatchedIcon.frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget)"),
+                      "el ícono de la orilla de un capítulo va en el espacio de 44 del «⋯»")
+    }
 }

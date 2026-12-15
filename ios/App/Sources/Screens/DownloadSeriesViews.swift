@@ -29,6 +29,7 @@ struct DownloadSeriesView: View {
                         }
                     }
                     .downloadCard()
+                    AllEpisodesLink(group: group)
                 }
                 .readableListWidth()   // iPad y Mac: al centro, no estirada a todo lo ancho
             } else if let season = group?.seasons.first {
@@ -84,6 +85,7 @@ struct DownloadSeasonView: View {
                 }
             } header: { if season > 0 { Text("Temporada \(season)") } }
             .downloadCard()
+            if let group { AllEpisodesLink(group: group) }
         }
         .readableListWidth()   // iPad y Mac: al centro, no estirada a todo lo ancho
         .listRowSpacing(DS.Space.s2)
@@ -102,5 +104,24 @@ private struct SeasonTitle: ViewModifier {
     let title: String?
     @ViewBuilder func body(content: Content) -> some View {
         if let title { content.dsInlineTitle(Text(verbatim: title)) } else { content }
+    }
+}
+
+/// «Ver todos los capítulos»: con internet, de la serie descargada a su ficha, donde están todos (Fer, 15 dic 2026). Sin
+/// internet no sale: la ficha no tendría con qué llenarse.
+private struct AllEpisodesLink: View {
+    @Environment(AppEnvironment.self) private var env
+    let group: DownloadGroup
+
+    var body: some View {
+        if env.isOnline, group.metaID.hasPrefix("tt") {
+            Section {
+                NavigationLink(value: TitleRoute(kind: group.kind, metaID: group.metaID, title: group.title, poster: group.poster)) {
+                    Label("Ver todos los capítulos", systemImage: "list.bullet").recipe(.cardTitle)
+                }
+                .accessibilityIdentifier("download-all-episodes")
+            }
+            .downloadCard()
+        }
     }
 }

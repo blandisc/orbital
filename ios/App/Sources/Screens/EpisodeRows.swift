@@ -168,7 +168,9 @@ struct EpisodeRowView: View {
         else {
             ZStack(alignment: .trailing) {
                 WatchedMark(watched: row.watched)
-                if !row.watched { unwatchedIcon.transition(.opacity) }
+                // En su espacio de 44: «Descargado», el anillo y «⋯» quedan en la misma columna (antes «Descargado» se pegaba a
+                // la orilla y el «⋯» de los demás iba más adentro; Fer, 15 dic 2026).
+                if !row.watched { unwatchedIcon.frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget).transition(.opacity) }
             }
         }
     }

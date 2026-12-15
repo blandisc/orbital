@@ -1243,7 +1243,9 @@ puertas a «Juegos en tu iPhone» están siempre a un toque (el botón de arriba
 **Los nombres de una fila empiezan a la misma altura (1 dic 2026).** Fernando: «el top alineado del póster, pero también el
 título». En una fila o rejilla de cajas de juego, cada caja reserva el hueco de la más alta (`GameBox.slot(_:)`): la caja
 va arriba y el nombre debajo del hueco, aunque las cajas sean de consolas distintas. Prueba:
-`DesignRulesTests.testGameBoxesKeepTheirConsoleShapeAndWholeCover`.
+`DesignRulesTests.testGameBoxesKeepTheirConsoleShapeAndWholeCover`. Igual con lo de la orilla: en los capítulos de una serie,
+«Descargado», el anillo de la descarga y «⋯» van al centro de un mismo espacio de 44 pt, así quedan en una sola columna (15 dic
+2026: «Descargado» se pegaba a la orilla y el «⋯» iba más adentro). Prueba: `testEpisodeRowIconsShareOneColumn`.
 
 ### Un brillo no es un segundo fondo (27 nov 2026)
 
