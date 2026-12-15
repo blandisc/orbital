@@ -120,4 +120,61 @@ final class RevisionOctavaTests: XCTestCase {
         XCTAssertNil(s.acordada(partida.id), "lo subido no se acuerda tras el olvido")
         s.detener(); otra.detener()
     }
+
+    /// Ronda 9: las otras dos subidas de `juntar` también pasan por `acordarSiNoSeOlvido`. La elección «aquí» que dejaste
+    /// en Orbital para estas dos (al salir) y «quedarme con la de aquí» en la pregunta (al abrir): si mientras suben otra
+    /// sesión abre con una en blanco aquí y olvida, lo subido no se acuerda.
+    func testTheChosenHereUploadDoesNotAgreeAfterAForget() async throws {
+        try b.write(to: archivo)
+        try Eleccion.dejar(Eleccion(cual: .aqui, aqui: PartidaHash.of([nombre: b]), tv: PartidaHash.of([nombre: t])),
+                           partida: partida.id, raiz: raiz)
+        let s = try await subirMientrasOtraOlvida { s, laTV in await s.alSalir(tv: laTV) }
+        XCTAssertEqual(s.ultimo[partida.id], "elegiste la de aquí")
+    }
+
+    func testKeepingTheOneHereInTheQuestionDoesNotAgreeAfterAForget() async throws {
+        try b.write(to: archivo)
+        let s = try await subirMientrasOtraOlvida { s, laTV in
+            s.preguntar = { _, _, _ in false }   // «quedarme con la de aquí»
+            await s.alAbrir(tv: laTV)
+        }
+        XCTAssertEqual(s.ultimo[partida.id], "elegiste la de aquí")
+    }
+
+    /// Aquí `b`, la TV `t` y lo acordado `a` (cambiaron las dos): `junta` sube con el PUT demorado y, mientras, otra sesión
+    /// abre con una en blanco aquí (sin TV) y olvida. Al terminar, lo subido no quedó acordado.
+    private func subirMientrasOtraOlvida(_ junta: @escaping (OrbitalPartidas, PartidasTV) async -> Void) async throws -> OrbitalPartidas {
+        let enCamino = Contador()   // el PUT ya llegó a la TV (y tarda 1 s en contestar)
+        TVFalsa.demora = { req in
+            guard req.httpMethod == "PUT" else { return 0 }
+            enCamino.sumar(); return 1.0
+        }
+        let laTV = tv(t)
+        let ajustes = UserDefaults(suiteName: "octava-\(UUID().uuidString)")!
+        let s = sync(acordada: a, defaults: ajustes)
+        let subiendo = Task { await junta(s, laTV) }
+        let hasta = Date().addingTimeInterval(5)
+        while enCamino.valor == 0, Date() < hasta { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertTrue(s.trabajando, "subiendo")
+        try enBlanco.write(to: archivo)
+        let otra = sync(acordada: nil, defaults: ajustes)
+        await otra.alAbrir(tv: nil)
+        XCTAssertNil(otra.acordada(partida.id), "la otra olvidó")
+        await subiendo.value
+        XCTAssertEqual(puts, 1)
+        XCTAssertNil(s.acordada(partida.id), "lo subido no se acuerda tras el olvido")
+        s.detener(); otra.detener()
+        return s
+    }
+
+    /// Ronda 9: `olvidarLasEnBlanco` no olvida por una lectura en blanco que dejó de valer (el disco ya tiene datos).
+    func testAStaleBlankReadingDoesNotForget() async throws {
+        try a.write(to: archivo); partida.fechar(vieja)
+        let s = sync(acordada: a)
+        let vieja = Lectura(datos: [nombre: enBlanco], huella: PartidaHash.of([nombre: enBlanco]),
+                            escrituras: Partida.escrituras.cuantas(partida), fecha: .distantPast)
+        await s.olvidarLasEnBlanco([partida], leidas: [partida.id: vieja])
+        XCTAssertNotNil(s.acordada(partida.id), "aquí hay datos: lo acordado se queda")
+        s.detener()
+    }
 }

@@ -26,34 +26,37 @@ struct PartidasPantallaTests {
     }
 
     /// El código de una línea sin comentarios ni textos entre comillas (una nota que dice «history» no es leerla), pero con
-    /// lo que va dentro de `\( … )` (eso sí es código), `//` solo fuera de los textos (`"https://…"` no es comentario) y la
+    /// lo que va dentro de `\( … )` y de `\#( … )` en `#"…"#` (eso sí es código), `//` solo fuera de los textos (`"https://…"` no es comentario) y la
     /// etiqueta `history:` cambiada por `etiqueta:` (un ternario `c ? tv.history: nil` no es etiqueta). Ronda 8.
     static func codigo(_ linea: Substring) -> String {
+        let cs = Array(linea)
         var out = ""
-        var interpolaciones: [Int] = []   // por cada `\(` abierto, cuántos paréntesis van abiertos dentro
-        var enTexto = false
-        var i = linea.startIndex
-        while i < linea.endIndex {
-            let c = linea[i], sig = linea.index(after: i)
-            let siguiente: Character? = sig < linea.endIndex ? linea[sig] : nil
-            if enTexto {
-                if c == "\\", siguiente == "(" {
-                    interpolaciones.append(0); enTexto = false; out += " "; i = linea.index(after: sig); continue
-                }
-                if c == "\\" { i = siguiente == nil ? sig : linea.index(after: sig); continue }
-                if c == "\"" { enTexto = false; out += "\"\"" }
-                i = sig; continue
+        var textos: [Int] = []           // los `#` de cada texto abierto: 0 en `"…"`, 1 en `#"…"#` (ronda 9)
+        var interpolaciones: [Int] = []  // por cada `\(` (o `\#(`) abierto, cuántos paréntesis van abiertos dentro
+        func hay(_ s: String, _ j: Int) -> Bool { j + s.count <= cs.count && String(cs[j..<(j + s.count)]) == s }
+        var i = 0
+        while i < cs.count {
+            let c = cs[i]
+            if textos.count > interpolaciones.count {   // dentro de un texto
+                let n = textos[textos.count - 1], marcas = String(repeating: "#", count: n)
+                if hay("\\" + marcas + "(", i) { interpolaciones.append(0); out += " "; i += n + 2; continue }
+                if n == 0, c == "\\" { i += 2; continue }
+                if hay("\"" + marcas, i) { textos.removeLast(); out += "\"\""; i += n + 1; continue }
+                i += 1; continue
             }
-            if c == "/", siguiente == "/" { break }
-            if c == "\"" { enTexto = true; i = sig; continue }
+            if hay("//", i) { break }
+            var n = 0
+            while i + n < cs.count, cs[i + n] == "#" { n += 1 }
+            if i + n < cs.count, cs[i + n] == "\"" { textos.append(n); i += n + 1; continue }
+            if n > 0 { out += String(repeating: "#", count: n); i += n; continue }
             if let abiertos = interpolaciones.last {
                 if c == "(" { interpolaciones[interpolaciones.count - 1] += 1 }
                 if c == ")" {
-                    if abiertos == 0 { interpolaciones.removeLast(); enTexto = true; out += " "; i = sig; continue }
+                    if abiertos == 0 { interpolaciones.removeLast(); out += " "; i += 1; continue }
                     interpolaciones[interpolaciones.count - 1] -= 1
                 }
             }
-            out.append(c); i = sig
+            out.append(c); i += 1
         }
         return out.replacing(#/(^|[(,])(\s*)history:/#) { "\($0.1)\($0.2)etiqueta:" }
     }
@@ -65,13 +68,15 @@ struct PartidasPantallaTests {
                      "let lista = tv.history ?? []", "guard let lista = tv.history else { return }", "f(tv.history)",
                      "x = cond ? tv.history : nil", "if let h = model.tv?.history {",
                      "Text(\"La de antes: \\(tv.history!.first!.name)\")", "Text(\"a \\(f(\"x\", g(tv.history)))\")",
-                     "let u = URL(string: \"https://x\")!; let h = tv.history", "x = c ? tv.history: nil"] {
+                     "let u = URL(string: \"https://x\")!; let h = tv.history", "x = c ? tv.history: nil",
+                     "Text(#\"La de antes: \\#(tv.history!.first!.name) \\(no)\"#)", "f(##\"a \\##(g(\"x\", tv.history))\"##)"] {
             #expect(Self.codigo(malo[...]).contains(Self.usoDeHistory), "debe atrapar \(malo)")
         }
         for bueno in ["if tv.history == nil {", "if tv.history != nil {", "tv.anteriores.first", "TVPartida(hash: h, history: lista)",
                       "Text(\"history\")", "// la history de antes", "myhistory.first", "historyLink",
                       "    history: previas)", "f(a, history: x)", "Text(\"https://history\") // tv.history",
-                      "Text(\"\\(n) history\")"] {
+                      "Text(\"\\(n) history\")",
+                      "Text(#\"\\(tv.history) y \"history\"\"#)", "#if DEBUG"] {
             #expect(!Self.codigo(bueno[...]).contains(Self.usoDeHistory), "no debe atrapar \(bueno)")
         }
     }
