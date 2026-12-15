@@ -298,7 +298,7 @@ const BOUNCE_ON_PURPOSE = {
   "--ease-pop": [.05, "el foco que «salta» y se asienta (Apple TV, 31 oct 2026): portadas, caras, el ícono de un aviso"],
   "--ease-spring": [.06, "lo enfocado de una casilla, una tecla o un botón crece y se asienta; con la escala de 1,08 se pasa medio píxel"],
   "--ease-snappy": [.01, "DS.Motion.snap del iPhone: el hundido de A y el empujón del foco; un rebote que no se ve (0,6 %)"],
-  "--ease-brand-moon": [.13, "la luna del arranque cae con su rebote, como la del iPhone (OrbitalWordmark): solo al abrir Orbital"],
+  "--ease-brand-moon": [.05, "la luna del arranque cae con su rebote corto (0.3), como la del iPhone (DS.Splash.moon): solo al abrir Orbital"],
 };
 const LAYOUT = /^(height|width|max-height|max-width|min-height|min-width|margin[\w-]*|padding[\w-]*|top|left|right|bottom|inset[\w-]*|flex(-basis)?|grid-template[\w-]*|gap)$/;
 

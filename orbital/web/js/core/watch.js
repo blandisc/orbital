@@ -2,7 +2,7 @@
  * Lógica pura de la ficha de películas y series (con pruebas en tests/web): qué botones
  * ofrecer y en qué estado está cada episodio.
  */
-import { duration } from "./format.js";
+import { dayMonth, duration } from "./format.js";
 
 // «quedan 22 min». Sin «termina a las…» en la ficha: al usuario no le sirve ahí (sí en el Inicio y el reproductor).
 const left = (resume) => {
@@ -189,7 +189,6 @@ const PHONE = { id: "phone", icon: "phone", label: "Al iPhone" };
 /** Con Trakt, calificar con estrellas (como el iPhone); «¿Cuándo la viste?» está en el menú del estado (G1-A). */
 const RATE = { id: "rate", icon: "star", label: "Calificar" };
 
-const RELEASE_FORMAT = { day: "numeric", month: "short" };
 
 /**
  * Estado de cada episodio: visto (los anteriores al que ibas), a medias (con su barra) o por
@@ -230,8 +229,7 @@ export function episodeStates(details, now = Date.now()) {
     if (!Number.isNaN(when) && when > now) {
       // Otro año: con el año («Se estrena el 31 dic 2029»; sin él parecía este diciembre).
       const date = new Date(when);
-      const format = date.getFullYear() === new Date(now).getFullYear() ? RELEASE_FORMAT : { ...RELEASE_FORMAT, year: "numeric" };
-      states.set(ep.id, { upcoming: `Se estrena el ${date.toLocaleDateString("es", format)}` });
+      states.set(ep.id, { upcoming: `Se estrena el ${dayMonth(date, { year: "other", now })}` });
     }
   }
   return states;

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { duration, lastPlayed, sentenceAgo, shortAgo, softHyphens } from "../../orbital/web/js/core/format.js";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { dayMonth, dayMonthClock, duration, lastPlayed, sentenceAgo, shortAgo, shortMonth, softHyphens } from "../../orbital/web/js/core/format.js";
 
 const NOW = 1_800_000_000_000;
 const ago = (seconds) => NOW / 1000 - seconds;
@@ -202,4 +205,37 @@ test("RT-B: Decide recuerda el tiempo elegido el resto del día; al siguiente, e
   assert.equal(rememberedTime({ time: "short", day: "2026-12-06" }, now), "any"); // otro día: el de siempre
   assert.equal(rememberedTime({ time: "raro", day: "2026-12-07" }, now), "any");
   assert.equal(rememberedTime(null, now), "any");
+});
+
+// Un solo formato de día y mes (coordinador, 15 dic 2026: «17 dic» y «7.ene» en la misma fila; registro de paridad): «7 ene»,
+// «17 dic», «Jan 7», sin punto, como el iPhone (Vocabulary.dayMonthShort).
+test("dayMonth: «7 ene», «17 dic», «7 sep» (no «sept.»), «Jan 7»; el año solo si se pide", () => {
+  assert.equal(dayMonth(new Date(2027, 0, 7)), "7 ene");
+  assert.equal(dayMonth(new Date(2026, 11, 17)), "17 dic");
+  assert.equal(dayMonth(new Date(2026, 8, 7)), "7 sep");
+  assert.equal(dayMonth(new Date(2027, 0, 7), { lang: "en" }), "Jan 7");
+  assert.equal(dayMonth(new Date(2027, 0, 7), { year: true }), "7 ene 2027");
+  assert.equal(dayMonth(new Date(2027, 0, 7), { year: true, lang: "en" }), "Jan 7, 2027");
+  const now = new Date(2026, 11, 15).getTime();
+  assert.equal(dayMonth(new Date(2026, 0, 7), { year: "other", now }), "7 ene");
+  assert.equal(dayMonth(new Date(2029, 11, 31), { year: "other", now }), "31 dic 2029");
+  assert.equal(shortMonth(new Date(2026, 8, 1)), "sep");
+  assert.equal(dayMonth(new Date("x")), "");
+  assert.match(dayMonthClock(new Date(2025, 2, 14, 21, 30), now), /^14 mar 2025 · 9:30 p\. m\.$/);
+  assert.match(shortAgo(NOW / 1000 - 90 * 86400, NOW), /^\d{1,2} (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)$/);
+  assert.doesNotMatch(lastPlayed(NOW / 1000 - 90 * 86400, NOW), /\//, "«Jugado el 3/9/2026» ya no: «Jugado el 3 sep»");
+});
+
+test("Un solo formato de día y mes: ninguna pantalla escribe su fecha corta a mano (todas pasan por dayMonth)", () => {
+  const web = fileURLToPath(new URL("../../orbital/web/js/", import.meta.url));
+  const files = readdirSync(web, { recursive: true }).filter((f) => f.endsWith(".js") && !f.endsWith("format.js"));
+  const offenders = [];
+  for (const file of files) {
+    const text = readFileSync(join(web, file), "utf8");
+    text.split("\n").forEach((line, i) => {
+      // `month: "short"` y `dateStyle` dejan a Chromium decidir («sept.», «7 ene.»); un arreglo de meses cortos es otra copia.
+      if (/month:\s*"short"|dateStyle|\["ene",\s*"feb"/.test(line)) offenders.push(`${file}:${i + 1} ${line.trim().slice(0, 90)}`);
+    });
+  }
+  assert.deepEqual(offenders, [], `Usa dayMonth / dayMonthClock / shortMonth de core/format.js:\n${offenders.join("\n")}`);
 });

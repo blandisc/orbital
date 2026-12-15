@@ -2,7 +2,7 @@
  * Los menús de la nube y de lo que da las versiones: Real-Debrid, los complementos y Torrentio.
  * Parte de core/menus.js (que los vuelve a exportar todos): menús como datos, puros y probables.
  */
-import { sentenceAgo } from "./format.js";
+import { dayMonth, sentenceAgo } from "./format.js";
 import { languagesLine } from "./menus-languages.js";
 
 // --- Tu nube (Fernando, 18 nov 2026: «que pueda funcionar con TorBox, AllDebrid y Real-Debrid. Solamente esos tres») ----
@@ -121,7 +121,7 @@ export function requestedBy(req, now = Date.now()) {
 
 const REQUEST_GOING = ["queued", "downloading", "no_peers", "too_many"]; // «En camino»: todo lo que sigue (en cola, bajando, sin gente)
 
-const dayMonth = (seconds) => new Date(seconds * 1000).toLocaleDateString("es-MX", { day: "numeric", month: "short" }).replace(".", "");
+const dayMonthOf = (seconds) => dayMonth(new Date(seconds * 1000));
 
 /** El renglón de Real-Debrid en Cuentas: cuántos días te quedan o, si algo falla, cuál de las tres causas. */
 export function debridRow(rd) {
@@ -144,7 +144,7 @@ function debridRowWords(rd) {
   if (rd.problem === "offline") return { ...base, value: "Sin confirmar", hint: "No pude hablar con Real-Debrid · Revisa Internet" };
   const days = rd.days == null ? "" : rd.days === 1 ? " · queda 1 día" : ` · quedan ${rd.days} días`;
   return { ...base, value: "✓ Conectada", ok: true, warn: rd.days != null && rd.days <= 7,
-    hint: rd.expires ? `Premium · vence el ${dayMonth(rd.expires)}${days}` : "Premium" };
+    hint: rd.expires ? `Premium · vence el ${dayMonthOf(rd.expires)}${days}` : "Premium" };
 }
 
 /** VE1-A (Fernando, 4 nov): como el iPhone, un aviso en pantalla 14 días antes, 3 días antes y el día que vence (o ya
@@ -254,7 +254,7 @@ function debridAccountWords(rd, { rowHiddenAt = 0 } = {}) {
   }
   const problem = DEBRID_PROBLEMS[rd.problem];
   // PT14 (Fernando, 4 nov): con un problema, el aviso va primero (vencida: con su fecha) y no se dice «Conectada».
-  const expiredOn = rd.problem === "expired" && rd.expires && rd.expires * 1000 <= Date.now() ? `Venció el ${dayMonth(rd.expires)} · ` : "";
+  const expiredOn = rd.problem === "expired" && rd.expires && rd.expires * 1000 <= Date.now() ? `Venció el ${dayMonthOf(rd.expires)} · ` : "";
   return {
     title: "Real-Debrid",
     subtitle: [!problem && rd.user && `Conectada como ${rd.user}`, problem && rd.user && `Cuenta ${rd.user}`,
@@ -266,7 +266,7 @@ function debridAccountWords(rd, { rowHiddenAt = 0 } = {}) {
       // AJ-10 (25 nov 2026): sin valor a la derecha, la pista va en una línea a todo lo ancho (antes el valor se llevaba el
       // ancho y la pista iba en cinco renglones, «real-/debrid.com»); dónde renovar, solo cuando ya urge.
       !problem && rd.expires && { icon: "premium", label: "Premium",
-          hint: [`Vence el ${dayMonth(rd.expires)}`, rd.days != null && (rd.days === 1 ? "queda 1 día" : `quedan ${rd.days} días`),
+          hint: [`Vence el ${dayMonthOf(rd.expires)}`, rd.days != null && (rd.days === 1 ? "queda 1 día" : `quedan ${rd.days} días`),
             rd.days != null && rd.days <= 7 && "renuévalo en real-debrid.com"].filter(Boolean).join(" · "),
           warn: rd.days != null && rd.days <= 7, command: { type: "close" } },
       { icon: "key", label: "Cambiar la clave", hint: "Desde cualquier celular o tu iPhone, o pégala aquí",

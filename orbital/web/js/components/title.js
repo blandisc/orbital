@@ -5,7 +5,7 @@ import { Card } from "./card.js";
 import { PersonChip } from "./people.js";
 import { clampWords, cssUrl, h, hideAfterExit, mount, svg } from "../core/dom.js";
 import { sized } from "../core/images.js";
-import { genres, LANGUAGE_NAMES, runtime, textLanguage } from "../core/format.js";
+import { LANGUAGE_NAMES, dayMonth, genres, runtime, textLanguage } from "../core/format.js";
 import { trimmedLogo } from "../core/foryou.js";
 import { ICONS } from "../core/icons.js";
 import { Glyph } from "./glyph.js";
@@ -261,7 +261,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     const x = letterboxd;
     const items = [
       ...(x?.mine ? [{ mine: true, author: "Tu reseña en Letterboxd", rating: x.mine.rating, liked: x.mine.liked, text: x.mine.review,
-        when: x.mine.watched ? `Vista el ${new Date(`${x.mine.watched}T12:00:00`).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}${x.mine.rewatch ? " · otra vez" : ""}` : null }] : []),
+        when: x.mine.watched ? `Vista el ${dayMonth(new Date(`${x.mine.watched}T12:00:00`))}${x.mine.rewatch ? " · otra vez" : ""}` : null }] : []),
       // R2-8: las populares en español primero; las de otro idioma dicen cuál («En inglés»), en su línea de datos.
       ...(x?.reviews || []).slice(0, 3).map((r) => ({ ...r, lang: textLanguage(r.text) }))
         .sort((a, b) => Number(b.lang === "es") - Number(a.lang === "es")),

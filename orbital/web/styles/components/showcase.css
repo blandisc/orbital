@@ -3,12 +3,11 @@
 .showcase__status:empty { display: none; }
 /* Bajo el encabezado centrado, el aviso también (Fernando, 16 nov: el trofeo de «Contando lo que viste…» salía corrido). */
 .showcase__status .empty-state { justify-items: center; text-align: center; }
+/* EX (15 dic 2026, DS.Layout del iPhone): una jerarquía fija de aire. Entre partes --layout-between-sections, del rótulo a sus
+   tarjetas --layout-title-to-content, entre tarjetas --tile-gap; una parte vacía no se pinta (showcase.js · sectionGroups). */
 .showcase__grid {
-  width: min(70rem, 100%); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: var(--tile-gap);
+  width: min(70rem, 100%); display: flex; flex-direction: column; gap: var(--layout-between-sections);
   min-height: 0; overflow-y: auto; scrollbar-width: none; padding: var(--space-4); margin: calc(-1 * var(--space-4));
-  /* Cada tarjeta mide lo que su texto: una tarjeta recorta (`.tile`), así que sin esto la fila se encogía para caber y su
-     segundo renglón quedaba partido (la Legion Go con la letra más grande); lo que no cabe se desliza y se desvanece abajo. */
-  grid-auto-rows: max-content;
   /* La enfocada se trae hasta antes del desvanecido de abajo (G8, 7 dic 2026: la última fila quedaba al 8 % en el fundido). */
   scroll-padding-block: var(--space-4) var(--space-6);
   -webkit-mask-image: linear-gradient(180deg, var(--mask-solid) calc(100% - var(--space-6)), transparent 100%);
@@ -20,6 +19,13 @@
   padding-block: var(--space-12); scroll-padding-block: var(--space-12);
   -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-12)), transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-12)), transparent 100%);
+}
+.showcase__group { flex: none; display: grid; gap: var(--layout-title-to-content); }
+.showcase__tiles {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--tile-gap);
+  /* Cada tarjeta mide lo que su texto: una tarjeta recorta (`.tile`), así que sin esto la fila se encogía para caber y su
+     segundo renglón quedaba partido (la Legion Go con la letra más grande). */
+  grid-auto-rows: max-content;
 }
 .showcase__item {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; gap: var(--space-2) var(--space-4);
@@ -50,7 +56,7 @@
 /* Sin barra (aún sin contar lo que viste), la cifra ocupa el renglón entero. */
 .showcase__text + .showcase__count { grid-column: 2 / 4; }
 .showcase__progress { grid-column: 2; grid-row: 2; --progress-width: auto; }
-@media (max-width: 1100px) { .showcase__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .showcase__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Enfocada: el foco invertido (como una opción de Ajustes): sin arte, solo levantarse no se notaba. */
 /* CO-1 (16 nov 2026): sin agrandarse (crecida, se encimaba con la de al lado): el foco invertido basta. */
 .is-focused.showcase__item.tile { background: var(--inverse-bg); color: var(--inverse-fg); transform: none; }
@@ -61,7 +67,7 @@
 .is-focused.showcase__item.tile .showcase__icon { background: var(--on-light-fill-strong); }
 /* CO-3: mientras cuenta lo que viste, una línea arriba (las tarjetas ya se ven y se abren). */
 .showcase__counting { margin: 0; color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
-/* OE-A (8 dic 2026): el rótulo de cada parte (Para hoy, Descubre, Colecciones), a todo lo ancho; no se enfoca. */
-.showcase__section { grid-column: 1 / -1; margin: var(--space-4) 0 0; font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); }
+/* OE-A (8 dic 2026): el rótulo de cada parte (Esta temporada, Según tu ánimo, Descubre, Colecciones); no se enfoca. */
+.showcase__section { margin: 0; font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); }
 /* V14 (ronda 3): lo cortado por una orilla de la lista no se ve (showcase.js · wholeCards): o entero o nada. */
 .showcase__cut { visibility: hidden; }

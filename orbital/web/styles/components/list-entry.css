@@ -1,12 +1,11 @@
 /* La entrada de una lista (js/components/list-entry.js, OE-A): a todo lo ancho de Colecciones, con sus pósters; se abre desde su
-   encabezado, el nombre con su flecha (EX-5, 15 dic 2026, como el iPhone). */
-.list-entry { grid-column: 1 / -1; display: grid; gap: var(--space-2); padding: var(--inset-card); background: var(--color-surface-raised); }
+   encabezado, el nombre con su flecha (EX-5, 15 dic 2026, como el iPhone), y la cuenta va en el dato gris. */
+.list-entry { grid-column: 1 / -1; display: grid; gap: var(--layout-title-to-content); padding: var(--inset-card); background: var(--color-surface-raised); }
 .list-entry__text { display: grid; gap: var(--space-1); min-width: 0; }
 .list-entry__eyebrow { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list-entry__title { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .list-entry__chevron { flex: none; color: var(--color-text-muted); }
 .list-entry__chevron .icon { stroke-width: var(--stroke-heavy); }
-.is-focused.list-entry .list-entry__chevron { color: var(--color-text); }
 .list-entry__name { font-size: var(--type-card-title); font-weight: var(--type-card-title-weight); letter-spacing: var(--type-card-title-tracking); line-height: var(--leading-title); }
 .list-entry__meta { color: var(--color-text-muted); font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); }
 .list-entry__row { display: flex; gap: var(--space-2); overflow: hidden; }
@@ -19,14 +18,16 @@
   font-size: var(--type-caption); font-weight: var(--type-caption-weight); letter-spacing: var(--type-caption-tracking); white-space: nowrap; }
 /* NS-A: la portada de Navidad en Springfield (o la Casita del horror), amarilla, con sus capítulos en cápsulas. */
 .list-entry--cover { background: var(--color-cover-simpsons); color: var(--color-on-primary); }
-.list-entry--cover :is(.list-entry__meta, .list-entry__chevron) { color: var(--color-on-primary); }
+.list-entry--cover :is(.list-entry__meta, .list-entry__chevron) { color: var(--color-on-primary); } /* la flecha en la tinta de la portada: en gris no se lee */
 /* En la portada, el porqué va en tinta (el turquesa no se lee sobre amarillo): no es la receta Eyebrow, es su dato. */
 .list-entry__kicker { font-size: var(--type-footnote); font-weight: var(--type-footnote-weight); }
 .list-entry__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .list-entry__chip { padding: var(--space-1) var(--space-4); border-radius: var(--radius-pill); background: var(--color-scrim); color: var(--color-text); }
 /* B11 (ronda 3): enfocada, el filo y la sombra de toda tarjeta, sin crecer (antes una losa blanca de 1460×440 que deslumbraba a
-   3 m). Sin el foco, la flecha del encabezado se apaga un poco: el filo dice cuál es. */
+   3 m). Sin el foco, la flecha del encabezado se apaga un poco: el filo dice cuál es; enfocada se enciende (en la portada se
+   queda en su tinta: en blanco no se lee sobre amarillo). */
 .is-focused.list-entry.tile { transform: none; }
+.is-focused.list-entry:not(.list-entry--cover) .list-entry__chevron { color: var(--color-text); }
 /* B11 (ronda 3): en la tele, el texto a la izquierda y los pósters a su lado: llenan lo ancho (antes seis y 400 px vacíos) y la
    tarjeta mide la mitad de alto. En la mano, como siempre. */
 [data-layout="tv"] .list-entry:not(.list-entry--cover) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-8); align-items: center; }
