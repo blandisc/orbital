@@ -137,6 +137,9 @@ Qué cambia el parche:
   Back · Orbital · Start al pie (en la franja baja del SE y el Duo abierto se queda el acomodo de antes: no cabe sin que la
   cruz baje de 44); acostado, Back, Start y «Orbital» un poco más grandes. Lo vigila
   `test_select_orbital_start_al_centro_y_el_juego_a_todo_lo_alto`, y el revisor mide toques y encimados.
+- **De pie, Back · «Orbital» · Start hasta abajo en las tres pieles** (15 dic 2026; Fer: «Start, Back y Orbital… hasta abajo
+  en modo parado»): también en la franja baja del Duo abierto, con la cruz sobre la palanca de moverse, la de la cámara al centro
+  y A B X Y a la derecha. Lo cuida `test_xbox_de_pie_back_orbital_y_start_hasta_abajo_en_todas` y el revisor de los controles.
 - **Un dedo que se levanta suelta lo que apretaba, y tu control es el jugador 1** (15 dic 2026; Fer: «se pega el stick» y
   «no reconoce el control externo»). El soltar de un toque pasa siempre, aunque el otro pulgar acabe de tocar; lo que el
   control cree apretado con un dedo que ya no está se suelta; el stick cuenta desde donde pusiste el dedo y crece su zona

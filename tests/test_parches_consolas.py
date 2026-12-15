@@ -1,6 +1,7 @@
 """Las apps de consola (iCube y DukeX): que abran, que el mando apriete los gatillos completos, que el juego vaya primero a
 lo ancho, que junten cualquier juego y que arranquen sin logo (reglas en parches/README.md, 14 dic 2026)."""
 
+import re
 import shutil
 import subprocess
 import tempfile
@@ -256,6 +257,20 @@ def test_la_franja_parada_deja_el_juego_a_lo_ancho_en_el_duo() -> None:
         assert pantalla in revisor
     assert "tam.height - 24" not in revisor and "y: 24 +" not in revisor
     assert "max(24, margen.arriba)" in revisor
+
+
+def test_xbox_de_pie_back_orbital_y_start_hasta_abajo_en_todas() -> None:
+    """Fer, 15 dic 2026: «Start, Back y Orbital estén abajo, hasta abajo en modo parado». En las tres pieles paradas de Xbox,
+    la franja baja del Duo abierto incluida (donde juega Fer): Back · «Orbital» · Start en la fila de hasta abajo, nunca
+    «Orbital» arriba entre los gatillos."""
+    piel = (RAIZ / "ios" / "Engines" / "OrbitalDeltaMotor" / "Piel" / "piel-transparente.swift").read_text(encoding="utf-8")
+    baja = piel.split("// La franja baja (el SE y el Duo abierto")[1].split("cruzMarco = ")[0]
+    fila = re.findall(r'"(select|menu|start)": r\(\d+, (\d+), \d+, (\d+)\)', baja)
+    assert {n for n, _, _ in fila} == {"select", "menu", "start"}, "Back, «Orbital» y Start en la franja baja"
+    pie = max(int(y) + int(h) for y, h in re.findall(r'r\(\d+, (\d+), \d+, (\d+)\)', baja))
+    for nombre, y, h in fila:
+        assert pie - (int(y) + int(h)) <= 10, f"{nombre} va hasta abajo"
+    assert '"menu": r(160, 620' not in piel, "«Orbital» ya no va entre los gatillos"
 
 
 def test_de_pie_el_control_llena_lo_de_abajo() -> None:

@@ -348,17 +348,19 @@ func parado(_ items: [[String: Any]], tam: CGSize, franja alto: CGFloat) -> [[St
         ]
         palancaIzq = r(4, 626, 100, 100); cruzMarco = r(108, 716, 80, 80); palancaDer = r(309, 734, 62, 62)
     } else {
-        // La franja baja (el SE y el Duo abierto) no tiene alto para CX-B sin que la cruz baje de 44 por brazo (lo midió el
-        // revisor, 15 dic 2026): se queda el acomodo de antes, sin LS ni RS (doble toque en su palanca) y con Back y Start lo
-        // más abajo que caben, al centro. CX-B entero va en la alta y la media (`paradoAlto`).
+        // La franja baja (el SE y el Duo abierto, que es donde Fer juega): CX-B con Back · «Orbital» · Start en la fila de hasta
+        // abajo, como en las otras (Fer, 15 dic 2026: «Start, Back y Orbital… hasta abajo en modo parado»). A la izquierda la
+        // cruz sobre la palanca de moverse; al centro la de la cámara; A B X Y a la derecha, y debajo de A B X Y y la cámara, la
+        // fila de Back · «Orbital» · Start. Sin LS ni RS (doble toque en su palanca). La cruz mide 96 (en el SE cada brazo llega
+        // a 44, lo mide el revisor).
         lugar = [
-            "l2": r(4, 614, 68, 46), "l1": r(76, 614, 68, 46), "menu": r(160, 620, 94, 30),
+            "l2": r(4, 614, 68, 46), "l1": r(76, 614, 68, 46),
             "r1": r(270, 614, 68, 46), "r2": r(342, 614, 68, 46),
-            "select": r(110, 708, 54, 46), "start": r(214, 708, 54, 46),
+            "select": r(108, 812, 56, 50), "menu": r(186, 820, 104, 32), "start": r(312, 812, 56, 50),
             // ABXY a 49 de renglón: en el SE (375 de ancho) cada toque llega a 44 sin pisar al de al lado (14 dic 2026).
             "y": r(318, 664, 46, 46), "x": r(272, 713, 46, 46), "b": r(364, 713, 46, 46), "a": r(318, 762, 46, 46),
         ]
-        palancaIzq = r(6, 668, 96, 96); cruzMarco = r(106, 766, 96, 96); palancaDer = r(212, 766, 96, 96)
+        cruzMarco = r(6, 668, 96, 96); palancaIzq = r(6, 766, 96, 96); palancaDer = r(134, 680, 104, 104)
     }
     // La alta (un iPhone de pie), con su propio acomodo en tres renglones para que los botones crezcan.
     let alta = alto >= 330 ? paradoAlto(alto: alto, tam: tam) : nil
