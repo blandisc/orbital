@@ -32,7 +32,7 @@ enum DownloadTimeline {
     /// Un momento clave de una descarga: iOS da, vence o acaba su tarea continua; un pedazo se atora y se vuelve a pedir; una
     /// descarga falla o espera red. Se puede llamar desde cualquier hilo.
     nonisolated static func event(_ text: String) {
-        let line = ISODates.string(Date()) + " · " + text + "\n"   // ds-exception: bitácora técnica, nadie la lee en pantalla
+        let line = ISODates.string(Date()) + " · " + text + "\n"
         writer.async { write(line, to: file) }
     }
 

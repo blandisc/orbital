@@ -70,6 +70,7 @@ extension DesignRulesTests {
         XCTAssertTrue(finish.contains("message: DownloadMessages.stalled, now: true)"), "un pedazo atorado no espera para reintentar")
         // Un pedazo que gotea (0,1 MB/s cuando la descarga fue a 40) se vuelve a pedir; con toda la red lenta, no.
         XCTAssertTrue(DownloadPlan.isDripping(rate: 100_000, peak: 40_000_000))
+        XCTAssertTrue(DownloadPlan.isDripping(rate: 100_000, peak: 2_000_000), "al reabrir la app: 0,1 contra 2 MB/s por conexión")
         XCTAssertFalse(DownloadPlan.isDripping(rate: 300_000, peak: 400_000), "red lenta pareja: no se toca")
         XCTAssertFalse(DownloadPlan.isDripping(rate: 3_000_000, peak: 80_000_000), "rápido aunque menos que el mejor: no se toca")
         XCTAssertTrue(lane.contains("if dripping { return restartDripping("), "el carril rápido mide cada pedazo")
