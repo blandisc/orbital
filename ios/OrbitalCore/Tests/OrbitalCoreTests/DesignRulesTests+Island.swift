@@ -63,6 +63,11 @@ extension DesignRulesTests {
         let moves = try XCTUnwrap(expiry.range(of: "onExpired()"))
         XCTAssertLessThan(done.lowerBound, moves.lowerBound, "a iOS se le contesta antes de cambiar de carril")
         XCTAssertTrue(expiry.contains("self.submitted = false"), "vencida, la próxima tanda puede pedir otra")
+        // Al terminar, el aviso de iOS dice 100 %, no el avance de antes («340 MB / 342 MB»).
+        let ending = try XCTUnwrap(continuation.components(separatedBy: "private func finish(success: Bool) {").dropFirst().first?.prefix(700))
+        let last = try XCTUnwrap(ending.range(of: "report(lastItems, to: task)"))
+        let clears = try XCTUnwrap(ending.range(of: "batch = []"))
+        XCTAssertLessThan(last.lowerBound, clears.lowerBound, "el texto final del aviso se pone al día antes de cerrarlo")
         // El atoro se nota antes de que iOS corte la tarea (con 30 s la cortaba y avisaba «error»), y se reintenta ya.
         XCTAssertLessThanOrEqual(DownloadPlan.stallSeconds, 10)
         let transport = try SourceCache.text(app.appendingPathComponent("Platform/BackgroundDownloadTransport.swift"))

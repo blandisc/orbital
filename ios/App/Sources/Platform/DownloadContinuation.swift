@@ -108,6 +108,9 @@ final class DownloadContinuation {
 
     /// Nada pendiente: se acaba la tarea y la siguiente descarga que pidas pide otra.
     private func finish(success: Bool) {
+        // El último texto del aviso de iOS se queda a la vista al cerrarlo: antes decía el avance anterior («340 MB / 342 MB»)
+        // aunque ya hubiera terminado (Fer, 15 dic 2026). Se pone al día primero: lo terminado cuenta completo (100 %).
+        if success, let task { report(lastItems, to: task) }
         batch = []
         submitted = false
         guard let task else { return }
