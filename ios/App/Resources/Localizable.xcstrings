@@ -7891,13 +7891,13 @@
         }
       }
     },
-    "Cierra el juego allá y manda tu avance a la TV": {
+    "Cierra el juego allá y guarda tu avance para la TV": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Closes the game there and sends your progress to the TV"
+            "value": "Closes the game there and saves your progress for the TV"
           }
         }
       }
@@ -13203,6 +13203,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The game didn't accept this code. Check it's the type you chose."
+          }
+        }
+      }
+    },
+    "El juego se cerró de golpe: al abrirlo otra vez eliges cuál partida se queda": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game closed suddenly: when you open it again, you choose which save stays"
           }
         }
       }
@@ -19476,6 +19487,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "There are three and they do the same thing. You sign up on its site and can switch later."
+          }
+        }
+      }
+    },
+    "Hay un juego abierto en %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A game is open in %@"
           }
         }
       }
@@ -30204,6 +30226,17 @@
         }
       }
     },
+    "Para abrir «%@» primero termina el que sigue abierto. Tu avance se guarda para la TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To open “%@”, first finish the one that's still open. Your progress is saved for the TV."
+          }
+        }
+      }
+    },
     "Para avisarte cuando esté": {
       "extractionState": "manual",
       "localizations": {
@@ -40719,6 +40752,17 @@
         }
       }
     },
+    "Termina el juego allá para mandarlo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish the game there to send it"
+          }
+        }
+      }
+    },
     "Termina la guía": {
       "extractionState": "manual",
       "localizations": {
@@ -45333,6 +45377,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your audio is already in %@"
+          }
+        }
+      }
+    },
+    "Tu avance no se mandó a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your progress wasn't sent to the TV"
+          }
+        }
+      }
+    },
+    "Tu avance se manda la próxima vez que abras el juego": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your progress is sent the next time you open the game"
+          }
+        }
+      }
+    },
+    "Tu avance todavía no va a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your progress isn't on its way to the TV yet"
           }
         }
       }
@@ -51477,6 +51554,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” marked as watched"
+          }
+        }
+      }
+    },
+    "«%@» sigue abierto en %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is still open in %@"
           }
         }
       }

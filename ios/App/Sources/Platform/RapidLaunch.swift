@@ -56,8 +56,19 @@ import UIKit
     /// app lo tomó la primera vez y la segunda abría sin saber qué juego (revisión del 14 dic 2026).
     nonisolated static let reopenStep = "reabrir"
 
+    /// Hay una preparación del motor en curso. El motor no se puede detener: si cerraste el telón y volviste a picar «Jugar»,
+    /// la nueva espera a que la anterior termine (revisión del 15 dic 2026: corrían dos a la vez y se pisaban la app).
+    private(set) static var busy = false
+
     /// `request`: el pedido que se dejó en el buzón (vuelve a dejarse si el motor reabre la app).
     static func prepare(_ phone: PhoneGame, request: PedidoDeJuego?) async -> Outcome {
+        let waitUntil = ContinuousClock.now + .seconds(longestWait)
+        while busy {
+            guard !Task.isCancelled, ContinuousClock.now < waitUntil else { return .fallback("ocupado") }
+            guard await Task.nap(for: .milliseconds(200)) else { return .fallback("cancelado") }
+        }
+        busy = true
+        defer { busy = false }
         if let demo = Demo.value(after: "-demo-jit") { return await fake(demo) }
         guard let bundle = phone.engine.rapidBundleID, let engine, let pairing = RapidMode.pairingFile() else {
             return .fallback("fallo: sin motor o sin emparejamiento")
@@ -96,7 +107,11 @@ import UIKit
             engine.preparar(bundleID: bundle, entorno: environment, emparejamiento: pairing, tope: longestWait - 10,
                             paso: { @Sendable paso in
                                 // En el hilo del motor y antes de que reabra: el pedido tiene que estar cuando la app lo busque.
-                                if paso == reopenStep, let request, !cancelled.withLock({ $0 }) { try? Buzon.dejar(request, motor: motor) }
+                                // Bajo el mismo candado que cerrar el telón: o se deja antes de cerrar (y cerrar lo quita) o no
+                                // se deja; nunca reaparece después.
+                                if paso == reopenStep, let request {
+                                    cancelled.withLock { was in if !was { try? Buzon.dejar(request, motor: motor) } }
+                                }
                                 Task { @MainActor in trace("paso \(paso)") }
                             },
                             terminado: { @Sendable error in Task { @MainActor in trace("terminó \(error ?? "bien")") }; finish(error) })
@@ -106,8 +121,7 @@ import UIKit
                 trace("se acabó el tiempo"); finish("tiempo")
             } }
         } } onCancel: {
-            cancelled.withLock { $0 = true }
-            Buzon.quitar(motor: motor)
+            cancelled.withLock { was in was = true; Buzon.quitar(motor: motor) }
         }
         guard let error else { return .ready }
         return .fallback(error)

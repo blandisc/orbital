@@ -21,7 +21,16 @@ OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 TRANSLATIONS = {
     # Xbox: D1-A, D2-C y D3-A, el flujo para lanzar juegos (15 dic 2026).
     "Terminar y volver": "Finish and go back",
-    "Cierra el juego allá y manda tu avance a la TV": "Closes the game there and sends your progress to the TV",
+    "Cierra el juego allá y guarda tu avance para la TV": "Closes the game there and saves your progress for the TV",
+    # Xbox a prueba de todo: lo que la app de consola dejó dicho al terminar (revisión del 15 dic 2026).
+    "Tu avance todavía no va a la TV": "Your progress isn't on its way to the TV yet",
+    "Termina el juego allá para mandarlo": "Finish the game there to send it",
+    "Tu avance no se mandó a la TV": "Your progress wasn't sent to the TV",
+    "El juego se cerró de golpe: al abrirlo otra vez eliges cuál partida se queda": "The game closed suddenly: when you open it again, you choose which save stays",
+    "Tu avance se manda la próxima vez que abras el juego": "Your progress is sent the next time you open the game",
+    "«%@» sigue abierto en %@": "“%@” is still open in %@",
+    "Hay un juego abierto en %@": "A game is open in %@",
+    "Para abrir «%@» primero termina el que sigue abierto. Tu avance se guarda para la TV.": "To open “%@”, first finish the one that's still open. Your progress is saved for the TV.",
     "%@ ya no abre": "%@ no longer opens",
     "Su permiso de Apple se acabó: se reinstala desde tu Mac, con el iPhone cerca. Tu partida se queda en la TV.": "Its Apple permission ran out: reinstall it from your Mac, with the iPhone nearby. Your save stays on the TV.",
     "Es lo que hace que este juego corra rápido; sin él no abre. Revísalo aquí y vuelve a jugar.": "It's what makes this game run fast; without it, it won't open. Check it here and play again.",

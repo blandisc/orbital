@@ -1,5 +1,6 @@
 import SwiftUI
 import OrbitalCore
+import OrbitalPartidas
 import OrbitalModels
 
 /// Lo que puede salir mal al bajar un juego (P7: la TV no responde, no cabe) o al abrirlo (P26: sin la wifi de casa, o se
@@ -88,6 +89,18 @@ enum GameNotice {
         guard minutes >= 1 else { return nil }
         if minutes < 60 { return String(format: Strings.tr("Jugaste %lld min", language: language), minutes) }
         return String(format: Strings.tr("Jugaste %lld h %lld min", language: language), minutes / 60, minutes % 60)
+    }
+
+    /// Lo que dejó dicho la app de consola al terminar (`SalidaDeJuego`, revisión del 15 dic 2026) manda sobre lo que se
+    /// suponía: antes «Tu avance va a la TV» salía aunque el juego se hubiera cerrado de golpe o siguiera abierto allá.
+    static func exitState(_ como: SalidaDeJuego.Como) -> (text: String, detail: String?, tone: NoticeTone)? {
+        switch como {
+        case .jugando: ("Tu avance todavía no va a la TV", "Termina el juego allá para mandarlo", .info)
+        case .sucia: ("Tu avance no se mandó a la TV", "El juego se cerró de golpe: al abrirlo otra vez eliges cuál partida se queda", .warn)
+        case .pendiente: ("Tu avance se manda la próxima vez que abras el juego", nil, .info)
+        case .mandada: ("Tu avance ya está en la TV", nil, .success)
+        case .mandando: nil
+        }
     }
 
     static func news(_ news: GameSaveNews) -> (text: String, tone: NoticeTone)? {

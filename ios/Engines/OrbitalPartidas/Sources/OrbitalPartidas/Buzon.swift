@@ -55,6 +55,9 @@ public enum Buzon {
         guard let url = lugar(motor, raiz: raiz) else { throw CocoaError(.fileNoSuchFile) }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(pedido.fechado(ahora)).write(to: url, options: .atomic)
+        // Lo más nuevo manda (revisión del 15 dic 2026): una orden que quedó de antes («Terminar y volver») ya no le gana a
+        // este juego.
+        borrarOrden(motor: motor, raiz: raiz)
     }
 
     /// La app de consola: el juego que tiene abierto ahora (el id del iPhone, `PedidoDeJuego.juego`). Va en
@@ -91,6 +94,12 @@ public enum Buzon {
     public static func quitar(motor: String, raiz: URL? = CarpetaCompartida.juegos) {
         guard let url = lugar(motor, raiz: raiz) else { return }
         try? FileManager.default.removeItem(at: url)
+        borrarOrden(motor: motor, raiz: raiz)
+    }
+
+    private static func borrarOrden(motor: String, raiz: URL?) {
+        guard let url = lugarDeOrden(motor, raiz: raiz) else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 
     static func lugarDeOrden(_ motor: String, raiz: URL?) -> URL? {
@@ -104,15 +113,37 @@ public enum Buzon {
         guard let url = lugarDeOrden(motor, raiz: raiz) else { throw CocoaError(.fileNoSuchFile) }
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(OrdenFechada(orden: orden, fecha: ahora.timeIntervalSince1970)).write(to: url, options: .atomic)
+        // Lo más nuevo manda: un juego pedido antes no se abre encima de «Terminar y volver».
+        if let pedido = lugar(motor, raiz: raiz) { try? FileManager.default.removeItem(at: pedido) }
     }
 
-    /// La app de consola, al despertar: la orden de Orbital (la borra para que no se cumpla dos veces). nil si no hay o es vieja.
+    /// La app de consola, al despertar: la orden de Orbital (la borra para que no se cumpla dos veces). nil si no hay, es vieja
+    /// o hay un pedido de juego más nuevo (lo más nuevo manda).
     public static func tomarOrden(motor: String, raiz: URL? = CarpetaCompartida.juegos, ahora: Date = Date()) -> OrdenDeJuego? {
         guard let url = lugarDeOrden(motor, raiz: raiz), let datos = try? Data(contentsOf: url) else { return nil }
         try? FileManager.default.removeItem(at: url)
         guard let leida = try? JSONDecoder().decode(OrdenFechada.self, from: datos),
               abs(ahora.timeIntervalSince1970 - leida.fecha) <= vigencia else { return nil }
+        if let pedido = lugar(motor, raiz: raiz).flatMap({ try? Data(contentsOf: $0) }),
+           let fecha = (try? JSONDecoder().decode(PedidoDeJuego.self, from: pedido))?.fecha, fecha > leida.fecha { return nil }
         return leida.orden
+    }
+
+    /// Lo que hace la app de consola al despertar (15 dic 2026): primero una orden de Orbital, si no un juego pedido. Sin
+    /// nada y abierta por Orbital (`volverSiNoHay`: cerraste el telón mientras se preparaba), de vuelta a Orbital.
+    public enum AlDespertar: Equatable, Sendable {
+        case terminar, presentarse, abrir(PedidoDeJuego), volverAOrbital, nada
+    }
+
+    public static func queHacer(motor: String, volverSiNoHay: Bool, raiz: URL? = CarpetaCompartida.juegos,
+                                ahora: Date = Date()) -> AlDespertar {
+        switch tomarOrden(motor: motor, raiz: raiz, ahora: ahora) {
+        case .terminar?: return .terminar
+        case .presentarse?: return .presentarse
+        case nil: break
+        }
+        if let pedido = tomar(motor: motor, raiz: raiz, ahora: ahora) { return .abrir(pedido) }
+        return volverSiNoHay ? .volverAOrbital : .nada
     }
 
     /// CL-C: el color del juego que está abierto (`jugando`), guardado con su juego al tomar el pedido; la pausa
@@ -123,6 +154,51 @@ public enum Buzon {
         return guardado.color
     }
     nonisolated(unsafe) private static var _tinte: (juego: String, color: [Double])?
+}
+
+/// Cómo quedó el juego que Orbital abrió en su app de consola (revisión del 15 dic 2026): Orbital decía «Tu avance va a
+/// la TV» aunque la Xbox se hubiera cerrado de golpe o siguiera abierta allá. La app lo deja aquí, en el buzón, y Orbital
+/// dice lo que de verdad pasó (y espera a que termine de mandar antes de abrir otro juego).
+public struct SalidaDeJuego: Codable, Equatable, Sendable {
+    public enum Como: String, Codable, Sendable {
+        /// El juego está corriendo allá (o iOS cerró la app con el juego abierto): el avance todavía no va a la TV.
+        case jugando
+        /// Terminó bien y lo está mandando.
+        case mandando
+        /// Ya quedó igual que en la TV.
+        case mandada
+        /// Terminó bien, pero no se pudo mandar (sin TV, se acabó el tiempo): se manda la próxima vez que abras la app.
+        case pendiente
+        /// Se cerró de golpe: no se manda; al abrir la app se pregunta cuál se queda.
+        case sucia
+    }
+    public let como: Como
+    /// El juego (`PedidoDeJuego.juego`); nil si no lo abrió Orbital.
+    public let juego: String?
+    public let fecha: Double
+
+    public init(como: Como, juego: String?, fecha: Date = Date()) {
+        self.como = como; self.juego = juego; self.fecha = fecha.timeIntervalSince1970
+    }
+
+    public var cuando: Date { Date(timeIntervalSince1970: fecha) }
+
+    static func lugar(_ motor: String, raiz: URL?) -> URL? {
+        raiz?.deletingLastPathComponent().appendingPathComponent("Buzon", isDirectory: true).appendingPathComponent("\(motor).salida.json")
+    }
+
+    /// La app de consola: cómo va.
+    public static func dejar(_ como: Como, juego: String?, motor: String, raiz: URL? = CarpetaCompartida.juegos, ahora: Date = Date()) {
+        guard let url = lugar(motor, raiz: raiz) else { return }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(SalidaDeJuego(como: como, juego: juego, fecha: ahora)).write(to: url, options: .atomic)
+    }
+
+    /// Orbital: lo último que dejó la app (nil si nunca, o una app de antes).
+    public static func leer(motor: String, raiz: URL? = CarpetaCompartida.juegos) -> SalidaDeJuego? {
+        guard let url = lugar(motor, raiz: raiz), let datos = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(SalidaDeJuego.self, from: datos)
+    }
 }
 
 /// Fase 2: cada app de consola dice su versión y cuándo vence su permiso de Apple (el perfil con que se instaló). Orbital

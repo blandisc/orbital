@@ -316,9 +316,10 @@ extension DesignRulesTests {
         // Revisión de 4613064fb: con letra muy grande, de pie, una encima de la otra (lado a lado «Seguir» se cortaba). AX1-B
         // (Fer, 14 dic 2026): acostado, «Volver» sigue en su círculo junto a «Seguir», en un renglón; círculo e ícono con tope
         // (`pauseBackGlyph`) y «Seguir» con el resto, que se achica antes de cortarse (con el círculo creciendo quedaba «S…»).
-        XCTAssertTrue(piece.contains("private var actionsStacked: Bool { bigType && !layout.form.deLado }")
+        XCTAssertTrue(piece.contains("private var actionsStacked: Bool { bigType && !backIsCircle }")
+                      && piece.contains("private var backIsCircle: Bool { layout.form.deLado && backWord == \"Volver\" }")
                       && piece.contains("let order = actionsStacked ? AnyLayout(VStackLayout(spacing: DS.Space.s2)) : AnyLayout(HStackLayout(spacing: DS.Space.s2))")
-                      && piece.contains("if layout.form.deLado {   // acostado, también con letra muy grande (AX1-B)")
+                      && piece.contains("if backIsCircle {   // acostado, también con letra muy grande (AX1-B)")
                       && piece.contains(".resizable().scaledToFit().fontWeight(DS.Weight.strong)\n                                .frame(width: DS.Games.pauseBackGlyph, height: DS.Games.pauseBackGlyph)")
                       && !piece.contains("resumeRow")
                       && piece.contains("actionLabel(resumeWord, symbol: \"play.fill\")\n                    .lineLimit(1).minimumScaleFactor(bigType ? DS.Games.pauseResumeShrink : DS.Size.statScale)")
@@ -329,7 +330,7 @@ extension DesignRulesTests {
                       && piece.contains("GameMomentButton(moment: last, open: open, delete: delete, caption: false)"),
                       "acostado, el último momento a todo lo ancho, con cuándo fue y «Todos» debajo")
         XCTAssertTrue(piece.contains("symbol: \"play.fill\")\n                    .lineLimit(1).minimumScaleFactor(bigType ? DS.Games.pauseResumeShrink : DS.Size.statScale)")
-                      && piece.contains("symbol: \"arrow.uturn.backward\")\n                        .lineLimit(1).minimumScaleFactor(DS.Size.statScale)"),
+                      && piece.contains("symbol: backSymbol)\n                        .lineLimit(1).minimumScaleFactor(DS.Size.statScale)"),
                       "«Seguir» y «Volver» en un renglón que se achica (acostado con letra muy grande se partían letra por letra)")
         XCTAssertTrue(piece.contains("if bigType { Text(title).recipe(.labelLarge, color: DS.text) } else { Label(title, systemImage: symbol).recipe(.labelLarge, color: DS.text) }")
                       && piece.components(separatedBy: "actionLabel(").count - 1 == 3,   // la definición y las dos acciones
@@ -344,7 +345,8 @@ extension DesignRulesTests {
         XCTAssertTrue(stage.contains("guard await Task.nap(for: DS.Games.pauseRotateSettle) else { return }"), "vuelve a ver la isla cuando termina de girar")
         // D2-C (15 dic 2026): la pausa que llega de una app de consola dice «Terminar y volver» y «Seguir jugando»; las
         // palabras son parámetros con «Volver» y «Seguir» de siempre.
-        XCTAssertTrue(piece.contains("actionLabel(backWord, symbol: \"arrow.uturn.backward\")")
+        // Revisión del 15 dic 2026: acostado, «Terminar y volver» se escribe y con su propio ícono (no el círculo de «Volver»).
+        XCTAssertTrue(piece.contains("actionLabel(backWord, symbol: backSymbol)") && piece.contains("var backSymbol = \"arrow.uturn.backward\"")
                       && piece.contains("actionLabel(resumeWord, symbol: \"play.fill\")")
                       && piece.contains("var backWord: LocalizedStringKey = \"Volver\"") && piece.contains("var resumeWord: LocalizedStringKey = \"Seguir\""),
                       "«Volver» y «Seguir» con la misma letra: la jerarquía la da el turquesa")

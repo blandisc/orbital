@@ -49,6 +49,7 @@ struct GamePause<Moments: View>: View {
     /// las demás, «Volver» y «Seguir». VoiceOver dice la palabra entera (o «Volver a Orbital»), con su pista.
     var backWord: LocalizedStringKey = "Volver"
     var backHint: Text = Text("Sigues justo aquí al volver")
+    var backSymbol = "arrow.uturn.backward"
     var resumeWord: LocalizedStringKey = "Seguir"
     private var backLabel: Text { backWord == "Volver" ? Text("Volver a Orbital") : Text(backWord) }
     let moments: Moments
@@ -62,7 +63,10 @@ struct GamePause<Moments: View>: View {
     private var bigType: Bool { typeSize.isAccessibilitySize }
     /// Y de pie, «Volver» encima de «Seguir», los dos a todo lo ancho: lado a lado no cabía «Seguir». Acostado (AX1-B, Fer,
     /// 14 dic 2026), «Volver» sigue en su círculo junto a «Seguir», en un renglón.
-    private var actionsStacked: Bool { bigType && !layout.form.deLado }
+    private var actionsStacked: Bool { bigType && !backIsCircle }
+    /// Acostado, «Volver» de siempre es solo su círculo. Otra palabra («Terminar y volver») se escribe: un círculo con el
+    /// mismo ícono se confundía con «Volver» (revisión del 15 dic 2026).
+    private var backIsCircle: Bool { layout.form.deLado && backWord == "Volver" }
     /// Con letra muy grande, el nombre y la línea de tu partida se achican antes de partirse letra por letra.
     private var headShrink: CGFloat { bigType ? DS.Games.pauseNameShrink : 1 }
     private var actionHeight: CGFloat { bigType ? DS.Games.pauseResume : resumeHeight }
@@ -87,10 +91,10 @@ struct GamePause<Moments: View>: View {
     init(title: String, keys: [GamePauseKey], more: [GamePauseKey] = [], saved: Text? = nil, savedShort: Text? = nil,
          savedMark: String? = nil, leaving: Bool = false, writing: Bool = false, resume: @escaping () -> Void,
          back: @escaping () -> Void, backWord: LocalizedStringKey = "Volver", backHint: Text = Text("Sigues justo aquí al volver"),
-         resumeWord: LocalizedStringKey = "Seguir", @ViewBuilder moments: () -> Moments) {
+         backSymbol: String = "arrow.uturn.backward", resumeWord: LocalizedStringKey = "Seguir", @ViewBuilder moments: () -> Moments) {
         self.title = title; self.keys = keys; self.more = more; self.saved = saved; self.savedShort = savedShort
         self.savedMark = savedMark; self.leaving = leaving; self.writing = writing; self.resume = resume; self.back = back
-        self.backWord = backWord; self.backHint = backHint; self.resumeWord = resumeWord
+        self.backWord = backWord; self.backHint = backHint; self.backSymbol = backSymbol; self.resumeWord = resumeWord
         self.moments = moments()
     }
 
@@ -243,15 +247,15 @@ struct GamePause<Moments: View>: View {
         let order = actionsStacked ? AnyLayout(VStackLayout(spacing: DS.Space.s2)) : AnyLayout(HStackLayout(spacing: DS.Space.s2))
         return order {
             Button(action: back) {
-                if layout.form.deLado {   // acostado, también con letra muy grande (AX1-B)
+                if backIsCircle {   // acostado, también con letra muy grande (AX1-B)
                     // Un círculo de vidrio del alto de «Seguir», con su misma letra (`labelLarge`). Con letra muy grande, círculo
                     // e ícono con tope: «Seguir» se queda el resto del renglón y se lee entero (antes quedaba «S…»).
                     Group {
                         if bigType {
-                            Image(systemName: "arrow.uturn.backward").resizable().scaledToFit().fontWeight(DS.Weight.strong)
+                            Image(systemName: backSymbol).resizable().scaledToFit().fontWeight(DS.Weight.strong)
                                 .frame(width: DS.Games.pauseBackGlyph, height: DS.Games.pauseBackGlyph)
                         } else {
-                            Image(systemName: "arrow.uturn.backward").font(DS.TextRecipe.labelLarge.font)
+                            Image(systemName: backSymbol).font(DS.TextRecipe.labelLarge.font)
                         }
                     }
                         .foregroundStyle(DS.text)
@@ -263,7 +267,7 @@ struct GamePause<Moments: View>: View {
                         }
                         .contentShape(Circle())
                 } else {
-                    actionLabel(backWord, symbol: "arrow.uturn.backward")
+                    actionLabel(backWord, symbol: backSymbol)
                         .lineLimit(1).minimumScaleFactor(DS.Size.statScale)   // con letra muy grande, un renglón que se achica
                         .padding(.horizontal, DS.Space.s4).padding(.vertical, actionsStacked ? DS.Space.s2 : 0)
                         .frame(maxWidth: actionsStacked ? .infinity : nil, minHeight: actionHeight)

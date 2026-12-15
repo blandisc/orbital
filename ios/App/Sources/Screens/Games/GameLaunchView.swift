@@ -35,6 +35,11 @@ struct GameLaunchView: View {
     @State private var attempt = 0
     @State private var flash = 0.0
     @State private var slow = false
+    /// Caducada: ya la abriste una vez para que diga su fecha nueva (`presentarse`). Al volver se revisa una sola vez.
+    @State private var presented = false
+    /// La app de consola todavía manda tu avance del juego anterior: «Guardando tu partida…» y se espera.
+    @State private var saving = false
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppEnvironment.self) private var env
     /// El juego como va ahora (lo que tu Mac prepara cambia mientras el telón está abierto).
@@ -108,6 +113,10 @@ struct GameLaunchView: View {
         // Un solo intento a la vez y ligado al telón: al cerrarlo («No abrir», ✕) se cancela. Antes «Reintentar» o «Jugar así»
         // lanzaban tareas sueltas y el juego se abría aunque ya hubieras cerrado (revisión del 11 dic 2026).
         .task(id: attempt) { await open(phone) }
+        // «Abrir Orbital Xbox» con el permiso vencido: al volver, una revisión (la app ya dijo su fecha nueva, si la tiene).
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, presented, case .expired? = missing { EngineVersions.refresh(); missing = nil; attempt += 1 }
+        }
         // El modo rápido se revisa aquí mismo, sin salir del juego ni ir a otra app.
         .appSheet(isPresented: $rapidSheet) {
             NavigationStack { Form { RapidModeSection() }.dsInlineTitle("Modo rápido") }
@@ -136,9 +145,26 @@ struct GameLaunchView: View {
         if revealing { return Text("Listo") }
         if missing != nil || (saves?.mustChoose == true && saves?.tv != nil && !chose) { return nil }
         if rapidFailed { return Text("No se pudo activar el modo rápido; abriendo como antes") }
+        if saving { return Text("Guardando tu partida…") }
         if rapid { return Text("Preparando el modo rápido…") }
         if inside && InsideLaunch.ready(phone, console: game.console.id) { return Text("Abriendo el juego…") }
         return Text("Abriendo \(Text(verbatim: phone.engine.name))…")   // no-es-título: la app de consola
+    }
+
+    /// Si la app de consola todavía manda tu avance del juego anterior (`SalidaDeJuego.mandando`, de hace poco), se espera a
+    /// que termine (o a `savingWaitFor`): un pedido nuevo la reabría y cortaba la subida.
+    private func waitForSaving(_ phone: PhoneGame) async {
+        func sending() -> Bool {
+            guard let salida = SalidaDeJuego.leer(motor: phone.engine.id) else { return false }
+            return salida.como == .mandando && Date().timeIntervalSince(salida.cuando) < 60
+        }
+        guard sending() else { return }
+        withAnimation(DS.Motion.base(reduceMotion)) { saving = true }
+        let until = ContinuousClock.now + DS.Games.savingWaitFor
+        while sending(), ContinuousClock.now < until {
+            guard await Task.nap(for: DS.Games.returnCheckEvery) else { break }
+        }
+        withAnimation(DS.Motion.base(reduceMotion)) { saving = false }
     }
 
     /// El juego está por entrar: todo se funde a negro con un destello del color del juego (la TV, `reveal()`).
@@ -174,6 +200,18 @@ struct GameLaunchView: View {
                     Button { self.missing = nil; attempt += 1 } label: { Label("Reintentar", systemImage: "arrow.clockwise").frame(maxWidth: .infinity) }
                         .dsSecondaryButton().dsControlSize(.large)
                 }
+            } else if let missing, case .expired(let engine) = missing {
+                // Revisión del 15 dic 2026: «Reintentar» volvía a decir lo mismo. Puede que la fecha sea vieja (se reinstaló y
+                // no se ha abierto): se abre una vez para que diga la suya; si de verdad venció, solo queda reinstalar.
+                GameMissingNote(missing: missing)
+                if !presented {
+                    Button { presented = true; EngineSetupNote.openOnce(engine) } label: {
+                        Label("Abrir \(Text(verbatim: engine.name))", systemImage: "arrow.up.forward.app").frame(maxWidth: .infinity)   // no-es-título: la app de consola
+                    }
+                    .dsPrimaryButton().dsControlSize(.large).accessibilityIdentifier("game-launch-present")
+                }
+                Button { close(nil) } label: { Text("Volver").frame(maxWidth: .infinity) }
+                    .dsSecondaryButton().dsControlSize(.large)
             } else if let missing, case .engine(let engine) = missing, engine.isSwitchApp, let live {
                 SwitchMissing(game: live, retry: { self.missing = nil; attempt += 1 }, close: { close(nil) })
             } else if let missing {
@@ -233,6 +271,8 @@ struct GameLaunchView: View {
         let request = PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title, partida: phone.partida,
                                     tinte: await GamePauseTint.forConsole(tint, art: game.colorArt))   // CL-C: la pausa de la consola, del color del juego
         if phone.engine.usesMailbox {
+            await waitForSaving(phone)
+            guard !Task.isCancelled else { return }
             await leaveArt(phone)
             do { try Buzon.dejar(request, motor: phone.engine.id) }
             catch { url = phone.launch }

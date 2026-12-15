@@ -42,10 +42,46 @@ import SwiftUI
         if Demo.has("-demo-game-crash") { crashed = GamesCatalog.shared.games.first }
     }
 
+    /// Un juego que sigue abierto en su app de consola cuando pides otro de la misma app (revisión del 15 dic 2026: «Jugar»
+    /// la reabría y cerraba la Xbox de golpe, el modo rápido la abre con `kill_existing`, y se perdía lo no mandado).
+    struct Busy: Identifiable {
+        /// El que sigue abierto allá; nil si la app no dice cuál (lo abriste a mano).
+        let running: GameItem?
+        let asked: GameItem
+        var id: String { asked.id }
+    }
+    var busy: Busy?
+
     /// Lo único que llaman las pantallas al tocar «Jugar» o la portada de un juego.
     func play(_ game: GameItem, inside: Bool = true) {
+        if let running = Self.runningAway(for: game) {
+            // El mismo juego: vuelves a él (no se reabre). Otro: primero terminar el que sigue abierto o seguir jugándolo.
+            if running.game?.id == game.id, let same = running.game { resumeAway(same); return }
+            busy = Busy(running: running.game, asked: game); return
+        }
         let open = Open(game: game, inside: inside)
         if UserDefaults.standard.bool(forKey: Self.firstTimeKey) { self.open = open } else { firstTime = open }
+    }
+
+    /// Lo que la app de consola de `game` tiene abierto ahora, según dejó dicho (`SalidaDeJuego.jugando`, de hace menos de
+    /// `GameAway.forgetAfter`). nil: nada abierto, o una app de antes que no lo dice. `game`: el juego, si se sabe cuál.
+    static func runningAway(for game: GameItem) -> RunningAway? {
+        #if DEBUG
+        if Demo.has("-demo-away-busy"), game.phoneGame?.engine.usesMailbox == true { return RunningAway(game: nil) }
+        #endif
+        guard let phone = game.phoneGame, phone.engine.usesMailbox,
+              let salida = SalidaDeJuego.leer(motor: phone.engine.id), salida.como == .jugando,
+              Date().timeIntervalSince(salida.cuando) < GameAway.forgetAfter else { return nil }
+        let found = salida.juego.flatMap { id in GamesCatalog.shared.games.first { $0.phoneGame?.id == id } }
+        return RunningAway(game: found)
+    }
+    struct RunningAway { let game: GameItem? }
+
+    /// «Terminar y volver» o «Seguir jugando» con el juego que sigue abierto (`busy`).
+    func settleBusy(_ busy: Busy, finish: Bool, env: AppEnvironment) {
+        self.busy = nil
+        let target = busy.running ?? busy.asked   // sin saber cuál, la misma app: la orden y la dirección son de ella
+        if finish { finishAway(target, env: env) } else { resumeAway(target) }
     }
 
     func firstTimeDone() {
@@ -59,6 +95,9 @@ import SwiftUI
     func finished(_ how: GameExit?, game: GameItem, env: AppEnvironment) {
         open = nil
         closes += 1
+        // Cerraste el telón sin abrir: el pedido (y una orden) se quitan del buzón, así la app que el motor abra de todos modos
+        // no arranca el juego (revisión del 15 dic 2026).
+        if how == nil, let phone = game.phoneGame, phone.engine.usesMailbox { Buzon.quitar(motor: phone.engine.id) }
         // «Seguir jugando» lo cuenta aunque la app de consola no deje fecha (Pikmin en iCube, 8 dic 2026), pero solo si de
         // verdad se abrió: «No abrir» o la ✕ del telón ya no lo suben al frente (15 dic 2026).
         if how != nil { PlayedHere.mark(game.id) }
@@ -227,6 +266,7 @@ import SwiftUI
         }
         let catalog = GamesCatalog.shared
         guard let partida = catalog.game(id)?.phoneGame?.partida else { return }
+        let motor = catalog.game(id)?.phoneGame?.engine.id
         returnCheck?.cancel()
         returnCheck = Task {
             let clock = ContinuousClock(), started = clock.now, deadline = started + DS.Games.returnCheckFor
@@ -234,6 +274,17 @@ import SwiftUI
             let played = visit.played().flatMap { GameNotice.played($0, language: env.services.appSettings.uiLanguage) }
             var now = GameSaveNews.uploading
             while true {
+                // Lo que la app dejó dicho después de que te fuiste manda: sigue abierto allá, se cerró de golpe, quedó
+                // pendiente o ya llegó (revisión del 15 dic 2026: antes «va a la TV» aunque no fuera cierto).
+                var said = motor.flatMap { SalidaDeJuego.leer(motor: $0) }.flatMap { $0.cuando >= since ? $0.como : nil }
+                #if DEBUG
+                if let fake = Demo.value(after: "-demo-salida").flatMap(SalidaDeJuego.Como.init(rawValue:)) { said = fake }
+                #endif
+                if let said, said != .mandando {
+                    if let note = GameNotice.exitState(said) { env.notify(note.text, detail: note.detail ?? played, tone: note.tone) }
+                    catalog.setSave(id, said == .mandada ? .synced : .pending)
+                    return
+                }
                 // En el simulador no hay consola que escriba: «subiendo» un par de revisiones y luego «ya está».
                 now = Demo.has("-demo-engines") ? (clock.now - started > DS.Games.returnCheckEvery ? .reachedTV : .uploading)
                                                  : GameSaveNews.from(GameStates.shared.saves[partida], since: since)
@@ -254,6 +305,14 @@ private struct GameSessionHost: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Bindable private var session = GameSession.shared
 
+    private func busyTitle(_ busy: GameSession.Busy) -> Text {
+        let app = Text(verbatim: busy.asked.phoneGame?.engine.name ?? "")
+        if let running = busy.running {
+            return Text("«\(Text(verbatim: running.title))» sigue abierto en \(app)")   // no-es-título: el juego y su app
+        }
+        return Text("Hay un juego abierto en \(app)")   // no-es-título: la app de consola
+    }
+
     func body(content: Content) -> some View {
         content
             .fullScreenCover(item: $session.open) { open in
@@ -273,6 +332,19 @@ private struct GameSessionHost: ViewModifier {
                 if Demo.has("-demo-games") { return }   // la demostración ya tiene su catálogo
                 #endif
                 Task { await GamesCatalog.shared.load(from: env.services.orbital); session.catalogTried(asked, env: env) }
+            }
+            // Otro juego de la misma app de consola sigue abierto allá: primero se decide qué pasa con él (no se cierra de golpe).
+            .choiceSheet(item: $session.busy) { busy in
+                ChoiceCard(title: busyTitle(busy),
+                           detail: Text("Para abrir «\(Text(verbatim: busy.asked.title))» primero termina el que sigue abierto. Tu avance se guarda para la TV."),   // no-es-título: el juego
+                           art: { let art = (busy.running ?? busy.asked).art; return (art.hero ?? art.cover)?.absoluteString }(),
+                           primary: ChoiceAction(id: "game-busy-finish", title: Text("Terminar y volver"), symbol: "stop.circle") {
+                               session.settleBusy(busy, finish: true, env: env)
+                           },
+                           options: [ChoiceAction(id: "game-busy-resume", title: Text("Seguir jugando"), symbol: "play.fill") {
+                               session.settleBusy(busy, finish: false, env: env)
+                           }],
+                           id: "game-busy")
             }
             .appSheet(item: $session.firstTime) { _ in GameFirstTimeGuide { session.firstTimeDone() } }
             .appSheet(item: $session.crashed) { game in

@@ -44,6 +44,13 @@ public struct AvisoDelMotor: Equatable, Sendable {
                                            : "Para abrir otro juego, cierra \(app) desde el selector de apps y vuelve a abrirlo desde Orbital.")
     }
 
+    /// Abierta por Orbital, el modo rápido no llegó a tiempo: el juego se abre como antes (con StikDebug), o vuelves.
+    public static var rapidoNoLlego: AvisoDelMotor {
+        AvisoDelMotor(titulo: Textos.ingles ? "Fast mode didn't arrive" : "No llegó el modo rápido",
+                      texto: Textos.ingles ? "The game opens the usual way, with StikDebug. You can also go back to Orbital."
+                                           : "El juego se abre como antes, con StikDebug. También puedes volver a Orbital.")
+    }
+
     /// No se pudo abrir StikDebug, que prepara el modo rápido sin Orbital Ultra.
     public static var sinStikDebug: AvisoDelMotor {
         AvisoDelMotor(titulo: Textos.ingles ? "StikDebug didn't open" : "No se pudo abrir StikDebug",

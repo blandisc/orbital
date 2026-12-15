@@ -228,6 +228,9 @@ extension DS {
         static let launchFlashPeak: Duration = .milliseconds(240)
         /// Al volver de jugar: cada cuánto se revisa si tu avance ya llegó a la TV y hasta cuándo.
         static let returnCheckEvery: Duration = .seconds(2), returnCheckFor: Duration = .seconds(90)
+        /// La app de consola todavía manda tu avance del juego anterior: el telón espera hasta esto antes de pedirle otro
+        /// (revisión del 15 dic 2026: el siguiente juego la cerraba a media subida). Después se abre igual.
+        static let savingWaitFor: Duration = .seconds(20)
         /// Al volver a Orbital: lo que se espera por si llegó `orbital-ios://pausa` (la pausa gana al «volviste de jugar»).
         static let pauseURLGrace: Duration = .milliseconds(400)
         /// Cada cuánto la ficha relee cómo va una bajada (lo escribe quien baja en el llavero).

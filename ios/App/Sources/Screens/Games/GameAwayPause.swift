@@ -25,7 +25,8 @@ struct GameAwayPause: View {
             GamePauseStage(frozen: photo, resume: resume) {
                 if let finish {
                     GamePause(title: game.title, keys: [], resume: resume, back: finish, backWord: "Terminar y volver",
-                              backHint: Text("Cierra el juego allá y manda tu avance a la TV"), resumeWord: "Seguir jugando") { EmptyView() }
+                              backHint: Text("Cierra el juego allá y guarda tu avance para la TV"), backSymbol: "stop.circle",
+                              resumeWord: "Seguir jugando") { EmptyView() }
                 } else {
                     GamePause(title: game.title, keys: [], resume: resume, back: stay) { EmptyView() }
                 }
