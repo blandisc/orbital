@@ -41,7 +41,7 @@ final class EngineLinkMatchesTVLinkTests: XCTestCase {
     func testSameKeychainOnBothSides() throws {
         let here = URL(fileURLWithPath: #filePath)
         let engines = here.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/OrbitalPartidas.swift")
+            .deletingLastPathComponent().appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/TVLink.swift")   // ronda 7: TVLink en su archivo
         let source = try String(contentsOf: engines, encoding: .utf8)
         XCTAssertTrue(source.contains("accessGroup = \"\(EngineLink.accessGroup)\""))
         XCTAssertTrue(source.contains("service = \"\(EngineLink.service)\", account = \"\(EngineLink.account)\""))

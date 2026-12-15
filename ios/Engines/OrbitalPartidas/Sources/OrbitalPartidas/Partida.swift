@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import os
 
 /// Una partida de esta app y cómo se llama del lado de la TV.
 ///
@@ -194,10 +195,10 @@ public enum PartidaPaso: Equatable, Sendable {
     }
 }
 
-/// Cuántas lecturas enteras lleva cada partida, con candado (las lecturas van fuera del hilo principal).
-final class LecturasDePartida: @unchecked Sendable {
-    private let lock = NSLock()
-    private var cuentas: [String: Int] = [:]
-    func sumar(_ clave: String) { lock.withLock { cuentas[clave, default: 0] += 1 } }
-    func cuantas(_ partida: Partida) -> Int { lock.withLock { cuentas[partida.root.path] ?? 0 } }
+/// Cuántas lecturas enteras lleva cada partida (las lecturas van fuera del hilo principal). Una cuenta por carpeta de
+/// partida: no crece más que las partidas de la app.
+final class LecturasDePartida: Sendable {
+    private let cuentas = OSAllocatedUnfairLock<[String: Int]>(initialState: [:])
+    func sumar(_ clave: String) { cuentas.withLock { $0[clave, default: 0] += 1 } }
+    func cuantas(_ partida: Partida) -> Int { cuentas.withLock { $0[partida.root.path] ?? 0 } }
 }

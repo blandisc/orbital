@@ -45,8 +45,8 @@ final class RevisionSextaTests: XCTestCase {
         return PartidasTV(link: TVLink(base: "https://tv.falsa", key: "llave"), session: URLSession(configuration: config))
     }
 
-    private func sync(acordada: Data?) -> OrbitalPartidas {
-        let defaults = UserDefaults(suiteName: "sexta-\(UUID().uuidString)")!
+    private func sync(acordada: Data?, defaults compartidos: UserDefaults? = nil) -> OrbitalPartidas {
+        let defaults = compartidos ?? UserDefaults(suiteName: "sexta-\(UUID().uuidString)")!
         if let acordada { defaults.set(PartidaHash.of([nombre: acordada]), forKey: "OrbitalPartidas.\(partida.id)") }
         let s = OrbitalPartidas([partida], defaults: defaults)
         s.informa = false
@@ -58,20 +58,27 @@ final class RevisionSextaTests: XCTestCase {
 
     /// 1. `juntar` sale temprano si una subida forzada («Mandar este») sigue en camino al vencer el plazo. Esa salida también
     /// olvida lo acordado si aquí está en blanco: si no, lo jugado sobre la en blanco subía callado encima de la de la TV.
+    /// Ronda 7: y cuando la forzada aterriza después (en el iPhone, las dos sesiones comparten los mismos ajustes), no vuelve
+    /// a acordar: antes lo acordado quedaba en «subida» y jugar desde cero sobre la en blanco salía como «.mandar».
     func testTheEarlyExitForAForcedUploadAlsoForgetsABlankSave() async throws {
         try conDatos.write(to: archivo)
         TVFalsa.demora = { $0.httpMethod == "PUT" ? 1.5 : 0 }
         let laTV = tv(otraConDatos)
-        let otra = sync(acordada: conDatos)
+        let ajustes = UserDefaults(suiteName: "sexta-\(UUID().uuidString)")!
+        let otra = sync(acordada: conDatos, defaults: ajustes)
         let forzada = Task { await otra.forzar(partida, .aqui, tv: laTV) }
         while OrbitalPartidas.forzando[partida.id] == nil { try await Task.sleep(for: .milliseconds(20)) }
         try enBlanco.write(to: archivo)   // el núcleo creó una en blanco mientras tanto
-        let s = sync(acordada: conDatos)
+        let s = sync(acordada: conDatos, defaults: ajustes)
         await s.alAbrir(tv: laTV, hasta: .now + .milliseconds(300))
         XCTAssertNotNil(OrbitalPartidas.forzando[partida.id], "salió por la subida forzada en camino")
         XCTAssertEqual(s.ultimo[partida.id], "pendiente para la próxima vez que abras")
         XCTAssertNil(s.acordada(partida.id), "en blanco: lo acordado se olvida también por esta salida")
-        _ = await forzada.value
+        let subio = await forzada.value
+        XCTAssertTrue(subio, "la forzada sí llegó a la TV")
+        XCTAssertEqual(puts, 1)
+        XCTAssertNil(s.acordada(partida.id), "la forzada que aterriza después no vuelve a acordar")
+        XCTAssertNil(otra.acordada(partida.id))
         otra.detener(); s.detener()
     }
 
@@ -103,6 +110,21 @@ final class RevisionSextaTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: archivo), otraConDatos)
         XCTAssertEqual(lecturas - antes, 1, "traer: una lectura")
         XCTAssertEqual(traer.informado[partida.id]?.aqui, PartidaHash.of([nombre: otraConDatos]), "lo que quedó aquí")
+        // Ronda 7: con una elección de Orbital esperando, `fijarElecciones` lee y `juntar` usa esa misma lectura, al abrir y
+        // al salir.
+        let raiz = root.appendingPathComponent("Juegos", isDirectory: true)
+        for alAbrir in [true, false] {
+            try conDatos.write(to: archivo)
+            let conEleccion = sync(acordada: conDatos)
+            conEleccion.raizCompartida = raiz
+            try Eleccion.dejar(Eleccion(cual: .tv, aqui: "otra", tv: "otra"), partida: partida.id, raiz: raiz)
+            XCTAssertNotNil(Eleccion.pendiente(partida: partida.id, raiz: raiz))
+            antes = lecturas
+            if alAbrir { await conEleccion.alAbrir(tv: tv(conDatos)) } else { await conEleccion.alSalir(tv: tv(conDatos)) }
+            XCTAssertEqual(conEleccion.ultimo[partida.id], "al día")
+            XCTAssertEqual(lecturas - antes, 1, "con elección esperando: una lectura (alAbrir: \(alAbrir))")
+            conEleccion.detener()
+        }
         alDia.detener(); traer.detener()
     }
 
@@ -144,5 +166,12 @@ final class RevisionSextaTests: XCTestCase {
             XCTAssertEqual(try Data(contentsOf: archivo), conDatos, "la de aquí no se toca")
             s.detener()
         }
+    }
+
+    /// Ronda 7: los intentos de subir que se anotan para las pruebas no crecen sin fin en el iPhone.
+    func testUploadAttemptsAreCapped() {
+        let intentos = IntentosDeSubida()
+        for i in 0..<(IntentosDeSubida.tope * 3) { intentos.anotar("p", enBlanco: i.isMultiple(of: 2)) }
+        XCTAssertEqual(intentos.cuantos, IntentosDeSubida.tope)
     }
 }

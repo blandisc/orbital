@@ -171,9 +171,9 @@ enum DemoSaves {
         let tvHash = mode == "juntas" ? "a" : "t"
         let estado = EngineLink.SaveState(aqui: mode == "tv" ? "x" : "a", acordada: mode == "elegir" ? "x" : (mode == "tv" ? "x" : "a"),
                                           nota: "", fecha: now - 600, tv: tvHash, tvFecha: now - 26 * 3600, jugada: now - 2 * 3600)
-        let history = (1...4).map { TVPartida.Anterior(name: "demo-\($0).zip", hash: "h\($0)", saved: now - Double($0) * 30 * 3600) }
+        let previas = (1...4).map { TVPartida.Anterior(name: "demo-\($0).zip", hash: "h\($0)", saved: now - Double($0) * 30 * 3600) }
         let url = photo()
-        return Fake(estado: estado, tv: TVPartida(hash: tvHash, updated: now - 26 * 3600, history: history),
+        return Fake(estado: estado, tv: TVPartida(hash: tvHash, updated: now - 26 * 3600, history: previas),
                     foto: url == nil ? nil : FotoDePartida(fecha: Date(timeIntervalSince1970: now - 2 * 3600), motor: "icube"), fotoURL: url)
     }
 

@@ -17,19 +17,32 @@ struct PartidasPantallaTests {
         #expect(texto.components(separatedBy: "La TV guarda las últimas 10").count == 2, "una sola vez")
     }
 
-    /// Rondas 5 y 6: las anteriores se toman de `anteriores` (sin la de ahora), nunca de `history` a secas, en ninguna forma
-    /// (`?.`, `!.`, `.`, `[…]`, `?[…]`, `?? []`, con o sin espacios) y en ningún archivo de Partidas. Lo único que se vale es
-    /// preguntar si la TV es de antes (`history == nil`). Antes se buscaba el texto exacto `history?.first`: `history![0]` o
-    /// `(history ?? []).first` pasaban.
-    static var usoDeHistory: Regex<Substring> { #/(?:^|[^A-Za-z0-9_])history\s*[?!]?\s*(?:\.|\[|\?\?)/# }
+    /// Rondas 5 a 7: las anteriores se toman de `anteriores` (sin la de ahora), nunca de `history`, en ninguna forma ni en
+    /// ningún archivo de Partidas. Lo único que se vale es preguntar si la TV es de antes (`history == nil` o `!= nil`) y la
+    /// etiqueta `history:` (pegada) al armar una. Todo lo demás que nombre `history` se atrapa: `history?.first`, `history![0]`,
+    /// `ForEach(tv.history!, …)`, `Array(tv.history!)`, `let lista = tv.history` (y su `.first` en otra línea), `history ??`.
+    static var usoDeHistory: Regex<Substring> {
+        #/(?:^|[^A-Za-z0-9_])history(?![A-Za-z0-9_])(?!\s*[=!]=\s*nil)(?!:(?!:))/#
+    }
+
+    /// El código sin comentarios ni textos entre comillas (una nota que dice «history» no es leerla).
+    static func codigo(_ linea: Substring) -> String {
+        var sin = String(linea)
+        if let c = sin.range(of: "//") { sin = String(sin[..<c.lowerBound]) }
+        return sin.replacing(#/"(?:[^"\\]|\\.)*"/#, with: "\"\"")
+    }
 
     @Test func theRuleCatchesEveryWayOfReadingHistory() {
         for malo in ["tv.history?.first", "tv.history!.first", "tv.history.first", "tv.history?[0]", "tv.history![0]",
-                     "(tv.history ?? []).first", "tv.history ?.first", "tv.history?.count", "tv.history.map(\\.hash)"] {
-            #expect(malo.contains(Self.usoDeHistory), "debe atrapar \(malo)")
+                     "(tv.history ?? []).first", "tv.history ?.first", "tv.history?.count", "tv.history.map(\\.hash)",
+                     "ForEach(tv.history!, id: \\.name) { a in", "Array(tv.history!)", "let lista = tv.history",
+                     "let lista = tv.history ?? []", "guard let lista = tv.history else { return }", "f(tv.history)",
+                     "x = cond ? tv.history : nil", "if let h = model.tv?.history {"] {
+            #expect(Self.codigo(malo[...]).contains(Self.usoDeHistory), "debe atrapar \(malo)")
         }
-        for bueno in ["if tv.history == nil {", "tv.anteriores.first", "history: history", "TVPartida(hash: h, history: lista)"] {
-            #expect(!bueno.contains(Self.usoDeHistory), "no debe atrapar \(bueno)")
+        for bueno in ["if tv.history == nil {", "if tv.history != nil {", "tv.anteriores.first", "TVPartida(hash: h, history: lista)",
+                      "Text(\"history\")", "// la history de antes", "myhistory.first", "historyLink"] {
+            #expect(!Self.codigo(bueno[...]).contains(Self.usoDeHistory), "no debe atrapar \(bueno)")
         }
     }
 
@@ -46,8 +59,8 @@ struct PartidasPantallaTests {
         for archivo in swift {
             let texto = try String(contentsOf: archivo, encoding: .utf8)
             for (n, linea) in texto.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
-            where !linea.trimmingCharacters(in: .whitespaces).hasPrefix("//") && linea.contains(Self.usoDeHistory) {
-                Issue.record("\(archivo.lastPathComponent):\(n + 1) lee `history` a secas (incluye la de ahora): usa `anteriores`")
+            where Self.codigo(linea).contains(Self.usoDeHistory) {
+                Issue.record("\(archivo.lastPathComponent):\(n + 1) lee `history` (incluye la de ahora): usa `anteriores`")
             }
         }
     }

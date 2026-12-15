@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import os
 
 /// Las apps de cada consola (iCube, XeniOS, Olympus, DukeX, nxnative, Delta) juntan sus partidas con la TV por su cuenta
 /// (ios/Engines/OrbitalPartidas). Para eso necesitan saber dónde está tu TV y con qué llave hablarle: Orbital lo deja en el
@@ -17,7 +18,14 @@ public enum EngineLink {
 
     /// La demostración no publica (apaga esto al arrancar): su TV es de mentira y sobrescribía la TV de partidas de mentira
     /// de `-demo-partidas-tv` (y el llavero), así que los juegos nunca le hablaban (14 dic 2026, toques de Kirby).
-    nonisolated(unsafe) public static var publica = true
+    public static var publica: Bool {
+        get { demo.withLock { $0.publica } }
+        set { demo.withLock { $0.publica = newValue } }
+    }
+    /// Lo de la demostración (`publica`, `enMemoria`) tras un candado: lo pone el hilo principal y lo leen tareas aparte
+    /// (trinquete AR6: sin `nonisolated(unsafe)`; ronda 7 de Partidas, 14 dic 2026).
+    private struct Demo: Sendable { var publica = true; var enMemoria: (@Sendable () -> [(String, Data)])? }
+    private static let demo = OSAllocatedUnfairLock(initialState: Demo())
 
     public static func publish(base: URL?, key: String) {
         guard publica else { return }
@@ -123,7 +131,10 @@ public enum EngineLink {
     /// OrbitalPartidas) y el llavero nunca se lee (ronda 4 de la revisión del 14 dic 2026). `@Sendable`: se llama fuera del
     /// hilo principal (`GameStates.readSnapshot`); sin la marca, el cierre que pone la demo desde el hilo principal quedaba
     /// atado a él y la app se cerraba al «Usar esta partida» (caso 3 de Kirby, 14 dic 2026).
-    nonisolated(unsafe) public static var enMemoria: (@Sendable () -> [(String, Data)])?
+    public static var enMemoria: (@Sendable () -> [(String, Data)])? {
+        get { demo.withLock { $0.enMemoria } }
+        set { demo.withLock { $0.enMemoria = newValue } }
+    }
 
     static func sharedItems() -> [(String, Data)] {
         if let enMemoria { return enMemoria() }

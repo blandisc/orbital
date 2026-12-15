@@ -1,8 +1,8 @@
 import XCTest
 
 /// Kirby, caso 3 (14 dic 2026, rondas 3–7): «Traer de Archivos» con una partida de antes distinta, contra una TV de mentira
-/// (`-demo-partidas-tv`, TEST_RUNNER_TVFALSA, que cuenta en `/control` lo que le llega). La de antes sube primero (queda
-/// entre las anteriores de la TV) y la que llega gana. Sin la TV de mentira no corre. Las capturas van a `CAPTURAS`
+/// (`scripts/tv_partidas_falsa`, en TEST_RUNNER_TVFALSA, que cuenta en `/control` lo que le llega). La de antes sube primero
+/// (queda entre las anteriores de la TV) y la que llega gana. Sin la TV de mentira se salta. Las capturas van a `CAPTURAS`
 /// (TEST_RUNNER_CAPTURAS) con el prefijo `PREFIJO` (TEST_RUNNER_PREFIJO).
 final class PartidasKirbyUITests: XCTestCase {
     let tv = ProcessInfo.processInfo.environment["TVFALSA"] ?? "http://127.0.0.1:8791"
@@ -27,7 +27,10 @@ final class PartidasKirbyUITests: XCTestCase {
 
     func test3BringFromFilesKeepsTheDifferentEarlierOne() throws {
         continueAfterFailure = true
-        let antes = try control()
+        // Sin la TV de mentira (scripts/tv_partidas_falsa) no hay contra qué probar: se salta, no falla.
+        guard let antes = try? control() else {
+            throw XCTSkip("Sin TV de mentira en \(tv): python3 scripts/tv_partidas_falsa/tv_partidas_falsa.py 8791")
+        }
         XCTAssertTrue(antes.puts.isEmpty, "la TV de mentira empieza sin subidas")
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-games", "-demo-tab", "4", "-demo-game", "emerald",
@@ -46,7 +49,12 @@ final class PartidasKirbyUITests: XCTestCase {
         let file = text(app, "Pokemon Esmeralda delta")
         if !file.waitForExistence(timeout: 12) {
             let onMy = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "On My", "En mi")).firstMatch
-            if !onMy.waitForExistence(timeout: 3) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.896, dy: 0.919)).tap(); sleep(2) }
+            if !onMy.waitForExistence(timeout: 3) {
+                // La pestaña «Explorar» del selector de Archivos, por su nombre (no por un punto de la pantalla).
+                let explorar = app.buttons.matching(NSPredicate(format: "label IN %@ OR identifier IN %@",
+                                                                ["Explorar", "Browse"], ["Explorar", "Browse"])).firstMatch
+                if explorar.waitForExistence(timeout: 5) { explorar.tap(); sleep(2) }
+            }
             if onMy.waitForExistence(timeout: 5) { onMy.tap(); sleep(2) }
         }
         XCTAssertTrue(file.waitForExistence(timeout: 8), "el .sav en Archivos")

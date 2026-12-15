@@ -46,11 +46,16 @@ import SwiftUI
     func receive(_ url: URL, for game: GameItem? = nil, env: AppEnvironment) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        guard size <= Self.maxBytes, let data = try? Data(contentsOf: url) else {
+        // Sin `try?` a ciegas (trinquete AR6): si no se puede leer, se dice.
+        let data: Data, date: Date?
+        do {
+            let values = try url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+            guard (values.fileSize ?? 0) <= Self.maxBytes else { env.notify("No pude abrir ese archivo", tone: .warn); return }
+            data = try Data(contentsOf: url)
+            date = values.contentModificationDate
+        } catch {
             env.notify("No pude abrir ese archivo", tone: .warn); return
         }
-        let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
         let targets = Self.targets
         guard !targets.isEmpty else {
             env.notify("Las partidas de otras apps van en los juegos que juegas dentro de Orbital",
@@ -141,7 +146,9 @@ private struct SaveImportHost: ViewModifier {
             .task {
                 // `-demo-save-import <ruta>`: como si la hubieras abierto con Compartir › Orbital (para probarlo sin Archivos).
                 guard Demo.isOn, let path = Demo.value(after: "-demo-save-import") else { return }
-                for _ in 0..<20 where SaveImport.targets.isEmpty { try? await Task.sleep(for: .milliseconds(500)) }   // los juegos bajados
+                for _ in 0..<20 where SaveImport.targets.isEmpty {   // los juegos bajados
+                    guard await Task.nap(for: .milliseconds(500)) else { return }
+                }
                 model.receive(URL(fileURLWithPath: path), env: env)
             }
     }
