@@ -99,6 +99,7 @@ class _Launch(_State):
         self._quiet_episodes = 0
         self._subs_lang, self._fallback_subs = subtitles, fallback_subs
         self._sub_pick, self._last_sub = sub_pick, None  # «Continuar»: los subtítulos que tenías (ver _apply_sub_pick)
+        self._sub_chosen = self._audio_chosen = False  # SA-2: un archivo nuevo empieza sin pistas «tuyas»
         self._try_end()  # «Probar otros» era del video anterior
         self._subs_lifted, self._keep_delay = None, False  # un mpv nuevo: los subtítulos en su lugar de siempre
         self.sub_delay = 0.0  # …y a tiempo (la sincronía era del video anterior)
@@ -169,6 +170,7 @@ class _Launch(_State):
         self._lift_subs(False)
         self._try_end()  # «Probar otros» era del archivo anterior
         self._keep_delay = False
+        self._sub_chosen = self._audio_chosen = False  # las pistas vuelven al idioma del título (abajo): las de la regla
         loading = self._card if self._card is not None and self._card.get("kind") == "loading" else None
         if loading is not None:
             loading["target"] = segment  # la tarjeta «Cargando…» se queda hasta que este archivo dé imagen (o falle)

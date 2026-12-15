@@ -48,6 +48,11 @@ class SubtitleTrial:
     _subs_lifted: float | None = None  # el sub-pos de antes de subirlos (panel X o barra; None: no se movieron)
     _lifted_to: float | None = None  # a dónde se subieron (SUBS_OVER_PANEL o SUBS_OVER_HUD)
     _keep_delay = False  # la sincronía se recuerda junto con los subtítulos (current_subtitle)
+    # SA-2: los subtítulos (o «sin subtítulos») y el audio que pusiste tú (panel X, el iPhone, la voz, «Probar otros»), no
+    # el motor ni la regla. Viajan con «Continuar» como `chosen` (igual que `subtitleChosenByYou` / `audioChosenByYou` del
+    # iPhone) y solo lo tuyo le gana a la regla al volver. Cada archivo nuevo empieza sin marca (player/launch.py).
+    _sub_chosen = False
+    _audio_chosen = False
     subtitle_search = None  # (meta, url) -> [opción de subtítulo de internet] | None: todos los idiomas, con su copia
     good_release = None  # (meta) -> la copia buena de esta serie («…-NTb») | None
     on_good_release = None  # (meta, release): «Este va bien» en una serie
@@ -410,6 +415,7 @@ class SubtitleTrial:
             return
         meta = getattr(self.current, "meta", None) or {}
         self._keep_delay = True
+        self._sub_chosen = True  # «Probar otros»: los elegiste tú
         if self.on_language:
             self._safe(self.on_language, meta, "subtitles", here["lang"])
         if self.on_sub_kept:

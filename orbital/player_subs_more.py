@@ -179,6 +179,7 @@ class SubtitleChoices(SubtitleTrial):
                 self.auto_sync(path)
         if abs(self.sub_delay) >= .05:
             self._set_sub_delay(0.0)  # la sincronía era del subtítulo de antes
+        self._sub_chosen = True  # del iPhone o «Este no quedó»: los elegiste tú
         self._remember_subtitle(how.get("lang") or "")
 
     def _remember_subtitle(self, lang: str) -> None:
@@ -195,6 +196,7 @@ class SubtitleChoices(SubtitleTrial):
             raise ValueError("No hay un video abierto")
         if ident == "no":
             self.mpv.command("set_property", "sid", "no")
+            self._sub_chosen = True  # apagados a mano (SA-2)
             self._remember_subtitle("")
             self.toast("Sin subtítulos", 2)
             return self.subtitle_choices()

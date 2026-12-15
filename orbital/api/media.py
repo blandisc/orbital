@@ -25,6 +25,7 @@ class Track(BaseModel):
     lang: str = Field("", max_length=20)
     title: str = Field("", max_length=200)
     url: str = Field("", max_length=2000)  # subtítulos de un complemento (OpenSubtitles…)
+    chosen: bool | None = None  # SA-2: la pusiste tú en el iPhone (no la regla); sin el campo, no se sabe
 
 
 class PlayRequest(BaseModel):
@@ -50,11 +51,12 @@ class PlayRequest(BaseModel):
     def handoff(self) -> dict | None:
         if self.position is None and not self.source_key and self.audio is None and self.subtitle is None:
             return None
-        sub = self.subtitle.model_dump() if self.subtitle else None
+        sub = self.subtitle.model_dump(exclude_none=True) if self.subtitle else None
         if sub and not sub["url"].startswith(("http://", "https://")):
             sub["url"] = ""  # solo direcciones web: nada de rutas de archivo
+        audio: dict | None = self.audio.model_dump(include={"lang", "title", "chosen"}, exclude_none=True) if self.audio else None
         return {"position": self.position, "source": self.source_key, "source_chosen": self.source_chosen,
-                "audio": {"lang": self.audio.lang, "title": self.audio.title} if self.audio else None, "subtitle": sub}
+                "audio": audio, "subtitle": sub}
 
 
 def content_title(catalog, kind: str, meta_id: str) -> str:

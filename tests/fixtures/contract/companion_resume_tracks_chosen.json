@@ -1,0 +1,86 @@
+{
+  "request": {
+    "body": {
+      "changes": {
+        "tt0096697": {
+          "at": 1700000000,
+          "audio": {
+            "chosen": true,
+            "lang": "es",
+            "off": false,
+            "title": "Latino",
+            "url": ""
+          },
+          "source": "Torrentio|ghi|1",
+          "subtitle": {
+            "chosen": true,
+            "off": true
+          },
+          "video_id": "tt0096697:7:17"
+        },
+        "tt1375666": {
+          "at": 1700000000,
+          "audio": {
+            "lang": "en",
+            "off": false,
+            "title": "",
+            "url": ""
+          },
+          "source": "Torrentio|jkl|0",
+          "subtitle": {
+            "chosen": false,
+            "lang": "es",
+            "off": false,
+            "title": "",
+            "url": ""
+          },
+          "video_id": "tt1375666"
+        }
+      },
+      "want": [
+        "tt0096697",
+        "tt1375666"
+      ]
+    },
+    "method": "POST",
+    "path": "/api/companion/resume"
+  },
+  "response": {
+    "resume": {
+      "tt0096697": {
+        "at": 1700000000.0,
+        "audio": {
+          "chosen": true,
+          "lang": "es",
+          "title": "Latino"
+        },
+        "source": "Torrentio|ghi|1",
+        "source_chosen": false,
+        "subtitle": {
+          "chosen": true,
+          "off": true
+        },
+        "video_id": "tt0096697:7:17"
+      },
+      "tt1375666": {
+        "at": 1700000000.0,
+        "audio": {
+          "chosen": false,
+          "lang": "en",
+          "title": ""
+        },
+        "source": "Torrentio|jkl|0",
+        "source_chosen": false,
+        "subtitle": {
+          "chosen": false,
+          "lang": "es",
+          "off": false,
+          "title": "",
+          "url": ""
+        },
+        "video_id": "tt1375666"
+      }
+    }
+  },
+  "status": 200
+}

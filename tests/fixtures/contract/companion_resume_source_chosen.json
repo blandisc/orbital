@@ -36,12 +36,14 @@
       "tt0386676": {
         "at": 1700000000.0,
         "audio": {
+          "chosen": false,
           "lang": "es",
           "title": "Latino"
         },
         "source": "Torrentio|abc|3",
         "source_chosen": true,
         "subtitle": {
+          "chosen": false,
           "off": true
         },
         "video_id": "tt0386676:2:5"

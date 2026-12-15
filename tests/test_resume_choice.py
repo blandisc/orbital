@@ -21,10 +21,10 @@ def test_the_player_knows_your_subtitles_and_puts_the_same_ones_back():
     tracks = [{"type": "sub", "id": 1, "lang": "spa", "title": "España"},
               {"type": "sub", "id": 2, "lang": "spa", "title": "Latinoamérica", "selected": True}]
     p, mpv = make_player(**{"track-list": tracks})
-    assert p.current_subtitle() == {"off": False, "lang": "spa", "title": "Latinoamérica", "url": ""}
+    assert p.current_subtitle() == {"off": False, "lang": "spa", "title": "Latinoamérica", "url": "", "chosen": False}
     p._sub_pick = {"off": False, "lang": "spa", "title": "Latinoamérica", "url": ""}
     assert p._apply_sub_pick(tracks) and ("set_property", "sid", 2) in mpv.sent  # la de Latinoamérica, no la primera
-    p._sub_pick = {"off": True}
+    p._sub_pick = {"off": True}  # guardado antes de SA-2 (sin `chosen`): como siempre
     assert p._apply_sub_pick(tracks) and ("set_property", "sid", "no") in mpv.sent
     p._sub_pick = {"off": False, "lang": "spa", "title": "Subtítulos", "url": "https://subs/x.srt"}  # de tu complemento
     assert p._apply_sub_pick(tracks) and mpv.sent[-1][:2] == ("sub-add", "https://subs/x.srt")

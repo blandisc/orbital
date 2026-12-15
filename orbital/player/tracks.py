@@ -92,6 +92,7 @@ class _Tracks(_UpNext):
                     segment = self.segment
                     self._last_sub |= {"delay": self.sub_delay,
                                        "delay_source": str((segment.meta if segment else {}).get("source_key") or "")}
+            self._last_sub["chosen"] = bool(self._sub_chosen)  # SA-2: los pusiste tú (o los apagaste tú), o la regla
         return getattr(self, "_last_sub", None)
 
     def current_audio(self) -> dict | None:
@@ -103,6 +104,8 @@ class _Tracks(_UpNext):
         if isinstance(tracks, list) and tracks:
             chosen = next((t for t in tracks if isinstance(t, dict) and t.get("type") == "audio" and t.get("selected")), None)
             self._last_audio = {"lang": str(chosen.get("lang") or ""), "title": str(chosen.get("title") or "")} if chosen else None
+            if self._last_audio is not None:
+                self._last_audio["chosen"] = bool(self._audio_chosen)
         return getattr(self, "_last_audio", None)
 
     @staticmethod
@@ -127,14 +130,23 @@ class _Tracks(_UpNext):
         audio = self._same_track(tracks, "audio", pick["audio"]) if isinstance(pick.get("audio"), dict) else None
         if audio is not None and not audio.get("selected"):
             self.mpv.command("set_property", "aid", audio["id"])
+        if audio is not None and pick["audio"].get("chosen") is True:
+            self._audio_chosen = True  # el que pusiste tú sigue siendo tuyo
         if "off" not in pick:
             return False  # solo el audio: los subtítulos, con la regla de siempre
+        # SA-2: lo que decidió la regla o el motor (`chosen` falso) no vuelve como tuyo: «apagados» nunca, y con el audio en tu
+        # idioma tampoco unos completos (Los Simpson en latino volvían con subtítulos en español). Lo tuyo sí. Sin la marca
+        # (guardado antes, o un iPhone de antes), como siempre: como el `nil` del iPhone.
+        yours = pick.get("chosen")
+        if pick.get("off") and yours is False:
+            return False
         picked_with = base_language((pick.get("audio") or {}).get("lang")) if isinstance(pick.get("audio"), dict) else None
         now = self.mpv.get("track-list") or tracks
         if not pick.get("off") and self._audio_needs_no_subtitles(now if isinstance(now, list) else tracks, "") \
-                and picked_with != base_language(next((t.get("lang") for t in tracks if isinstance(t, dict)
-                                                       and t.get("type") == "audio" and t.get("selected")), None)):
-            return False  # subtítulos de cuando sonaba otro idioma: ahora el audio va en el tuyo (la regla de siempre)
+                and (yours is False or picked_with != base_language(next((t.get("lang") for t in tracks if isinstance(t, dict)
+                                                                     and t.get("type") == "audio" and t.get("selected")), None))):
+            return False  # no los pusiste tú, o eran de cuando sonaba otro idioma: el audio va en el tuyo (la regla)
+        self._sub_chosen = yours is True
         if pick.get("off"):
             self.mpv.command("set_property", "sid", "no")
             return True
@@ -153,6 +165,7 @@ class _Tracks(_UpNext):
         if pick.get("url"):
             self.add_sub(pick["url"], pick.get("title") or "Subtítulos", pick.get("lang") or "")
             return True
+        self._sub_chosen = False  # no están: decide la regla
         return False
 
     # El idioma de la interfaz: un audio en tu idioma no lleva subtítulos (26 nov 2026: una película en español arrancaba
@@ -172,13 +185,18 @@ class _Tracks(_UpNext):
         trae, los de internet)."""
         tracks = self.mpv.get("track-list") or []
         tracks = tracks if isinstance(tracks, list) else []
+        chosen = next((t for t in tracks if t.get("type") == "sub" and t.get("selected")), None)
+        if chosen is None and self._sub_chosen:
+            return  # SA-2: los apagaste tú: cambiar el audio no los vuelve a encender (como el iPhone, 14 dic 2026)
         if self._audio_needs_no_subtitles(tracks, self._subs_lang):
+            if chosen is not None and not (chosen.get("forced") or "forced" in str(chosen.get("title") or "").lower()):
+                self._sub_chosen = False  # los quita la regla: lo que queda ya no es tuyo
             self._drop_full_subtitles(tracks)
             return
         codes = {c.lower() for c in build_lang_list(self._subs_lang)} if self._subs_lang else set()
-        chosen = next((t for t in tracks if t.get("type") == "sub" and t.get("selected")), None)
         if chosen is not None and str(chosen.get("lang") or "").lower() in codes:
             return
+        self._sub_chosen = False  # los pone la regla, no tú
         same = next((t for t in tracks if t.get("type") == "sub" and "id" in t and str(t.get("lang") or "").lower() in codes
                      and not (t.get("forced") or "forced" in str(t.get("title") or "").lower())), None)
         if same is not None:
@@ -313,6 +331,7 @@ class _Tracks(_UpNext):
                 return False
             if isinstance(pick, int) and not isinstance(pick, bool):
                 self.mpv.command("set_property", "aid", pick)
+                self._audio_chosen = True
                 segment = self.segment
                 if segment is not None:
                     asked = segment.meta.get("asked")
@@ -325,15 +344,21 @@ class _Tracks(_UpNext):
         if track is None:
             return False
         self.mpv.command("set_property", "aid" if kind == "audio" else "sid", track["id"])
+        if kind == "audio":
+            self._audio_chosen = True  # por voz también es tuyo (SA-2)
+        else:
+            self._sub_chosen = True
         name = player_ui.language(track.get("lang")) or f"pista {track['id']}"
         self.toast(f"{'Audio' if kind == 'audio' else 'Subtítulos'}: {name}")
         return True
 
     def add_subtitles(self, url: str, lang: str) -> None:
+        self._sub_chosen = True  # los pediste («pon subtítulos en inglés»)
         self.add_sub(url, "Subtítulos", lang, done=f"Subtítulos: {player_ui.language(lang)}")
 
     def subtitles_off(self) -> None:
         self.mpv.command("set_property", "sid", "no")
+        self._sub_chosen = True  # «quita los subtítulos»: apagados a mano (SA-2)
         self.toast("Sin subtítulos")
 
     def stop(self) -> None:

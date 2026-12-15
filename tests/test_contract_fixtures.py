@@ -319,6 +319,22 @@ def test_sync_shapes(apps):
                      "want": ["tt0386676", "tt0903747"]})
     assert got["resume"]["tt0386676"]["source_chosen"] is True
     assert got["resume"]["tt0903747"]["source_chosen"] is False
+    # SA-2: el audio y los subtítulos que pusiste tú (`chosen`), también «apagados a mano» ({"off": true, "chosen": true}),
+    # vuelven igual; lo que puso la regla (false) vuelve como de la regla, y lo que no trae la marca (un aparato de antes),
+    # como false.
+    got = call(public, "companion_resume_tracks_chosen", "POST", "/api/companion/resume", tmp,
+               body={"changes": {"tt0096697": {"video_id": "tt0096697:7:17", "source": "Torrentio|ghi|1",
+                                               "audio": {**track, "chosen": True}, "subtitle": {"off": True, "chosen": True},
+                                               "at": 1_700_000_000},
+                                 "tt1375666": {"video_id": "tt1375666", "source": "Torrentio|jkl|0",
+                                               "audio": {"off": False, "lang": "en", "title": "", "url": ""},
+                                               "subtitle": {"off": False, "lang": "es", "title": "", "url": "",
+                                                            "chosen": False},
+                                               "at": 1_700_000_000}},
+                     "want": ["tt0096697", "tt1375666"]})
+    simpsons, inception = got["resume"]["tt0096697"], got["resume"]["tt1375666"]
+    assert simpsons["audio"]["chosen"] is True and simpsons["subtitle"] == {"off": True, "chosen": True}
+    assert inception["subtitle"]["chosen"] is False and inception["audio"]["chosen"] is False
 
 
 def test_foryou_shapes(apps):

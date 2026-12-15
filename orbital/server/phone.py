@@ -87,6 +87,18 @@ class ResumeTrack(BaseModel):
     lang: str = Field("", max_length=20)
     title: str = Field("", max_length=200)
     url: str = Field("", max_length=1000)
+    # SA-2: la pista (o «sin subtítulos») la pusiste tú, no el motor ni la regla. Sin el campo (un aparato de antes), no
+    # se sabe: la TV lo trata como siempre y lo devuelve como false.
+    chosen: bool | None = None
+
+
+def _chosen(track: ResumeTrack) -> dict:
+    return {} if track.chosen is None else {"chosen": track.chosen}
+
+
+def _chosen_out(track: dict | None) -> dict | None:
+    """Hacia el aparato: con `chosen` siempre (false si no se sabe)."""
+    return {**track, "chosen": track.get("chosen") is True} if isinstance(track, dict) else None
 
 
 class ResumeIn(BaseModel):
@@ -112,7 +124,10 @@ def resume_from_device(change: ResumeIn) -> dict:
     if change.subtitle is not None:
         url = change.subtitle.url if change.subtitle.url.startswith(("http://", "https://")) else ""
         sub = {"off": True} if change.subtitle.off else {"off": False, "lang": change.subtitle.lang, "title": change.subtitle.title, "url": url}
-    audio = {"lang": change.audio.lang, "title": change.audio.title} if change.audio and not change.audio.off else None
+        sub |= _chosen(change.subtitle)
+    audio = None
+    if change.audio and not change.audio.off:
+        audio = {"lang": change.audio.lang, "title": change.audio.title, **_chosen(change.audio)}
     return {"video_id": change.video_id, "source": change.source or None, "sub": sub, "audio": audio,
             "source_chosen": bool(change.source and change.source_chosen), "at": min(change.at, time.time())}
 
@@ -120,8 +135,8 @@ def resume_from_device(change: ResumeIn) -> dict:
 def resume_for_device(saved: dict) -> dict:
     sub = saved.get("sub") if isinstance(saved.get("sub"), dict) else None
     audio = saved.get("audio") if isinstance(saved.get("audio"), dict) else None
-    return {"video_id": saved.get("video_id"), "source": saved.get("source"), "audio": audio,
-            "subtitle": sub, "source_chosen": bool(saved.get("source") and saved.get("source_chosen") is True),
+    return {"video_id": saved.get("video_id"), "source": saved.get("source"), "audio": _chosen_out(audio),
+            "subtitle": _chosen_out(sub), "source_chosen": bool(saved.get("source") and saved.get("source_chosen") is True),
             "at": float(saved.get("at") or 0)}
 
 

@@ -169,7 +169,7 @@ class _Playback(_Progress):
             if audio:  # el idioma del audio del iPhone (con su variante): también para elegir fuente si la suya no está
                 prefs = replace(prefs, audio=audio, spanish=spanish_variant(code) or (prefs.spanish if audio == "es" else ""))
             sub = handoff.get("subtitle") or {}
-            if sub.get("off"):
+            if sub.get("off") and sub.get("chosen") is not False:  # SA-2: apagados por la regla allá no se imponen aquí
                 subtitles = ""
             elif language_code(sub.get("lang")):
                 subtitles = language_code(sub.get("lang")) or subtitles

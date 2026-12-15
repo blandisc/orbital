@@ -129,7 +129,8 @@ def test_a_keeps_it_and_the_title_remembers_it_with_its_sync():
     p.press("a")
     assert p._try is None and mpv.overlays[p.TRY] is None and sids(mpv)[-1] == 5
     assert remembered and set(remembered) == {("subtitles", "spa")}  # cada cambio, al momento
-    assert kept[-1] == {"off": False, "lang": "spa", "title": "Castellano", "url": "", "delay": .5, "delay_source": "rd:abc"}
+    assert kept[-1] == {"off": False, "lang": "spa", "title": "Castellano", "url": "", "delay": .5, "delay_source": "rd:abc",
+                        "chosen": True}  # «Probar otros»: los elegiste tú (SA-2)
     assert "Subtítulo 2" in mpv.overlays[3]
     # «Continuar» con esa misma versión: los mismos subtítulos y su sincronía.
     q, qmpv, _ = trial_player()
