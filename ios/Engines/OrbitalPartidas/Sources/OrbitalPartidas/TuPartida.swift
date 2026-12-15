@@ -119,7 +119,9 @@ public struct Eleccion: Codable, Equatable, Sendable {
     }
 
     static func lugar(_ partida: String, raiz: URL?) -> URL? {
-        raiz?.deletingLastPathComponent().appendingPathComponent("Elecciones", isDirectory: true).appendingPathComponent("\(partida).json")
+        // La demostración de Orbital no escribe en la carpeta que comparten iCube y Delta: usa una temporal (ronda 4).
+        let raiz = TVLink.soloEnMemoria ? raiz.map { _ in TVLink.carpetaDeLaDemo } : raiz
+        return raiz?.deletingLastPathComponent().appendingPathComponent("Elecciones", isDirectory: true).appendingPathComponent("\(partida).json")
     }
 
     /// Orbital: deja lo que elegiste, antes de abrir la app.
@@ -241,12 +243,12 @@ extension OrbitalPartidas {
         sync.informa = informa
         sync.raizCompartida = informa ? raizPorOmision : nil
         defer { sync.detener() }
-        // La de aquí de antes, a la TV primero, si la TV no la tiene ya (la TV guarda la suya entre las anteriores al recibirla).
         let remota = try? await tv.info(partida.id)
         let nueva = PartidaHash.of([nombre: datos]), deAntes = PartidaHash.of(antes)
         // La de aquí de antes, a la TV primero, si la TV no la tiene ya y no es la misma que llega (la TV guarda la suya entre
         // las anteriores al recibirla). Aunque la TV ya tenga la que llega: si no, la de antes se perdía (ronda 3, 14 dic 2026).
-        if !antes.isEmpty, let remota, remota.hash != deAntes, deAntes != nueva {
+        // Una en blanco no (es justo Kirby: no hay nada que cuidar y subirla la pondría como la de ahora un momento).
+        if !antes.isEmpty, !PartidaHash.enBlanco(antes), let remota, remota.hash != deAntes, deAntes != nueva {
             _ = try? await tv.subir(partida.id, antes, base: nil, force: true, jugada: antesFecha)
         } else if let remota, remota.hash == nueva {
             // La TV ya tiene esta misma y no hay otra que cuidar: nada que subir (antes la volvía a mandar y quedaba repetida

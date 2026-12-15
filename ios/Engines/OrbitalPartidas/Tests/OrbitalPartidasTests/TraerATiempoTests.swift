@@ -182,7 +182,8 @@ final class TraerATiempoTests: XCTestCase {
         XCTAssertEqual(aqui, deLaTV, "la nueva la trajo a tiempo")
         await laVieja.value
         try await Task.sleep(for: .seconds(1.3))   // la bajada de la vieja termina tarde
-        XCTAssertEqual(vieja.ultimo[partida.id], OrbitalPartidas.tvTardeNota, "la de la vieja sí llegó tarde")
+        XCTAssertNil(vieja.ultimo[partida.id], "la vieja llegó tarde pero no pisa la nota de la nueva (ronda 4)")
+        XCTAssertNil(vieja.informado[partida.id], "ni su estado")
         XCTAssertFalse(avisos.contains(Textos.tvTarde), "pero no se dice «juegas la del iPhone»: la nueva ya la trajo (ronda 3)")
         XCTAssertEqual(defaults.string(forKey: "OrbitalPartidas.\(partida.id)"), hash, "lo que acordó la nueva sigue ahí")
         vieja.detener(); nueva.detener()
@@ -211,7 +212,7 @@ final class TraerATiempoTests: XCTestCase {
         let a = sync(defaults: defaults)
         await a.antesDeJugar(espera: .milliseconds(200), traer: .milliseconds(400), tv: tv)
         try Data("jugaste desde cero".utf8).write(to: guardado)
-        await a.alSalir(tv: tv, espera: .seconds(2))
+        await a.alSalir(tv: tv, espera: .milliseconds(100))
         a.detener()
         try await Task.sleep(for: .seconds(1))   // la bajada llega con la sesión detenida
         var preguntas = 0
@@ -221,6 +222,30 @@ final class TraerATiempoTests: XCTestCase {
         XCTAssertEqual(puts.valor, 0, "lo jugado desde cero no sube encima de la buena")
         XCTAssertEqual(preguntas, 1, "se pregunta cuál seguir")
         b.detener()
+    }
+
+    /// Ronda 4: abre en blanco sin TV (o con la TV ocupada): `alAbrir` sale antes de juntar. Juegas, la TV vuelve, y al salir
+    /// lo jugado desde cero no sube encima de la buena.
+    func testABlankOpenWithTheTVDisconnectedDoesNotSendOnExit() async throws {
+        let guardado = root.appendingPathComponent("Kirby & The Amazing Mirror (USA).sav")
+        try FileManager.default.removeItem(at: guardado)
+        let hash = PartidaHash.of([tvSave: deLaTV])
+        let puts = Contador()
+        TVFalsa.responder = { req in
+            if req.httpMethod == "PUT" { puts.sumar(); return (200, [:], Data(#"{"hash":"subida"}"#.utf8)) }
+            return (200, ["Content-Type": "application/json"], Data(#"{"hash":"\#(hash)","updated":1}"#.utf8))
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [TVFalsa.self]
+        let tv = PartidasTV(link: TVLink(base: "https://tv.falsa", key: "llave"), session: URLSession(configuration: config))
+        let defaults = UserDefaults(suiteName: "traer-\(UUID().uuidString)")!
+        defaults.set(hash, forKey: "OrbitalPartidas.\(partida.id)")
+        let s = sync(defaults: defaults)
+        await s.alAbrir(tv: nil)
+        try Data("jugaste sin TV".utf8).write(to: guardado)
+        await s.alSalir(tv: tv, espera: .seconds(2))
+        XCTAssertEqual(puts.valor, 0, "no se manda encima de la de la TV")
+        s.detener()
     }
 
     /// Ronda 3, M1: abre en blanco y la TV no contesta (`info` falla). Juegas; al salir, con la TV de vuelta, no se manda

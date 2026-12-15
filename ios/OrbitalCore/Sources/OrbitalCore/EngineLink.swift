@@ -119,7 +119,12 @@ public enum EngineLink {
         return states
     }
 
+    /// La demostración: lo que las apps de consola dejarían en el llavero compartido viene de memoria (`TVLink.memoria` de
+    /// OrbitalPartidas) y el llavero nunca se lee (ronda 4 de la revisión del 14 dic 2026).
+    nonisolated(unsafe) public static var enMemoria: (() -> [(String, Data)])?
+
     static func sharedItems() -> [(String, Data)] {
+        if let enMemoria { return enMemoria() }
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
                                     kSecAttrAccessGroup as String: accessGroup, kSecMatchLimit as String: kSecMatchLimitAll,
                                     kSecReturnAttributes as String: true, kSecReturnData as String: true]

@@ -126,7 +126,7 @@ struct GameSavesView: View {
                                    detail: Text(Self.nowDetail(tv)), symbol: "tv")
                             .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget, alignment: .leading)
                     }
-                    ForEach(tv.history ?? []) { anterior in
+                    ForEach(tv.anteriores) { anterior in
                         // PH-A: la fecha de su contenido (`updated`), no la de cuando la TV la guardó; una TV de antes, `saved`.
                         DSRow(title: Text(verbatim: stamp(Date(timeIntervalSince1970: anterior.updated ?? anterior.saved), env)),
                               detail: Text("Anterior"), symbol: "clock.arrow.circlepath", accessory: .chevron) { restoring = anterior }
@@ -138,7 +138,7 @@ struct GameSavesView: View {
                 }
                 if tv.history == nil {
                     Text("Para ver las anteriores, pon la versión nueva de Orbital en la TV.").recipe(.footnote, color: DS.textMuted)
-                } else if tv.history?.isEmpty == true {
+                } else if tv.anteriores.isEmpty {
                     Text("Todavía no hay anteriores: la TV guarda una cada vez que la cambia.").recipe(.footnote, color: DS.textMuted)
                 } else {
                     // Va con las anteriores, no como sección suelta: tenía el aire de una sección y dejaba un hueco (Duo,

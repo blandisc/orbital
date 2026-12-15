@@ -83,6 +83,7 @@ import SwiftUI
         // tiene ninguna (antes, con una TV de verdad guardada, la demo subía a ella).
         EngineLink.publica = false
         TVLink.soloEnMemoria = true
+        EngineLink.enMemoria = { TVLink.memoria.map { ($0.key, $0.value) } }
         TVLink.enMemoria = Demo.value(after: "-demo-partidas-tv").map { TVLink(base: $0, key: "demo") }
     }
 

@@ -121,6 +121,15 @@ final class EnBlancoTests: XCTestCase {
         XCTAssertEqual(aqui, tv, "la tabla del iPhone es la de la TV, ni un par más ni uno menos")
     }
 
+    /// Ronda 4: en blanco cuenta como sin partida en lo que ve Orbital (`aqui` vacío → «por traer»), no como otra partida
+    /// distinta de la de la TV (que hacía preguntar cuál seguir, y elegir «la del iPhone» nunca se cumplía).
+    func testABlankSaveIsReportedAsNone() async throws {
+        try enBlanco.write(to: root.appendingPathComponent(nombre))
+        let s = sync(acordada: conDatos)
+        await s.alSalir(tv: tv(conDatos))
+        XCTAssertEqual(s.informado[partida.id]?.aqui, "")
+    }
+
     /// Al salir con la de aquí en blanco y la TV con datos (y sin cambios allá): antes `.mandar` la subía. Ya no sube nada.
     func testABlankSaveIsNeverSentOverTheTVsOnExit() async throws {
         try enBlanco.write(to: root.appendingPathComponent(nombre))

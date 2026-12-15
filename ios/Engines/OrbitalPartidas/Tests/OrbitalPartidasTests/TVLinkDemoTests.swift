@@ -17,4 +17,19 @@ final class TVLinkDemoTests: XCTestCase {
         TVLink.save(nil)
         XCTAssertNil(TVLink.enMemoria)
     }
+
+    /// Ronda 4: tampoco el estado de las partidas ni el de las bajadas (el llavero), ni `Elecciones/` (la carpeta compartida).
+    func testTheDemoLeavesNothingShared() throws {
+        TVLink.soloEnMemoria = true
+        TVLink.memoria = [:]
+        PartidaEstado(aqui: "a", acordada: "b", nota: "c", fecha: 1).save("demo.partida")
+        XCTAssertEqual(TVLink.memoria["estado.demo.partida"].flatMap { try? JSONDecoder().decode(PartidaEstado.self, from: $0) }?.nota, "c")
+        XCTAssertEqual(PartidaEstado.leer("demo.partida")?.nota, "c")
+        BajadaEstado(version: "1", bajado: 0, total: 1, nota: "bajando", fecha: 1).save("demo.juego")
+        XCTAssertNotNil(TVLink.memoria["bajada.demo.juego"])
+        let compartida = URL(fileURLWithPath: "/compartida/Juegos", isDirectory: true)
+        let lugar = try XCTUnwrap(Eleccion.lugar("demo.partida", raiz: compartida))
+        XCTAssertTrue(lugar.path.hasPrefix(TVLink.carpetaDeLaDemo.deletingLastPathComponent().path), lugar.path)
+        TVLink.memoria = [:]
+    }
 }

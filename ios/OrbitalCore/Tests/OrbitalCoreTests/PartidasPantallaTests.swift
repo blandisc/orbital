@@ -11,8 +11,9 @@ struct PartidasPantallaTests {
         let nota = try #require(texto.range(of: "La TV guarda las últimas 10"))
         let enLaTV = try #require(texto.range(of: "private func onTV("))
         #expect(nota.lowerBound > enLaTV.lowerBound, "dentro de onTV, no como sección suelta")
-        let todavia = try #require(texto.range(of: "Todavía no hay anteriores"))
-        #expect(nota.lowerBound > todavia.lowerBound, "en la rama de cuando sí hay anteriores")
+        // Justo en el `else` que sigue a «Todavía no hay anteriores» (la rama de cuando sí hay), y en ninguna otra parte.
+        let rama = #/Todavía no hay anteriores[^\n]*\n\s*\} else \{\n(?:\s*//[^\n]*\n)*\s*Text\("La TV guarda las últimas 10/#
+        #expect(texto.contains(rama), "en la rama de cuando sí hay anteriores")
         #expect(texto.components(separatedBy: "La TV guarda las últimas 10").count == 2, "una sola vez")
     }
 }

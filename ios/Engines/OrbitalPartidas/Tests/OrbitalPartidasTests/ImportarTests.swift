@@ -104,6 +104,13 @@ final class ImportarTests: XCTestCase {
         XCTAssertEqual(subidas.map(\.datos), [deAqui, deDelta], "la de antes no se pierde")
     }
 
+    /// Ronda 4: la del iPhone de antes en blanco (Kirby) no sube: no hay nada que cuidar.
+    func testABlankEarlierSaveIsNotSent() async throws {
+        try Data(count: 8 * 1024).write(to: root.appendingPathComponent("juego/\(nombre)"))
+        _ = try await importar(tv: tv(actual: deDelta))
+        XCTAssertTrue(subidas.isEmpty)
+    }
+
     /// Ronda 3, M2: si no hay nada que subir, se acuerda con la cuenta (como al mandarla), no escribiendo a un lado.
     func testAgreeingWithoutUploadingCounts() async throws {
         try deDelta.write(to: root.appendingPathComponent("juego/\(nombre)"))

@@ -1617,12 +1617,6 @@ public struct BajadaEstado: Codable, Sendable, Equatable {
 
     public func save(_ juego: String) {
         guard let data = try? JSONEncoder().encode(self) else { return }
-        var query = TVLink.query
-        query[kSecAttrAccount as String] = Self.account(juego)
-        if SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecItemNotFound {
-            query[kSecValueData as String] = data
-            query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-            SecItemAdd(query as CFDictionary, nil)
-        }
+        TVLink.guardar(cuenta: Self.account(juego), data)   // en la demo, en memoria (ronda 4)
     }
 }
