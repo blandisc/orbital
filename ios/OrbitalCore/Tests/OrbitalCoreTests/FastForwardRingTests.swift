@@ -22,6 +22,16 @@ final class FastForwardRingTests: XCTestCase {
         XCTAssertEqual(FastForwardRing.step(locked: true, drains: true, moved: 80, distance: 80, full: 0.9), .unlock)
     }
 
+    /// Ya fijo y manteniendo quieto, un temblor del dedo no cuenta (revisión del 14 dic 2026): medio punto lo volvía a llenar,
+    /// cancelaba el tiempo del candado y ya no se abría solo. Pasado el margen, sí vacía.
+    func testATremorDoesNotRefillWhileUnlocking() {
+        XCTAssertNil(FastForwardRing.step(locked: true, drains: true, moved: 0.5, distance: 60, full: 0.9, deadZone: 6))
+        XCTAssertNil(FastForwardRing.step(locked: true, drains: true, moved: -5.9, distance: 60, full: 0.9, deadZone: 6))
+        guard case .drain? = FastForwardRing.step(locked: true, drains: true, moved: 12, distance: 60, full: 0.9, deadZone: 6) else {
+            return XCTFail("pasado el margen, moverlo lo vacía")
+        }
+    }
+
     /// Un toque nuevo con el ×2 fijo: moverlo lo vacía y, vacío, lo suelta.
     func testANewTouchDrainsALockedRing() {
         XCTAssertEqual(FastForwardRing.step(locked: true, drains: true, moved: -20, distance: 80), .drain(0.75))
@@ -111,7 +121,7 @@ final class FastForwardRingTests: XCTestCase {
         let tokens = try String(contentsOf: root.appendingPathComponent("Design/Tokens.swift"), encoding: .utf8)
         XCTAssertTrue(indicators.contains(".animation(DS.Motion.speedMorph(reduceMotion)?.delay(DesignTokens.Motion.fast))"), "el candado entra cuando la ola ya se fue")
         XCTAssertTrue(indicators.contains("box.size.height + (box.size.width - box.size.height) * reach"), "el líquido nace como círculo")
-        XCTAssertTrue(indicators.contains(".opacity(min(1, level / DS.PlayerPanel.speedLiquidFadeIn))"), "el líquido aparece con fundido")
+        XCTAssertTrue(indicators.contains(".opacity(min(1, reach / DS.PlayerPanel.speedLiquidFadeIn))"), "el líquido aparece con fundido")
         XCTAssertFalse(tokens.contains(".replace.downUp"), "el candado no se encoge al cerrarse")
         // Fija, la cápsula se ciñe al candado (sin aire de sobra a la derecha).
         XCTAssertTrue(indicators.contains(".frame(width: showsLock ? 0 : nil, alignment: .leading)"), "la ola no ocupa lugar si está fija")

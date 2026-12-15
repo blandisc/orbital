@@ -142,14 +142,9 @@ extension PlayerScreen {
     /// Ya fijo y manteniendo (Fernando, 4 dic 2026): sin mover el dedo, en `fastForwardUnlockAfter` se abre el candado con un
     /// clic (vibra) y sigues en ×2 mientras mantienes; al soltar vuelve a la velocidad de antes.
     func emptyLockRing(_ model: PlayerModel) {
-        // Desde donde se ve lleno (`speedLiquidFullAt`), sin animación, y se vacía al ciclo siguiente: en la misma actualización
-        // SwiftUI nunca dibujaba el lleno y la cápsula salía ya vacía (revisión del 14 dic 2026).
-        var still = Transaction(); still.disablesAnimations = true
-        withTransaction(still) { fastForwardProgress = DS.PlayerPanel.speedLiquidFullAt }
-        DispatchQueue.main.async { [self] in
-            guard drag.fastForwardHolding, drag.fastForwardDrains else { return }
-            withAnimation(DS.Motion.unlockRing(reduceMotion)) { fastForwardProgress = 0 }
-        }
+        // El aviso se vacía solo desde lleno (`DSSpeedPill`, con `unlockRing`): aquí solo se dice que ya no queda nada. No
+        // depende de en qué orden dibuje SwiftUI (revisión del 14 dic 2026: con el dedo real nacía vacío).
+        fastForwardProgress = 0
         drag.fastForwardLockTask = Task {
             do { try await Task.sleep(for: .seconds(DS.Timing.fastForwardUnlockAfter)) } catch { return }   // soltaste antes
             guard drag.fastForwardHolding, drag.fastForwardLocked else { return }
@@ -168,7 +163,7 @@ extension PlayerScreen {
         let start = drag.fastForwardMoveStart ?? 0   // desde donde apoyaste el dedo (o desde donde se abrió el candado)
         switch FastForwardRing.step(locked: drag.fastForwardLocked, drains: drag.fastForwardDrains,
                                     moved: Double(translationY - start), distance: Double(DS.Gesture.fastForwardLockDrag),
-                                    full: DS.PlayerPanel.speedLiquidFullAt) {
+                                    full: DS.PlayerPanel.speedLiquidFullAt, deadZone: Double(DS.Gesture.axisThreshold)) {
         case .fill(let share): fastForwardProgress = share
         case .lock:
             fastForwardProgress = 1
