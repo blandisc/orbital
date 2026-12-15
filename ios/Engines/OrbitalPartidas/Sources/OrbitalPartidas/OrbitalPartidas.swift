@@ -317,6 +317,7 @@ public final class OrbitalPartidas {
     /// la elección, y iOS podía suspender la app en medio; cuarta revisión). Se suelta al terminar, una sola vez.
     private func salir(tv: PartidasTV?, espera: Duration, tiempo: TiempoDeFondo) async {
         defer { tiempo.soltar() }
+        defer { alTerminarDeSalir?() }   // antes de soltar el tiempo: quien lo pidió todavía corre
         salidas += 1   // la vuelta de `alAbrir` que iba se corta en la siguiente partida
         // Con la pregunta abierta, lo demás no se mandaba (esperaba a que contestaras): se quita y queda para la próxima.
         cerrarPregunta()
@@ -341,6 +342,11 @@ public final class OrbitalPartidas {
             await juntar(partida, tv, alAbrir: false, vencido: { tiempo.vencido }, leida: leidas[partida.id])
         }
     }
+
+    /// Lo que corre al terminar una salida (mandó, no había nada que mandar o se acabó el tiempo), todavía con el tiempo de
+    /// segundo plano. DukeX lo usa para cerrarse tras volver a Orbital: así el siguiente juego abre en una app nueva y no
+    /// pide «cierra la app» (15 dic 2026).
+    public var alTerminarDeSalir: (@MainActor () -> Void)?
 
     /// Para Orbital (pestaña Juegos): cómo quedó la partida de aquí, en el llavero compartido (`PartidaEstado`). Lo de la
     /// TV, si esta vez no contestó, se queda como lo dejó la anterior.

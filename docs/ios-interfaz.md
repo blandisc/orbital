@@ -700,6 +700,9 @@ juego se cierra y Orbital dice «No se pudo activar el modo rápido; abriendo co
   entero; nunca manda a un botón de otra pantalla (11 dic 2026, Fer: «no reconoce el Mario Party… mejora el mensaje»). A un
   Switch le falta su app: «Pedírselo a tu Mac», con el avance a la vista, y al quedar se abre solo. Todo Switch tiene ese
   camino; lo cuida `testEverySwitchGameHasAWayToGetItsApp` y, en la TV, `test_the_app_id_is_the_mirror_of_the_iphone`.
+- Lo mismo dentro de la app de la consola (15 dic 2026, Fer: «bulletproof y seamless»): todo aviso de error que ves allá
+  está en español, sin palabras de técnico, y su primer botón es «Volver a Orbital». Nunca te quedas en una lista en inglés
+  sin camino de regreso. Lo cuida `AvisoDelMotorTests` (paquete `ios/Engines/OrbitalPartidas`).
 
 ### Una sola pausa de juego, oscura y con la salida a la vista (2 y 3 dic 2026)
 

@@ -285,7 +285,7 @@ extension DesignRulesTests {
                       && piece.contains("if layout.form.deLado {   // acostado, también con letra muy grande (AX1-B)")
                       && piece.contains(".resizable().scaledToFit().fontWeight(DS.Weight.strong)\n                                .frame(width: DS.Games.pauseBackGlyph, height: DS.Games.pauseBackGlyph)")
                       && !piece.contains("resumeRow")
-                      && piece.contains("actionLabel(\"Seguir\", symbol: \"play.fill\")\n                    .lineLimit(1).minimumScaleFactor(bigType ? DS.Games.pauseResumeShrink : DS.Size.statScale)")
+                      && piece.contains("actionLabel(resumeWord, symbol: \"play.fill\")\n                    .lineLimit(1).minimumScaleFactor(bigType ? DS.Games.pauseResumeShrink : DS.Size.statScale)")
                       && piece.contains("private var actionHeight: CGFloat { bigType ? DS.Games.pauseResume : resumeHeight }"),
                       "con letra muy grande, de pie «Volver» encima de «Seguir» y acostado en su círculo al lado, sin el alto escalado")
         // MD1-B (Fer, 14 dic 2026): acostado, el último momento llena el ancho de la columna.
@@ -296,7 +296,7 @@ extension DesignRulesTests {
                       && piece.contains("symbol: \"arrow.uturn.backward\")\n                        .lineLimit(1).minimumScaleFactor(DS.Size.statScale)"),
                       "«Seguir» y «Volver» en un renglón que se achica (acostado con letra muy grande se partían letra por letra)")
         XCTAssertTrue(piece.contains("if bigType { Text(title).recipe(.labelLarge, color: DS.text) } else { Label(title, systemImage: symbol).recipe(.labelLarge, color: DS.text) }")
-                      && piece.components(separatedBy: "actionLabel(\"").count - 1 == 2,
+                      && piece.components(separatedBy: "actionLabel(").count - 1 == 3,   // la definición y las dos acciones
                        "con letra muy grande, «Volver» y «Seguir» solo con la palabra (el ícono la cortaba)")
         // El velo acostado va del lado del juego y se voltea con la columna; los avisos de giro los enciende la pausa misma.
         XCTAssertTrue(piece.contains(".background { GamePauseVeil(form: layout.form).padding(left ? .trailing : .leading, -DS.Games.pauseSideVeil) }"),
@@ -306,8 +306,11 @@ extension DesignRulesTests {
                       && stage.contains(".onDisappear { Orientation.endDeviceNotifications() }"),
                       "la pausa enciende sus propios avisos de giro (la de regreso de una consola se abre sin el juego)")
         XCTAssertTrue(stage.contains("guard await Task.nap(for: DS.Games.pauseRotateSettle) else { return }"), "vuelve a ver la isla cuando termina de girar")
-        XCTAssertTrue(piece.contains("actionLabel(\"Volver\", symbol: \"arrow.uturn.backward\")")
-                      && piece.contains("actionLabel(\"Seguir\", symbol: \"play.fill\")"),
+        // D2-C (15 dic 2026): la pausa que llega de una app de consola dice «Terminar y volver» y «Seguir jugando»; las
+        // palabras son parámetros con «Volver» y «Seguir» de siempre.
+        XCTAssertTrue(piece.contains("actionLabel(backWord, symbol: \"arrow.uturn.backward\")")
+                      && piece.contains("actionLabel(resumeWord, symbol: \"play.fill\")")
+                      && piece.contains("var backWord: LocalizedStringKey = \"Volver\"") && piece.contains("var resumeWord: LocalizedStringKey = \"Seguir\""),
                       "«Volver» y «Seguir» con la misma letra: la jerarquía la da el turquesa")
         XCTAssertTrue(piece.contains(".accessibilityLabel(key.name)"), "VoiceOver dice el nombre de la tecla, no su ícono")
         XCTAssertTrue(piece.contains(".accessibilityValue(expanded ? Text(\"Abierta\") : Text(\"Cerrada\"))"), "la cápsula dice si está abierta")

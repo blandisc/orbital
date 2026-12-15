@@ -1,5 +1,6 @@
 import OrbitalCore
 import OrbitalPartidas
+import os
 import SwiftUI
 
 /// UP-A (Fernando, 7 dic 2026: «que se sienta como una experiencia única»): un juego se abre y se cierra igual venga de
@@ -44,8 +45,6 @@ import SwiftUI
     /// Lo único que llaman las pantallas al tocar «Jugar» o la portada de un juego.
     func play(_ game: GameItem, inside: Bool = true) {
         let open = Open(game: game, inside: inside)
-        PlayedHere.mark(game.id)   // «Seguir jugando» lo cuenta aunque la app de consola no deje fecha (Pikmin en iCube, 8 dic 2026)
-        HomeGamesStore.shared.repick()   // y sube al frente de «Seguir jugando» en Inicio desde ya
         if UserDefaults.standard.bool(forKey: Self.firstTimeKey) { self.open = open } else { firstTime = open }
     }
 
@@ -60,6 +59,9 @@ import SwiftUI
     func finished(_ how: GameExit?, game: GameItem, env: AppEnvironment) {
         open = nil
         closes += 1
+        // «Seguir jugando» lo cuenta aunque la app de consola no deje fecha (Pikmin en iCube, 8 dic 2026), pero solo si de
+        // verdad se abrió: «No abrir» o la ✕ del telón ya no lo suben al frente (15 dic 2026).
+        if how != nil { PlayedHere.mark(game.id) }
         Task { await GameStates.shared.refresh(); HomeGamesStore.shared.repick() }   // la fecha de la partida que acabas de guardar
         guard let how else { return }
         switch how {
@@ -174,6 +176,33 @@ import SwiftUI
         welcomeBack(env: env)
     }
 
+    /// D2-C (Fer, 15 dic 2026): si la app de la consola sabe cerrar el juego cuando Orbital se lo pide, esa pausa dice
+    /// «Seguir jugando» y «Terminar y volver»; con una app de antes, «Seguir» y «Volver», como siempre.
+    static func canFinishAway(_ game: GameItem) -> Bool {
+        guard let phone = game.phoneGame else { return false }
+        return phone.engine.usesMailbox && EngineVersions.sabe("terminar", motor: phone.engine.id)
+    }
+
+    /// «Terminar y volver» en esa pausa: la app de la consola cierra el juego (el disco se guarda y va a la TV) y regresa a
+    /// Orbital, que entonces dice cómo va tu avance. Antes «Volver a Orbital» dejaba la Xbox corriendo allá: iOS la cerraba
+    /// después de golpe y el avance no llegaba a la TV.
+    func finishAway(_ game: GameItem, env: AppEnvironment) {
+        guard Self.canFinishAway(game), let phone = game.phoneGame else { stayHere(env: env); return }
+        awayPause = nil
+        stopWaitingForCatalog()
+        away.left(game.id, phone: game.phone, since: .now)   // el mismo juego: el reloj de «jugaste» sigue desde que entraste
+        #if DEBUG
+        if Demo.has("-demo-engines") { welcomeBack(env: env); return }   // en el simulador no hay consola que cierre
+        #endif
+        do {
+            try Buzon.ordenar(.terminar, motor: phone.engine.id)
+            UIApplication.shared.open(phone.openURL)
+        } catch {
+            Logger(subsystem: "mx.iracheta.orbital", category: "juegos").error("no se pudo dejar «terminar» en el buzón: \(error.localizedDescription, privacy: .public)")
+            stayHere(env: env)
+        }
+    }
+
     /// «Seguir» en esa pausa: de vuelta a la app de consola, donde el juego sigue abierto. Sin pedido en el buzón, su dirección
     /// solo la despierta.
     func resumeAway(_ game: GameItem) {
@@ -233,7 +262,8 @@ private struct GameSessionHost: ViewModifier {
             }
             .background {
                 Color.clear.fullScreenCover(item: $session.awayPause) { game in
-                    GameAwayPause(game: game, resume: { session.resumeAway(game) }, stay: { session.stayHere(env: env) })
+                    GameAwayPause(game: game, resume: { session.resumeAway(game) }, stay: { session.stayHere(env: env) },
+                                  finish: GameSession.canFinishAway(game) ? { session.finishAway(game, env: env) } : nil)
                         .environment(env).duoBars()
                 }
             }

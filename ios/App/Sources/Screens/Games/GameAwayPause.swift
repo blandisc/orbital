@@ -10,6 +10,8 @@ struct GameAwayPause: View {
     let game: GameItem
     let resume: () -> Void
     let stay: () -> Void
+    /// D2-C: «Terminar y volver» (la app de la consola cierra el juego y manda tu avance). nil con una app de antes.
+    var finish: (() -> Void)?
     @State private var photo: Image?
 
     var body: some View {
@@ -21,7 +23,12 @@ struct GameAwayPause: View {
                 GameArt(title: game.title, url: game.art.hero ?? game.art.cover, showsTitle: false).ignoresSafeArea()
             }
             GamePauseStage(frozen: photo, resume: resume) {
-                GamePause(title: game.title, keys: [], resume: resume, back: stay) { EmptyView() }
+                if let finish {
+                    GamePause(title: game.title, keys: [], resume: resume, back: finish, backWord: "Terminar y volver",
+                              backHint: Text("Cierra el juego allá y manda tu avance a la TV"), resumeWord: "Seguir jugando") { EmptyView() }
+                } else {
+                    GamePause(title: game.title, keys: [], resume: resume, back: stay) { EmptyView() }
+                }
             }
             .playerSheetTint(art: game.colorArt)   // CL-C: la pausa, del color del juego
         }

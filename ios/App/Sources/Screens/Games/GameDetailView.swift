@@ -349,6 +349,8 @@ struct GameDetailView: View {
                 }
             case .tv where game.console == .nintendoSwitch && catalog.live:
                 SwitchPrepActions(game: game)   // Switch sin emulador (ES-A): se lo pide a tu Mac; mientras, los dos tramos
+            case .tv where game.engineSetup != nil:
+                if let setup = game.engineSetup { EngineSetupNote(setup: setup, console: game.console) }
             case .tv where !game.downloadable:
                 // Sin app de consola en este iPhone o sin archivo que bajar: se juega en la TV (IJ1-A) y se dice por qué.
                 VStack(alignment: .leading, spacing: DS.Space.s1) {

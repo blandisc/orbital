@@ -299,6 +299,13 @@ enum Textos {
     static var seguir: String { ingles ? "Resume" : "Seguir" }
     static var cerrar: String { ingles ? "Close and keep playing" : "Cerrar y seguir jugando" }
     static var volver: String { ingles ? "Back to Orbital" : "Volver a Orbital" }
+    /// El segundo botón de un aviso del motor (`AvisoDelMotor`): quedarse en la app de consola.
+    static var quedarmeAqui: String { ingles ? "Stay here" : "Quedarme aquí" }
+    /// La app de consola cierra el juego para volver a Orbital («Terminar y volver»).
+    static var guardandoTitulo: String { ingles ? "Saving…" : "Guardando…" }
+    static func guardandoDetalle(_ nombre: String) -> String {
+        ingles ? "Closing \(nombre) and going back to Orbital." : "Cerrando «\(nombre)» y volviendo a Orbital."
+    }
     /// El botoncito de Orbital (`BotonOrbitalVista`), para VoiceOver.
     static var botonOrbital: String { ingles ? "Orbital pause" : "Pausa de Orbital" }
     static var botonOrbitalPista: String {

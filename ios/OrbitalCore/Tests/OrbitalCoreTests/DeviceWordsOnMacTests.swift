@@ -98,6 +98,10 @@ final class DeviceWordsOnMacTests: XCTestCase {
         "Solo en este iPhone",   // los momentos del juego de dentro (solo hay en el iPhone)
         "Solo tu iPhone o la TV pueden quitar otro aparato.", "Uno de tu iPhone", "Y tu iPhone ya es el control de tu TV.",
         "en tu iPhone", "en tu iPhone, revisa tu partida", "síguela en mi iPhone",
+        // Xbox (15 dic 2026): la app de la consola se instala desde tu Mac en tu iPhone; la Mac y el iPad no juegan Xbox.
+        "Se instala desde tu Mac, con el iPhone cerca. Mientras, se juega en la TV.",
+        "Se actualiza desde tu Mac, con el iPhone cerca. Mientras, se juega en la TV.",
+        "Su permiso de Apple se acabó: se reinstala desde tu Mac, con el iPhone cerca. Tu partida se queda en la TV.",
     ]
 
     func testEveryIPhoneSentenceHasItsMacVersion() throws {

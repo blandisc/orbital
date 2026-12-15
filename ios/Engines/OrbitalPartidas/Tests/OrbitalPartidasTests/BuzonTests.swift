@@ -22,6 +22,24 @@ final class BuzonTests: XCTestCase {
         XCTAssertNil(Buzon.tomar(motor: "icube", raiz: raiz), "un pedido de hace 10 min ya no es de ahora")
     }
 
+    /// «Terminar y volver» y «abrir una vez» (15 dic 2026): la orden va en el buzón, se cumple una vez y solo si es de ahora;
+    /// cerrar el telón quita el pedido para que la app que el motor abra de todos modos no arranque el juego.
+    func testOrdersAreTakenOnceAndTheRequestCanBeWithdrawn() throws {
+        try Buzon.ordenar(.terminar, motor: "dukex", raiz: raiz)
+        XCTAssertNil(Buzon.tomarOrden(motor: "icube", raiz: raiz), "cada app lee solo la suya")
+        XCTAssertNil(Buzon.tomar(motor: "dukex", raiz: raiz), "una orden no es un pedido de juego")
+        XCTAssertEqual(Buzon.tomarOrden(motor: "dukex", raiz: raiz), .terminar)
+        XCTAssertNil(Buzon.tomarOrden(motor: "dukex", raiz: raiz), "no se cumple dos veces")
+        try Buzon.ordenar(.presentarse, motor: "dukex", raiz: raiz, ahora: Date().addingTimeInterval(-600))
+        XCTAssertNil(Buzon.tomarOrden(motor: "dukex", raiz: raiz), "una orden de hace 10 min ya no es de ahora")
+
+        try Buzon.dejar(PedidoDeJuego(juego: "halo", abrir: "4D530064", nombre: "Halo 2"), motor: "dukex", raiz: raiz)
+        Buzon.quitar(motor: "dukex", raiz: raiz)
+        XCTAssertNil(Buzon.tomar(motor: "dukex", raiz: raiz), "cerraste el telón: no queda nada que abrir")
+        XCTAssertTrue(MotorInfo.conOrdenes.contains("terminar") && !MotorInfo.todo.contains("terminar"),
+                      "solo la app que cumple las órdenes dice que puede terminar")
+    }
+
     /// CL-C (15 dic 2026): el color del juego viaja en el pedido, ya resuelto por Orbital, y la pausa de la consola lo toma sola;
     /// un pedido de un Orbital de antes (sin color) sigue abriendo, con el vidrio de siempre.
     func testTheGameColorTravelsToThePause() throws {

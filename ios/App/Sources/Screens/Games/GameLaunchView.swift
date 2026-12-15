@@ -87,6 +87,7 @@ struct GameLaunchView: View {
                         phase.recipe(.labelLarge, color: accent).contentTransition(.opacity)
                     }
                     TitleLogo(url: game.art.logo?.absoluteString, title: game.title, size: .hero, centered: true)
+                        .fixedSize(horizontal: false, vertical: true)   // con letra muy grande, en dos renglones; nunca «Mario Kart 8…»
                     DataLine(parts: [String(localized: game.console.dataName)] + [game.playedWith].compactMap { $0 }, color: DS.onArtSecondary)
                 }
                 .opacity(revealing ? 0 : 1)
@@ -163,6 +164,16 @@ struct GameLaunchView: View {
                     Button { self.missing = nil; slowOK = true; attempt += 1 } label: { Text("Jugar así").frame(maxWidth: .infinity) }
                         .dsSecondaryButton().dsControlSize(.large)
                 }
+            } else if let missing, case .rapid = missing {
+                GameMissingNote(missing: missing)
+                // En Ultra el arreglo es el modo rápido de Orbital (no StikDebug): se revisa aquí mismo, sin salir del juego.
+                VStack(spacing: DS.Space.s2) {
+                    Button { rapidSheet = true } label: { Label("Revisar el modo rápido", systemImage: "bolt").frame(maxWidth: .infinity) }
+                        .dsPrimaryButton().dsControlSize(.large)
+                        .accessibilityIdentifier("game-launch-rapid")
+                    Button { self.missing = nil; attempt += 1 } label: { Label("Reintentar", systemImage: "arrow.clockwise").frame(maxWidth: .infinity) }
+                        .dsSecondaryButton().dsControlSize(.large)
+                }
             } else if let missing, case .engine(let engine) = missing, engine.isSwitchApp, let live {
                 SwitchMissing(game: live, retry: { self.missing = nil; attempt += 1 }, close: { close(nil) })
             } else if let missing {
@@ -182,8 +193,9 @@ struct GameLaunchView: View {
                 GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { GameStates.shared.saves[$0] }, since: nil),
                              shares: phone.partida != nil)
                 // Fernando, 3 dic 2026: «cuando picas iniciar un juego sin querer… un botoncito de cancelar». Mientras el telón
-                // espera (antes de abrir la app), además de la ✕.
-                if !rapid, !rapidFailed {
+                // espera (antes de abrir la app), además de la ✕. También mientras se prepara el modo rápido (15 dic 2026): cerrar
+                // quita el pedido del buzón y la app que el motor abra de todos modos regresa sola, sin arrancar el juego.
+                if !rapidFailed {
                     Button { close(nil) } label: { Text("No abrir").frame(maxWidth: .infinity) }   // como el telón de la TV (TB-46); SB-1: nada de «Cancelar» a secas
                         .dsSecondaryButton().dsControlSize(.large)
                         .accessibilityIdentifier("game-launch-cancel")
@@ -231,12 +243,14 @@ struct GameLaunchView: View {
         if url == phone.openURL, await RapidLaunch.applies(phone) {
             withAnimation(DS.Motion.base(reduceMotion)) { rapid = true }
             var outcome = await RapidLaunch.prepare(phone, request: request)
+            guard !Task.isCancelled else { return }   // cerraste el telón: no se da por abierto
             // Un tropiezo de la VPN o del tiempo se reintenta una vez sola antes de abrir por el camino lento (10 dic 2026). La
             // app pudo haber tomado el pedido: vuelve al buzón antes (revisión del 14 dic 2026).
             if case .fallback(let why) = outcome, ["sin-vpn", "tiempo", "sin-imagen"].contains(why), !Task.isCancelled {
                 RapidLaunch.trace("reintento tras \(why)")
                 try? Buzon.dejar(request, motor: phone.engine.id)
                 outcome = await RapidLaunch.prepare(phone, request: request)
+                guard !Task.isCancelled else { return }
             }
             if outcome == .ready { rapid = false; close(.handedOff(since)); return }
             await whileAway()   // si la app se cerró, Orbital sigue atrás: se espera a que vuelvas para abrir
@@ -332,23 +346,35 @@ struct GameLaunchView: View {
 /// Lo que falta para abrir un juego: su app o StikDebug (el modo rápido). El telón lo dice en lugar de abrir.
 enum GameMissing: Equatable {
     /// `slow`: la última vez su app abrió sin el modo rápido (fase 5, lo anota la app en la carpeta compartida).
-    case engine(GameEngine), stikDebug, slow(GameEngine)
+    /// `rapid`: en Ultra, al modo rápido de Orbital le falta un paso y no hay StikDebug (el arreglo es el modo rápido).
+    /// `expired`: el permiso de Apple de su app se acabó (ya no abre; se reinstala desde la Mac).
+    case engine(GameEngine), stikDebug, slow(GameEngine), rapid(RapidMode.Problem), expired(GameEngine)
 
     /// `builtByMac`: tu Mac ya armó e instaló este juego de Switch (su pedido quedó «lista»).
     @MainActor static func check(_ phone: PhoneGame, slowOK: Bool = false, builtByMac: Bool = false) -> GameMissing? {
         if let raw = Demo.value(after: "-demo-game-missing") {
-            if raw == "slow" { return slowOK ? nil : .slow(phone.engine) }
-            return raw == "stik" ? .stikDebug : .engine(phone.engine)
+            switch raw {
+            case "slow": return slowOK ? nil : .slow(phone.engine)
+            case "stik": return .stikDebug
+            case "rapid": return .rapid(.notPaired)
+            case "vencida": return .expired(phone.engine)
+            default: return .engine(phone.engine)
+            }
         }
         if Demo.has("-demo-engines") { return nil }
         // Un Switch sin nombre tiene la app que tu Mac le armó (`mx.iracheta.orbital.<juego>`); iOS solo deja preguntar por las
         // direcciones anotadas de antemano, así que se sabe por su pedido y, si quedó, se intenta abrir (si no abre, lo dice).
         if phone.engine.id == GameEngine.nxApp.id { return builtByMac ? nil : .engine(phone.engine) }
         guard UIApplication.shared.canOpenURL(phone.openURL) else { return .engine(phone.engine) }
+        // Su permiso se acabó: iOS diría «ya no está disponible» y Orbital creería que te fuiste a jugar (15 dic 2026).
+        if MotorInfo.leer(motor: phone.engine.id)?.diasQueQuedan() == 0 { return .expired(phone.engine) }
         // Solo las apps que necesitan el modo rápido (iCube, DukeX, Olympus, XeniOS): las de Switch son nativas y Delta no lo necesita.
         // Con el modo rápido de Orbital listo no hace falta StikDebug.
-        let rapidReady: Bool = { if case .ready = RapidModeProbe.quickState() { return true }; return false }()
-        if phone.engine.needsJIT, !rapidReady, !GameEngine.stikDebugSchemes.contains(where: { URL(string: "\($0)://").map(UIApplication.shared.canOpenURL) ?? false }) {
+        let rapidState = RapidModeProbe.quickState()
+        if phone.engine.needsJIT, rapidState != .ready,
+           !GameEngine.stikDebugSchemes.contains(where: { URL(string: "\($0)://").map(UIApplication.shared.canOpenURL) ?? false }) {
+            // En Ultra lo que falta es un paso del modo rápido (el mismo que dice la ficha), no StikDebug.
+            if case .problem(let problem) = rapidState { return .rapid(problem) }
             return .stikDebug
         }
         if phone.engine.needsJIT, !slowOK, MotorInfo.leer(motor: phone.engine.id)?.sinRapidoHace() == true { return .slow(phone.engine) }
@@ -368,7 +394,8 @@ private struct GameMissingNote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
-            Label { title.recipe(.labelLarge, color: DS.paper) } icon: { Image(systemName: "exclamationmark.circle").foregroundStyle(DS.warning) }
+            Label { title.recipe(.labelLarge, color: DS.paper).fixedSize(horizontal: false, vertical: true) }   // entero, nunca «Falta…»
+                icon: { Image(systemName: "exclamationmark.circle").foregroundStyle(DS.warning) }
             detail.recipe(.secondary, color: DS.onArtSecondary).fixedSize(horizontal: false, vertical: true)   // entero, nunca «…»
         }
     }
@@ -379,6 +406,8 @@ private struct GameMissingNote: View {
         case .engine(let engine): Text("Falta \(engine.name) en tu iPhone")   // no-es-título: el nombre de una app del iPhone
         case .stikDebug: Text("Falta StikDebug en tu iPhone")
         case .slow(let engine): Text("La última vez \(Text(verbatim: engine.name)) abrió lento")   // no-es-título: la app de consola
+        case .rapid(let problem): Text("Modo rápido: \(Text(RapidModeSection.status(.problem(problem))))")
+        case .expired(let engine): Text("\(Text(verbatim: engine.name)) ya no abre")   // no-es-título: la app de consola
         }
     }
     private var detail: Text {
@@ -387,6 +416,8 @@ private struct GameMissingNote: View {
         case .engine: Text("Falta su app en este iPhone: se instala desde tu Mac, con el iPhone cerca. Tu partida se queda en la TV.")
         case .stikDebug: Text("Es la app que hace que los juegos corran rápido; sin ella, este no abre.")
         case .slow: Text("Le faltó el modo rápido. Revísalo aquí y vuelve a jugar.")
+        case .rapid: Text("Es lo que hace que este juego corra rápido; sin él no abre. Revísalo aquí y vuelve a jugar.")
+        case .expired: Text("Su permiso de Apple se acabó: se reinstala desde tu Mac, con el iPhone cerca. Tu partida se queda en la TV.")
         }
     }
 }

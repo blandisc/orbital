@@ -31,6 +31,15 @@ public struct PedidoDeJuego: Codable, Equatable, Sendable {
     }
 }
 
+/// Lo que Orbital le pide a la app de consola además de abrir un juego (15 dic 2026). Va en el buzón, como el pedido: la
+/// dirección solo despierta a la app.
+public enum OrdenDeJuego: String, Codable, Sendable {
+    /// «Terminar y volver» en la pausa que abre Orbital: la app cierra el juego (el disco se guarda y va a la TV) y regresa.
+    case terminar
+    /// La app solo se presenta (deja su `MotorInfo`) y regresa: la primera vez, para que Orbital sepa que ya está instalada.
+    case presentarse
+}
+
 public enum Buzon {
     /// Un pedido viejo no abre nada: si la app tardó más que esto en despertar, el pedido ya no es de ahora.
     public static let vigencia: TimeInterval = 120
@@ -77,6 +86,35 @@ public enum Buzon {
         return pedido
     }
 
+    /// Cerraste el telón mientras Orbital preparaba el modo rápido (15 dic 2026): el pedido se quita, así la app que el motor
+    /// abra de todos modos no arranca un juego que ya no quieres (y regresa sola a Orbital).
+    public static func quitar(motor: String, raiz: URL? = CarpetaCompartida.juegos) {
+        guard let url = lugar(motor, raiz: raiz) else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    static func lugarDeOrden(_ motor: String, raiz: URL?) -> URL? {
+        raiz?.deletingLastPathComponent().appendingPathComponent("Buzon", isDirectory: true).appendingPathComponent("\(motor).orden.json")
+    }
+
+    private struct OrdenFechada: Codable { let orden: OrdenDeJuego; let fecha: Double }
+
+    /// Orbital: deja una orden para la app de consola (reemplaza la anterior) antes de despertarla con `orbital-<motor>://jugar`.
+    public static func ordenar(_ orden: OrdenDeJuego, motor: String, raiz: URL? = CarpetaCompartida.juegos, ahora: Date = Date()) throws {
+        guard let url = lugarDeOrden(motor, raiz: raiz) else { throw CocoaError(.fileNoSuchFile) }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(OrdenFechada(orden: orden, fecha: ahora.timeIntervalSince1970)).write(to: url, options: .atomic)
+    }
+
+    /// La app de consola, al despertar: la orden de Orbital (la borra para que no se cumpla dos veces). nil si no hay o es vieja.
+    public static func tomarOrden(motor: String, raiz: URL? = CarpetaCompartida.juegos, ahora: Date = Date()) -> OrdenDeJuego? {
+        guard let url = lugarDeOrden(motor, raiz: raiz), let datos = try? Data(contentsOf: url) else { return nil }
+        try? FileManager.default.removeItem(at: url)
+        guard let leida = try? JSONDecoder().decode(OrdenFechada.self, from: datos),
+              abs(ahora.timeIntervalSince1970 - leida.fecha) <= vigencia else { return nil }
+        return leida.orden
+    }
+
     /// CL-C: el color del juego que está abierto (`jugando`), guardado con su juego al tomar el pedido; la pausa
     /// (`PausaOrbital.presentar`) lo usa sola. nil si el juego abierto no es el del pedido: nunca el color de otro juego.
     public static var tinteEnCurso: [Double]? {
@@ -105,7 +143,10 @@ public struct MotorInfo: Codable, Equatable, Sendable {
     /// Lo que trae esta versión del paquete: el buzón (fase 2), la carpeta compartida (fase 4), la foto y lo que elijas
     /// entre dos partidas (fase 6).
     /// `latido`: late mientras Orbital la prepara con el modo rápido (`LatidoDeApp`, 14 dic 2026).
+    /// `terminar` (cumple `OrdenDeJuego`) no va aquí: cada app lo agrega cuando su código lo hace (hoy DukeX, `conOrdenes`).
     public static let todo = ["buzon", "carpeta", "foto", "eleccion", "latido"]
+    /// Lo que anuncia una app que también cumple las órdenes de Orbital (`OrdenDeJuego`).
+    public static let conOrdenes = todo + ["terminar"]
 
     /// Lo que puede, contando a las versiones de antes (que ya leían el buzón y la carpeta).
     public func sabe(_ cosa: String) -> Bool { (puede ?? ["buzon", "carpeta"]).contains(cosa) }

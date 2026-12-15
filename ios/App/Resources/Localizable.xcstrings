@@ -327,6 +327,17 @@
         }
       }
     },
+    "%@ es de antes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is an old version"
+          }
+        }
+      }
+    },
     "%@ libres": {
       "extractionState": "manual",
       "localizations": {
@@ -739,6 +750,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ is now on your iPhone"
+          }
+        }
+      }
+    },
+    "%@ ya no abre": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no longer opens"
           }
         }
       }
@@ -2792,6 +2814,17 @@
         }
       }
     },
+    "Abre %@ una vez": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %@ once"
+          }
+        }
+      }
+    },
     "Abre Explorar una vez y aquí salen tus listas.": {
       "extractionState": "manual",
       "localizations": {
@@ -4834,6 +4867,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Up"
+          }
+        }
+      }
+    },
+    "Así Orbital sabe que ya está y puedes bajar tus juegos de %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That way Orbital knows it's there and you can download your %@ games."
           }
         }
       }
@@ -7821,6 +7865,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Close the game"
+          }
+        }
+      }
+    },
+    "Cierra el juego allá y manda tu avance a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closes the game there and sends your progress to the TV"
           }
         }
       }
@@ -15714,6 +15769,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "It's what makes videos start instantly. Orbital works with these three; you pay for the one you choose on its site."
+          }
+        }
+      }
+    },
+    "Es lo que hace que este juego corra rápido; sin él no abre. Revísalo aquí y vuelve a jugar.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's what makes this game run fast; without it, it won't open. Check it here and play again."
           }
         }
       }
@@ -35079,6 +35145,71 @@
         }
       }
     },
+    "Se actualiza desde tu Mac, con el iPhone cerca. Mientras, se juega en la TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It updates from your Mac, with the iPad nearby. Meanwhile, play it on the TV."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It updates from your Mac, with the iPhone nearby. Meanwhile, play it on the TV."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It updates from your Mac, with the Mac nearby. Meanwhile, play it on the TV."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It updates from your Mac, with the iPhone nearby. Meanwhile, play it on the TV."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Se actualiza desde tu Mac, con el iPad cerca. Mientras, se juega en la TV."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Se actualiza desde tu Mac, con el iPhone cerca. Mientras, se juega en la TV."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Se actualiza desde tu Mac, con la Mac cerca. Mientras, se juega en la TV."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Se actualiza desde tu Mac, con el iPhone cerca. Mientras, se juega en la TV."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Se agrega al final de tu lista.": {
       "extractionState": "manual",
       "localizations": {
@@ -35501,6 +35632,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installed from the Mac"
+          }
+        }
+      }
+    },
+    "Se instala desde tu Mac, con el iPhone cerca. Mientras, se juega en la TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It installs from your Mac, with the iPad nearby. Meanwhile, play it on the TV."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It installs from your Mac, with the iPhone nearby. Meanwhile, play it on the TV."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It installs from your Mac, with the Mac nearby. Meanwhile, play it on the TV."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It installs from your Mac, with the iPhone nearby. Meanwhile, play it on the TV."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Se instala desde tu Mac, con el iPad cerca. Mientras, se juega en la TV."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Se instala desde tu Mac, con el iPhone cerca. Mientras, se juega en la TV."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Se instala desde tu Mac, con la Mac cerca. Mientras, se juega en la TV."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Se instala desde tu Mac, con el iPhone cerca. Mientras, se juega en la TV."
+                }
+              }
+            }
           }
         }
       }
@@ -39042,6 +39238,71 @@
         }
       }
     },
+    "Su permiso de Apple se acabó: se reinstala desde tu Mac, con el iPhone cerca. Tu partida se queda en la TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Its Apple permission ran out: reinstall it from your Mac, with the iPad nearby. Your save stays on the TV."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Its Apple permission ran out: reinstall it from your Mac, with the iPhone nearby. Your save stays on the TV."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Its Apple permission ran out: reinstall it from your Mac, with the Mac nearby. Your save stays on the TV."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Its Apple permission ran out: reinstall it from your Mac, with the iPhone nearby. Your save stays on the TV."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Su permiso de Apple se acabó: se reinstala desde tu Mac, con el iPad cerca. Tu partida se queda en la TV."
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Su permiso de Apple se acabó: se reinstala desde tu Mac, con el iPhone cerca. Tu partida se queda en la TV."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Su permiso de Apple se acabó: se reinstala desde tu Mac, con la Mac cerca. Tu partida se queda en la TV."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Su permiso de Apple se acabó: se reinstala desde tu Mac, con el iPhone cerca. Tu partida se queda en la TV."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Suba el volumen": {
       "extractionState": "manual",
       "localizations": {
@@ -40454,6 +40715,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Finish the command"
+          }
+        }
+      }
+    },
+    "Terminar y volver": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish and go back"
           }
         }
       }

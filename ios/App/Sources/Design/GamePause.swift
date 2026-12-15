@@ -45,6 +45,12 @@ struct GamePause<Moments: View>: View {
     var writing = false
     let resume: () -> Void
     let back: () -> Void
+    /// D2-C (15 dic 2026): la pausa de un juego que sigue en su app de consola dice «Terminar y volver» y «Seguir jugando»;
+    /// las demás, «Volver» y «Seguir». VoiceOver dice la palabra entera (o «Volver a Orbital»), con su pista.
+    var backWord: LocalizedStringKey = "Volver"
+    var backHint: Text = Text("Sigues justo aquí al volver")
+    var resumeWord: LocalizedStringKey = "Seguir"
+    private var backLabel: Text { backWord == "Volver" ? Text("Volver a Orbital") : Text(backWord) }
     let moments: Moments
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.gamePauseLayout) private var layout
@@ -79,9 +85,11 @@ struct GamePause<Moments: View>: View {
 
     init(title: String, keys: [GamePauseKey], more: [GamePauseKey] = [], saved: Text? = nil, savedShort: Text? = nil,
          savedMark: String? = nil, leaving: Bool = false, writing: Bool = false, resume: @escaping () -> Void,
-         back: @escaping () -> Void, @ViewBuilder moments: () -> Moments) {
+         back: @escaping () -> Void, backWord: LocalizedStringKey = "Volver", backHint: Text = Text("Sigues justo aquí al volver"),
+         resumeWord: LocalizedStringKey = "Seguir", @ViewBuilder moments: () -> Moments) {
         self.title = title; self.keys = keys; self.more = more; self.saved = saved; self.savedShort = savedShort
         self.savedMark = savedMark; self.leaving = leaving; self.writing = writing; self.resume = resume; self.back = back
+        self.backWord = backWord; self.backHint = backHint; self.resumeWord = resumeWord
         self.moments = moments()
     }
 
@@ -254,7 +262,7 @@ struct GamePause<Moments: View>: View {
                         }
                         .contentShape(Circle())
                 } else {
-                    actionLabel("Volver", symbol: "arrow.uturn.backward")
+                    actionLabel(backWord, symbol: "arrow.uturn.backward")
                         .lineLimit(1).minimumScaleFactor(DS.Size.statScale)   // con letra muy grande, un renglón que se achica
                         .padding(.horizontal, DS.Space.s4).padding(.vertical, actionsStacked ? DS.Space.s2 : 0)
                         .frame(maxWidth: actionsStacked ? .infinity : nil, minHeight: actionHeight)
@@ -268,11 +276,11 @@ struct GamePause<Moments: View>: View {
             }
             .buttonStyle(.plain)
             .disabled(writing)
-            .accessibilityLabel(Text("Volver a Orbital"))
-            .accessibilityHint(Text("Sigues justo aquí al volver"))
+            .accessibilityLabel(backLabel)
+            .accessibilityHint(backHint)
             .accessibilityIdentifier("pause-back")
             Button(action: resume) {
-                actionLabel("Seguir", symbol: "play.fill")
+                actionLabel(resumeWord, symbol: "play.fill")
                     .lineLimit(1).minimumScaleFactor(bigType ? DS.Games.pauseResumeShrink : DS.Size.statScale)   // acostado con letra muy grande se partía letra por letra
                     .padding(.horizontal, DS.Space.s4)   // con letra muy grande, la palabra no toca la orilla de la cápsula
                     .padding(.vertical, actionsStacked ? DS.Space.s2 : 0)

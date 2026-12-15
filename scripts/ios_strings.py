@@ -19,6 +19,16 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # Xbox: D1-A, D2-C y D3-A, el flujo para lanzar juegos (15 dic 2026).
+    "Terminar y volver": "Finish and go back",
+    "Cierra el juego allá y manda tu avance a la TV": "Closes the game there and sends your progress to the TV",
+    "%@ ya no abre": "%@ no longer opens",
+    "Su permiso de Apple se acabó: se reinstala desde tu Mac, con el iPhone cerca. Tu partida se queda en la TV.": "Its Apple permission ran out: reinstall it from your Mac, with the iPhone nearby. Your save stays on the TV.",
+    "Es lo que hace que este juego corra rápido; sin él no abre. Revísalo aquí y vuelve a jugar.": "It's what makes this game run fast; without it, it won't open. Check it here and play again.",
+    "%@ es de antes": "%@ is an old version", "Abre %@ una vez": "Open %@ once",
+    "Así Orbital sabe que ya está y puedes bajar tus juegos de %@.": "That way Orbital knows it's there and you can download your %@ games.",
+    "Se instala desde tu Mac, con el iPhone cerca. Mientras, se juega en la TV.": "It installs from your Mac, with the iPhone nearby. Meanwhile, play it on the TV.",
+    "Se actualiza desde tu Mac, con el iPhone cerca. Mientras, se juega en la TV.": "It updates from your Mac, with the iPhone nearby. Meanwhile, play it on the TV.",
     # NC-A: el aviso de que tu Orbital no contesta, pulido (11 dic 2026).
     "Puede estar apagada o sin internet (no hace falta que esté en tu misma red). Lo demás sigue funcionando aquí.": "It may be off or offline (it doesn't need to be on your network). Everything else keeps working here.",
     # Biblioteca, avisos y la clave de TMDB (10 dic 2026).

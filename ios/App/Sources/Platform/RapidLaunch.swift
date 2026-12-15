@@ -82,10 +82,13 @@ import UIKit
         if MotorInfo.leer(motor: motor)?.sabe("latido") == true, let beat = LatidoDeApp.ruta(motor: motor) {
             environment[LatidoDeApp.variable] = beat
         }
+        // Cerraste el telón mientras tanto (15 dic 2026): el motor no se puede detener, pero el pedido se quita del buzón y ya
+        // no se vuelve a dejar al reabrir; la app que abra de todos modos no arranca el juego y regresa sola a Orbital.
+        let cancelled = OSAllocatedUnfairLock(initialState: false)
         let answered = OSAllocatedUnfairLock(initialState: false)
         let timer = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
         defer { timer.withLock { $0?.cancel() } }   // el motor contestó: el reloj de los 90 s ya no hace falta
-        let error: String? = await withCheckedContinuation { done in
+        let error: String? = await withTaskCancellationHandler { await withCheckedContinuation { done in
             @Sendable func finish(_ error: String?) {
                 guard answered.withLock({ was in defer { was = true }; return !was }) else { return }
                 done.resume(returning: error)
@@ -93,7 +96,7 @@ import UIKit
             engine.preparar(bundleID: bundle, entorno: environment, emparejamiento: pairing, tope: longestWait - 10,
                             paso: { @Sendable paso in
                                 // En el hilo del motor y antes de que reabra: el pedido tiene que estar cuando la app lo busque.
-                                if paso == reopenStep, let request { try? Buzon.dejar(request, motor: motor) }
+                                if paso == reopenStep, let request, !cancelled.withLock({ $0 }) { try? Buzon.dejar(request, motor: motor) }
                                 Task { @MainActor in trace("paso \(paso)") }
                             },
                             terminado: { @Sendable error in Task { @MainActor in trace("terminó \(error ?? "bien")") }; finish(error) })
@@ -102,6 +105,9 @@ import UIKit
                 do { try await Task.sleep(for: .seconds(longestWait)) } catch { return }
                 trace("se acabó el tiempo"); finish("tiempo")
             } }
+        } } onCancel: {
+            cancelled.withLock { $0 = true }
+            Buzon.quitar(motor: motor)
         }
         guard let error else { return .ready }
         return .fallback(error)

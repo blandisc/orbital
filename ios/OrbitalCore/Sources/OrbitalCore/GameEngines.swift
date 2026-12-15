@@ -31,7 +31,9 @@ public struct GameEngine: Equatable, Sendable {
 
     /// JT-B: Orbital abre DukeX con su propio modo rápido, sin pasar por StikDebug. Se apagó tras colgar el iPhone de Fer
     /// (3004) y volvió el 3 dic 2026 por la noche, ya probado ahí con el motor 2 y su vigilante (Battlefront II, ~5 s).
-    public static let dukex = GameEngine(id: "dukex", name: "DukeX", scheme: "dukex", ours: true, needsJIT: true,
+    /// D1-A (Fer, 15 dic 2026): se llama como en la pantalla de inicio, «Orbital Xbox» (por dentro sigue siendo DukeX); antes
+    /// Orbital decía «Falta DukeX» y no había nada con ese nombre que buscar.
+    public static let dukex = GameEngine(id: "dukex", name: "Orbital Xbox", scheme: "dukex", ours: true, needsJIT: true,
                                          rapidBundleID: "mx.iracheta.orbital.xbox")
     /// JT-B: GameCube también abre con el modo rápido de Orbital (Pikmin, probado en el iPhone de Fer el 3 dic, noche).
     public static let icube = GameEngine(id: "icube", name: "iCube", scheme: "dolphinios", ours: true, needsJIT: true,

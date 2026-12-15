@@ -525,6 +525,10 @@ extension GamesCatalog {
             g.engineGame = PhoneGame(id: g.id, engine: .delta, launch: URL(string: "delta://")!, partida: nil, names: [])
             return g
         }
+        func onXbox(_ g: GameItem) -> GameItem {   // Halo 2 por Orbital Xbox: el telón de Xbox en el simulador (15 dic 2026)
+            let launch = GameEngine.dukex.launchURL(hint: "4D530064", title: g.title)   // no-es-título: dato para abrir
+            var g = g; g.engineGame = PhoneGame(id: g.id, engine: .dukex, launch: launch, partida: "xbox-disco", names: []); return g
+        }
         /// Fase 7: los dos de Switch viajan con su actualización (MK8 también con el pase de pistas), como en tu TV.
         func withExtras(_ g: GameItem, _ extras: Int = 0) -> GameItem { var g = g; g.withUpdate = true; g.extras = extras; return g }
         /// La ficha como la manda la TV (1 dic 2026). Los demás de la muestra se quedan sin ella: así se ve una TV de antes.
@@ -534,7 +538,8 @@ extension GamesCatalog {
         /// Los que ya tienen app de consola en el iPhone (IJ1-A) se ven como los de verdad: «Jugar», sin bajar nada.
         func asReal(_ g: GameItem) -> GameItem {
             guard g.phoneGame != nil else { return g }
-            var g = g; g.place = .phone; g.downloadable = false; return g
+            let setup = g.id == "halo" && Demo.value(after: "-demo-engine-setup") != nil   // D3-A: aún en la TV, sin poder bajarse
+            var g = g; g.place = setup ? .tv : .phone; g.downloadable = false; return g
         }
         let s = GameConsole.nintendoSwitch
         let catalog = GamesCatalog(games: [
@@ -554,7 +559,7 @@ extension GamesCatalog {
             game("dante", "Dante's Inferno", .xbox360, 2010, 6.8, .tv, played: 0, fast: true, added: 25, source: "Un reporte en iPhone"),
             game("ww", "The Wind Waker", .gamecube, 2002, 1.4, .phone, played: 800, fast: true, favorite: true, last: 0, added: 120),
             game("mp", "Metroid Prime", .gamecube, 2002, 1.4, .tv, played: 0, fast: true, added: 15),
-            game("halo", "Halo 2", .xbox, 2004, 4.2, .tv, played: 60, fast: true, save: .notShared, last: 40, added: 200),
+            onXbox(game("halo", "Halo 2", .xbox, 2004, 4.2, .tv, played: 60, fast: true, last: 40, added: 200)),
             game("mkwii", "Mario Kart Wii", .wii, 2008, 2.8, .tv, played: 300, fast: true, last: 30, added: 300),
             withFacts(game("emerald", "Pokémon Esmeralda", .gba, 2004, 0.016, .phone, played: 1500, favorite: true, last: 5, added: 400),
                       "Recorre Hoenn, atrapa Pokémon y enfrenta al Equipo Aqua y al Equipo Magma, que quieren despertar a Groudon y Kyogre. Al final espera el Frente de Batalla.",
