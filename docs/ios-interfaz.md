@@ -950,6 +950,11 @@ tiempo de la hora solo ordenaba.
 - «Mi lista», Favoritos, «Tus series» y tus listas van bajo «Tus listas» en «De qué listas», no bajo «Sugerencias».
 - La hoja lleva ✕; con letra de accesibilidad la cuenta baja bajo el título y la hoja se abre completa si no cabe.
 
+
+- **En el filtro avanzado, los selectores van de orilla a orilla y «Limpiar» es un ícono** (FS-A y LF-A, Fer, 15 dic 2026:
+  en el Duo abierto «están pegados a un lado»). «Quiero · No quiero», «Todos · Cualquiera» y el estado de las series van del
+  ancho de la cuadrícula y del botón de abajo (`DSSelector.filling()`); quitar todos los filtros es un botón de ícono junto a
+  «Ver resultados», que se queda con el resto del ancho. `DesignRulesTests.testFilterSelectorsFillTheWidth` lo cuida.
 ### Un aviso que se va solo te deja tocarlo (14 dic 2026)
 
 Fer, de «¿Qué tal…?» al terminar una película: «desaparece muy rápido y abruptamente».

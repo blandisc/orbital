@@ -70,6 +70,7 @@ struct FilterEditor: View {
     private var genreMatch: some View {
         let selector = DSSelector<AdvancedFilter.GenreMatch>(choices: [(.all, "Todos"), (.any, "Cualquiera")],
                                                              selection: Binding(get: { filter.genreMatch }, set: { m in edit { $0.genreMatch = m } }))
+            .filling()
             .accessibilityIdentifier("filter-genre-match")
         let hint = (filter.genreMatch == .any ? Text("Que tenga al menos uno") : Text("Que tenga todos a la vez"))
             .recipe(.footnote, color: DS.textMuted).accessibilityIdentifier("filter-genre-match-hint")
@@ -79,7 +80,7 @@ struct FilterEditor: View {
 
     private var genre: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            DSSelector(choices: [(false, "Quiero"), (true, "No quiero")], selection: $excluding)
+            DSSelector(choices: [(false, "Quiero"), (true, "No quiero")], selection: $excluding).filling()   // FS-A: del ancho de la cuadrícula
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Space.s2), count: 3), spacing: DS.Space.s2) {
                 ForEach(Tmdb.filterGenres, id: \.slug) { g in   // genre-order: catálogo (la cuadrícula para marcar)
                     let on = excluding ? filter.excluded.contains(g.slug) : filter.genres.contains(g.slug)
