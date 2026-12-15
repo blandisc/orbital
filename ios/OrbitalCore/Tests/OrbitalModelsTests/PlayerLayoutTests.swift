@@ -123,4 +123,19 @@ final class PlayerLayoutTests: XCTestCase {
         XCTAssertTrue(PlayerLayout.isLandscape(verticalCompact: false, horizontalRegular: true, phone: false, window: CGSize(width: 1180, height: 820)))
         XCTAssertFalse(PlayerLayout.isLandscape(verticalCompact: false, horizontalRegular: true, phone: false, window: CGSize(width: 820, height: 1180)))
     }
+
+    /// SI-D1 + SI-D3 (revisión de f4d32c4c7): compacta en el Duo cerrado y el SE; completa en el 17 Pro, con un video 16:9 o
+    /// 4:3 (la cuenta no mira el video), y compacta en el 17 Pro si la letra crece tanto que la tarjeta completa ya no cabe.
+    func testTheSubtitleCardGoesCompactOnlyWhereTheFullOneDoesNotFit() {
+        let app = PlayerLayout(topClearance: 60, controlsReserve: 260, minAspect: 4.0 / 3.0, wideAspect: 16.0 / 9.0, defaultCenter: 0.3,
+                               panelWidth: 360, panelShare: 0.42)
+        let duoClosed = CGSize(width: 466, height: 620), pro = CGSize(width: 402, height: 778), se = CGSize(width: 375, height: 647)
+        XCTAssertTrue(app.compactSubtitleDock(in: duoClosed, margins: 32, fullHeight: 460))
+        XCTAssertTrue(app.compactSubtitleDock(in: se, margins: 32, fullHeight: 460))
+        XCTAssertFalse(app.compactSubtitleDock(in: pro, margins: 32, fullHeight: 460))
+        // Antes la cuenta usaba el video puesto: con un 4:3 quedaban ~445 pt y el 17 Pro salía compacto.
+        XCTAssertLessThan(pro.height - app.portraitHeight(in: pro, aspect: 4.0 / 3.0) - 32, 460, "el caso de la revisión")
+        XCTAssertEqual(app.subtitleDockRoom(in: pro, margins: 32), pro.height - pro.width * 9 / 16 - 32, accuracy: 0.5)
+        XCTAssertTrue(app.compactSubtitleDock(in: pro, margins: 32, fullHeight: 460 * 1.35), "letra xxxLarge: ya no cabe completa")
+    }
 }

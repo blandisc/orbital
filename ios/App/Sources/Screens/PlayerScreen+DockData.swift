@@ -66,7 +66,7 @@ extension PlayerScreen {
         // Lo que lees, y por qué: con el audio ya en el idioma de los carteles, lo dice («Tu audio ya va en español»).
         let read: SubtitleDock.Summary = off ? .init(value: tr("Apagados"), detail: tr("Sin subtítulos"))
             : signsOn ? .init(value: tr("Solo carteles"), detail: playing.map { v in
-                SubtitleLanguage.code(heardCode) == v.language ? String(format: tr("Tu audio ya va en %@"), ui.hasPrefix("es") ? name(v.language).lowercased(with: locale) : name(v.language)) : name(v.language) })
+                SubtitleLanguage.code(heardCode) == v.language ? String(format: tr("Tu audio ya va en %@"), SubtitleLanguage.nameInSentence(v.language, ui: ui)) : name(v.language) })
             : .init(value: on.map { LanguageFlags.flagged(name($0), $0) } ?? tr("Subtítulos"),
                     detail: version.map { LanguageFlags.withoutFlags($0.title) } ?? tr("Cargando subtítulos"))
         let close = { model.confirmInSync(); withAnimation(DS.Motion.base(reduceMotion)) { dockState.subtitleDock = false; dockState.dockPage = .media } }

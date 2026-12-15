@@ -572,11 +572,14 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   forzados se llaman «Solo carteles», nunca «Español · forzados · 2 de 4», y tocar un idioma pone sus subtítulos completos.
   Tiempo, Tamaño, Una línea y Versión son botones al pie (`ToolButton`, la tarjeta de acción); Tiempo y Tamaño abren ahí sus
   «−» «+» (`DesignRulesTests.testSubtitleDockSaysWhatYouHearAndRead`, `SubtitleContinueUITests.testHearAndReadCard`).
-  Si no cabe bajo el video (SI-D1 + SI-D3, Fer, 14 dic 2026: el Duo cerrado, el SE; `DS.PlayerPanel.dockCompactBelow`), va
-  sin el título, con «?» y «Listo» a la derecha de las tarjetas, y las tarjetas más bajitas (el ícono junto al idioma; VoiceOver
-  sigue diciendo «Oyes» y «Lees»); «Solo carteles» va sin su explicación. Elegir «Solo carteles» se recuerda como carteles para
-  el siguiente episodio (`SubtitlePick.signs`); tocar un idioma sin completos lo dice y no toca nada; la lista de versiones y
-  «Probar otra» solo cuentan los completos (`SubtitleFilter.full`, `PlayerModelTests+SoloCarteles`).
+  Si no cabe bajo el video (SI-D1 + SI-D3, Fer, 14 dic 2026: el Duo cerrado, el SE), va sin el título, con «?» y «Listo» a la
+  derecha de las tarjetas, y las tarjetas más bajitas: el ícono junto al idioma y sin su porqué (VoiceOver sigue diciendo los
+  dos); «Solo carteles» va sin su explicación. Se decide con la banda 16:9 y tu letra, no con el video puesto, y no cambia con
+  la tarjeta abierta (`PlayerLayout.compactSubtitleDock`, `PlayerLayoutTests`); con letra de accesibilidad también. Elegir
+  «Solo carteles» se recuerda como carteles para el siguiente episodio, pero solo con el mismo audio (`SubtitlePick.signs`,
+  `SubtitleFilter.signsFit`); tocar un idioma sin completos lo dice y no toca nada; la lista de versiones y «Probar otra» solo
+  cuentan los completos (`SubtitleFilter.full`, `PlayerModelTests+SoloCarteles`). «Tiempo» se abre solo mientras oye, no cada
+  vez que abres la tarjeta, y si lo cierras se queda cerrado.
 - Al tocar un renglón, su palomita cambia en ese instante. En una lista de Ajustes (`Form`), si la palomita sale un toque
   atrasada es que la fila la leía del modelo: va en los datos de la lista (`DesignRulesTests.testMarkedListsUseOneCheck`, 7 dic 2026).
 - Los botones que van en pareja («−» «+», ‹ ›) usan `DSIconButton(…, steady: true)`: el símbolo va en un marco fijo

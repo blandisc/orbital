@@ -56,4 +56,46 @@ extension PlayerModelTests {
         await rig.model.tryAnotherVersion()
         XCTAssertFalse(rig.engine.calls.dropFirst(mark).contains("sub 14"), "«Probar otra» no cae en los carteles")
     }
+
+    /// Elegiste los carteles en español oyendo latino; el episodio 2 suena en inglés: los carteles no dicen lo que dice el
+    /// inglés, así que no vuelven solos (decide la regla). Revisión de f4d32c4c7, punto 1.
+    func testSignsYouPickedStayOffWhenTheNextEpisodeSoundsInAnotherLanguage() async throws {
+        let rig = try nextEpisodeRig()
+        rig.model.subtitlePicks = SubtitlePicks(rig.kv)
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(10, audio: [spa], subs: [subEn, subEs, signs], selectedAudio: 2, selectedSubtitle: 11))
+        await rig.model.selectVersion(try XCTUnwrap(rig.model.signsVersion(language: "es")))
+        XCTAssertEqual(SubtitlePicks(rig.kv).pick(metaID: "tt0386676")?.signs, true)
+        await rig.model.handle(rig.playing(11, audio: [spa], subs: [subEn, subEs, signs], selectedAudio: 2, selectedSubtitle: 13))
+        await rig.model.playEpisode("tt0386676:1:2"); await rig.model.waitForTransition()
+        let mark = rig.engine.calls.count
+        await rig.model.handle(rig.playing(0, audio: [eng], subs: [subEn, subEs, signs], selectedAudio: 1))
+        XCTAssertFalse(rig.engine.calls.dropFirst(mark).contains("sub 13"), "con audio en inglés no vuelven los carteles en español")
+    }
+
+    /// Mantener presionado el botón con un pick de carteles: con el mismo audio vuelven los carteles; con otro, no.
+    func testHoldingTheButtonOnlyBringsSignsBackWithTheirAudio() async throws {
+        let rig = try twoSources()
+        rig.model.subtitlePicks = SubtitlePicks(rig.kv)
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        SubtitlePicks(rig.kv).remember(metaID: "tt0386676", SubtitlePick(language: "es", audio: "spa", signs: true))
+        rig.model.subtitlePicks = SubtitlePicks(rig.kv)
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(10, audio: [eng], subs: [subEn, subEs, signs], selectedAudio: 1))
+        await rig.model.handle(rig.playing(11, audio: [eng], subs: [subEn, subEs, signs], selectedAudio: 1))   // apagados
+        rig.model.versionBeforeOff = nil
+        var mark = rig.engine.calls.count
+        await rig.model.toggleSubtitles(languages: ["es"])
+        XCTAssertEqual(rig.engine.calls.dropFirst(mark).last { $0.hasPrefix("sub ") }, "sub 11", "oyendo inglés: los completos, no los carteles")
+        // Lo de arriba guardó los completos como elegidos; vuelve el pick de carteles, ahora oyendo latino y con todo apagado.
+        SubtitlePicks(rig.kv).remember(metaID: "tt0386676", SubtitlePick(language: "es", audio: "spa", signs: true))
+        rig.model.subtitlePicks = SubtitlePicks(rig.kv)
+        await rig.model.handle(rig.playing(20, audio: [spa], subs: [subEn, subEs, signs], selectedAudio: 2))
+        rig.model.versionBeforeOff = nil
+        mark = rig.engine.calls.count
+        let same = await rig.model.toggleSubtitles(languages: ["es"])
+        XCTAssertEqual(rig.engine.calls.dropFirst(mark).last { $0.hasPrefix("sub ") }, "sub 13")
+        XCTAssertEqual(same?.id, "track-13", "con el audio con que los elegiste, vuelven los carteles")
+    }
 }

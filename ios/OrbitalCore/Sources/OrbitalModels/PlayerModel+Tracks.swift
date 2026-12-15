@@ -242,6 +242,8 @@ extension PlayerModel {
         if sub.off { await engine.selectSubtitle(nil); subtitleChosenByYou = yours; return (true, resumed) }
         if let track = find(s.subtitleTracks, sub) {
             if !yours && track.isForced { return (false, resumed) }   // carteles sin marca: los decide la regla
+            // Carteles que elegiste: solo vuelven con el mismo audio (con otro, no dicen lo que se oye; decide la regla).
+            if SubtitleFilter.isSigns(track), !SubtitleFilter.signsFit(savedAudio: choice.audio?.language, heard: nowAudio) { return (false, resumed) }
             await engine.selectSubtitle(track.id); subtitleChosenByYou = yours; return (true, resumed)
         }
         // Este archivo no los trae (otra fuente, o venían de la TV): los mismos de su complemento, o los de ese idioma.

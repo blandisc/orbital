@@ -3,6 +3,13 @@ import Foundation
 /// Los subtítulos del reproductor como los ves en «Subtítulos»: un idioma y, debajo, una sola lista de versiones (las del
 /// video y las de internet juntas), ordenadas por la que más probablemente va a tiempo con tu copia.
 public enum SubtitleLanguage {
+    /// El nombre de un idioma a mitad de una frase («Tu audio ya va en …»), escrito como lo escribe el idioma de la app:
+    /// «español» en español, «Spanish» en inglés, «espagnol» en francés (revisión de f4d32c4c7: antes se decidía con
+    /// `hasPrefix("es")`).
+    public static func nameInSentence(_ code: String, ui: String) -> String {
+        Locale(identifier: ui).localizedString(forLanguageCode: code) ?? code
+    }
+
     /// Cualquier etiqueta de idioma («spa», «es-419», «pob», «English») → ISO 639-1 («es», «en»); nil si no se reconoce.
     public static func code(_ raw: String?) -> String? {
         guard var lower = raw?.trimmingCharacters(in: .whitespaces).lowercased(), !lower.isEmpty else { return nil }
@@ -75,6 +82,13 @@ public struct ReleaseTraits: Sendable, Equatable {
 /// partes en otro idioma). Se esconden (decisión del usuario).
 public enum SubtitleFilter {
     static let pattern = #"\b(sdh|cc|hi|hoh|forced|forzados?|signs?|songs?|carteles|signs\s*&\s*songs|for(eign)?\s*parts?)\b|sordos|closed caption"#
+
+    /// Unos carteles que elegiste solo valen con el mismo audio con que los elegiste: son lo que ese audio no dice
+    /// (revisión de f4d32c4c7: carteles en español elegidos oyendo latino salían con el episodio en inglés).
+    public static func signsFit(savedAudio: String?, heard: String?) -> Bool {
+        guard let saved = SubtitleLanguage.code(savedAudio), let now = SubtitleLanguage.code(heard) else { return false }
+        return saved == now
+    }
 
     public static func hides(_ track: MediaTrack) -> Bool {
         track.isForced || matches(track.title)
@@ -345,6 +359,10 @@ public struct SubtitlePick: Sendable, Equatable, Codable {
     public init(_ version: SubtitleVersion, audio: String? = nil) {
         self.init(language: version.language, group: version.traits.group, name: version.name, audio: audio, signs: version.signsOnly ? true : nil)
     }
+
+    /// SI-A: los carteles solo sirven con el audio con que los elegiste (son lo que el audio no dice). Con otro audio (elegiste
+    /// carteles en español oyendo latino y este episodio suena en inglés), el pick de carteles no cuenta: decide la regla.
+    public func signsFit(heard: String?) -> Bool { signs != true || SubtitleFilter.signsFit(savedAudio: audio, heard: heard) }
 
     /// La versión que mejor le va a lo que elegiste: el mismo nombre, el mismo grupo o, si no, la primera de la lista. Solo
     /// entre las de su clase: si elegiste los carteles, carteles; si no, completos.

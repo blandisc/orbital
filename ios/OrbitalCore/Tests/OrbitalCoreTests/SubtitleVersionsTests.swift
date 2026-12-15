@@ -146,4 +146,12 @@ final class SubtitleOffsetsLimitTests: XCTestCase {
             XCTAssertEqual(offsets.offset(metaID: "new\(i)", versionID: "v"), 1.5)
         }
     }
+
+    /// «Tu audio ya va en …»: el idioma como lo escribe el idioma de la app (revisión de f4d32c4c7, punto 7).
+    func testALanguageInASentenceIsWrittenTheWayTheAppLanguageWritesIt() {
+        XCTAssertEqual(SubtitleLanguage.nameInSentence("es", ui: "es"), "español")
+        XCTAssertEqual(SubtitleLanguage.nameInSentence("es", ui: "es-MX"), "español")
+        XCTAssertEqual(SubtitleLanguage.nameInSentence("es", ui: "en"), "Spanish")
+        XCTAssertEqual(SubtitleLanguage.nameInSentence("en", ui: "fr"), "anglais")
+    }
 }

@@ -42,9 +42,26 @@ extension DesignRulesTests {
         XCTAssertFalse(dock.contains("PanelGroupTitle(title: \"Ajustes\")"), "Sin el grupo «Ajustes» de diez renglones: botones al pie")
         XCTAssertTrue(dock.contains("ToolButton("), "Tiempo, Tamaño, Una línea y Versión: botones del catálogo")
         // SI-D1 + SI-D3 (Fer, 14 dic 2026): si no cabe (el Duo cerrado), sin título y con las tarjetas más bajitas.
-        XCTAssertTrue(dock.contains("compactSubtitleDock") && dock.contains("compact: compact"), "Compacta solo cuando no cabe")
+        // La cuenta es la pura de `PlayerLayout` (probada en PlayerLayoutTests), con la letra de quien la ve y congelada al abrir;
+        // el reproductor le pasa la pantalla (revisión de f4d32c4c7, puntos 2, 3 y 8).
+        XCTAssertTrue(dock.contains("PlayerLayout.app.compactSubtitleDock(") && dock.contains("compact: compact"), "Compacta solo cuando no cabe")
+        XCTAssertTrue(dock.contains("@ScaledMetric(relativeTo: .body) private var fullHeight = DS.PlayerPanel.dockCompactBelow"),
+                      "El alto de la tarjeta completa crece con la letra")
+        XCTAssertTrue(dock.contains("openedCompact"), "El modo no cambia con la tarjeta abierta")
+        XCTAssertFalse(dock.contains("!typeSize.isAccessibilitySize }"), "Con letra de accesibilidad también va compacta si no cabe")
+        let panel = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Panel.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(panel.contains(".environment(\\.subtitleDockSpace, geo.size)"), "El reproductor le dice a la tarjeta su pantalla")
+        // «Tiempo» se abre solo mientras oye o una vez al no poder decidir; nunca cada vez que abres la tarjeta, y si lo cerraste
+        // se queda cerrado (punto 5).
+        XCTAssertTrue(dock.contains("onChange(of: listenAgain != nil) {") && dock.contains("timeClosedByYou"), "«Tiempo» no se reabre solo")
+        XCTAssertFalse(dock.contains("listenAgain != nil, initial: true"), "Un «Acomodar solo» viejo no reabre «Tiempo» al abrir la tarjeta")
+        // «Tiempo» dice cuánto va recorrido, también a VoiceOver (punto 6).
+        XCTAssertTrue(dock.contains(#"value: delay == 0 ? Strings.tr("A tiempo", language: language) : SubtitleSyncWords.amount(delay, language)"#),
+                      "VoiceOver de «Tiempo» dice «A tiempo» o cuánto va recorrido")
         let data = try XCTUnwrap(files.first { $0.name == "PlayerScreen+DockData.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(data.contains("chooseFullLanguage") && data.contains("fullSubtitleVersions"), "Un idioma tocado pone sus subtítulos completos, no los carteles")
+        // El idioma a mitad de frase, como lo escribe el idioma de la app (punto 7).
+        XCTAssertTrue(data.contains("SubtitleLanguage.nameInSentence(") && !data.contains(#"hasPrefix("es")"#), "«Tu audio ya va en …» sin adivinar por el prefijo")
         check(hits(#"dockAudio\b|func audioSheet"#, in: files), "El audio ya no abre otra hoja encima de la tarjeta (SI-A)")
         let rows = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Rows.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(rows.contains("ActionTileLabel("), "Los botones del pie son la tarjeta de acción del catálogo")

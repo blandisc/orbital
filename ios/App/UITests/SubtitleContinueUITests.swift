@@ -3,11 +3,15 @@ import XCTest
 /// Fer, 13 dic 2026: «por qué me pones español con subtítulos en español como default». Con audio latino arranca solo con los
 /// carteles; si tú pones los subtítulos completos en español, sales y das «Continuar», siguen ahí.
 /// Necesita el video de prueba (audio latino e inglés; subtítulos completos y carteles en español) copiado a
-/// `tmp/demo-downloads/tt1160419/tt1160419.mkv` del simulador; sin él, se salta.
+/// `tmp/demo-downloads/tt1160419/tt1160419.mkv` del simulador, y `TEST_RUNNER_ORBITAL_TEST_VIDEO=1`; sin eso, se salta.
 final class SubtitleContinueUITests: XCTestCase {
     private let args = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-downloads", "-demo-play-download", "tt1160419", "-demo-subs", "es"]
 
-    private func openDock(_ app: XCUIApplication) -> XCUIElement {
+    /// Abre «Audio y subtítulos». Si no abre, la prueba falla con una captura adjunta (antes se saltaba y escondía el fallo, como
+    /// en el Duo abierto). Solo se salta si el runner no copió el video de prueba (`TEST_RUNNER_ORBITAL_TEST_VIDEO=1` al copiarlo).
+    private func openDock(_ app: XCUIApplication) throws -> XCUIElement {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["ORBITAL_TEST_VIDEO"] != nil,
+                          "sin el video de prueba: cópialo al simulador y corre con TEST_RUNNER_ORBITAL_TEST_VIDEO=1")
         let subtitles = app.buttons["player-next-subtitle"]
         _ = subtitles.waitForExistence(timeout: 15)   // en el Duo abierto el video tarda más en salir
         for _ in 0..<5 where !app.buttons["subtitle-dock-done"].exists {
@@ -15,7 +19,12 @@ final class SubtitleContinueUITests: XCTestCase {
             if subtitles.exists && subtitles.isHittable { subtitles.tap() }
             _ = app.buttons["subtitle-dock-done"].waitForExistence(timeout: 3)
         }
-        return app.buttons["subtitle-dock-read"]
+        let read = app.buttons["subtitle-dock-read"]
+        if !read.waitForExistence(timeout: 8) {
+            let a = XCTAttachment(screenshot: app.screenshot()); a.name = "no-abrio"; a.lifetime = .keepAlways; add(a)
+            XCTFail("«Audio y subtítulos» no abrió (captura «no-abrio» adjunta)")
+        }
+        return read
     }
 
     /// Una captura para el informe (con `TEST_RUNNER_ORBITAL_SHOTS=<carpeta>`) y como adjunto.
@@ -34,8 +43,8 @@ final class SubtitleContinueUITests: XCTestCase {
         app.launchArguments = args + ["-demo-persist-fresh"]   // de cero: nada guardado de otra corrida
         app.launch()
         sleep(5)
-        let read = openDock(app)
-        try XCTSkipUnless(read.waitForExistence(timeout: 8) && app.buttons["subtitle-dock-signs"].waitForExistence(timeout: 8), "sin el video de prueba en el simulador")
+        let read = try openDock(app)
+        XCTAssertTrue(app.buttons["subtitle-dock-signs"].waitForExistence(timeout: 8), "el video de prueba trae carteles en español")
         // Con audio latino y nada guardado, la regla pone solo los carteles (la queja de Fer), y la tarjeta lo dice con su nombre.
         XCTAssertTrue(value(read).contains("Solo carteles"), "arranca solo con los carteles: \(value(read))")
         app.buttons["subtitle-dock-es"].tap()
@@ -69,11 +78,19 @@ final class SubtitleContinueUITests: XCTestCase {
         app.launchArguments = args + ["-demo-persist-fresh"]
         app.launch()
         sleep(5)
-        let read = openDock(app), heard = app.buttons["subtitle-dock-heard"]
-        try XCTSkipUnless(read.waitForExistence(timeout: 8) && app.buttons["subtitle-dock-signs"].waitForExistence(timeout: 8), "sin el video de prueba en el simulador")
+        let read = try openDock(app), heard = app.buttons["subtitle-dock-heard"]
+        XCTAssertTrue(app.buttons["subtitle-dock-signs"].waitForExistence(timeout: 8), "el video de prueba trae carteles en español")
         XCTAssertTrue(value(heard).contains("Latino"), "Oyes: latino (\(value(heard)))")
         XCTAssertTrue(value(read).contains("Solo carteles") && value(read).contains("Tu audio ya va en español"), "Lees: solo carteles y su porqué (\(value(read)))")
         shot(app, tag + "1-abrir")
+        // SI-D1 + SI-D3: de pie en una pantalla bajita (el Duo cerrado, el SE), compacta: sin título, y los idiomas se tocan sin
+        // deslizar (revisión de f4d32c4c7, punto 8).
+        let screen = app.windows.firstMatch.frame.size
+        if !landscape, screen.height < 700 {
+            XCTAssertFalse(app.staticTexts["Audio y subtítulos"].exists, "compacta: sin el título")
+            XCTAssertTrue(app.buttons["subtitle-dock-es"].isHittable && app.buttons["subtitle-dock-en"].isHittable,
+                          "compacta: «Español» e «Inglés» se tocan sin deslizar")
+        }
         // El audio, ahí mismo: tocar «Oyes» enseña las pistas.
         heard.tap()
         let english = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'subtitle-dock-audio-' AND label CONTAINS 'Inglés'")).firstMatch
@@ -93,6 +110,8 @@ final class SubtitleContinueUITests: XCTestCase {
         app.buttons["subtitle-dock-signs"].tap()
         XCTAssertTrue(read.waitForValue(containing: "Solo carteles"), "Lees: solo carteles")
         shot(app, tag + "5-solo-carteles")
+        app.buttons["subtitle-dock-time"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-time-steps"].waitForExistence(timeout: 3), "Tiempo abre sus «−» «+»")
         app.buttons["subtitle-dock-size"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-size-steps"].waitForExistence(timeout: 3), "Tamaño abre sus «−» «+»")
         shot(app, tag + "6-tamano")

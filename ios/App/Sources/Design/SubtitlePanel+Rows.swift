@@ -183,7 +183,8 @@ struct SummaryTile: View {
     let value: String
     var detail: String?
     let selected: Bool
-    /// SI-D3: más bajita (la tarjeta no cabe): «Oyes»/«Lees» se vuelven el ícono junto al idioma; VoiceOver los sigue diciendo.
+    /// SI-D3: más bajita (la tarjeta no cabe): «Oyes»/«Lees» se vuelven el ícono junto al idioma y el porqué no se ve; VoiceOver
+    /// sigue diciendo los dos.
     var compact = false
     var identifier: String?
     let action: () -> Void
@@ -205,7 +206,9 @@ struct SummaryTile: View {
                         .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                 }
-                if let detail {
+                // Compacta, sin el porqué a la vista (le quitaba un renglón a la lista y el video brincaba al cambiar de lado);
+                // VoiceOver lo sigue diciendo.
+                if let detail, !compact {
                     Text(verbatim: detail).recipe(.footnote, color: DS.textMuted)
                         .lineLimit(typeSize.isAccessibilitySize ? 4 : 2).fixedSize(horizontal: false, vertical: true)
                 }

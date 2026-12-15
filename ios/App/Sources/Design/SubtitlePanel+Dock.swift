@@ -84,13 +84,22 @@ struct SubtitleDock: View {
     /// Lo que mide entero (título, lista y aire): en vertical el video se acomoda arriba de él.
     var onNeed: (CGFloat) -> Void = { _ in }
 
-    @State private var listHeight: CGFloat = 0
+    /// Lo más alto que ha medido la lista con la tarjeta abierta: al pasar a la lista corta (el audio) la tarjeta no se encoge
+    /// y el video no brinca (revisión de f4d32c4c7, punto 10).
+    @State private var tallestList: CGFloat = 0
     @State private var headerHeight: CGFloat = 0
     @State private var side = Side.read
     @State private var tool: Tool?
+    /// Cerraste «Tiempo» tú: ya no se abre solo mientras la tarjeta siga abierta.
+    @State private var timeClosedByYou = false
+    /// El modo (compacta o completa) con que abrió: no cambia mientras está abierta (al medirse el video, con las rayas o al
+    /// cambiar de versión ya no brinca).
+    @State private var openedCompact: Bool?
+    /// El alto de la tarjeta completa, que crece con tu letra como sus renglones.
+    @ScaledMetric(relativeTo: .body) private var fullHeight = DS.PlayerPanel.dockCompactBelow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.compactSubtitleDock) private var compactRoom
+    @Environment(\.subtitleDockSpace) private var space
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
@@ -99,29 +108,39 @@ struct SubtitleDock: View {
             // Siempre en un ScrollView del alto de la lista (nunca más): si cabe no se mueve; si no (SE, horizontal, letra
             // grande), se desplaza por dentro y nada se corta en la orilla. Antes un `ViewThatFits` lo dibujaba tres veces.
             ScrollView {
-                list.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
+                list.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tallestList = max(tallestList, $0) }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: listHeight > 0 ? listHeight : nil)
+            .frame(maxHeight: tallestList > 0 ? tallestList : nil)
         }
         .padding(DS.Space.s4)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
         .accessibilityElement(children: .contain)
         .onChange(of: need, initial: true) { _, value in onNeed(value) }
-        // Mientras vuelve a oír, o si no pudo acomodarlos sola («Acomodar solo»), «Tiempo» se abre solo: así se ve.
-        .onChange(of: listening != nil || listenAgain != nil, initial: true) { _, on in if on { tool = .time } }
+        .onAppear { if openedCompact == nil { openedCompact = fitsCompact } }
+        // Mientras oye, «Tiempo» se abre solo (así se ve); y cuando deja de oír sin poder decidir («Acomodar solo»), una vez.
+        // Si lo cerraste, se queda cerrado; al volver a abrir la tarjeta no se reabre solo por un «Acomodar solo» viejo.
+        .onChange(of: listening != nil, initial: true) { _, on in if on, !timeClosedByYou { tool = .time } }
+        .onChange(of: listenAgain != nil) { was, now in if !was, now, !timeClosedByYou { tool = .time } }
+    }
+
+    /// Si la tarjeta completa no cabe bajo el video (con la banda 16:9, `PlayerLayout.compactSubtitleDock`).
+    private var fitsCompact: Bool {
+        guard let space else { return false }
+        return PlayerLayout.app.compactSubtitleDock(in: space, margins: DS.PlayerPanel.dockMargins, fullHeight: fullHeight)
     }
 
     private var need: CGFloat {
-        listHeight > 0 && headerHeight > 0 ? headerHeight + DS.Space.s2 + listHeight + DS.Space.s4 * 2 : 0
+        tallestList > 0 && headerHeight > 0 ? headerHeight + DS.Space.s2 + tallestList + DS.Space.s4 * 2 : 0
     }
 
     // MARK: arriba
 
     /// SI-D1 + SI-D3 (Fer, 14 dic 2026): cuando la tarjeta no cabe (el Duo cerrado, `\.compactSubtitleDock`), sin el título
     /// «Audio y subtítulos»: las dos tarjetas, más bajitas, van arriba con «?» y «Listo» a su derecha. Con letra de
-    /// accesibilidad o en horizontal (pestañas), como siempre.
-    private var compact: Bool { compactRoom && tabs == nil && !typeSize.isAccessibilitySize }
+    /// En horizontal (pestañas), como siempre. Con letra de accesibilidad también va compacta si no cabe: las tarjetas ya se
+    /// apilan y la completa no dejaba ver ningún idioma.
+    private var compact: Bool { (openedCompact ?? fitsCompact) && tabs == nil }
 
     @ViewBuilder private var header: some View {
         if compact {
@@ -292,6 +311,7 @@ struct SubtitleDock: View {
     }
 
     private func toggle(_ next: Tool) {
+        if tool == .time, next == .time { timeClosedByYou = true }
         withAnimation(DS.Motion.base(reduceMotion)) { tool = tool == next ? nil : next }
     }
 
@@ -346,7 +366,7 @@ struct SubtitleDock: View {
 }
 
 extension EnvironmentValues {
-    /// SI-D1 + SI-D3: la tarjeta de «Audio y subtítulos» no cabe bajo el video (el Duo cerrado): va compacta. Lo decide el
-    /// reproductor con el lugar que queda (`DS.PlayerPanel.dockCompactBelow`).
-    @Entry var compactSubtitleDock = false
+    /// SI-D1 + SI-D3: la pantalla de «Audio y subtítulos» en vertical, bajo el video (nil: acostado o fija en el iPad). La
+    /// tarjeta decide con ella si va compacta (`PlayerLayout.compactSubtitleDock`).
+    @Entry var subtitleDockSpace: CGSize? = nil
 }

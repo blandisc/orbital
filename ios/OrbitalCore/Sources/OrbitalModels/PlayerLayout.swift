@@ -35,6 +35,18 @@ public struct PlayerLayout: Sendable {
         return min(size.width / ratio, room, size.height)
     }
 
+    /// SI-D1 + SI-D3: lo que queda en vertical para «Audio y subtítulos» bajo el video, medido siempre con la banda 16:9 (no con
+    /// el video puesto): un 4:3 (Los Simpson) no vuelve compacta la tarjeta en el 17 Pro, y la medida al cargar, las rayas o
+    /// cambiar de versión no la hacen brincar de un modo a otro (revisión de f4d32c4c7).
+    public func subtitleDockRoom(in size: CGSize, margins: CGFloat) -> CGFloat {
+        size.height - portraitHeight(in: size, aspect: Double(wideAspect)) - margins
+    }
+
+    /// La tarjeta va compacta si en ese lugar no cabe completa (`fullHeight`: su alto a tu tamaño de letra).
+    public func compactSubtitleDock(in size: CGSize, margins: CGFloat, fullHeight: CGFloat) -> Bool {
+        subtitleDockRoom(in: size, margins: margins) < fullHeight
+    }
+
     /// Lo que cabe bajo ✕ y arriba de los controles (nunca menos que la banda 16:9).
     func portraitBand(in size: CGSize) -> CGFloat { max(size.width / wideAspect, size.height - topClearance - controlsReserve) }
 
