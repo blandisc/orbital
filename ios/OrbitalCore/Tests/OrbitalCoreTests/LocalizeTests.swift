@@ -56,14 +56,24 @@ final class LocalizeTests: XCTestCase {
     func testTranslationFetchesEpisodesAndLocalizes() async throws {
         let http = FakeHTTP()
         http.json["https://api.themoviedb.org/3/find/tt0386676?external_source=imdb_id&api_key=K&language=es-MX"] = ["tv_results": [["id": 2316]]]
-        http.json["https://api.themoviedb.org/3/tv/2316?language=es-MX&api_key=K"] = ["name": "La Oficina", "overview": "Un falso documental.", "genres": [["name": "Comedia"]], "seasons": [["season_number": 1]]]
-        http.json["https://api.themoviedb.org/3/tv/2316?language=es-MX&append_to_response=season/1&api_key=K"] = ["season/1": ["episodes": [["episode_number": 1, "name": "Piloto", "overview": "Michael presenta."]]]]
-        let localizer = Localizer(tmdb: Tmdb(http: http, key: "K"), language: { "es" })
+        // La ficha y sus temporadas en una sola consulta (antes eran dos seguidas y la lista de episodios tardaba, 15 dic 2026).
+        let seasons = (0..<20).map { "season/\($0)" }.joined(separator: ",")
+        http.json["https://api.themoviedb.org/3/tv/2316?language=es-MX&append_to_response=\(seasons)&api_key=K"] = [
+            "name": "La Oficina", "overview": "Un falso documental.", "genres": [["name": "Comedia"]], "seasons": [["season_number": 1]],
+            "season/1": ["episodes": [["episode_number": 1, "name": "Piloto", "overview": "Michael presenta."]]]]
+        let store = InMemoryKeyValueStore()
+        let localizer = Localizer(tmdb: Tmdb(http: http, key: "K"), language: { "es" }, store: store)
         let meta = await localizer.meta(kind: "series", meta: series)
         XCTAssertEqual(meta["name"]?.string, "La Oficina")
         XCTAssertEqual(series["name"]?.string?.isEmpty, false)
         let first = meta["videos"]?.array?.first { $0["season"]?.intValue == 1 && $0["episode"]?.intValue == 1 }
         XCTAssertEqual(first?["name"]?.string, "Piloto")
+        XCTAssertEqual(http.calls.filter { $0.contains("/tv/2316") }.count, 1, "una sola consulta para la ficha y sus episodios")
+        // Al volver a abrir la app, la serie ya abierta sale del disco: sin pedir nada.
+        let before = http.calls.count
+        let again = await Localizer(tmdb: Tmdb(http: http, key: "K"), language: { "es" }, store: store).meta(kind: "series", meta: series)
+        XCTAssertEqual(again["videos"]?.array?.first { $0["season"]?.intValue == 1 && $0["episode"]?.intValue == 1 }?["name"]?.string, "Piloto")
+        XCTAssertEqual(http.calls.count, before, "los episodios guardados no se vuelven a pedir")
     }
 
     func testEnglishAndMissingKeyDoNotTouchTheMeta() async {

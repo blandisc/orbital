@@ -54,6 +54,32 @@ public actor Localizer {
         Task { [weak self] in _ = await Task.nap(nanoseconds: 2_000_000_000); await self?.flush() }   // ds-exception: se juntan las escrituras a disco
     }
 
+    /// Los episodios en tu idioma de las últimas `episodesLimit` series que abriste (nombre y sinopsis, unos 30 KB por serie).
+    static let episodesPrefix = "tmdb-episodes-v1", episodesLimit = 30
+    private struct SavedEpisodes: Codable {
+        var t: String; var o: String; var g: [String]; var n: Bool; var p: String; var d: Double
+        var e: [[String]]   // [temporada, episodio, nombre, sinopsis]
+    }
+
+    private func savedEpisodes(_ key: String) -> Translation? {
+        guard let s = store?.decoded(SavedEpisodes.self, "\(Self.episodesPrefix).\(key)"),
+              clock().timeIntervalSince1970 - s.d < Self.diskSeconds else { return nil }
+        var found = Translation(title: s.t, overview: s.o, genres: s.g, native: s.n, poster: s.p)
+        for row in s.e where row.count == 4 {
+            guard let season = Int(row[0]), let episode = Int(row[1]) else { continue }
+            found.episodes[.init(season: season, episode: episode)] = .init(name: row[2], overview: row[3])
+        }
+        return found
+    }
+
+    private func rememberEpisodes(_ key: String, _ t: Translation) {
+        guard let store, !t.episodes.isEmpty else { return }
+        let rows = t.episodes.map { ["\($0.key.season)", "\($0.key.episode)", $0.value.name, $0.value.overview] }
+        let saved = SavedEpisodes(t: t.title, o: t.overview, g: t.genres, n: t.native, p: t.poster, d: clock().timeIntervalSince1970, e: rows)
+        guard let data = try? JSONEncoder().encode(saved) else { return }
+        BoundedKeys(store: store, prefix: Self.episodesPrefix, limit: Self.episodesLimit).set("\(Self.episodesPrefix).\(key)", data: data)
+    }
+
     private func flush() {
         saveScheduled = false
         if let disk, let data = try? JSONEncoder().encode(disk) { store?.set(Self.diskKey, data: data) }
@@ -70,6 +96,9 @@ public actor Localizer {
         let key = "\(lang)|\(imdb)|\(kind)|\(episodes)"
         if let hit = cache[key], clock() < hit.expires { return hit.value }
         if !episodes, let hit = saved(key) { cache[key] = (clock().addingTimeInterval(Localizer.cacheSeconds), hit); return hit }
+        // Una serie que ya abriste: sus episodios en tu idioma salen del disco, sin esperar a TMDB (antes se pedían cada vez
+        // que abrías la app y la lista tardaba en salir, 15 dic 2026).
+        if episodes, let hit = savedEpisodes(key) { cache[key] = (clock().addingTimeInterval(Localizer.cacheSeconds), hit); return hit }
         if let running = inflight[key] { return await running.value }
         let tmdb = tmdb
         let task = Task<Translation?, Never> {
@@ -86,6 +115,7 @@ public actor Localizer {
         if cache.count >= 500 { for k in cache.sorted(by: { $0.value.expires < $1.value.expires }).prefix(125).map(\.key) { cache[k] = nil } }
         cache[key] = (clock().addingTimeInterval(result == nil ? Localizer.retrySeconds : Localizer.cacheSeconds), value)
         if !episodes, let value { remember(key, value) }
+        if episodes, let value { rememberEpisodes(key, value) }
         return value
     }
 

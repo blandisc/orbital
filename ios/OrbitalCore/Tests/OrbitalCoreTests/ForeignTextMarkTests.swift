@@ -47,8 +47,10 @@ final class ForeignTextMarkTests: XCTestCase {
 
     func testMissingMexicanEpisodeFallsBackToSameLanguageBeforeEnglish() async throws {
         let http = FakeHTTP()
-        http.json["https://api.themoviedb.org/3/tv/456?language=es-MX&api_key=K"] = ["name": "Los Simpson", "overview": "Una familia.", "seasons": [["season_number": 11]]]
-        http.json["https://api.themoviedb.org/3/tv/456?language=es-MX&append_to_response=season/11&api_key=K"] = ["season/11": ["episodes": [
+        // La ficha y las primeras 20 temporadas vienen juntas; la 11 entra ahí.
+        let first = (0..<20).map { "season/\($0)" }.joined(separator: ",")
+        http.json["https://api.themoviedb.org/3/tv/456?language=es-MX&append_to_response=\(first)&api_key=K"] = [
+            "name": "Los Simpson", "overview": "Una familia.", "seasons": [["season_number": 11]], "season/11": ["episodes": [
             ["episode_number": 14, "name": "Episodio 14", "overview": ""], ["episode_number": 15, "name": "Trillizos", "overview": "Ya traducido."]]]]
         http.json["https://api.themoviedb.org/3/tv/456?language=es&append_to_response=season/11&api_key=K"] = ["season/11": ["episodes": [
             ["episode_number": 14, "name": "Galáctica de la silla de montar", "overview": "La familia va a la feria."],

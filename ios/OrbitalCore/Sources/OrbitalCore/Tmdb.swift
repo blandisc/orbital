@@ -355,7 +355,13 @@ public struct Tmdb: Sendable {
 
     /// Título, sinopsis, géneros y (en series) los episodios en ese idioma.
     public func translation(kind: String, tmdbID: Int, language: String, episodes: Bool = false) async throws -> Translation {
-        let raw = try await get("/\(Tmdb.kinds[kind] ?? "movie")/\(tmdbID)", [("language", language)])
+        // En una serie, la ficha y sus primeras 20 temporadas en una sola consulta (las que no existen, TMDB no las manda): antes
+        // eran dos seguidas, y cada temporada pesa (~120 KB con su reparto), así que la lista de episodios tardaba en salir
+        // (Fer, 15 dic 2026: «se tardan en cargar la lista de episodios»).
+        let firstBatch = episodes && kind == "series" ? Array(0..<Self.seasonsPerRequest) : []
+        var params = [("language", language)]
+        if !firstBatch.isEmpty { params.append(("append_to_response", firstBatch.map { "season/\($0)" }.joined(separator: ","))) }
+        let raw = try await get("/\(Tmdb.kinds[kind] ?? "movie")/\(tmdbID)", params)
         var found = Translation(
             title: (raw["title"]?.nonEmptyString ?? raw["name"]?.nonEmptyString ?? "").trimmingCharacters(in: .whitespaces),
             overview: (raw["overview"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
@@ -375,7 +381,9 @@ public struct Tmdb: Sendable {
         if let original = Tmdb.originalTitle(raw, language: language) { found.title = original; found.native = true }
         guard episodes, kind == "series" else { return found }
         let numbers = (raw["seasons"]?.array ?? []).compactMap { $0["season_number"]?.intValue }.filter { $0 >= 0 }
-        found.episodes = try await episodeTexts(tmdbID: tmdbID, seasons: numbers, language: language)
+        found.episodes = Self.episodeTexts(raw, seasons: numbers.filter(firstBatch.contains))
+        let rest = numbers.filter { !firstBatch.contains($0) }
+        if !rest.isEmpty { found.episodes.merge(try await episodeTexts(tmdbID: tmdbID, seasons: rest, language: language)) { $1 } }
         // Respaldo (R4): lo que no está en el español de México, en el del mismo idioma de otro país («es»: el de España)
         // antes que el inglés de Cinemeta. Solo las temporadas a las que les falta algo.
         if let base = Tmdb.baseLanguage(language) {
@@ -395,16 +403,26 @@ public struct Tmdb: Sendable {
     /// Nombre y sinopsis de los episodios de esas temporadas en ese idioma (TMDB: 20 temporadas por consulta).
     private func episodeTexts(tmdbID: Int, seasons numbers: [Int], language: String) async throws -> [Translation.Key: Translation.EpisodeText] {
         var episodes: [Translation.Key: Translation.EpisodeText] = [:]
-        for start in stride(from: 0, to: numbers.count, by: 20) {
-            let batch = Array(numbers[start..<min(start + 20, numbers.count)])
+        for start in stride(from: 0, to: numbers.count, by: Self.seasonsPerRequest) {
+            let batch = Array(numbers[start..<min(start + Self.seasonsPerRequest, numbers.count)])
             let data = try await get("/tv/\(tmdbID)", [("language", language), ("append_to_response", batch.map { "season/\($0)" }.joined(separator: ","))])
-            for n in batch {
-                for ep in data["season/\(n)"]?["episodes"]?.array ?? [] {
-                    guard let number = ep["episode_number"]?.intValue else { continue }
-                    episodes[.init(season: n, episode: number)] = .init(
-                        name: (ep["name"]?.string ?? "").trimmingCharacters(in: .whitespaces),
-                        overview: (ep["overview"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
-                }
+            episodes.merge(Self.episodeTexts(data, seasons: batch)) { $1 }
+        }
+        return episodes
+    }
+
+    /// TMDB deja pedir hasta 20 cosas extra en una consulta.
+    static let seasonsPerRequest = 20
+
+    /// Los episodios de esas temporadas que vienen en una consulta con `append_to_response=season/N…`.
+    static func episodeTexts(_ data: JSON, seasons: [Int]) -> [Translation.Key: Translation.EpisodeText] {
+        var episodes: [Translation.Key: Translation.EpisodeText] = [:]
+        for n in seasons {
+            for ep in data["season/\(n)"]?["episodes"]?.array ?? [] {
+                guard let number = ep["episode_number"]?.intValue else { continue }
+                episodes[.init(season: n, episode: number)] = .init(
+                    name: (ep["name"]?.string ?? "").trimmingCharacters(in: .whitespaces),
+                    overview: (ep["overview"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
             }
         }
         return episodes
