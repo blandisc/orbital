@@ -34,7 +34,7 @@ def tv_legends() -> dict[str, str]:
     cortos de los botones de la ficha), con dónde salen."""
     found: dict[str, str] = {}
     for path in sorted(glob.glob(str(ROOT / "orbital/web/js/**/*.js"), recursive=True)):
-        where = str(Path(path).relative_to(ROOT))
+        where = Path(path).relative_to(ROOT).as_posix()   # en Windows la ruta lleva «\»
         for number, line in joined(Path(path).read_text(encoding="utf-8")):
             texts = [t for m in LABEL.finditer(line) for t in re.findall(r'"([^"\n]+)"', m.group(1))]
             if where.endswith("core/watch.js"):

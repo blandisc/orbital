@@ -1958,6 +1958,7 @@ TRANSLATIONS = {
     "Tu avance va a la TV en cuanto la alcance": "Your progress goes to the TV as soon as it can reach it",
     "Tu partida se guarda en este iPhone": "Your save stays on this iPhone", "Tu partida se trae de la TV al abrir": "Your save comes from the TV when you open it",
     "Tu partida, al día con la TV desde %@": "Your save, in sync with the TV since %@",
+    "Abrir el mosaico": "Open the mosaic", "Cómo se ven": "How they look", "Pon a tiempo con una frase": "Sync with one line", "T%@ E%@": "S%@ E%@", "Tamaño, tiempo y una línea": "Size, timing and one line", "Volver a la lista": "Back to the list",
 }
 # Textos que no se traducen: nombres propios, ids y formatos.
 IGNORE = {"Downloads subtítulo", "MacDrive imagen", ")) Aquí, al instante", ")) Listas al instante", ")) se queda en este iPhone", ")) solo filtra películas", "play The Office · pause · next episode", "—See it? Here it comes.", "The Simpsons", "Content-Type", "L · R", "L1 · R1", "L2 · R2", "LB · RB", "LT · RT", "ZL · ZR", "Start · Select", "Stick C", "IMDb %.1f", "Trakt %.1f", "T\\($0) · E\\($1)", "AVPlayer", "AirPlay", "Client Secret", "AetherEngine", "BluRay", "WEB-DL", "Orbital", "Trakt", "English", "Español", "1080p", "720p", "4K", "TMDB", "Infuse", "Stremio", "Real-Debrid",
