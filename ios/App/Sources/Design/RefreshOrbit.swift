@@ -89,10 +89,11 @@ private struct PullClearsAbove: ViewModifier {
     @Environment(RefreshPull.self) private var state: RefreshPull?
 
     func body(content: Content) -> some View {
-        let gone = state?.refreshing == true ? 1 : (state?.pull ?? 0)
+        // Lo que queda de lo que sube: sigue al dedo (cuánto jalas), no es un valor a mano.
+        let kept = 1 - (state?.refreshing == true ? 1 : (state?.pull ?? 0))
         content.mask(alignment: .top) {
             VStack(spacing: 0) {
-                Rectangle().opacity(1 - gone).frame(height: height)   // ds-exception: lo que se apaga sigue al dedo (cuánto jalas)
+                Rectangle().opacity(kept).frame(height: height)
                 Rectangle()
             }
         }
