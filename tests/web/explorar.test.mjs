@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { MORE_LISTS, repeatedPicks, SECTIONS, visibleCollections } from "../../orbital/web/js/components/showcase.js";
-import { entryCount, LIST_MORE } from "../../orbital/web/js/components/list-entry.js";
+import { MORE_LISTS, repeatedPicks, SECTION_TITLES, SECTIONS, sectionGroups, visibleCollections } from "../../orbital/web/js/components/showcase.js";
+import { entryCount } from "../../orbital/web/js/components/list-entry.js";
 
 // OE-A y NS-A (Fernando, 8 dic 2026): Explorar en el mismo orden en la TV y en el iPhone, y nunca la misma película dos
 // veces en la pantalla. La batería común del motor (`explorar-sin-repetir.json`) la corren pytest, swift test y node.
@@ -46,16 +46,40 @@ test("OE-A y SG-E: Temporada, la saga, Para hoy, Descubre, el momento, «Ver tod
   assert.ok(!swift.includes("AllListsLink"), "«Ver todas las listas» volvió a Explorar del iPhone");
 });
 
-test("una entrada da opciones, no conteo: «Ver la lista completa ›» y cuántas tiene, sin «Te faltan»", () => {
-  assert.equal(LIST_MORE, "Ver la lista completa");
+test("una entrada da opciones, no conteo: cuántas tiene en el dato gris, sin «Te faltan»", () => {
   assert.equal(entryCount({ total: 299 }), "299 películas");
   assert.equal(entryCount({ total: 14, unit: "capítulos" }), "14 capítulos");
   assert.ok(!/Te faltan/.test(read("orbital/web/js/components/list-entry.js")));
-  // EX-5 (Fer, 15 dic 2026): en el iPhone el encabezado abre la lista (flecha de «Ver todo» y la cuenta en el dato gris); la TV
-  // sigue con «Ver la lista completa ›» (docs/producto/paridad-registro.md).
-  const entry = read("ios/App/Sources/Design/ListEntry.swift");
-  assert.ok(!entry.includes("Ver la lista completa") && entry.includes("withTitleChevron("), "el iPhone volvió al renglón «Ver la lista completa ›»");
   assert.ok(!/Te faltan/.test(read("orbital/foryou/entries.py")), "el momento de Sight & Sound ya no cuenta");
+});
+
+// EX-1…EX-5 (Fer, 15 dic 2026: «vamos con tus sugerencias»), igual en la TV y en el iPhone.
+test("EX-5: «Ver todo» es la flecha del título; nunca un renglón «Ver la lista completa ›» al pie (TV y iPhone)", () => {
+  const tv = read("orbital/web/js/components/list-entry.js");
+  assert.ok(!tv.includes("Ver la lista completa") && !tv.includes("list-entry__more"), "la TV volvió al renglón «Ver la lista completa ›»");
+  assert.match(tv, /list-entry__chevron[\s\S]*ICONS\.chevron/, "la TV: la flecha de «Ver todo» junto al título");
+  assert.match(tv, /\[c\.meta, [^\]]*entryCount\(c\)\]/, "la TV: la cuenta va en el dato gris, junto a la fuente");
+  assert.ok(!read("orbital/web/styles/components/list-entry.css").includes("list-entry__more"), "CSS muerto del renglón viejo");
+  const entry = read("ios/App/Sources/Design/ListEntry.swift");
+  assert.ok(!entry.includes("Ver la lista completa") && entry.includes("ListOpenLink"), "el iPhone volvió al renglón «Ver la lista completa ›»");
+});
+
+test("EX-1 y EX-2: «Esta temporada» y «Según tu ánimo» (no «Para hoy»), con los mismos rótulos que el iPhone", () => {
+  assert.equal(SECTION_TITLES.season, "Esta temporada");
+  assert.equal(SECTION_TITLES.today, "Según tu ánimo");
+  const strings = read("ios/App/Resources/Localizable.xcstrings");
+  for (const label of [SECTION_TITLES.season, SECTION_TITLES.today]) assert.ok(strings.includes(`"${label}"`), `el iPhone no dice «${label}»`);
+});
+
+test("EX · el aire de Colecciones: una jerarquía fija de tokens (DS.Layout) y una parte vacía no deja su hueco", () => {
+  const css = read("orbital/web/styles/components/showcase.css");
+  assert.match(css, /\.showcase__grid \{[^}]*gap: var\(--layout-between-sections\)/, "entre partes: --layout-between-sections");
+  assert.match(css, /\.showcase__group \{[^}]*gap: var\(--layout-title-to-content\)/, "del rótulo a lo suyo: --layout-title-to-content");
+  assert.doesNotMatch(css, /\.showcase__section \{[^}]*margin: var/, "el rótulo no suma su margen al aire de la parte");
+  const groups = sectionGroups([{ id: "a", section: "season" }, { id: "b", section: "today" }, { id: "c", section: "today" }, { id: "d", section: "collections" }]);
+  assert.deepEqual(groups.map((g) => [g.section, g.title, g.items.length]),
+    [["season", "Esta temporada", 1], ["today", "Según tu ánimo", 2], ["collections", "Colecciones", 1]]);
+  assert.deepEqual(sectionGroups([]), [], "sin tarjetas, ninguna parte");
 });
 
 test("regla 16: una película repetida en la pantalla se detecta", () => {

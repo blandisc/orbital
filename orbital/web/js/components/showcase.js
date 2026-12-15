@@ -26,8 +26,21 @@ export const MORE_LISTS = { id: "more:lists", family: "more", title: "Ver todas 
 /** OE-A (Fernando, 8 dic 2026), el orden de Explorar, igual que el iPhone: Temporada, la saga (SG-E, 9 dic 2026), Para hoy, Descubre, el momento,
  * «Ver todas las listas» y al final Colecciones, con su avance. */
 export const SECTIONS = ["season", "saga", "today", "discover", "moment", "all-lists", "collections"];
-/** El rótulo de cada parte (Temporada y el momento traen su propio porqué). */
-export const SECTION_TITLES = { today: "Para hoy", discover: "Descubre", collections: "Colecciones" };
+/** El rótulo de cada parte (la saga y el momento traen su propio porqué). EX-1 y EX-2 (Fer, 15 dic 2026, como el iPhone):
+ *  la Temporada lleva el suyo, «Esta temporada» (sin él, «Las 100 de Navidad» se leía como una lista más), y «Para hoy» se
+ *  llama «Según tu ánimo» (repetía el «hoy» de «Lo que se ve hoy»; la salida «Para hoy» del mazo no cambia). */
+export const SECTION_TITLES = { season: "Esta temporada", today: "Según tu ánimo", discover: "Descubre", collections: "Colecciones" };
+
+/** Las partes en el orden en que se pintan, cada una con sus tarjetas: una parte sin tarjetas no existe (no deja su aire). */
+export function sectionGroups(items) {
+  const groups = [];
+  items.forEach((c, i) => {
+    const section = c.section || (c.more || c.family === "more" ? "all-lists" : "discover");
+    if (groups.at(-1)?.section !== section) groups.push({ section, title: SECTION_TITLES[section] || null, items: [] });
+    groups.at(-1).items.push([c, i]);
+  });
+  return groups.filter((g) => g.items.length);
+}
 
 /** Lo que se pinta: las entradas, «Ver todas las listas» (o, abierta, las demás que rotan) y luego Colecciones. */
 export function visibleCollections(items, showMore) {
@@ -116,14 +129,20 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
 
   function render({ keep = false } = {}) {
     if (!keep) focusId = "col:0";
-    let section = null;
-    const heading = (c) => {
-      const now = c.section || (c.more || c.family === "more" ? "all-lists" : "discover");
-      if (now === section) return null;
-      section = now;
-      return SECTION_TITLES[now] ? h("h2", { class: "showcase__section" }, SECTION_TITLES[now]) : null;
-    };
-    mount(grid, items.flatMap((c, i) => [heading(c), c.picks ? ListEntry(c, {
+    // EX (15 dic 2026, DS.Layout del iPhone): cada parte es un bloque; entre bloques --layout-between-sections, del rótulo a lo
+    // suyo --layout-title-to-content y entre tarjetas --tile-gap (showcase.css). Sin sumas a mano ni márgenes por pieza.
+    mount(grid, sectionGroups(items).map((g) => h("section", { class: "showcase__group", "aria-label": g.title || null },
+      g.title && h("h2", { class: "showcase__section" }, g.title),
+      h("div", { class: "showcase__tiles" }, g.items.map(([c, i]) => tile(c, i))))));
+    // Lo que abre «Ver todas las listas» no cuenta como mostrado en Descubre: si contara, en el turno siguiente todas
+    // pasaban por «del turno anterior» y la rueda repetía una (11 dic 2026). Solo lo que está a la vista sin abrirla.
+    noteShown("lists", items.filter((c) => !c.more).map(listKey).filter(Boolean));
+    noteShown("saga", items.filter((c) => c.family === "saga").flatMap((c) => c.picks.map((p) => p.meta_id)));
+    paint();
+  }
+
+  function tile(c, i) {
+    return c.picks ? ListEntry(c, {
       role: "button", tabindex: "-1", "data-focus-id": `col:${i}`,
       onClick: () => (focusId === `col:${i}` ? choose(c) : (focusId = `col:${i}`, paint(), onMove?.())),
     }) : h("div", {
@@ -142,12 +161,7 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
     // nombre, se lo comía: «Top 250 de IMDb» quedaba en «To…»).
     Progress(c.total && c.seen != null ? c.seen / c.total : null, { className: "showcase__progress", label: "Cuánto llevas", zero: true }),
     // C8: la cifra con su veredicto («3 de 12 · te faltan 9»; toda vista, «12 de 12 · completa»).
-    c.family === "more" ? null : h("span", { class: "showcase__count" }, c.seen == null ? `${c.total} títulos` : collectionVerdict(c.seen, c.total)))]).filter(Boolean));
-    // Lo que abre «Ver todas las listas» no cuenta como mostrado en Descubre: si contara, en el turno siguiente todas
-    // pasaban por «del turno anterior» y la rueda repetía una (11 dic 2026). Solo lo que está a la vista sin abrirla.
-    noteShown("lists", items.filter((c) => !c.more).map(listKey).filter(Boolean));
-    noteShown("saga", items.filter((c) => c.family === "saga").flatMap((c) => c.picks.map((p) => p.meta_id)));
-    paint();
+    c.family === "more" ? null : h("span", { class: "showcase__count" }, c.seen == null ? `${c.total} títulos` : collectionVerdict(c.seen, c.total)));
   }
 
   /** A, el clic o el dedo: «Ver todas las listas» enseña las demás; una lista se abre (y ya no se cansa). */
@@ -165,7 +179,7 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
   }
 
   function paint() {
-    for (const node of grid.children) node.classList.toggle("is-focused", !!node.dataset.focusId && node.dataset.focusId === focusId);
+    for (const node of grid.querySelectorAll("[data-focus-id]")) node.classList.toggle("is-focused", node.dataset.focusId === focusId);
     grid.querySelector(".tile.is-focused")?.scrollIntoView({ block: "nearest" });
     requestAnimationFrame(wholeCards);
   }
@@ -174,7 +188,7 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
    *  a media letra abajo) no se ve: o entero o nada. */
   function wholeCards() {
     const box = grid.getBoundingClientRect();
-    for (const node of grid.children) {
+    for (const node of grid.querySelectorAll(".showcase__section, .showcase__tiles > *")) {
       const r = node.getBoundingClientRect();
       node.classList.toggle("showcase__cut", r.top < box.top - 1 || r.bottom > box.bottom + 1);
     }

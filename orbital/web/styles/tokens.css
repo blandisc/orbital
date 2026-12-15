@@ -451,11 +451,11 @@
   --ribbon-length: 8rem; /* su largo, de orilla a orilla en diagonal */
   --ribbon-center: 1.7rem; /* qué tan adentro de la esquina pasa su centro */
   --tab-mark: .14rem; /* la rayita bajo la pestaña de texto elegida (DSTextTabs) */
-  /* Los espacios de una pantalla (DS.Layout del iPhone, design/tokens.json › layout). En la TV solo existe el del título a lo
-     suyo: entre filas y secciones manda el alto fijo de cada fila (la pantalla es la medida, no hay pila que crezca). */
+  /* Los espacios de una pantalla (DS.Layout del iPhone, design/tokens.json › layout). En las filas de la TV manda el alto fijo de
+     cada fila (la pantalla es la medida); en una pila que crece (Colecciones, lo de abajo de la ficha) mandan estos tres. */
   --layout-title-to-content: var(--space-2);
   --layout-between-subsections: var(--space-6); /* entre subsecciones de una pila (DS.Layout.betweenSubsections): las tandas de Cambiar el arte, TV en vivo */
-  --layout-between-sections: var(--space-8); /* entre secciones de una pila (DS.Layout.betweenSections): lo de abajo de la ficha */
+  --layout-between-sections: var(--space-8); /* entre secciones de una pila (DS.Layout.betweenSections): lo de abajo de la ficha, las partes de Colecciones */
   /* Grosor del trazo de un ícono (viewBox 24): fino por omisión; más grueso en lo chico (una palomita, la marca de una plataforma). */
   --stroke-fine: 1.75;
   --stroke-regular: 2;
