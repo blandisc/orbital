@@ -15735,7 +15735,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Is a channel"
+            "value": "It's a channel"
           }
         }
       }
@@ -17515,7 +17515,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In theaters soon"
+            "value": "Coming to theaters"
           }
         }
       }
@@ -22049,7 +22049,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You left them halfway"
+            "value": "Ones you stopped partway"
           }
         }
       }
@@ -23473,7 +23473,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What you left for later"
+            "value": "Saved for later"
           }
         }
       }
@@ -23899,7 +23899,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What you have halfway"
+            "value": "Pick up where you left off"
           }
         }
       }
@@ -28103,7 +28103,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "I couldn't search: check your connection."
+            "value": "Couldn't search. Check your connection."
           }
         }
       }
@@ -47185,7 +47185,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A random Simpsons"
+            "value": "A random Simpsons episode"
           }
         }
       }

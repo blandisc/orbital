@@ -217,4 +217,26 @@ final class MosaicLayoutTests: XCTestCase {
         XCTAssertEqual(heights.count, 1, "todas las piezas miden lo mismo, también la enfocada")
         XCTAssertTrue(columns.allSatisfy { $0.tiles.allSatisfy { $0.shape == .poster } })
     }
+
+    /// Con pocos títulos el mosaico repite, pero nunca en la misma fila (15 dic 2026: el Duo abierto, cinco columnas y doce
+    /// títulos, repetía «Breaking Bad» y «Dark» en cada fila).
+    func testFewTitlesNeverRepeatInTheSameRow() {
+        let geometry = MosaicGeometry(columnCount: 5, gap: 12, ring: 8, growRatio: 1.8, uniform: true)
+        var columns = (0..<5).map { _ in MosaicColumn() }
+        var pool = MosaicPool(items: (0..<12).map { item("tt\($0)") })
+        var serial = 0
+        geometry.layout(&columns, totalWidth: 900, focus: nil)
+        let visible = Set<String>()
+        for c in columns.indices {
+            geometry.fill(&columns[c], viewportHeight: 630, buffer: 200, isFocusedColumn: false, focusedRow: nil,
+                          pool: &pool, visible: visible, onScreen: visible, serial: &serial,
+                          others: columns.indices.filter { $0 != c }.map { columns[$0] })
+        }
+        let rows = columns.map { $0.tiles.count }.min() ?? 0
+        XCTAssertGreaterThan(rows, 2)
+        for r in 0..<rows {
+            let row = columns.map { $0.tiles[r].item.imdb }
+            XCTAssertEqual(Set(row).count, row.count, "fila \(r) sin repetidos: \(row)")
+        }
+    }
 }

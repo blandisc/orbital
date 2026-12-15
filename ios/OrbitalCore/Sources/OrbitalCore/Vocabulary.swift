@@ -90,6 +90,16 @@ public enum Vocabulary {
     /// «Buenos días / Buenas tardes / Buenas noches» (`greeting` de `core/home.js`): de 5 a 12 h, de 12 a 20 h y el resto.
     public enum Greeting: Sendable, Equatable { case morning, afternoon, evening }
     public static func greeting(hour: Int) -> Greeting { hour >= 5 && hour < 12 ? .morning : hour >= 12 && hour < 20 ? .afternoon : .evening }
+
+    /// Un día con su mes corto, igual en toda la app (15 dic 2026: en la misma fila salían «17 dic» y «7.ene», según lo que el
+    /// sistema decidiera para cada mes): «7 ene», «17 dic»; en inglés, «Jan 7», «Dec 17». Sin puntos ni mayúsculas en español.
+    public static func dayMonthShort(day: Int, month: Int, language: String) -> String {
+        let english = language.hasPrefix("en")
+        let names = english ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+                            : ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+        let name = names[min(max(month, 1), 12) - 1]
+        return english ? "\(name) \(day)" : "\(day) \(name)"
+    }
 }
 
 /// Dónde están las imágenes de un título (metahub, igual que la TV).

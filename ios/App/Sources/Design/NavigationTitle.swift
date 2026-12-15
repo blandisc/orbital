@@ -65,8 +65,8 @@ private struct DSInlineTitleKey: ViewModifier {
     }
 }
 
-/// El título de una pestaña («Biblioteca», «Buscar»). Con el Duo abierto y acostado se queda a la izquierda, grande, sin
-/// achicarse al bajar: el del sistema se encogía al centro de la barra, justo encima del pliegue (30 nov 2026). En los demás
+/// El título de una pestaña («Biblioteca», «Buscar»). Con el Duo abierto y acostado, y con el Duo cerrado, se queda a la
+/// izquierda, grande, sin achicarse al bajar: el del sistema se encogía al centro de la barra, justo encima del pliegue (30 nov 2026). En los demás
 /// aparatos, el del sistema (`inlineLarge`). `key` vacío: sin título.
 private struct DSTabTitle: ViewModifier {
     let key: String
@@ -74,7 +74,9 @@ private struct DSTabTitle: ViewModifier {
 
     func body(content: Content) -> some View {
         let text = Strings.tr(key, language: locale.language.languageCode?.identifier ?? "es")
-        let beside = DS.Fold.splits && !key.isEmpty
+        // El Duo cerrado también (15 dic 2026): ahí la hora comparte el renglón y, con los botones de Explorar, iOS quitaba el
+        // título grande de arriba y corría los botones junto a la hora.
+        let beside = (DS.Fold.splits || WindowMetrics.titleBesideClock) && !key.isEmpty
         // En el Duo, el del sistema va vacío: `toolbar(removing: .title)` no quita el grande de `inlineLarge` y salía dos veces.
         content.navigationTitle(Text(verbatim: beside ? "" : text))
             .toolbar {

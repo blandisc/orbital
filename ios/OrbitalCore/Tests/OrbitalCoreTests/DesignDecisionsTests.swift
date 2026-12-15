@@ -26,6 +26,14 @@ extension DesignRulesTests {
               "«Ver …» como renglón, tarjeta o botón: que el encabezado con su flecha abra la sección")
     }
 
+    /// Un solo formato de día y mes en toda la app (15 dic 2026: «17 dic» y «7.ene» en la misma fila): `Strings.date`, que usa
+    /// `Vocabulary.dayMonthShort`; nadie arma el suyo con el del sistema.
+    func testOneDayMonthFormat() throws {
+        let files = try sources(["Design", "Screens"])
+        check(hits(#"day\(\)\.month\(\.abbreviated\)"#, in: files, skip: { $0.name == "GamesSettings.swift" }),   // Juegos: pendiente de su agente
+              "Día y mes con `Strings.date(…, .dayMonthShort, …)`: un solo formato en toda la app")
+    }
+
     /// Sin reflejos bajo pósters ni tarjetas, en ningún lado.
     func testNoReflections() throws {
         check(hits(#"scaleEffect\(x: 1, y: -1\)|[Rr]eflection\b|reflected\b"#, in: try sources()), "Sin reflejos (se quitaron de toda la app)")

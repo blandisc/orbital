@@ -183,6 +183,12 @@ enum Strings {
 
     /// Una fecha en el idioma de la app (no en el del teléfono): la misma en Lo que ves, el Wrapped, la ficha y los estrenos.
     static func date(_ date: Date, _ style: DateStyle, language: String) -> String {
+        if style == .dayMonthShort || style == .dayMonthYear {   // un solo formato, sin lo que el sistema decida por mes (`Vocabulary.dayMonthShort`)
+            let c = Calendar.current.dateComponents([.day, .month, .year], from: date)
+            let short = Vocabulary.dayMonthShort(day: c.day ?? 1, month: c.month ?? 1, language: language)
+            guard style == .dayMonthYear else { return short }
+            return language.hasPrefix("en") ? "\(short), \(c.year ?? 0)" : "\(short) \(c.year ?? 0)"
+        }
         let locale = Locale(identifier: language.hasPrefix("en") ? "en_US" : "es_MX")
         let format: Date.FormatStyle = switch style {
         case .dayMonth: .dateTime.day().month(.wide)

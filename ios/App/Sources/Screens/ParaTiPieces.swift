@@ -382,7 +382,9 @@ struct ComingSoonEntry: View {
     var body: some View {
         let language = locale.language.languageCode?.identifier ?? "es"
         let days = release.daysLeft()
-        let name = titleName(release.title, id: nil, kind: "movie")
+        // El mismo nombre que en el resto de la pantalla (15 dic 2026: «Severance» aquí y «Separación» en la fila de abajo): ya con
+        // su IMDb, el nombre en tu idioma.
+        let name = titleName(release.title, id: route?.metaID, kind: "movie")
         VStack(alignment: .leading, spacing: DS.Space.s1) {
             // EN-5A (7 dic 2026, como la TV): la fecha va arriba del póster («10 dic · en 4 días»; a más de una semana, solo la
             // fecha), en turquesa si ya lo pediste; abajo, solo el nombre.
@@ -398,7 +400,8 @@ struct ComingSoonEntry: View {
                         .padding(DS.Space.s1)
                         .accessibilityIdentifier("coming-remind")
                 }
-            Text(verbatim: name).recipe(.label).lineLimit(1)
+            // En dos renglones, como el momento (antes «Everything Every…»); los de un renglón guardan el lugar y quedan al ras.
+            Text(verbatim: name).recipe(.label).lineLimit(2, reservesSpace: true)
         }
         .frame(width: DS.Poster.railWidth)
         .dsFeedback(.impact(weight: .light), trigger: reminded)   // guardar y sacar vibran leve
@@ -414,7 +417,8 @@ struct ComingSoonEntry: View {
     }
 
     private func poster(_ name: String) -> some View {
-        PosterView(url: release.poster, title: name, fallback: release.backdrop).accessibilityHidden(true)
+        // Sin imagen, el póster no repite el nombre: ya va abajo (15 dic 2026, salía dos veces).
+        PosterView(url: release.poster, title: "", fallback: release.backdrop).accessibilityHidden(true)
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
             .entradaEdge(radius: DS.Radius.card)
     }

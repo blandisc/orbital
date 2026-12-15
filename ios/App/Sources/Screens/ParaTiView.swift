@@ -81,6 +81,13 @@ struct ParaTiView: View {
                 // MO1: el mosaico crece desde la portada (arriba) y al salir regresa a ella, mientras la portada se inclina otra vez.
                 mosaicPart(m)
                     .ignoresSafeArea(edges: immersive(m) ? .all : [])
+                    // Texto sobre arte, siempre con velo: la hora y «‹» van encima de los pósters.
+                    .overlay(alignment: .top) {
+                        if immersive(m) {
+                            ArtVeil(kind: .top, at: 1, strength: .deep)
+                                .frame(height: DS.Mosaic.barVeil).ignoresSafeArea(edges: .top).allowsHitTesting(false)
+                        }
+                    }
                     // MT4-A (Fernando, 25 nov 2026, captura): entre las columnas se veía el muro de Explorar todavía detrás (una
                     // copia corrida del mosaico) al soltar; el mosaico lleva su propio fondo y va encima de todo.
                     .background(Backdrop(tint: tint.colors).ignoresSafeArea())

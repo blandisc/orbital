@@ -141,7 +141,8 @@ final class MosaicRuntime {
         for c in columns.indices {
             geometry.fill(&columns[c], viewportHeight: size.height, buffer: DesignTokens.Mosaic.bufferHeight,
                           isFocusedColumn: c == focus?.col, focusedRow: c == focus?.col ? focus?.row : nil,
-                          pool: &pool, visible: visible, onScreen: visible, serial: &serial)
+                          pool: &pool, visible: visible, onScreen: visible, serial: &serial,
+                          others: columns.indices.filter { $0 != c }.map { columns[$0] })
         }
     }
 

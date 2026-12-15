@@ -155,6 +155,9 @@ final class WindowMetrics {
         #endif
     }
 
+    /// El título de una pestaña comparte el renglón de la hora y no cabe grande arriba (la ventana baja y ancha de `shortPhone`).
+    nonisolated static var titleBesideClock: Bool { shortPhone }
+
     /// El margen de abajo de la ventana (la barrita de inicio), sin contar el teclado: lo que iOS le suma a una hoja.
     nonisolated static var homeIndicator: CGFloat {
         #if os(iOS) && !WIDGET_EXTENSION

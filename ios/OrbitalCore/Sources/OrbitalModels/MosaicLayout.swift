@@ -84,15 +84,15 @@ public struct MosaicPool: Sendable {
     /// «No me interesa»: ya no vuelve a salir.
     public mutating func remove(imdb: String) { items.removeAll { $0.imdb == imdb } }
 
-    public mutating func next(excluding visible: Set<String>, onScreen: Set<String> = []) -> Suggestion? {
+    /// `rowMates`: lo que ya va a la misma altura en otra columna. Con pocos títulos el mosaico repite, pero nunca en la misma
+    /// fila (15 dic 2026: en el Duo abierto, cinco columnas, «Breaking Bad» y «Dark» salían dos veces en cada fila).
+    public mutating func next(excluding visible: Set<String>, onScreen: Set<String> = [], rowMates: Set<String> = []) -> Suggestion? {
         guard !items.isEmpty else { return nil }
-        for i in 0..<items.count {
-            let item = items[(cursor + i) % items.count]
-            if !visible.contains(item.imdb) { cursor += i + 1; return item }
-        }
-        for i in 0..<items.count {
-            let item = items[(cursor + i) % items.count]
-            if !onScreen.contains(item.imdb) { cursor += i + 1; return item }
+        for skip in [visible.union(rowMates), onScreen.union(rowMates), rowMates, visible, onScreen] {
+            for i in 0..<items.count {
+                let item = items[(cursor + i) % items.count]
+                if !skip.contains(item.imdb) { cursor += i + 1; return item }
+            }
         }
         let item = items[cursor % items.count]
         cursor += 1
@@ -212,12 +212,16 @@ public struct MosaicGeometry: Sendable {
     /// Agrega piezas al final de la columna mientras no llenen lo visible más el colchón de sobra.
     public func fill(
         _ column: inout MosaicColumn, viewportHeight: Double, buffer: Double, isFocusedColumn: Bool, focusedRow: Int?,
-        pool: inout MosaicPool, visible: Set<String>, onScreen: Set<String>, serial: inout Int
+        pool: inout MosaicPool, visible: Set<String>, onScreen: Set<String>, serial: inout Int, others: [MosaicColumn] = []
     ) {
         func bottom() -> Double { column.tiles.last.map { $0.top + $0.height } ?? 0 }
         var guardCount = 0
         while bottom() - column.offset < viewportHeight + buffer, guardCount < 400 {
-            guard let item = pool.next(excluding: visible, onScreen: onScreen) else { return }
+            // La fila de la pieza nueva, en la pantalla: lo que las otras columnas ya tienen a esa altura no se repite.
+            let top = (column.tiles.isEmpty ? 0 : bottom() + gap) - column.offset
+            let span = top...(top + tileHeight(columnWidth: column.frame.width, shape: .poster, isFocusedColumn: false, isFocusedRow: false))
+            let mates = Set(others.flatMap { o in o.tiles.filter { span.overlaps(($0.top - o.offset)...($0.top + $0.height - o.offset)) }.map(\.item.imdb) })
+            guard let item = pool.next(excluding: visible, onScreen: onScreen, rowMates: mates) else { return }
             serial += 1
             let shape = uniform ? .poster : mosaicShape(key: item.imdb, heroWeak: item.wide.isEmpty)
             var tile = MosaicTile(id: "\(item.imdb)-\(serial)", item: item, shape: shape)

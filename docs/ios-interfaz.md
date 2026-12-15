@@ -2164,7 +2164,7 @@ lo vigila.
 
 Una fecha que solo dice el día («Vista el 1 nov», «El día que salió») es ese día donde estás, al enseñarla y al mandarla a
 Trakt. Leída como medianoche UTC, en México salía el día anterior (Letterboxd y la ficha) y una del 1 de enero caía en el año
-pasado. Se lee con `ISODates.localDay`. `DesignRulesTests.testCalendarDaysAreReadInYourTimeZone` lo vigila.
+pasado. Se lee con `ISODates.localDay`. `DesignRulesTests.testCalendarDaysAreReadInYourTimeZone` lo vigila. Y se escribe igual en toda la app: «7 ene», «17 dic» («Jan 7» en inglés), nunca «7.ene» junto a «17 dic» en la misma fila (15 dic 2026); el día y el mes salen de `Strings.date(…, .dayMonthShort, …)` (`Vocabulary.dayMonthShort`). `DesignDecisionsTests.testOneDayMonthFormat` y `VocabularyTests.testDayMonthShortIsOneFormat`.
 Lo que cambia cada día o cada semana (el mazo de «Deslizar», las recetas y «Esta semana» de Explorar) también cambia a tu medianoche, en el iPhone
 y en la TV (DIA-A, 29 nov 2026; antes, a las 18:00 en México): `ISODates.dayNumber` aquí, `local_day` en la TV
 (`test_the_deck_day_changes_at_your_midnight`).

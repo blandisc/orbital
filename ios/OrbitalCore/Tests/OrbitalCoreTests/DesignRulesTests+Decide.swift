@@ -327,7 +327,9 @@ extension DesignRulesTests {
         let head = try file("Collections.swift", in: files)
         XCTAssertTrue(head.contains("accessory.padding(.vertical, -DS.KindPill.chapterBleed)"), "el control no empuja el aire del rótulo")
         // EC-A (3 dic 2026): sin la línea fina; el control va a la derecha del título.
-        XCTAssertTrue(head.contains("Spacer(minLength: DS.Space.s2)\n                        accessory"), "con control, va a la derecha del título")
+        XCTAssertTrue(head.contains("if !Self.besideTitle { Spacer(minLength: DS.Space.s2) }\n                        accessory"), "con control, va a la derecha del título")
+        // Con mucho ancho, junto a su título: en la otra orilla quedaba lejos, del otro lado de las pestañas (15 dic 2026).
+        XCTAssertTrue(head.contains("static var besideTitle: Bool { WindowMetrics.column.width >= WindowMetrics.largeSide }"), "con ancho, el control junto a su título")
         let pill = try file("Filters.swift", in: files)
         XCTAssertNil(pill.firstMatch(of: /DS\.KindPill\.(open|closed|dense|chapter)\b/), "la pastilla tiene un solo tamaño")
         let tokens = try file("Tokens+Learn.swift", in: files)

@@ -90,7 +90,7 @@ struct ReleaseCalendarView: View {
                 Text("Nada en \(monthName) de lo que sigues.").recipe(.footnote)
                 if let next = model.nextRelease {
                     Button { Task { await model.jump(to: next) } } label: {
-                        Text("Ir al próximo estreno (\(next.formatted(Date.FormatStyle(locale: env.uiLocale).day().month(.abbreviated))))")
+                        Text("Ir al próximo estreno (\(Strings.date(next, .dayMonthShort, language: env.services.appSettings.uiLanguage)))")
                     }
                     .dsGlassButton()
                     .accessibilityIdentifier("calendar-next-release")

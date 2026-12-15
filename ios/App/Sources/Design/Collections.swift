@@ -93,16 +93,21 @@ struct DSChapterHead<Accessory: View>: View {
         label.recipe(.title).lineLimit(2).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
     }
 
+    /// Con mucho ancho (el Duo abierto, el iPad, la Mac), el control va junto a su título y no en la otra orilla: allá quedaba
+    /// lejos, del otro lado de las pestañas que flotan abajo, y no se leía como suyo (15 dic 2026, «Lo que se ve hoy»).
+    static var besideTitle: Bool { WindowMetrics.column.width >= WindowMetrics.largeSide }
+
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             if Accessory.self == EmptyView.self {
                 heading
             } else {
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: DS.Space.s2) {
+                    HStack(alignment: .center, spacing: Self.besideTitle ? DS.Space.s4 : DS.Space.s2) {
                         heading.fixedSize().accessibilityElement(children: .combine)
-                        Spacer(minLength: DS.Space.s2)
+                        if !Self.besideTitle { Spacer(minLength: DS.Space.s2) }
                         accessory.padding(.vertical, -DS.KindPill.chapterBleed)
+                        if Self.besideTitle { Spacer(minLength: 0) }
                     }
                     .padding(.bottom, DS.KindPill.chapterBleed)
                     VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
