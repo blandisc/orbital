@@ -267,38 +267,3 @@ struct DockTopBar: View {
         }
     }
 }
-
-/// SI-A + OL-A: un botón del pie de «Audio y subtítulos» (Tiempo, Tamaño, Una línea, Versión): el círculo de vidrio de los
-/// botones del reproductor y de la pausa (`PlayerCircleGlyph`) con su nombre debajo, todos del mismo ancho. `active`: el que
-/// está abierto (su nombre en blanco; turquesa solo la palomita y la raya de la pestaña). Sin acción, apagado.
-struct ToolButton: View, Identifiable {
-    let id: String
-    let title: String
-    let symbol: String
-    var active = false
-    /// Lo que VoiceOver dice además del nombre («Normal», la versión del video).
-    var value: String?
-    /// El nombre completo para VoiceOver («Sincronizar con una línea»); nil: el mismo `title`.
-    var spoken: String?
-    let action: (() -> Void)?
-
-    var body: some View {
-        Button { action?() } label: {
-            VStack(spacing: DS.Space.s1) {
-                PlayerCircleGlyph(symbol: symbol)
-                Text(verbatim: title).recipe(.caption, color: active ? DS.text : DS.textMuted)
-                    .lineLimit(2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity)
-            .opacity(action == nil ? DS.Opacity.dimmed : 1)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(action == nil)
-        .pointerHover(.lift)
-        .accessibilityLabel(Text(verbatim: spoken ?? title))
-        .accessibilityValue(Text(verbatim: value ?? ""))
-        .accessibilityAddTraits(active ? .isSelected : [])
-        .accessibilityIdentifier(id)
-    }
-}

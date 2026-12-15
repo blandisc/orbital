@@ -31,8 +31,8 @@ extension DesignRulesTests {
 
     /// SI-A (Fer, 14 dic 2026: «Implementa la nueva tarjeta de acuerdo a tus recomendaciones») con el estilo OL-A (Fer, 14 dic
     /// 2026: «se ve cruda»): arriba las pestañas «Audio» y «Subtítulos» con lo que tienes puesto debajo; el audio se elige ahí
-    /// mismo (no en otra hoja encima); los carteles se llaman «Solo carteles» (no «Español · forzados»); y los ajustes son
-    /// círculos de vidrio del reproductor al pie.
+    /// mismo (no en otra hoja encima); los carteles se llaman «Solo carteles» (no «Español · forzados»); y los ajustes de cómo
+    /// se ven van tras «Aa», en la misma tarjeta (PF-B).
     func testSubtitleDockSaysWhatYouHearAndRead() throws {
         let files = try sources(["Design", "Screens"])
         let dock = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Dock.swift" }).lines.joined(separator: "\n")
@@ -41,8 +41,17 @@ extension DesignRulesTests {
         XCTAssertEqual(dock.components(separatedBy: "DockTabs(").count - 1, 1, "Las pestañas, con la pieza del catálogo (DockTabs)")
         XCTAssertTrue(dock.contains(#"Text("Solo carteles")"#), "Los carteles con su nombre, como un renglón con palomita")
         XCTAssertTrue(dock.contains("heardList") && dock.contains("pickAudio"), "El audio se elige dentro de la tarjeta")
-        XCTAssertFalse(dock.contains("PanelGroupTitle(title: \"Ajustes\")"), "Sin el grupo «Ajustes» de diez renglones: botones al pie")
-        XCTAssertTrue(dock.contains("ToolButton("), "Tiempo, Tamaño, Una línea y Versión: botones del catálogo")
+        XCTAssertFalse(dock.contains("PanelGroupTitle(title: \"Ajustes\")"), "Sin el grupo «Ajustes» de diez renglones")
+        // PF-B (Fer, 14 dic 2026): sin circulitos al pie. «Aa» junto al «?» abre «Cómo se ven» (Tamaño, Tiempo y Una línea en
+        // renglones) en el lugar de la lista, con «‹» para volver; la tarjeta queda para elegir idioma.
+        XCTAssertFalse(dock.contains("ToolButton(") || dock.contains("PlayerCircleGlyph("), "Sin circulitos al pie")
+        XCTAssertTrue(dock.contains(#".accessibilityIdentifier("subtitle-dock-looks")"#) && dock.contains(#""subtitle-dock-looks-back""#),
+                      "«Aa» abre «Cómo se ven» y «‹» vuelve a la lista")
+        XCTAssertTrue(dock.contains("if looks { looksList } else {"), "«Cómo se ven» va en el lugar de la lista, en la misma tarjeta")
+        let looks = dock.components(separatedBy: "private var looksList: some View {").last?.components(separatedBy: "// MARK:").first ?? ""
+        XCTAssertTrue(looks.contains("sizeRow") && looks.contains("syncRow(delay)") && looks.contains(#""subtitle-dock-sync""#),
+                      "«Cómo se ven»: Tamaño, Tiempo y Una línea")
+        XCTAssertTrue(dock.contains(".dsChromeType()"), "La fila de arriba crece hasta el tope de las barras: cabe con letra grande")
         // SI-D1 + SI-D3 (Fer, 14 dic 2026): si no cabe (el Duo cerrado), sin título y con las tarjetas más bajitas.
         // La cuenta es la pura de `PlayerLayout` (probada en PlayerLayoutTests), con la letra de quien la ve y congelada al abrir;
         // el reproductor le pasa la pantalla (revisión de f4d32c4c7, puntos 2, 3 y 8).
@@ -53,27 +62,25 @@ extension DesignRulesTests {
         XCTAssertFalse(dock.contains("!typeSize.isAccessibilitySize }"), "Con letra de accesibilidad también va compacta si no cabe")
         let panel = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Panel.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(panel.contains(".environment(\\.subtitleDockSpace, geo.size)"), "El reproductor le dice a la tarjeta su pantalla")
-        // «Tiempo» se abre solo mientras oye o una vez al no poder decidir; nunca cada vez que abres la tarjeta, y si lo cerraste
-        // se queda cerrado (punto 5).
-        XCTAssertTrue(dock.contains("onChange(of: listenAgain != nil) {") && dock.contains("timeClosedByYou"), "«Tiempo» no se reabre solo")
-        XCTAssertFalse(dock.contains("listenAgain != nil, initial: true"), "Un «Acomodar solo» viejo no reabre «Tiempo» al abrir la tarjeta")
-        // «Tiempo» dice cuánto va recorrido, también a VoiceOver (punto 6).
-        XCTAssertTrue(dock.contains(#"value: delay == 0 ? Strings.tr("A tiempo", language: language) : SubtitleSyncWords.amount(delay, language)"#),
-                      "VoiceOver de «Tiempo» dice «A tiempo» o cuánto va recorrido")
+        // «Cómo se ven» se abre solo mientras oye o una vez al no poder decidir; nunca cada vez que abres la tarjeta, y si lo
+        // cerraste se queda cerrado (punto 5).
+        XCTAssertTrue(dock.contains("onChange(of: listenAgain != nil) {") && dock.contains("looksClosedByYou"), "«Cómo se ven» no se reabre solo")
+        XCTAssertFalse(dock.contains("listenAgain != nil, initial: true"), "Un «Acomodar solo» viejo no lo reabre al abrir la tarjeta")
+        // «Sincronía» dice cuánto va recorrido, también a VoiceOver (punto 6).
+        XCTAssertTrue(dock.contains(#"spoken: value == 0 ? Strings.tr("A tiempo", language: language) : amount"#),
+                      "VoiceOver de «Sincronía» dice «A tiempo» o cuánto va recorrido")
         let data = try XCTUnwrap(files.first { $0.name == "PlayerScreen+DockData.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(data.contains("chooseFullLanguage") && data.contains("fullSubtitleVersions"), "Un idioma tocado pone sus subtítulos completos, no los carteles")
         // El idioma a mitad de frase, como lo escribe el idioma de la app (punto 7).
         XCTAssertTrue(data.contains("SubtitleLanguage.nameInSentence(") && !data.contains(#"hasPrefix("es")"#), "«Tu audio ya va en …» sin adivinar por el prefijo")
         check(hits(#"dockAudio\b|func audioSheet"#, in: files), "El audio ya no abre otra hoja encima de la tarjeta (SI-A)")
-        let rows = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Rows.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(rows.contains("PlayerCircleGlyph(symbol: symbol)"), "Los botones del pie son el círculo de vidrio del reproductor")
         // Acostado, una sola barra de tres pestañas (sin pestañas dentro de pestañas).
         XCTAssertTrue(data.contains(#"label: "Versión", identifier: "subtitle-dock-version-tab""#) && !data.contains("DSTextTabs("),
                       "Acostado: «Audio | Subtítulos | Versión» en una barra")
         // Revisión de 2ab239464: acostado, «Versión» una sola vez (pestaña, sin el círculo) y solo si hay otra a la cual cambiar
         // (punto 2); la página «Versión» acostada con la misma fila de arriba, «?» incluido, y lo puesto para VoiceOver (punto 3);
         // la pestaña «Audio» nunca vacía (punto 5).
-        XCTAssertTrue(dock.contains("if !videoVersion.isEmpty, tabs == nil {"), "Acostado, sin el círculo «Versión» repetido")
+        XCTAssertTrue(dock.contains("if !videoVersion.isEmpty, tabs == nil {"), "Acostado, sin el renglón «Versión» repetido")
         XCTAssertTrue(data.contains("if dockHasVersions(model) || dockState.dockPage == .version { tabs.append(") && data.contains("openVersion: dockHasVersions(model) ?"),
                       "La pestaña «Versión» con la misma condición que abrirla, y siempre con su página abierta")
         // Revisión de 70e2a953b, punto 2: «No está en latino al instante · Versión» abre la página con una sola fuente; cuenta
@@ -85,29 +92,8 @@ extension DesignRulesTests {
         XCTAssertTrue(panel.contains("DockTopBar(tabs: AnyView(dockTabs(model)), help: AnyView(LessonHelpButton(") && dock.contains("DockTopBar(tabs:"),
                       "La página «Versión» acostada usa la fila de arriba de la tarjeta, con «?»")
         XCTAssertFalse(panel.contains("dockTabs()"), "Las pestañas siempre con lo puesto (VoiceOver)")
-        // Los círculos del pie nunca quedan cortados: van fijos bajo la lista que se desliza, no dentro de ella (r3b: acostado
-        // se iban con la lista y quedaban a medias en la orilla de la tarjeta).
-        let listBody = dock.components(separatedBy: "private var list: some View {").last?.components(separatedBy: "@ViewBuilder private var readList").first ?? ""
-        XCTAssertFalse(listBody.contains("tools"), "Los círculos no van dentro de la lista que se desliza")
-        XCTAssertFalse(listBody.contains("toolPanel("), "Los «−» «+» tampoco: se ven al tocar su círculo")
-        XCTAssertTrue(dock.contains("if !footerScrolls { footer }") && dock.contains("if footerScrolls { footer.id(Self.footerID) }"),
-                      "Los «−» «+» y los círculos, fijos bajo la lista o dentro de ella si no cabe")
-        // Revisión de 943617024, punto 2: fijos, nunca a costa de la lista; si le dejarían menos de dos renglones, se deslizan.
-        XCTAssertTrue(dock.contains("< DS.Size.touchTarget * 2 && cardHeight < need - DS.Space.s4 * 2"),
-                      "La lista conserva al menos dos renglones tocables, y solo se desliza el pie si la tarjeta no cabe entera")
-        // Revisión de 46de5e73c, punto 2: al abrir «Tiempo» con el pie dentro de la lista, la lista baja hasta él; y el alto del
-        // pie no se borra con `onDisappear` (podía llegar tras la medida nueva).
-        XCTAssertTrue(dock.contains("proxy.scrollTo(Self.footerID, anchor: .bottom)"), "Lo que abriste queda a la vista")
-        XCTAssertFalse(dock.contains("onDisappear { toolsHeight = 0 }"), "El alto del pie no se borra al desaparecer")
-        XCTAssertTrue(dock.contains(".onChange(of: toolButtons.isEmpty, initial: true) { _, empty in if empty { toolsHeight = 0 } }"),
-                      "El alto del pie se borra solo si no quedan círculos")
-        // Revisión de 105580d57, punto 2: la lista baja al pie solo al ABRIR una herramienta, una vez; no cuando el pie sale y
-        // vuelve (tocar un idioma lo deja sin círculos mientras carga).
-        XCTAssertTrue(dock.contains(".onChange(of: tool) { _, open in") && dock.contains("if footerScrolls { reveal(proxy) } else { revealFooter = true }"),
-                      "Al abrir «Tiempo» o «Tamaño», la lista baja al pie")
-        XCTAssertTrue(dock.contains("if inList, revealFooter { reveal(proxy) }") && dock.contains("revealFooter = false"),
-                      "Si abrirlo pasa el pie a la lista, baja una sola vez")
-        XCTAssertFalse(dock.contains("onChange(of: footerScrolls && tool != nil)"), "El pie que sale y vuelve no mueve la lista")
+        // Sin pie no hay nada fijo bajo la lista que la deje sin sitio, ni lista que baje sola (rondas 943617024 a 105580d57).
+        XCTAssertFalse(dock.contains("footerScrolls") || dock.contains("scrollTo("), "Sin pie fijo ni deslizable")
         // Revisión de 70e2a953b, punto 3: cuentan solo las pistas de este archivo, no las de otra versión.
         XCTAssertTrue(dock.contains(#"if mine.isEmpty {"#) && dock.contains(#""subtitle-dock-audio-video""#) && !dock.contains("if audio.isEmpty"),
                       "«Audio» sin pistas propias dice «Del video ✓», aunque haya idiomas en otra versión")
@@ -116,12 +102,12 @@ extension DesignRulesTests {
     /// OL-A (Fer, 14 dic 2026: «se ve cruda»): «Audio y subtítulos» es una sola superficie. Sin fichas ni cajas por dentro
     /// (la lista va sobre la tarjeta, con una raya fina entre renglones), sin contorno ni anillo de lo elegido, un solo vidrio
     /// (el de la tarjeta), y turquesa solo la palomita y la raya de la pestaña. Se lee todo `SubtitlePanel+Rows.swift`
-    /// (renglones, pasos, pestañas, la fila de arriba y los botones del pie), no solo las pestañas (revisión de 2ab239464).
+    /// (renglones, pasos, pestañas, y la fila de arriba), no solo las pestañas (revisión de 2ab239464).
     func testSubtitleDockIsOneSurface() throws {
         let files = try sources(["Design"])
         let dock = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Dock.swift" }).lines.joined(separator: "\n")
         let rows = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Rows.swift" }).lines.joined(separator: "\n")
-        for piece in ["struct DSListRow", "struct SubtitleSteps", "struct DockTabs", "struct DockTopBar", "struct ToolButton"] {
+        for piece in ["struct DSListRow", "struct SubtitleSteps", "struct DockTabs", "struct DockTopBar"] {
             XCTAssertTrue(rows.contains(piece), "\(piece) vive en SubtitlePanel+Rows.swift (la regla lo lee)")
         }
         XCTAssertEqual(Self.oneSurfaceProblems(dock: dock, rows: rows), [])
@@ -164,7 +150,7 @@ extension DesignRulesTests {
     }
 
     /// Lo que rompe la superficie única de «Audio y subtítulos» en el código de la tarjeta (`dock`) y de sus piezas
-    /// (`rows`: renglones, pasos, pestañas, la fila de arriba y los botones del pie).
+    /// (`rows`: renglones, pasos, pestañas, y la fila de arriba).
     static func oneSurfaceProblems(dock: String, rows: String) -> [String] {
         var found: [String] = []
         let boxes = ["dsCard(", "dsSelectionRing(", "fillStrong", "ActionTileLabel(", "SummaryTile(", "strokeBorder(", ".stroke(", ".border("]

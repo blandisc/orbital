@@ -119,7 +119,7 @@ final class PlayerStuckUITests: XCTestCase {
         row("Inglés").tap(); checkBottom("d1-ingles")
         row("Apagados").tap(); checkBottom("d2-apagados")
         row("Español").tap(); checkBottom("d3-espanol")
-        XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-size"].exists, "Tamaño a la vista, sin abrir nada")
+        XCTAssertTrue(app.buttons["subtitle-dock-looks"].exists, "«Aa» (Tamaño y Tiempo) a la vista, sin abrir nada")
         last.tap(); sleep(1); shot("d4-version")
         app.buttons["version-back"].tap(); checkBottom("d5-de-vuelta")
     }

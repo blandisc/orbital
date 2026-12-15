@@ -568,18 +568,18 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
 - **Audio y subtítulos, una sola superficie** (SI-A, Fer, 14 dic 2026: «Implementa la nueva tarjeta de acuerdo a tus
   recomendaciones»; con el estilo OL-A, Fer, 14 dic 2026: «se ve cruda»). Arriba, las pestañas «Audio» y «Subtítulos»
   (`DockTabs`) con lo que tienes puesto debajo, en gris y en una línea («🇲🇽 Latino», «Solo carteles»); la elegida lleva la
-  raya turquesa, y a la derecha van «?» y «Listo» (con letra muy grande, arriba; `DockTopBar`, la misma fila en la página
-  «Versión» acostada). Acostado, una sola barra «Audio | Subtítulos | Versión», sin pestañas dentro de pestañas: «Versión» va
+  raya turquesa, y a la derecha van «Aa», «?» y «Listo» (con letra muy grande, arriba; la fila crece solo hasta el tope de
+  las barras, `dsChromeType`; `DockTopBar`, la misma fila en la página «Versión» acostada). Acostado, una sola barra «Audio | Subtítulos | Versión», sin pestañas dentro de pestañas: «Versión» va
   solo si hay otra a la cual cambiar o la de tu idioma por pedir (y siempre con su página abierta; si ya no queda nada, se
-  vuelve a «Audio y subtítulos»), y entonces sin el círculo «Versión» del pie. Tocar una pestaña cambia la lista de abajo: «Subtítulos» (Apagados, Solo
+  vuelve a «Audio y subtítulos»), y entonces sin el renglón «Versión» de la lista. Tocar una pestaña cambia la lista de abajo: «Subtítulos» (Apagados, Solo
   carteles, los idiomas, Otro idioma y, en gris al final, por qué no hay completos: «Tu audio ya va en español») o «Audio» (las
   pistas y «En otra versión», sin hoja encima; si el video no dice sus pistas propias, un renglón «Del video ✓», aunque haya idiomas en otra versión). Todo va sobre la misma tarjeta de vidrio: sin fichas ni cajas por dentro
   (`VersionGroup(boxed: false)`, renglones divididos por una raya fina), sin anillo blanco, y turquesa solo la palomita y la
-  raya de la pestaña. Las banderas y los íconos van del mismo tamaño en una columna. Tiempo, Tamaño, Una línea y Versión son
-  círculos de vidrio con su nombre debajo, los mismos del reproductor y de la pausa (`PlayerCircleGlyph`); sin acción, apagados, fijos bajo la lista con sus «−» «+»: si la lista no cabe
-  (acostado, el Duo cerrado) se desliza ella y los círculos quedan enteros; si fijos le
-  dejarían menos de dos renglones (el SE acostado con «Tiempo» abierto, letra grande), se desliza todo junto.
-  Tiempo y Tamaño abren ahí sus «−» «+» (`DesignRulesTests.testSubtitleDockSaysWhatYouHearAndRead` y
+  raya de la pestaña. Las banderas y los íconos van del mismo tamaño en una columna. **Sin circulitos al pie** (PF-B, Fer,
+  14 dic 2026): «Aa», junto al «?», abre «Cómo se ven» en la misma tarjeta, en el lugar de la lista y con «‹» para volver:
+  Tamaño y Tiempo en renglones con sus «−» «+», «Acomodar solo» mientras oye y Una línea. La tarjeta queda para elegir
+  idioma; de pie, «Versión» es el último renglón de la lista. Sin pie, no hay nada fijo bajo la lista que le quite sitio: cabe en el SE
+  acostado y con letra grande (`DesignRulesTests.testSubtitleDockSaysWhatYouHearAndRead` y
   `testSubtitleDockIsOneSurface`, que lee todas las piezas de la tarjeta y falla si vuelve una caja, un fondo, un contorno, un
   fondo o una capa (con paréntesis o con llaves), un segundo vidrio o un turquesa de más, con su autoprueba
   `testSubtitleDockOneSurfaceCheckSeesABox`; `SubtitleContinueUITests.testHearAndReadCard`). Los forzados se llaman «Solo carteles», nunca
@@ -593,8 +593,8 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   carteles (carteles en español elegidos sobre un latino «und» no salen sobre un episodio en inglés, ni unos en inglés
   sobre el doblaje en español); tocar un idioma sin completos lo
   dice y no toca nada; la lista de versiones y «Probar otra» solo cuentan los completos (`SubtitleFilter.full`,
-  `PlayerModelTests+SoloCarteles`). «Tiempo» se abre solo mientras oye, no cada vez que abres la tarjeta, y si lo cierras se
-  queda cerrado.
+  `PlayerModelTests+SoloCarteles`). «Cómo se ven» se abre solo mientras oye, no cada vez que abres la tarjeta, y si lo cierras
+  se queda cerrado.
 - Al tocar un renglón, su palomita cambia en ese instante. En una lista de Ajustes (`Form`), si la palomita sale un toque
   atrasada es que la fila la leía del modelo: va en los datos de la lista (`DesignRulesTests.testMarkedListsUseOneCheck`, 7 dic 2026).
 - Los botones que van en pareja («−» «+», ‹ ›) usan `DSIconButton(…, steady: true)`: el símbolo va en un marco fijo

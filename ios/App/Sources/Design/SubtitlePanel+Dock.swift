@@ -11,7 +11,8 @@ import OrbitalModels
 /// - Subtítulos: Apagados, Solo carteles, un renglón por idioma (el elegido con ✓, su versión en gris y ‹ 1 de 2 ›), «Otro
 ///   idioma» y, en gris al final, por qué no hay completos («Tu audio ya va en español»).
 /// - Audio: las pistas de este archivo con ✓ y, aparte, los idiomas que solo trae otra versión (antes, otra hoja encima).
-/// - Al pie, cuatro círculos de vidrio con su nombre: Tiempo y Tamaño (abren sus «−» «+»), Una línea y Versión.
+/// - Arriba, junto al «?», «Aa» abre «Cómo se ven» en la misma tarjeta: Tamaño y Tiempo con sus «−» «+» y Una línea (PF-B,
+///   Fer, 14 dic 2026: sin los circulitos del pie; la tarjeta queda para elegir idioma). De pie, «Versión» es el último renglón.
 /// Sigue S1: renglones con palomita sobre la tarjeta, divididos por una raya fina; sin cápsulas ni acordeones.
 struct SubtitleDock: View {
     /// Un idioma de subtítulos (o «Apagados», con id vacío).
@@ -38,8 +39,6 @@ struct SubtitleDock: View {
     struct AudioPick: Identifiable { let id: String; let title: String; var selected = false; var detail: String?; var other = false }
     /// Qué enseña la lista de abajo: lo que lees (de entrada) o lo que oyes.
     enum Side { case read, heard }
-    /// El botón abierto del pie: el tiempo o el tamaño, con sus «−» «+».
-    enum Tool { case time, size }
 
     let choices: [LanguagePick]
     let pick: (String) -> Void
@@ -92,15 +91,10 @@ struct SubtitleDock: View {
     /// y el video no brinca (revisión de f4d32c4c7, punto 10).
     @State private var tallestList: CGFloat = 0
     @State private var headerHeight: CGFloat = 0
-    @State private var toolsHeight: CGFloat = 0
-    @State private var toolPanelHeight: CGFloat = 0
-    /// Lo que mide la tarjeta por dentro (sin su aire): con el pie fijo, lo que le queda a la lista.
-    @State private var cardHeight: CGFloat = 0
-    /// Acabas de abrir «Tiempo» o «Tamaño» y el pie aún está fijo: si abrirlo lo pasa a la lista, la lista baja hasta él (una vez).
-    @State private var revealFooter = false
-    @State private var tool: Tool?
-    /// Cerraste «Tiempo» tú: ya no se abre solo mientras la tarjeta siga abierta.
-    @State private var timeClosedByYou = false
+    /// PF-B: «Cómo se ven» (tamaño, tiempo y una línea) en el lugar de la lista.
+    @State private var looks = false
+    /// Cerraste «Cómo se ven» tú: ya no se abre solo mientras la tarjeta siga abierta.
+    @State private var looksClosedByYou = false
     /// El modo (compacta o completa) con que abrió: no cambia mientras está abierta (al medirse el video, con las rayas o al
     /// cambiar de versión ya no brinca).
     @State private var openedCompact: Bool?
@@ -116,41 +110,14 @@ struct SubtitleDock: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             // Siempre en un ScrollView del alto de la lista (nunca más): si cabe no se mueve; si no (SE, horizontal, letra
             // grande), se desplaza por dentro y nada se corta en la orilla. Antes un `ViewThatFits` lo dibujaba tres veces.
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: DS.Space.s2) {
-                        list.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tallestList = max(tallestList, $0) }
-                        if footerScrolls { footer.id(Self.footerID) }
-                    }
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                // Solo al ABRIR «Tiempo» o «Tamaño» con el pie dentro de la lista (o si abrirlo lo pasa a ella), la lista baja hasta
-                // el pie: lo que tocaste y sus «−» «+» quedan a la vista (revisión de 46de5e73c, punto 2). Una vez: si después el
-                // pie sale y vuelve (tocar un idioma lo deja sin círculos mientras carga), la lista no se mueve (revisión de
-                // 105580d57, punto 2).
-                .onChange(of: tool) { _, open in
-                    guard open != nil else { revealFooter = false; return }
-                    if footerScrolls { reveal(proxy) } else { revealFooter = true }
-                }
-                .onChange(of: footerScrolls) { _, inList in
-                    if inList, revealFooter { reveal(proxy) }
-                    revealFooter = false
-                }
-                // Si abrirlo no movió el pie, el aviso no se queda guardado para un cambio de después.
-                .task(id: revealFooter) { if revealFooter { _ = await Task.nap(for: DS.Motion.tabSettle); revealFooter = false } }
+            ScrollView {
+                list.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tallestList = max(tallestList, $0) }
             }
-            .frame(maxHeight: tallestList > 0 ? tallestList + (footerScrolls ? footerHeight : 0) : nil)
-            // Los círculos del pie y los «−» «+» de Tiempo o Tamaño, fijos bajo la lista: cuando la lista no cabe (acostado, el
-            // Duo cerrado) se desliza ella y lo que tocas queda entero a la vista; antes se iba con la lista y quedaba cortado
-            // en la orilla. Si fijos dejarían a la lista menos de dos renglones (el SE acostado con «Tiempo» abierto, letra
-            // grande con los círculos de dos en dos), van dentro de la lista y se desliza todo (revisión de 943617024, punto 2).
-            if !footerScrolls { footer }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: tallestList > 0 ? tallestList : nil)
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
-        // Sin círculos, el pie no mide nada (antes lo ponía en cero `onDisappear`, que podía llegar después de la medida nueva).
-        .onChange(of: toolButtons.isEmpty, initial: true) { _, empty in if empty { toolsHeight = 0 } }
-        // Los renglones traen su propio aire a los lados (`DSListRow`): la tarjeta pone el resto, y las pestañas, el porqué y
-        // los círculos el mismo, para que todo arranque en la misma columna.
+        // Los renglones traen su propio aire a los lados (`DSListRow`): la tarjeta pone el resto, y las pestañas y el porqué el
+        // mismo, para que todo arranque en la misma columna.
         .padding(.horizontal, DS.Space.s2)
         .padding(.vertical, DS.Space.s4)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
@@ -158,10 +125,12 @@ struct SubtitleDock: View {
         .accessibilityIdentifier("subtitle-dock-card")
         .onChange(of: need, initial: true) { _, value in onNeed(value) }
         .onAppear { if openedCompact == nil { openedCompact = fitsCompact } }
-        // Mientras oye, «Tiempo» se abre solo (así se ve); y cuando deja de oír sin poder decidir («Acomodar solo»), una vez.
-        // Si lo cerraste, se queda cerrado; al volver a abrir la tarjeta no se reabre solo por un «Acomodar solo» viejo.
-        .onChange(of: listening != nil, initial: true) { _, on in if on, !timeClosedByYou { tool = .time } }
-        .onChange(of: listenAgain != nil) { was, now in if !was, now, !timeClosedByYou { tool = .time } }
+        // Mientras oye, «Cómo se ven» se abre solo (así se ve «Tiempo»); y cuando deja de oír sin poder decidir («Acomodar
+        // solo»), una vez. Si lo cerraste, se queda cerrado; al volver a abrir la tarjeta no se reabre por un «Acomodar solo» viejo.
+        .onChange(of: listening != nil, initial: true) { _, on in if on, !looksClosedByYou, version != nil { looks = true } }
+        .onChange(of: listenAgain != nil) { was, now in if !was, now, !looksClosedByYou, version != nil { looks = true } }
+        // Sin subtítulos puestos no hay nada que ajustar: de vuelta a la lista.
+        .onChange(of: version == nil) { _, none in if none { looks = false } }
     }
 
     /// Si la tarjeta completa no cabe bajo el video (con la banda 16:9, `PlayerLayout.compactSubtitleDock`).
@@ -170,35 +139,8 @@ struct SubtitleDock: View {
         return PlayerLayout.app.compactSubtitleDock(in: space, margins: DS.PlayerPanel.dockMargins, fullHeight: fullHeight)
     }
 
-    private static let footerID = "subtitle-dock-footer"
-
-    /// Baja la lista hasta el pie (con lo que acabas de abrir).
-    private func reveal(_ proxy: ScrollViewProxy) {
-        withAnimation(DS.Motion.base(reduceMotion)) { proxy.scrollTo(Self.footerID, anchor: .bottom) }
-    }
-
-    /// Los «−» «+» abiertos y los círculos: fijos bajo la lista o, si no cabe, dentro de ella.
-    @ViewBuilder private var footer: some View {
-        if let tool, version != nil {
-            toolPanel(tool).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { toolPanelHeight = $0 }
-        }
-        tools
-    }
-
-    /// Lo que mide el pie (con el aire entre piezas).
-    private var footerHeight: CGFloat {
-        (toolsHeight > 0 ? DS.Space.s2 + toolsHeight : 0) + (tool != nil && version != nil && toolPanelHeight > 0 ? DS.Space.s2 + toolPanelHeight : 0)
-    }
-
-    /// El pie va dentro de la lista cuando fijo le dejaría menos de dos renglones tocables (`DS.Size.touchTarget`).
-    private var footerScrolls: Bool {
-        guard cardHeight > 0, headerHeight > 0 else { return false }
-        return cardHeight - headerHeight - DS.Space.s2 - footerHeight < DS.Size.touchTarget * 2 && cardHeight < need - DS.Space.s4 * 2 - 0.5
-    }
-
     private var need: CGFloat {
-        tallestList > 0 && headerHeight > 0
-            ? headerHeight + DS.Space.s2 + tallestList + footerHeight + DS.Space.s4 * 2 : 0
+        tallestList > 0 && headerHeight > 0 ? headerHeight + DS.Space.s2 + tallestList + DS.Space.s4 * 2 : 0
     }
 
     // MARK: arriba
@@ -208,12 +150,43 @@ struct SubtitleDock: View {
     /// Con letra de accesibilidad también va compacta si no cabe.
     private var compact: Bool { (openedCompact ?? fitsCompact) && tabs == nil }
 
+    /// La fila de arriba crece con la letra solo hasta `DS.chromeTypeMax`, como las barras: con letra de accesibilidad en el SE
+    /// acostado ya no se comía la tarjeta (PF-B).
     private var header: some View {
-        DockTopBar(tabs: AnyView(tabBar), help: help, done: done).padding(.horizontal, DS.Space.s2)
+        DockTopBar(tabs: AnyView(tabBar), help: looks ? nil : AnyView(HStack(spacing: 0) { looksButton; help }), done: done)
+            .padding(.horizontal, DS.Space.s2)
+            .dsChromeType()
+    }
+
+    /// «Aa»: abre «Cómo se ven» (solo con subtítulos puestos: sin ellos no hay qué ajustar).
+    @ViewBuilder private var looksButton: some View {
+        if version != nil {
+            Button { setLooks(true) } label: {
+                Image(systemName: DS.Symbol.subtitleSize).font(DS.TextRecipe.section.font)
+            }
+            .buttonStyle(.plain).foregroundStyle(DS.textMuted)
+            .frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget)
+            .contentShape(Rectangle())
+            .accessibilityLabel(Text("Cómo se ven"))
+            .accessibilityHint(Text("Tamaño, tiempo y una línea"))
+            .accessibilityIdentifier("subtitle-dock-looks")
+        }
+    }
+
+    private func setLooks(_ open: Bool) {
+        if !open { looksClosedByYou = true }
+        withAnimation(DS.Motion.base(reduceMotion)) { looks = open }
     }
 
     @ViewBuilder private var tabBar: some View {
-        if let tabs { tabs } else {
+        if looks {
+            // «Cómo se ven»: volver a la lista y el título, en el lugar de las pestañas.
+            HStack(spacing: DS.Space.s1) {
+                DSIconButton(symbol: "chevron.backward", label: "Volver a la lista", size: .regular) { setLooks(false) }
+                    .accessibilityIdentifier("subtitle-dock-looks-back")
+                Text("Cómo se ven").recipe(.cardTitle).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
+            }
+        } else if let tabs { tabs } else {
             DockTabs(tabs: [.init(id: .heard, label: "Audio", detail: heard.value, identifier: "subtitle-dock-heard"),
                             .init(id: .read, label: "Subtítulos", detail: read.value, why: read.detail, identifier: "subtitle-dock-read")],
                      selection: Binding(get: { side == .heard ? .heard : .read }, set: { side = $0 == .heard ? .heard : .read }))
@@ -224,8 +197,31 @@ struct SubtitleDock: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            if side == .read { readList } else { heardList }
+            if looks { looksList } else {
+                if side == .read { readList } else { heardList }
+                // De pie, la versión del video es el último renglón (acostado ya es una pestaña de arriba: sin repetirla).
+                if !videoVersion.isEmpty, tabs == nil {
+                    VersionGroup(inset: DSListRow.textInset, boxed: false) {
+                        DSListRow(lead: .symbol(DS.Symbol.videoVersion), title: Text("Versión"), detail: Text.flagged(videoVersion),
+                                  mark: .opens, dimmed: openVersion == nil, identifier: "player-version", action: openVersion)
+                    }
+                }
+            }
         }
+    }
+
+    /// PF-B: «Cómo se ven»: Tamaño, Tiempo (con «Acomodar solo» mientras oye o si no pudo decidir) y Una línea, en renglones.
+    private var looksList: some View {
+        VersionGroup(inset: DSListRow.textInset, boxed: false) {
+            sizeRow
+            if let delay { syncRow(delay) }
+            if listenAgain != nil || listening != nil { autoSyncRow }
+            if let sync {
+                DSListRow(lead: .symbol(DS.Symbol.syncWithLine), title: Text("Una línea"), detail: Text("Pon a tiempo con una frase"),
+                          mark: .opens, identifier: "subtitle-dock-sync", action: sync, hint: "Sincronizar con una línea")
+            }
+        }
+        .transition(.opacity)
     }
 
     @ViewBuilder private var readList: some View {
@@ -314,70 +310,7 @@ struct SubtitleDock: View {
                            selected: true, spoken: spoken, hint: "Ver todas las versiones", versionStep: several ? step : nil)
     }
 
-    // MARK: el pie
-
-    /// Tiempo y Tamaño (solo con subtítulos puestos), Una línea (si la versión trae frases) y Versión (si hay otras): cuatro
-    /// círculos con su nombre, del mismo ancho; con letra grande, dos y dos.
-    @ViewBuilder private var tools: some View {
-        let buttons = toolButtons
-        if !buttons.isEmpty {
-            // Con letra de accesibilidad, dos y dos (se sabe por el tamaño de letra: sin probar versiones con `ViewThatFits`).
-            let perRow = typeSize.isAccessibilitySize ? 2 : buttons.count
-            Grid(horizontalSpacing: DS.Space.s2, verticalSpacing: DS.Space.s2) {
-                ForEach(Array(stride(from: 0, to: buttons.count, by: perRow)), id: \.self) { i in
-                    GridRow {
-                        ForEach(buttons[i..<min(i + perRow, buttons.count)]) { $0 }
-                        if perRow == 2, i + 1 >= buttons.count { Color.clear }
-                    }
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, DS.Space.s2)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { toolsHeight = $0 }
-        }
-    }
-
-    private var toolButtons: [ToolButton] {
-        var all: [ToolButton] = []
-        if let delay, version != nil {
-            all.append(ToolButton(id: "subtitle-dock-time", title: delay == 0 ? Strings.tr("Tiempo", language: language) : SubtitleSyncWords.amount(delay, language),
-                                  symbol: DS.Symbol.subtitleSync, active: tool == .time,
-                                  value: delay == 0 ? Strings.tr("A tiempo", language: language) : SubtitleSyncWords.amount(delay, language),
-                                  spoken: Strings.tr("Tiempo", language: language)) { toggle(.time) })
-        }
-        if version != nil {
-            all.append(ToolButton(id: "subtitle-dock-size", title: Strings.tr("Tamaño", language: language), symbol: DS.Symbol.subtitleSize,
-                                  active: tool == .size, value: sizeName) { toggle(.size) })
-        }
-        if let sync, version != nil {
-            all.append(ToolButton(id: "subtitle-dock-sync", title: Strings.tr("Una línea", language: language), symbol: DS.Symbol.syncWithLine,
-                                  spoken: Strings.tr("Sincronizar con una línea", language: language), action: sync))
-        }
-        // Acostado, «Versión» ya es una pestaña de la barra de arriba: sin círculo repetido (revisión de 2ab239464, punto 2).
-        if !videoVersion.isEmpty, tabs == nil {
-            all.append(ToolButton(id: "player-version", title: Strings.tr("Versión", language: language), symbol: DS.Symbol.videoVersion,
-                                  value: LanguageFlags.withoutFlags(videoVersion), action: openVersion))
-        }
-        return all
-    }
-
-    private func toggle(_ next: Tool) {
-        if tool == .time, next == .time { timeClosedByYou = true }
-        withAnimation(DS.Motion.base(reduceMotion)) { tool = tool == next ? nil : next }
-    }
-
-    /// Lo que abre «Tiempo» (sincronía y «Acomodar solo») o «Tamaño», encima de los botones.
-    private func toolPanel(_ open: Tool) -> some View {
-        VersionGroup(inset: DSListRow.textInset, boxed: false) {
-            switch open {
-            case .time:
-                if let delay { syncRow(delay) }
-                if listenAgain != nil || listening != nil { autoSyncRow }
-            case .size: sizeRow
-            }
-        }
-        .transition(.opacity)
-    }
+    // MARK: cómo se ven
 
     /// «Sincronía»: el valor abajo («A tiempo», «+1,0 s», con la coma de `SubtitleSyncWords` en los tres casos: antes «recordado
     /// para esta versión» decía «+4.9 s» y «ajustado solo» «+4,9 s») y «−» «+» de 0.5 s (mantener presionado repite). Con ajuste, tocar el
