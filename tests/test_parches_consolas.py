@@ -421,3 +421,37 @@ def test_el_revisor_compara_contra_las_fallas_conocidas_por_nombre() -> None:
         de_mas.write_text("xbox-duo-cerrado-parado: A se sale de la pantalla\n", encoding="utf-8")
         corrida = correr(de_mas)
         assert corrida.returncode == 1 and "Ya no falla" in corrida.stdout, "una falla arreglada se quita de la lista"
+
+
+def test_xbox_un_dedo_que_se_levanta_suelta_lo_que_apretaba() -> None:
+    """Fer, 15 dic 2026: «se pega el stick en el emulador de Xbox». Los toques llegan por dos caminos (directo y el puente de
+    la app); el puente se saltaba el evento entero si el otro pulgar acababa de tocar, también el «soltó» del stick. Ahora el
+    soltar pasa siempre, lo que sigue apretado con un dedo que ya no está se suelta, y el stick cuenta desde donde pusiste el
+    dedo (CS-B), no desde su centro."""
+    dukex = agregado("dukex")
+    assert "for touch in touches where touch.phase == .ended || touch.phase == .cancelled {" in dukex, "el soltar no se salta"
+    assert "manicSkinControlsView.forgetLiftedTouches(stillDown:" in dukex and "func forgetLiftedTouches(stillDown:" in dukex
+    assert "updateThumbstick(item: activeTouch.item, element: element, point: point, origin: activeTouch.origin)" in dukex
+    assert "if let click = activeTouch.clickInput { controllerBridge.setButtonInput(click, pressed: false) }" in dukex, (
+        "LS/RS del doble toque se sueltan con el dedo")
+
+
+def test_xbox_el_control_de_verdad_es_el_jugador_uno() -> None:
+    """Fer, 15 dic 2026: «el control de Xbox no reconoce el control externo». Conectado con los botones de pantalla puestos,
+    entraba al puerto 2 y ahí se quedaba al quitarse los de pantalla; el juego solo oye al 1."""
+    dukex = agregado("dukex")
+    assert "if (!xemu_input_get_bound(0)) {" in dukex and "xemu_input_bind(0, iter, 0);" in dukex
+
+
+def test_select_orbital_start_al_centro_y_el_juego_a_todo_lo_alto() -> None:
+    """Fer, 15 dic 2026 (CG-A, CL-A y su ajuste de Xbox): de pie, en Game Boy y Game Boy Advance Select y Start más grandes con
+    «Orbital» en medio (a un lado se apretaba sin querer); acostados, el juego a todo lo alto con los botones encima. En Xbox,
+    de pie, Back · Orbital · Start al pie, y acostado un poco más grandes. El revisor (`revisar-control.swift`) mide que nada
+    se encime ni baje de 44."""
+    dibujo = (PIEL / "piel-dibujo.swift").read_text(encoding="utf-8")
+    assert 'if consola != "nds" { rep = selectOrbitalStart(rep, tipo: tipo) }' in dibujo
+    assert "rep = orbitalArribaAlCentro(juegoATodoLoAlto(rep), tipo: tipo)" in dibujo
+    assert "topeDeRedondo = 42" in (PIEL / "hacer-piel.swift").read_text(encoding="utf-8")
+    xbox = (PIEL / "piel-transparente.swift").read_text(encoding="utf-8")
+    assert '"select": CGRect(x: w / 2 - 47 - 8 - 58, y: yb' in xbox and 'lugar["select"] = CGRect(x: izq, y: yb' in xbox
+    assert 'if consola == "xbox" { topeDeRedondo = 34 }' in xbox and "centrado(bs[0], 62, 34)" in xbox

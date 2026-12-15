@@ -137,6 +137,7 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         // aunque los toques ya fueran los de la nueva.
         let giro = traits != postura
         postura = traits
+        ponerOpacidad(acostado: traits.orientation == .landscape)
         guard let quiere, giro || controllerView.controllerSkin?.identifier != quiere.identifier else { return }
         controllerView.controllerSkin = quiere
         view.setNeedsLayout()
@@ -185,6 +186,10 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
     var alEmpezar: (() -> Void)?
     /// UJ-3: «Botones en pantalla» apagado en Orbital los esconde aunque no haya mando.
     var botonesVisibles = true
+    /// «Qué tanto se ven» (JC-B, Fer, 15 dic 2026): acostado, los botones flotan sobre el juego y se ven así de fuerte; de pie
+    /// van sobre el cuerpo de la consola, entero, porque esa transparencia lavaba su color.
+    var opacidadAcostado: CGFloat = 1
+    func ponerOpacidad(acostado: Bool) { controllerView.alpha = acostado ? opacidadAcostado : 1 }
     private static let vigilando: Void = { ExternalGameControllerManager.shared.startMonitoring() }()
 
     override func viewDidLoad() {
@@ -519,9 +524,10 @@ final class PantallaDelta: GameViewController, GameViewControllerDelegate {
         // que cerraba Orbital al tocar «Jugar»).
         vista.loadViewIfNeeded()
         vista.botonesVisibles = visibles
-        vista.controllerView.alpha = CGFloat(min(1, max(0.2, opacidad)))
         vista.controllerView.isButtonHapticFeedbackEnabled = vibrar
         vista.controllerView.isThumbstickHapticFeedbackEnabled = vibrar
+        vista.opacidadAcostado = CGFloat(min(1, max(0.2, opacidad)))
+        vista.ponerOpacidad(acostado: vista.view.bounds.width > vista.view.bounds.height)
         vista.acomodarMandos()
     }
 

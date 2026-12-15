@@ -21,16 +21,46 @@ func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
     CGColor(red: CGFloat(hex >> 16 & 0xff) / 255, green: CGFloat(hex >> 8 & 0xff) / 255, blue: CGFloat(hex & 0xff) / 255, alpha: a)
 }
 let papel: UInt32 = 0xf5f4f0
-let fondoParado = rgb(0x070708)    // ink-1000: parado, el juego va arriba y los botones abajo, sobre negro
+let fondoParado = rgb(0x070708)    // ink-1000: parado, alrededor del juego (y la tapa del Duo cerrado), negro
 let luna = rgb(0x5fd6c6)           // teal-300, la luna de la marca
 /// El aire alrededor del botón «Orbital» (abre la pausa): lejos de lo que se aprieta sin mirar (revisión del 8 dic: quedaba a
 /// 9 puntos de R, de Start y de la palanca).
 let aireDelMenu: CGFloat = 14
 
-/// Cómo se dibuja un control: sobre el juego (acostado) lleva sombra para leerse sobre cualquier color; apretado, se enciende.
+/// JC-B (Fer, 15 dic 2026: «vamos con tus sugerencias»): de pie, la zona de los botones es el cuerpo de la consola, de su
+/// color (el morado del GBA, el índigo del GameCube, el negro de la Xbox…), y encima van los mismos botones de vidrio;
+/// acostado no hay cuerpo: el vidrio flota sobre el juego. Oscuros a propósito: el vidrio y su letra en papel se leen encima.
+let cuerpos: [String: UInt32] = [
+    "gba": 0x342a78, "gbc": 0x45173c, "nds": 0x1d3460, "gamecube": 0x31276a, "xbox": 0x1a1b1d,
+]
+
+/// El cuerpo de la consola en `zona`: su color, un poco más claro arriba y más hondo abajo (la luz viene de arriba), con una
+/// orilla de luz fina donde empieza, como el canto del plástico. Sin brillos. Las pantallas del juego (`huecos`, la de abajo
+/// del DS) quedan abiertas: el cuerpo las rodea, nunca las tapa.
+func cuerpoDeConsola(_ ctx: CGContext, _ zona: CGRect, color: UInt32, huecos: [CGRect] = []) {
+    ctx.saveGState()
+    defer { ctx.restoreGState() }
+    ctx.addRect(zona); for h in huecos where h.intersects(zona) { ctx.addRect(h.intersection(zona)) }
+    ctx.clip(using: .evenOdd)
+    ctx.setFillColor(rgb(color)); ctx.fill(zona)
+    pintarPapel(ctx, zona, color: mezclar(color, 0.1)) { g in
+        g.drawLinearGradient(gris([(0.7, 1), (0, 1)], [0, 0.35]), start: CGPoint(x: zona.midX, y: zona.minY),
+                             end: CGPoint(x: zona.midX, y: zona.maxY), options: [])
+    }
+    pintarPapel(ctx, zona, color: mezclar(color, -0.45)) { g in
+        g.drawLinearGradient(gris([(0, 1), (1, 1)], [0.3, 1]), start: CGPoint(x: zona.midX, y: zona.minY),
+                             end: CGPoint(x: zona.midX, y: zona.maxY), options: [])
+    }
+    ctx.setFillColor(rgb(papel, 0.1)); ctx.fill(CGRect(x: zona.minX, y: zona.minY, width: zona.width, height: 1))
+}
+
+/// Cómo se dibuja un control: sobre el juego (acostado) o sobre el cuerpo de la consola (de pie) lleva una sombra suave
+/// abajo, como si saliera de la consola (JC-A, 15 dic 2026); sobre negro no (ensuciaba la pantalla de al lado). Apretado, se
+/// enciende.
 struct Vidrio {
     var presionado = false
     var sobreJuego = false
+    var sobreCuerpo = false
     /// El color del botón en la consola de verdad (Fer, 8 dic 2026: «pon los colores que tenía la consola en los botones»):
     /// A verde y B roja en GameCube, A B X Y de colores en Xbox, A y B magenta en Game Boy… nil = vidrio sin color.
     var tinte: UInt32? = nil
@@ -44,7 +74,8 @@ struct Vidrio {
     var cuerpoAbajoFijo: CGFloat?
     var cuerpoArriba: CGFloat { cuerpoArribaFijo ?? (presionado ? 0.34 : (sobreJuego ? 0.14 : 0.1)) }
     var cuerpoAbajo: CGFloat { cuerpoAbajoFijo ?? (presionado ? 0.2 : (sobreJuego ? 0.06 : 0.03)) }
-    var brillo: CGFloat { presionado ? 0.3 : 0.16 }
+    /// Sin brillos (JC-A): el reflejo de arriba solo cuando el dedo lo enciende.
+    var brillo: CGFloat { presionado ? 0.3 : 0 }
     /// La banda de luz justo adentro de la orilla: el grosor del vidrio que dobla la luz.
     var lente: CGFloat { presionado ? 0.2 : 0.11 }
     var filoClaro: CGFloat { presionado ? 0.95 : 0.75 }
@@ -101,12 +132,14 @@ func vidrio(_ ctx: CGContext, _ figura: CGPath, _ v: Vidrio) {
     let caja = figura.boundingBoxOfPath
     let lado = min(caja.width, caja.height)
     let grosor = max(1, min(1.6, lado / 40))
-    // 1. La sombra: sobre el juego, para que el botón se despegue de un cielo claro; sobre negro no hace falta.
-    if v.sobreJuego {
+    // 1. La sombra suave abajo (JC-A): el botón sale de la consola o se despega de un cielo claro; sobre negro no hace falta.
+    if v.sobreJuego || v.sobreCuerpo {
         // Solo afuera: adentro el vidrio deja ver el juego tal cual (la primera vuelta lo ahumaba).
         ctx.saveGState()
         ctx.addRect(caja.insetBy(dx: -lado, dy: -lado)); ctx.addPath(figura); ctx.clip(using: .evenOdd)
-        ctx.setShadow(offset: CGSize(width: 0, height: lado * 0.05), blur: lado * 0.24, color: rgb(0x000000, v.presionado ? 0.2 : 0.3))
+        // Apretado baja: el botón se hunde y su sombra se acorta.
+        ctx.setShadow(offset: CGSize(width: 0, height: lado * (v.presionado ? 0.03 : 0.07)), blur: lado * 0.16,
+                      color: rgb(0x000000, v.presionado ? 0.22 : (v.sobreCuerpo ? 0.42 : 0.32)))
         ctx.addPath(figura); ctx.setFillColor(rgb(0x000000, 1)); ctx.fillPath()
         ctx.restoreGState()
     }
@@ -264,13 +297,12 @@ func hombro(_ ctx: CGContext, _ r: CGRect, _ letra: String, izquierda: Bool, _ v
     return c
 }
 
-/// La cruz: un solo vidrio con brazos redondeados y una flechita suave en cada punta; el centro, hundido.
+/// La cruz: una sola pieza de vidrio con brazos redondeados y el centro hundido, sin flechas (JC-A, 15 dic 2026: las
+/// flechas grandes la hacían ver de juguete; el dedo encuentra cada brazo por su forma).
 func cruz(_ ctx: CGContext, _ r: CGRect, _ v: Vidrio) {
     let lado = min(r.width, r.height) * 0.94
     let c = CGRect(x: r.midX - lado / 2, y: r.midY - lado / 2, width: lado, height: lado)
     let b = lado * 0.34, cx = c.midX, cy = c.midY, radio = b * 0.32
-    let h = CGRect(x: c.minX, y: cy - b / 2, width: c.width, height: b), vert = CGRect(x: cx - b / 2, y: c.minY, width: b, height: c.height)
-    _ = (h, vert)
     // Una sola orilla de 12 esquinas (unir dos rectángulos dejaba costuras por dentro y cuadritos oscuros, 4 dic).
     let x0 = c.minX, x1 = cx - b / 2, x2 = cx + b / 2, x3 = c.maxX, y0 = c.minY, y1 = cy - b / 2, y2 = cy + b / 2, y3 = c.maxY
     let puntos = [CGPoint(x: x1, y: y0), CGPoint(x: x2, y: y0), CGPoint(x: x2, y: y1), CGPoint(x: x3, y: y1), CGPoint(x: x3, y: y2),
@@ -286,29 +318,9 @@ func cruz(_ ctx: CGContext, _ r: CGRect, _ v: Vidrio) {
     figura.closeSubpath()
     vidrio(ctx, figura, v)
     // El centro hundido: un círculo apenas más oscuro.
-    let hueco = b * 0.5
+    let hueco = b * 0.56
     ctx.addEllipse(in: CGRect(x: cx - hueco / 2, y: cy - hueco / 2, width: hueco, height: hueco))
-    ctx.setFillColor(rgb(0x000000, 0.14)); ctx.fillPath()
-    // Las flechitas: triángulos con la punta redonda.
-    ctx.saveGState()
-    if v.sobreJuego { ctx.setShadow(offset: .zero, blur: 3, color: rgb(0x000000, 0.4)) }
-    ctx.beginTransparencyLayer(auxiliaryInfo: nil)   // una sola sombra para todas las flechas (si no, se ven huecas)
-    // Opaca: una flecha con alfa sobre el vidrio dejaba un cuadrito oscuro alrededor al pasar a la pantalla (4 dic).
-    let flecha = v.presionado ? rgb(papel) : rgb(0xc4c3bf)
-    ctx.setFillColor(flecha)
-    let a = b * 0.2
-    for (dx, dy) in [(0.0, -1.0), (0.0, 1.0), (-1.0, 0.0), (1.0, 0.0)] {
-        let tip = CGPoint(x: cx + dx * (lado / 2 - b * 0.3), y: cy + dy * (lado / 2 - b * 0.3))
-        let base = CGPoint(x: tip.x - dx * a * 1.5, y: tip.y - dy * a * 1.5)
-        let tri = CGMutablePath()
-        tri.move(to: tip)
-        tri.addLine(to: CGPoint(x: base.x + dy * a, y: base.y + dx * a))
-        tri.addLine(to: CGPoint(x: base.x - dy * a, y: base.y - dx * a))
-        tri.closeSubpath()
-        ctx.addPath(tri); ctx.setLineWidth(a * 0.35); ctx.setLineJoin(.round); ctx.setStrokeColor(flecha); ctx.drawPath(using: .fillStroke)
-    }
-    ctx.endTransparencyLayer()
-    ctx.restoreGState()
+    ctx.setFillColor(rgb(0x000000, 0.18)); ctx.fillPath()
 }
 
 /// Un botón ancho que no es hombro (la Y de GameCube): una cápsula al centro de su área, con la letra grande.
@@ -318,11 +330,25 @@ func capsulaConLetra(_ ctx: CGContext, _ r: CGRect, _ letra: String, _ v: Vidrio
     texto(ctx, letra, centro: CGPoint(x: c.midX, y: c.midY), alto: c.height * 0.42, color: v.letra, peso: v.peso, sombra: v.sobreJuego)
 }
 
-/// Start, Select, Back: una cápsula chica con su nombre adentro (antes iba afuera, tenue y suelto).
+/// Start, Select, Back (JC-A, 15 dic 2026): un botón redondo y chico con su nombre abajo, como en la consola (antes, una
+/// cápsula con el nombre adentro). Devuelve lo que se ve, el botón y su nombre juntos: eso es lo que debe caber en el toque.
 func medidaPildora(_ r: CGRect, _ nombre: String) -> CGRect {
-    let alto = max(18, min(r.height * 0.9, 24))
-    let ancho = anchoDeTexto(nombre, alto: alto * 0.5, peso: .medium) + alto * 1.1
-    return CGRect(x: r.midX - ancho / 2, y: r.midY - alto / 2, width: ancho, height: alto)
+    let alto = altoDeRedondo(r)
+    let m = medidasDeRedondo(alto)
+    let ancho = max(m.boton, anchoDeTexto(nombre, alto: m.letra, peso: .medium) + 2)
+    let total = m.boton + m.aire + m.letra * 1.2
+    return CGRect(x: r.midX - ancho / 2, y: r.midY - total / 2, width: ancho, height: total)
+}
+
+/// El alto de referencia de Start y Select: el de su toque, entre 20 y `topeDeRedondo` puntos de la piel. En Delta el tope es
+/// 42: con 26, de pie, crecer su marco no los agrandaba (Fer, 15 dic 2026: «están muy chiquitos»).
+/// El tope: 26 en Xbox y GameCube; las pieles de Delta lo suben al armarse (`hacer-piel.swift`).
+var topeDeRedondo: CGFloat = 26
+func altoDeRedondo(_ r: CGRect) -> CGFloat { max(20, min(r.height * 0.9, topeDeRedondo)) }
+
+/// El botón, el aire y la letra de Start y Select para un alto de referencia.
+func medidasDeRedondo(_ alto: CGFloat) -> (boton: CGFloat, aire: CGFloat, letra: CGFloat) {
+    (alto * 0.82, alto * 0.1, alto * 0.44)
 }
 
 /// La cápsula dentro de su área de toque: si el toque de Delta se va a un lado (Start del DS en iPhones viejos), la
@@ -336,9 +362,12 @@ func pildoraDentro(_ r: CGRect, _ nombre: String, toque: CGRect) -> CGRect {
 }
 
 func pildora(_ ctx: CGContext, _ r: CGRect, _ nombre: String, _ v: Vidrio, toque: CGRect? = nil) -> CGRect {
-    let p = toque.map { pildoraDentro(r, nombre, toque: $0) } ?? medidaPildora(r, nombre), alto = p.height
-    vidrio(ctx, capsula(p), v)
-    texto(ctx, nombre, centro: CGPoint(x: p.midX, y: p.midY), alto: alto * 0.5, color: v.letraTenue, peso: .medium, sombra: v.sobreJuego)
+    let p = toque.map { pildoraDentro(r, nombre, toque: $0) } ?? medidaPildora(r, nombre)
+    let m = medidasDeRedondo(altoDeRedondo(r))
+    let boton = CGRect(x: p.midX - m.boton / 2, y: p.minY, width: m.boton, height: m.boton)
+    vidrio(ctx, CGPath(ellipseIn: boton, transform: nil), v)
+    texto(ctx, nombre, centro: CGPoint(x: p.midX, y: boton.maxY + m.aire + m.letra * 0.6), alto: m.letra, color: v.letraTenue,
+          peso: .medium, sombra: v.sobreJuego)
     return p
 }
 

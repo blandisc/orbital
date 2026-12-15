@@ -1,8 +1,9 @@
 // CT-A (Fernando, 3 dic 2026: «me gusta más el tipo minimalista»): el control de Orbital para las apps de consola (Xbox en
 // DukeX, GameCube en iCube), el mismo en todas. El juego ocupa la pantalla (acostado, todo el alto; parado, arriba) y los
 // botones flotan encima, sueltos y transparentes: un disco de vidrio con borde claro y su letra en papel, la cruz, las
-// palancas y, en el lugar del menú, la marca «◉ Orbital», que abre la pausa de Orbital. La piel es «translucent»: la app la
-// dibuja encima del juego con la transparencia de «Qué tanto se ven» (Ajustes para jugar). Las medidas del tacto no cambian,
+// palancas y, en el lugar del menú, la marca «◉ Orbital», que abre la pausa de Orbital. Acostado la piel es «translucent»: la
+// app la dibuja encima del juego con la transparencia de «Qué tanto se ven» (Ajustes para jugar); de pie, la franja de los
+// botones es el cuerpo de la consola, de su color, y va entera (JC-B, 15 dic 2026). Las medidas del tacto no cambian,
 // salvo el menú, que crece hasta abarcar la marca. Con un control conectado, las apps esconden la piel solas.
 //
 // Uso (corre en la Mac):
@@ -12,6 +13,8 @@
 let args = CommandLine.arguments
 guard args.count == 4 else { FileHandle.standardError.write("Uso: piel-transparente <Original.manicskin> <salida.manicskin> <consola>\n".data(using: .utf8)!); exit(1) }
 let origen = URL(fileURLWithPath: args[1]), salida = URL(fileURLWithPath: args[2]), consola = args[3]
+// Xbox acostado: Back y Start crecen con su casilla (Fer, 15 dic 2026); GameCube se queda en 26.
+if consola == "xbox" { topeDeRedondo = 34 }
 
 let trabajo = FileManager.default.temporaryDirectory.appendingPathComponent("piel-transparente-\(UUID().uuidString)")
 try FileManager.default.createDirectory(at: trabajo, withIntermediateDirectories: true)
@@ -248,8 +251,8 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
         let bs = renglon(izq, &y, m, 2), menu = renglon(izq, &y, m)[0]
         casilla["l2"] = hombros[0]; casilla["l1"] = hombros[1]
         casilla["l3"] = ls; dibujo["l3"] = cuadro(ls, 36)
-        casilla["select"] = bs[0]; dibujo["select"] = centrado(bs[0], 50, 26)
-        casilla["start"] = bs[1]; dibujo["start"] = centrado(bs[1], 50, 26)
+        casilla["select"] = bs[0]; dibujo["select"] = centrado(bs[0], 62, 34)
+        casilla["start"] = bs[1]; dibujo["start"] = centrado(bs[1], 62, 34)
         casilla["menu"] = menu
         derechaDeXbox()
     } else {
@@ -267,14 +270,15 @@ func acomodarAcostado(_ items: [[String: Any]], juego: CGRect, tam: CGSize, mini
         ponerCruz(CGRect(x: izq.minX, y: y, width: izq.width, height: cruzLado)); y += cruzLado + aire + hueco
         let bs = renglon(izq, &y, m, 2), menu = renglon(izq, &y, m)[0]
         casilla["l2"] = hombros[0]; casilla["l1"] = hombros[1]
-        casilla["select"] = bs[0]; dibujo["select"] = centrado(bs[0], 50, 26)
-        casilla["start"] = bs[1]; dibujo["start"] = centrado(bs[1], 50, 26)
+        casilla["select"] = bs[0]; dibujo["select"] = centrado(bs[0], 62, 34)
+        casilla["start"] = bs[1]; dibujo["start"] = centrado(bs[1], 62, 34)
         casilla["l3"] = ls; dibujo["l3"] = cuadro(ls, 36)
         casilla["menu"] = menu
         derechaDeXbox()
     }
     // «Orbital» con su ancho de siempre, al centro de su casilla (menuGrande lo corre 4 a la izquierda al crecerlo).
-    if let c = casilla["menu"] { dibujo["menu"] = centrado(c, 94, 30).offsetBy(dx: 4, dy: 0) }
+    // Xbox, un poco más grande (Fer, 15 dic 2026: Back, Start y Orbital «un poquito más grandes en modo acostado»).
+    if let c = casilla["menu"] { dibujo["menu"] = (consola == "xbox" ? centrado(c, 104, 36) : centrado(c, 94, 30)).offsetBy(dx: 4, dy: 0) }
     // Regla (14 dic 2026): acostado, cada casilla mide `minimo` por lado, no se encima con otra ni toca el juego; si no, la
     // piel no se arma.
     var fallas: [String] = []
@@ -344,10 +348,13 @@ func parado(_ items: [[String: Any]], tam: CGSize, franja alto: CGFloat) -> [[St
         ]
         palancaIzq = r(4, 626, 100, 100); cruzMarco = r(108, 716, 80, 80); palancaDer = r(309, 734, 62, 62)
     } else {
+        // La franja baja (el SE y el Duo abierto) no tiene alto para CX-B sin que la cruz baje de 44 por brazo (lo midió el
+        // revisor, 15 dic 2026): se queda el acomodo de antes, sin LS ni RS (doble toque en su palanca) y con Back y Start lo
+        // más abajo que caben, al centro. CX-B entero va en la alta y la media (`paradoAlto`).
         lugar = [
             "l2": r(4, 614, 68, 46), "l1": r(76, 614, 68, 46), "menu": r(160, 620, 94, 30),
             "r1": r(270, 614, 68, 46), "r2": r(342, 614, 68, 46),
-            "select": r(110, 668, 54, 46), "start": r(214, 668, 54, 46), "l3": r(110, 718, 46, 46), "r3": r(222, 718, 46, 46),
+            "select": r(110, 708, 54, 46), "start": r(214, 708, 54, 46),
             // ABXY a 49 de renglón: en el SE (375 de ancho) cada toque llega a 44 sin pisar al de al lado (14 dic 2026).
             "y": r(318, 664, 46, 46), "x": r(272, 713, 46, 46), "b": r(364, 713, 46, 46), "a": r(318, 762, 46, 46),
         ]
@@ -428,26 +435,36 @@ func paradoAlto(alto: CGFloat, tam: CGSize) -> (lugar: [String: CGRect], palanca
         let cruz = min(grande, 140), c = min(grande, tres ? 110 : 100)
         return (lugar, palancaIzq, CGRect(x: w - 14 - c, y: pie - c, width: c, height: c), CGRect(x: 14, y: pie - cruz, width: cruz, height: cruz))
     }
+    // CX-B (Fer, 15 dic 2026: «Start, Back y Orbital… hasta abajo en modo parado»): dos renglones grandes para los pulgares y,
+    // pegado al pie, Back · Orbital · Start. Arriba la cruz (izquierda) y la palanca de la cámara (derecha); abajo, bajo los
+    // pulgares, la palanca de moverse y A B X Y. LS y RS: doble toque en su palanca.
+    // La alta, con su renglón propio al pie; la media (el SE, el Duo cerrado) no tiene alto para él sin achicar la cruz: ahí
+    // Back y Start van al pie en el hueco del centro, entre la palanca y A B X Y, y «Orbital» justo encima.
+    let fila: CGFloat = 46, yb = pie - fila
+    let grandeB = tres ? (yb - 8 - y0 - 8) / 2 : (pie - y0 - 8) / 2, y1b = y0 + grandeB + 8
     lugar = ["l2": CGRect(x: 4, y: top, width: 68, height: 46), "l1": CGRect(x: 76, y: top, width: 68, height: 46),
-             "menu": CGRect(x: 160, y: top + 6, width: 94, height: 30),
-             "r1": CGRect(x: 270, y: top, width: 68, height: 46), "r2": CGRect(x: 342, y: top, width: 68, height: 46),
-             "select": CGRect(x: w / 2 - 120, y: y1 + 2, width: 54, height: 46), "l3": CGRect(x: w / 2 - 56, y: y1 + 2, width: 46, height: 46),
-             "r3": CGRect(x: w / 2 + 10, y: y1 + 2, width: 46, height: 46), "start": CGRect(x: w / 2 + 66, y: y1 + 2, width: 54, height: 46)]
-    if !tres {
-        let gx = w / 2 - 56, gy = pie - grande / 2 - 48
-        lugar["select"] = CGRect(x: gx, y: gy, width: 54, height: 46); lugar["start"] = CGRect(x: gx + 58, y: gy, width: 54, height: 46)
-        lugar["l3"] = CGRect(x: gx + 4, y: gy + 50, width: 46, height: 46); lugar["r3"] = CGRect(x: gx + 62, y: gy + 50, width: 46, height: 46)
-    }
-    // A B X Y en diamante, cada uno de `d`, a la derecha del renglón de arriba.
-    let d = min(64, (grande - 8) / 3), e = d * 1.05
-    let cx = w - 8 - d / 2 - e, cy = y0 + grande / 2
+             "r1": CGRect(x: w - 144, y: top, width: 68, height: 46), "r2": CGRect(x: w - 72, y: top, width: 68, height: 46),
+             "select": CGRect(x: w / 2 - 47 - 8 - 58, y: yb, width: 58, height: fila), "menu": CGRect(x: w / 2 - 47, y: yb + 8, width: 94, height: 30),
+             "start": CGRect(x: w / 2 + 47 + 8, y: yb, width: 58, height: fila)]
+    // A B X Y en diamante, cada uno de `d`, a la derecha del renglón de abajo.
+    let d = min(64, (grandeB - 8) / 3), e = d * 1.05
+    let cx = w - 8 - d / 2 - e, cy = y1b + grandeB / 2
     lugar["y"] = CGRect(x: cx - d / 2, y: cy - e - d / 2, width: d, height: d)
     lugar["x"] = CGRect(x: cx - e - d / 2, y: cy - d / 2, width: d, height: d)
     lugar["b"] = CGRect(x: cx + e - d / 2, y: cy - d / 2, width: d, height: d)
     lugar["a"] = CGRect(x: cx - d / 2, y: cy + e - d / 2, width: d, height: d)
-    let abajo = min(grande, tres ? 150 : 130), cruz = min(grande, tres ? 150 : 140)   // la cruz, con brazos de 44
-    return (lugar, palancaIzq, CGRect(x: w - 10 - abajo, y: pie - abajo, width: abajo, height: abajo),
-            CGRect(x: 10, y: pie - cruz, width: cruz, height: cruz))
+    // En la media la palanca de moverse mide 128 para que Back y Start quepan entre ella y A B X Y con su toque de 44.
+    let palancaB = min(grandeB, tres ? 150 : 128), camara = min(grandeB, tres ? 150 : 130), cruz = min(grandeB, tres ? 150 : 140)
+    let moverse = CGRect(x: 10, y: y1b + (grandeB - palancaB) / 2, width: palancaB, height: palancaB)
+    if !tres, let x = lugar["x"] {
+        let izq = moverse.maxX + 4, der = x.minX - 4, ancho = (der - izq - 4) / 2
+        lugar["select"] = CGRect(x: izq, y: yb, width: ancho, height: fila)
+        lugar["start"] = CGRect(x: der - ancho, y: yb, width: ancho, height: fila)
+        let m = min(94, der - izq)
+        lugar["menu"] = CGRect(x: (izq + der) / 2 - m / 2, y: yb - 8 - 30, width: m, height: 30)
+    }
+    return (lugar, moverse, CGRect(x: w - 10 - camara, y: y0 + (grandeB - camara) / 2, width: camara, height: camara),
+            CGRect(x: 10, y: y0 + (grandeB - cruz) / 2, width: cruz, height: cruz))
 }
 
 /// La franja de `parado` (la baja, de 248 o 220) crecida hasta `alto`: el renglón de arriba (gatillos, «Orbital») sube al
@@ -591,14 +608,18 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         // Parado: negro solo de la franja de botones para abajo (8 puntos de la piel arriba del primero); arriba, transparente.
         // En una pantalla más ancha que la piel (el Duo) la app usa solo esa franja y la crece hasta el ancho, con el juego
         // arriba (Fer, 8 dic 2026: «no llena la pantalla»); un negro desde el hueco taparía el juego.
+        // JC-B (15 dic 2026): esa franja es el cuerpo de la consola, de su color (índigo el GameCube, negro la Xbox).
+        var cuerpo: CGRect?
         if !acostado {
             let pie = max(0, (items.compactMap { rect($0["frame"]) }.map(\.minY).min() ?? 0) - 8)
-            ctx.setFillColor(fondoParado); ctx.fill(CGRect(x: 0, y: pie, width: tam.width, height: tam.height - pie))
+            cuerpo = CGRect(x: 0, y: pie, width: tam.width, height: tam.height - pie)
+            if let cuerpo { cuerpoDeConsola(ctx, cuerpo, color: cuerpos[consola] ?? 0x070708, huecos: pantallas) }
         }
         var dibujados: Set<String> = []   // un botón repetido (la piel de Xbox trae RT dos veces) se toca, pero se dibuja una vez
         for item in items {
             guard let r = rect(item["frame"]) else { continue }
-            var v = Vidrio(presionado: presionado, sobreJuego: acostado && pantallas.contains { $0.intersects(r) })
+            var v = Vidrio(presionado: presionado, sobreJuego: acostado && pantallas.contains { $0.intersects(r) },
+                           sobreCuerpo: cuerpo?.intersects(r) == true)
             if let i = item["inputs"] as? [String], i.count == 1 { v.tinte = colores[consola]?[i[0]] }
             if let d = item["inputs"] as? [String: String], d["up"] != nil {
                 if item["thumbstick"] != nil { aro(ctx, r, v) } else { cruz(ctx, r, v) }

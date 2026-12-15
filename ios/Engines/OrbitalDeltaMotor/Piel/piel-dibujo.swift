@@ -65,8 +65,8 @@ let colores: [String: [String: UInt32]] = [
     "gba": ["a": 0x7a68d8, "b": 0x7a68d8],
 ]
 
-/// El tono de cada consola para el vidrio sin color (la cruz, L y R, Start y Select) y el resplandor del fondo (11 dic 2026:
-/// «los sigo viendo crudos»). Oscuro: se lee como vidrio ahumado de color, no como pintura.
+/// El tono de cada consola para el vidrio sin color (la cruz, L y R, Start y Select) (11 dic 2026: «los sigo viendo
+/// crudos»). Oscuro: se lee como vidrio ahumado de color, no como pintura. De pie, sobre el cuerpo, va más claro.
 let tonos: [String: UInt32] = ["gba": 0x3a3488, "gbc": 0x6a2058, "nds": 0x2c5290]
 
 /// El área de toque mínima de un botón chico (Start, Select, el menú), en puntos de la piel. Apple pide 44 en pantalla; la
@@ -172,7 +172,9 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         var grande = fijo ? r : menuGrande(r, otros: marcos, tam: tam)
         // Sin lugar con todo su aire (GBA en el Duo abierto acostado): con el aire de antes, antes que tapar el juego.
         if !fijo, juego.contains(where: { $0.intersects(grande) }) { grande = menuGrande(r, otros: marcos, tam: tam, aire: 6) }
-        if juego.contains(where: { $0.intersects(grande) }) {
+        // Salvo GB y GBA acostados (CL-A, Fer, 15 dic 2026): el juego va a todo lo alto y Orbital flota encima, transparente.
+        let flotaSobreElJuego = acostado && (consola == "gba" || consola == "gbc")
+        if !flotaSobreElJuego, juego.contains(where: { $0.intersects(grande) }) {
             falloDePiel = "El botón «Orbital» taparía el juego en \(consola) \(Int(tam.width))×\(Int(tam.height))\n"
             return nil
         }
@@ -253,27 +255,27 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
         let ctx = CGContext(destino as CFURL, mediaBox: &caja, nil)!
         ctx.beginPDFPage(nil)
         ctx.translateBy(x: 0, y: tam.height); ctx.scaleBy(x: 1, y: -1)   // como la piel: y hacia abajo
-        // Parado: negro alrededor del juego, con el hueco de cada pantalla abierto. Acostado: sin fondo (CT-A).
+        // Parado: negro alrededor del juego, con el hueco de cada pantalla abierto, y abajo el cuerpo de la consola (JC-B).
+        // Acostado: sin fondo (CT-A).
+        var cuerpo: CGRect?
         if !acostado {
             ctx.addRect(caja); for p in pantallas { ctx.addRect(p) }
             ctx.setFillColor(fondoParado); ctx.fillPath(using: .evenOdd)
-            // Un resplandor del color de la consola detrás de los botones: el fondo deja de ser negro liso.
-            if let tono = tonos[consola] {
-                let abajoDelJuego = juego.map(\.maxY).filter { $0 < tam.height - 40 }.max() ?? 0
-                let zona = CGRect(x: 0, y: abajoDelJuego, width: tam.width, height: tam.height - abajoDelJuego)
-                pintarPapel(ctx, zona, color: tono) { g in
-                    let c = CGPoint(x: zona.midX, y: zona.minY + zona.height * 0.42)
-                    g.drawRadialGradient(gris([(0.26, 1), (0.08, 1), (0, 1)], [0, 0.6, 1]), startCenter: c, startRadius: 0,
-                                         endCenter: c, endRadius: max(zona.width, zona.height) * 0.72, options: [])
-                }
+            if let zona = zonaDelCuerpo(items, juego: juego, tam: tam, tipo: tipo), let color = cuerpos[consola] {
+                cuerpoDeConsola(ctx, zona, color: color, huecos: pantallas)
+                cuerpo = zona
             }
         }
         for item in items {
             guard let r = rect(item["frame"]) else { continue }
             // Sombra solo si el botón pisa el juego: sobre negro (el DS acostado, las orillas) ensuciaba la pantalla de al lado.
-            var v = Vidrio(presionado: presionado, sobreJuego: acostado && juego.contains { $0.intersects(r) })
+            var v = Vidrio(presionado: presionado, sobreJuego: acostado && juego.contains { $0.intersects(r) },
+                           sobreCuerpo: cuerpo?.intersects(r) == true)
             if let i = item["inputs"] as? [String], i.count == 1 { v.tinte = colores[consola]?[i[0]] }
-            if v.tinte == nil, (item["inputs"] as? [String]) != ["menu"] { v.veladura = tonos[consola] }
+            // Sobre el cuerpo, el tono de la consola más claro: del mismo tono que el cuerpo, la cruz se perdía en él.
+            if v.tinte == nil, (item["inputs"] as? [String]) != ["menu"] {
+                v.veladura = tonos[consola].map { v.sobreCuerpo ? mezclar($0, 0.32) : $0 }
+            }
             if let d = item["inputs"] as? [String: String] {
                 if d["up"] != nil { cruz(ctx, r, v) }           // la cruz; la pantalla táctil del DS no se dibuja
             } else if let inputs = item["inputs"] as? [String] {
@@ -315,6 +317,18 @@ func dibujar(_ rep: [String: Any], en url: URL, apretado urlApretado: URL, acost
     return items
 }
 
+/// Dónde va el cuerpo de la consola de pie (JC-B): de lo último del juego para abajo. En el Duo abierto la pantalla es tan
+/// alta que el cuerpo ocupaba mucho: ahí es una franja más baja, desde un poco arriba del primer botón. Sin botones (la tapa
+/// del Duo cerrado), sin cuerpo.
+func zonaDelCuerpo(_ items: [[String: Any]], juego: [CGRect], tam: CGSize, tipo: String) -> CGRect? {
+    let botones = items.filter { ($0["inputs"] as? [String: String])?["x"] == nil }.compactMap { rect($0["frame"]) }
+    guard let primero = botones.map(\.minY).min() else { return nil }
+    // Lo que no es juego de arriba a abajo: el juego que queda arriba de los botones.
+    let abajoDelJuego = juego.map(\.maxY).filter { $0 <= primero + 1 }.max() ?? 0
+    let tope = tipo == "inner" ? max(abajoDelJuego, primero - 28) : abajoDelJuego
+    return CGRect(x: 0, y: tope, width: tam.width, height: tam.height - tope)
+}
+
 // MARK: Como Delta (Fer, 13 dic 2026: «la distribución de teclas como Delta»)
 
 // Regla: los botones van donde los pone Delta, en cada postura. En el Duo abierto Delta usa la piel de iPad cuando la consola
@@ -354,7 +368,10 @@ func orbitalArribaAlCentro(_ rep: [String: Any], tipo: String) -> [String: Any] 
     var pantallas = rep["screens"] as? [[String: Any]] ?? []
     let marcos = pantallas.map { rect($0["outputFrame"]) }
     let juego = marcos.compactMap { $0 }.isEmpty ? pantallaDelJuego(rep, tam: tam, acostado: true) : marcos.compactMap { $0 }
-    if let tope = juego.map(\.minY).min(), let fondo = juego.map(\.maxY).max(), tope < franja,
+    // CL-A (Fer, 15 dic 2026: «acostado quiero que sea más grande el juego»): en Game Boy y Game Boy Advance el juego va a
+    // todo lo alto y Orbital flota encima, transparente; ya no se achica para dejarle su franja. El DS sí la deja.
+    let juegoATodoLoAlto = consola == "gba" || consola == "gbc"
+    if !juegoATodoLoAlto, let tope = juego.map(\.minY).min(), let fondo = juego.map(\.maxY).max(), tope < franja,
        juego.contains(where: { $0.intersects(zona) }) {
         let f = (fondo - franja) / (fondo - tope)
         func bajar(_ m: CGRect) -> CGRect {
@@ -381,10 +398,112 @@ func orbitalArribaAlCentro(_ rep: [String: Any], tipo: String) -> [String: Any] 
 /// Lo que se le hace a una postura de Delta antes de dibujarla, igual en `hacer-piel.swift` y en la prueba de toques
 /// (séptima revisión del 14 dic 2026): el DS parado del Duo abierto agranda su pantalla de arriba, de pie ninguna pantalla
 /// entra bajo la isla y, acostado, «Orbital» va arriba al centro.
+/// CL-A (Fer, 15 dic 2026: «acostado quiero que sea más grande el juego»): en GB y GBA acostados el juego va a todo lo alto,
+/// centrado. El GB de Delta traía su lugar del juego chico (322 de ancho en el 17 Pro, de 402 de alto).
+func juegoATodoLoAlto(_ rep: [String: Any]) -> [String: Any] {
+    guard consola == "gba" || consola == "gbc", let tamD = rep["mappingSize"] as? [String: Double],
+          let w = tamD["width"], let h = tamD["height"], w > h else { return rep }
+    let tam = CGSize(width: w, height: h)
+    var pantallas = rep["screens"] as? [[String: Any]] ?? []
+    guard let m = (pantallas.isEmpty ? rect(rep["gameScreenFrame"]) : rect(pantallas[0]["outputFrame"])), m.height < tam.height - 1 else { return rep }
+    let ancho = min(tam.width, m.width * tam.height / m.height)
+    let lleno = CGRect(x: (tam.width - ancho) / 2, y: 0, width: ancho, height: ancho * m.height / m.width).integral
+    var rep = rep
+    if pantallas.isEmpty { rep["gameScreenFrame"] = dict(lleno) } else { pantallas[0]["outputFrame"] = dict(lleno); rep["screens"] = pantallas }
+    return rep
+}
+
 func prepararPostura(_ rep: [String: Any], tipo: String, acostado: Bool, dsDelDuo: Bool) -> [String: Any] {
     var rep = dsDelDuo && !acostado ? dsParadoMasGrande(rep) : rep
     rep = sinIsla(rep, tipo: tipo, acostado: acostado)
-    if acostado { rep = orbitalArribaAlCentro(rep, tipo: tipo) } else { rep = hombrosSobreSusBotones(rep) }
+    // De pie, Select · Orbital · Start al centro, salvo el DS: su pantalla de abajo se toca.
+    if acostado { rep = orbitalArribaAlCentro(juegoATodoLoAlto(rep), tipo: tipo) } else { rep = hombrosSobreSusBotones(rep); if consola != "nds" { rep = selectOrbitalStart(rep, tipo: tipo) } }
+    return rep
+}
+
+/// Regla (Fer, 15 dic 2026: «Start y Select en el centro y en medio Orbital. Porque en ese lugar Orbital lo vas a picar sin
+/// querer con la mano»): de pie, abajo y al centro van Select · «◉ Orbital» · Start, en una fila a la altura de Start y
+/// Select de Delta. Lejos de la esquina donde descansa el pulgar. Cada uno conserva su tamaño; entre toques, `aireDelMenu`.
+/// Cuánto crecen Select y Start de pie sobre la medida de Delta.
+let selectStartCrece: CGFloat = 1.6
+func selectOrbitalStart(_ rep: [String: Any], tipo: String) -> [String: Any] {
+    guard let tamD = rep["mappingSize"] as? [String: Double], let w = tamD["width"], let h = tamD["height"],
+          var items = rep["items"] as? [[String: Any]],
+          let m = items.firstIndex(where: { ($0["inputs"] as? [String]) == ["menu"] }),
+          let s = items.firstIndex(where: { ($0["inputs"] as? [String]) == ["select"] }),
+          let t = items.firstIndex(where: { ($0["inputs"] as? [String]) == ["start"] }),
+          let sel0 = rect(items[s]["frame"]), let sta0 = rect(items[t]["frame"]) else { return rep }
+    // Más grandes que los de Delta (Fer, 15 dic 2026: «Start y Select un poquito más grandes»): se tocan sin buscarlos.
+    func crecer(_ r: CGRect) -> CGRect { r.insetBy(dx: -r.width * (selectStartCrece - 1) / 2, dy: -r.height * (selectStartCrece - 1) / 2) }
+    let sel = crecer(sel0), sta = crecer(sta0)
+    let tam = CGSize(width: w, height: h)
+    // De pie aunque la piel solo mida la zona de botones (más ancha que alta): el toque mínimo y Orbital crecen con la escala.
+    let minimo = ceil(minimoDeToque(tipo: tipo, tam: tam, acostado: false))
+    let alto = max(30, (minimo * 0.6).rounded()), ancho = anchoOrbital(alto: alto)
+    let toque = max(alto + 8, minimo)
+    // Lo que se ve de Start y Select (botón y nombre) es más ancho que su marco: se cuenta eso para el aire.
+    let vSel = max(medidaPildora(sel, "Select").width, sel.width), vSta = max(medidaPildora(sta, "Start").width, sta.width)
+    // Un dedo de aire entre cada uno: el toque de Select y de Start (crece hasta `toque`) no llega al de Orbital.
+    let aireIdeal = max(aireDelMenu + 6, (toque - min(vSel, vSta)) / 2 + 4)
+    // Si no cabe en el 70 % del ancho (Duo cerrado), se aprieta el aire, sin bajar de `aireDelMenu`.
+    let aireQueCabe = (tam.width * 0.7 - vSel - ancho - vSta) / 2
+    let aire = max(aireDelMenu, min(aireIdeal, aireQueCabe))
+    let fila = vSel + aire + ancho + aire + vSta
+    let x0 = (tam.width - fila) / 2
+    // Debajo de todo lo demás (la cruceta del Duo abierto quedaba encima de Select), sin salirse de la piel.
+    let arriba = items.indices.filter { ![s, t, m].contains($0) }.compactMap { rect(items[$0]["frame"])?.maxY }.max() ?? 0
+    let y = min(max(sel.midY, sta.midY, arriba + 4 + max(sel.height, sta.height) / 2), tam.height - max(sel.height, sta.height) / 2)
+    let cSel = x0 + vSel / 2, cOrb = x0 + vSel + aire, cSta = cOrb + ancho + aire + vSta / 2
+    items[s]["frame"] = dict(CGRect(x: cSel - sel.width / 2, y: y - sel.height / 2, width: sel.width, height: sel.height).integral)
+    items[t]["frame"] = dict(CGRect(x: cSta - sta.width / 2, y: y - sta.height / 2, width: sta.width, height: sta.height).integral)
+    let boton = CGRect(x: cOrb, y: y - alto / 2, width: ancho, height: alto).integral
+    items[m]["frame"] = dict(boton)
+    let arribaAbajo = Double(max(0, (toque - alto) / 2))
+    items[m]["extendedEdges"] = ["top": arribaAbajo, "bottom": arribaAbajo, "left": 6, "right": 6]
+    items[m]["orbitalFijo"] = true
+    for k in [s, t] {   // su toque no se mete en el de «Orbital»
+        var bordes = items[k]["extendedEdges"] as? [String: Double] ?? [:]
+        bordes[k == s ? "right" : "left"] = 0
+        items[k]["extendedEdges"] = bordes
+    }
+    // Lo de arriba (la cruceta, A, B) no baja su toque hasta la fila: Select y Start, ya más grandes, quedaban debajo del toque
+    // de la cruceta. Se recorta su orilla de abajo para dejar 2 de aire sobre el toque más alto de la fila.
+    let base = rep["extendedEdges"] as? [String: Double] ?? [:]
+    func borde(_ k: Int, _ lado: String) -> Double { (items[k]["extendedEdges"] as? [String: Double])?[lado] ?? base[lado] ?? 0 }
+    func toqueDe(_ k: Int) -> CGRect? {
+        guard let r = rect(items[k]["frame"]) else { return nil }
+        let izq: Double = borde(k, "left"), der: Double = borde(k, "right"), arr: Double = borde(k, "top"), aba: Double = borde(k, "bottom")
+        let x: Double = Double(r.minX) - izq, y: Double = Double(r.minY) - arr
+        let w: Double = Double(r.width) + izq + der, h: Double = Double(r.height) + arr + aba
+        return CGRect(x: x, y: y, width: w, height: h)
+    }
+    let laFila = [s, t, m]
+    let filaArriba = laFila.compactMap { rect(items[$0]["frame"]).map { Double($0.minY) } }.min() ?? Double(tam.height)
+    let toqueDeLaFila = laFila.compactMap { toqueDe($0).map { Double($0.minY) } }.min() ?? filaArriba
+    // 1) Lo de arriba no baja su toque más allá del toque de la fila (ni de su propio dibujo).
+    for k in items.indices where !laFila.contains(k) {
+        guard let r = rect(items[k]["frame"]), Double(r.maxY) <= filaArriba + 1 else { continue }
+        let tope = max(0, toqueDeLaFila - 2 - Double(r.maxY))
+        if borde(k, "bottom") > tope {
+            var bordes = items[k]["extendedEdges"] as? [String: Double] ?? [:]
+            bordes["bottom"] = tope
+            items[k]["extendedEdges"] = bordes
+        }
+    }
+    // 2) Y la fila no sube su toque hasta lo de arriba que le queda encima.
+    for k in laFila {
+        guard let r = rect(items[k]["frame"]), let mio = toqueDe(k) else { continue }
+        let otros: [CGRect] = items.indices.filter { !laFila.contains($0) }.compactMap(toqueDe)
+        let arribaDeMi: [CGRect] = otros.filter { $0.maxX > mio.minX && $0.minX < mio.maxX && Double($0.maxY) <= Double(r.minY) + 1 }
+        let encima: Double? = arribaDeMi.map { Double($0.maxY) }.max()
+        if let encima, Double(mio.minY) < encima + 2 {
+            var bordes = items[k]["extendedEdges"] as? [String: Double] ?? [:]
+            bordes["top"] = max(0.0, Double(r.minY) - encima - 2)
+            items[k]["extendedEdges"] = bordes
+        }
+    }
+    var rep = rep
+    rep["items"] = items
     return rep
 }
 

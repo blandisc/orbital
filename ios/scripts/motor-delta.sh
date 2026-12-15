@@ -30,6 +30,9 @@ fi
 rsync -a --delete "$IOS/Engines/OrbitalDeltaMotor/" "$TRABAJO/OrbitalDeltaMotor/"
 # La partida y la fila de momentos: el mismo archivo que prueba OrbitalCore (PartidaDelMotorTests).
 cp "$IOS/OrbitalCore/Sources/OrbitalCore/PartidaDelMotor.swift" "$TRABAJO/OrbitalDeltaMotor/Sources/"
+# Y lo que ese archivo usa para saber si una partida está en blanco (`PartidaDeOtraApp.sinReloj`, 14 dic 2026): sin él el
+# motor no compila («cannot find 'PartidaDeOtraApp'», 15 dic 2026).
+cp "$IOS/OrbitalCore/Sources/OrbitalCore/PartidaDeOtraApp.swift" "$TRABAJO/OrbitalDeltaMotor/Sources/"
 # DL-4: el catálogo de trucos del DS (CheatBase de Delta) en dos tablas, `juegos` (sha1 → romID) y `trucos`, comprimido.
 CB=$DELTA/External/CheatBase/cheatbase.sqlite
 [ -f "$CB" ] || { echo "No encuentro $CB (submódulo External/CheatBase)" >&2; exit 1; }

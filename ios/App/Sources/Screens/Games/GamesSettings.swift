@@ -155,7 +155,7 @@ struct GamePlaySettings: View {
                 .disabled(!settings.botones)
                 Toggle("Vibrar al tocarlos", isOn: $settings.vibracion).disabled(!settings.botones)
             } header: { Text("Botones") } footer: {
-                Text("Con un mando conectado se esconden solos.")
+                Text("Con un mando conectado se esconden solos. «Qué tanto se ven» cuenta acostado, sobre el juego: de pie van enteros sobre el color de la consola.")
             }
             Section {
                 Toggle("Sonido del juego", isOn: $settings.sonido)

@@ -1540,10 +1540,40 @@ index 43cfffde60..5f185eed67 100644
                  cgContext.restoreGState()
              }
 diff --git a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinTouchControlsView.swift b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinTouchControlsView.swift
-index 7b58201082..f9d1309a1b 100644
+index 7b58201082..ce66d141bb 100644
 --- a/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinTouchControlsView.swift
 +++ b/ios/DukeX/DukeX/Presenter/ManicSkin/ManicSkinTouchControlsView.swift
-@@ -459,6 +459,11 @@ final class ManicSkinTouchControlsView: UIView {
+@@ -31,6 +31,8 @@ final class ManicSkinTouchControlsView: UIView {
+     private var lastLayoutSignature = ""
+     private var controllerObservers: [NSObjectProtocol] = []
+     private var activeTouches: [TouchTrackingKey: ActiveTouch] = [:]
++    /// Cuándo se tocó cada stick por última vez, para el doble toque de LS/RS.
++    private var lastStickTap: [String: CFTimeInterval] = [:]
+     private var touchControlsActive = false
+ 
+     init?(
+@@ -88,8 +90,20 @@ final class ManicSkinTouchControlsView: UIView {
+         }
+     }
+ 
++    /// Orbital (JC-B, 15 dic 2026): «Qué tanto se ven» de Orbital vale acostado, cuando los botones flotan sobre el juego; de
++    /// pie van sobre el cuerpo de la consola, entero (esa transparencia lavaba su color). nil = como DukeX, sin tocar `alpha`.
++    var opacidadAcostado: CGFloat? {
++        didSet { ponerOpacidadDeOrbital() }
++    }
++
++    private func ponerOpacidadDeOrbital() {
++        guard let opacidadAcostado, bounds.width > 1, bounds.height > 1 else { return }
++        alpha = bounds.width > bounds.height ? opacidadAcostado : 1
++    }
++
+     override func layoutSubviews() {
+         super.layoutSubviews()
++        ponerOpacidadDeOrbital()
+         rebuildLayoutIfNeeded()
+     }
+ 
+@@ -459,6 +473,11 @@ final class ManicSkinTouchControlsView: UIView {
      }
  
      private func skin(for interfaceOrientation: UIInterfaceOrientation?) -> ManicSkin {
@@ -1555,6 +1585,102 @@ index 7b58201082..f9d1309a1b 100644
          switch interfaceOrientation {
          case .landscapeLeft, .landscapeRight:
              return landscapeSkin ?? skin
+@@ -545,9 +564,23 @@ final class ManicSkinTouchControlsView: UIView {
+             activeTouches[key] = activeTouch
+             updateDirectionalPad(item: item, key: key, point: point)
+         case .thumbstick(let element):
+-            activeTouches[key] = activeTouch
++            var stick = activeTouch
++            // Desde donde pusiste el dedo, pero sin pegarse a la orilla de la pantalla: ahí no cabría empujarlo hacia fuera.
++            let reach = max(min(item.frame.width, item.frame.height) * 0.4, 1)
++            stick.origin = CGPoint(x: min(max(point.x, bounds.minX + reach), bounds.maxX - reach),
++                                   y: min(max(point.y, bounds.minY + reach), bounds.maxY - reach))
++            // Doble toque (dos toques en menos de 0,3 s): LS o RS, apretado mientras sigas tocando (CX-B, 15 dic 2026).
++            let now = CACurrentMediaTime()
++            if let last = lastStickTap[element], now - last < 0.3 {
++                stick.clickInput = element == ManicSkinInputMapper.xboxLeftThumbstick ? "l3" : "r3"
++                controllerBridge.setButtonInput(stick.clickInput!, pressed: true)
++                lastStickTap[element] = nil
++            } else {
++                lastStickTap[element] = now
++            }
++            activeTouches[key] = stick
+             playTouchHaptic()
+-            updateThumbstick(item: item, element: element, point: point)
++            updateThumbstick(item: item, element: element, point: point, origin: stick.origin)
+         }
+         return true
+     }
+@@ -571,7 +604,7 @@ final class ManicSkinTouchControlsView: UIView {
+         case .directionalPad:
+             updateDirectionalPad(item: activeTouch.item, key: key, point: point)
+         case .thumbstick(let element):
+-            updateThumbstick(item: activeTouch.item, element: element, point: point)
++            updateThumbstick(item: activeTouch.item, element: element, point: point, origin: activeTouch.origin)
+         }
+         return true
+     }
+@@ -639,6 +672,7 @@ final class ManicSkinTouchControlsView: UIView {
+                 setItemPressed(activeTouch.item.id, pressed: false)
+             }
+         case .thumbstick(let element):
++            if let click = activeTouch.clickInput { controllerBridge.setButtonInput(click, pressed: false) }
+             if isThumbstickElementStillActive(element) {
+                 NativeMetalDiagnostics.log(
+                     "SKIN_THUMBSTICK_RELEASE_DEFER",
+@@ -659,6 +693,20 @@ final class ManicSkinTouchControlsView: UIView {
+         return true
+     }
+ 
++    /// Orbital (15 dic 2026): red de seguridad del stick pegado. Lo que el control cree apretado con un dedo que ya no está en
++    /// la pantalla se suelta (un «soltó» que se perdió en el camino). Los toques del puente de xemu no cuentan aquí.
++    func forgetLiftedTouches(stillDown: Set<UITouch>) {
++        let down = Set(stillDown.map { TouchTrackingKey.ui(ObjectIdentifier($0)) })
++        let lost = activeTouches.keys.filter { key in
++            if case .ui = key { return !down.contains(key) }
++            return false
++        }
++        for key in lost {
++            NativeMetalDiagnostics.log("SKIN_LOST_TOUCH_RELEASE", "activeTouches=\(activeTouches.count)")
++            endTracking(key: key, cancelled: true)
++        }
++    }
++
+     private func releaseAllTouches() {
+         if activeTouches.isEmpty == false {
+             NativeMetalDiagnostics.log("SKIN_RELEASE_ALL", "count=\(activeTouches.count)")
+@@ -733,8 +781,8 @@ final class ManicSkinTouchControlsView: UIView {
+         hapticFeedbackPerformer.play()
+     }
+ 
+-    private func updateThumbstick(item: ManicSkinResolvedItem, element: String, point: CGPoint) {
+-        let center = CGPoint(x: item.frame.midX, y: item.frame.midY)
++    private func updateThumbstick(item: ManicSkinResolvedItem, element: String, point: CGPoint, origin: CGPoint? = nil) {
++        let center = origin ?? CGPoint(x: item.frame.midX, y: item.frame.midY)
+         let radius = max(min(item.frame.width, item.frame.height) * 0.5, 1)
+         var x = (point.x - center.x) / radius
+         var y = -(point.y - center.y) / radius
+@@ -800,7 +848,7 @@ final class ManicSkinTouchControlsView: UIView {
+         case .buttons, .directionalPad:
+             return item.hitFrame
+         case .thumbstick:
+-            return item.frame
++            return item.hitFrame   // Orbital (CS-B): la zona que marca la piel, más grande que el dibujo
+         }
+     }
+ 
+@@ -878,6 +926,11 @@ final class ManicSkinTouchControlsView: UIView {
+ private struct ActiveTouch {
+     let item: ManicSkinResolvedItem
+     var directionalInputs = Set<String>()
++    /// Orbital (CS-B, 15 dic 2026): el stick cuenta desde donde pusiste el dedo, no desde su centro. Antes, el primer toque
++    /// fuera del centro ya lo empujaba y se sentía que se movía solo.
++    var origin: CGPoint?
++    /// Doble toque en el stick: aprieta LS o RS mientras el dedo siga ahí.
++    var clickInput: String?
+ }
+ 
+ struct ManicSkinFallbackTarget {
 diff --git a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift b/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
 index 945c23b611..6571954e92 100644
 --- a/ios/DukeX/DukeX/Presenter/Metal/NativeMetalPresenterView.swift
@@ -1580,7 +1706,7 @@ index 945c23b611..6571954e92 100644
  
      var metalLayer: CAMetalLayer {
 diff --git a/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift b/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift
-index 50ea038b0d..ea12a3bd97 100644
+index 50ea038b0d..63ba903dea 100644
 --- a/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift
 +++ b/ios/DukeX/DukeX/Presenter/NativeMetalPresenterHost.swift
 @@ -151,8 +151,11 @@ final class NativeMetalPresenterHost {
@@ -1602,9 +1728,9 @@ index 50ea038b0d..ea12a3bd97 100644
              NSLayoutConstraint.activate(manicSkinLayoutConstraints)
              self.manicSkinControlsView = manicSkinControlsView
 +            // Orbital (UJ-3): los botones como se eligieron en Orbital › Ajustes › Juegos › Al jugar. Escondidos, el menú
-+            // sigue a un toque en la pantalla.
++            // sigue a un toque en la pantalla. «Qué tanto se ven» solo acostado (JC-B, 15 dic 2026): de pie, el cuerpo entero.
 +            let ajustes = AjustesDeJuego.leer()
-+            manicSkinControlsView.alpha = ajustes.opacidad
++            manicSkinControlsView.opacidadAcostado = CGFloat(ajustes.opacidad)
 +            manicSkinControlsView.isHidden = !ajustes.botones
          }
  
@@ -1638,6 +1764,22 @@ index 50ea038b0d..ea12a3bd97 100644
              return
          }
          if externalDisplayWindow?.screen === screen {
+@@ -2075,6 +2094,15 @@ final class NativeMetalPresenterHost {
+ 
+         if let manicSkinControlsView,
+            manicSkinControlsView.isTouchSkinActive {
++            // Orbital (15 dic 2026, Fer: «se pega el stick»): un dedo que ya no está en la pantalla se suelta siempre. Si el
++            // otro pulgar tocaba algo en esas 35 ms, el puente se saltaba el evento entero, también el «soltó» del stick, y
++            // el stick se quedaba empujado. Soltar dos veces no hace nada.
++            for touch in touches where touch.phase == .ended || touch.phase == .cancelled {
++                if let point = point(for: touch, in: manicSkinControlsView) {
++                    manicSkinControlsView.handleExternalTouch(touch, at: point)
++                }
++            }
++            manicSkinControlsView.forgetLiftedTouches(stillDown: touches.filter { $0.phase != .ended && $0.phase != .cancelled })
+             let directTouchAge = CACurrentMediaTime() - manicSkinControlsView.lastDirectTouchDeliveryTime
+             guard manicSkinControlsView.lastDirectTouchDeliveryTime <= 0 || directTouchAge > 0.035 else {
+                 NativeMetalDiagnostics.log(
 diff --git a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift b/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
 index 90460545f3..d942691b83 100644
 --- a/ios/DukeX/DukeX/Runtime/Core/EmulatorCoreRuntime.swift
@@ -2422,3 +2564,34 @@ index cff1b318ae..4ba360ed98 100644
      xemu_ios_coroutine_prime_global_pool(ios_coroutine_prime_count());
      IOS_LOG("qemu_init: enter");
      qemu_init(gArgc, gArgv);
+diff --git a/ui/xemu-input.c b/ui/xemu-input.c
+index d498343428..91757ac4a7 100644
+--- a/ui/xemu-input.c
++++ b/ui/xemu-input.c
+@@ -485,6 +485,26 @@ static void xemu_input_update_ios_touch_binding(void)
+         xemu_input_bind(bound, NULL, 0);
+         xemu_ios_input_diagnostic_log("touch_binding unbound port=%d", bound + 1);
+     }
++
++    /* Orbital (15 dic 2026, Fer: «el control de Xbox no reconoce el control externo»): un control que se conecta con los
++     * botones en pantalla puestos entra al puerto 2 (el 1 es de la pantalla), y al quitarse los de pantalla se quedaba ahí:
++     * el juego solo oye al 1. Si el puerto 1 quedó libre, el primer control de verdad pasa a él. */
++    if (!xemu_input_get_bound(0)) {
++        ControllerState *iter;
++        QTAILQ_FOREACH(iter, &available_controllers, entry) {
++            if (iter->type != INPUT_DEVICE_SDL_GAMEPAD) {
++                continue;
++            }
++            if (iter->bound > 0) {
++                int old = iter->bound;
++                xemu_input_bind(old, NULL, 0);
++                xemu_ios_input_diagnostic_log("gamepad_moved port=%d to port=1", old + 1);
++            }
++            xemu_input_bind(0, iter, 0);
++            xemu_input_rebind_xmu(0);
++            break;
++        }
++    }
+ }
+ 
+ static bool xemu_input_has_sdl_gamepad(void)

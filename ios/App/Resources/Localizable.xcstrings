@@ -8845,13 +8845,13 @@
         }
       }
     },
-    "Con un mando conectado se esconden solos.": {
+    "Con un mando conectado se esconden solos. «Qué tanto se ven» cuenta acostado, sobre el juego: de pie van enteros sobre el color de la consola.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "They hide on their own when a controller is connected."
+            "value": "They hide on their own when a controller is connected. “How visible” applies lying down, over the game: standing up they sit fully on the console’s color."
           }
         }
       }

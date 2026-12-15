@@ -2,12 +2,14 @@
 // Toma la piel estándar de un núcleo de Delta (su info.json: dónde está cada botón y cada pantalla, en todas las posturas,
 // el Duo incluido) y dibuja encima arte propio: los botones de vidrio de CT-A (como las apps de consola) y, en lugar del puntito de menú de
 // Delta, la marca «◉ Orbital» bien visible, que abre la pausa de Orbital. Las medidas del tacto no cambian, salvo el botón
-// de menú, que crece hasta abarcar la marca.
+// de menú, que crece hasta abarcar la marca. De pie, los botones van sobre el cuerpo de la consola, de su color (JC-B,
+// 15 dic 2026); acostado, sobre el juego.
 //
 // Uso (lo corre ios/scripts/motor-delta.sh; corre en la Mac):
 //   cat vidrio.swift piel-dibujo.swift hacer-piel.swift | xcrun swift - <Standard.deltaskin> <salida.deltaskin> <consola gba|gbc|nds>
 // (vidrio.swift y piel-dibujo.swift traen el dibujo, el mismo de las apps de consola).
 
+topeDeRedondo = 42   // Delta: Start y Select crecen con su marco (Fer, 15 dic 2026)
 let args = CommandLine.arguments
 guard args.count == 4 else { FileHandle.standardError.write("Uso: hacer-piel <Standard.deltaskin> <salida.deltaskin> <consola>\n".data(using: .utf8)!); exit(1) }
 let origen = URL(fileURLWithPath: args[1]), salida = URL(fileURLWithPath: args[2])

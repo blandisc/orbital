@@ -75,3 +75,8 @@ xbox-iphone-se-acostado: ← de la cruz se toca en 39 pt (menos de 44)
 xbox-iphone-se-acostado: ↑ de la cruz se toca en 39 pt (menos de 44)
 xbox-iphone-se-acostado: → de la cruz se toca en 39 pt (menos de 44)
 xbox-iphone-se-acostado: ↓ de la cruz se toca en 39 pt (menos de 44)
+gbc-duo-cerrado-parado: Start se mete en el área segura
+# 15 dic 2026, CL-A (Fer aprobó «el juego a todo lo alto» acostado): la raya de inicio queda sobre la orilla de abajo del juego.
+gba-duo-cerrado-acostado: el juego se mete en el área segura
+gbc-duo-abierto-acostado: el juego se mete en el área segura
+gbc-iphone-17-pro-acostado: el juego se mete en el área segura

@@ -131,6 +131,19 @@ Qué cambia el parche:
   al menú de DukeX y «Volver a Orbital» cierra y regresa. El telón de Orbital va desde el pedido hasta que el juego corre.
   De los ajustes de Orbital aplica botones, qué tanto se ven, vibrar, sonido e idioma (en la EEPROM antes de encender:
   `user_section + 0x2C`, 1 inglés y 5 español, con su suma recalculada; `IdiomaDeXbox` en `OrbitalJugar.swift`).
+- **Los pulgares primero y «Orbital» donde no se aprieta sin querer** (15 dic 2026, CX-B · CG-A · CL-A). De pie, en Game
+  Boy y Game Boy Advance, Select y Start más grandes con «Orbital» en medio; acostados, el juego a todo lo alto con los
+  botones encima. En Xbox de pie, la cruz arriba y la palanca de moverse abajo, la de la cámara arriba y A B X Y abajo, y
+  Back · Orbital · Start al pie (en la franja baja del SE y el Duo abierto se queda el acomodo de antes: no cabe sin que la
+  cruz baje de 44); acostado, Back, Start y «Orbital» un poco más grandes. Lo vigila
+  `test_select_orbital_start_al_centro_y_el_juego_a_todo_lo_alto`, y el revisor mide toques y encimados.
+- **Un dedo que se levanta suelta lo que apretaba, y tu control es el jugador 1** (15 dic 2026; Fer: «se pega el stick» y
+  «no reconoce el control externo»). El soltar de un toque pasa siempre, aunque el otro pulgar acabe de tocar; lo que el
+  control cree apretado con un dedo que ya no está se suelta; el stick cuenta desde donde pusiste el dedo y crece su zona
+  (CS-B); doble toque en un stick es LS o RS (CX-B). Un control que se conecta a media partida pasa al puerto 1 en cuanto
+  se quitan los botones de pantalla. Lo vigilan `test_xbox_un_dedo_que_se_levanta_suelta_lo_que_apretaba` y
+  `test_xbox_el_control_de_verdad_es_el_jugador_uno` (`tests/test_parches_consolas.py`). **Abierto:** el cierre al jugar
+  con el Duo abierto o parado (`pgraph_vk_end_single_time_commands`, dos partes del motor de Vulkan a la vez).
 - **El control de Orbital (CT-A, 3 dic 2026)**: un juego que abrió Orbital usa `Skins/Orbital.manicskin`
   (`ManicSkin.bundledOrbital`): botones sueltos y transparentes encima del juego, que acostado ocupa todo el alto. Abierto
   desde DukeX, la piel que elegiste. Con un control conectado, DukeX la esconde sola.
