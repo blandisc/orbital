@@ -373,13 +373,14 @@ extension PlayerScreen {
                     guard await Task.nap(for: DemoBeat.seconds(2.5)) else { return }
                 }
             }
-        case "fastforward-half":
-            // Manteniendo y a medio llenar, quieto: para revisar de cerca la orilla del líquido contra el vidrio (14 dic).
+        case "fastforward-half", "fastforward-almost":
+            // Manteniendo y a medio llenar (o casi lleno), quieto: para revisar de cerca la orilla del líquido contra el vidrio (14 dic).
             hideTask?.cancel(); controlsVisible = false
+            let share: CGFloat = kind == "fastforward-half" ? 0.5 : 0.95
             Task { @MainActor in
                 guard await Task.nap(for: DemoBeat.seconds(1)) else { return }
                 holdFastForward(model)
-                fastForwardDrag(translationY: -DS.Gesture.fastForwardLockDrag * 0.5)
+                fastForwardDrag(translationY: -DS.Gesture.fastForwardLockDrag * share)
             }
         case "lock-story":
             // Bloquear, tocar para ver «Desbloquear», desbloquear; se repite (para revisarlo cuadro por cuadro).

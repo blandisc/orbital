@@ -215,6 +215,9 @@ struct DSSpeedPill: View {
 
     /// Lo lleno: todo cuando quedó fijo; si no, lo que lleva el dedo (o lo que queda al vaciarse).
     private var level: Double { locked && !unlocking ? 1 : min(1, max(0, progress)) }
+    /// Hasta dónde llega el líquido: lleno de orilla a orilla desde `speedLiquidFullAt` (casi lleno asomaba una media luna del
+    /// vidrio sin color a la derecha, el mismo margen oscuro que Fer pidió quitar; revisión del 14 dic 2026).
+    private var reach: Double { min(1, level / DS.PlayerPanel.speedLiquidFullAt) }
     /// El candado en vez de la ola: fijo y sin el dedo encima para quitarlo.
     private var showsLock: Bool { locked }
 
@@ -266,7 +269,7 @@ struct DSSpeedPill: View {
                         }
                         // Nace como un círculo en la orilla y se estira: con el ancho proporcional, al empezar salía una rayita
                         // suelta pegada a la orilla (crítica del 11 dic). Aparece con un fundido corto.
-                        .frame(width: level > 0 ? box.size.height + (box.size.width - box.size.height) * level : 0)
+                        .frame(width: level > 0 ? box.size.height + (box.size.width - box.size.height) * reach : 0)
                         .clipShape(Capsule())
                         .opacity(min(1, level / DS.PlayerPanel.speedLiquidFadeIn))
                 }

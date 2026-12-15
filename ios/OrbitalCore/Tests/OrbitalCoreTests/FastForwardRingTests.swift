@@ -97,7 +97,7 @@ final class FastForwardRingTests: XCTestCase {
         let indicators = try String(contentsOf: root.appendingPathComponent("Design/PlayerIndicators.swift"), encoding: .utf8)
         let tokens = try String(contentsOf: root.appendingPathComponent("Design/Tokens.swift"), encoding: .utf8)
         XCTAssertTrue(indicators.contains(".animation(DS.Motion.speedMorph(reduceMotion)?.delay(DesignTokens.Motion.fast))"), "el candado entra cuando la ola ya se fue")
-        XCTAssertTrue(indicators.contains("box.size.height + (box.size.width - box.size.height) * level"), "el líquido nace como círculo")
+        XCTAssertTrue(indicators.contains("box.size.height + (box.size.width - box.size.height) * reach"), "el líquido nace como círculo")
         XCTAssertTrue(indicators.contains(".opacity(min(1, level / DS.PlayerPanel.speedLiquidFadeIn))"), "el líquido aparece con fundido")
         XCTAssertFalse(tokens.contains(".replace.downUp"), "el candado no se encoge al cerrarse")
         // Fija, la cápsula se ciñe al candado (sin aire de sobra a la derecha).

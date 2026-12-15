@@ -210,6 +210,8 @@ extension DS {
         /// Cuánto se mezcla de turquesa el vidrio mismo del ×2 ya lleno (14 dic 2026): el color es del vidrio, hasta su borde, y
         /// sigue hondo para que el candado turquesa se lea encima.
         static let speedGlassTint: Double = 0.3
+        /// Desde qué tanto lleno el líquido del ×2 ya va de orilla a orilla (sin media luna de vidrio sin color al final).
+        static let speedLiquidFullAt: Double = 0.9
         /// Los chevrones del ×2 (11 dic 2026, como el ▶▶ de X): tres trazos redondos que una ola de luz recorre de izquierda a
         /// derecha cada `cycle` s; prendido, cada uno avanza `push` pt. `dim` es lo apagado; `restGlow`, lo quieto con
         /// «Reducir movimiento». El número rueda de «1×» a «2×» tras `rollDelay` s.
