@@ -119,9 +119,7 @@ public struct Eleccion: Codable, Equatable, Sendable {
     }
 
     static func lugar(_ partida: String, raiz: URL?) -> URL? {
-        // La demostración de Orbital no escribe en la carpeta que comparten iCube y Delta: usa una temporal (ronda 4).
-        let raiz = TVLink.soloEnMemoria ? raiz.map { _ in TVLink.carpetaDeLaDemo } : raiz
-        return raiz?.deletingLastPathComponent().appendingPathComponent("Elecciones", isDirectory: true).appendingPathComponent("\(partida).json")
+        raiz?.deletingLastPathComponent().appendingPathComponent("Elecciones", isDirectory: true).appendingPathComponent("\(partida).json")
     }
 
     /// Orbital: deja lo que elegiste, antes de abrir la app.

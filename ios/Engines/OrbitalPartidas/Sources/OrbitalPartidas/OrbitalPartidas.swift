@@ -32,7 +32,8 @@ public struct TVLink: Codable, Sendable, Equatable {
     }
     private static let candado = NSLock()
     nonisolated(unsafe) private static var _memoria: [String: Data] = [:]
-    /// Con `soloEnMemoria`, en lugar de la carpeta compartida (`Juegos/`): sus hermanas (`Elecciones/`) caen al lado.
+    /// Con `soloEnMemoria`, en lugar de la carpeta compartida (`CarpetaCompartida.juegos`): sus hermanas (`Elecciones/`,
+    /// `Fotos/`) caen al lado. En el simulador: `<contenedor de Orbital>/tmp/orbital-demo/Juegos`.
     public static var carpetaDeLaDemo: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("orbital-demo/Juegos", isDirectory: true)
     }

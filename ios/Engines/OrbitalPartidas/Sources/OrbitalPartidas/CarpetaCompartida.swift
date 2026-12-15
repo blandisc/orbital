@@ -8,8 +8,15 @@ public enum CarpetaCompartida {
     public static let grupo = "group.mx.iracheta.orbital.juegos"
 
     /// `Juegos/` dentro del grupo; nil si esta app no lo tiene (una versión de antes).
+    /// En la demostración de Orbital (`TVLink.soloEnMemoria`), una carpeta propia: la demo no escribe donde leen iCube y Delta
+    /// (ajustes, buzón, juegos y partidas, elecciones; ronda 5 de la revisión del 14 dic 2026). Este es el único lugar.
     public static var juegos: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: grupo)?
+        if TVLink.soloEnMemoria {
+            let demo = TVLink.carpetaDeLaDemo
+            try? FileManager.default.createDirectory(at: demo, withIntermediateDirectories: true)
+            return demo
+        }
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: grupo)?
             .appendingPathComponent("Juegos", isDirectory: true)
     }
 

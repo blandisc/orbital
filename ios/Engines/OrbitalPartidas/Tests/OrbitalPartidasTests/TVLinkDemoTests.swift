@@ -40,9 +40,15 @@ final class TVLinkDemoTests: XCTestCase {
         XCTAssertEqual(PartidaEstado.leer("demo.partida")?.nota, "c")
         BajadaEstado(version: "1", bajado: 0, total: 1, nota: "bajando", fecha: 1).save("demo.juego")
         XCTAssertNotNil(TVLink.memoria["bajada.demo.juego"])
-        let compartida = URL(fileURLWithPath: "/compartida/Juegos", isDirectory: true)
-        let lugar = try XCTUnwrap(Eleccion.lugar("demo.partida", raiz: compartida))
-        XCTAssertTrue(lugar.path.hasPrefix(TVLink.carpetaDeLaDemo.deletingLastPathComponent().path), lugar.path)
+        // Ronda 5: la carpeta compartida, en un solo lugar: en la demo es la suya, y todo lo que cuelga de ahí (ajustes,
+        // buzón, juegos y partidas, elecciones) cae adentro.
+        let juegos = try XCTUnwrap(CarpetaCompartida.juegos)
+        XCTAssertEqual(juegos, TVLink.carpetaDeLaDemo)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: juegos.path))
+        XCTAssertEqual(CarpetaCompartida.de(motor: "delta"), juegos.appendingPathComponent("delta", isDirectory: true))
+        let lugar = try XCTUnwrap(Eleccion.lugar("demo.partida", raiz: juegos))
+        XCTAssertTrue(lugar.path.hasPrefix(juegos.deletingLastPathComponent().path), lugar.path)
+        XCTAssertEqual(AjustesDeJuego.lugar(raiz: CarpetaCompartida.juegos)?.path.hasPrefix(juegos.path), true)
         TVLink.memoria = [:]
     }
 }

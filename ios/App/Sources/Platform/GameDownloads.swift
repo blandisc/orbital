@@ -12,7 +12,8 @@ enum GameDownloads {
     /// El nombre de la sesión de segundo plano: fijo, o una actualización perdería lo que iba a medias.
     static let identifier = "mx.iracheta.orbital.juegos"
     /// La carpeta compartida; si esta compilación no tiene el grupo (no debería pasar), la de Orbital.
-    static let folder = CarpetaCompartida.juegos ?? URL.documentsDirectory.appendingPathComponent("Juegos", isDirectory: true)
+    /// Se calcula cada vez: en la demo es la suya (`CarpetaCompartida.juegos`), y un `let` se quedaba con la que tocara primero.
+    static var folder: URL { CarpetaCompartida.juegos ?? URL.documentsDirectory.appendingPathComponent("Juegos", isDirectory: true) }
     static let local: JuegoBajada = {
         moveOldDownloads()
         let bajada = JuegoBajada(carpeta: folder, identificador: identifier)
