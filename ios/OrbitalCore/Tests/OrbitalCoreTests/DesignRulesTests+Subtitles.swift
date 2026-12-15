@@ -70,58 +70,80 @@ extension DesignRulesTests {
         // Acostado, una sola barra de tres pestañas (sin pestañas dentro de pestañas).
         XCTAssertTrue(data.contains(#"label: "Versión", identifier: "subtitle-dock-version-tab""#) && !data.contains("DSTextTabs("),
                       "Acostado: «Audio | Subtítulos | Versión» en una barra")
+        // Revisión de 2ab239464: acostado, «Versión» una sola vez (pestaña, sin el círculo) y solo si hay otra a la cual cambiar
+        // (punto 2); la página «Versión» acostada con la misma fila de arriba, «?» incluido, y lo puesto para VoiceOver (punto 3);
+        // la pestaña «Audio» nunca vacía (punto 5).
+        XCTAssertTrue(dock.contains("if !videoVersion.isEmpty, tabs == nil {"), "Acostado, sin el círculo «Versión» repetido")
+        XCTAssertTrue(data.contains("if dockHasVersions(model) { tabs.append(") && data.contains("openVersion: dockHasVersions(model) ?"),
+                      "La pestaña «Versión» con la misma condición que abrirla")
+        XCTAssertTrue(panel.contains("DockTopBar(tabs: AnyView(dockTabs(model)), help: AnyView(LessonHelpButton(") && dock.contains("DockTopBar(tabs:"),
+                      "La página «Versión» acostada usa la fila de arriba de la tarjeta, con «?»")
+        XCTAssertFalse(panel.contains("dockTabs()"), "Las pestañas siempre con lo puesto (VoiceOver)")
+        XCTAssertTrue(dock.contains(#"if audio.isEmpty {"#) && dock.contains(#""subtitle-dock-audio-video""#), "«Audio» sin pistas dice «Del video ✓»")
     }
 
     /// OL-A (Fer, 14 dic 2026: «se ve cruda»): «Audio y subtítulos» es una sola superficie. Sin fichas ni cajas por dentro
-    /// (la lista va sobre la tarjeta, con una raya fina entre renglones), sin contorno blanco de lo elegido, y turquesa solo
-    /// la palomita y la raya de la pestaña.
+    /// (la lista va sobre la tarjeta, con una raya fina entre renglones), sin contorno ni anillo de lo elegido, un solo vidrio
+    /// (el de la tarjeta), y turquesa solo la palomita y la raya de la pestaña. Se lee todo `SubtitlePanel+Rows.swift`
+    /// (renglones, pasos, pestañas, la fila de arriba y los botones del pie), no solo las pestañas (revisión de 2ab239464).
     func testSubtitleDockIsOneSurface() throws {
         let files = try sources(["Design"])
         let dock = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Dock.swift" }).lines.joined(separator: "\n")
         let rows = try XCTUnwrap(files.first { $0.name == "SubtitlePanel+Rows.swift" }).lines.joined(separator: "\n")
-        let tabs = rows.components(separatedBy: "struct DockTabs").last ?? ""
-        XCTAssertTrue(rows.contains("struct DockTabs") && tabs.contains("struct ToolButton"), "Las pestañas y los botones del pie viven ahí")
-        XCTAssertEqual(Self.oneSurfaceProblems(dock: dock, tabs: tabs), [])
+        for piece in ["struct DSListRow", "struct SubtitleSteps", "struct DockTabs", "struct DockTopBar", "struct ToolButton"] {
+            XCTAssertTrue(rows.contains(piece), "\(piece) vive en SubtitlePanel+Rows.swift (la regla lo lee)")
+        }
+        XCTAssertEqual(Self.oneSurfaceProblems(dock: dock, rows: rows), [])
     }
 
-    /// La regla de OL-A sabe ver una caja, un contorno y un turquesa de más (autoprueba: si no los viera, la de arriba pasaría
-    /// siempre).
+    /// La regla de OL-A sabe ver una caja, un contorno, un vidrio y un turquesa de más (autoprueba: si no los viera, la de
+    /// arriba pasaría siempre).
     func testSubtitleDockOneSurfaceCheckSeesABox() {
-        let clean = "VersionGroup(inset: DSListRow.textInset, boxed: false) { rows }"
-        let tab = "if on { RoundedRectangle(cornerRadius: 1).fill(DS.brandMoon) }"
-        XCTAssertEqual(Self.oneSurfaceProblems(dock: clean, tabs: tab), [], "lo limpio pasa")
-        let broken: [(dock: String, tabs: String, why: String)] = [
-            (clean + " .dsCard(translucent: true)", tab, "una tarjeta dentro de la tarjeta"),
-            (clean, tab + " .dsSelectionRing(on, radius: 12)", "el anillo de lo elegido"),
-            (clean, tab + " RoundedRectangle(cornerRadius: 8).strokeBorder(.white)", "un contorno"),
-            (clean, tab + " Circle().stroke(DS.text, lineWidth: 1)", "un trazo"),
-            (clean + " .border(.white)", tab, "un borde"),
-            (clean, tab + " .background(DS.fillStrong)", "una ficha teñida"),
-            ("VersionGroup(inset: DSListRow.textInset) { rows }", tab, "una lista con su caja"),
-            (clean + " SummaryTile(", tab, "las fichas de antes"),
-            (clean, tab + " ActionTileLabel(", "un botón en caja"),
-            (clean + " .foregroundStyle(DS.brandMoon)", tab, "turquesa fuera de la palomita y la raya"),
-            (clean, tab + " Text(x).foregroundStyle(DS.brandMoon)", "una pestaña pintada de turquesa"),
+        let clean = "VersionGroup(inset: DSListRow.textInset, boxed: false) { rows }\n.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))"
+        let rows = "case .check: Image(systemName: DS.Symbol.done).font(f).foregroundStyle(DS.brandMoon)\n"
+            + "if on { RoundedRectangle(cornerRadius: 1).fill(DS.brandMoon).matchedGeometryEffect(id: x, in: s) }"
+        XCTAssertEqual(Self.oneSurfaceProblems(dock: clean, rows: rows), [], "lo limpio pasa")
+        let broken: [(dock: String, rows: String, why: String)] = [
+            (clean + " .dsCard(translucent: true)", rows, "una tarjeta dentro de la tarjeta"),
+            (clean, rows + " .dsSelectionRing(on, radius: 12)", "el anillo de lo elegido"),
+            (clean, rows + " RoundedRectangle(cornerRadius: 8).strokeBorder(.white)", "un contorno"),
+            (clean, rows + " Circle().stroke(DS.text, lineWidth: 1)", "un trazo"),
+            (clean + " .border(.white)", rows, "un borde"),
+            (clean, rows + " .background(DS.fillStrong)", "una ficha teñida"),
+            (clean, rows + " .background(Color.white.opacity(0.1))", "un renglón con fondo de otro color"),
+            (clean + " .background(.thinMaterial)", rows, "un fondo de material"),
+            (clean, rows + " .overlay(RoundedRectangle(cornerRadius: 8).fill(.white))", "una caja encima"),
+            (clean + " .glassEffect(.regular, in: Capsule())", rows, "un segundo vidrio en la tarjeta"),
+            (clean, rows + " .glassEffect(.regular.interactive(), in: Circle())", "un vidrio en un renglón"),
+            ("VersionGroup(inset: DSListRow.textInset) { rows }", rows, "una lista con su caja"),
+            (clean + " SummaryTile(", rows, "las fichas de antes"),
+            (clean, rows + " ActionTileLabel(", "un botón en caja"),
+            (clean + " .foregroundStyle(DS.brandMoon)", rows, "turquesa fuera de la palomita y la raya"),
+            (clean, rows + " Text(x).foregroundStyle(DS.brandMoon)", "una pestaña pintada de turquesa"),
         ]
         for c in broken {
-            XCTAssertFalse(Self.oneSurfaceProblems(dock: c.dock, tabs: c.tabs).isEmpty, "la regla ve \(c.why)")
+            XCTAssertFalse(Self.oneSurfaceProblems(dock: c.dock, rows: c.rows).isEmpty, "la regla ve \(c.why)")
         }
     }
 
-    /// Lo que rompe la superficie única de «Audio y subtítulos» en el código de la tarjeta (`dock`) y de sus pestañas y
-    /// botones (`tabs`).
-    static func oneSurfaceProblems(dock: String, tabs: String) -> [String] {
+    /// Lo que rompe la superficie única de «Audio y subtítulos» en el código de la tarjeta (`dock`) y de sus piezas
+    /// (`rows`: renglones, pasos, pestañas, la fila de arriba y los botones del pie).
+    static func oneSurfaceProblems(dock: String, rows: String) -> [String] {
         var found: [String] = []
-        for (name, text) in [("tarjeta", dock), ("pestañas y botones", tabs)] {
-            for box in ["dsCard(", "dsSelectionRing(", "fillStrong", "ActionTileLabel(", "SummaryTile(", "strokeBorder(", ".stroke(", ".border("]
-            where text.contains(box) { found.append("\(name): \(box)") }
+        let boxes = ["dsCard(", "dsSelectionRing(", "fillStrong", "ActionTileLabel(", "SummaryTile(", "strokeBorder(", ".stroke(", ".border(",
+                     ".background(", ".overlay(RoundedRectangle", ".overlay(Capsule", ".overlay(Circle", ".overlay(Rectangle"]
+        for (name, text) in [("tarjeta", dock), ("piezas", rows)] {
+            for box in boxes where text.contains(box) { found.append("\(name): \(box)") }
         }
+        if dock.components(separatedBy: ".glassEffect(").count - 1 != 1 { found.append("tarjeta: un solo vidrio, el de la tarjeta") }
+        if rows.contains(".glassEffect(") { found.append("piezas: sin vidrio propio (los círculos son PlayerCircleGlyph)") }
         let groups = dock.components(separatedBy: "VersionGroup(").count - 1
         let open = dock.components(separatedBy: "VersionGroup(inset: DSListRow.textInset, boxed: false)").count - 1
         if groups != open { found.append("tarjeta: una lista con caja propia") }
-        if dock.contains("DS.brandMoon") || tabs.replacingOccurrences(of: #"\).fill\(DS\.brandMoon\)\.matchedGeometryEffect|\).fill\(DS\.brandMoon\) \}"#, with: "", options: .regularExpression).contains("DS.brandMoon") {
-            found.append("turquesa fuera de la palomita y la raya")
-        }
+        // Turquesa solo en la palomita (`DS.Symbol.done`) y en la raya de la pestaña.
+        let allowed = #"Image\(systemName: DS\.Symbol\.done\)[^\n]*\.foregroundStyle\(DS\.brandMoon\)|\)\.fill\(DS\.brandMoon\)\.matchedGeometryEffect"#
+        let rest = rows.replacingOccurrences(of: allowed, with: "", options: .regularExpression)
+        if dock.contains("DS.brandMoon") || rest.contains("DS.brandMoon") { found.append("turquesa fuera de la palomita y la raya") }
         return found
     }
 

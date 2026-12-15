@@ -147,20 +147,8 @@ struct SubtitleDock: View {
     /// Con letra de accesibilidad también va compacta si no cabe.
     private var compact: Bool { (openedCompact ?? fitsCompact) && tabs == nil }
 
-    /// OL-A: las pestañas y, a la derecha, «?» y «Listo». Si no caben en un renglón (letra muy grande), «?» y «Listo» arriba.
     private var header: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: DS.Space.s2) { tabBar; Spacer(minLength: DS.Space.s2); actions }
-            VStack(alignment: .leading, spacing: DS.Space.s1) { HStack(spacing: DS.Space.s2) { Spacer(minLength: 0); actions }; tabBar }
-        }
-        .padding(.horizontal, DS.Space.s2)
-    }
-
-    private var actions: some View {
-        HStack(spacing: DS.Space.s2) {
-            if let help { help }
-            doneButton
-        }
+        DockTopBar(tabs: AnyView(tabBar), help: help, done: done).padding(.horizontal, DS.Space.s2)
     }
 
     @ViewBuilder private var tabBar: some View {
@@ -169,12 +157,6 @@ struct SubtitleDock: View {
                             .init(id: .read, label: "Subtítulos", detail: read.value, why: read.detail, identifier: "subtitle-dock-read")],
                      selection: Binding(get: { side == .heard ? .heard : .read }, set: { side = $0 == .heard ? .heard : .read }))
         }
-    }
-
-    private var doneButton: some View {
-        Button(action: done) { Text("Listo").font(DS.TextRecipe.label.font) }
-            .dsPrimaryButton(size: .small)
-            .accessibilityIdentifier("subtitle-dock-done")
     }
 
     // MARK: la lista
@@ -216,6 +198,12 @@ struct SubtitleDock: View {
     @ViewBuilder private var heardList: some View {
         let mine = audio.filter { !$0.other }, others = audio.filter(\.other)
         VersionGroup(inset: DSListRow.textInset, boxed: false) {
+            // El video no dice qué pistas trae: un renglón con lo que suena, para que la pestaña no quede vacía (revisión de
+            // 2ab239464, punto 5).
+            if audio.isEmpty {
+                DSListRow(lead: .symbol(DS.Symbol.audioTrack), title: Text("Del video"), mark: .check, identifier: "subtitle-dock-audio-video",
+                          action: nil, selected: true)
+            }
             ForEach(mine) { a in
                 let row = SubtitleLead.split(a.title, or: DS.Symbol.audioTrack)
                 DSListRow(lead: row.lead, title: Text(verbatim: row.label), mark: a.selected ? .check : .none,
@@ -303,7 +291,8 @@ struct SubtitleDock: View {
             all.append(ToolButton(id: "subtitle-dock-sync", title: Strings.tr("Una línea", language: language), symbol: DS.Symbol.syncWithLine,
                                   spoken: Strings.tr("Sincronizar con una línea", language: language), action: sync))
         }
-        if !videoVersion.isEmpty {
+        // Acostado, «Versión» ya es una pestaña de la barra de arriba: sin círculo repetido (revisión de 2ab239464, punto 2).
+        if !videoVersion.isEmpty, tabs == nil {
             all.append(ToolButton(id: "player-version", title: Strings.tr("Versión", language: language), symbol: DS.Symbol.videoVersion,
                                   value: LanguageFlags.withoutFlags(videoVersion), action: openVersion))
         }

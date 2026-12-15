@@ -243,6 +243,31 @@ struct DockTabs: View {
     }
 }
 
+/// OL-A: la fila de arriba de «Audio y subtítulos» y de su página «Versión»: las pestañas y, a la derecha, «?» y «Listo». Si no
+/// caben en un renglón (letra muy grande), «?» y «Listo» van arriba. Una sola pieza para las dos páginas (revisión de
+/// 2ab239464, punto 3: en «Versión» acostada faltaba el «?» y no se acomodaba a la letra).
+struct DockTopBar: View {
+    let tabs: AnyView
+    var help: AnyView?
+    let done: () -> Void
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: DS.Space.s2) { tabs; Spacer(minLength: DS.Space.s2); actions }
+            VStack(alignment: .leading, spacing: DS.Space.s1) { HStack(spacing: DS.Space.s2) { Spacer(minLength: 0); actions }; tabs }
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: DS.Space.s2) {
+            if let help { help }
+            Button(action: done) { Text("Listo").font(DS.TextRecipe.label.font) }
+                .dsPrimaryButton(size: .small)
+                .accessibilityIdentifier("subtitle-dock-done")
+        }
+    }
+}
+
 /// SI-A + OL-A: un botón del pie de «Audio y subtítulos» (Tiempo, Tamaño, Una línea, Versión): el círculo de vidrio de los
 /// botones del reproductor y de la pausa (`PlayerCircleGlyph`) con su nombre debajo, todos del mismo ancho. `active`: el que
 /// está abierto (su nombre en blanco; turquesa solo la palomita y la raya de la pestaña). Sin acción, apagado.

@@ -57,15 +57,7 @@ extension PlayerScreen {
         let sizeNames = ["Pequeño", "Normal", "Grande", "Muy grande"].map(tr)
         func setSize(_ i: Int) { env.services.settings.update { $0.subtitleSize = sizes[i] } }
         let audio = dockAudioTracks(model)
-        let heardTrack = audio.tracks.first { $0.selected } ?? audio.tracks.first
-        let heardCode = model.snapshot.audioTracks.first { $0.id == model.shownAudio }.flatMap(TrackChooser.audioCode)
-        let heard = SubtitleDock.Summary(value: heardTrack?.title ?? tr("Del video"))
-        // Lo que lees y, solo si explica algo, por qué: con el audio ya en el idioma de los carteles, «Tu audio ya va en español»
-        // (en gris al final de la lista). Con un idioma puesto o apagados no hay porqué: el renglón ya dice su versión (OL-A).
-        let read: SubtitleDock.Summary = off ? .init(value: tr("Apagados"))
-            : signsOn ? .init(value: tr("Solo carteles"), detail: playing.flatMap { v in
-                SubtitleLanguage.code(heardCode) == v.language ? String(format: tr("Tu audio ya va en %@"), SubtitleLanguage.nameInSentence(v.language, ui: ui)) : nil })
-            : .init(value: on.map { LanguageFlags.flagged(name($0), $0) } ?? tr("Subtítulos"))
+        let (heard, read) = dockSummaries(model)
         let close = { model.confirmInSync(); withAnimation(DS.Motion.base(reduceMotion)) { dockState.subtitleDock = false; dockState.dockPage = .media } }
         return SubtitleDock(
             choices: choices,
@@ -92,10 +84,10 @@ extension PlayerScreen {
             sizeName: sizeNames[sizeAt],
             smaller: sizeAt > 0 ? { setSize(sizeAt - 1) } : nil, larger: sizeAt < sizes.count - 1 ? { setSize(sizeAt + 1) } : nil,
             videoVersion: videoVersionText(model),
-            openVersion: model.sourceChoices.count > 1 ? { withAnimation(DS.Motion.base(reduceMotion)) { dockState.dockPage = .version } } : nil,
+            openVersion: dockHasVersions(model) ? { withAnimation(DS.Motion.base(reduceMotion)) { dockState.dockPage = .version } } : nil,
             done: close, language: ui,
             side: Binding(get: { dockState.dockSide }, set: { dockState.dockSide = $0 }),
-            tabs: landscape ? AnyView(dockTabs(heard: heard.value, read: read.value, why: read.detail)) : nil,
+            tabs: landscape ? AnyView(dockTabs(model)) : nil,
             help: AnyView(LessonHelpButton(lesson: "idioma", step: 3, label: "¿Cómo cambio el idioma?")),
             onNeed: { need in
                 guard !landscape, !dockPinned, dockState.dockPage == .media, dockState.dockNeed != need else { return }
@@ -112,12 +104,40 @@ extension PlayerScreen {
         await toast(String(format: Strings.tr(model.subtitlesOffline ? "Sin conexión: no hay subtítulos en %@ en esta descarga" : "No encontré subtítulos en %@", language: ui), name))
     }
 
-    /// En horizontal (OL-A): una sola barra «Audio | Subtítulos | Versión» arriba del panel, con «?» y «Listo» a la derecha;
-    /// sin pestañas dentro de pestañas. La misma en la página «Versión», para volver.
-    func dockTabs(heard: String? = nil, read: String? = nil, why: String? = nil) -> some View {
-        DockTabs(tabs: [.init(id: .heard, label: "Audio", detail: heard, identifier: "subtitle-dock-heard"),
-                        .init(id: .read, label: "Subtítulos", detail: read, why: why, identifier: "subtitle-dock-read"),
-                        .init(id: .version, label: "Versión", identifier: "subtitle-dock-version-tab")],
+    /// Lo que va bajo las pestañas «Audio» y «Subtítulos» (y lo que VoiceOver dice de ellas), en la tarjeta y en la página
+    /// «Versión». Lo que lees y, solo si explica algo, por qué: con el audio ya en el idioma de los carteles, «Tu audio ya va
+    /// en español» (en gris al final de la lista). Con un idioma puesto o apagados no hay porqué: el renglón ya dice su versión.
+    func dockSummaries(_ model: PlayerModel) -> (heard: SubtitleDock.Summary, read: SubtitleDock.Summary) {
+        let ui = env.services.appSettings.uiLanguage
+        let tr = { (k: String) in Strings.tr(k, language: ui) }
+        let locale = Locale(identifier: ui)
+        let on = currentSubtitleCode(model).flatMap { $0 == "CC" ? nil : $0 }
+        let off = model.snapshot.selectedSubtitle == nil
+        let playing = on.flatMap { code in model.subtitleVersions(language: code).first { $0.id == model.selectedVersionID } }
+        let signsOn = !off && playing?.signsOnly == true
+        let audio = dockAudioTracks(model)
+        let heardTrack = audio.tracks.first { $0.selected } ?? audio.tracks.first
+        let heardCode = model.snapshot.audioTracks.first { $0.id == model.shownAudio }.flatMap(TrackChooser.audioCode)
+        let heard = SubtitleDock.Summary(value: heardTrack?.title ?? tr("Del video"))
+        let read: SubtitleDock.Summary = off ? .init(value: tr("Apagados"))
+            : signsOn ? .init(value: tr("Solo carteles"), detail: playing.flatMap { v in
+                SubtitleLanguage.code(heardCode) == v.language ? String(format: tr("Tu audio ya va en %@"), SubtitleLanguage.nameInSentence(v.language, ui: ui)) : nil })
+            : .init(value: on.map { LanguageFlags.flagged(locale.localizedString(forLanguageCode: $0)?.capitalized(with: locale) ?? $0, $0) } ?? tr("Subtítulos"))
+        return (heard, read)
+    }
+
+    /// «Versión» se puede abrir: hay otra fuente a la cual cambiar (la misma condición del círculo «Versión»).
+    func dockHasVersions(_ model: PlayerModel) -> Bool { model.sourceChoices.count > 1 }
+
+    /// En horizontal (OL-A): una sola barra «Audio | Subtítulos | Versión» arriba del panel, con «?» y «Listo» a la derecha
+    /// (`DockTopBar`); sin pestañas dentro de pestañas. La misma en la página «Versión», para volver, con lo puesto para
+    /// VoiceOver. Sin otra versión, sin la pestaña «Versión» (revisión de 2ab239464, punto 2).
+    func dockTabs(_ model: PlayerModel) -> some View {
+        let (heard, read) = dockSummaries(model)
+        var tabs: [DockTabs.Tab] = [.init(id: .heard, label: "Audio", detail: heard.value, identifier: "subtitle-dock-heard"),
+                                    .init(id: .read, label: "Subtítulos", detail: read.value, why: read.detail, identifier: "subtitle-dock-read")]
+        if dockHasVersions(model) { tabs.append(.init(id: .version, label: "Versión", identifier: "subtitle-dock-version-tab")) }
+        return DockTabs(tabs: tabs,
                  selection: Binding(get: { dockState.dockPage == .version ? .version : dockState.dockSide == .heard ? .heard : .read },
                                     set: { tab in
                                         dockState.dockPage = tab == .version ? .version : .media

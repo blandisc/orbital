@@ -100,7 +100,7 @@ final class SubtitleContinueUITests: XCTestCase {
         heard.tap()
         let english = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'subtitle-dock-audio-' AND label CONTAINS 'Inglés'")).firstMatch
         XCTAssertTrue(english.waitForExistence(timeout: 5), "las pistas de audio en la misma tarjeta")
-        shot(app, tag + "2-oyes")
+        shot(app, tag + "2-audio")
         english.tap()
         XCTAssertTrue(heard.waitForValue(containing: "Inglés"), "Audio: inglés (\(value(heard)))")
         shot(app, tag + "3-audio-ingles")

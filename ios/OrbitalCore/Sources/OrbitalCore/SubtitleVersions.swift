@@ -84,9 +84,11 @@ public enum SubtitleFilter {
     static let pattern = #"\b(sdh|cc|hi|hoh|forced|forzados?|signs?|songs?|carteles|signs\s*&\s*songs|for(eign)?\s*parts?)\b|sordos|closed caption"#
 
     /// Unos carteles que elegiste solo valen con el mismo audio con que los elegiste: son lo que ese audio no dice
-    /// (revisión de f4d32c4c7: carteles en español elegidos oyendo latino salían con el episodio en inglés).
+    /// (revisión de f4d32c4c7: carteles en español elegidos oyendo latino salían con el episodio en inglés). Si un audio no
+    /// dice su idioma («und», sin etiqueta), no hay cómo saber que cambió: se conservan, igual que al reanudar
+    /// (`TrackChooser.keepsResumeSubtitle`). Revisión de f01870bbe: un mkv con audio «und» perdía sus carteles al continuar.
     public static func signsFit(savedAudio: String?, heard: String?) -> Bool {
-        guard let saved = SubtitleLanguage.code(savedAudio), let now = SubtitleLanguage.code(heard) else { return false }
+        guard let saved = SubtitleLanguage.code(savedAudio), let now = SubtitleLanguage.code(heard) else { return true }
         return saved == now
     }
 

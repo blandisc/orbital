@@ -143,14 +143,9 @@ extension PlayerScreen {
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             // En horizontal, las pestañas y «Listo» arriba, como en «Audio y subtítulos» (y se vuelve con ellas).
             if landscape {
-                HStack(spacing: DS.Space.s2) {
-                    dockTabs()
-                    Spacer(minLength: DS.Space.s2)
-                    Button { model.confirmInSync(); withAnimation(DS.Motion.base(reduceMotion)) { dockState.subtitleDock = false; dockState.dockPage = .media } } label: { Text("Listo").font(DS.TextRecipe.label.font) }
-                        .dsPrimaryButton(size: .small)
-                        .accessibilityIdentifier("subtitle-dock-done")
+                DockTopBar(tabs: AnyView(dockTabs(model)), help: AnyView(LessonHelpButton(lesson: "idioma", step: 3, label: "¿Cómo cambio el idioma?"))) {
+                    model.confirmInSync(); withAnimation(DS.Motion.base(reduceMotion)) { dockState.subtitleDock = false; dockState.dockPage = .media }
                 }
-                .frame(minHeight: DS.Size.touchTarget)
             } else {
                 HStack(spacing: DS.Space.s2) {
                     DSIconButton(symbol: "chevron.backward", label: "Atrás", size: .regular) { withAnimation(DS.Motion.base(reduceMotion)) { dockState.dockPage = .media } }
