@@ -18,7 +18,7 @@ struct GameDetailView: View {
     /// Lo alto del reloj y la barra: en oscuro el arte sube detrás (como la ficha de una película).
     @State private var topInset: CGFloat = 0
     @Environment(\.tabAccessoryRoom) private var accessoryRoom
-    @State private var belowHero: CGFloat = 0   // hasta la fila Favorito · Más · Bajar (`GameHeroFit`)
+    @State private var belowHero: CGFloat = 0   // hasta «Tu partida» (o la fila de tarjetas) (`GameHeroFit`)
     @Environment(GamesCatalog.self) private var catalog
     @Environment(AppEnvironment.self) private var env
     @State private var problem: GameProblem?
@@ -33,10 +33,9 @@ struct GameDetailView: View {
     @State private var carryFailed = false
     /// Si hay permiso de avisos: sin él no se promete «te aviso al terminar».
     @State private var canNotify = false
-    /// Fase 6: la foto de dónde te quedaste (la tomó su app al salir), si la hay y lo último fue aquí.
-    @State private var savePhoto: URL?
-    /// Fase 6: lo que se sabe sin la TV (lo último que dejó la app) dice si hay que elegir.
-    @State private var mustChoose = false
+    /// Fase 6: tu partida vista desde aquí (lo que dejó la app, la foto de dónde te quedaste) para la tarjeta «Tu partida»
+    /// (JL-B); de un juego que sigue en la TV, también lo que dice la TV.
+    @State private var saves: GameSaves?
     /// Tus partidas, en una hoja que sube desde abajo (Fernando, 3 dic 2026: «en vez de que sea una pantalla, que sea una hoja»).
     @State private var showsSaves = Demo.has("-demo-game-saves")
     /// La caja ya pasó bajo la barra al deslizar: arriba se quedan la caja chica y el nombre.
@@ -91,7 +90,7 @@ struct GameDetailView: View {
                 autoPlayed = true
                 play()
             }
-            .task(id: game.phoneGame?.partida) { readSavePhoto(game) }
+            .task(id: "\(game.phoneGame?.partida ?? "")|\(game.place == .tv)") { readSavePhoto(game) }
             .task {
                 let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
                 canNotify = status == .authorized || status == .provisional
@@ -110,6 +109,12 @@ struct GameDetailView: View {
                 if let raw = Demo.value(after: "-demo-game-toast") { GameSession.shared.finished(.saved(GameItem.Save(rawValue: raw) ?? .synced), game: game, env: env) }
                 if let raw = Demo.value(after: "-demo-game-sheet") { problem = GameProblem(rawValue: raw) }
                 if Demo.has("-demo-game-downloading") { catalog.downloadSample(game.id) }
+                #if DEBUG
+                // JL-B en el simulador (`-demo-game-on-tv`): un juego con partida que sigue en la TV, como Kirby.
+                if Demo.has("-demo-game-on-tv"), let i = catalog.games.firstIndex(where: { $0.id == game.id }) {
+                    catalog.games[i].place = .tv; catalog.games[i].downloadable = true
+                }
+                #endif
                 // Fase 3 en el simulador: `-demo-game-issue «sin red»|cambió|…` (lo que dejaría quien baja) y
                 // `-demo-game-tvproblem mac|demasiados|preparar` (lo que diría la TV).
                 if let nota = Demo.value(after: "-demo-game-issue") { catalog.demoDownload(game.id, nota: nota) }
@@ -124,10 +129,33 @@ struct GameDetailView: View {
     }
 
     private func readSavePhoto(_ game: GameItem) {
-        guard let phone = game.phoneGame, let partida = phone.partida else { savePhoto = nil; mustChoose = false; return }
-        let saves = GameSaves(partida: partida, motor: phone.engine.id, juego: phone.id)
-        savePhoto = saves.photoIsCurrent ? saves.fotoURL : nil
-        mustChoose = saves.mustChoose
+        guard let phone = game.phoneGame, let partida = phone.partida else { saves = nil; return }
+        let model = GameSaves(partida: partida, motor: phone.engine.id, juego: phone.id)
+        saves = model
+        // Un juego que sigue en la TV no dejó nada aquí: la fecha de su partida la dice la TV.
+        if game.place == .tv { Task { await model.load() } }
+    }
+
+    /// JL-B: la tarjeta «Tu partida» (la única puerta a tus partidas), también de un juego que sigue en la TV; mientras baja, no.
+    private func hasDoor(_ game: GameItem) -> Bool {
+        saves != nil && game.playable && GameSavesView.ready && (game.place == .phone || game.place == .tv)
+    }
+
+    @ViewBuilder private func saveDoor(_ game: GameItem) -> some View {
+        if let saves, hasDoor(game) {
+            if game.place == .phone {
+                let state: GameItem.Save = saves.mustChoose ? .choose : game.save == .choose ? saves.line : game.save
+                GameSaveDoor(game: game, photo: saves.photoIsCurrent ? saves.fotoURL : nil, save: state,
+                             played: state == .fromTV ? saves.tvDate : saves.phoneDate ?? saves.tvDate) { showsSaves = true }
+            } else if game.place == .tv {
+                GameSaveDoor(game: game, photo: nil, save: nil, played: saves.tvDate) { showsSaves = true }
+            }
+        } else if let phone = game.phoneGame, phone.partida == nil, game.place == .phone, !game.downloadable {
+            // Lo que dejó su app de consola (UX1-B), la misma línea del telón: esta no junta partida con la TV.
+            GameNewsLine(news: .unknown, shares: false, onArt: false)
+        } else if game.place == .phone, game.playable, game.phoneGame?.partida == nil {
+            GameSaveLine(save: game.save)
+        }
     }
 
     /// UP-A: abrir, la guía de la primera vez (P10) y el regreso (P23, P24) son los mismos desde cualquier pantalla.
@@ -158,30 +186,6 @@ struct GameDetailView: View {
                     GameStatusLine(symbol: "bolt.slash", text: Text("Modo rápido: \(Text(RapidModeSection.status(.problem(missing))))"))
                 }
                 oneDriveLine(game)   // OD-B: junto a «Bajar» y «Jugar», donde decides bajar
-                tiles(game).measuresBelowHero($belowHero)
-                extraRows(game)
-                if let phone = game.phoneGame, phone.partida != nil, game.place == .phone, game.playable {
-                    // Fase 6 (PJ1-A cumplido): la fila abre tus partidas de verdad, con la foto de dónde te quedaste.
-                    Button { showsSaves = true } label: {
-                        HStack(spacing: DS.Space.s2) {
-                            if let photo = savePhoto { GameSavePhoto(url: photo, title: game.title).frame(width: DS.Games.savePhotoWidth) }
-                            if game.downloadable || mustChoose { GameSaveLine(save: mustChoose ? .choose : game.save) }
-                            else { GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { GameStates.shared.saves[$0] }, since: nil), onArt: false) }
-                            Spacer(minLength: DS.Space.s2)
-                            Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted)
-                        }
-                        .frame(minHeight: DS.Size.touchTarget).contentShape(.rect)   // toda la fila se toca (44 pt)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(Text("Abre tus partidas"))
-                    .accessibilityIdentifier("game-saves-row")
-                } else if let phone = game.phoneGame, !game.downloadable {
-                    // Lo que dejó su app de consola (UX1-B), la misma línea del telón.
-                    GameNewsLine(news: GameSaveNews.from(phone.partida.flatMap { GameStates.shared.saves[$0] }, since: nil),
-                                 shares: phone.partida != nil, onArt: false)
-                } else if game.place == .phone, game.playable {
-                    GameSaveLine(save: game.save)
-                }
                 if !game.playable {
                     GameStatusLine(symbol: "nosign", text: Text("Todavía no corre en el iPhone"))
                     if let note = game.note {
@@ -190,15 +194,28 @@ struct GameDetailView: View {
                     }
                 }
                 if let hint = game.versionHint { Text(hint).recipe(.footnote, color: DS.eyebrow) }
-                if game.place == .tv, game.downloadable { Text(Self.downloadNote(cloud: game.cloud?.ready == true, notifies: canNotify)).recipe(.footnote, color: DS.textMuted) }
             }
             .frame(maxWidth: actionsWidth, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)   // en el Duo abierto, al centro como «Ver»
-            // Como la sinopsis de una película: de qué trata, justo bajo las acciones; «Detalles» al final.
+            // JL-B (Fer, 15 dic 2026): de qué trata justo bajo «Jugar» (antes, debajo de cinco cosas); luego tu partida, en una
+            // sola tarjeta, y las tarjetas Favorito · Ajustes para jugar · Más · En el iPhone o Bajar.
             if let about = game.about {
                 FoldingText(text: about, lines: DS.TitleAction.synopsisLines, identifier: "game-about-more")
                     .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : DS.TitleAction.wideReading, alignment: .leading)
             }
+            VStack(alignment: .leading, spacing: DS.Space.s4) {
+                // En reposo el arte cede hasta que «Tu partida» quede arriba de las barras de abajo (sin ella, las tarjetas).
+                if hasDoor(game) {
+                    saveDoor(game).measuresBelowHero($belowHero)
+                    tiles(game)
+                } else {
+                    saveDoor(game)
+                    tiles(game).measuresBelowHero($belowHero)
+                }
+                if game.place == .tv, game.downloadable { Text(Self.downloadNote(cloud: game.cloud?.ready == true, notifies: canNotify)).recipe(.footnote, color: DS.textMuted) }
+            }
+            .frame(maxWidth: actionsWidth, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSSectionHead(title: Text("Detalles"))
                 GameFactTiles(game: game, spansFold: !twoSides)   // JF-A: las piezas con ícono
@@ -412,10 +429,9 @@ struct GameDetailView: View {
     /// un «···» redondos junto a «Jugar». Lo que baja no las lleva (sus botones son pausar y cancelar).
     @ViewBuilder private func tiles(_ game: GameItem) -> some View {
         if case .downloading = game.place {} else {
-            ViewThatFits(in: .horizontal) {
-                ActionTileRow { tileItems(game) }
-                VStack(spacing: DS.Space.s2) { tileItems(game) }   // letra muy grande: una debajo de otra
-            }
+            // JL-B: «Ajustes para jugar» parte su nombre en dos renglones antes que cortarlo; si ya no caben así (letra grande),
+            // una debajo de otra, con su nombre entero.
+            ActionTileRow(wraps: true) { tileItems(game) }.environment(\.actionTilesFillRow, true)
             .dsConfirm(Text("¿Quitar \(game.title) del iPhone?"), isPresented: $confirmRemove) {
                 Button("Quitar del iPhone", role: .destructive) { catalog.perform(.quitar, game.id) }
                 Button("Dejarlo", role: .cancel) {}
@@ -431,7 +447,8 @@ struct GameDetailView: View {
         }
     }
 
-    /// Favorito · Partidas · Más · Bajar, en ese orden; cada una solo si aplica (la fila se reparte sin hueco).
+    /// JL-B (Fer, 15 dic 2026): Favorito · Ajustes para jugar · Más · Bajar (o En el iPhone), en ese orden. «Partidas» ya no es
+    /// tarjeta (era la misma puerta que la de tu partida); «Ajustes para jugar» sí (son de todas tus consolas, no de este juego).
     @ViewBuilder private func tileItems(_ game: GameItem) -> some View {
         Button { catalog.toggleFavorite(game.id) } label: {
             ActionTileLabel(title: Text("Favorito"), symbol: game.favorite ? DS.Favorites.symbolFilled : DS.Favorites.symbol, active: game.favorite, tint: DS.Favorites.filled, quietFrame: true)
@@ -439,23 +456,14 @@ struct GameDetailView: View {
         .buttonStyle(.plain).frame(maxWidth: .infinity)
         .accessibilityLabel(game.favorite ? Text("Quitar de favoritos") : Text("Agregar a favoritos"))
         .accessibilityIdentifier("game-favorite")
-        if game.playable, GameSavesView.ready, game.phoneGame?.partida != nil {
-            Button { showsSaves = true } label: { ActionTileLabel(title: Text("Partidas"), symbol: "clock.arrow.circlepath") }
-                .buttonStyle(.plain).frame(maxWidth: .infinity)
-                .accessibilityIdentifier("game-saves-tile")
-        }
-        // OD-B: OneDrive ya no es una tarjeta (la TV lo guarda sola, y la tarjeta parecía un paso por hacer): su único ajuste vive en «Más».
-        if catalog.reachable, game.cloud != nil || (game.cloudOk && (game.tvFile || game.downloadable)) {
-            Menu {
-                if game.cloud != nil {
-                    Button("No guardar en OneDrive", systemImage: "externaldrive.badge.xmark", role: .destructive) { confirmUncarry = true }
-                } else {
-                    Button("Guardar en OneDrive", systemImage: "externaldrive.badge.plus") { carry(game) }
-                }
-            } label: { ActionTileLabel(title: Text("Más"), symbol: "ellipsis") }
-                .buttonStyle(.plain).frame(maxWidth: .infinity)
-                .accessibilityIdentifier("game-more")
-        }
+        NavigationLink { GamePlaySettings() } label: { ActionTileLabel(title: Text("Ajustes para jugar"), symbol: "circle.grid.cross", wraps: true) }
+            .buttonStyle(.plain).frame(maxWidth: .infinity)
+            .accessibilityIdentifier("game-play-settings")
+            .layoutValue(key: ActionTileWraps.self, value: true)
+        // «Más» sale siempre (JL-B): abrir en la app de su consola y OneDrive (OD-B: no es tarjeta; la TV lo guarda sola).
+        Menu { moreItems(game) } label: { ActionTileLabel(title: Text("Más"), symbol: "ellipsis") }
+            .buttonStyle(.plain).frame(maxWidth: .infinity)
+            .accessibilityIdentifier("game-more")
         // JD-C: la cuarta tarjeta es «Bajar» (lo que ya está en el iPhone dice «En el iPhone» y pregunta antes de quitarlo, como
         // «Descargar» → «Lista» en una película). Sin archivo que bajar, no sale: la fila se reparte sin hueco.
         if game.place == .tv, game.downloadable, game.downloadIssue == nil {
@@ -464,29 +472,31 @@ struct GameDetailView: View {
                 .accessibilityLabel(Text("Bajar de la TV"))
                 .accessibilityIdentifier("game-download")
         } else if catalog.removable(game) {
-            Button { confirmRemove = true } label: { ActionTileLabel(title: Text("En el iPhone"), symbol: "checkmark.circle.fill", active: true, quietFrame: true) }
+            Button { confirmRemove = true } label: { ActionTileLabel(title: Text("En el iPhone"), symbol: DS.Symbol.onPhone, active: true, quietFrame: true) }
                 .buttonStyle(.plain).frame(maxWidth: .infinity)
                 .accessibilityLabel(Text("Quitar del iPhone"))
                 .accessibilityIdentifier("game-on-phone")
         }
     }
 
-    /// Lo que antes vivía en «Más»: abrir en la app de consola y los ajustes para jugar, en renglones bajo la acción.
-    @ViewBuilder private func extraRows(_ game: GameItem) -> some View {
+    /// Lo de «Más»: «Abrir en …» con el nombre de la app de cada consola (antes un renglón suelto) y OneDrive, que necesita la TV
+    /// al alcance; sin ella, o si no se puede, lo dice en lugar de esconderse (el menú nunca sale vacío).
+    @ViewBuilder private func moreItems(_ game: GameItem) -> some View {
         if let phone = game.phoneGame, InsideLaunch.ready(phone, console: game.console.id) {
-            Button { if let game = catalog.game(id) { GameSession.shared.play(game, inside: false) } } label: { extraRow(Text("Abrir en \(phone.engine.name)"), "arrow.up.forward.app") }   // no-es-título: la app de consola
-                .buttonStyle(.plain)
+            Button { if let game = catalog.game(id) { GameSession.shared.play(game, inside: false) } } label: {
+                Label("Abrir en \(phone.engine.name)", systemImage: "arrow.up.forward.app")   // no-es-título: la app de consola
+            }
         }
-        NavigationLink { GamePlaySettings() } label: { extraRow(Text("Ajustes para jugar"), "circle.grid.cross") }.buttonStyle(.plain)
-    }
-
-    private func extraRow(_ title: Text, _ symbol: String) -> some View {
-        HStack(spacing: DS.Space.s2) {
-            Label { title } icon: { Image(systemName: symbol) }.recipe(.label, color: DS.textMuted)
-            Spacer(minLength: DS.Space.s2)
-            Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.textMuted)
+        if game.cloud != nil, catalog.reachable {
+            Button("No guardar en OneDrive", systemImage: "externaldrive.badge.xmark", role: .destructive) { confirmUncarry = true }
+        } else if game.cloudOk, game.tvFile || game.downloadable, catalog.reachable {
+            Button("Guardar en OneDrive", systemImage: "externaldrive.badge.plus") { carry(game) }
+        } else {
+            Button {} label: {
+                Label { Text("Guardar en OneDrive"); Text(Self.cloudBlocked(game, reachable: catalog.reachable)) } icon: { Image(systemName: "externaldrive.badge.plus") }
+            }
+            .disabled(true)
         }
-        .frame(minHeight: DS.Size.touchTarget).contentShape(.rect)
     }
 
     /// Lo que conviene saber antes de jugar, en renglones.
@@ -502,40 +512,6 @@ struct GameDetailView: View {
                 GameFact(label: "Su app", value: daysCount == 0 ? Text("\(Text(verbatim: engine.name)) ya no abre: se reinstala desde la Mac")   // no-es-título: el nombre de la app de consola
                                                                : Text("\(Text(verbatim: engine.name)) deja de abrir en \(daysCount) días: se reinstala desde la Mac"))   // no-es-título: la app de consola
             }
-        }
-    }
-
-    /// Fase 7: lo que viaja con un juego de Switch, con las palabras de la TV (`extras` en menus-settings.js).
-    static func extrasText(_ game: GameItem) -> Text? {
-        switch (game.withUpdate, game.extras) {
-        case (false, 0): nil
-        case (true, 0): Text("Con su actualización")
-        case (true, 1): Text("Con su actualización · 1 extra")
-        case (true, let n): Text("Con su actualización · \(n) extras")
-        case (false, 1): Text("1 extra")
-        case (false, let n): Text("\(n) extras")
-        }
-    }
-
-    /// Cómo va la copia en tu OneDrive (fase 8), con las mismas palabras que la TV (`cloudValue` en menus-settings.js;
-    /// design/vocabulario.json lo cuida). El porcentaje se trunca en los dos: nunca «100 %» antes de terminar.
-    static func cloudText(_ cloud: OrbitalRemote.Cloud) -> Text {
-        switch cloud.state {
-        case "listo": Text("En tu OneDrive")
-        case "subiendo": Text("Subiendo \(Int(cloud.fraction * 100))\u{00A0}%")
-        case "preparando": Text("Preparando")
-        case "problema": Text("No se pudo subir")
-        default: Text("En fila para subir")
-        }
-    }
-
-    /// Qué pasa al bajar: de dónde viene y si te avisa (solo con permiso de avisos).
-    static func downloadNote(cloud: Bool, notifies: Bool) -> LocalizedStringKey {
-        switch (cloud, notifies) {
-        case (true, true): "Se baja aunque cierres Orbital: en casa, de la TV; fuera, de tu OneDrive. Te aviso al terminar."
-        case (true, false): "Se baja aunque cierres Orbital: en casa, de la TV; fuera, de tu OneDrive."
-        case (false, true): "Se baja en casa, por wifi, aunque cierres Orbital. Te aviso al terminar."
-        case (false, false): "Se baja en casa, por wifi, aunque cierres Orbital."
         }
     }
 

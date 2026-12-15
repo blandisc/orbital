@@ -63,7 +63,7 @@ final class HomeButtonRuleTests: XCTestCase {
     /// Volver con `orbital-ios://pausa` no es volver de jugar: sin «subiendo a la TV» ni reiniciar desde cuándo juegas.
     func testThePauseURLIsNotAWelcomeBack() {
         let session = swiftFiles("App/Sources").first { $0.0 == "GameSession.swift" }?.1 ?? ""
-        XCTAssertTrue(session.contains("guard awayPause == nil, let visit = away.welcome() else { return }"))
+        XCTAssertTrue(session.contains("guard awayPause == nil, noAnswer == nil, let visit = away.welcome() else { return }"))
         XCTAssertTrue(session.contains("if undo { returnCheck?.cancel()"), "la pausa que llega tarde deshace la vuelta (GameAwayTests)")
         XCTAssertTrue(session.contains("await session.returned(env: env)"), "la activación espera por si llega la pausa")
     }

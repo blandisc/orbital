@@ -16,7 +16,9 @@ struct GamesPhoneView: View {
     var body: some View {
         let downloading = catalog.downloading + catalog.preparing.filter { $0.place != .phone }   // Switch: lo que tu Mac prepara
         let here = GameOrder.recent.apply(catalog.onPhone)
-        let cloud = catalog.games.filter { $0.place == .tv && $0.downloadable && $0.playable }
+        // Los de Switch también (Fer, 15 dic 2026: «abajo donde dice vive en la TV para bajar, no aparecen los de Switch»): no se
+        // bajan directo, tu Mac los arma (`SwitchPrepActions` en su ficha); lo que ya se prepara va arriba, en «Bajando».
+        let cloud = catalog.games.filter { $0.place == .tv && $0.playable && ($0.downloadable || ($0.console == .nintendoSwitch && $0.prep == nil)) }
         ScrollView {
             Group {
                 if DS.Fold.splits && !cloud.isEmpty {

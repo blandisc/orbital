@@ -50,6 +50,11 @@ struct ActionTileLabel: View {
     /// PU3-A (Fernando, 10 dic 2026): encendida, solo el ícono toma el color; el marco queda igual que el de sus vecinas.
     /// Así una fila con «Favorito» y «En el iPhone» se lee como una sola fila y no como tres estilos.
     var quietFrame = false
+    /// JL-B (15 dic 2026): el nombre parte en dos renglones antes que cortarse («Ajustes para jugar» en la fila del juego). Va
+    /// en una `ActionTileRow(wraps: true)`, que sabe que esta tarjeta puede partir su nombre.
+    var wraps = false
+    /// En una `ActionTileRow(wraps: true)` todas llenan el alto de la fila, con el ícono arriba (una parte su nombre en dos).
+    @Environment(\.actionTilesFillRow) private var fillsRow
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Cuánto crece la letra del ícono (Dynamic Type).
@@ -108,7 +113,7 @@ struct ActionTileLabel: View {
         .padding(.horizontal, DS.Space.s1)
         .padding(.vertical, metrics.pad)
         // Una tecla llena el alto de su fila (la fila lleva `fixedSize`): todas miden lo mismo aunque una parta su nombre en dos.
-        .frame(maxWidth: .infinity, minHeight: metrics.minHeight, maxHeight: style == .key ? .infinity : nil)
+        .frame(maxWidth: .infinity, minHeight: metrics.minHeight, maxHeight: style == .key || fillsRow ? .infinity : nil, alignment: fillsRow ? .top : .center)
         .dsCard(translucent: true, fill: active && !quietFrame ? tint.opacity(DesignTokens.Opacity.track) : nil)
         .overlay(shape.strokeBorder(style == .key ? .clear : active && !quietFrame ? tint.opacity(DesignTokens.Opacity.faint) : DS.hairline, lineWidth: DS.Size.hairline))
         .overlay(alignment: .topTrailing) {
@@ -142,9 +147,14 @@ struct ActionTileLabel: View {
             // Un solo renglón, siempre (F1): nada de estado debajo. Mide lo que mide su nombre completo (no se encoge a medias):
             // así la fila de la ficha sabe cuándo ya no caben los cuatro y pasa a 2×2, en vez de achicar solo «Descargar».
             // Con letra de accesibilidad la ficha ya va en 2×2 y ahí sí se encoge si hace falta.
+            if wraps {
+                title.font(DS.TextRecipe.badge.font).foregroundStyle(active ? DS.text : DS.textMuted).lineLimit(2).multilineTextAlignment(.center)
+                    .minimumScaleFactor(DS.Size.statScale).fixedSize(horizontal: false, vertical: true)
+            } else {
             title.font(DS.TextRecipe.badge.font).foregroundStyle(active ? DS.text : DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
                 .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
                 .contentTransition(.numericText())
+            }
         }
     }
 }
@@ -172,6 +182,8 @@ struct SpreadRow: Layout {
 extension EnvironmentValues {
     /// A1: las acciones de la ficha como círculos con nombre (la Mac, con puntero); en iPhone e iPad, mosaicos para el dedo.
     @Entry var roundActionTiles = false
+    /// Lo pone `ActionTileRow(wraps: true)`: sus tarjetas llenan el alto de la fila.
+    @Entry var actionTilesFillRow = false
 }
 
 /// La fila de tarjetas de acción: todas del mismo ancho, el que pide el nombre más largo. Si así no caben, dice que no (mide
@@ -179,10 +191,22 @@ extension EnvironmentValues {
 /// (12 nov 2026, SE con letra XXXL: «Guardada» y «Descargar» anchas, «Vista» y «Tráiler» angostas).
 struct ActionTileRow: Layout {
     var spacing: CGFloat = DS.Space.s2
+    /// JL-B (15 dic 2026): la tarjeta marcada con `ActionTileWraps` puede partir su nombre en dos renglones; si ni así caben,
+    /// la fila se acomoda sola una debajo de otra (sin `ViewThatFits`), cada una a todo lo ancho. Con esto se pone
+    /// `.environment(\.actionTilesFillRow, true)` para que todas midan lo mismo.
+    var wraps = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard !subviews.isEmpty else { return .zero }
         let gaps = spacing * CGFloat(subviews.count - 1)
+        if wraps, let width = proposal.width {
+            if sideBySide(width, subviews) {
+                let each = (width - gaps) / CGFloat(subviews.count)
+                return CGSize(width: width, height: subviews.map { $0.sizeThatFits(ProposedViewSize(width: each, height: nil)).height }.max() ?? 0)
+            }
+            let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
+            return CGSize(width: width, height: heights.reduce(0, +) + gaps)
+        }
         let need = (subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0) * CGFloat(subviews.count) + gaps
         let width = proposal.width.map { max($0, need) } ?? need
         let each = (width - gaps) / CGFloat(subviews.count)
@@ -192,12 +216,34 @@ struct ActionTileRow: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard !subviews.isEmpty else { return }
+        if wraps, !sideBySide(bounds.width, subviews) {
+            var y = bounds.minY
+            for view in subviews {
+                let height = view.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
+                view.place(at: CGPoint(x: bounds.minX, y: y), anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: height))
+                y += height + spacing
+            }
+            return
+        }
         let each = (bounds.width - spacing * CGFloat(subviews.count - 1)) / CGFloat(subviews.count)
         for (index, view) in subviews.enumerated() {
             view.place(at: CGPoint(x: bounds.minX + CGFloat(index) * (each + spacing), y: bounds.minY), anchor: .topLeading,
                        proposal: ProposedViewSize(width: each, height: bounds.height))
         }
     }
+
+    /// Caben lado a lado: cada nombre en un renglón dentro de su parte, o en dos la que puede partirse.
+    private func sideBySide(_ width: CGFloat, _ subviews: Subviews) -> Bool {
+        let each = (width - spacing * CGFloat(subviews.count - 1)) / CGFloat(subviews.count)
+        return subviews.allSatisfy { view in
+            view.sizeThatFits(.unspecified).width <= each * (view[ActionTileWraps.self] ? DS.ActionTile.wrapShare : 1)
+        }
+    }
+}
+
+/// La tarjeta de una `ActionTileRow(wraps: true)` que puede partir su nombre en dos renglones (`ActionTileLabel(wraps: true)`).
+struct ActionTileWraps: LayoutValueKey {
+    static let defaultValue = false
 }
 
 /// «Ya la tienes»: al descargar una fuente de algo que ya tienes (o que se está bajando). Una hoja con estilo de la app, no un

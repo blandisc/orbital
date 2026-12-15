@@ -171,7 +171,7 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   `foldSideways` (de lado); nunca «Duo abierto de pie». Todo lo de abajo sobre mitades y pliegue vale **solo a medio abrir**.
   Lo que no es aire para el pliegue sigue con el Duo abierto (el encabezado en el renglón de la hora, el control y la ficha en
   la mitad derecha). Juegos también (4 dic 2026: «una sola columna que se hace ancha y no dos»): en el Duo la portada y la ficha de un juego son una columna, como Inicio y las películas. Lo cuida `DesignRulesTests.testTheFoldOnlyGetsRoomWhenHalfOpen`.
-- Una sola ficha (4 dic 2026): la de un juego se arma como la de una película: arte en tarjeta (de orilla a orilla en oscuro), el botón principal a lo ancho, una fila de mosaicos (Favorito, Partidas, OneDrive, Más) y la sinopsis antes de los detalles; sin botones redondos sueltos. «Juegos en tu iPhone» vive en el cuerpo de la portada, no arriba junto a los ajustes. Lo cuida `testTheFoldOnlyGetsRoomWhenHalfOpen`.
+- Una sola ficha (4 dic 2026): la de un juego se arma como la de una película: arte en tarjeta (de orilla a orilla en oscuro), el botón principal a lo ancho, de qué trata justo debajo, la tarjeta «Tu partida» (la única puerta a tus partidas, también en un juego que sigue en la TV) y una fila de mosaicos (Favorito, Ajustes para jugar, Más con «Abrir en …» y OneDrive, En el iPhone o Bajar; JL-B, 15 dic 2026) antes de los detalles; sin botones redondos sueltos. «Juegos en tu iPhone» vive en el cuerpo de la portada, no arriba junto a los ajustes. Lo cuida `testTheFoldOnlyGetsRoomWhenHalfOpen`.
   Y el botón principal de una ficha («Jugar», «Ver») se ve al abrirla, arriba de la barra y de la tira de lo que se juega, también en el Duo abierto y acostado (7 dic 2026: ahí la portada se come el alto); en el Duo abierto, de pie y acostado, la ficha de un juego va al centro en la columna de la ficha ancha: el nombre, los datos, el botón principal y lo de abajo (8 dic 2026; acostado a la izquierda dejaba media pantalla vacía). Lo cuidan `DuoOpenUITests.testThePlayButtonOfAGameSitsAboveTheBar`, `testTheGameHeadIsCenteredLikeAMovieStanding` y `testTheGameHeadIsCenteredLyingDown`.
 - Controles de vidrio (4 dic 2026): los controles de los juegos (GBA, GB/GBC, DS, Xbox y GameCube) son un solo vidrio; todo lo que se ve de un control se puede tocar y se enciende al tocarlo. Lo cuida `ControlDeVidrioTests`, y el armador de la piel se niega si un botón se ve fuera de su toque.
 - A medio abrir, ningún texto ni botón cruza el pliegue (≈ 40 pt en medio; `WindowMetrics.foldWidth`, `duoHalf`); el arte
@@ -792,6 +792,11 @@ de texto como ícono («✓», «↻», «☰», «✕», «△», «▲»), en 
 escribir la calificación. `DesignTests.testOneIconPerIdea` revisa que cada símbolo de `DS.Symbol` esté en esta tabla y que no
 haya caracteres de texto usados como ícono.
 
+**Un ícono no dice dos cosas** (JP-1A y JL-B, 15 dic 2026): la palomita en círculo es «Vista» y nada más. Tu partida al día
+con la TV es la TV con palomita (símbolo propio, `Image(ds:)`), un juego en tu iPhone es el iPhone con palomita, y cada
+estado de tu partida lleva el suyo, el mismo en la ficha, la hoja «Partidas» y el telón (antes un puntito de color); alerta
+el ámbar junto con la forma, nunca el color solo. La misma `testOneIconPerIdea` lo cuida.
+
 | Idea | Símbolo | Dónde |
 |---|---|---|
 | Guardar en una lista | `bookmark` (`DS.Symbol.save`) | Botón «Guardar» de la ficha, Mi lista |
@@ -851,7 +856,16 @@ haya caracteres de texto usados como ícono.
 | Ánimo (sin elegir) | `face.smiling` (`DS.Symbol.filterMood`) | Lo mismo; elegido, el ícono de su ánimo |
 | Calificación | la estrella de calificar (`DS.Symbol.filterRating`, igual a `rate`) | «Decide por mí» › Filtros › Calificación y Letterboxd |
 | Barajar | `shuffle` (`DS.Symbol.shuffle`) | «Elige entre tres» y «Elegir por mí» en Juegos |
-| Un juego que ya se juega en este iPhone | `iphone` (`DS.Symbol.onPhone`) | La caja de cada juego, la puerta de su consola y «En tu iPhone» |
+| Un juego que ya se juega en este iPhone | `iphone.badge.checkmark`, el iPhone con palomita (`DS.Symbol.onPhone`) | La caja de cada juego, la puerta de su consola, «En tu iPhone» y la tarjeta «En el iPhone» de su ficha (JL-B) |
+| Tu partida al día con la TV | `tv.checkmark`, la TV con palomita, símbolo propio (`DS.Symbol.syncedWithTV`, `Image(ds:)`) | La línea de tu partida en la ficha, la hoja «Partidas» y lo que dice el telón (JP-1A); nunca la palomita en círculo de «Vista» |
+| Tu partida va a la TV al volver a casa | `house` (`DS.Symbol.saveGoesHome`) | Línea de tu partida (gris: no hay nada que hacer) |
+| Tu partida no se pudo mandar | `exclamationmark.triangle` (`DS.Symbol.saveNotSent`) | Línea de tu partida, en ámbar |
+| Esta consola no comparte partidas | `tv.slash` (`DS.Symbol.saveNotShared`) | Línea de tu partida; también «La TV no responde» |
+| Hay que elegir con cuál partida sigues | `arrow.left.arrow.right.circle` (`DS.Symbol.saveChoose`) | Línea de tu partida, en ámbar |
+| Al abrir llega la partida de la TV | `arrow.down.to.line` (`DS.Symbol.saveFromTV`) | Línea de tu partida |
+| Tu partida aún no se junta con la TV | `circle.dashed` (`DS.Symbol.saveNotYet`) | Línea de tu partida |
+| El juego todavía no guarda | `exclamationmark.circle` (`DS.Symbol.saveNothing`) | Línea de tu partida, en ámbar |
+| La otra partida no se borra | `checkmark.shield` (`DS.Symbol.keptApart`) | «¿Con cuál sigues?» |
 | Paso · Guardar · Para hoy | `hand.thumbsdown.fill`, `bookmark.fill` (= `saved`), `pin.fill` (`DS.Symbol.matchPass`, `matchKeep`, `matchTonight`) | «Desliza y guarda»: los botones y el sello de la carta |
 | Botones de otras consolas | `xmark`, `circle`, `square`, `triangle`, `line.3.horizontal`, `rectangle.on.rectangle` (`DS.Symbol.padCross`, `padCircle`, `padSquare`, `padTriangle`, `padMenu`, `padView`) | El acompañante del juego (cómo quedan los botones) |
 | El mosaico | `square.grid.3x3` (`DS.Symbol.mosaic`) | La chapa de la portada de Explorar, el mosaico vacío. Solo él usa la cuadrícula de 3×3 (MO1) |
@@ -1191,6 +1205,9 @@ bajando (cuánto va, en la esquina de su caja) y luego lo que ya está en tu iPh
 «Bajando» (avance, velocidad y cuánto falta; pausar y reanudar ahí mismo), «En tu iPhone» (con sus extras, como la TV) y
 «Para bajar». La velocidad sale de lo que avanzó entre lecturas (`GamesCatalog.trackSpeeds`) y la ficha la dice con las
 mismas palabras (`GameItem.downloadLine`). Prueba: `GamesPolishUITests.testDownloadsInOnePlace`.
+Una fila recortada de Juegos se abre entera con la flecha de su encabezado: «En tu iPhone» abre tus juegos aquí y «En la TV»
+abre todos los de la TV, separados por consola (Fer, 15 dic 2026). «Para bajar» trae todo lo que corre aquí, los de Switch
+también, aunque los arme tu Mac. Prueba: `DesignRulesTests.testCutGameRowsOpenTheirWholeList`.
 Al terminar se celebra donde estés (CD-B, Fernando: «vamos con tu recomendación»; `Platform/GameReady.swift`): en su ficha, la
 palomita de «listo» sobre el arte con su vibración (sin aviso); en otra pantalla, el aviso de arriba con la caja del juego y
 «Jugar» (varios a la vez, un solo aviso; nunca encima del reproductor: espera a que salgas); con la app cerrada, la

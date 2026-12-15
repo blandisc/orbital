@@ -12,6 +12,12 @@ enum OrbitalIcon: String, CaseIterable {
     var asset: String { "Icons/" + rawValue }
 }
 
+extension Image {
+    /// Un símbolo de `DS.Symbol`: los propios del catálogo de la app (la dona, la TV con palomita) o los del sistema.
+    init(ds name: String) { self = Self.ownSymbols.contains(name) ? Image(name) : Image(systemName: name) }
+    private static let ownSymbols: Set<String> = ["simpsons.donut", "tv.checkmark"]
+}
+
 /// Los símbolos del sistema que dicen lo mismo en toda la app: uno por idea, para que no cambie de pantalla a pantalla.
 extension DS {
     enum Symbol {
@@ -27,8 +33,21 @@ extension DS {
         static let cloud = DebridRequestWords.Icon.cloud
         static let cloudFill = DebridRequestWords.Icon.cloud + ".fill"
         static let download = "arrow.down.circle"
-        /// Un juego que ya se juega en este iPhone (su caja, su consola y la lista «En tu iPhone»).
-        static let onPhone = "iphone"
+        /// Un juego que ya se juega en este iPhone (su caja, su consola, la lista «En tu iPhone» y la tarjeta «En el iPhone» de
+        /// su ficha): el iPhone con palomita (JL-B, 15 dic 2026; antes la palomita en círculo, que es «Vista»).
+        static let onPhone = "iphone.badge.checkmark"
+        /// JP-1A (Fer, 15 dic 2026): tu partida al día con la TV es la TV con palomita, un símbolo propio
+        /// (`scripts/tv_check_symbol.py`: SF Symbols no trae una pantalla con palomita); se dibuja con `Image(ds:)`. Nunca la
+        /// palomita en círculo, que es «Vista», ni las flechas en círculo, que son `automatic`.
+        static let syncedWithTV = "tv.checkmark"
+        /// Los demás estados de tu partida con la TV, uno por estado (`GameItem.Save.symbol`): va a la TV al volver a casa, no se
+        /// pudo mandar, la consola no comparte, hay que elegir, llega la de la TV, aún no se junta y el juego no ha guardado.
+        /// Alerta el ámbar junto con la forma (triángulo, signo, flechas encontradas), nunca el color solo.
+        static let saveGoesHome = "house", saveNotSent = "exclamationmark.triangle", saveNotShared = "tv.slash"
+        static let saveChoose = "arrow.left.arrow.right.circle", saveFromTV = "arrow.down.to.line", saveNotYet = "circle.dashed"
+        static let saveNothing = "exclamationmark.circle"
+        /// «La otra no se borra»: el escudo con palomita, arriba de «¿Con cuál sigues?».
+        static let keptApart = "checkmark.shield"
         /// Revisión 2 del 11 nov: un ícono por idea, con su tabla en `docs/ios-interfaz.md` § «Íconos» (DesignTests la cuida).
         /// Guardar en una lista: el marcador, relleno cuando ya está en alguna.
         static let save = "bookmark", saved = "bookmark.fill"

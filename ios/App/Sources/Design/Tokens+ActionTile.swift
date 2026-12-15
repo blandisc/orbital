@@ -25,5 +25,8 @@ extension DS {
         /// La orilla de la caja del ícono que no crece con la letra: con letra grande, el aire sobre el ícono queda igual al
         /// de abajo del último renglón (medido en el SE con accessibility-large).
         static let iconRim = DS.Space.s1
+        /// JL-B: una tarjeta que parte su nombre en dos cabe en la fila si en un renglón mide a lo más esto de su ancho (dos
+        /// renglones, menos lo que se pierde al partir entre palabras); si no, la fila va una debajo de otra.
+        static let wrapShare: CGFloat = 1.8
     }
 }

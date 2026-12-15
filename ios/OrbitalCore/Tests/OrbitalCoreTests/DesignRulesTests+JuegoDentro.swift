@@ -301,7 +301,7 @@ extension DesignRulesTests {
         XCTAssertTrue(piece.contains("PlayerCircleGlyph(symbol: symbol, tint:"), "cada tecla es el círculo de los botones del reproductor")
         XCTAssertTrue(piece.contains("GamePauseKeyLabel(name: Text(\"Todos\")"), "«Todos» es una tecla más, no una cajita")
         XCTAssertTrue(piece.contains("ArtVeil(kind:") && !piece.contains("LinearGradient("), "el velo es `ArtVeil`, nunca un degradado a mano")
-        XCTAssertTrue(piece.contains("Tus momentos · \\(total) de \\(InsideStates.keep)") && piece.contains("Momentos · \\(total)"),
+        XCTAssertTrue(piece.contains("Tus momentos · \\(Int(total)) de \\(InsideStates.keep)") && piece.contains("Momentos · \\(Int(total))"),
                       "tus momentos son una cápsula con la cuenta (de lado, corta)")
         XCTAssertTrue(piece.contains(".glassEffect(.regular.tint(DS.Games.pauseResumeTint).interactive(), in: Capsule())"), "«Seguir» es vidrio teñido de turquesa")
         let play = try code("GamePlayView.swift")

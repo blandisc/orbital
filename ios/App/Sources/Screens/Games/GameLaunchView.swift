@@ -471,12 +471,14 @@ struct GameNewsLine: View {
 
     var body: some View {
         let color = onArt ? DS.onArtSecondary : DS.text
-        Label { text.recipe(onArt ? .secondary : .labelLarge, color: color) } icon: { Image(systemName: symbol).foregroundStyle(color) }
+        Label { text.recipe(onArt ? .secondary : .labelLarge, color: color) } icon: { Image(ds: symbol).foregroundStyle(color) }
     }
 
     private var symbol: String {
         switch news {
-        case .agreed, .reachedTV: "checkmark.circle"   // no la nube: se confundía con iCloud y con tu OneDrive
+        // JP-1A: la TV con palomita, la misma de «al día» en la ficha y la hoja (antes la palomita en círculo, que es «Vista»;
+        // la nube se confundía con iCloud y con tu OneDrive).
+        case .agreed, .reachedTV: DS.Symbol.syncedWithTV
         case .uploading: "arrow.up.circle"
         case .waiting: "clock"
         case .unknown: shares ? "tv" : "iphone"

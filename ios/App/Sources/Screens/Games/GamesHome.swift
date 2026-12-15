@@ -92,7 +92,13 @@ struct GamesHome: View {
                     let tv = Array(GameOrder.recent.apply(catalog.visible.filter { $0.place == .tv && !shown.contains($0.id) }).prefix(DS.Games.tvRow))
                     if !tv.isEmpty {
                         strip {
-                            DSSectionHead(title: Text("En la TV"), eyebrow: Text("Bájalos o juégalos allá"))
+                            // Con flecha, como «En tu iPhone»: abre todos los de la TV por consola (Fer, 15 dic 2026).
+                            NavigationLink(value: GamesTVRoute()) {
+                                DSSectionHead(title: Text("En la TV"), count: GamesTVView.onTV(catalog.visible).count, chevron: true,
+                                              eyebrow: Text("Bájalos o juégalos allá"))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("games-on-tv")
                         } content: {
                             ForEach(tv) { game in
                                 NavigationLink(value: GameRoute(id: game.id)) { GameBox(game: game, slot: GameBox.slot(tv)).frame(width: DS.Games.boxWidth) }.buttonStyle(.plain)

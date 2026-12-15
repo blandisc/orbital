@@ -19,7 +19,7 @@ struct GamesTab: View {
                 .navigationDestination(for: GameConsoleRoute.self) { GameConsoleView(console: $0.console) }
                 .navigationDestination(for: GamesAllRoute.self) { GameConsoleView(filter: $0.filter) }
                 .navigationDestination(for: GameRoute.self) { GameDetailView(id: $0.id, autoPlay: $0.play) }
-                .navigationDestination(for: GamesPhoneRoute.self) { _ in GamesPhoneView() }
+                .navigationDestination(for: GamesPhoneRoute.self) { _ in GamesPhoneView() }.gamesTVDestination()
                 .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }   // tu foto (EJ-B); ahí está «Juegos» (AJ-A)
         }
         .tint(DS.primary)

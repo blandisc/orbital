@@ -37,6 +37,8 @@ extension DS {
         static let demoDiskBytes: Int64 = 256_000_000_000
         /// La foto de dónde te quedaste en la fila «Partidas» de la ficha (fase 6), a lo ancho de dos dedos.
         static let savePhotoWidth: CGFloat = 88
+        /// JP-1A: la foto (o el arte) de cada una en «¿Con cuál sigues?» del iPhone, a la izquierda de su nombre: las dos caben sin deslizar.
+        static let choicePhotoWidth: CGFloat = 144
         static let wideWidth: CGFloat = 248
         /// La rejilla de una consola: lo mínimo por caja; caben más en el Duo abierto.
         static let gridMin: CGFloat = 104
@@ -93,8 +95,6 @@ extension DS {
         static let continueWithin = 14
         /// Lo apagado de un juego que todavía no corre (E6-A).
         static let unavailable = DS.Opacity.dimmed
-        /// El punto de cómo va tu partida.
-        static let statusDot: CGFloat = 8
         /// EJ-A: el círculo de estado en la esquina de una caja, el grueso de su anillo y lo más que se achica el «42» de adentro.
         static let stateRing: CGFloat = 30
         static let stateRingLine: CGFloat = 3

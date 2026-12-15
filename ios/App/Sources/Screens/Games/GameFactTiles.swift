@@ -73,7 +73,7 @@ struct GameFactTiles: View {
         }
         if game.minutesPlayed > 0 {
             facts.append(Fact(id: "played", symbol: "gamecontroller.fill", tint: DS.ListTint.watching,
-                              value: game.place == .phone ? game.playedText : Text("\(game.playedText) en la TV"), label: Text("Tu partida")))
+                              value: game.place == .phone ? game.playedText : Text("\(game.playedText) en la TV"), label: Text("Jugado")))
         }
         return facts
     }

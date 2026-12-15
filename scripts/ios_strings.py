@@ -19,6 +19,24 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    # JP-1A y JL-B: tus partidas y la página de cada juego (15 dic 2026).
+    "La que usas ahora": "The one you're using now", "Anteriores en la TV": "Earlier ones on the TV",
+    "Jugada %@ · al día con la TV": "Played %@ · up to date with the TV", "Al día con la TV": "Up to date with the TV",
+    "Jugada %@": "Played %@", "Jugada %@ · %@": "Played %@ · %@", "Jugada %@ · %@ · la más nueva": "Played %@ · %@ · the newest",
+    "Jugada %@ · %@ · se trae al abrir": "Played %@ · %@ · it comes over when you open it", "Se trae al abrir.": "It comes over when you open it.",
+    "Va a la TV cuando vuelvas a casa.": "It goes to the TV when you're back home.", "No se pudo mandar": "Couldn't send it",
+    "Se reintenta solo. La de aquí está a salvo.": "It retries on its own. The one here is safe.",
+    "Lo último lo jugaste en la TV": "You last played on the TV",
+    "Falta agregarla en la TV; mientras, se guarda en este iPhone.": "It still needs to be added on the TV; meanwhile, it's saved on this iPhone.",
+    "En este iPhone · %@": "On this iPhone · %@", "Jugada en la TV": "Played on the TV", "Llegó de tu iPhone": "Came from your iPhone",
+    "La regresaste": "You brought it back", "Traer de otra app": "Bring from another app",
+    "Tus anteriores se ven con la TV prendida. La de aquí está a salvo.": "Your earlier ones show with the TV on. The one here is safe.",
+    "Jugaste aquí y en la TV": "You played here and on the TV", "Seguir con la del iPhone": "Continue with the iPhone one",
+    "Seguir con la de la TV": "Continue with the TV one", "La más nueva": "The newest",
+    "%@. Jugada %@, la más nueva": "%@. Played %@, the newest", "%@. La más nueva": "%@. The newest", "%@. Jugada %@": "%@. Played %@",
+    "Tu partida en la TV": "Your save on the TV", "Se guarda en la TV": "It's saved on the TV",
+    "Falta el permiso de OneDrive en la TV": "The TV still needs OneDrive permission", "La TV no tiene su archivo": "The TV doesn't have its file",
+    "Con la TV al alcance": "With the TV in reach",
     # Xbox: D1-A, D2-C y D3-A, el flujo para lanzar juegos (15 dic 2026).
     "Terminar y volver": "Finish and go back",
     # Xbox: «Terminar y volver» con una app que no contesta (15 dic 2026).
@@ -108,12 +126,12 @@ TRANSLATIONS = {
     "Juego dentro: no se borró un momento (%@)": "Game inside: a moment wasn't deleted (%@)",
     "Juego dentro: no se pudo deshacer la vuelta": "Game inside: couldn't undo going back",
     "O mantén «Orbital» mientras juegas": "Or hold “Orbital” while you play", "Reemplaza el más viejo": "Replaces the oldest",
-    "Se borró el más viejo (caben %@)": "The oldest was deleted (%@ fit)",
+    "Se borró el más viejo (caben %lld)": "The oldest was deleted (%lld fit)",
     "Sigues justo aquí al volver. Tu avance va a la TV": "You'll pick up right here. Your progress goes to the TV",
-    "Todos tus momentos, %@ de %@": "All your moments, %@ of %@", "Tus momentos": "Your moments",
-    "Tus momentos · %@ de %@": "Your moments · %@ of %@",
-    "Tus momentos, %@ de %@": "Your moments, %@ of %@",
-    "Momentos · %@": "Moments · %@",
+    "Todos tus momentos, %lld de %lld": "All your moments, %lld of %lld", "Tus momentos": "Your moments",
+    "Tus momentos · %lld de %lld": "Your moments · %lld of %lld",
+    "Tus momentos, %lld de %lld": "Your moments, %lld of %lld",
+    "Momentos · %lld": "Moments · %lld",
     "Esconde tus momentos": "Hides your moments",
     "Muestra tus momentos": "Shows your moments",
     "Abierta": "Open", "Cerrada": "Closed",
@@ -1977,7 +1995,7 @@ IGNORE = {"Downloads subtítulo", "MacDrive imagen", ")) Aquí, al instante", ")
 # Textos que se arman en código (modelos) y llegan a la pantalla: se traducen si coinciden con una clave.
 CODE_KEYS = {k for k in TRANSLATIONS}
 
-INT_HINT = re.compile(r"^(Int\(|count\b|card\.secondsLeft|row\.number|season\.season|\bs\b|\be\b|\bh\b|\bm\b|\bn\b|episode\b|fraction|state\.remaining|state\.finished|state\.total)")
+INT_HINT = re.compile(r"^(Int\(|count\b|InsideStates\.keep$|card\.secondsLeft|row\.number|season\.season|\bs\b|\be\b|\bh\b|\bm\b|\bn\b|episode\b|fraction|state\.remaining|state\.finished|state\.total)")
 # Enteros que pueden ir en cualquier parte de la expresión («model.results.filter {…}.count», «nextCount», «session.captures»):
 # SwiftUI arma la clave con %lld y, si aquí saliera %@, el inglés no se encontraría nunca.
 INT_ANYWHERE = re.compile(r"(\.count\b|Count\b|\bminutes\b|\bpercent\b|\.captures\b|\badded\b)")

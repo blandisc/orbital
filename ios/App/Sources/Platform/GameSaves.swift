@@ -171,7 +171,13 @@ enum DemoSaves {
         let tvHash = mode == "juntas" ? "a" : "t"
         let estado = EngineLink.SaveState(aqui: mode == "tv" ? "x" : "a", acordada: mode == "elegir" ? "x" : (mode == "tv" ? "x" : "a"),
                                           nota: "", fecha: now - 600, tv: tvHash, tvFecha: now - 26 * 3600, jugada: now - 2 * 3600)
-        let previas = (1...4).map { TVPartida.Anterior(name: "demo-\($0).zip", hash: "h\($0)", saved: now - Double($0) * 30 * 3600) }
+        // JP-1A: de dónde vino cada una, como la manda una TV con `saves_honest`; la última, de antes del 14 dic (sin decirlo).
+        let origins: [String?] = ["tv", "iphone", "restore", nil]
+        let previas = (1...4).map { n in
+            var a = TVPartida.Anterior(name: "demo-\(n).zip", hash: "h\(n)", saved: now - Double(n) * 30 * 3600)
+            a.origin = origins[n - 1]
+            return a
+        }
         let url = photo()
         return Fake(estado: estado, tv: TVPartida(hash: tvHash, updated: now - 26 * 3600, history: previas),
                     foto: url == nil ? nil : FotoDePartida(fecha: Date(timeIntervalSince1970: now - 2 * 3600), motor: "icube"), fotoURL: url)

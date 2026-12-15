@@ -507,6 +507,20 @@ final class DesignTests: XCTestCase {
             }
         }
         XCTAssertTrue(found.isEmpty, "Caracteres de texto usados como ícono (usa el símbolo de DS.Symbol): \(found)")
+
+        // JP-1A y JL-B (Fer, 15 dic 2026): la palomita en círculo decía «Vista», «tu partida al día» y «ya en el iPhone». Cada
+        // idea con su ícono: al día con la TV, la TV con palomita (propia); en el iPhone, el iPhone con palomita; y cada estado de
+        // tu partida, el suyo (no un puntito de color).
+        XCTAssertTrue(block.contains(#"syncedWithTV = "tv.checkmark""#) && block.contains(#"onPhone = "iphone.badge.checkmark""#),
+                      "«al día con la TV» y «en el iPhone» con su propio ícono")
+        let own = repo.appendingPathComponent("ios/App/Resources/Assets.xcassets/tv.checkmark.symbolset/tv.checkmark.svg")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: own.path), "falta el símbolo de la TV con palomita (scripts/tv_check_symbol.py)")
+        XCTAssertTrue(icons.contains(#"ownSymbols: Set<String> = ["simpsons.donut", "tv.checkmark"]"#), "`Image(ds:)` conoce los símbolos propios")
+        for name in ["GameDetailView.swift", "GameDetailPieces.swift", "GameSavesView.swift", "GameLaunchView.swift"] {
+            let text = try SourceCache.text(root.appendingPathComponent("Screens/Games/\(name)"))
+            XCTAssertFalse(text.contains(#""checkmark.circle"#), "\(name): la palomita en círculo es «Vista»; tu partida y el juego en el iPhone llevan el suyo")
+            XCTAssertFalse(text.contains("Circle().fill(dot)"), "\(name): la línea de tu partida lleva el ícono de su estado, no un puntito")
+        }
     }
 
     func testSheetsWithTheirOwnHeaderUseTheSameTop() throws {

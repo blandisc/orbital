@@ -116,4 +116,23 @@ extension DesignRulesTests {
         if !art.contains("fadesTop && !fromTop ? .clear") { problems.append("Art.swift: la portada del Duo volvió a desvanecerse arriba, donde no hay nada detrás (13 dic 2026)") }
         check(problems, "La imagen no se desvanece por su cuenta: la orilla la pone su marco, una vez")
     }
+
+    /// Una fila recortada de Juegos se abre entera con la flecha de su encabezado, la del iPhone y la de la TV por igual, y
+    /// «Para bajar» no deja fuera a Switch (Fer, 15 dic 2026: «en la TV también debería estar una flechita… no aparecen los de
+    /// Switch»). Regla en `docs/ios-interfaz.md` § «Descargas de juegos, en un solo lugar».
+    func testCutGameRowsOpenTheirWholeList() throws {
+        let files = try sources(["Screens"])
+        func text(_ name: String) throws -> String { try XCTUnwrap(files.first { $0.name == name }, "falta \(name)").lines.joined(separator: "\n") }
+        let home = try text("GamesHome.swift")
+        for (row, route) in [("En tu iPhone", "GamesPhoneRoute()"), ("En la TV", "GamesTVRoute()")] {
+            let head = try XCTUnwrap(home.range(of: "DSSectionHead(title: Text(\"\(row)\")"), "\(row): sin encabezado")
+            let before = home[..<head.lowerBound].suffix(400)
+            XCTAssertTrue(before.contains("NavigationLink(value: \(route))"), "«\(row)»: su encabezado abre la lista entera")
+            XCTAssertTrue(home[head.lowerBound...].prefix(200).contains("chevron: true"), "«\(row)»: con la flecha ›")
+        }
+        XCTAssertTrue(try text("GamesTVView.swift").contains("consolesByPlay"), "«En la TV» entera va separada por consola")
+        let phone = try text("GamesPhoneView.swift")
+        let cloud = try XCTUnwrap(phone.components(separatedBy: "\n").first { $0.contains("let cloud =") })
+        XCTAssertTrue(cloud.contains(".nintendoSwitch"), "«Para bajar» trae los de Switch (los arma tu Mac)")
+    }
 }

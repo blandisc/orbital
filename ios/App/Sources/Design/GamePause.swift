@@ -343,7 +343,7 @@ struct GameMomentStrip: View {
             HStack(alignment: .center, spacing: DS.Space.s2) {
                 Button { withAnimation(DS.Motion.base(reduceMotion)) { expanded.toggle() } } label: { capsule }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Tus momentos, \(total) de \(InsideStates.keep)"))
+                    .accessibilityLabel(Text("Tus momentos, \(Int(total)) de \(InsideStates.keep)"))
                     .accessibilityValue(expanded ? Text("Abierta") : Text("Cerrada"))
                     .accessibilityHint(expanded ? Text("Esconde tus momentos") : Text("Muestra tus momentos"))
                     .accessibilityIdentifier("pause-moments")
@@ -384,7 +384,7 @@ struct GameMomentStrip: View {
                     .frame(minHeight: DS.PlayerPanel.circle).contentShape(Rectangle())   // del alto de un toque
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Todos tus momentos, \(total) de \(InsideStates.keep)"))
+                .accessibilityLabel(Text("Todos tus momentos, \(Int(total)) de \(InsideStates.keep)"))
                 .accessibilityIdentifier("pause-moments-all")
             }
             .lineLimit(1).minimumScaleFactor(DS.Size.statScale)
@@ -401,7 +401,7 @@ struct GameMomentStrip: View {
                 else { Image(systemName: DS.Symbol.missingGame).font(DS.TextRecipe.secondary.font).foregroundStyle(DS.textMuted).dsChromeType() }
             }
             .frame(width: DS.Games.momentChip * DS.Games.momentAspect, height: DS.Games.momentChip)
-            (layout.form.deLado ? Text("Momentos · \(total)") : Text("Tus momentos · \(total) de \(InsideStates.keep)"))
+            (layout.form.deLado ? Text("Momentos · \(Int(total))") : Text("Tus momentos · \(Int(total)) de \(InsideStates.keep)"))
                 .recipe(.labelLarge).monospacedDigit().lineLimit(1).minimumScaleFactor(DS.Size.statScale).dsChromeType()   // con tope, como el chevron: con letra muy grande quedaba «M…»
             Image(systemName: expanded ? "chevron.down" : "chevron.up").font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textMuted).dsChromeType()
         }
@@ -429,7 +429,7 @@ struct GameMomentStrip: View {
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity)
-            .accessibilityLabel(Text("Todos tus momentos, \(total) de \(InsideStates.keep)"))
+            .accessibilityLabel(Text("Todos tus momentos, \(Int(total)) de \(InsideStates.keep)"))
             .accessibilityIdentifier("pause-moments-all")
         }
         // Su alto, no el que sobre: acostado, la columna le daba poco y las fotos quedaban diminutas (revisión de PV-A).
