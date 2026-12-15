@@ -11,7 +11,7 @@
  *   Listas de Trakt → De tus complementos → (Por género y los lanzadores, al final: la tele no tiene la pestaña Buscar).
  */
 import { curatedItem, withRankGaps } from "./curation.js";
-import { PLATFORM_NAMES } from "./format.js";
+import { PLATFORM_NAMES, shortMonth } from "./format.js";
 import { tonightPick } from "./tonight.js";
 
 /** Las filas de tarjetas que se centran (como el carrusel centrado del iPhone). */
@@ -98,7 +98,7 @@ export const comingLeft = (days) => (days <= 0 ? "hoy" : days === 1 ? "mañana" 
 export function comingItem(i) {
   const day = new Date(`${i.release}T12:00:00`);
   // «sábado 5 de diciembre», como Orbital escribe una fecha («el miércoles 4»), sin la coma de `toLocaleDateString`.
-  const month = day.toLocaleDateString("es-MX", { month: "short" }).replace(".", "");
+  const month = shortMonth(day);
   const date = `${day.toLocaleDateString("es-MX", { weekday: "long" })} ${day.getDate()} de ${day.toLocaleDateString("es-MX", { month: "long" })}`;
   return {
     id: `coming:${i.tmdb_id}`, title: i.title, source: "coming", kind: "movie", image: i.image, hero: i.hero || null,

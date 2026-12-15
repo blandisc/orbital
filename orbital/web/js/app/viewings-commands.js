@@ -8,16 +8,12 @@
  *  - «Historial» (☰ de Guardado › Vistas), con las repetidas marcadas y «Borrar N vistas repetidas».
  *  Sin internet, las vistas y la nota esperan en la cola de Trakt. */
 import { STARS, starsWords } from "./yours-commands.js";
-import { clock } from "../core/format.js";
+import { dayMonthClock } from "../core/format.js";
 import { failure, retry } from "../core/notices.js";
-
-const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 /** «14 mar 2025 · 9:30 p. m.» (sin el año si es este año). */
 export function viewingDate(seconds, now = Date.now()) {
-  const d = new Date(seconds * 1000);
-  const year = d.getFullYear() === new Date(now).getFullYear() ? "" : ` ${d.getFullYear()}`;
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}${year} · ${clock(d)}`;
+  return dayMonthClock(new Date(seconds * 1000), now);
 }
 
 /** «T2 E3» de un video id «tt…:2:3» (null en una película). */

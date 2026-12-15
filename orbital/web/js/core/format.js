@@ -1,5 +1,27 @@
 /** Formatos de texto para la interfaz (puros, con pruebas en tests/web). */
 
+/** Los meses cortos, uno solo en toda la app (Vocabulary.dayMonthShort del iPhone): «sep» y no «sept.», sin punto. */
+const SHORT_MONTHS = {
+  es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+};
+
+/** El mes corto de una fecha: «dic», «Dec» en inglés. */
+export const shortMonth = (date, lang = "es") => SHORT_MONTHS[lang === "en" ? "en" : "es"][date.getMonth()];
+
+/** La fecha corta de toda la app (15 dic 2026, como el iPhone: `Strings.date(.dayMonthShort)`): «7 ene», «17 dic»; en inglés
+ *  «Jan 7». Con `year`, «7 ene 2027» / «Jan 7, 2027»; con `year: "other"`, solo si no es el año de `now`. Nunca
+ *  `toLocaleDateString` con `month: "short"`: Chromium escribe «sept.» y «7 ene.» según el idioma. */
+export function dayMonth(date, { year = false, lang = "es", now = Date.now() } = {}) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return "";
+  const english = lang === "en";
+  const short = english ? `${shortMonth(d, "en")} ${d.getDate()}` : `${d.getDate()} ${shortMonth(d)}`;
+  const withYear = year === "other" ? d.getFullYear() !== new Date(now).getFullYear() : !!year;
+  if (!withYear) return short;
+  return english ? `${short}, ${d.getFullYear()}` : `${short} ${d.getFullYear()}`;
+}
+
 /** "Jugado hace 2 h" / "Visto ayer"... `verb` cambia para multimedia. */
 export function lastPlayed(ts, now = Date.now(), verb = "Jugado") {
   if (!Number.isFinite(Number(ts)) || !Number(ts)) return null; // fechas raras (texto, NaN): como si no hubiera
@@ -11,7 +33,7 @@ export function lastPlayed(ts, now = Date.now(), verb = "Jugado") {
   const days = Math.round(s / 86400);
   if (days === 1) return `${verb} ayer`;
   if (days < 30) return `${verb} hace ${days} d`; // como shortAgo: un solo formato en toda la app
-  return `${verb} el ${new Date(ts * 1000).toLocaleDateString("es")}`;
+  return `${verb} el ${dayMonth(new Date(ts * 1000), { year: "other", now })}`;
 }
 
 /** Versión corta para una etiqueta sobre la portada: "ahora", "15 min", "3 h", "ayer", "4 d". */
@@ -25,7 +47,7 @@ export function shortAgo(ts, now = Date.now()) {
   const days = Math.round(s / 86400);
   if (days === 1) return "ayer";
   if (days < 30) return `${days} d`;
-  return new Date(ts * 1000).toLocaleDateString("es", { day: "numeric", month: "short" });
+  return dayMonth(new Date(ts * 1000));
 }
 
 /** PT20 (Fernando, 4 nov): en una frase («Lo usaste hace 3 horas»), como el iPhone: horas y días completos; «min» se
@@ -61,6 +83,9 @@ export function duration(seconds) {
 /** La hora en 12 horas, como se dice en México: «9:05 p. m.» (la misma que el reproductor y la voz: orbital/text.py). */
 export const clock = (date = new Date()) =>
   `${date.getHours() % 12 || 12}:${String(date.getMinutes()).padStart(2, "0")}\u00a0${date.getHours() < 12 ? "a.\u00a0m." : "p.\u00a0m."}`; // sin partirse en dos renglones (TV-3)
+
+/** Un momento con su hora: \u00ab14 mar 2025 \u00b7 9:30 p. m.\u00bb (sin el a\u00f1o si es este a\u00f1o). Lo que viste, una captura. */
+export const dayMonthClock = (date, now = Date.now()) => `${dayMonth(date, { year: "other", now })} \u00b7 ${clock(date)}`;
 
 
 const GENRES = {

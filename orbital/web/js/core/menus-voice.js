@@ -3,6 +3,8 @@
  * Parte de core/menus.js (que los vuelve a exportar todos): menús como datos, puros y probables.
  */
 
+import { dayMonth } from "./format.js";
+
 /**
  * Qué pedirle a Alexa: ejemplos reales (los entiende orbital/voice.py), por tema.
  * Todas empiezan igual: «Alexa, pídele a mi consola que…».
@@ -103,9 +105,8 @@ export function whenSaid(at, now = new Date()) {
   const [, y, mo, d, h, mi] = m.map(Number);
   const time = clock12(h, mi);
   const today = y === now.getFullYear() && mo === now.getMonth() + 1 && d === now.getDate();
-  return today ? `hoy ${time}` : `${d} ${MONTHS[mo - 1]} ${time}`;
+  return today ? `hoy ${time}` : `${dayMonth(new Date(y, mo - 1, d))} ${time}`;
 }
-const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const clock12 = (h, mi) => `${h % 12 || 12}:${String(mi).padStart(2, "0")}\u00a0${h < 12 ? "a.\u00a0m." : "p.\u00a0m."}`; // sin partirse (TV-3)
 
 /**
