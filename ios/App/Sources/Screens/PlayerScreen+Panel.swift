@@ -140,6 +140,8 @@ extension PlayerScreen {
         // La que suena va primero: sale marcada como la elegida.
         let ranked = model.sourceChoices.filter { $0.index == model.source?.index } + model.sourceChoices.filter { $0.index != model.source?.index }
         let rows = SourcesModel.languageRows(ranked, prefs: prefs, limitGB: env.services.appSettings.warnCellularOverGB)
+        // Sin nada que enseñar (ninguna fuente ni la de tu idioma), de vuelta a «Audio y subtítulos» (revisión de 70e2a953b).
+        let empty = model.sourceChoices.isEmpty && !dockHasVersions(model)
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             // En horizontal, las pestañas y «Listo» arriba, como en «Audio y subtítulos» (y se vuelve con ellas).
             if landscape {
@@ -164,6 +166,7 @@ extension PlayerScreen {
         }
         .padding(DS.Space.s4)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
+        .task(id: empty) { if empty { withAnimation(DS.Motion.base(reduceMotion)) { dockState.dockPage = .media } } }
     }
 
     @ViewBuilder func versionList(_ model: PlayerModel, rows: (main: [LanguageRow], more: [LanguageRow], hidden: Int), prefs: Preferences, ui: String) -> some View {

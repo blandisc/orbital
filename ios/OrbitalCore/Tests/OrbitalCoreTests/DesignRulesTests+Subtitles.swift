@@ -74,12 +74,20 @@ extension DesignRulesTests {
         // (punto 2); la página «Versión» acostada con la misma fila de arriba, «?» incluido, y lo puesto para VoiceOver (punto 3);
         // la pestaña «Audio» nunca vacía (punto 5).
         XCTAssertTrue(dock.contains("if !videoVersion.isEmpty, tabs == nil {"), "Acostado, sin el círculo «Versión» repetido")
-        XCTAssertTrue(data.contains("if dockHasVersions(model) { tabs.append(") && data.contains("openVersion: dockHasVersions(model) ?"),
-                      "La pestaña «Versión» con la misma condición que abrirla")
+        XCTAssertTrue(data.contains("if dockHasVersions(model) || dockState.dockPage == .version { tabs.append(") && data.contains("openVersion: dockHasVersions(model) ?"),
+                      "La pestaña «Versión» con la misma condición que abrirla, y siempre con su página abierta")
+        // Revisión de 70e2a953b, punto 2: «No está en latino al instante · Versión» abre la página con una sola fuente; cuenta
+        // también la de tu idioma para pedir (o rechazada), y si no queda nada que enseñar se vuelve a «Audio y subtítulos».
+        XCTAssertTrue(data.contains("model.sourceChoices.count > 1 || model.yoursToRequest != nil || model.yoursRefused != nil"),
+                      "«Versión» tiene qué enseñar también con la de tu idioma por pedir")
+        XCTAssertTrue(panel.contains(".task(id: empty) { if empty {") && panel.contains("dockState.dockPage = .media"),
+                      "La página «Versión» vacía se cierra sola")
         XCTAssertTrue(panel.contains("DockTopBar(tabs: AnyView(dockTabs(model)), help: AnyView(LessonHelpButton(") && dock.contains("DockTopBar(tabs:"),
                       "La página «Versión» acostada usa la fila de arriba de la tarjeta, con «?»")
         XCTAssertFalse(panel.contains("dockTabs()"), "Las pestañas siempre con lo puesto (VoiceOver)")
-        XCTAssertTrue(dock.contains(#"if audio.isEmpty {"#) && dock.contains(#""subtitle-dock-audio-video""#), "«Audio» sin pistas dice «Del video ✓»")
+        // Revisión de 70e2a953b, punto 3: cuentan solo las pistas de este archivo, no las de otra versión.
+        XCTAssertTrue(dock.contains(#"if mine.isEmpty {"#) && dock.contains(#""subtitle-dock-audio-video""#) && !dock.contains("if audio.isEmpty"),
+                      "«Audio» sin pistas propias dice «Del video ✓», aunque haya idiomas en otra versión")
     }
 
     /// OL-A (Fer, 14 dic 2026: «se ve cruda»): «Audio y subtítulos» es una sola superficie. Sin fichas ni cajas por dentro
@@ -120,6 +128,12 @@ extension DesignRulesTests {
             (clean, rows + " ActionTileLabel(", "un botón en caja"),
             (clean + " .foregroundStyle(DS.brandMoon)", rows, "turquesa fuera de la palomita y la raya"),
             (clean, rows + " Text(x).foregroundStyle(DS.brandMoon)", "una pestaña pintada de turquesa"),
+            // Revisión de 70e2a953b, punto 4: cualquier fondo o capa, con paréntesis o con llaves.
+            (clean, rows + " Button(\"Listo\") {}.background { RoundedRectangle(cornerRadius: 8).fill(.white) }", "un fondo con llaves"),
+            (clean + " .overlay { Capsule().fill(.white) }", rows, "una capa con llaves"),
+            (clean, rows + " .overlay(Color.white.opacity(0.1))", "una capa de color"),
+            (clean + " .overlay(alignment: .top) { Rectangle() }", rows, "una capa alineada"),
+            (clean, rows + " .background (DS.fill)", "un fondo con espacio antes del paréntesis"),
         ]
         for c in broken {
             XCTAssertFalse(Self.oneSurfaceProblems(dock: c.dock, rows: c.rows).isEmpty, "la regla ve \(c.why)")
@@ -130,10 +144,12 @@ extension DesignRulesTests {
     /// (`rows`: renglones, pasos, pestañas, la fila de arriba y los botones del pie).
     static func oneSurfaceProblems(dock: String, rows: String) -> [String] {
         var found: [String] = []
-        let boxes = ["dsCard(", "dsSelectionRing(", "fillStrong", "ActionTileLabel(", "SummaryTile(", "strokeBorder(", ".stroke(", ".border(",
-                     ".background(", ".overlay(RoundedRectangle", ".overlay(Capsule", ".overlay(Circle", ".overlay(Rectangle"]
+        let boxes = ["dsCard(", "dsSelectionRing(", "fillStrong", "ActionTileLabel(", "SummaryTile(", "strokeBorder(", ".stroke(", ".border("]
         for (name, text) in [("tarjeta", dock), ("piezas", rows)] {
             for box in boxes where text.contains(box) { found.append("\(name): \(box)") }
+            // Cualquier fondo o capa, con paréntesis o con llaves (`.background { … }`, `.overlay(alignment:) { … }`): la tarjeta
+            // no tiene ninguno hoy (revisión de 70e2a953b, punto 4).
+            if text.range(of: #"\.(background|overlay)\s*[({]"#, options: .regularExpression) != nil { found.append("\(name): un fondo o una capa") }
         }
         if dock.components(separatedBy: ".glassEffect(").count - 1 != 1 { found.append("tarjeta: un solo vidrio, el de la tarjeta") }
         if rows.contains(".glassEffect(") { found.append("piezas: sin vidrio propio (los círculos son PlayerCircleGlyph)") }

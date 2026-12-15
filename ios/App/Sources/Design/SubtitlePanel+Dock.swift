@@ -199,8 +199,9 @@ struct SubtitleDock: View {
         let mine = audio.filter { !$0.other }, others = audio.filter(\.other)
         VersionGroup(inset: DSListRow.textInset, boxed: false) {
             // El video no dice qué pistas trae: un renglón con lo que suena, para que la pestaña no quede vacía (revisión de
-            // 2ab239464, punto 5).
-            if audio.isEmpty {
+            // 2ab239464, punto 5). Cuenta solo las de este archivo: con idiomas solo de otra versión, sigue saliendo marcado lo
+            // que suena (revisión de 70e2a953b, punto 3).
+            if mine.isEmpty {
                 DSListRow(lead: .symbol(DS.Symbol.audioTrack), title: Text("Del video"), mark: .check, identifier: "subtitle-dock-audio-video",
                           action: nil, selected: true)
             }

@@ -126,8 +126,12 @@ extension PlayerScreen {
         return (heard, read)
     }
 
-    /// «Versión» se puede abrir: hay otra fuente a la cual cambiar (la misma condición del círculo «Versión»).
-    func dockHasVersions(_ model: PlayerModel) -> Bool { model.sourceChoices.count > 1 }
+    /// «Versión» tiene algo que enseñar: otra fuente a la cual cambiar, o la de tu idioma para pedir (o por qué no se puede).
+    /// La misma condición del círculo «Versión» (revisión de 70e2a953b, punto 2: «No está en latino al instante · Versión» la
+    /// abría con una sola fuente y la barra no tenía su pestaña).
+    func dockHasVersions(_ model: PlayerModel) -> Bool {
+        model.sourceChoices.count > 1 || model.yoursToRequest != nil || model.yoursRefused != nil
+    }
 
     /// En horizontal (OL-A): una sola barra «Audio | Subtítulos | Versión» arriba del panel, con «?» y «Listo» a la derecha
     /// (`DockTopBar`); sin pestañas dentro de pestañas. La misma en la página «Versión», para volver, con lo puesto para
@@ -136,7 +140,8 @@ extension PlayerScreen {
         let (heard, read) = dockSummaries(model)
         var tabs: [DockTabs.Tab] = [.init(id: .heard, label: "Audio", detail: heard.value, identifier: "subtitle-dock-heard"),
                                     .init(id: .read, label: "Subtítulos", detail: read.value, why: read.detail, identifier: "subtitle-dock-read")]
-        if dockHasVersions(model) { tabs.append(.init(id: .version, label: "Versión", identifier: "subtitle-dock-version-tab")) }
+        // Abierta en «Versión», su pestaña siempre está (con la raya y VoiceOver marcándola), aunque ya no haya otra.
+        if dockHasVersions(model) || dockState.dockPage == .version { tabs.append(.init(id: .version, label: "Versión", identifier: "subtitle-dock-version-tab")) }
         return DockTabs(tabs: tabs,
                  selection: Binding(get: { dockState.dockPage == .version ? .version : dockState.dockSide == .heard ? .heard : .read },
                                     set: { tab in
