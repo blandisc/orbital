@@ -36,7 +36,7 @@ final class FileBudgetTests: XCTestCase {
             let files = try XCTUnwrap(FileManager.default.enumerator(at: repo.appendingPathComponent(root), includingPropertiesForKeys: nil)).allObjects
             for case let file as URL in files where file.pathExtension == "swift" {
                 let relative = file.path.replacingOccurrences(of: ios.path + "/", with: "")
-                sizes[relative] = try String(contentsOf: file, encoding: .utf8).filter { $0 == "\n" }.count   // como `wc -l`
+                sizes[relative] = try SourceCache.text(file).filter { $0 == "\n" }.count   // como `wc -l`
             }
         }
         XCTAssertGreaterThan(sizes.count, 100, "faltan las fuentes de ios/")

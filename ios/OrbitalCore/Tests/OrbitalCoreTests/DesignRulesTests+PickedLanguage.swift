@@ -7,10 +7,10 @@ extension DesignRulesTests {
         let files = ["ios/App/Sources/Screens/TitleView+Acciones.swift", "ios/App/Sources/Screens/MiMediaView.swift",
                      "ios/App/Sources/App/AppEnvironment+Orbital.swift"]
         for file in files {
-            let text = try String(contentsOf: repo.appendingPathComponent(file), encoding: .utf8)
+            let text = try SourceCache.text(repo.appendingPathComponent(file))
             XCTAssertTrue(text.contains("pickedLanguage"), "\(file): la versión elegida lleva su idioma")
         }
-        let sheet = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/SourcesSheet.swift"), encoding: .utf8)
+        let sheet = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/SourcesSheet.swift"))
         XCTAssertTrue(sheet.contains("source.pickedLanguage = code"), "el renglón que tocaste dice el idioma")
     }
 }

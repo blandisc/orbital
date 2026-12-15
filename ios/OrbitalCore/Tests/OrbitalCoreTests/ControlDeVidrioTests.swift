@@ -13,7 +13,7 @@ final class ControlDeVidrioTests: XCTestCase {
     }
 
     private func leer(_ nombre: String) throws -> String {
-        try String(contentsOf: piel.appendingPathComponent(nombre), encoding: .utf8)
+        try SourceCache.text(piel.appendingPathComponent(nombre))
     }
 
     func testLasDosPielesUsanElMismoVidrio() throws {
@@ -24,8 +24,8 @@ final class ControlDeVidrioTests: XCTestCase {
                 XCTAssertFalse(texto.contains(pieza), "\(nombre) dibuja su propio \(pieza): va en vidrio.swift")
             }
         }
-        let motor = try String(contentsOf: piel.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("scripts/motor-delta.sh"), encoding: .utf8)
+        let motor = try SourceCache.text(piel.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("scripts/motor-delta.sh"))
         XCTAssertTrue(motor.contains("cat \"$PIEL/vidrio.swift\" \"$PIEL/piel-dibujo.swift\" \"$PIEL/hacer-piel.swift\""),
                       "motor-delta.sh arma la piel con el vidrio y el dibujo compartido")
     }

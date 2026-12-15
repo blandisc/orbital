@@ -81,7 +81,7 @@ final class FastForwardRingTests: XCTestCase {
     func testSpeedPillIsNativeGlassThatMorphsAndHapticsOnlyOnUserActions() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("App/Sources")
-        func read(_ path: String) throws -> String { try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8) }
+        func read(_ path: String) throws -> String { try SourceCache.text(root.appendingPathComponent(path)) }
         let indicators = try read("Design/PlayerIndicators.swift")
         let start = try XCTUnwrap(indicators.range(of: "struct DSSpeedPill"))
         let end = try XCTUnwrap(indicators.range(of: "/// Un aviso breve", range: start.upperBound..<indicators.endIndex))
@@ -119,7 +119,7 @@ final class FastForwardRingTests: XCTestCase {
     func testLockOpensWithTokensAndRespectsReduceMotion() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("App/Sources")
-        let indicators = try String(contentsOf: root.appendingPathComponent("Design/PlayerIndicators.swift"), encoding: .utf8)
+        let indicators = try SourceCache.text(root.appendingPathComponent("Design/PlayerIndicators.swift"))
         let start = try XCTUnwrap(indicators.range(of: "struct DSSpeedPill"))
         let end = try XCTUnwrap(indicators.range(of: "/// Un aviso breve", range: start.upperBound..<indicators.endIndex))
         let badge = String(indicators[start.lowerBound..<end.lowerBound])
@@ -127,7 +127,7 @@ final class FastForwardRingTests: XCTestCase {
             XCTAssertTrue(badge.contains(needed), "el candado del ×2 se abre con tokens y respeta Reducir movimiento: falta \(needed)")
         }
         XCTAssertFalse(badge.contains("Haptic") || badge.contains("sensoryFeedback"), "el candado no vibra mientras ves")
-        let tokens = try String(contentsOf: root.appendingPathComponent("Design/Tokens.swift"), encoding: .utf8)
+        let tokens = try SourceCache.text(root.appendingPathComponent("Design/Tokens.swift"))
         XCTAssertTrue(tokens.contains("lockSymbol(_ reduce: Bool) -> ContentTransition { reduce ? .opacity"), "con Reducir movimiento, solo fundido")
         XCTAssertTrue(tokens.contains("lockOpen(_ reduce: Bool) -> Animation? { reduce ? nil"), "con Reducir movimiento, sin resorte")
     }
@@ -137,7 +137,7 @@ final class FastForwardRingTests: XCTestCase {
     func testSpeedPillHasTheWaveLikeX() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("App/Sources")
-        let indicators = try String(contentsOf: root.appendingPathComponent("Design/PlayerIndicators.swift"), encoding: .utf8)
+        let indicators = try SourceCache.text(root.appendingPathComponent("Design/PlayerIndicators.swift"))
         let start = try XCTUnwrap(indicators.range(of: "struct DSSpeedPill"))
         let end = try XCTUnwrap(indicators.range(of: "/// Un aviso breve", range: start.upperBound..<indicators.endIndex))
         let pill = String(indicators[start.lowerBound..<end.lowerBound])
@@ -153,8 +153,8 @@ final class FastForwardRingTests: XCTestCase {
     func testSpeedPillPiecesDoNotOverlapOrPop() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("App/Sources")
-        let indicators = try String(contentsOf: root.appendingPathComponent("Design/PlayerIndicators.swift"), encoding: .utf8)
-        let tokens = try String(contentsOf: root.appendingPathComponent("Design/Tokens.swift"), encoding: .utf8)
+        let indicators = try SourceCache.text(root.appendingPathComponent("Design/PlayerIndicators.swift"))
+        let tokens = try SourceCache.text(root.appendingPathComponent("Design/Tokens.swift"))
         XCTAssertTrue(indicators.contains(".animation(DS.Motion.speedMorph(reduceMotion)?.delay(DesignTokens.Motion.fast))"), "el candado entra cuando la ola ya se fue")
         XCTAssertTrue(indicators.contains("box.size.height + (box.size.width - box.size.height) * reach"), "el líquido nace como círculo")
         XCTAssertTrue(indicators.contains(".opacity(min(1, reach / DS.PlayerPanel.speedLiquidFadeIn))"), "el líquido aparece con fundido")
@@ -166,10 +166,10 @@ final class FastForwardRingTests: XCTestCase {
         // Con «Reducir movimiento» el candado aparece en su tamaño (antes crecía de chiquito aunque nada debía moverse).
         XCTAssertTrue(indicators.contains("initialValue: arrives && !reduceMotion ? Pose("), "con Reducir movimiento, el candado no crece")
         // Al soltar, el aviso se va con su salida (la animación vive junto al `if`, no en quien cambia el estado).
-        let screen = try String(contentsOf: root.appendingPathComponent("Screens/PlayerScreen.swift"), encoding: .utf8)
+        let screen = try SourceCache.text(root.appendingPathComponent("Screens/PlayerScreen.swift"))
         XCTAssertTrue(screen.contains("value: speedPillVisible)"), "el aviso se desvanece al irse")
         // Al quitar el candado no se vuelve a llenar un instante: primero el candado, luego deja de vaciarse.
-        let rapido = try String(contentsOf: root.appendingPathComponent("Screens/PlayerScreen+Rapido.swift"), encoding: .utf8)
+        let rapido = try SourceCache.text(root.appendingPathComponent("Screens/PlayerScreen+Rapido.swift"))
         XCTAssertFalse(rapido.contains("drag.fastForwardDrains = false\n            withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = false }"),
                        "no se deja de vaciar antes de quitar el candado")
         XCTAssertTrue(rapido.contains("&& PlayerPresentation.loadKind(holder.model) != .now"), "sin aviso del ×2 sobre la pantalla de carga")
@@ -181,7 +181,7 @@ final class FastForwardRingTests: XCTestCase {
     func testBrightnessShowsWhereTheIPhoneMinimumIs() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("App/Sources")
-        let indicators = try String(contentsOf: root.appendingPathComponent("Design/PlayerIndicators.swift"), encoding: .utf8)
+        let indicators = try SourceCache.text(root.appendingPathComponent("Design/PlayerIndicators.swift"))
         let start = try XCTUnwrap(indicators.range(of: "struct DSGestureIndicator"))
         let end = try XCTUnwrap(indicators.range(of: "struct DSLoader", range: start.upperBound..<indicators.endIndex))
         let gauge = String(indicators[start.lowerBound..<end.lowerBound])
@@ -191,7 +191,7 @@ final class FastForwardRingTests: XCTestCase {
         }
         // Una raya sola, sin el dibujito del iPhone al lado (Fer, 13 dic 2026: «no me encanta»).
         XCTAssertFalse(gauge.contains("\"iphone\""), "la marca del mínimo va sin ícono del iPhone")
-        let gestos = try String(contentsOf: root.appendingPathComponent("Screens/PlayerScreen+Gestos.swift"), encoding: .utf8)
+        let gestos = try SourceCache.text(root.appendingPathComponent("Screens/PlayerScreen+Gestos.swift"))
         XCTAssertTrue(gestos.contains("let floor = kind == .brightness ? -DS.Gesture.extraDimMax : 0"), "el brillo sigue bajando después del mínimo del sistema")
     }
 
@@ -200,7 +200,7 @@ final class FastForwardRingTests: XCTestCase {
     func testGestureIndicatorReadsOnAWhiteScene() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("App/Sources")
-        let indicators = try String(contentsOf: root.appendingPathComponent("Design/PlayerIndicators.swift"), encoding: .utf8)
+        let indicators = try SourceCache.text(root.appendingPathComponent("Design/PlayerIndicators.swift"))
         XCTAssertTrue(indicators.contains(".strokeBorder(DS.backdropDeep.opacity(DS.Gesture.indicatorRim)"), "la columna lleva orilla oscura")
         XCTAssertTrue(indicators.contains(".shadow(color: DS.backdropDeep.opacity(DS.Gesture.floorMarkHalo)"), "la marca del mínimo lleva orilla oscura")
     }

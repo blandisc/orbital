@@ -10,15 +10,15 @@ extension DesignRulesTests {
     /// Pinta color.
     static func paintsColor(_ s: String) -> Bool {
         if s.contains("Gradient(") || s.contains("glow(") { return true }
-        if s.range(of: #"\.fill\((?!(Color)?\.clear\)|\.?[a-zA-Z]*Material\b)"#, options: .regularExpression) != nil { return true }
-        if s.range(of: #"Color(\.(?!clear\b)[a-z]|\()"#, options: .regularExpression) != nil { return true }
+        if s.range(ofRegex: #"\.fill\((?!(Color)?\.clear\)|\.?[a-zA-Z]*Material\b)"#) != nil { return true }
+        if s.range(ofRegex: #"Color(\.(?!clear\b)[a-z]|\()"#) != nil { return true }
         // Un color de `DS` o de `Color` como vista (`DS.live`, `Color.teal`), en cualquier parte donde empieza una vista: al
         // principio, tras una llave (`ZStack { DS.live }`), tras `in` (`GeometryReader { p in DS.live… }`) o en su renglón.
-        if s.range(of: #"(^|\{|\n|\bin)\s*(DS|Color)\.(?!clear\b)[a-z]"#, options: .regularExpression) != nil { return true }
+        if s.range(ofRegex: #"(^|\{|\n|\bin)\s*(DS|Color)\.(?!clear\b)[a-z]"#) != nil { return true }
         // Una forma pintada con `.foregroundStyle(color)`, en cualquier parte (en un texto o un ícono no es relleno).
         let shape = #"\b(Rectangle|Capsule|Circle|Ellipse|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape)\([^()]*(\([^()]*\))?[^()]*\)"#
         // El `.foregroundStyle` sigue a la forma solo con modificadores encadenados (sin `;`, llaves ni otra vista en medio).
-        if s.range(of: shape + #"(\s*\.[a-zA-Z]+\([^;{}\n]*?\))*?\s*\.foregroundStyle\((?!(Color)?\.clear\))"#, options: .regularExpression) != nil { return true }
+        if s.range(ofRegex: shape + #"(\s*\.[a-zA-Z]+\([^;{}\n]*?\))*?\s*\.foregroundStyle\((?!(Color)?\.clear\))"#) != nil { return true }
         return false
     }
 
@@ -62,13 +62,13 @@ extension DesignRulesTests {
         if c.hasPrefix("GeometryReader"), !paintsColor(c) { return false }
         // Una forma vacía (`Capsule().fill(Color.clear)`) o un `Color.clear` con lo suyo encadenado (`.contentShape(…)`).
         // Solo si no lleva ningún color ni trazo: un aro (`.stroke(DS.live)`) o un color encima (`.overlay(DS.live)`) sí pintan.
-        if c.hasPrefix("Color.clear") || c.range(of: #"^(Rectangle|Capsule|Circle|Ellipse|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape)\("#, options: .regularExpression) != nil,
-           !paintsColor(c), c.range(of: #"(DS|Color)\.(?!clear\b)[a-z]"#, options: .regularExpression) == nil,
+        if c.hasPrefix("Color.clear") || c.range(ofRegex: #"^(Rectangle|Capsule|Circle|Ellipse|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape)\("#) != nil,
+           !paintsColor(c), c.range(ofRegex: #"(DS|Color)\.(?!clear\b)[a-z]"#) == nil,
            !paintsOver(c) { return false }
         if c.contains("Material") && !paintsColor(c) && !paintsOver(c) { return false }   // un material con aro o color encima sí pinta
         // Un contenedor pinta si algo suyo pinta, o si un aro o un color van encima de algo suyo
         // (`ZStack { Capsule().fill(.clear); Capsule().strokeBorder(DS.live) }`); un ícono de color adentro no es relleno.
-        if c.range(of: #"^(ZStack|HStack|VStack|Group)\b"#, options: .regularExpression) != nil { return paintsColor(c) || paintsOver(c) }
+        if c.range(ofRegex: #"^(ZStack|HStack|VStack|Group)\b"#) != nil { return paintsColor(c) || paintsOver(c) }
         return true
     }
 
@@ -76,8 +76,8 @@ extension DesignRulesTests {
     /// forma de abajo vaya vacía. El color abreviado (`.overlay(.teal)`) cuenta igual; `.clear` no.
     static func paintsOver(_ c: String) -> Bool {
         c.contains(".stroke(") || c.contains(".strokeBorder(")
-            || c.range(of: #"\.(overlay|background|border)\(\s*(DS|Color)\.(?!clear\b)"#, options: .regularExpression) != nil
-            || c.range(of: #"\.(overlay|background|border|stroke|strokeBorder|fill)\(\s*\.(?!clear\b|[a-zA-Z]*Material\b)[a-z]"#, options: .regularExpression) != nil
+            || c.range(ofRegex: #"\.(overlay|background|border)\(\s*(DS|Color)\.(?!clear\b)"#) != nil
+            || c.range(ofRegex: #"\.(overlay|background|border|stroke|strokeBorder|fill)\(\s*\.(?!clear\b|[a-zA-Z]*Material\b)[a-z]"#) != nil
     }
 
     /// Los renglones (desde 1) donde un `.glassEffect(` cae sobre color pintado: un fondo de color, o algo pintado y recortado
@@ -121,8 +121,8 @@ extension DesignRulesTests {
             if backgrounds.contains(where: backgroundPaints) { out.append(i + 1); continue }
             let mods = modifiers.joined(separator: "\n")
             if mods.contains(".clipShape("), paintsColor(root) || paintsColor(mods.replacingOccurrences(of: ".fill(.clear)", with: ""))
-                || (root.range(of: #"^(Rectangle|Capsule|Circle|Ellipse|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape)\("#, options: .regularExpression) != nil
-                    && mods.range(of: #"\.foregroundStyle\((?!(Color)?\.clear\))"#, options: .regularExpression) != nil) {
+                || (root.range(ofRegex: #"^(Rectangle|Capsule|Circle|Ellipse|RoundedRectangle|UnevenRoundedRectangle|ContainerRelativeShape)\("#) != nil
+                    && mods.range(ofRegex: #"\.foregroundStyle\((?!(Color)?\.clear\))"#) != nil) {
                 out.append(i + 1)
             }
         }
@@ -134,7 +134,7 @@ extension DesignRulesTests {
         var files = try sources(["Design", "Screens"])
         let engines = repo.appendingPathComponent("ios/Engines/OrbitalPartidas/Sources/OrbitalPartidas")
         for name in ["PausaOrbital.swift", "BotonOrbitalVista.swift"] {
-            let text = try String(contentsOf: engines.appendingPathComponent(name), encoding: .utf8)
+            let text = try SourceCache.text(engines.appendingPathComponent(name))
             files.append(Source(path: "Engines/OrbitalPartidas/\(name)", lines: text.components(separatedBy: "\n")))
         }
         return files
@@ -233,7 +233,7 @@ extension DesignRulesTests {
         XCTAssertEqual(offenders, [], "el color de un vidrio llega a su borde: el relleno va encima del vidrio (vidrio atrás en una forma vacía) o el vidrio se tiñe con .tint, no recortado ni pintado dentro de él")
 
         // La regla escrita dice lo mismo que la lista: sin heredados que ya salieron (la pausa salió con PV-A).
-        let doc = try String(contentsOf: repo.appendingPathComponent("docs/ios-interfaz.md"), encoding: .utf8)
+        let doc = try SourceCache.text(repo.appendingPathComponent("docs/ios-interfaz.md"))
         let rule = try XCTUnwrap(doc.range(of: "**El color de un vidrio llega a su borde**").map { String(doc[$0.lowerBound...].prefix(1400)) })
         XCTAssertFalse(rule.contains("heredado"), "la regla no nombra heredados: la lista de la prueba está vacía de ellos")
         XCTAssertTrue(rule.contains("PausaOrbital"), "la regla dice que también vigila la pausa de los juegos")
@@ -271,7 +271,7 @@ extension DesignRulesTests {
     func testSpeedPillLooksFullWhereItLocks() throws {
         let files = try sources(["Design", "Screens"])
         let tokens = try XCTUnwrap(files.first { $0.name == "Tokens+Player.swift" }).lines.joined(separator: "\n")
-        let match = try XCTUnwrap(tokens.range(of: #"speedLiquidFullAt: Double = [0-9.]+"#, options: .regularExpression), "el umbral tiene nombre")
+        let match = try XCTUnwrap(tokens.range(ofRegex: #"speedLiquidFullAt: Double = [0-9.]+"#), "el umbral tiene nombre")
         let value = try XCTUnwrap(Double(tokens[match].split(separator: "=").last!.trimmingCharacters(in: .whitespaces)))
         XCTAssertTrue(value >= 0.8 && value < 1, "lleno un poco antes del final, nunca tan pronto que se vea lleno con el dedo a medio camino: \(value)")
         let indicators = try XCTUnwrap(files.first { $0.name == "PlayerIndicators.swift" }).lines.joined(separator: "\n")
@@ -283,7 +283,7 @@ extension DesignRulesTests {
         XCTAssertTrue(indicators.contains(".animation(unlocking ? DS.Motion.unlockRing(reduceMotion) : DS.Motion.speedMorph(reduceMotion), value: unlocking)"), "al quitarlo se vacía con su propio tiempo, no con el resorte del candado")
         // Y la lleva el fondo entero (vidrio y líquido): con ella solo en el líquido, el tinte se apagaba con el resorte
         // (revisión de 40610ebf4).
-        XCTAssertNotNil(indicators.range(of: #"SpeedLiquid\(reach: visibleReach\)\s*\}(\s*//[^\n]*)*\s*\.animation\(unlocking \? DS\.Motion\.unlockRing"#, options: .regularExpression), "el tinte del vidrio y el líquido se vacían con el mismo tiempo")
+        XCTAssertNotNil(indicators.range(ofRegex: #"SpeedLiquid\(reach: visibleReach\)\s*\}(\s*//[^\n]*)*\s*\.animation\(unlocking \? DS\.Motion\.unlockRing"#), "el tinte del vidrio y el líquido se vacían con el mismo tiempo")
         // Lo que se ve al nacer lo decide una función probada con valores (`FastForwardRingTests.testThePillIsBornFullWhileUnlocking`).
         XCTAssertTrue(indicators.contains("private var visibleReach: Double { FastForwardRing.visible(startsFull: startsFull, reach: reach) }"), "nace lleno si lo estás quitando")
         // El candado ocupa siempre lo del abierto: al abrirse, la cápsula no se ensancha (revisión de 40610ebf4).
@@ -311,7 +311,7 @@ extension DesignRulesTests {
         // Un temblor del dedo al quitarlo no cuenta.
         XCTAssertTrue(rapido.contains("deadZone: Double(DS.Gesture.axisThreshold)"), "al quitarlo, un temblor del dedo no lo vuelve a llenar")
         // La guía dice el mismo umbral que el token.
-        let doc = try String(contentsOf: repo.appendingPathComponent("docs/ios-interfaz.md"), encoding: .utf8)
+        let doc = try SourceCache.text(repo.appendingPathComponent("docs/ios-interfaz.md"))
         XCTAssertTrue(doc.contains("llega a su orilla al \(Int((value * 100).rounded())) %"), "la guía del ×2 dice el umbral del token")
     }
 }

@@ -8,7 +8,7 @@ final class SettingsSkeletonTests: XCTestCase {
     private func source(_ path: String) throws -> String {
         var url = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { url.deleteLastPathComponent() }
-        return try String(contentsOf: url.appendingPathComponent("ios/App/Sources/\(path)"), encoding: .utf8)
+        return try SourceCache.text(url.appendingPathComponent("ios/App/Sources/\(path)"))
     }
 
     /// Las posiciones de cada pedazo en el texto, en orden; falla si falta alguno o si no van en ese orden.
@@ -61,8 +61,8 @@ final class TitleTabNamesTests: XCTestCase {
     func testWideTabsUseTheSameNamesAsTheIPhone() throws {
         var url = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { url.deleteLastPathComponent() }
-        let tabs = try String(contentsOf: url.appendingPathComponent("ios/App/Sources/Screens/TitleView+WideTab.swift"), encoding: .utf8)
-        let iphone = try String(contentsOf: url.appendingPathComponent("ios/App/Sources/Screens/TitleView+Detalles.swift"), encoding: .utf8)
+        let tabs = try SourceCache.text(url.appendingPathComponent("ios/App/Sources/Screens/TitleView+WideTab.swift"))
+        let iphone = try SourceCache.text(url.appendingPathComponent("ios/App/Sources/Screens/TitleView+Detalles.swift"))
         for name in ["Reparto y equipo", "Más como esto"] {
             XCTAssertTrue(tabs.contains("Text(\"\(name)\")") && iphone.contains("\"\(name)\""), "la pestaña y la sección dicen «\(name)»")
         }

@@ -12,7 +12,7 @@ extension DesignRulesTests {
         let start = try XCTUnwrap(text.range(of: "private func episodes("), "falta episodes(")
         let episodes = String(text[start.lowerBound...].prefix(2500))
         XCTAssertTrue(episodes.contains("if episodesAsCards {"), "los episodios de lado dependen de `episodesAsCards`, no solo del ancho")
-        XCTAssertNil(episodes.range(of: #"if sizeClass == \.regular"#, options: .regularExpression),
+        XCTAssertNil(episodes.range(ofRegex: #"if sizeClass == \.regular"#),
                      "un iPhone ancho (Duo abierto) no pone los episodios de lado")
     }
 }

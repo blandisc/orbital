@@ -25,7 +25,7 @@ final class FutureStampCacheTests: XCTestCase {
         let regex = try NSRegularExpression(pattern: #"timeIntervalSince\((?:[^()]|\([^()]*\))*\) < "#)
         var bad: [String] = []
         for file in files {
-            let text = try String(contentsOf: root.appendingPathComponent("Sources/\(file)"), encoding: .utf8)
+            let text = try SourceCache.text(root.appendingPathComponent("Sources/\(file)"))
             for (i, line) in text.components(separatedBy: "\n").enumerated()
             where regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil { bad.append("\(file):\(i + 1)") }
         }

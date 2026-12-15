@@ -48,7 +48,7 @@ extension DesignRulesTests {
         let imagery = try XCTUnwrap(files.first { $0.name == "Tokens+Imagery.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(imagery.contains("static var splits: Bool { WindowMetrics.foldSideways &&"),
                       "Partir en dos mitades solo a medio abrir (`foldSideways`), no con el Duo abierto del todo")
-        let metrics = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Platform/WindowMetrics.swift"), encoding: .utf8)
+        let metrics = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Platform/WindowMetrics.swift"))
         XCTAssertFalse(metrics.contains("includeInactive"), "El pliegue inactivo (abierto del todo) no cuenta")
     }
 }

@@ -97,9 +97,9 @@ extension DesignRulesTests {
         let channels = try code("HomeChannels.swift")
         let add = try XCTUnwrap(channels.range(of: "private var addCard: some View {")).upperBound
         XCTAssertFalse(channels[add...].prefix(900).contains("dsCard("), "«Añadir canal» va sin caja detrás")
-        let collections = try String(contentsOf: repo.appendingPathComponent("ios/OrbitalCore/Sources/OrbitalModels/CollectionsModel.swift"), encoding: .utf8)
+        let collections = try SourceCache.text(repo.appendingPathComponent("ios/OrbitalCore/Sources/OrbitalModels/CollectionsModel.swift"))
         XCTAssertTrue(collections.contains("{ put(&studioItems, id, found) }"), "Lo mismo no vuelve a pintar Explorar entero: cada llave se guarda con `put`, que no avisa si no cambió")
-        let tmdb = try String(contentsOf: repo.appendingPathComponent("ios/OrbitalCore/Sources/OrbitalCore/Tmdb.swift"), encoding: .utf8)
+        let tmdb = try SourceCache.text(repo.appendingPathComponent("ios/OrbitalCore/Sources/OrbitalCore/Tmdb.swift"))
         XCTAssertTrue(tmdb.contains("return try await details(kind: kind, tmdbID: id, urgent: true).imdb"),
                       "Un ranking que ves no hace fila detrás de los detalles de fondo")
     }

@@ -11,7 +11,7 @@ final class DeviceWordsOnMacTests: XCTestCase {
     }
 
     private func source(_ path: String) throws -> String {
-        try String(contentsOf: ios.appendingPathComponent("App/Sources/\(path)"), encoding: .utf8)
+        try SourceCache.text(ios.appendingPathComponent("App/Sources/\(path)"))
     }
 
     static let macPairs = [
@@ -58,7 +58,7 @@ final class DeviceWordsOnMacTests: XCTestCase {
                 guard let value = ((device["mac"] as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String else {
                     missing.append("\(language): \(key)"); continue
                 }
-                if value.range(of: #"\b([Tt]oca|[Tt]ocas|[Tt]ap)\b"#, options: .regularExpression) != nil { touch.append(value) }
+                if value.range(ofRegex: #"\b([Tt]oca|[Tt]ocas|[Tt]ap)\b"#) != nil { touch.append(value) }
             }
         }
         XCTAssertEqual(missing, [], "todo texto por aparato trae su versión de Mac")

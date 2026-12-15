@@ -16,7 +16,7 @@ final class NoStremioTests: XCTestCase {
             let base = ios.appendingPathComponent(folder)
             let files = try XCTUnwrap(FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil)).allObjects
             for case let file as URL in files where file.pathExtension == "swift" {
-                for (i, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated() {
+                for (i, line) in try SourceCache.lines(file).enumerated() {
                     let code = line.trimmingCharacters(in: .whitespaces)
                     if code.hasPrefix("//") { continue }
                     let text = code.components(separatedBy: " // ").first ?? code

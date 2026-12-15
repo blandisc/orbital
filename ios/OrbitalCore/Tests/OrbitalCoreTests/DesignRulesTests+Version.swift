@@ -27,7 +27,7 @@ extension DesignRulesTests {
         let main = try XCTUnwrap(files.first { $0.name == "ContinueAction.swift" })
         let code = main.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         XCTAssertTrue(code.contains("SplitPlayButton("), "`ContinueAction` pinta la versión con `SplitPlayButton`")
-        XCTAssertNil(code.range(of: #"chevron|versions\s*:|title-sources|LanguageFlags"#, options: .regularExpression),
+        XCTAssertNil(code.range(ofRegex: #"chevron|versions\s*:|title-sources|LanguageFlags"#),
                      "`ContinueAction` no lleva otro selector de versión (flechita, `versions:`, banderas): la versión va en el botón")
         // 3 · Fuera de la pieza, la ficha solo abre «Versión» por las puertas conocidas.
         var counts: [String: Int] = [:]
@@ -52,7 +52,7 @@ extension DesignRulesTests {
               "Las medidas del botón partido (`DS.SplitPlay`) son de `SplitPlayButton`")
         let piece = try XCTUnwrap(files.first { $0.name == "SplitPlayButton.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(piece.contains("padding(.vertical, DS.SplitPlay.dividerInset)"), "la división deja el mismo aire arriba que abajo")
-        XCTAssertNil(piece.range(of: #"padding\(\.(top|bottom)"#, options: .regularExpression), "`SplitPlayButton` no lleva rellenos sueltos arriba o abajo")
+        XCTAssertNil(piece.range(ofRegex: #"padding\(\.(top|bottom)"#), "`SplitPlayButton` no lleva rellenos sueltos arriba o abajo")
         XCTAssertTrue(piece.contains("fixedSize(horizontal: false, vertical: true)"), "los dos lados del botón miden lo mismo de alto")
     }
 

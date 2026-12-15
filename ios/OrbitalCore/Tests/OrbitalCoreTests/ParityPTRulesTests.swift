@@ -34,7 +34,7 @@ extension DesignRulesTests {
     /// PT11: «Bajando en la nube · 42 %» en todos lados, nunca «Bajando · 42 %» suelto.
     func testDownloadingInTheCloudIsNeverBare() throws {
         check(hits(#"Bajando · \\\([^)]*\) ?%|Bajando · %lld %"#, in: try sources()), "Va «Bajando en la nube · 42 %»")
-        let catalog = try String(contentsOf: repo.appendingPathComponent("ios/App/Resources/Localizable.xcstrings"), encoding: .utf8)
+        let catalog = try SourceCache.text(repo.appendingPathComponent("ios/App/Resources/Localizable.xcstrings"))
         XCTAssertFalse(catalog.contains("\"Bajando · %lld %%\""), "el catálogo ya no lleva «Bajando · %lld %%»")
     }
 

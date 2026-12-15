@@ -34,9 +34,9 @@ extension DesignRulesTests {
 
         // 2 · El idioma de Orbital es el preferido de la app y su `Locale` es el del sistema cuando coinciden: con otro, cada
         // texto se resolvía leyendo la tabla del disco en el hilo principal.
-        let app = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/OrbitalApp.swift"), encoding: .utf8)
+        let app = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/OrbitalApp.swift"))
         XCTAssertTrue(app.contains(#"forKey: "AppleLanguages")"#), "OrbitalApp ya no pone el idioma de Orbital como preferido de la app")
-        let env = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/AppEnvironment.swift"), encoding: .utf8)
+        let env = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/AppEnvironment.swift"))
         XCTAssertTrue(env.contains("? Locale.current : Locale(identifier: language)"), "uiLocale debe ser Locale.current cuando ya habla el idioma de Orbital")
 
         // 3 · Desplazarse no vuelve a armar la pantalla: lo que se anota al pasar (qué sección ves en Explorar) va a una caja
@@ -60,7 +60,7 @@ extension DesignRulesTests {
         var comparing: [String] = []
         for case let file as URL in try XCTUnwrap(FileManager.default.enumerator(at: models, includingPropertiesForKeys: nil)).allObjects
         where file.pathExtension == "swift" {
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             for m in whole.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
                 if let r = Range(m.range(at: 1), in: text) { comparing.append("\(file.lastPathComponent) · \(text[r])") }
             }
@@ -105,8 +105,8 @@ extension DesignRulesTests {
         }
         XCTAssertEqual(painting, [], "Léelo una vez por detrás (GameStates, ImagePipeline.thumbnail): las pantallas solo consultan")
         // Las consolas del motor se saben sin cargarlo: la lista fija de la app es la misma que dice el motor.
-        let engines = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Platform/InsideEngines.swift"), encoding: .utf8)
-        let motor = try String(contentsOf: repo.appendingPathComponent("ios/Engines/OrbitalDeltaMotor/Sources/OrbitalDeltaMotor.swift"), encoding: .utf8)
+        let engines = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Platform/InsideEngines.swift"))
+        let motor = try SourceCache.text(repo.appendingPathComponent("ios/Engines/OrbitalDeltaMotor/Sources/OrbitalDeltaMotor.swift"))
         XCTAssertTrue(engines.contains(#"static let deltaConsoles: Set<String> = ["gb", "gbc", "gba", "nds"]"#)
                       && motor.contains(#"public var consolas: [String] { ["gb", "gbc", "gba", "nds"] }"#),
                       "InsideEngines.deltaConsoles debe decir lo mismo que OrbitalDeltaMotor.consolas")

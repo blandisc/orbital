@@ -15,7 +15,7 @@ extension DesignRulesTests {
         let drawing = { (f: Source) in f.name.hasPrefix("BrandGuide") && !f.name.hasPrefix("BrandGuideTrakt") || f.path.contains("Lessons/") }
         check(hits(#"cornerRadius:\s*[0-9]"#, in: files, skip: { self.isTokens($0) || drawing($0) }, unless: #"cornerRadius:\s*4,"#),
               "Una esquina sale de DS.Radius, no de un número")
-        let tokens = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Tokens.swift"), encoding: .utf8)
+        let tokens = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Tokens.swift"))
         XCTAssertTrue(tokens.contains("static let card = md, sheet = lg"), "card = 8 y sheet = 16")
     }
 }

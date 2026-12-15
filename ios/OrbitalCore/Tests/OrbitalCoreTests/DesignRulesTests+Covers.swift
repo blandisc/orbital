@@ -15,7 +15,7 @@ extension DesignRulesTests {
         var missing: [String] = []
         var covers = 0
         for case let file as URL in files where file.pathExtension == "swift" {
-            let code = try String(contentsOf: file, encoding: .utf8)
+            let code = try SourceCache.text(file)
             var search = code.startIndex
             while let hit = code.range(of: ".fullScreenCover(", range: search..<code.endIndex) {
                 search = hit.upperBound
@@ -40,7 +40,7 @@ extension DesignRulesTests {
         var openers: [String] = []
         var roulette = ""
         for case let file as URL in files where file.pathExtension == "swift" {
-            let code = try String(contentsOf: file, encoding: .utf8)
+            let code = try SourceCache.text(file)
             if file.lastPathComponent == "SimpsonsRoulette.swift" { roulette = code } else if code.contains("SimpsonsRoulette(") { openers.append(file.lastPathComponent) }
         }
         XCTAssertEqual(openers, ["RootView.swift"], "la ruleta se abre desde la raíz, no desde una pestaña")
@@ -82,22 +82,22 @@ extension DesignRulesTests {
 extension DesignRulesTests {
     func testPlayerControlsFitTheMac() throws {
         let sources = repo.appendingPathComponent("ios/App/Sources")
-        let tokens = try String(contentsOf: sources.appendingPathComponent("Design/Tokens+Player.swift"), encoding: .utf8)
+        let tokens = try SourceCache.text(sources.appendingPathComponent("Design/Tokens+Player.swift"))
         for token in ["playButton", "playGlyph", "sideButton", "skipGlyph", "circle", "width", "scrubHit", "scrubKnob"] {
             XCTAssertTrue(tokens.contains("static var \(token): CGFloat { big("), "`DS.PlayerPanel.\(token)` crece en la Mac y el iPad")
         }
         XCTAssertTrue(tokens.contains("ProcessInfo.onMac ? Mac.sized(points) : WindowMetrics.large ? points * padScale : points"),
                       "la Mac crece como su letra y una ventana grande (iPad, Duo) con `padScale`")
-        let controls = try String(contentsOf: sources.appendingPathComponent("Design/PlayerControls.swift"), encoding: .utf8)
+        let controls = try SourceCache.text(sources.appendingPathComponent("Design/PlayerControls.swift"))
         XCTAssertTrue(controls.contains(".frame(width: DS.PlayerPanel.circle, height: DS.PlayerPanel.circle)"),
                       "los círculos de arriba del reproductor usan `DS.PlayerPanel.circle`")
         // Todos los círculos de la barra de arriba miden lo mismo: subtítulos y AirPlay se habían quedado del tamaño del iPhone.
         for file in ["Design/SubtitlePanel.swift", "Screens/PlayerScreen+Controles.swift", "Screens/PlayerScreen+IPod.swift"] {
-            let code = try String(contentsOf: sources.appendingPathComponent(file), encoding: .utf8)
+            let code = try SourceCache.text(sources.appendingPathComponent(file))
             XCTAssertTrue(code.contains("DS.PlayerPanel.circle, height: DS.PlayerPanel.circle"), "\(file) usa `DS.PlayerPanel.circle`")
             XCTAssertFalse(code.contains("AirPlayButton().frame(width: DS.Size.touchTarget"), "\(file): AirPlay con `DS.PlayerPanel.circle`")
         }
-        let gestures = try String(contentsOf: sources.appendingPathComponent("Screens/PlayerScreen+Gestos.swift"), encoding: .utf8)
+        let gestures = try SourceCache.text(sources.appendingPathComponent("Screens/PlayerScreen+Gestos.swift"))
         XCTAssertTrue(gestures.contains(".onContinuousHover"), "en la Mac mover el puntero muestra los controles")
     }
 }

@@ -12,7 +12,7 @@ extension DesignRulesTests {
                 let code = line.components(separatedBy: "//").first ?? line
                 guard code.contains("\"") else { continue }
                 if code.contains("LocalDevVPN") { hits.append("\(file.name): \(line)") }
-                if code.range(of: "\"[^\"]*StikDebug[^\"]*\"", options: .regularExpression) != nil { hits.append(file.name) }
+                if code.range(ofRegex: "\"[^\"]*StikDebug[^\"]*\"") != nil { hits.append(file.name) }
             }
         }
         XCTAssertEqual(hits.sorted(), ["GameLaunchView.swift", "RapidModeSettings.swift", "RapidModeSettings.swift"],

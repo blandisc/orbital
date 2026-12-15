@@ -171,7 +171,7 @@ extension DesignRulesTests {
             for box in boxes where text.contains(box) { found.append("\(name): \(box)") }
             // Cualquier fondo o capa, con paréntesis o con llaves (`.background { … }`, `.overlay(alignment:) { … }`): la tarjeta
             // no tiene ninguno hoy (revisión de 70e2a953b, punto 4).
-            if text.range(of: #"\.(background|overlay)\s*[({]"#, options: .regularExpression) != nil { found.append("\(name): un fondo o una capa") }
+            if text.range(ofRegex: #"\.(background|overlay)\s*[({]"#) != nil { found.append("\(name): un fondo o una capa") }
         }
         // Un solo vidrio, el de la tarjeta, teñido del color de lo que ves (CL-C, `playerSheetGlass`).
         if dock.components(separatedBy: ".playerSheetGlass(").count - 1 != 1 || dock.contains(".glassEffect(") {

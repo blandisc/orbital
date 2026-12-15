@@ -27,7 +27,7 @@ extension DesignRulesTests {
         let ms = hits(#"Duration\s*=\s*\.milliseconds\((140|220|320|520)\)"#, in: tokens)
         let seconds = hits(#"\b\w*([dD]uration|[fF]ly|[tT]hrow|[lL]eave)\w*\s*(:\s*Double)?\s*=\s*0\.(14|22|32|52)\b"#, in: tokens)
         check(ms + seconds, "Esa duración ya tiene nombre en DesignTokens.Motion: úsalo")
-        let motion = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Tokens.swift"), encoding: .utf8)
-        XCTAssertNil(motion.range(of: #"spring\(duration: 0\.(36|42)"#, options: .regularExpression), "speedAppear / speedMorph usan slow y growDuration")
+        let motion = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Tokens.swift"))
+        XCTAssertNil(motion.range(ofRegex: #"spring\(duration: 0\.(36|42)"#), "speedAppear / speedMorph usan slow y growDuration")
     }
 }

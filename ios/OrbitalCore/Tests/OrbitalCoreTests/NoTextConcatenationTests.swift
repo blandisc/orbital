@@ -11,7 +11,7 @@ final class NoTextConcatenationTests: XCTestCase {
         for root in ["ios/App/Sources", "ios/App/Widgets", "ios/App/Shared"] {
             guard let files = FileManager.default.enumerator(at: repo.appendingPathComponent(root), includingPropertiesForKeys: nil) else { continue }
             for case let file as URL in files where file.pathExtension == "swift" {
-                for (n, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated()
+                for (n, line) in try SourceCache.lines(file).enumerated()
                 where pattern.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil {
                     found.append("\(file.lastPathComponent):\(n + 1)")
                 }

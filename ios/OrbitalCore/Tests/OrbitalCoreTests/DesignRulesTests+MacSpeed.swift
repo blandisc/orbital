@@ -61,7 +61,7 @@ extension DesignRulesTests {
             .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" && $0.lastPathComponent != "ObservableModel.swift" }
         XCTAssertFalse(files.isEmpty)
         for url in files {
-            let text = try String(contentsOf: url, encoding: .utf8)
+            let text = try SourceCache.text(url)
             XCTAssertFalse(text.contains("@Tracked(always: true)"), "\(url.lastPathComponent): `@Tracked` sin `always` (sus valores se comparan; con `always` repinta sin cambios)")
         }
     }

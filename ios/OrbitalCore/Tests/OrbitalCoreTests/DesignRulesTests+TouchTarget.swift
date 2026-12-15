@@ -6,7 +6,7 @@ import XCTest
 /// así que nunca se encima con el control de al lado.
 extension DesignRulesTests {
     func testIconControlsAnswerInFortyFourPoints() throws {
-        let code = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Buttons.swift"), encoding: .utf8)
+        let code = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Buttons.swift"))
         let start = try XCTUnwrap(code.range(of: "struct DSIconButton"), "existe DSIconButton")
         let end = try XCTUnwrap(code.range(of: "struct ConfirmIconButton"), "le sigue ConfirmIconButton")
         let piece = String(code[start.upperBound..<end.lowerBound])
@@ -28,11 +28,11 @@ extension DesignRulesTests {
                 // También los menús y botones de varios renglones (`} label: { Image(…)`, o el ícono en el renglón de abajo): el
                 // menú «Ir a una sección» de Explorar solo respondía en su dibujo, 22 × 13 en la Mac (24 nov 2026).
                 let next = i + 1 < file.lines.count ? file.lines[i + 1].trimmingCharacters(in: .whitespaces) : ""
-                let opensIcon = line.range(of: #"Button\b[^\n]*(\{|label:)\s*\{?\s*Image\("#, options: .regularExpression) != nil
-                    || code.range(of: #"^\}\s*label:\s*\{\s*Image\("#, options: .regularExpression) != nil
-                    || (code.range(of: #"^\}\s*label:\s*\{$"#, options: .regularExpression) != nil && next.hasPrefix("Image("))
+                let opensIcon = line.range(ofRegex: #"Button\b[^\n]*(\{|label:)\s*\{?\s*Image\("#) != nil
+                    || code.range(ofRegex: #"^\}\s*label:\s*\{\s*Image\("#) != nil
+                    || (code.range(ofRegex: #"^\}\s*label:\s*\{$"#) != nil && next.hasPrefix("Image("))
                 guard opensIcon,
-                      line.range(of: #"Text\(|Label|systemImage:"#, options: .regularExpression) == nil else { continue }
+                      line.range(ofRegex: #"Text\(|Label|systemImage:"#) == nil else { continue }
                 let window = file.lines[i..<min(file.lines.count, i + 4)].joined(separator: "\n")
                 let declared = ["DS.Size.touchTarget", "ds-exception:", "dsControlSize(.large)", "controlSize(.large)"].contains { window.contains($0) }
                 if !declared { problems.append("\(file.path):\(i + 1): \(code.prefix(140))") }

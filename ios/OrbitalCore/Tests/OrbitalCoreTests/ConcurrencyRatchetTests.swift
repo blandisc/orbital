@@ -19,7 +19,7 @@ final class ConcurrencyRatchetTests: XCTestCase {
             let root = repo.appendingPathComponent(dir)
             let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
             for case let file as URL in files where file.pathExtension == "swift" {
-                for line in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n") {
+                for line in try SourceCache.lines(file) {
                     if line.trimmingCharacters(in: .whitespaces).hasPrefix("//") { continue }
                     for key in Self.ceilings.keys where line.contains(key) { counts[key, default: 0] += 1 }
                 }
@@ -43,7 +43,7 @@ final class SystemCallbackThreadTests: XCTestCase {
         let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
         var offenders: [String] = []
         for case let file as URL in files where file.pathExtension == "swift" {
-            for (i, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated()
+            for (i, line) in try SourceCache.lines(file).enumerated()
             where line.contains(".requestGeometryUpdate(") && line.contains("{") && !line.contains("@Sendable") {
                 offenders.append("\(file.lastPathComponent):\(i + 1)")
             }
@@ -70,7 +70,7 @@ final class SystemCallbackThreadTests: XCTestCase {
             guard let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects else { continue }
             for case let file as URL in files where file.pathExtension == "swift" {
                 revisados += 1
-                for (i, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated()
+                for (i, line) in try SourceCache.lines(file).enumerated()
                 where line.contains(guardado) {
                     offenders.append("\(file.lastPathComponent):\(i + 1)")
                 }

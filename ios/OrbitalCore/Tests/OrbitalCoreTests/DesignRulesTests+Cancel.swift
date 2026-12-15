@@ -63,8 +63,8 @@ extension DesignRulesTests {
             let base = repo.appendingPathComponent(folder)
             let files = try XCTUnwrap(FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil)).allObjects
             for case let url as URL in files where url.pathExtension == "swift" {
-                let lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
-                for (i, line) in lines.enumerated() where line.range(of: pattern, options: .regularExpression) != nil {
+                let lines = try SourceCache.lines(url)
+                for (i, line) in lines.enumerated() where line.range(ofRegex: pattern) != nil {
                     problems.append("\(url.lastPathComponent):\(i + 1): \(line.trimmingCharacters(in: .whitespaces).prefix(120))")
                 }
             }

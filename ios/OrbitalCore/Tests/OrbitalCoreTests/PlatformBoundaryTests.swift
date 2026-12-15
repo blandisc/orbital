@@ -29,7 +29,7 @@ final class PlatformBoundaryTests: XCTestCase {
         for case let file as URL in files where file.pathExtension == "swift" {
             let relative = file.path.replacingOccurrences(of: sources.path + "/", with: "")
             if relative.hasPrefix("Platform/") { continue }
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             for line in text.components(separatedBy: "\n") {
                 let code = line.trimmingCharacters(in: .whitespaces)
                 if code.hasPrefix("//") { continue }
@@ -57,7 +57,7 @@ final class PlatformBoundaryTests: XCTestCase {
         var problems: [String] = []
         for case let file as URL in files where file.pathExtension == "swift" && !file.path.contains("/Tests/") && !file.path.contains("/UITests/") && !file.path.contains("/.build/") && !file.path.contains("/App/Build/") {
             if file.path.hasSuffix("App/Sources/Platform/Orientation.swift") { continue }
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             for line in text.components(separatedBy: "\n") where line.contains("connectedScenes") && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
                 problems.append(file.lastPathComponent)
             }
@@ -69,8 +69,8 @@ final class PlatformBoundaryTests: XCTestCase {
     /// ventanas en el iPad o la Mac, cada una debe medir lo suyo antes de prenderlo (AR7, 1 dic 2026): con dos, las dos
     /// creerían medir lo mismo.
     func testOneWindowWhileSizeIsShared() throws {
-        let yml = try String(contentsOf: repo.appendingPathComponent("ios/App/project.yml"), encoding: .utf8)
-        let metrics = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Platform/WindowMetrics.swift"), encoding: .utf8)
+        let yml = try SourceCache.text(repo.appendingPathComponent("ios/App/project.yml"))
+        let metrics = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Platform/WindowMetrics.swift"))
         if metrics.contains("static let shared") {
             XCTAssertFalse(yml.contains("UIApplicationSupportsMultipleScenes: true") || yml.contains("UIApplicationSupportsMultipleScenes: YES"),
                            "Varias ventanas con un solo tamaño compartido: pasa `WindowMetrics` a cada ventana primero")
@@ -86,7 +86,7 @@ final class PlatformBoundaryTests: XCTestCase {
         for case let file as URL in files where file.pathExtension == "swift" {
             let relative = file.path.replacingOccurrences(of: sources.path + "/", with: "")
             if relative == "Platform/Haptics.swift" { continue }
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             for (n, line) in text.components(separatedBy: "\n").enumerated() where line.contains("sensoryFeedback(") {
                 if line.trimmingCharacters(in: .whitespaces).hasPrefix("//") { continue }
                 problems.append("\(relative):\(n + 1)")

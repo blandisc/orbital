@@ -15,7 +15,7 @@ extension DesignRulesTests {
         var all = 0, screens = 0
         let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
         for case let file as URL in files where file.pathExtension == "swift" {
-            let n = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").filter { $0.contains("ds-exception") }.count
+            let n = try SourceCache.lines(file).filter { $0.contains("ds-exception") }.count
             all += n
             let name = file.lastPathComponent
             if !["Tokens", "BrandGuide", "StoryScenes"].contains(where: name.hasPrefix) { screens += n }
@@ -54,7 +54,7 @@ extension DesignRulesTests {
                 let short = name.prefix(1).lowercased() + name.dropFirst()
                 return f.lines.contains { line in
                     !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") && !line.contains("struct \(name)") && !line.contains("modifier(\(name)")
-                        && (line.range(of: "\\b\(name)\\b", options: .regularExpression) != nil || line.contains(".\(short)("))
+                        && ((line.contains(name) && line.range(ofRegex: "\\b\(name)\\b") != nil) || line.contains(".\(short)("))
                 }
             }
         }

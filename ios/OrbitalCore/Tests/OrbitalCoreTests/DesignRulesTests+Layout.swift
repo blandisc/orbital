@@ -44,7 +44,7 @@ extension DesignRulesTests {
             while let found = text.range(of: "ViewThatFits(", range: start..<text.endIndex) {
                 start = found.upperBound
                 guard let body = block(text, after: found.upperBound),
-                      let bad = body.range(of: inside, options: .regularExpression) else { continue }
+                      let bad = body.range(ofRegex: inside) else { continue }
                 problems.append("\(file.path):\(line(of: found.lowerBound, in: text)): ViewThatFits con \(body[bad]) adentro")
             }
             start = text.startIndex

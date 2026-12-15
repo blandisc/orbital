@@ -42,12 +42,12 @@ final class EngineLinkMatchesTVLinkTests: XCTestCase {
         let here = URL(fileURLWithPath: #filePath)
         let engines = here.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/TVLink.swift")   // ronda 7: TVLink en su archivo
-        let source = try String(contentsOf: engines, encoding: .utf8)
+        let source = try SourceCache.text(engines)
         XCTAssertTrue(source.contains("accessGroup = \"\(EngineLink.accessGroup)\""))
         XCTAssertTrue(source.contains("service = \"\(EngineLink.service)\", account = \"\(EngineLink.account)\""))
         XCTAssertTrue(source.contains("\"\(EngineLink.stateAccountPrefix)\\(id)\""))
         let project = here.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("App/project.yml")
-        XCTAssertTrue(try String(contentsOf: project, encoding: .utf8).contains("$(AppIdentifierPrefix)mx.iracheta.orbital.partidas"))
+        XCTAssertTrue(try SourceCache.text(project).contains("$(AppIdentifierPrefix)mx.iracheta.orbital.partidas"))
     }
 }

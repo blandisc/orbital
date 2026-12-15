@@ -65,7 +65,7 @@ struct PartidaDeOtraAppTests {
         let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         func tabla(_ ruta: String) throws -> String {
-            let texto = try String(contentsOf: ios.appendingPathComponent(ruta), encoding: .utf8)
+            let texto = try SourceCache.text(ios.appendingPathComponent(ruta))
             let inicio = try #require(texto.range(of: "// reloj-de-la-TV: inicio"))
             let fin = try #require(texto.range(of: "// reloj-de-la-TV: fin", range: inicio.upperBound..<texto.endIndex))
             return String(texto[inicio.lowerBound..<fin.upperBound])

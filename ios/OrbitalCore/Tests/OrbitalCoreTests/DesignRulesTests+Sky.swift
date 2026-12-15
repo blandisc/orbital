@@ -9,7 +9,7 @@ extension DesignRulesTests {
         let insideSheets: Set<String> = ["AdvancedFilterResults.swift", "DecideFilterPages.swift"]
         for file in try sources(["Screens"]) where !insideSheets.contains(file.name) {
             let text = file.lines.joined(separator: "\n")
-            guard text.range(of: titled, options: .regularExpression) != nil, !text.contains("NavigationStack") else { continue }
+            guard text.range(ofRegex: titled) != nil, !text.contains("NavigationStack") else { continue }
             XCTAssertTrue(text.contains("Backdrop") || text.contains("backdropDeep"),
                           "\(file.name): una pantalla con título lleva el cielo (`.background(Backdrop())`)")
         }

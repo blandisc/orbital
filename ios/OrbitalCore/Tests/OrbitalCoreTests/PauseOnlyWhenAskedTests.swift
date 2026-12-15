@@ -6,7 +6,7 @@ final class PauseOnlyWhenAskedTests: XCTestCase {
     func testThePauseCardOpensOnlyFromTheUser() throws {
         var url = URL(fileURLWithPath: #filePath)
         while url.lastPathComponent != "ios" { url.deleteLastPathComponent() }
-        let source = try String(contentsOf: url.appendingPathComponent("App/Sources/Screens/Games/GameInsideView.swift"), encoding: .utf8)
+        let source = try SourceCache.text(url.appendingPathComponent("App/Sources/Screens/Games/GameInsideView.swift"))
         let solas = source.components(separatedBy: "\n").filter {
             // Un botón que tocas sí la abre (el botoncito casi invisible con mando, 13 dic 2026): se marca «lo pides tú».
             $0.contains("paused = true") && !$0.contains("Demo.has(") && !$0.contains("// lo pides tú")

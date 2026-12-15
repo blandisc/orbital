@@ -46,7 +46,7 @@ extension DesignRulesTests {
         var loose: [String] = []
         for file in try sources(["Design", "Screens", "Platform"]) {
             for (i, line) in file.lines.enumerated() where !line.contains("accessibility") && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
-                if line.range(of: #"\) %(\"| ·)"#, options: .regularExpression) != nil { loose.append("\(file.path):\(i + 1)") }
+                if line.range(ofRegex: #"\) %(\"| ·)"#) != nil { loose.append("\(file.path):\(i + 1)") }
             }
         }
         XCTAssertEqual(loose, [], "Cifra y «%» con espacio normal: con letra grande se parten en dos renglones. Usa \\u{00A0}")

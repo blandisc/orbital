@@ -24,7 +24,7 @@ final class ToolbarEnvironmentTests: XCTestCase {
         let files = try XCTUnwrap(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)).allObjects
             .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
         XCTAssertFalse(files.isEmpty, "falta ios/App/Sources")
-        let texts = try files.map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8)) }
+        let texts = try files.map { ($0.lastPathComponent, try SourceCache.text($0)) }
 
         // Las vistas que leen un objeto del entorno obligatorio.
         var strict = Set<String>()
@@ -61,7 +61,7 @@ final class ToolbarEnvironmentTests: XCTestCase {
                 }
             }
             for block in blocks {
-                for view in strict where block.range(of: #"\b\#(view)\("#, options: .regularExpression) != nil {
+                for view in strict where block.range(ofRegex: #"\b\#(view)\("#) != nil {
                     problems.append("\(name): `\(view)` va en la barra o en un menú contextual y lee el entorno obligatorio; hazlo opcional (`: Tipo?`)")
                 }
             }

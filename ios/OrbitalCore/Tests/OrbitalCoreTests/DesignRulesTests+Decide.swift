@@ -184,7 +184,7 @@ extension DesignRulesTests {
         // que se deslizaba. Lo que se desliza nunca se lleva los botones fijos: van fuera del ScrollView.
         let pausa = try XCTUnwrap(try sources().first { $0.name == "GamePause.swift" }).lines.joined(separator: "\n")
         let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let consola = try String(contentsOf: ios.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"), encoding: .utf8)
+        let consola = try SourceCache.text(ios.appendingPathComponent("Engines/OrbitalPartidas/Sources/OrbitalPartidas/PausaOrbital.swift"))
         for (name, text, fixed) in [("GamePause", pausa, ["actions", "status"]), ("PausaOrbital", consola, ["acciones("])] {
             let scrolls = Self.scrollBodies(text)
             XCTAssertGreaterThanOrEqual(scrolls.count, 2, "\(name): de pie y acostada, lo de arriba se desliza si no cabe")
@@ -269,7 +269,7 @@ extension DesignRulesTests {
         let mazo = try file("MazoMatch.swift", in: files)
         XCTAssertTrue(mazo.contains(".onDisappear { flight?.cancel()"), "la carta que vuela se cancela al irse el mazo")
         XCTAssertFalse(mazo.contains("        Task { @MainActor in"), "sin tareas sueltas en el mazo")
-        let model = try String(contentsOf: repo.appendingPathComponent("ios/OrbitalCore/Sources/OrbitalModels/DecideModel.swift"), encoding: .utf8)
+        let model = try SourceCache.text(repo.appendingPathComponent("ios/OrbitalCore/Sources/OrbitalModels/DecideModel.swift"))
         XCTAssertTrue(model.contains("guard !stopped else { return }"), "nada empieza después de cerrar la hoja")
     }
 

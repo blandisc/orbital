@@ -30,7 +30,7 @@ extension DesignRulesTests {
     func testKeptDialogsSayWhy() throws {
         var problems: [String] = []
         for file in try sources(["Design", "Screens", "Platform"]) {
-            for (i, line) in file.lines.enumerated() where line.range(of: #"\bconfirmationDialog\(|\.alert\(|\.actionSheet\("#, options: .regularExpression) != nil {
+            for (i, line) in file.lines.enumerated() where line.range(ofRegex: #"\bconfirmationDialog\(|\.alert\(|\.actionSheet\("#) != nil {
                 guard let mark = line.range(of: "ds-exception:") else { continue }
                 if line[mark.upperBound...].trimmingCharacters(in: .whitespaces).count < 8 { problems.append("\(file.path):\(i + 1)") }
             }

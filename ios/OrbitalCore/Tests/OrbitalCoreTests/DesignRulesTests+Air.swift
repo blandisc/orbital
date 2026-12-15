@@ -32,9 +32,9 @@ extension DesignRulesTests {
         let end = text.range(of: "\nstruct ", range: start.upperBound..<text.endIndex)?.lowerBound ?? text.endIndex
         let piece = String(text[start.lowerBound..<end])
         XCTAssertTrue(piece.contains("padding(.vertical, metrics.pad)"), "`ActionTileLabel` debe tener un solo relleno vertical (arriba = abajo) de su token")
-        XCTAssertFalse(piece.range(of: #"padding\(\.(top|bottom)"#, options: .regularExpression) != nil, "`ActionTileLabel` no lleva rellenos sueltos arriba o abajo")
+        XCTAssertFalse(piece.range(ofRegex: #"padding\(\.(top|bottom)"#) != nil, "`ActionTileLabel` no lleva rellenos sueltos arriba o abajo")
         // F1: un renglón. Sin `detail` ni renglón reservado: el estado lo dicen el nombre y el ícono («Guardada», lleno).
-        XCTAssertNil(piece.range(of: #"\bdetail\b|reservesDetail"#, options: .regularExpression), "`ActionTileLabel` no lleva renglón de estado (F1: un solo renglón)")
+        XCTAssertNil(piece.range(ofRegex: #"\bdetail\b|reservesDetail"#), "`ActionTileLabel` no lleva renglón de estado (F1: un solo renglón)")
         XCTAssertTrue(piece.contains("lineLimit(1)"), "el nombre de la tarjeta de la ficha va en un solo renglón")
     }
 
@@ -62,8 +62,8 @@ extension DesignRulesTests {
                     let edge = Range(m.range(withName: "edge"), in: code).map { String(code[$0]) } ?? ""
                     let amount = Range(m.range(withName: "amount"), in: code).map { String(code[$0]).trimmingCharacters(in: .whitespaces) } ?? ""
                     if amount.hasPrefix("EdgeInsets") {
-                        let t = amount.range(of: #"top: *[^,)]+"#, options: .regularExpression).map { String(amount[$0].dropFirst(4)).trimmingCharacters(in: .whitespaces) } ?? "0"
-                        let b = amount.range(of: #"bottom: *[^,)]+"#, options: .regularExpression).map { String(amount[$0].dropFirst(7)).trimmingCharacters(in: .whitespaces) } ?? "0"
+                        let t = amount.range(ofRegex: #"top: *[^,)]+"#).map { String(amount[$0].dropFirst(4)).trimmingCharacters(in: .whitespaces) } ?? "0"
+                        let b = amount.range(ofRegex: #"bottom: *[^,)]+"#).map { String(amount[$0].dropFirst(7)).trimmingCharacters(in: .whitespaces) } ?? "0"
                         top.append(t); bottom.append(b); continue
                     }
                     switch edge {

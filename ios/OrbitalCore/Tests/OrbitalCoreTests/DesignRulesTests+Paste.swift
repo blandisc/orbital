@@ -8,7 +8,7 @@ extension DesignRulesTests {
         var reads: [String] = []
         for file in try sources(["Design", "Screens", "Platform", "Support"]) {
             for (i, line) in file.lines.enumerated() where line.contains("UIPasteboard.general.") {
-                let writes = line.range(of: #"UIPasteboard\.general\.\w+\s*=[^=]"#, options: .regularExpression) != nil
+                let writes = line.range(ofRegex: #"UIPasteboard\.general\.\w+\s*=[^=]"#) != nil
                 if !writes { reads.append("\(file.name):\(i + 1)") }
             }
         }

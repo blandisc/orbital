@@ -9,7 +9,7 @@ import XCTest
 /// Regla en `docs/ios-proyeccion.md` § 7 «Modo claro y oscuro» y § «Bordes» de `docs/ios-interfaz.md`.
 extension DesignRulesTests {
     func testLessonsReadInBothModesAndAboveTheButtons() throws {
-        let kit = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Lessons/LessonKit.swift"), encoding: .utf8)
+        let kit = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Lessons/LessonKit.swift"))
         func body(of name: String) throws -> Substring {
             let start = try XCTUnwrap(kit.range(of: "struct \(name)"), "existe \(name)")
             let end = kit[start.upperBound...].range(of: "\n}\n")?.lowerBound ?? kit.endIndex
@@ -26,7 +26,7 @@ extension DesignRulesTests {
         let folder = repo.appendingPathComponent("ios/App/Sources/Design/Lessons")
         var glassy: [String] = []
         for name in try FileManager.default.contentsOfDirectory(atPath: folder.path) where name.hasSuffix(".swift") {
-            let code = try String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
+            let code = try SourceCache.text(folder.appendingPathComponent(name))
             for chunk in code.components(separatedBy: "\nstruct ").dropFirst() {
                 let piece = chunk.prefix { $0 != ":" && $0 != "<" && $0 != " " }
                 if chunk.contains(".ultraThinMaterial"), piece != "LessonNote", !chunk.contains("colorScheme, .dark") { glassy.append("\(name): \(piece)") }
@@ -37,7 +37,7 @@ extension DesignRulesTests {
         XCTAssertEqual(glassy, [], "Vidrio sobre el video sin `.environment(\\.colorScheme, .dark)`: en claro queda gris sobre gris")
         XCTAssertTrue(try body(of: "LessonFingerDot").contains("scheme == .dark ? DS.paper : DS.text"), "el dedo cambia de tinta con el modo")
 
-        let view = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/LessonView.swift"), encoding: .utf8)
+        let view = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/LessonView.swift"))
         XCTAssertTrue(view.contains("maxHeight: split ? room : sceneRoom"), "La escena se achica para que el texto quepa sobre los botones")
         XCTAssertTrue(view.contains("textHeight = $0"), "Se mide el texto más alto de la lección (la escena no salta entre pasos)")
         XCTAssertTrue(view.contains("ForEach(lesson.steps.indices"), "El alto se toma de todos los pasos")

@@ -81,8 +81,9 @@ final class ScreenModelsTests: XCTestCase {
         let before = home.continueWatching.map(\.metaID)
         XCTAssertEqual(before, ["tt1", "tt2", "tt3"])
         let middle = try XCTUnwrap(home.continueWatching.first { $0.metaID == "tt2" })
-        let pending = Task { await home.dismiss(middle, undoWindow: .seconds(30)) }
-        try await Task.sleep(for: .milliseconds(100))
+        // El plazo es lo que dura esta parte (se espera completo para ver que nada salió): 2 s y no 30 (15 dic 2026).
+        let pending = Task { await home.dismiss(middle, undoWindow: .seconds(2)) }
+        for _ in 0..<200 where home.continueWatching.contains(where: { $0.metaID == "tt2" }) { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(home.continueWatching.map(\.metaID), ["tt1", "tt3"], "sale de la fila al instante")
         XCTAssertNil(rig.services.library.entry("tt2")?.hiddenAt, "mientras se puede deshacer, la biblioteca no cambia")
         home.undoDismiss(middle)

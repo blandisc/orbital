@@ -13,7 +13,7 @@ extension DesignRulesTests {
         }
         // Cuánto dura: con calma, al menos lo de la TV (`UNDO_MS` = 8 s en main.js).
         let tokens = try code("Tokens+Rating.swift")
-        let hold = try XCTUnwrap(tokens.range(of: #"reminderHold: Duration = \.seconds\((\d+)\)"#, options: .regularExpression).map { String(tokens[$0]) })
+        let hold = try XCTUnwrap(tokens.range(ofRegex: #"reminderHold: Duration = \.seconds\((\d+)\)"#).map { String(tokens[$0]) })
         let seconds = Int(hold.filter(\.isNumber)) ?? 0
         XCTAssertGreaterThanOrEqual(seconds, 8, "La pastilla de calificar dura al menos lo que su aviso en la TV (8 s)")
 
@@ -76,7 +76,7 @@ extension DesignRulesTests {
         for file in files where file.name != "ComponentPreviews.swift" && file.name != "PlayerIndicators.swift" && file.name != "PlayerTopNotice.swift" {
             let text = file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
             var rest = text[...]
-            while let use = rest.range(of: #"(iconAction|action): \.init\("#, options: .regularExpression) {
+            while let use = rest.range(ofRegex: #"(iconAction|action): \.init\("#) {
                 let before = String(rest[..<use.lowerBound].suffix(400))
                 rest = rest[use.upperBound...]
                 guard before.contains("DSToastPill(") || before.contains("topPill(") else { continue }
@@ -94,8 +94,8 @@ extension DesignRulesTests {
         let noticeState = #"(notices\.notice|subtitleToast|zoomToast|framedToast|env\.handoff|ui\.handoff) ="#
         for file in files {
             for line in file.lines where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
-                guard let call = line.range(of: #"withAnimation\(DS\.Motion\.(base|enter|spring)\([^)]*\)\) \{[^}]*"#, options: .regularExpression) else { continue }
-                XCTAssertNil(line[call].range(of: noticeState, options: .regularExpression),
+                guard let call = line.range(ofRegex: #"withAnimation\(DS\.Motion\.(base|enter|spring)\([^)]*\)\) \{[^}]*"#) else { continue }
+                XCTAssertNil(line[call].range(ofRegex: noticeState),
                              "\(file.name): un aviso llega con `DS.Motion.noticeIn` y se va con `DS.Motion.leave`: \(line.trimmingCharacters(in: .whitespaces))")
             }
         }
@@ -121,7 +121,7 @@ extension DesignRulesTests {
         let lines = try XCTUnwrap(files.first { $0.name == "PlayerScreen.swift" }).lines
         let screen = lines.joined(separator: "\n")
         let close = try XCTUnwrap(screen.range(of: "Ningún reloj de la pantalla sigue vivo al cerrar").map { String(screen[$0.lowerBound...].prefix(900)) })
-        func cancels(_ name: String) -> Bool { close.range(of: #"(?<![\w.])"# + NSRegularExpression.escapedPattern(for: name) + #"\b"#, options: .regularExpression) != nil }
+        func cancels(_ name: String) -> Bool { close.range(ofRegex: #"(?<![\w.])"# + NSRegularExpression.escapedPattern(for: name) + #"\b"#) != nil }
         var tasks = 0
         // Las de la pantalla misma (`hideTask`, `frozenTask`…).
         for line in lines {

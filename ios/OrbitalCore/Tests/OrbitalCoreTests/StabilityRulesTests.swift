@@ -22,7 +22,7 @@ final class StabilityRulesTests: XCTestCase {
     func testArchivosSeEscribenCompletos() throws {
         var offenders: [String] = []
         for file in try swiftFiles(["ios/App/Sources", "ios/App/Shared", "ios/OrbitalCore/Sources"]) where file.lastPathComponent != "Perf.swift" {
-            for (i, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated() {
+            for (i, line) in try SourceCache.lines(file).enumerated() {
                 let t = line.trimmingCharacters(in: .whitespaces)
                 if t.hasPrefix("//") || t.hasPrefix("else {") { continue }
                 if line.contains(".write(to:"), !line.contains("atomic") { offenders.append("\(file.lastPathComponent):\(i + 1)") }
@@ -39,7 +39,7 @@ final class StabilityRulesTests: XCTestCase {
         var count = 0
         for file in try swiftFiles(["ios/App/Sources/Screens"]) {
             var stack: [Bool] = []
-            for line in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n") {
+            for line in try SourceCache.lines(file) {
                 let t = line.trimmingCharacters(in: .whitespaces)
                 // `DEBUG` y `MAC_DRIVE` (compilaciones de medición) no llegan a la app de verdad.
                 let quiet = { (t: String) in (t.contains("DEBUG") || t.contains("MAC_DRIVE")) && !t.contains("!") }
@@ -56,7 +56,7 @@ final class StabilityRulesTests: XCTestCase {
 
     /// Regla: una espera dice qué pasa si la cancelan. `Task.nap` no se puede ignorar sin `_ =` (sin `@discardableResult`).
     func testLaEsperaNoSeIgnora() throws {
-        let nap = try String(contentsOf: repo.appendingPathComponent("ios/OrbitalCore/Sources/OrbitalCore/TaskNap.swift"), encoding: .utf8)
+        let nap = try SourceCache.text(repo.appendingPathComponent("ios/OrbitalCore/Sources/OrbitalCore/TaskNap.swift"))
         XCTAssertFalse(nap.contains("@discardableResult"), "Un ciclo hace `guard await Task.nap(…) else { return }`")
     }
 }

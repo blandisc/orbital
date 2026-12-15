@@ -39,7 +39,7 @@ extension DesignRulesTests {
         for file in files where file.name != "TitleName.swift" && !file.path.contains("Support/") {
             for (i, line) in file.lines.enumerated() {
                 let code = line.trimmingCharacters(in: .whitespaces)
-                if code.hasPrefix("//") || line.contains("no-es-título:") || line.range(of: Self.carriesTheName, options: .regularExpression) != nil { continue }
+                if code.hasPrefix("//") || line.contains("no-es-título:") || line.range(ofRegex: Self.carriesTheName) != nil { continue }
                 for match in regex.matches(in: line, range: NSRange(line.startIndex..., in: line)) {
                     guard let range = Range(match.range(withName: "who"), in: line),
                           let what = Range(match.range(withName: "what"), in: line) else { continue }

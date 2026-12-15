@@ -20,7 +20,7 @@ extension DesignRulesTests {
         let found = try XCTUnwrap(FileManager.default.enumerator(at: widgets, includingPropertiesForKeys: nil)).allObjects
         var files: [Source] = []
         for case let file as URL in found where file.pathExtension == "swift" {
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             files.append(Source(path: "../Widgets/" + file.lastPathComponent, lines: text.components(separatedBy: "\n")))
         }
         XCTAssertFalse(files.isEmpty, "se leyeron los widgets")

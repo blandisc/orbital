@@ -186,7 +186,7 @@ extension DesignRulesTests {
         XCTAssertTrue(try code("TitleView+Detalles.swift").contains("FoldingText("), "la sinopsis usa `FoldingText`")
         for file in files where file.lines.joined().contains("\"más\"") || file.lines.joined().contains("\"Más\"") {
             let text = file.lines.joined(separator: "\n")
-            XCTAssertFalse(text.range(of: #"\.count > DS\.[A-Za-z.]*Fold"#, options: .regularExpression) != nil, "\(file.name): «más» por número de letras; usa `FoldingText`")
+            XCTAssertFalse(text.range(ofRegex: #"\.count > DS\.[A-Za-z.]*Fold"#) != nil, "\(file.name): «más» por número de letras; usa `FoldingText`")
         }
         XCTAssertFalse(try code("TitleView+Detalles.swift").contains("? DS.TitleAction.wideSide :"), "ficha ancha: sin el margen fijo de 40 pt")
         // La ventana más chica de la Mac: 560 (a 420 la barra de arriba se salía).

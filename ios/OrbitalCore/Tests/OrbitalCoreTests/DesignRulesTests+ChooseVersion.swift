@@ -7,7 +7,7 @@ extension DesignRulesTests {
     func testChoosingAVersionDoesNotPlay() throws {
         let files = try sources(["Screens", "App"])
         let actions = try XCTUnwrap(files.first { $0.name == "TitleView+Acciones.swift" }).lines.joined(separator: "\n")
-        XCTAssertNotNil(actions.range(of: #"case \.watch where videoID == model\.continueVideoID: model\.select\("#, options: .regularExpression),
+        XCTAssertNotNil(actions.range(ofRegex: #"case \.watch where videoID == model\.continueVideoID: model\.select\("#),
                         "Elegir la versión del botón «Ver» solo la elige (`model.select`), no reproduce")
         XCTAssertNotNil(actions.range(of: "model.chosenSource(for: videoID)"), "«Ver» usa la versión que elegiste")
         let title = try XCTUnwrap(files.first { $0.name == "TitleView.swift" }).lines.joined(separator: "\n")

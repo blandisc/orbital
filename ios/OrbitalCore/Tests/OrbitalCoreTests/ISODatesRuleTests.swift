@@ -19,7 +19,7 @@ final class ISODatesRuleTests: XCTestCase {
             for case let file as URL in files where file.pathExtension == "swift" {
                 let name = file.lastPathComponent
                 if name == "ISODates.swift" || name.hasPrefix("Demo") { continue }
-                for (i, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated()
+                for (i, line) in try SourceCache.lines(file).enumerated()
                 where line.contains("ISO8601DateFormatter()") && !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
                     found.append("\(name):\(i + 1)")
                 }

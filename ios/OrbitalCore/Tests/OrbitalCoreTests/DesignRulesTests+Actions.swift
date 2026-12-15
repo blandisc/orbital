@@ -18,7 +18,7 @@ extension DesignRulesTests {
     private func block(_ signature: String, in text: String) throws -> String {
         let start = try XCTUnwrap(text.range(of: signature), "falta «\(signature)»")
         let rest = text[start.upperBound...]
-        let end = rest.range(of: #"\n    (@ViewBuilder )?(private )?(static )?(func|var) |\n(struct|extension|enum) "#, options: .regularExpression)?.lowerBound ?? rest.endIndex
+        let end = rest.range(ofRegex: #"\n    (@ViewBuilder )?(private )?(static )?(func|var) |\n(struct|extension|enum) "#)?.lowerBound ?? rest.endIndex
         return String(text[start.lowerBound..<end])
     }
 
@@ -45,7 +45,7 @@ extension DesignRulesTests {
         XCTAssertTrue(code(view).contains("ActionTileRow { actionTiles(model) }"),
                       "la fila de la ficha reparte parejo (`ActionTileRow`): un `HStack` daba más ancho a «Descargar» que a «Vista»")
         XCTAssertTrue(tile.contains(".padding(.horizontal, DS.Space.s1)\n"), "el nombre de una tarjeta de acción lleva aire a los lados, siempre")
-        XCTAssertNil(tile.range(of: #"padding\(\.horizontal, style == \.key \? [^:]+: 0\)"#, options: .regularExpression),
+        XCTAssertNil(tile.range(ofRegex: #"padding\(\.horizontal, style == \.key \? [^:]+: 0\)"#),
                      "sin aire a los lados solo en la ficha, «Guardada» tocaba la orilla con letra grande")
     }
 

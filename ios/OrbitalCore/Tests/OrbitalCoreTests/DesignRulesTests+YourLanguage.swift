@@ -9,14 +9,14 @@ extension DesignRulesTests {
         let files = try sources(["Design", "Screens"])
         let sheet = try XCTUnwrap(files.first { $0.name == "SourcesSheet.swift" }).lines.joined(separator: "\n")
         // 1 · «Hay latino, pero hay que pedirlo a la nube»: lo arma la lista (`yoursToRequest`) y lo pinta una sola pieza.
-        XCTAssertNotNil(sheet.range(of: #"model\.yoursToRequest[\s\S]{0,300}VersionYoursAside\("#, options: .regularExpression),
+        XCTAssertNotNil(sheet.range(ofRegex: #"model\.yoursToRequest[\s\S]{0,300}VersionYoursAside\("#),
                         "«Versión» enseña `VersionYoursAside` cuando la lista dice que tu idioma hay que pedirlo (`yoursToRequest`)")
         check(hits(#"struct VersionYoursAside"#, in: files) { $0.name == "VersionRequests.swift" },
               "`VersionYoursAside` es pieza del catálogo (Design/VersionRequests.swift)")
         check(hits(#"pero hay que pedirlo a la nube"#, in: files) { $0.name == "VersionRequests.swift" },
               "«Hay …, pero hay que pedirlo a la nube» se dice en un solo lugar")
         // 2 · Un complemento que no contestó se nombra, siempre con «Reintentar».
-        XCTAssertNotNil(sheet.range(of: #"AddonQuietLine\(names: model\.quiet\)\s*\{[^}]*retryQuiet"#, options: .regularExpression),
+        XCTAssertNotNil(sheet.range(ofRegex: #"AddonQuietLine\(names: model\.quiet\)\s*\{[^}]*retryQuiet"#),
                         "«No contestó a tiempo: …» en «Versión» lleva «Reintentar» (`model.retryQuiet`)")
         let quietLines = hits(#"AddonQuietLine\("#, in: files) { $0.name == "AddonPieces.swift" }
         check(quietLines.filter { !$0.contains("retry") }, "Cada «No contestó a tiempo» ofrece «Reintentar»")
@@ -27,10 +27,10 @@ extension DesignRulesTests {
     func testThePlayerSaysYourLanguageMustBeRequestedToo() throws {
         let files = try sources(["Design", "Screens"])
         let panel = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Panel.swift" }).lines.joined(separator: "\n")
-        XCTAssertNotNil(panel.range(of: #"model\.yoursToRequest[\s\S]{0,300}VersionYoursAside\("#, options: .regularExpression),
+        XCTAssertNotNil(panel.range(ofRegex: #"model\.yoursToRequest[\s\S]{0,300}VersionYoursAside\("#),
                         "«Versión» del reproductor enseña `VersionYoursAside` cuando el modelo dice que tu idioma hay que pedirlo")
         let notices = try XCTUnwrap(files.first { $0.name == "PlayerScreen+RealDebrid.swift" }).lines.joined(separator: "\n")
-        XCTAssertNotNil(notices.range(of: #"\.yoursOnlyByRequest[\s\S]{0,400}opensVersion: true"#, options: .regularExpression),
+        XCTAssertNotNil(notices.range(ofRegex: #"\.yoursOnlyByRequest[\s\S]{0,400}opensVersion: true"#),
                         "«No está en … al instante» lleva a «Versión» (la acción que ya existe), no es un texto sin salida")
         let gestures = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Gestos.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(gestures.contains("notice.opensVersion ? { openDock(version: true) }"), "el botón del aviso abre «Versión»")
@@ -42,7 +42,7 @@ extension DesignRulesTests {
         let files = try sources(["Design", "Screens"])
         for name in ["SourcesSheet.swift", "PlayerScreen+Panel.swift"] {
             let text = try XCTUnwrap(files.first { $0.name == name }).lines.joined(separator: "\n")
-            XCTAssertNotNil(text.range(of: #"model\.yoursRefused[\s\S]{0,200}VersionYoursRefused\("#, options: .regularExpression),
+            XCTAssertNotNil(text.range(ofRegex: #"model\.yoursRefused[\s\S]{0,200}VersionYoursRefused\("#),
                             "\(name): «Versión» enseña `VersionYoursRefused` cuando el modelo dice que Real-Debrid rechazó tu idioma")
         }
         let piece = try XCTUnwrap(files.first { $0.name == "VersionRequests.swift" }).lines.joined(separator: "\n")

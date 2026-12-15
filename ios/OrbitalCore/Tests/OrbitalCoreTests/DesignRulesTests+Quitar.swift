@@ -13,7 +13,7 @@ extension DesignRulesTests {
         var found = 0
         var missing: [String] = []
         for case let file as URL in files where file.pathExtension == "swift" {
-            let code = try String(contentsOf: file, encoding: .utf8)
+            let code = try SourceCache.text(file)
             for (number, line) in code.components(separatedBy: "\n").enumerated() where line.contains("Button") && Self.titleLists.contains(where: line.contains) {
                 found += 1
                 // Cada uno pasa por un camino con «Deshacer»: los de la ficha y los pósters (`onDismiss` → `env.remove`,
@@ -25,7 +25,7 @@ extension DesignRulesTests {
         XCTAssertGreaterThanOrEqual(found, 6, "se leyeron los «Quitar de …» de ios/App/Sources")
         XCTAssertEqual(missing, [], "«Quitar de …» por un camino sin «Deshacer»")
 
-        let home = try String(contentsOf: root.appendingPathComponent("Screens/HomeView.swift"), encoding: .utf8)
+        let home = try SourceCache.text(root.appendingPathComponent("Screens/HomeView.swift"))
         let helper = try XCTUnwrap(home.range(of: "private func removeFromContinue("), "Seguir viendo quita con su ayudante")
         let body = home[helper.upperBound...].prefix(500)
         XCTAssertTrue(body.contains("actionTitle: \"Deshacer\""), "«Quitada de Seguir viendo» trae «Deshacer»")
@@ -39,7 +39,7 @@ extension DesignRulesTests {
 /// (16 nov 2026) el panel fijo tapaba «Todavía no está en la nube» y su «Cerrar».
 extension DesignRulesTests {
     func testNothingCoversThePlayerFailure() throws {
-        let screen = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/PlayerScreen.swift"), encoding: .utf8)
+        let screen = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/PlayerScreen.swift"))
         let layers = ["skipLayer(model", "ipodChrome(model", "subtitleDockLayer(model"]
         for layer in layers {
             let lines = screen.components(separatedBy: "\n").filter { $0.contains(layer) && $0.contains("if ") }
@@ -47,7 +47,7 @@ extension DesignRulesTests {
             for line in lines { XCTAssertTrue(line.contains("failed(model)") || line.contains("if dockOpen(model) {"), "\(layer)) se quita si el video no arranca: \(line)") }
         }
         // El panel se dibuja con `dockOpen`, la misma condición que lee el aviso del ×2 (X2-D): ahí va su `failed(model)`.
-        let rapido = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/PlayerScreen+Rapido.swift"), encoding: .utf8)
+        let rapido = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/PlayerScreen+Rapido.swift"))
         XCTAssertTrue(rapido.contains("func dockOpen(_ model: PlayerModel) -> Bool { dockState.subtitleDock && !padlock.locked && !(dockPinned && failed(model)) }"),
                       "el panel fijo se quita si el video no arranca")
     }
@@ -81,9 +81,9 @@ extension DesignRulesTests {
     }
 
     func testDeletingADownloadOffersUndo() throws {
-        let code = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/DownloadsView.swift"), encoding: .utf8)
+        let code = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/DownloadsView.swift"))
         // La serie y su temporada viven aparte (DownloadSeriesViews.swift): sus «Borrar» cuentan igual.
-        let series = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Screens/DownloadSeriesViews.swift"), encoding: .utf8)
+        let series = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/DownloadSeriesViews.swift"))
         let lines = (code + "\n" + series).components(separatedBy: "\n")
         let deletes = lines.filter { $0.contains("Button(\"Borrar\"") }
         XCTAssertGreaterThanOrEqual(deletes.count, 6, "se leyeron los «Borrar» de Descargas")
@@ -100,13 +100,13 @@ extension DesignRulesTests {
 extension DesignRulesTests {
     func testTheSelectionBarOnlyActsOnWhatYouSee() throws {
         let root = repo.appendingPathComponent("ios/App/Sources")
-        let code = try String(contentsOf: root.appendingPathComponent("Design/ListSelection.swift"), encoding: .utf8)
+        let code = try SourceCache.text(root.appendingPathComponent("Design/ListSelection.swift"))
         let header = try XCTUnwrap(code.range(of: "struct SelectionHeader"), "la cuenta de lo elegido vive en SelectionHeader")
         XCTAssertTrue(code[header.upperBound...].prefix(2000).contains("selection.keepOnly("), "al cambiar lo que se ve, se suelta lo escondido")
         let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
         var bars = 0
         for case let file as URL in files where file.pathExtension == "swift" {
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             guard text.contains("SavedSelectionBar(model:") else { continue }
             bars += 1
             XCTAssertTrue(text.contains("SelectionHeader(selection:"), "\(file.lastPathComponent): la barra va con la cuenta que suelta lo escondido")

@@ -34,7 +34,7 @@ extension DesignRulesTests {
         // La ✕ con una palabra que no es cerrar: quitar, borrar, limpiar, salir, pasar.
         let problems = hits(#"(xmark|Symbol\.close)[^\n]*"(Quitar|Borrar|Limpiar|Salir|Paso|No calificar)|"(Quitar|Borrar|Limpiar|Salir|Paso|No calificar)[^"]*"[^\n]*(systemImage|symbol): *"xmark"#, in: files)
         check(problems, "La ✕ es solo cerrar: quitar lleva DS.Symbol.remove, salir DS.Symbol.leave y pasar DS.Symbol.matchPass")
-        let icons = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Icons.swift"), encoding: .utf8)
+        let icons = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Icons.swift"))
         for name in ["matchPass", "remove", "leave"] {
             let line = icons.components(separatedBy: "\n").first { $0.contains("static let \(name) =") || $0.contains(", \(name) =") }
             XCTAssertNotNil(line, "existe DS.Symbol.\(name)")
@@ -42,7 +42,7 @@ extension DesignRulesTests {
         }
         XCTAssertTrue(icons.contains("static let leavePlayer = leave"), "«Salir» del reproductor lleva la puerta")
 
-        let filter = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Tokens+Filtro.swift"), encoding: .utf8)
+        let filter = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Tokens+Filtro.swift"))
         XCTAssertFalse(filter.contains("amber"), "los filtros no usan el ámbar de los avisos (DS.warning)")
         let uses = hits(#"DS\.warning"#, in: files.filter { $0.name.hasPrefix("Filtro") || $0.name.hasPrefix("AdvancedFilter") || $0.name.hasPrefix("YearRuler") })
         check(uses, "Un filtro en el ámbar de aviso")
@@ -52,7 +52,7 @@ extension DesignRulesTests {
     /// ★ es calificar («Para hoy» es la tachuela), ↻ es «otra vez» (deshacer es la flecha en U y «Desde el principio» la suya),
     /// y el ámbar de aviso no pinta estrellas ni la insignia «Siguiente».
     func testOneIconAndOneColorPerIdea() throws {
-        let icons = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/Design/Icons.swift"), encoding: .utf8)
+        let icons = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Design/Icons.swift"))
         let deck = try XCTUnwrap(icons.components(separatedBy: "\n").first { $0.contains("static let matchPass =") })
         XCTAssertFalse(deck.contains("heart"), "«Guardar» del mazo no es el corazón (es de favoritos)")
         XCTAssertFalse(deck.contains("star"), "«Para hoy» no es la estrella (es de calificar)")

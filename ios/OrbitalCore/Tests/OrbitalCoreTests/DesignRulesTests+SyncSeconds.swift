@@ -14,7 +14,7 @@ extension DesignRulesTests {
                 if line.contains("enum SubtitleSyncWords") { inWords = true }
                 if inWords, line.hasPrefix("}") { inWords = false; continue }
                 let code = line.components(separatedBy: "//").first ?? line
-                if !inWords, code.range(of: #"String\(format: "%\+?\.1f"#, options: .regularExpression) != nil {
+                if !inWords, code.range(ofRegex: #"String\(format: "%\+?\.1f"#) != nil {
                     wrong.append("\(file.name):\(i + 1)")
                 }
             }

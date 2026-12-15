@@ -20,7 +20,7 @@ extension DesignRulesTests {
             for (i, line) in source.lines.enumerated() {
                 let code = line.components(separatedBy: "//").first ?? line
                 // Un camino propio a los ajustes de una sección («GamesSettingsRoute») en vez de una página de Ajustes.
-                if code.range(of: #"\b[A-Z]\w*SettingsRoute\b"#, options: .regularExpression) != nil {
+                if code.range(ofRegex: #"\b[A-Z]\w*SettingsRoute\b"#) != nil {
                     offenders.append("\(source.name):\(i + 1) ajustes propios de una sección (van como página de `SettingsPage`)")
                 }
             }

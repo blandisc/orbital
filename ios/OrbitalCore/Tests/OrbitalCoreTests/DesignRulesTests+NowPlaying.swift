@@ -26,7 +26,7 @@ extension DesignRulesTests {
         let order = ["posters.resolve", "data(url, urgent: urgent)", "imdb.resolve"].map { body.range(of: $0)?.lowerBound }
         XCTAssertFalse(order.contains(nil), "`posterData` debe probar TMDB (`posters.resolve`), metahub y al final IMDb (`imdb.resolve`)")
         if let a = order[0], let b = order[1], let c = order[2] { XCTAssertTrue(a < b && b < c, "el orden es TMDB, metahub, IMDb") }
-        let environment = try String(contentsOf: repo.appendingPathComponent("ios/App/Sources/AppEnvironment.swift"), encoding: .utf8)
+        let environment = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/AppEnvironment.swift"))
         XCTAssertTrue(environment.contains("setImdbPoster(ImdbPoster("), "la app conecta el respaldo de IMDb")
     }
 

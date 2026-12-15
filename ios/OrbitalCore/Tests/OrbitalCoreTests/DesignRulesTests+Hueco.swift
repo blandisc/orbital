@@ -13,7 +13,7 @@ extension DesignRulesTests {
             func code(_ k: Int) -> String { lines[k].trimmingCharacters(in: .whitespaces) }
             func isComment(_ k: Int) -> Bool { code(k).hasPrefix("//") || code(k).isEmpty }
             for (i, line) in lines.enumerated() {
-                guard let m = line.range(of: #"^\s*((Lazy)?[VHZ]Stack\([^{]*|Group\s*)\{\s*(//.*)?$"#, options: .regularExpression), !line.contains("ds-exception:") else { continue }
+                guard let m = line.range(ofRegex: #"^\s*((Lazy)?[VHZ]Stack\([^{]*|Group\s*)\{\s*(//.*)?$"#), !line.contains("ds-exception:") else { continue }
                 let indent = String(line[m].prefix { $0 == " " })
                 var j = i + 1
                 while j < lines.count, isComment(j) { j += 1 }

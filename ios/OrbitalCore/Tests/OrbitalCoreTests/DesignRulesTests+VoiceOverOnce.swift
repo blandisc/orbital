@@ -7,7 +7,7 @@ extension DesignRulesTests {
         var problems: [String] = []
         for file in try sources() {
             for (i, line) in file.lines.enumerated() {
-                guard let r = line.range(of: #"PosterView\(url: [^,]+, title: ([^,)]+)"#, options: .regularExpression) else { continue }
+                guard let r = line.range(ofRegex: #"PosterView\(url: [^,]+, title: ([^,)]+)"#) else { continue }
                 let call = String(line[r])
                 guard let t = call.range(of: "title: ") else { continue }
                 let title = String(call[t.upperBound...]).trimmingCharacters(in: .whitespaces)
@@ -30,7 +30,7 @@ extension DesignRulesTests {
         let plural = #"accessibility(?:Label|Value)\(.*Text\("\\\((?:[^()]|\([^()]*\))+\) [a-záéíóúñ]+s\b"#
         var problems: [String] = []
         for file in try sources() {
-            for (i, line) in file.lines.enumerated() where line.range(of: plural, options: .regularExpression) != nil {
+            for (i, line) in file.lines.enumerated() where line.range(ofRegex: plural) != nil {
                 let near = file.lines[max(0, i - 2)...i].joined(separator: "\n")
                 if !near.contains("== 1") && !near.contains("ds-exception") { problems.append("\(file.name):\(i + 1)") }
             }
@@ -44,7 +44,7 @@ extension DesignRulesTests {
         let plural = #"String\(format: [^"]*"%(?:@|lld|d) [a-záéíóúñ]+s\b"#
         var problems: [String] = []
         for file in try sources() {
-            for (i, line) in file.lines.enumerated() where line.range(of: plural, options: .regularExpression) != nil {
+            for (i, line) in file.lines.enumerated() where line.range(ofRegex: plural) != nil {
                 let near = file.lines[max(0, i - 3)...i].joined(separator: "\n")
                 if !near.contains("== 1") && !near.contains("ds-exception") { problems.append("\(file.name):\(i + 1)") }
             }

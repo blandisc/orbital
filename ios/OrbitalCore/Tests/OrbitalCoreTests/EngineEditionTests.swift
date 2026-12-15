@@ -11,7 +11,7 @@ final class EngineEditionTests: XCTestCase {
     }
 
     private func step() throws -> String {
-        let yml = try String(contentsOf: ios.appendingPathComponent("App/project.yml"), encoding: .utf8)
+        let yml = try SourceCache.text(ios.appendingPathComponent("App/project.yml"))
         let start = try XCTUnwrap(yml.range(of: "- name: \"Motores de juego dentro"), "falta el paso de los motores en project.yml")
         let rest = yml[start.upperBound...]
         let end = rest.range(of: "\n      - name: ")?.lowerBound ?? rest.endIndex
@@ -32,14 +32,14 @@ final class EngineEditionTests: XCTestCase {
     }
 
     func testAppNeverLinksTheEngine() throws {
-        let yml = try String(contentsOf: ios.appendingPathComponent("App/project.yml"), encoding: .utf8)
+        let yml = try SourceCache.text(ios.appendingPathComponent("App/project.yml"))
         for name in ["DeltaCore", "GBADeltaCore", "GBCDeltaCore", "MelonDSDeltaCore"] {
             XCTAssertFalse(yml.contains("framework: \(name)"), "\(name) se carga en ejecución, no se enlaza")
         }
         let sources = ios.appendingPathComponent("App/Sources")
         let files = try XCTUnwrap(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)).allObjects
         for case let file as URL in files where file.pathExtension == "swift" {
-            let text = try String(contentsOf: file, encoding: .utf8)
+            let text = try SourceCache.text(file)
             XCTAssertFalse(text.contains("import DeltaCore"), "\(file.lastPathComponent) importa DeltaCore")
         }
     }
@@ -48,7 +48,7 @@ final class EngineEditionTests: XCTestCase {
     /// no se le pide otra cosa) se caía al cambiar de tamaño (2 dic 2026).
     func testEngineDrawsWithMetal() throws {
         let engine = ios.appendingPathComponent("Engines/OrbitalDeltaMotor/Sources/OrbitalDeltaMotor.swift")
-        let text = try String(contentsOf: engine, encoding: .utf8)
+        let text = try SourceCache.text(engine)
         XCTAssertTrue(text.contains("optionsFor game: GameProtocol) -> [EmulatorCore.Option: Any] {\n        [.metal: true]"),
                       "el motor debe pedirle Metal a DeltaCore en gameViewController(_:optionsFor:)")
     }
@@ -57,7 +57,7 @@ final class EngineEditionTests: XCTestCase {
     /// DeltaCore (`controllerView`) nacen al cargar la vista; sin cargarla antes, un nil cerraba la app.
     func testButtonsWaitForTheGameView() throws {
         let engine = ios.appendingPathComponent("Engines/OrbitalDeltaMotor/Sources/OrbitalDeltaMotor.swift")
-        let text = try String(contentsOf: engine, encoding: .utf8)
+        let text = try SourceCache.text(engine)
         let body = try XCTUnwrap(text.range(of: "func ponerBotones(").map { String(text[$0.upperBound...].prefix(400)) })
         let carga = try XCTUnwrap(body.range(of: "vista.loadViewIfNeeded()"), "ponerBotones carga la vista antes de tocar los controles")
         XCTAssertLessThan(carga.lowerBound, try XCTUnwrap(body.range(of: "controllerView")).lowerBound)

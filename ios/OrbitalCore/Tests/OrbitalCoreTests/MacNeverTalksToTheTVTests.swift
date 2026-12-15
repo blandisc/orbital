@@ -8,7 +8,7 @@ final class MacNeverTalksToTheTVTests: XCTestCase {
     private func source(_ path: String) throws -> String {
         var url = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { url.deleteLastPathComponent() }
-        return try String(contentsOf: url.appendingPathComponent("ios/App/Sources/\(path)"), encoding: .utf8)
+        return try SourceCache.text(url.appendingPathComponent("ios/App/Sources/\(path)"))
     }
 
     func testOnlyTheIPhoneTalksToTheTV() throws {

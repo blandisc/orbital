@@ -82,11 +82,33 @@ final class PielToquesDeDeltaTests: XCTestCase {
 
     private func armar(_ caso: Caso) throws -> [Toque] { try armarConPantallas(caso).toques }
 
-    private func armarConPantallas(_ caso: Caso) throws -> (toques: [Toque], pantallas: [(marco: CGRect, tactil: Bool)]) {
+    typealias Armada = (toques: [Toque], pantallas: [(marco: CGRect, tactil: Bool)])
+    private static let candado = NSLock()
+    nonisolated(unsafe) private static var armadas: [String: Result<Armada, Error>]?
+
+    /// Las siete pieles se arman una vez por corrida y a la vez (15 dic 2026: cada prueba volvía a armar las siete, una tras
+    /// otra, con `xcrun swift`, y eran ~30 s). Cada prueba mide lo mismo que antes sobre lo ya armado.
+    private func armarConPantallas(_ caso: Caso) throws -> Armada {
+        let todas: [String: Result<Armada, Error>] = Self.candado.withLock {
+            if let hechas = Self.armadas { return hechas }
+            final class Juntas: @unchecked Sendable { let candado = NSLock(); var hechas: [String: Result<Armada, Error>] = [:] }
+            let juntas = Juntas()
+            DispatchQueue.concurrentPerform(iterations: Self.casos.count) { i in
+                let c = Self.casos[i]
+                let r = Result { try Self.armarUna(c) }
+                juntas.candado.withLock { juntas.hechas[c.clave] = r }
+            }
+            Self.armadas = juntas.hechas
+            return juntas.hechas
+        }
+        return try XCTUnwrap(todas[caso.clave], "\(caso.nombre): sin armar").get()
+    }
+
+    private static func armarUna(_ caso: Caso) throws -> Armada {
         let piel = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Engines/OrbitalDeltaMotor/Piel")
-        let codigo = try String(contentsOf: piel.appendingPathComponent("vidrio.swift"), encoding: .utf8)
-            + String(contentsOf: piel.appendingPathComponent("piel-dibujo.swift"), encoding: .utf8) + Self.prueba
+        let codigo = try SourceCache.text(piel.appendingPathComponent("vidrio.swift"))
+            + SourceCache.text(piel.appendingPathComponent("piel-dibujo.swift")) + Self.prueba
         let posturas = FileManager.default.temporaryDirectory.appendingPathComponent("posturas-\(UUID().uuidString).json")
         try Data(Self.posturas.utf8).write(to: posturas)
         defer { try? FileManager.default.removeItem(at: posturas) }
