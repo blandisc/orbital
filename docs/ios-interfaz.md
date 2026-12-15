@@ -1791,8 +1791,10 @@ nuevos tamaños»):
   En la Mac las pestañas siempre llevan nombre: la barra le ofrece poco ancho a lo de la izquierda y los nombres se recortaban hasta desaparecer, así que la tira lleva `.fixedSize()`.
 - **Un solo logo reporta su lugar:** el de la barra de la Mac va con `AppMark(reportsFrame: false)`. Dos logos escribiendo
   el mismo dato se peleaban y la app se trababa redibujando.
-- **Imágenes al ancho de la ventana (solo Mac):** `DS.Image.bleed` y `DS.Image.wide` se piden al ancho de la columna, y
-  `ImagePipeline` pide al menos 2× en la Mac. Si no, la portada se ve pixeleada.
+- **Una imagen nunca se ve borrosa:** se baja al menos al tamaño en que se ve (un póster mide su marco y pide su lado más
+  largo, si es mayor que lo que pidió la pieza). La grande de «Para esta noche» se pedía como un póster chico y se veía borrosa
+  (Fer, 15 dic 2026). En la Mac, además, `DS.Image.bleed` y `DS.Image.wide` se piden al ancho de la columna y `ImagePipeline`
+  pide al menos 2×; si no, la portada se ve pixeleada.
 - **Inicio como el escritorio de la tele** (RI2, 16 nov): en la Mac la portada va a todo lo ancho, como el Inicio de la tele, y «Seguir viendo» se monta sobre su borde. Si no hay nada a medias, en su lugar va «Lo que sigue» (`upNextRail`, tarjetas anchas; tocar una la pasa al frente). Ya no hay portada partida ni renglones a la derecha.
 - **Pósters:** en la Mac, las filas usan `DS.Mac.railWidth` (188 pt).
 - **Controles de tamaño fijo con ícono** (el selector Todo · Películas · Series, `DS.KindPill`): en la Mac crecen como la

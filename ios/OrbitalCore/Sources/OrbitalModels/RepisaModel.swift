@@ -15,6 +15,9 @@ public final class RepisaModel: ObservableModel {
     /// «Esta semana» en Explorar (`ExploreTable`): las listas que tocan hoy, en orden, y sus títulos.
     public private(set) var weekly: [CanonCollection] = [] { didSet { changed() } }
     public private(set) var weeklyLists: [ExploreList] = [] { didSet { changed() } }
+    /// Mientras se piden las listas de temporada: la que le toca al turno y no ha llegado guarda su lugar (sin esto salía la
+    /// Navidad de Los Simpson, escrita en la tabla, y al llegar «Las 100 de Navidad» se cambiaba por ella; Fer, 15 dic 2026).
+    public private(set) var seasonLoading = false { didSet { if seasonLoading != oldValue { changed() } } }
     /// Los capítulos de las listas de capítulos que ya viste («tt0096697:7:11»), según tu avance en Trakt: cuentan como vistos.
     private var episodesSeen: Set<String> = []
 
@@ -128,6 +131,8 @@ public final class RepisaModel: ObservableModel {
             services.caches.set(Self.tableKey) { try? JSONEncoder().encode(saved) }
         }
         guard let table = table ?? savedTable(fresh: false) else { return }
+        seasonLoading = true
+        defer { seasonLoading = false }
         arrange(table)
         await withTaskGroup(of: (String, [CanonCollection.Item]?).self) { group in
             for list in weeklyLists where list.items == nil && cached(list.id, fresh: true) == nil {
@@ -153,6 +158,7 @@ public final class RepisaModel: ObservableModel {
             save(list.id, items)
             if let i = weekly.firstIndex(where: { $0.id == list.id }) { weekly[i].items = items; weekly[i].total = items.count }
         }
+        seasonLoading = false   // ya llegó (o no) todo lo de temporada: «Esta temporada» elige con lo que hay
         // Nunca una tarjeta vacía: la que no llegó y no tiene copia guardada no sale.
         await loadToday(table)
         weekly.removeAll { $0.items.isEmpty }
@@ -294,7 +300,7 @@ public final class RepisaModel: ObservableModel {
     public var entryCount = Motor.entryCount
     public var exploreEntries: [ExploreEntry] {
         var lists = weeklyLists.compactMap { l in weekly.first { $0.id == l.id }.map { (l, $0) } }.filter { !$0.1.items.isEmpty }
-        let key = lists.map { "\($0.0.id):\($0.1.items.count)" } + ["w\(watched.count)", "t\(turn?.number ?? 0)", "c\(entryCount)"]
+        let key = lists.map { "\($0.0.id):\($0.1.items.count)" } + ["w\(watched.count)", "t\(turn?.number ?? 0)", "c\(entryCount)", "s\(seasonLoading)"]
         if let exploreMemo, exploreMemo.key == key { return exploreMemo.entries }
         let start = turn?.start ?? 0
         // Regla de Explorar (Fer, 8 dic 2026: en diciembre no salía ninguna de Navidad): cada parte elige en el orden del motor
@@ -307,8 +313,13 @@ public final class RepisaModel: ObservableModel {
         let previousStart = Motor.turn(of: now.start - 1, zone: Motor.zone()).start
         let records = services.forYou.impressions.records(prefix: Self.listKey)
         func ids(_ s: ExploreSection) -> [String] { lists.filter { Self.section(of: $0.0) == s }.map(\.0.id) }
-        var keep = Set(Motor.pickSeason(ids(.season), turn: now.number, turnStart: now.start, previousStart: previousStart,
-                                        records: records, filled: filled))
+        // Las de temporada que aún no llegan cuentan como llenas mientras se piden: si le toca a una de ellas, la parte espera
+        // en lugar de enseñar otra que luego se cambia (Fer, 15 dic 2026). Las que siguen vacías al terminar ceden su lugar.
+        let seasonAll = weeklyLists.filter { Self.section(of: $0) == .season }.map(\.id)
+        let waiting = seasonLoading ? Set(seasonAll).subtracting(ids(.season)) : []
+        // Al terminar, la misma cuenta de siempre (y la de la TV): solo las que trajeron algo.
+        var keep = Set(Motor.pickSeason(seasonLoading ? seasonAll : ids(.season), turn: now.number, turnStart: now.start, previousStart: previousStart,
+                                        records: records, filled: filled.union(waiting)))
         keep.formUnion(Motor.pickLists(ids(.today), turn: now.number, turnStart: now.start, previousStart: previousStart,
                                        records: records, count: Motor.todayPerTurn, filled: filled))
         keep.formUnion(Motor.pickLists(ids(.discover), turn: now.number, turnStart: now.start, previousStart: previousStart,

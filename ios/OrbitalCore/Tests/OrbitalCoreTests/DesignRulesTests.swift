@@ -86,6 +86,18 @@ final class DesignRulesTests: XCTestCase {
         XCTAssertTrue(file.lines.contains { $0.contains("DS.Timing.imageRetries") }, "RemoteImage ya no vuelve a pedir la imagen que falló")
     }
 
+    /// Una imagen nunca se ve borrosa: se baja al menos al tamaño en que se ve (Fer, 15 dic 2026: la grande de «Para esta
+    /// noche», de ~370 pt, se pedía a 200, lo de un póster chico).
+    func testAnImageIsNeverFetchedSmallerThanItIsShown() throws {
+        let file = try XCTUnwrap(try sources(["Design"]).first { $0.name == "Posters.swift" })
+        let text = file.lines.joined(separator: "\n")
+        XCTAssertTrue(text.contains("RemoteImage(url: u, maxPoints: Self.decodePoints(maxPoints, box: box.size))"),
+                      "PosterView pide la imagen al tamaño de su marco")
+        let art = try XCTUnwrap(text.components(separatedBy: "private var art: some View {").dropFirst().first?.components(separatedBy: "private func filled").first)
+        XCTAssertFalse(art.contains("maxPoints: maxPoints)"), "sin medir el marco, el arte grande se ve borroso")
+        XCTAssertTrue(text.contains("let shown = max(box.width, box.height)"), "cuenta el lado más largo del marco")
+    }
+
     func testTheSpanishFlagIsNeverDrawnAsABrokenBox() throws {
         let files = try sources()
         let plainFlags = hits(#"Text\(verbatim: *LanguageFlags\.(flag|flagged|flagOnly)\("#, in: files)

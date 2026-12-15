@@ -64,13 +64,18 @@ struct PosterView: View {
         frame
             .overlay {
                 if let url = shownURL, let u = URL(string: url) {
-                    RemoteImage(url: u, maxPoints: maxPoints) { phase, source in
-                        switch phase {
-                        case .success(let image): filled(image, source: source, key: url)
-                        case .failure where !primaryFailed && fallback != nil: Color.clear.onAppear { primaryFailed = true }
-                        case .failure: PosterStandIn(title: title, missingSymbol: missingSymbol, named: !bleed, photo: standInPhoto)
-                        default: Color.clear   // mientras llega, el marco quieto (sin nombre que luego brinca a la imagen)
+                    // Nunca se baja más chica de lo que se ve (Fer, 15 dic 2026: la imagen grande de «Para esta noche» medía
+                    // ~370 pt y se pedía a 200, la de un póster chico, y se veía borrosa): lo que pida la pieza o su marco.
+                    GeometryReader { box in
+                        RemoteImage(url: u, maxPoints: Self.decodePoints(maxPoints, box: box.size)) { phase, source in
+                            switch phase {
+                            case .success(let image): filled(image, source: source, key: url)
+                            case .failure where !primaryFailed && fallback != nil: Color.clear.onAppear { primaryFailed = true }
+                            case .failure: PosterStandIn(title: title, missingSymbol: missingSymbol, named: !bleed, photo: standInPhoto)
+                            default: Color.clear   // mientras llega, el marco quieto (sin nombre que luego brinca a la imagen)
+                            }
                         }
+                        .frame(width: box.size.width, height: box.size.height)
                     }
                 } else if !waiting { PosterStandIn(title: title, missingSymbol: missingSymbol, named: !bleed, photo: standInPhoto) }
             }
@@ -111,6 +116,14 @@ struct PosterView: View {
                 FocusedFill(image: image, source: source, key: key, box: box.size)
             }
         }
+    }
+
+    /// A qué tamaño se baja: lo que pidió la pieza o el lado más largo de su marco, lo que sea mayor (redondeado a 50 pt para que
+    /// un marco que se acomoda un punto no vuelva a pedirla).
+    static func decodePoints(_ asked: CGFloat, box: CGSize) -> CGFloat {
+        let shown = max(box.width, box.height)
+        guard shown.isFinite, shown > asked else { return asked }
+        return (shown / 50).rounded(.up) * 50
     }
 
     /// En las pruebas de la Mac, `off decor` pinta los de adorno completos, para comparar.

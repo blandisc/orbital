@@ -115,7 +115,11 @@ struct AtmosphereBand: View {
         // ficha, donde está «Ver»).
         return TitleNavigationLink(route: s.route) {
             ZStack(alignment: .bottomLeading) {
-                PosterView(url: s.wide, title: name, aspect: DS.Poster.stillAspect, fallback: s.poster).accessibilityHidden(true)
+                // A sangre y al tamaño del arte ancho (Fer, 15 dic 2026: se veía borroso y descuadrado). Antes se bajaba al
+                // tamaño de un póster chico (200 pt, para un arte de ~370) y llevaba su propio marco redondo y su orilla dentro
+                // del marco de la banda: dos esquinas que no coincidían.
+                PosterView(url: s.wide, title: name, aspect: DS.Poster.stillAspect, bleed: true, maxPoints: DS.Image.bleed, fallback: s.poster)
+                    .accessibilityHidden(true)
                 ArtVeil(kind: .bottom, at: 0.5, strength: .soft)
                 // Solo el logo, grande y centrado abajo (Fernando, 7 dic 2026: sin año ni duración; antes iba chico a la izquierda
                 // con «2021 · 23 min»). Mide una parte del arte, así crece con él en el Duo abierto y el iPad.

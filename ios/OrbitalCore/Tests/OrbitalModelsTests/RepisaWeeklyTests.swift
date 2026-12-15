@@ -117,6 +117,42 @@ final class RepisaWeeklyTests: XCTestCase {
         XCTAssertEqual(again.weekly.map(\.id), ["escrita", "famosa"])
     }
 
+    /// «Esta temporada» no enseña una y luego la cambia por otra: si le toca a una lista que aún no llega, espera (Fer, 15 dic
+    /// 2026: salía la Navidad de Los Simpson, escrita en la tabla, y al llegar «Las 100 de Navidad» se quitaba).
+    func testEstaTemporadaNoCambiaDeListaAlTerminarDeCargar() async throws {
+        let rig = try ServicesRig()
+        let season = ExploreTable(rotate: 4, lists: [
+            ExploreList(id: "simpsons-navidad", title: "Navidad en Springfield", from: "12-01", to: "01-06",
+                        items: [.init(id: "tt0096697:1:1", kind: "episode", title: "Especial de Navidad", year: 1989)]),
+            ExploreList(id: "navidad-100", title: "Las 100 de Navidad", from: "12-01", to: "01-06", mdblist: "u/navidad"),
+        ])
+        rig.http.json[ExploreTable.url.absoluteString] = try XCTUnwrap(JSON.parse(JSONEncoder().encode(season)))
+        rig.http.json["https://mdblist.com/lists/u/navidad/json"] = [["title": "Mi pobre angelito", "imdb_id": "tt0099785", "mediatype": "movie", "release_year": 1990]]
+        // Un turno de diciembre en que le toca a la que se pide a internet.
+        var day = DateComponents(); day.year = 2026; day.month = 12; day.day = 15; day.hour = 9
+        var when = try XCTUnwrap(Calendar.current.date(from: day))
+        for _ in 0..<12 {
+            let t = Motor.turn(of: when.timeIntervalSince1970, zone: Motor.zone())
+            let prev = Motor.turn(of: t.start - 1, zone: Motor.zone()).start
+            if Motor.pickSeason(["simpsons-navidad", "navidad-100"], turn: t.number, turnStart: t.start, previousStart: prev) == ["navidad-100"] { break }
+            when = when.addingTimeInterval(8 * 3600)
+        }
+        rig.clock.now = when
+        let latch = Latch()
+        rig.http.holdFor = { url in if url.contains("mdblist") { await latch.wait() } }
+        let clock = rig.clock
+        let model = RepisaModel(rig.services, watched: { [] }, clock: { clock.now })
+        let loading = Task { await model.loadWeekly() }
+        for _ in 0..<100 where !model.seasonLoading || model.weeklyLists.isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertTrue(model.seasonLoading)
+        let during = model.exploreEntries.filter { $0.section == .season }.map(\.id)
+        await latch.open()
+        await loading.value
+        let after = model.exploreEntries.filter { $0.section == .season }.map(\.id)
+        XCTAssertEqual(after, ["navidad-100"])
+        XCTAssertTrue(during.isEmpty || during == after, "mientras carga no enseña otra que luego se quita: \(during)")
+    }
+
     /// Volver a Explorar al rato no vuelve a leer ni a pedir nada (cada visita congelaba la Mac ~0.2 s, 23 nov 2026); pasados
     /// diez minutos, sí.
     func testVolverAExplorarAlRatoNoVuelveACargar() async throws {
