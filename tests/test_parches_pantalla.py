@@ -81,7 +81,7 @@ def test_los_botones_de_dentro_van_como_delta() -> None:
     assert 'iphone["inner"] = duoComoDelta(ipad)' in piel, "Duo abierto sin piel propia: la de iPad, como Delta"
     assert "dsDelDuo && pantalla == \"inner\"" in piel and "dsDelDuo && !acostado ? dsParadoMasGrande(rep)" in dibujo, \
         "DS parado en el Duo: la pantalla de arriba a lo ancho (prepararPostura, la misma que usa la prueba de toques)"
-    assert "prepararPostura(valor" in piel and "if acostado { rep = orbitalArribaAlCentro(rep, tipo: tipo) }" in dibujo, \
+    assert "prepararPostura(valor" in piel and "if acostado { rep = orbitalArribaAlCentro(juegoATodoLoAlto(rep), tipo: tipo) }" in dibujo, \
         "acostado, «Orbital» arriba al centro"
     assert 'guard consola == "nds" || alCentro else { return rep }' in dibujo, "GB/GBC: se queda en su esquina, como Delta"
     assert "duoParadoDesde" not in dibujo and "duoAcostadoDesde" not in dibujo, "sin el acomodo propio del Duo (no era el de Delta)"
