@@ -16,10 +16,14 @@ extension DS {
     /// por `DS.Mac.typeScale`, porque macOS dibuja la app al 77 % y la letra salía de 13 (MAC-A, 16 nov 2026).
     /// LT-B (Fernando, 10 dic 2026): el texto en Inter y los títulos (`brand`) en Sora, las dos letras de la TV y del logo;
     /// antes, la del sistema, «la misma letra que usamos en el iPhone». Crecen con el tamaño de letra del sistema.
+    /// El tamaño va el de letra «Grande» y `relativeTo` lo hace crecer con la del sistema (15 dic 2026: con el tamaño ya crecido
+    /// crecía dos veces, y con letra muy grande un nombre salía de ~150 pt, «Po / k…», y ningún tope de `dynamicTypeSize` servía).
     static func styled(_ style: Font.TextStyle, brand: Bool = false) -> Font {
-        let size = ProcessInfo.onMac ? (Mac.styleSizes[style] ?? Mac.bodySize) * Mac.typeScale : UIFont.preferredFont(forTextStyle: style.uiKit).pointSize
+        let size = ProcessInfo.onMac ? (Mac.styleSizes[style] ?? Mac.bodySize) * Mac.typeScale
+            : UIFont.preferredFont(forTextStyle: style.uiKit, compatibleWith: largeType).pointSize
         return .custom(brand ? Brand.titleFace : Brand.textFace, size: size, relativeTo: style)
     }
+    private static let largeType = UITraitCollection(preferredContentSizeCategory: .large)
 
     /// La Mac («Diseñada para iPad»): macOS dibuja la app al 77 % en ventana, así que la letra arranca más grande y los pósters
     /// de las tiras crecen (MAC-A, Fernando, 16 nov 2026: «los botones están muy pequeños»). iPhone y iPad no los usan.

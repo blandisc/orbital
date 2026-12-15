@@ -218,7 +218,8 @@ struct GameLaunchView: View {
         // Fase 2: el pedido va en el buzón y la dirección solo despierta a la app. Si el buzón no se pudo escribir, la
         // dirección de siempre (abre la app con el juego, sin «Volver a Orbital»), no una app que despierta sin saber qué abrir.
         var url = phone.openURL
-        let request = PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title, partida: phone.partida)
+        let request = PedidoDeJuego(juego: phone.id, abrir: phone.launchHint, nombre: game.title, partida: phone.partida,
+                                    tinte: GamePauseTint.forConsole(tint.colors))   // CL-C: la pausa de la consola, del color del juego
         if phone.engine.usesMailbox {
             await leaveArt(phone)
             do { try Buzon.dejar(request, motor: phone.engine.id) }

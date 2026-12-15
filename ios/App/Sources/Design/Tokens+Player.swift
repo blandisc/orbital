@@ -311,6 +311,8 @@ extension DS {
 
     /// Los avisos (`Toast`).
     enum Toast {
+        /// Con letra muy grande el título del aviso toma hasta estos renglones (en dos quedaba «Este juego no ha guardado; hazlo…»).
+        static let bigTypeLines = 4
         /// AV1: cómo aparece. El ícono salta desde chico, la cápsula crece desde él con rebote y el texto entra al final.
         static let iconStart: CGFloat = 0.3, growStart: CGFloat = 0.96, textSlide: CGFloat = -6, bounce = 0.3
         static let iconPop = 0.3, grow = 0.45

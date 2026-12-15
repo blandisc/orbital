@@ -116,3 +116,15 @@ extension GameItem {
     /// CL-C: el arte que da color a la pausa (`playerSheetTint(art:)`), el mismo que tiñe el telón al abrir el juego.
     var colorArt: String? { (art.cover ?? art.hero)?.absoluteString }
 }
+
+/// CL-C: el color de la pausa de las apps de consola (`PausaOrbital`), que no tienen la portada ni este sistema. Se resuelve
+/// aquí con la misma cuenta de las hojas del reproductor (`ArtColors.sheet`, que cuida que se lea, y `PlayerSheetTint.alpha`)
+/// y va ya hecho en el pedido del buzón. nil: arte casi gris (el vidrio de siempre).
+enum GamePauseTint {
+    @MainActor static func forConsole(_ colors: ArtColors?) -> [Double]? {
+        guard let glass = (Demo.sheetHue.flatMap(ArtColors.sheetColors(hue:)) ?? colors?.sheet)?.glass else { return nil }
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard UIColor(glass).getRed(&r, green: &g, blue: &b, alpha: &a) else { return nil }
+        return [Double(r), Double(g), Double(b), PlayerSheetTint.alpha]
+    }
+}

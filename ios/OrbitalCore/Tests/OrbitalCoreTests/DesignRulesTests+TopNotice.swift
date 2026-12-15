@@ -39,7 +39,7 @@ extension DesignRulesTests {
         XCTAssertTrue(slot.contains(".padding(.trailing, dockCover)") && slot.contains("guard landscape, dockState.subtitleDock") && slot.contains("sideDock(in: screen).panel.minX"),
                       "con el panel abierto, el aviso no queda debajo del panel")
         let controls = try XCTUnwrap(try sources(["Design"]).first { $0.name == "PlayerControls.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(controls.contains("title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(2)"),
+        XCTAssertTrue(controls.contains("title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(typeSize.isAccessibilitySize ? DS.Toast.bigTypeLines : 2)"),
                       "el título del aviso baja a un segundo renglón en vez de cortarse")
         let gestures = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Gestos.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(gestures.contains("noticeSlot(\n                Toast("), "el aviso con botones pasa por el mismo lugar")

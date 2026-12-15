@@ -44,6 +44,8 @@ public struct PausaOrbital: View {
     let volver: () -> Void
     /// La app de verdad congela el juego mientras está abierta (DukeX no puede). El título es solo el nombre del juego (PP-1).
     let congela: Bool
+    /// CL-C: el vidrio de las teclas y de «Volver», del color del juego (el que Orbital dejó en el pedido); nil, el de siempre.
+    let tinte: Color?
     /// Las teclas que se alternaron desde que se abrió la pausa.
     @State private var cambiadas: Set<String> = []
     /// De pie, lo que se mide una vez (no en cada cuadro al deslizar): el marco de lo que se desliza en la pausa (`espacio`),
@@ -65,10 +67,12 @@ public struct PausaOrbital: View {
     /// El alto de «Volver» y «Seguir», que crece con la letra: con letra muy grande las dos siguen midiendo igual.
     @ScaledMetric(relativeTo: .subheadline) private var altoSeguir = PlanDePausa.altoSeguir
     @Environment(\.dynamicTypeSize) private var letra
+    private var achicarCabeza: CGFloat { letra.isAccessibilitySize ? PlanDePausa.achicarSeguir : 1 }
 
-    public init(juego: String, teclas: [TeclaDePausa], linea: String? = nil, congela: Bool = true, seguir: @escaping () -> Void,
-                volver: @escaping () -> Void) {
+    public init(juego: String, teclas: [TeclaDePausa], linea: String? = nil, congela: Bool = true, tinte: [Double]? = Buzon.tinteEnCurso,
+                seguir: @escaping () -> Void, volver: @escaping () -> Void) {
         self.juego = juego; self.teclas = teclas; self.linea = linea; self.congela = congela; self.seguir = seguir; self.volver = volver
+        self.tinte = tinte.flatMap { $0.count == 4 ? Color(.sRGB, red: $0[0], green: $0[1], blue: $0[2], opacity: $0[3]) : nil }
     }
 
     // PU-A (Fer, 14 dic 2026): la misma pausa que la de Orbital (`GamePause`), del mismo plan (`PlanDePausa`). PV-A («Como el
@@ -206,8 +210,9 @@ public struct PausaOrbital: View {
     /// El nombre y la línea de tu partida, con la letra de Orbital (de lado, más chica).
     private func cabeza(deLado: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(juego).font(deLado ? .subheadline.weight(.semibold) : .headline).lineLimit(2)
-            if let linea { Text(linea).font(.footnote).foregroundStyle(Color(MarcaOrbital.papel, 0.7)) }
+            // Con letra muy grande se achican antes de partirse letra por letra (como en Orbital).
+            Text(juego).font(deLado ? .subheadline.weight(.semibold) : .headline).lineLimit(2).minimumScaleFactor(achicarCabeza)
+            if let linea { Text(linea).font(.footnote).foregroundStyle(Color(MarcaOrbital.papel, 0.7)).lineLimit(letra.isAccessibilitySize ? 2 : nil).minimumScaleFactor(achicarCabeza) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
@@ -264,7 +269,7 @@ public struct PausaOrbital: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(prendida ? Color(MarcaOrbital.luna) : Color(MarcaOrbital.papel))
             .frame(width: PlanDePausa.circulo, height: PlanDePausa.circulo)
-            .vidrioDePausa(Circle())
+            .vidrioDePausa(Circle(), tinte: tinte)
         return Group {
             if lista {
                 HStack(spacing: 12) { circulo; Text(nombre).font(.subheadline); Spacer(minLength: 0) }
@@ -288,12 +293,12 @@ public struct PausaOrbital: View {
                     if deLado {   // acostada, también con letra muy grande (AX1-B)
                         Image(systemName: "arrow.uturn.backward").font(.subheadline.weight(.semibold))
                             .dynamicTypeSize(...Self.letraDelCirculo)   // con letra muy grande, el ícono cabe en su círculo
-                            .frame(width: alto, height: alto).vidrioDePausa(Circle())
+                            .frame(width: alto, height: alto).vidrioDePausa(Circle(), tinte: tinte)
                     } else {
                         Label(Textos.volverCorto, systemImage: "arrow.uturn.backward").font(.subheadline.weight(.semibold))
                             .lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: grande))
                             .padding(.horizontal, 16).padding(.vertical, apiladas ? 8 : 0)
-                            .frame(maxWidth: apiladas ? .infinity : nil, minHeight: alto).vidrioDePausa(Capsule())
+                            .frame(maxWidth: apiladas ? .infinity : nil, minHeight: alto).vidrioDePausa(Capsule(), tinte: tinte)
                     }
                 }
                 .contentShape(Capsule())

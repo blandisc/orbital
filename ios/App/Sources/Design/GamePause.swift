@@ -56,6 +56,8 @@ struct GamePause<Moments: View>: View {
     /// Y de pie, «Volver» encima de «Seguir», los dos a todo lo ancho: lado a lado no cabía «Seguir». Acostado (AX1-B, Fer,
     /// 14 dic 2026), «Volver» sigue en su círculo junto a «Seguir», en un renglón.
     private var actionsStacked: Bool { bigType && !layout.form.deLado }
+    /// Con letra muy grande, el nombre y la línea de tu partida se achican antes de partirse letra por letra.
+    private var headShrink: CGFloat { bigType ? DS.Games.pauseResumeShrink : 1 }
     private var actionHeight: CGFloat { bigType ? DS.Games.pauseResume : resumeHeight }
     /// De pie, lo que se mide una vez (no en cada cuadro al deslizar): el marco de lo que se desliza en la pausa
     /// (`GamePauseVeil.space`), el alto de su contenido, el del nombre y dónde empiezan los controles dentro del contenido.
@@ -159,13 +161,15 @@ struct GamePause<Moments: View>: View {
     private var head: some View {
         VStack(alignment: .leading, spacing: DS.Space.s1) {
             // PP-1: solo el nombre del juego.
-            Text(verbatim: title).recipe(layout.form.deLado ? .labelLarge : .cardTitle).lineLimit(2)
+            // Con letra muy grande, acostada, el nombre y la línea se partían letra por letra («Po / k…»): se achican.
+            Text(verbatim: title).recipe(layout.form.deLado ? .labelLarge : .cardTitle).lineLimit(2).minimumScaleFactor(headShrink)
             // PZM-A: corta y con cuándo; de lado, aún más corta (siempre dice adónde va).
             if let line = layout.form.deLado ? savedShort ?? saved : saved {
                 Group {
-                    if let savedMark { Label { line } icon: { Image(systemName: savedMark) }.recipe(.footnote, color: DS.textMuted) }
+                    if let savedMark, !bigType { Label { line } icon: { Image(systemName: savedMark) }.recipe(.footnote, color: DS.textMuted) }
                     else { line.recipe(.footnote, color: DS.textMuted) }
                 }
+                .lineLimit(bigType ? 2 : nil).minimumScaleFactor(headShrink)
                 .accessibilityIdentifier("pause-game-saved")
             }
         }
@@ -316,6 +320,7 @@ struct GameMomentStrip: View {
     var full = false
     @Environment(\.gamePauseLayout) private var layout
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var expanded = false
 
     var body: some View {
@@ -330,7 +335,7 @@ struct GameMomentStrip: View {
                     .accessibilityHint(expanded ? Text("Esconde tus momentos") : Text("Muestra tus momentos"))
                     .accessibilityIdentifier("pause-moments")
                 Spacer(minLength: 0)   // «Guardar» en la orilla
-                Button(action: save) { PlayerCircleGlyph(symbol: DS.Symbol.saveState, sheetGlass: true) }
+                Button(action: save) { PlayerCircleGlyph(symbol: DS.Symbol.saveState, sheetGlass: true, glyphSize: typeSize.isAccessibilitySize ? DS.Games.pauseBackGlyph : nil) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Guardar un momento"))
                     .accessibilityHint(full ? Text("Reemplaza el más viejo") : Text(verbatim: ""))
@@ -384,8 +389,8 @@ struct GameMomentStrip: View {
             }
             .frame(width: DS.Games.momentChip * DS.Games.momentAspect, height: DS.Games.momentChip)
             (layout.form.deLado ? Text("Momentos · \(total)") : Text("Tus momentos · \(total) de \(InsideStates.keep)"))
-                .recipe(.labelLarge).monospacedDigit().lineLimit(1).minimumScaleFactor(DS.Size.statScale)
-            Image(systemName: expanded ? "chevron.down" : "chevron.up").font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textMuted)
+                .recipe(.labelLarge).monospacedDigit().lineLimit(1).minimumScaleFactor(DS.Size.statScale).dsChromeType()   // con tope, como el chevron: con letra muy grande quedaba «M…»
+            Image(systemName: expanded ? "chevron.down" : "chevron.up").font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textMuted).dsChromeType()
         }
         .padding(.leading, DS.Space.s2).padding(.trailing, DS.Space.s4)
         .frame(minHeight: DS.PlayerPanel.circle)
@@ -427,9 +432,10 @@ private struct GamePauseKeyLabel: View {
     var inline = false
 
     var body: some View {
-        let glyph = PlayerCircleGlyph(symbol: symbol, tint: active ? DS.switchOn : DS.text, sheetGlass: true)
+        // Con letra muy grande el ícono no se sale de su círculo y el nombre se achica (se partía letra por letra, «So / ni…»).
+        let glyph = PlayerCircleGlyph(symbol: symbol, tint: active ? DS.switchOn : DS.text, sheetGlass: true, glyphSize: inline ? DS.Games.pauseBackGlyph : nil)
         if inline {
-            HStack(spacing: DS.Space.s2) { glyph; name.recipe(.labelLarge) }
+            HStack(spacing: DS.Space.s2) { glyph; name.recipe(.labelLarge).lineLimit(1).minimumScaleFactor(DS.Games.pauseResumeShrink) }
         } else {
             VStack(spacing: DS.Space.s1) {
                 glyph

@@ -22,6 +22,24 @@ final class BuzonTests: XCTestCase {
         XCTAssertNil(Buzon.tomar(motor: "icube", raiz: raiz), "un pedido de hace 10 min ya no es de ahora")
     }
 
+    /// CL-C (15 dic 2026): el color del juego viaja en el pedido, ya resuelto por Orbital, y la pausa de la consola lo toma sola;
+    /// un pedido de un Orbital de antes (sin color) sigue abriendo, con el vidrio de siempre.
+    func testTheGameColorTravelsToThePause() throws {
+        let tinte = [0.2, 0.4, 0.6, 0.85]
+        try Buzon.dejar(PedidoDeJuego(juego: "pikmin", abrir: "GPIE01", nombre: "Pikmin", tinte: tinte), motor: "icube", raiz: raiz)
+        XCTAssertEqual(Buzon.tomar(motor: "icube", raiz: raiz)?.tinte, tinte)
+        XCTAssertEqual(Buzon.tinteEnCurso, tinte, "la pausa (`PausaOrbital.presentar`) lo usa sin que la app haga nada")
+        XCTAssertEqual(PedidoDeJuego(juego: "a", abrir: nil, nombre: "A", tinte: tinte).fechado(Date()).tinte, tinte, "el reintento no lo pierde")
+        XCTAssertNil(PedidoDeJuego(juego: "a", abrir: nil, nombre: "A", tinte: [1, 0]).tinte, "un color a medias no tiñe")
+
+        let viejo = #"{"juego":"pikmin","abrir":"GPIE01","nombre":"Pikmin","fecha":\#(Date().timeIntervalSince1970)}"#
+        let url = raiz.deletingLastPathComponent().appendingPathComponent("Buzon/icube.json")
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(viejo.utf8).write(to: url)
+        XCTAssertEqual(Buzon.tomar(motor: "icube", raiz: raiz)?.abrir, "GPIE01", "un Orbital de antes sigue abriendo")
+        XCTAssertNil(Buzon.tinteEnCurso, "y la pausa va con el vidrio de siempre")
+    }
+
     func testEachAppSaysWhenItsPermissionEnds() throws {
         let vence = Date(timeIntervalSince1970: 1_800_000_000)
         let fecha = ISO8601DateFormatter().string(from: vence)

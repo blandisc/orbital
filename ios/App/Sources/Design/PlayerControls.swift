@@ -24,10 +24,11 @@ struct PlayerCircleGlyph: View {
     let symbol: String
     /// El color del glifo: el de siempre o, prendido, turquesa (las teclas de la pausa de los juegos).
     var tint: Color = DS.text
-    var sheetGlass = false   // CL-C: en la pausa de los juegos, el vidrio del color de lo que juegas (como las hojas del reproductor)
+    var sheetGlass = false; var glyphSize: CGFloat?   // CL-C: el vidrio del color de lo que juegas; glyphSize: el ícono con tope (letra muy grande)
     var body: some View {
-        let glyph = Image(systemName: symbol).font(DS.TextRecipe.secondary.font.weight(DS.Weight.strong)).foregroundStyle(tint)
-            .frame(width: DS.PlayerPanel.circle, height: DS.PlayerPanel.circle)
+        let image = Image(systemName: symbol)
+        let glyph = Group { if let glyphSize { image.resizable().scaledToFit().fontWeight(DS.Weight.strong).frame(width: glyphSize, height: glyphSize) } else { image.font(DS.TextRecipe.secondary.font.weight(DS.Weight.strong)) } }
+            .foregroundStyle(tint).frame(width: DS.PlayerPanel.circle, height: DS.PlayerPanel.circle)
         Group { if sheetGlass { glyph.playerSheetGlass(in: Circle()) } else { glyph.glassEffect(.regular.interactive(), in: Circle()) } }.contentShape(Circle())
     }
 }
@@ -372,7 +373,7 @@ struct Toast: View {
             VStack(alignment: .leading, spacing: 0) {
                 // El título y el dato, en dos renglones si hace falta: en un iPhone angosto, o junto al panel abierto, se cortaba
                 // justo lo que importa («Subtítulos ajustados a tu…», 7 dic 2026).
-                title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(2).minimumScaleFactor(DS.Size.statScale).fixedSize(horizontal: false, vertical: true)
+                title.recipe(.footnote, color: DS.text).fontWeight(DS.Weight.strong).lineLimit(typeSize.isAccessibilitySize ? DS.Toast.bigTypeLines : 2).minimumScaleFactor(DS.Size.statScale).fixedSize(horizontal: false, vertical: true)
                 if let detail, !typeSize.isAccessibilitySize { detail.recipe(.caption).lineLimit(2).minimumScaleFactor(DS.Size.statScale).fixedSize(horizontal: false, vertical: true) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

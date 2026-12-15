@@ -163,6 +163,8 @@ extension DesignRulesTests {
         let toast = try XCTUnwrap(design.first { $0.name == "PlayerControls.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(toast.contains("if typeSize.isAccessibilitySize { EmptyView() } else if let art {"), "el aviso de la app, sin ícono con letra muy grande")
         XCTAssertTrue(toast.contains("if let detail, !typeSize.isAccessibilitySize { detail"), "el aviso de la app, sin dato con letra muy grande")
+        XCTAssertTrue(toast.contains(".lineLimit(typeSize.isAccessibilitySize ? DS.Toast.bigTypeLines : 2).minimumScaleFactor(DS.Size.statScale)"),
+                      "con letra muy grande el título toma más renglones (en dos quedaba «…hazlo…»)")
         for (file, start) in [("PlayerControls.swift", "struct Toast: View"), ("PlayerIndicators.swift", "struct DSToastPill: View"), ("StoryScenes.swift", "struct SceneNotice: View")] {
             let lines = try XCTUnwrap(design.first { $0.name == file }).lines
             let from = try XCTUnwrap(lines.firstIndex { $0.hasPrefix(start) }, start)
@@ -225,10 +227,18 @@ extension DesignRulesTests {
         XCTAssertEqual(Self.pauseGlassOffenders(piece, kind: .orbital), [], "GamePause: solo círculos y cápsulas de vidrio")
         // CL-C (Fer, 14 dic 2026): la pausa, del color de lo que juegas, con la pieza de las hojas del reproductor.
         XCTAssertFalse(piece.contains(".glassEffect(.regular.interactive(), in:"), "GamePause: el vidrio gris de siempre ya no; va `playerSheetGlass`")
-        XCTAssertEqual(piece.components(separatedBy: "sheetGlass: true)").count - 1, 2, "las teclas y «Guardar momento», en el vidrio teñido")
+        XCTAssertEqual(piece.components(separatedBy: "sheetGlass: true, glyphSize:").count - 1, 2, "las teclas y «Guardar momento», en el vidrio teñido")
         for host in ["GameInsideView.swift", "GamePlayView.swift", "GameAwayPause.swift"] {
             XCTAssertTrue(try code(host).contains(".playerSheetTint(art: game.colorArt)"), "\(host): la pausa toma el color del juego")
         }
+        // Con letra muy grande, acostada, el nombre y la línea se partían letra por letra: se achican (las dos pausas).
+        XCTAssertTrue(piece.contains(".lineLimit(2).minimumScaleFactor(headShrink)") && piece.contains(".lineLimit(bigType ? 2 : nil).minimumScaleFactor(headShrink)")
+                      && consola.contains(".lineLimit(2).minimumScaleFactor(achicarCabeza)"), "el nombre del juego se achica, no se parte letra por letra")
+        XCTAssertTrue(piece.contains(".minimumScaleFactor(DS.Size.statScale).dsChromeType()"), "«Momentos · 2» con tope de letra: con letra muy grande quedaba «M…»")
+        // Y la de las consolas (`PausaOrbital`): el color va resuelto en el pedido del buzón, con la misma cuenta.
+        XCTAssertTrue(try code("GameLaunchView.swift").contains("tinte: GamePauseTint.forConsole(tint.colors))"), "la pausa de la consola, del color del juego")
+        XCTAssertTrue(stage.contains("Demo.sheetHue.flatMap(ArtColors.sheetColors(hue:)) ?? colors?.sheet)?.glass") && stage.contains("PlayerSheetTint.alpha]"),
+                      "el color de la consola sale de la pieza de las hojas, no de valores copiados")
         XCTAssertEqual(Self.pauseGlassOffenders(stage, kind: .orbital), [], "GamePauseStage: sin vidrio propio")
         XCTAssertEqual(Self.pauseGlassOffenders(consola, kind: .consola), [], "PausaOrbital: solo vidrioDePausa(Circle()) y vidrioDePausa(Capsule())")
         XCTAssertEqual(piece.components(separatedBy: ".playerSheetGlass(in:").count - 1, 3,

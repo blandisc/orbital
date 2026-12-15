@@ -728,8 +728,8 @@ ancho de la columna), así el juego no queda apagado; cada tecla en el círculo 
 momentos, una cápsula con la última foto (redonda como ella; sin ninguno, solo el ícono) y la cuenta, que se abre en los tres
 últimos, con «Guardar» en su círculo en la orilla; «Volver» y «Seguir» con la misma letra y del mismo alto («Seguir» ancho,
 de vidrio teñido de turquesa hasta su orilla, la regla del ×2); los demás vidrios toman el color del juego con la pieza de las
-hojas del reproductor (CL-C, Fer, 14 dic 2026; `playerSheetGlass`, el color de la portada; la de las consolas sigue gris porque
-no tiene la portada). Acostado, el juego respeta la isla y no se encima con la
+hojas del reproductor (CL-C, Fer, 14 dic 2026; `playerSheetGlass`, el color de la portada; la de las consolas recibe ese color ya
+resuelto en el pedido del buzón, `PedidoDeJuego.tinte`). Acostado, el juego respeta la isla y no se encima con la
 columna (el velo se apaga en el hueco entre los dos), y al girar el iPhone de un lado al otro la columna se pasa al lado
 contrario de la isla; ahí tus momentos se abren en el último a todo el ancho de la columna, con cuándo fue y «Todos» debajo
 (MD1-B, Fer, 14 dic 2026), y con letra muy grande «Volver» sigue en su círculo junto a «Seguir», en un renglón (AX1-B;

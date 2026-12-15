@@ -14,16 +14,20 @@ public struct PedidoDeJuego: Codable, Equatable, Sendable {
     /// El lugar de su partida en la TV (`gc-gpie01`, `pikmin`…), el `partida` de la fila de la TV. La app junta ese y no uno
     /// fijo, así un juego nuevo funciona solo. nil: un Orbital de antes o un juego sin partida.
     public let partida: String?
+    /// CL-C (15 dic 2026): el color del juego para el vidrio de la pausa (`PausaOrbital`), ya resuelto en Orbital con la cuenta
+    /// de las hojas del reproductor (`PlayerSheetTint`, que cuida que se lea): rojo, verde, azul y opacidad, de 0 a 1. nil: un
+    /// Orbital de antes o un arte casi gris (el vidrio de siempre).
+    public let tinte: [Double]?
 
-    public init(juego: String, abrir: String?, nombre: String, fecha: Date = Date(), partida: String? = nil) {
+    public init(juego: String, abrir: String?, nombre: String, fecha: Date = Date(), partida: String? = nil, tinte: [Double]? = nil) {
         self.juego = juego; self.abrir = abrir; self.nombre = nombre; self.fecha = fecha.timeIntervalSince1970
-        self.partida = partida
+        self.partida = partida; self.tinte = tinte?.count == 4 ? tinte : nil
     }
 
     /// El mismo pedido, fechado `fecha`: cada vez que se deja en el buzón es un pedido de ahora (revisión del 14 dic 2026:
     /// el reintento y la reapertura del modo rápido volvían a dejar el de «Jugar», y pasados 120 s la app lo tiraba por viejo).
     public func fechado(_ fecha: Date) -> PedidoDeJuego {
-        PedidoDeJuego(juego: juego, abrir: abrir, nombre: nombre, fecha: fecha, partida: partida)
+        PedidoDeJuego(juego: juego, abrir: abrir, nombre: nombre, fecha: fecha, partida: partida, tinte: tinte)
     }
 }
 
@@ -63,8 +67,13 @@ public enum Buzon {
         try? FileManager.default.removeItem(at: url)
         guard let pedido = try? JSONDecoder().decode(PedidoDeJuego.self, from: datos),
               abs(ahora.timeIntervalSince1970 - pedido.fecha) <= vigencia else { return nil }
+        cerrojo.lock(); _tinteEnCurso = pedido.tinte; cerrojo.unlock()
         return pedido
     }
+
+    /// CL-C: el color del juego del último pedido que tomó la app de consola; la pausa (`PausaOrbital.presentar`) lo usa solo.
+    public static var tinteEnCurso: [Double]? { cerrojo.lock(); defer { cerrojo.unlock() }; return _tinteEnCurso }
+    nonisolated(unsafe) private static var _tinteEnCurso: [Double]?
 }
 
 /// Fase 2: cada app de consola dice su versión y cuándo vence su permiso de Apple (el perfil con que se instaló). Orbital

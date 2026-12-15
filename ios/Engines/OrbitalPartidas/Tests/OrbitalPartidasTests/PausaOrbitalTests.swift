@@ -122,7 +122,7 @@ final class PausaOrbitalTests: XCTestCase {
         XCTAssertTrue(tokens.contains("pauseSideVeil = CGFloat(PlanDePausa.veloLado)") && tokens.contains("pauseSideGap = CGFloat(PlanDePausa.huecoLado)")
                       && tokens.contains("pauseRotateSettle = PlanDePausa.asentarGiro"), "acostado, el mismo velo y el mismo giro en las dos")
         XCTAssertEqual(PlanDePausa.veloLado, PlanDePausa.huecoLado + PlanDePausa.aire, "el velo de lado llega justo a la orilla del juego")
-        XCTAssertTrue(consola.contains("PlanDePausa.circulo") && consola.contains("vidrioDePausa(Circle())"), "las teclas, círculos de vidrio")
+        XCTAssertTrue(consola.contains("PlanDePausa.circulo") && consola.contains("vidrioDePausa(Circle(), tinte: tinte)"), "las teclas, círculos de vidrio del color del juego (CL-C)")
         XCTAssertFalse(consola.contains("vidrioDePausa(forma)") || consola.contains("RoundedRectangle(cornerRadius: PlanDePausa"), "sin paneles: ni franja ni barra")
         for (nombre, texto) in [("PausaOrbital", consola), ("GameInsideView", try leer("App/Sources/Screens/Games/GameInsideView.swift")),
                                 ("GameAwayPause", try leer("App/Sources/Screens/Games/GameAwayPause.swift"))] {
@@ -201,7 +201,7 @@ final class PausaOrbitalTests: XCTestCase {
                       "acostada junta lo de vez en cuando en «Más», como Orbital")
         XCTAssertTrue(consola.contains("deLado ? .subheadline.weight(.semibold) : .headline"), "el nombre con la letra de Orbital (de lado, más chica)")
         XCTAssertTrue(consola.contains("@ScaledMetric(relativeTo: .subheadline) private var altoSeguir = PlanDePausa.altoSeguir")
-                      && consola.contains(".frame(width: alto, height: alto).vidrioDePausa(Circle())")
+                      && consola.contains(".frame(width: alto, height: alto).vidrioDePausa(Circle(), tinte: tinte)")
                       && consola.contains(".frame(maxWidth: .infinity, minHeight: alto)"),
                       "de lado, «Volver» del alto de «Seguir», también con letra muy grande")
         XCTAssertTrue(consola.contains("Image(systemName: \"arrow.uturn.backward\").font(.subheadline.weight(.semibold))"),
