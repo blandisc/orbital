@@ -83,4 +83,24 @@ extension DesignRulesTests {
         let top = try XCTUnwrap(screens.first { $0.name == "PlayerTopNotice.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(top.contains("drag.fastForwardHolding || drag.fastForwardLinger"), "mientras sale el ×2, ningún otro aviso")
     }
+
+    /// X2-D (Fer, 15 dic 2026: «vamos con tus sugerencias»). Al salir o irse los controles, el ×2 cambia de lugar (bajo el video ↔
+    /// adentro) sin viajar por encima de la imagen: fundido en un lugar y en el otro, también con «Reducir movimiento», y ya fijo
+    /// no repite el «1×→2×». «Saltar intro» y «Siguiente episodio» solos usan la misma condición para dibujarse y para el ×2.
+    func testSpeedPillSwapsPlacesWithoutTravelling() throws {
+        let screens = try sources(["Screens"])
+        let rapido = try XCTUnwrap(screens.first { $0.name == "PlayerScreen+Rapido.swift" }).lines.joined(separator: "\n")
+        XCTAssertNil(rapido.range(of: #"\.animation\([^)]*\), value: frame\)"#, options: .regularExpression), "el ×2 no se desliza a su nuevo lugar")
+        XCTAssertTrue(rapido.contains(".id(below).transition(.opacity)") && rapido.contains(".animation(DS.Gesture.speedPillSwap, value: below)"),
+                      "el ×2 se desvanece en un lugar y aparece en el otro")
+        let tokens = try XCTUnwrap(try sources(["Design"]).first { $0.name == "Tokens+Player.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(tokens.contains("static let speedPillSwap = Animation.easeInOut("), "el cambio de lugar es un fundido, también con «Reducir movimiento»")
+        let indicators = try XCTUnwrap(try sources(["Design"]).first { $0.name == "PlayerIndicators.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(indicators.contains("guard !reduceMotion, !shown, !locked else { shown = true; return }"), "ya fijo, el ×2 aparece en «2×» sin rodar")
+        XCTAssertTrue(indicators.contains(".onAppear { if bornLocked == nil { bornLocked = locked } }"), "ya fijo, el candado no cae otra vez")
+        let player = try XCTUnwrap(screens.first { $0.name == "PlayerScreen.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(player.contains("else if !controlsShown && skipIntroFloats(model) {") && player.contains("if let up = model.upNext, upNextFloats(model) {"),
+                      "«Saltar intro» y «Siguiente episodio» solos usan la condición compartida")
+        XCTAssertTrue(rapido.contains("return skipIntroFloats(model) || upNextFloats(model) ?"), "el ×2 les deja el lugar con la misma condición")
+    }
 }

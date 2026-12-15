@@ -27,23 +27,28 @@ extension PlayerScreen {
     /// justo debajo de ella. Acostado en el iPhone cae en el hueco de la hilera de ✕; en el Duo abierto, bajo sus botones.
     var speedPill: some View {
         GeometryReader { geo in
-            let frame = speedPillFrame(in: geo)
-            // Tocar el aviso lo quita siempre: si tu dedo está en el aviso, ya no está manteniendo el video (antes, cuando iOS
-            // cancelaba el toque en vez de soltarlo, el ×2 creía que seguías manteniendo y el aviso no respondía).
-            Button { withAnimation(DS.Motion.fast(reduceMotion)) { drag.fastForwardHolding = false }; endFastForward(holder.model, force: true) } label: {
-                DSSpeedPill(locked: drag.fastForwardLocked, progress: fastForwardProgress, holding: drag.fastForwardHolding,
-                            unlocking: drag.fastForwardHolding && drag.fastForwardDrains)
-            }
-            .buttonStyle(.plain)
-            .frame(minHeight: DS.Size.touchTarget)
-            .fixedSize()
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { speedPillSize = $0 }
-            .position(x: frame.midX, y: frame.midY)
-            // Si los controles salen o se van con el aviso a la vista, se mueve con el resorte del aviso, no de golpe.
-            .animation(DS.Motion.speedMorph(reduceMotion), value: frame)
+            let frame = speedPillFrame(in: geo), below = frame.minY >= videoRect(in: geo.size).maxY
+            // X2-D: si los controles salen o se van con el aviso a la vista, cambia de lugar (bajo el video ↔ adentro). No viaja
+            // por encima de la imagen: se desvanece en uno y aparece en el otro ya como estaba (fijo, `DSSpeedPill` no repite el
+            // «1×→2×» ni deja caer el candado), con un fundido también con «Reducir movimiento».
+            ZStack { speedPillButton.position(x: frame.midX, y: frame.midY).id(below).transition(.opacity) }
+                .animation(DS.Gesture.speedPillSwap, value: below)
         }
         // Las mismas coordenadas que el video (que acostado ignora el área segura).
         .ignoresSafeArea(edges: landscape ? .all : [])
+    }
+
+    var speedPillButton: some View {
+        // Tocar el aviso lo quita siempre: si tu dedo está en el aviso, ya no está manteniendo el video (antes, cuando iOS
+        // cancelaba el toque en vez de soltarlo, el ×2 creía que seguías manteniendo y el aviso no respondía).
+        Button { withAnimation(DS.Motion.fast(reduceMotion)) { drag.fastForwardHolding = false }; endFastForward(holder.model, force: true) } label: {
+            DSSpeedPill(locked: drag.fastForwardLocked, progress: fastForwardProgress, holding: drag.fastForwardHolding,
+                        unlocking: drag.fastForwardHolding && drag.fastForwardDrains)
+        }
+        .buttonStyle(.plain)
+        .frame(minHeight: DS.Size.touchTarget)
+        .fixedSize()
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { speedPillSize = $0 }
     }
 
     /// Sale de arriba, con un resorte corto (escala y desvanecido desde el borde de arriba, como el de X) y se va rápido y sin
@@ -72,9 +77,19 @@ extension PlayerScreen {
             let top = controlsBand.bottom - origin.y
             return top.isFinite ? top : 0   // sin medir: no cabe, va adentro
         }
-        let skip = model.skipFloats && model.skipIntroTo != nil && !failed(model)
-        let next = model.upNext != nil && !dockState.subtitleDock && !model.phase.isFailed && model.phase != .preparing && !model.stillWatchingPrompt
-        return skip || next ? videoRect(in: size).maxY + DS.Space.s4 : visible.maxY
+        return skipIntroFloats(model) || upNextFloats(model) ? videoRect(in: size).maxY + DS.Space.s4 : visible.maxY
+    }
+
+    /// «Saltar intro» sola, sin los controles (de pie, bajo el video): una sola condición para dibujarla (`PlayerScreen`) y para
+    /// que el aviso del ×2 le deje el lugar (`speedPillUnder`), así no se desfasan.
+    func skipIntroFloats(_ model: PlayerModel) -> Bool {
+        !padlock.locked && ipod == nil && !failed(model) && model.skipFloats && model.skipIntroTo != nil
+    }
+
+    /// «Siguiente episodio» a la vista fuera de los controles: la misma condición para la tarjeta (`PlayerScreen`) y el ×2.
+    func upNextFloats(_ model: PlayerModel) -> Bool {
+        model.upNext != nil && !padlock.locked && !dockState.subtitleDock && !model.phase.isFailed && model.phase != .preparing
+            && !model.stillWatchingPrompt
     }
 
     func speedPillFrame(in geo: GeometryProxy) -> CGRect {

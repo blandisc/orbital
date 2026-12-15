@@ -86,6 +86,8 @@ extension DS {
         static let speedPillInset: CGFloat = DS.Space.s6
         /// X2-D (15 dic 2026): de pie con negro bajo el video, el aviso va ahí; este es su aire con el video y con lo de abajo.
         static let speedPillBelowVideo: CGFloat = DS.Space.s4
+        /// El cambio de lugar del aviso (bajo el video ↔ adentro): fundido, también con «Reducir movimiento» (nunca viaja).
+        static let speedPillSwap = Animation.easeInOut(duration: DesignTokens.Motion.fast)
         /// En una pantalla de pie y chaparra (el Duo cerrado): más pegado al borde de arriba del video.
         static let speedPillInsetSquat: CGFloat = DS.Space.s2
         /// Ancho entre alto a partir del cual una pantalla de pie cuenta como chaparra (un iPhone ronda 0.46; el Duo cerrado, 0.69).

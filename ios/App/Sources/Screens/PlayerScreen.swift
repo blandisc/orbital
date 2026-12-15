@@ -281,7 +281,7 @@ struct PlayerScreen: View {
             // En vertical va justo debajo del video, a la derecha (donde sale con los controles); antes quedaba al pie de la
             // pantalla, lejos de la imagen. Con un error a la vista, no. Solo se queda unos segundos (`skipFloats`); luego se va y
             // vuelve con los controles al tocar la pantalla.
-            else if !controlsShown && !padlock.locked && ipod == nil && !failed(model) && model.skipFloats {
+            else if !controlsShown && skipIntroFloats(model) {
                 if landscape {
                     VStack { Spacer(); HStack { Spacer(); skipIntro(model) } }.padding(DS.Space.s6).transition(.opacity)
                 } else {
@@ -299,7 +299,7 @@ struct PlayerScreen: View {
             // IOS-16: nunca sobre la pantalla de un pedido o de un error (se encimaba con «Avisarme cuando esté»).
             // Ni mientras carga (Fernando, 6 nov): con la ruedita los controles se ven aunque estén «escondidos» y la tarjeta salía
             // dos veces, la de los controles y esta.
-            if let up = model.upNext, !padlock.locked, !dockState.subtitleDock, !model.phase.isFailed, model.phase != .preparing, !model.stillWatchingPrompt {
+            if let up = model.upNext, upNextFloats(model) {
                 if landscape {
                     // Cinta pegada al borde derecho (Fernando, 26 nov 2026, igual que la TV): sin aire a la derecha.
                     VStack { Spacer(); HStack { Spacer(); upNextCard(model, up, edge: true).onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { upNextTop = $0 } } }
