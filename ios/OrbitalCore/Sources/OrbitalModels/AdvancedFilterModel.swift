@@ -299,8 +299,13 @@ public final class AdvancedFilterModel: ObservableModel {
         // vacío esperaba una vista previa en cero que ya no llegaba (revisión 4 del 14 dic 2026).
         // Solo si TMDB dice cero (o no lo dijo): con «Sin lo que ya vi» y todo visto, o con Letterboxd o la duración quitándolo
         // todo, TMDB sí tiene títulos y una salida volvería a dar vacío (como el cajón, que solo la pide con cero).
-        if results.isEmpty, !failed, !isLoading, (count?.total ?? 0) == 0, !rescueIsCurrent, rescueTask == nil,
-           Self.countKey(searched ?? filter) == Self.countKey(filter) { scheduleRescue() }
+        // Con «Letterboxd» o «Mejor calificadas» el número llega aparte: se espera (si no, sin número parecía cero).
+        guard results.isEmpty, !failed, !isLoading else { return }
+        let asked = searched, run = generation
+        var total = count?.total
+        if total == nil, let cursor { total = await cursor.settledCount()?.total }
+        guard run == generation, searched == asked, results.isEmpty, !failed else { return }
+        if (total ?? 0) == 0, !rescueIsCurrent, rescueTask == nil, Self.countKey(searched ?? filter) == Self.countKey(filter) { scheduleRescue() }
     }
 
     /// Cuántos títulos nuevos trae cada «más» como mínimo: una pantalla llena.

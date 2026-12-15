@@ -84,9 +84,10 @@ extension DesignRulesTests {
             owner + #"\.(?:genres|excluded)\s*\.\s*(?:"# + walks + #")\b"#,
             #"(?:Array(?:\s*<[^>]*>)?|\[\s*\w+\s*\])\s*\(\s*"# + owner + #"\.(?:genres|excluded)\s*\)"#,
             #"\bfor\s+[^{]*?\bin\s+"# + owner + #"\.(?:genres|excluded)\b(?!\s*\.)"#,
-            // Todo `ForEach` sobre el catálogo: solo la cuadrícula para marcar, con `// genre-order: catálogo` en su renglón.
-            #"\bForEach\s*\(\s*(?:Tmdb\s*\.\s*)?filterGenres\b"#,
         ]
+        // Todo `ForEach` sobre el catálogo (también envuelto: `Array(Tmdb.filterGenres.enumerated())`): solo la cuadrícula para
+        // marcar, con `// genre-order: catálogo` en su renglón. La marca exime solo este patrón.
+        let forEachCatalog = #"\bForEach\s*\([^)]*\bfilterGenres\b"#
         // Dentro del filtro mismo, sin dueño.
         if file.hasPrefix("AdvancedFilter") {
             patterns.append(#"(?<![\w.])(?:genres|excluded)\s*\.\s*(?:"# + walks + #")\b"#)
@@ -96,10 +97,11 @@ extension DesignRulesTests {
         let lines = source.components(separatedBy: "\n")
         let code = withoutComments(source)
         var found: [String] = []
-        for p in patterns.map({ try! NSRegularExpression(pattern: $0, options: [.dotMatchesLineSeparators]) }) {
-            for m in p.matches(in: code, range: NSRange(code.startIndex..., in: code)) {
+        for (p, mark) in patterns.map({ ($0, genreOrderQueryMark) }) + [(forEachCatalog, genreOrderCatalogMark)] {
+            let regex = try! NSRegularExpression(pattern: p, options: [.dotMatchesLineSeparators])
+            for m in regex.matches(in: code, range: NSRange(code.startIndex..., in: code)) {
                 let line = code[..<Range(m.range, in: code)!.lowerBound].components(separatedBy: "\n").count
-                if lines[line - 1].contains(genreOrderQueryMark) || lines[line - 1].contains(genreOrderCatalogMark) { continue }
+                if lines[line - 1].contains(mark) { continue }
                 found.append("\(file):\(line)")
             }
         }
@@ -107,16 +109,19 @@ extension DesignRulesTests {
     }
 
     func testGenresAreSaidInTheOrderYouMarkedThem() throws {
-        var problems: [String] = []
+        var problems: [String] = [], catalogMarks: [String] = []
         for folder in ["ios/App/Sources", "ios/OrbitalCore/Sources"] {
             let root = repo.appendingPathComponent(folder)
             let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL }
                 .filter { $0.pathExtension == "swift" } ?? []
             XCTAssertFalse(files.isEmpty, folder)
             for file in files {
-                problems += Self.genreOrderProblems(in: try String(contentsOf: file, encoding: .utf8), file: file.lastPathComponent)
+                let text = try String(contentsOf: file, encoding: .utf8)
+                problems += Self.genreOrderProblems(in: text, file: file.lastPathComponent)
+                catalogMarks += text.components(separatedBy: "\n").filter { $0.contains(Self.genreOrderCatalogMark) }.map { _ in file.lastPathComponent }
             }
         }
+        XCTAssertEqual(catalogMarks, ["AdvancedFilterEditors.swift"], "la marca del catálogo es solo de la cuadrícula para marcar")
         XCTAssertEqual(problems, [], "géneros en el orden del catálogo: usa `chosenGenres` / `chosenExcluded`")
         // Y por nombre, sin contar comentarios: si vuelven al catálogo, esto falla.
         func source(_ path: String) throws -> String {
@@ -160,6 +165,9 @@ extension DesignRulesTests {
             // Revisión 6: lo marcado dicho en el orden del catálogo desde un `ForEach` sin marca, y `Array<String>(…)`.
             "ForEach(Tmdb.filterGenres, id: \\.slug) { g in if filter.genres.contains(g.slug) { Text(g.title) } }",
             "let p = Array<String>(f.genres)",
+            // Revisión 7: la marca del catálogo no exime otra cosa, y un `ForEach` envuelto también cuenta.
+            "let b = f.genres.sorted() " + Self.genreOrderCatalogMark,
+            "ForEach(Array(Tmdb.filterGenres.enumerated()), id: \\.offset) { i, g in if filter.genres.contains(g.slug) { Text(g.title) } }",
             // Un texto no tapa lo que sigue: varios renglones con `/*`, una interpolación con `//` y uno crudo con `\`.
             "let s = \"\"\"\n  /* no es comentario\n  \"\"\"\nlet b = f.genres.sorted()",
             "let s = \"\\(x ? \"//\" : \"y\")\"; let b = f.genres.sorted()",

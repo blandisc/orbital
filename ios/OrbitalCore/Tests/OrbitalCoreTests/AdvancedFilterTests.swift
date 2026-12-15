@@ -56,6 +56,21 @@ final class AdvancedFilterTests: XCTestCase {
         XCTAssertEqual(back, f)
     }
 
+    /// Lo guardado por otra versión: un campo que esta no entiende toma el valor de siempre y el resto del filtro se queda
+    /// (`c.saved`; revisión 7 del 14 dic 2026).
+    func testUnCampoDeOtraVersionNoTiraElFiltro() throws {
+        let json = #"{"genres":["terror"],"sort":"zz","fame":3,"length":null,"genreMatch":"x","genreOrder":5,"excludedOrder":[1]}"#
+        let f = try JSONDecoder().decode(AdvancedFilter.self, from: Data(json.utf8))
+        let fresh = AdvancedFilter()
+        XCTAssertEqual(f.genres, ["terror"])
+        XCTAssertEqual(f.sort, fresh.sort)
+        XCTAssertEqual(f.fame, fresh.fame)
+        XCTAssertEqual(f.length, fresh.length)
+        XCTAssertEqual(f.genreMatch, fresh.genreMatch)
+        XCTAssertEqual(f.genreOrder, ["terror"], "sin orden guardado, el del catálogo")
+        XCTAssertEqual(f.excludedOrder, [])
+    }
+
     func testGeneroEpocaYTiempoEnPeliculasYSeries() {
         var f = AdvancedFilter()
         f.genres = ["terror", "comedia"]; f.excluded = ["animacion"]

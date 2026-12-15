@@ -238,6 +238,26 @@ final class AdvancedFilterModelTests: XCTestCase {
         XCTAssertNil(model.rescueTask, "ninguna cuenta de la salida")
     }
 
+    /// Igual, ordenando por Letterboxd: el número llega aparte (`onCount`), después de las filas. El vacío lo espera antes de
+    /// decidir; sin número parecía cero y pedía las cuentas de la salida (revisión 7 del 14 dic 2026).
+    func testConElNumeroAparteElVacioLoEsperaAntesDePedirLaSalida() async throws {
+        let rig = try ServicesRig(tmdbKey: "K")
+        stockTMDB(rig)
+        func page(_ avg: String) -> Data { Data(#"<meta property="og:url" content="https://letterboxd.com/film/x/" /><meta name="twitter:data2" content="\#(avg) out of 5" /><body data-tmdb-id="1">"#.utf8) }
+        for id in 1...3 { rig.http.raw["https://letterboxd.com/imdb/tt000000\(id)/"] = page("3.\(id)") }
+        rig.http.holdFor = { url in
+            guard (url.removingPercentEncoding ?? url).contains("vote_count.gte=100") else { return }
+            try? await Task.sleep(nanoseconds: 800_000_000)   // el número, tarde
+        }
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        var f = movies(); f.minLetterboxd = 4.5; f.sort = .letterboxd; f.genres = ["terror"]
+        model.filter = f
+        await model.search()
+        XCTAssertTrue(model.results.isEmpty)
+        XCTAssertFalse(model.failed)
+        XCTAssertNil(model.rescueTask, "TMDB tiene títulos: ninguna cuenta de la salida")
+    }
+
     /// Letterboxd no contesta en la segunda página: esa página no se pierde en silencio; se ofrece «Reintentar» y al
     /// reintentar llega (30 nov 2026).
     func testUnaPaginaSinLetterboxdSePuedeReintentar() async throws {
