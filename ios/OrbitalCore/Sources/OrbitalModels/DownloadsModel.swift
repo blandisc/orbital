@@ -71,7 +71,11 @@ public final class DownloadsModel: ObservableModel {
         super.init()
     }
 
-    /// Escucha los cambios de la cola (la pantalla lo lanza en una tarea mientras está abierta).
+    private var lastSnapshot: [DownloadItem]?
+
+    /// Escucha los cambios de la cola: lo lanza en una tarea cada pantalla de Descargas mientras está a la vista. Antes solo la
+    /// portada de la Biblioteca, que al entrar a «Descargas» se queda detrás y deja de seguirlo: lo que terminaba se quedaba
+    /// en 99 % hasta salir y volver a entrar (Fer, 15 dic 2026).
     public func run() async {
         items = await services.downloads.all
         freeBytes = freeSpace()
@@ -79,6 +83,10 @@ public final class DownloadsModel: ObservableModel {
         // descarga nueva, en pausa, terminada o borrada) se pinta en el acto.
         var lastPaint = Date.distantPast
         for await snapshot in services.downloads.makeUpdates() {
+            // Cada pantalla de Descargas que está a la vista lo sigue (la portada se queda detrás al entrar y deja de
+            // seguirlo): si dos lo siguen a la vez, el mismo aviso se aplica una vez.
+            if snapshot == lastSnapshot { continue }
+            lastSnapshot = snapshot
             let now = Date()
             let snapshot = snapshot.filter { !deleting.contains($0.id) }
             if Self.shape(snapshot) == Self.shape(items), now.timeIntervalSince(lastPaint) < Self.progressInterval { continue }

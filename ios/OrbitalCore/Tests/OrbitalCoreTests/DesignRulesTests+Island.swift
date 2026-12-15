@@ -89,4 +89,16 @@ extension DesignRulesTests {
         XCTAssertLessThan(guardLine.lowerBound, request.lowerBound)
         XCTAssertTrue(source.contains("for live in Activity<DownloadActivityAttributes>.activities where"), "al quitarla, ninguna se queda viva")
     }
+
+    /// Lo que baja se ve al momento en la pantalla donde estás: cada destino de Descargas sigue la cola (la portada, al entrar,
+    /// se queda detrás y deja de seguirla; lo terminado se quedaba en 99 %, Fer, 15 dic 2026).
+    func testEveryDownloadsScreenFollowsTheQueue() throws {
+        let source = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/DownloadsView.swift"))
+        for route in ["DownloadSeriesRoute", "DownloadSeasonRoute", "Part"] {
+            let start = try XCTUnwrap(source.range(of: ".navigationDestination(for: \(route).self)"), route)
+            let rest = source[start.upperBound...]
+            let end = rest.range(of: ".navigationDestination(for:")?.lowerBound ?? rest.endIndex
+            XCTAssertTrue(rest[..<end].contains("await observer.model.run()"), "\(route): sigue la cola mientras está a la vista")
+        }
+    }
 }

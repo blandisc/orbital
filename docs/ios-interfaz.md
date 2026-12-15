@@ -2235,9 +2235,17 @@ lleva la lista.
 ### Una descarga no se traba al final
 
 Un pedazo que se queda sin datos se nota pronto (antes de que iOS dé por atorada la tarea y avise «error») y se vuelve a pedir
-ya, solo, desde lo que ya trae; uno que gotea (a menos de 1/8 de lo mejor que dio esa descarga) también; cuando iOS vence su tarea se le contesta en ese
-momento (Fer, 15 dic 2026: «siempre aparece un error descargando… se traba en los últimos segundos»).
-`testADownloadDoesNotStallAtTheEndNorLeaveAnError`.
+ya, solo, desde lo que ya trae; uno que gotea (a menos de 1/8 de sus compañeros que bajan en ese momento, o de lo mejor que
+dio esa descarga cuando va solo) también; si todos van lentos a la vez (saliste de la app, la red), no se toca ninguno: al
+salir iOS los frena juntos y volver a pedirlos todos dejaba la descarga a la mitad (Fer, 15 dic 2026: «se trabó la mitad»).
+Cuando iOS vence su tarea se le contesta en ese momento (Fer, 15 dic 2026: «siempre aparece un error descargando… se traba en
+los últimos segundos»). `testADownloadDoesNotStallAtTheEndNorLeaveAnError`.
+
+### Lo que baja se ve al momento en la pantalla donde estás
+
+Toda pantalla de Descargas sigue la cola mientras está a la vista: el avance corre y lo que termina pasa a «Listas» sin salir
+y volver a entrar. Antes solo la portada de la Biblioteca la seguía y, al entrar a «Descargas», se quedaba detrás y dejaba de
+seguirla: lo terminado se quedaba en 99 % (Fer, 15 dic 2026). `testEveryDownloadsScreenFollowsTheQueue`.
 
 ### Una descarga, un aviso
 

@@ -67,8 +67,8 @@ struct DownloadsView: View {
         content
             .titleDestinations()
             .navigationDestination(for: SettingsRoute.self) { _ in SettingsView() }
-            .navigationDestination(for: DownloadSeriesRoute.self) { DownloadSeriesView(observer: observer, metaID: $0.metaID) }
-            .navigationDestination(for: DownloadSeasonRoute.self) { DownloadSeasonView(observer: observer, metaID: $0.metaID, season: $0.season) }
+            .navigationDestination(for: DownloadSeriesRoute.self) { DownloadSeriesView(observer: observer, metaID: $0.metaID).task { await observer.model.run() } }
+            .navigationDestination(for: DownloadSeasonRoute.self) { DownloadSeasonView(observer: observer, metaID: $0.metaID, season: $0.season).task { await observer.model.run() } }
             .navigationDestination(for: MiMediaTitleRoute.self) { MiMediaTitleView(observer: media, id: $0.id) }
             .navigationDestination(for: MiMediaFolderRoute.self) { MiMediaFolderView(observer: media, path: $0.path) }
             .navigationDestination(for: SavedListRoute.self) { SavedListScreen(observer: saved, listID: $0.id) }
@@ -81,6 +81,7 @@ struct DownloadsView: View {
                     if part == .media { MiMediaView(observer: media) { EmptyView() }.readableListWidth() }
                     else { phoneList(observer.model) }
                 }
+                .task { await observer.model.run() }   // la portada, ya detrás, deja de seguir las descargas
                 .scrollContentBackground(.hidden).background(Backdrop(tint: tint.colors))
                 .dsInlineTitle(part == .media ? Text("Mi media") : LibraryHome.deviceTitle)
                 .onAppear { shownPart = part; seeing(part == .phone) }
