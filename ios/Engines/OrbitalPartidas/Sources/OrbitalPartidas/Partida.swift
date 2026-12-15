@@ -32,13 +32,30 @@ public struct Partida: Sendable {
         Partida(id: id, root: guardado.deletingLastPathComponent(), folders: [.init(tv: enTV, here: guardado.lastPathComponent)])
     }
 
-    /// Los archivos de la partida que hay aquí, con el nombre que tienen en la TV.
+    /// Los archivos de la partida que hay aquí, con el nombre que tienen en la TV. Lee cada archivo entero (una partida de
+    /// Switch o de GameCube pesa decenas de MB): quien ya la leyó pasa lo leído, no la vuelve a leer (ronda 6).
     public func read(_ fm: FileManager = .default) throws -> [String: Data] {
+        Self.lecturas.sumar(root.path)
         var out: [String: Data] = [:]
+        try recorrer(fm) { nombre, url in out[nombre] = try Data(contentsOf: url) }
+        return out
+    }
+
+    /// Los nombres (los de la TV) de los archivos de la partida que hay aquí, sin leerlos.
+    func nombres(_ fm: FileManager = .default) throws -> [String] {
+        var out: [String] = []
+        try recorrer(fm) { nombre, _ in out.append(nombre) }
+        return out
+    }
+
+    /// Para las pruebas: cuántas veces se leyó entera cada partida (por su carpeta), de cualquier camino.
+    static let lecturas = LecturasDePartida()
+
+    private func recorrer(_ fm: FileManager, _ cada: (String, URL) throws -> Void) throws {
         for folder in folders {
             let base = folder.here.isEmpty ? root : root.appendingPathComponent(folder.here)
             if !isDirectory(base, fm) {  // un archivo suelto (el disco de Xbox) o nada todavía
-                if fm.fileExists(atPath: base.path), match(base.lastPathComponent) { out[folder.tv] = try Data(contentsOf: base) }
+                if fm.fileExists(atPath: base.path), match(base.lastPathComponent) { try cada(folder.tv, base) }
                 continue
             }
             guard let walker = fm.enumerator(at: base, includingPropertiesForKeys: [.isRegularFileKey]) else { continue }
@@ -46,10 +63,9 @@ public struct Partida: Sendable {
                 guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
                       match(url.lastPathComponent) else { continue }
                 let rel = String(url.standardizedFileURL.path.dropFirst(base.standardizedFileURL.path.count + 1))
-                out[folder.tv.isEmpty ? rel : "\(folder.tv)/\(rel)"] = try Data(contentsOf: url)
+                try cada(folder.tv.isEmpty ? rel : "\(folder.tv)/\(rel)", url)
             }
         }
-        return out
     }
 
     /// Pone aquí la partida que llegó de la TV: primero todo a un lado, luego en su lugar; lo de antes que ya no viene se
@@ -68,7 +84,7 @@ public struct Partida: Sendable {
                 targets.append((rest.isEmpty ? base : base.appendingPathComponent(rest), data))
             }
         }
-        let old = try read(fm).keys
+        let old = try nombres(fm)   // solo los nombres: leerla entera otra vez sobraba (ronda 6)
         let stage = root.appendingPathComponent(".orbital-partida-\(UUID().uuidString)")
         try fm.createDirectory(at: stage, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: stage) }
@@ -176,4 +192,12 @@ public enum PartidaPaso: Equatable, Sendable {
         if aqui == acordada { return .traer }             // solo cambió la de la TV
         return .preguntar                                 // cambiaron las dos (o nunca se juntaron): E4-A
     }
+}
+
+/// Cuántas lecturas enteras lleva cada partida, con candado (las lecturas van fuera del hilo principal).
+final class LecturasDePartida: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cuentas: [String: Int] = [:]
+    func sumar(_ clave: String) { lock.withLock { cuentas[clave, default: 0] += 1 } }
+    func cuantas(_ partida: Partida) -> Int { lock.withLock { cuentas[partida.root.path] ?? 0 } }
 }

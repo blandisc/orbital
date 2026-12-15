@@ -104,13 +104,19 @@ final class ImportarTests: XCTestCase {
         XCTAssertEqual(subidas.map(\.datos), [deAqui, deDelta], "la de antes no se pierde")
     }
 
-    /// Ronda 4 (y 5, que pidió que dijera lo que cuida): la del iPhone de antes en blanco (Kirby) nunca sube, aunque la TV
-    /// tenga otra: no hay nada que cuidar. Solo sube la que llega.
+    /// Ronda 4 (y 5 y 6, que pidieron que dijera lo que cuida y que fallara sin el arreglo): la del iPhone de antes en blanco
+    /// (Kirby) nunca sube, aunque la TV tenga otra: no hay nada que cuidar. Solo sube la que llega. `subir` ya rechaza una
+    /// en blanco sin llegar a la TV, así que mirar los PUT no basta: se cuentan los intentos (`PartidasTV.intentos`), y sin
+    /// el arreglo de la ronda 4 (`!PartidaHash.enBlanco(antes)` en `importar`) aquí sale uno en blanco.
     func testABlankEarlierSaveIsNeverUploaded() async throws {
-        try Data(count: 8 * 1024).write(to: root.appendingPathComponent("juego/\(nombre)"))
-        _ = try await importar(tv: tv(actual: deAqui))
-        XCTAssertFalse(subidas.contains { PartidaHash.enBlanco([nombre: $0.datos]) }, "ningún PUT lleva una en blanco")
-        XCTAssertEqual(subidas.map(\.datos), [deDelta], "solo la que llega")
+        for blanco in [Data(count: 8 * 1024), Data(repeating: 0xFF, count: 32 * 1024)] {
+            PartidasTV.intentos.vaciar(); subidas = []
+            try blanco.write(to: root.appendingPathComponent("juego/\(nombre)"))
+            _ = try await importar(tv: tv(actual: deAqui))
+            XCTAssertEqual(PartidasTV.intentos.de(partida.id), [false], "un solo intento, el de la que llega; ninguno en blanco")
+            XCTAssertEqual(subidas.map(\.datos), [deDelta], "solo la que llega")
+        }
+        PartidasTV.intentos.vaciar()
     }
 
     /// Ronda 3, M2: si no hay nada que subir, se acuerda con la cuenta (como al mandarla), no escribiendo a un lado.

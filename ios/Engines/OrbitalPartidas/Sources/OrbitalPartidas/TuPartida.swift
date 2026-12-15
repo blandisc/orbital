@@ -251,7 +251,7 @@ extension OrbitalPartidas {
         } else if let remota, remota.hash == nueva {
             // La TV ya tiene esta misma y no hay otra que cuidar: nada que subir (antes la volvía a mandar y quedaba repetida
             // entre las anteriores). Se acuerda como si se hubiera mandado.
-            sync.yaEsLaDeLaTV(partida, remota)
+            sync.yaEsLaDeLaTV(partida, remota, aqui: [nombre: datos])
             return .enLaTV
         }
         return await sync.forzar(partida, .aqui, tv: tv) ? .enLaTV : .soloAqui

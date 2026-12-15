@@ -22,15 +22,25 @@ public struct TVLink: Codable, Sendable, Equatable {
 
     /// La demostración de Orbital: la TV vive solo en memoria y el llavero compartido (que leen las apps de consola) nunca se
     /// lee ni se escribe (ronda 3 de la revisión del 14 dic 2026: la demo escribía ahí y, sin su TV de mentira, usaba la tuya).
-    nonisolated(unsafe) public static var soloEnMemoria = false
-    nonisolated(unsafe) public static var enMemoria: TVLink?
-    /// Con `soloEnMemoria`, lo que iría al llavero compartido (`estado.<id>`, `bajada.<juego>`), por cuenta. Se toca desde
-    /// el hilo principal, la cola de las bajadas y la lectura de Orbital: con candado y siempre en copias (ronda 5).
-    public static var memoria: [String: Data] {
-        get { candado.withLock { _memoria } }
-        set { candado.withLock { _memoria = newValue } }
+    /// Las tres se tocan desde el hilo principal, la cola de las bajadas y la lectura de Orbital: todas con el mismo candado
+    /// (rondas 5 y 6).
+    public static var soloEnMemoria: Bool {
+        get { candado.withLock { _soloEnMemoria } }
+        set { candado.withLock { _soloEnMemoria = newValue } }
     }
+    public static var enMemoria: TVLink? {
+        get { candado.withLock { _enMemoria } }
+        set { candado.withLock { _enMemoria = newValue } }
+    }
+    /// Con `soloEnMemoria`, lo que iría al llavero compartido (`estado.<id>`, `bajada.<juego>`), por cuenta, en una copia. De
+    /// solo lectura: se escribe con `guardar` (una cuenta a la vez, con el candado), nunca reemplazándola entera (ronda 6: un
+    /// `memoria[c] = x` desde fuera era leer, cambiar y escribir sin candado, y perdía lo que otro hilo guardó en medio).
+    public static var memoria: [String: Data] { candado.withLock { _memoria } }
+    /// Para las pruebas: la memoria de la demo, vacía.
+    static func vaciarMemoria() { candado.withLock { _memoria = [:] } }
     private static let candado = NSLock()
+    nonisolated(unsafe) private static var _soloEnMemoria = false
+    nonisolated(unsafe) private static var _enMemoria: TVLink?
     nonisolated(unsafe) private static var _memoria: [String: Data] = [:]
     /// Con `soloEnMemoria`, en lugar de la carpeta compartida (`CarpetaCompartida.juegos`): sus hermanas (`Elecciones/`,
     /// `Fotos/`) caen al lado. En el simulador: `<contenedor de Orbital>/tmp/orbital-demo/Juegos`.
@@ -214,6 +224,10 @@ public struct PartidasTV: Sendable {
         return ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["hash"] as? String ?? ""
     }
 
+    /// Para las pruebas: cada intento de subir, también los que esta misma función rechaza por en blanco (así una prueba ve
+    /// si quien llama la cuida o solo se salva por esta red; ronda 6).
+    static let intentos = IntentosDeSubida()
+
     public func bajar(_ id: String) async throws -> [String: Data] {
         let (data, _) = try await send(try request("/api/saves/\(id)/bundle"))
         return try StoredZip.read(data)
@@ -223,6 +237,7 @@ public struct PartidasTV: Sendable {
     /// (`played_at`, PH-A; una TV de antes no lo lee). `permitirEnBlanco`: solo si elegiste a propósito empezar de cero.
     public func subir(_ id: String, _ files: [String: Data], base: String?, force: Bool = false, jugada: Date? = nil,
                       permitirEnBlanco: Bool = false) async throws -> String {
+        Self.intentos.anotar(id, enBlanco: PartidaHash.enBlanco(files))
         // Ni con `force`: una en blanco no es tu avance (la TV con PH-A también la rechaza: es la segunda red).
         guard permitirEnBlanco || !PartidaHash.enBlanco(files) else { throw TVFalla.enBlanco }
         var query = [URLQueryItem(name: "base", value: base ?? "")]
@@ -234,6 +249,15 @@ public struct PartidasTV: Sendable {
         let (data, _) = try await send(req, body: StoredZip.make(files))
         return ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["hash"] as? String ?? PartidaHash.of(files)
     }
+}
+
+/// Los intentos de subir de `PartidasTV.subir`, por partida, con candado (las subidas no van en el hilo principal).
+final class IntentosDeSubida: @unchecked Sendable {
+    private let lock = NSLock()
+    private var lista: [(id: String, enBlanco: Bool)] = []
+    func anotar(_ id: String, enBlanco: Bool) { lock.withLock { lista.append((id, enBlanco)) } }
+    func de(_ id: String) -> [Bool] { lock.withLock { lista.filter { $0.id == id }.map(\.enBlanco) } }
+    func vaciar() { lock.withLock { lista = [] } }
 }
 
 /// El que junta las partidas de esta app con la TV: al abrir trae (o manda lo pendiente) y al salir manda.
@@ -400,12 +424,12 @@ public final class OrbitalPartidas {
     /// otra ya la trajo (la nueva suele acordar la misma huella, así que comparar la huella no basta; revisión de ace35574f).
     static private(set) var acuerdos: [String: Int] = [:]
     /// La de aquí ya es la de la TV (`importar` trajo la misma): se acuerda como si se hubiera mandado, con su cuenta, su
-    /// `PartidaEstado` y la elección cumplida.
-    func yaEsLaDeLaTV(_ partida: Partida, _ remota: TVPartida) {
+    /// `PartidaEstado` y la elección cumplida. `aqui`: lo que quedó aquí (ya leído o recién escrito; no se vuelve a leer).
+    func yaEsLaDeLaTV(_ partida: Partida, _ remota: TVPartida, aqui: [String: Data]) {
         acordar(partida.id, remota.hash)
         Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
         ultimo[partida.id] = "al día"
-        informar(partida, remota)
+        informar(partida, remota, aqui: aqui)
     }
 
     /// Al abrir, cada partida vacía o en blanco aquí olvida lo acordado, antes de hablar con la TV (y aunque no se hable):
@@ -555,12 +579,15 @@ public final class OrbitalPartidas {
         do {
             let aqui = try partida.read()
             let tvAhora: TVPartida
+            /// Lo que queda aquí: lo que llegó o lo que se mandó (`informar` no vuelve a leer el disco, con el juego ya corriendo).
+            var queda = aqui
             switch cual {
             case .tv:
                 let remota = try await tv.info(partida.id)
                 let files = try await tv.bajar(partida.id)
                 guard !files.isEmpty, !detenida, !Task.isCancelled else { return false }
                 try traer(partida, files, respaldo: aqui, fecha: remota.updated, remota: remota)
+                queda = files
                 tvAhora = remota
                 ultimo[partida.id] = "elegiste la de la TV"
             case .aqui:
@@ -601,7 +628,7 @@ public final class OrbitalPartidas {
                 ultimo[partida.id] = "elegiste la de aquí"
             }
             Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
-            informar(partida, tvAhora)
+            informar(partida, tvAhora, aqui: queda)
             return true
         } catch {
             return false
@@ -621,6 +648,9 @@ public final class OrbitalPartidas {
             try? await Task.sleep(for: Self.sondeo)
         }
         guard Self.forzando[partida.id] == nil else {
+            // Ronda 6: esta salida temprana también olvida lo acordado si aquí está en blanco (como abrir sin TV); si no, lo
+            // que juegues sobre la en blanco subía callado encima de la de la TV.
+            if alAbrir { await olvidarLasEnBlanco([partida]) }
             ultimo[partida.id] = "pendiente para la próxima vez que abras"
             return
         }
@@ -631,9 +661,17 @@ public final class OrbitalPartidas {
         var tvAhora: TVPartida?
         /// Una sesión vieja que llega tarde cuando otra ya acordó: no toca nada (ni la nota ni el estado de la nueva; ronda 4).
         var callar = false
-        defer { if !callar { informar(partida, tvAhora ?? remota) } }
+        /// Lo que hay aquí, leído una sola vez (y lo que llegó, si se trajo). nil: no se pudo leer (ronda 6).
+        var contenido: [String: Data]?
+        defer { if !callar { informar(partida, tvAhora ?? remota, aqui: contenido) } }
         do {
-            let aqui = try partida.read()
+            let aqui: [String: Data]
+            do { aqui = try partida.read() } catch {
+                // Protegida o a medio escribir: no es «sin TV» ni cuenta como vacía; lo acordado y lo informado se quedan.
+                ultimo[partida.id] = Self.sinLeerNota
+                return
+            }
+            contenido = aqui
             let hashAqui = PartidaHash.of(aqui)
             // Al abrir sin partida aquí (o en blanco) se olvida lo acordado antes de todo: si la de la TV no llega (tarde, con
             // error, sin TV, la sesión detenida…), lo que juegues y lo de la TV quedan distintos de lo acordado y se pregunta
@@ -644,9 +682,11 @@ public final class OrbitalPartidas {
             remota = try await tv.info(partida.id)
             guard let remota else { return }
             var paso = PartidaPaso.decidir(aqui: hashAqui, tv: remota.hash, acordada: acordada(partida.id))
-            // La de la TV en blanco y la de aquí con avance: no hay nada que cuidar allá, se manda (sin preguntar). Pasa con un
-            // juego nuevo abierto sin TV: lo acordado, la en blanco, se olvidó al abrir (ronda 5).
-            if remota.blank == true, !enBlancoAqui, paso == .preguntar {
+            // La de la TV en blanco y la de aquí con avance: no hay nada que cuidar allá, se manda, sin preguntar ni traer la
+            // en blanco (que además nunca cae encima de una con datos). Pasa con un juego nuevo abierto sin TV: lo acordado,
+            // la en blanco, se olvidó al abrir (ronda 5); y cuando la TV volvió a una en blanco con la de aquí sin cambios
+            // (`.traer`; ronda 6, decisión: se manda). Antes de ver una elección: con la TV en blanco no hay qué elegir.
+            if remota.blank == true, !enBlancoAqui, paso == .preguntar || paso == .traer {
                 acordar(partida.id, remota.hash); paso = .mandar
             }
             // La de aquí en blanco (el núcleo la creó al abrir sin partida, o la de la TV no llegó a tiempo) nunca sube encima
@@ -683,6 +723,7 @@ public final class OrbitalPartidas {
                         ultimo[partida.id] = "pendiente para la próxima vez que abras"; return
                     }
                     try traer(partida, files, respaldo: aqui, fecha: remota.updated, remota: remota)
+                    contenido = files
                     Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
                     ultimo[partida.id] = "elegiste la de la TV"
                     return
@@ -717,6 +758,7 @@ public final class OrbitalPartidas {
                     break
                 }
                 try traer(partida, files, respaldo: aqui, fecha: remota.updated, remota: remota)
+                contenido = files
                 Eleccion.cumplida(partida: partida.id, raiz: raizCompartida)
                 ultimo[partida.id] = "traída de la TV"
             case .preguntar where alAbrir:
@@ -739,6 +781,7 @@ public final class OrbitalPartidas {
                         tvLaProxima(elegida, partida); break
                     }
                     try traer(partida, files, respaldo: aqui, fecha: remota.updated, remota: remota)
+                    contenido = files
                     ultimo[partida.id] = "elegiste la de la TV"
                 case nil:
                     ultimo[partida.id] = "pendiente: se pregunta la próxima vez"
@@ -780,17 +823,19 @@ public final class OrbitalPartidas {
     }
     /// Lo último que se informó de cada partida (también con `informa` apagado, para las pruebas).
     private(set) var informado: [String: PartidaEstado] = [:]
-    private func informar(_ partida: Partida, _ remota: TVPartida?) {
+    /// `contenido`: lo que hay aquí, ya leído (ronda 6: se leía otra vez entera). nil si no se pudo leer: se queda la huella
+    /// que se informó antes (decir «sin partida» haría creer a Orbital que no hay nada que cuidar).
+    private func informar(_ partida: Partida, _ remota: TVPartida?, aqui contenido: [String: Data]?) {
+        let antes = informa ? PartidaEstado.leer(partida.id) : informado[partida.id]
         // En blanco cuenta como sin partida: así Orbital dice «por traer» y no pregunta cuál seguir (ronda 4: preguntaba, y
         // elegir «la del iPhone» no se cumplía porque la en blanco nunca sube).
         // Las dos en blanco sí están juntas (ronda 5: decía «por traer»).
-        let aqui = (try? partida.read()).map { aqui -> String in
+        let aqui = contenido.map { aqui -> String in
             let hash = PartidaHash.of(aqui)
             guard aqui.isEmpty || PartidaHash.enBlanco(aqui) else { return hash }
             if remota?.blank == true, let tv = remota?.hash { return tv }
             return hash == remota?.hash ? hash : ""
-        } ?? ""
-        let antes = informa ? PartidaEstado.leer(partida.id) : informado[partida.id]
+        } ?? antes?.aqui ?? ""
         let estado = PartidaEstado(aqui: aqui, acordada: acordada(partida.id) ?? "", nota: ultimo[partida.id] ?? "",
                                    fecha: Date().timeIntervalSince1970, tv: remota?.hash ?? antes?.tv,
                                    tvFecha: remota.map { $0.updated } ?? antes?.tvFecha,
@@ -820,6 +865,7 @@ public final class OrbitalPartidas {
         avisar(Textos.tvLaProxima, Textos.tvLaProximaDetalle)
     }
     static let enBlancoNota = "en blanco: no se junta encima de una con datos"
+    static let sinLeerNota = "no se pudo leer la partida de aquí: se intenta la próxima vez"
     static let tvTardeNota = "pendiente para la próxima vez que abras"
     static let tvLaProximaNota = "elegiste la de la TV: llega al abrir si no juegas; si juegas, se pregunta otra vez"
 

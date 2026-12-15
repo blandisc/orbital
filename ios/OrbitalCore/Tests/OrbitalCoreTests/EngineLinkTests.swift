@@ -17,6 +17,18 @@ final class EngineLinkTests: XCTestCase {
         XCTAssertEqual(states, ["pikmin": .init(aqui: "a1", acordada: "a1", nota: "mandada a la TV", fecha: 1_764_500_000)])
     }
 
+    /// La memoria de la demo la pone el hilo principal y la lee una tarea aparte (`GameStates.readSnapshot`). Sin `@Sendable`
+    /// en `enMemoria`, el cierre quedaba atado al hilo principal y leerlo desde la tarea cerraba la app (14 dic 2026, caso 3
+    /// de Kirby al «Usar esta partida»). Esta prueba se cae sin la marca.
+    @MainActor func testTheDemoMemoryIsReadOffTheMainThread() async {
+        let memoria = ["estado.demo": Data(#"{"aqui":"a","acordada":"a","nota":"n","fecha":1}"#.utf8)]
+        // Como la demo (`SaveImport.demoTV`): un `map` adentro. Ese cierre de adentro es el que revisaba el hilo y se caía.
+        EngineLink.enMemoria = { memoria.map { ($0.key, $0.value) } }
+        defer { EngineLink.enMemoria = nil }
+        let leidos = await Task.detached { EngineLink.states().saves.keys.sorted() }.value
+        XCTAssertEqual(leidos, ["demo"])
+    }
+
     func testNothingWithoutTVOrKey() {
         XCTAssertNil(EngineLink.payload(base: nil, key: "od1.a.b"))
         XCTAssertNil(EngineLink.payload(base: URL(string: "https://x"), key: ""))

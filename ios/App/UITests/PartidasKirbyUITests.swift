@@ -1,0 +1,76 @@
+import XCTest
+
+/// Kirby, caso 3 (14 dic 2026, rondas 3–7): «Traer de Archivos» con una partida de antes distinta, contra una TV de mentira
+/// (`-demo-partidas-tv`, TEST_RUNNER_TVFALSA, que cuenta en `/control` lo que le llega). La de antes sube primero (queda
+/// entre las anteriores de la TV) y la que llega gana. Sin la TV de mentira no corre. Las capturas van a `CAPTURAS`
+/// (TEST_RUNNER_CAPTURAS) con el prefijo `PREFIJO` (TEST_RUNNER_PREFIJO).
+final class PartidasKirbyUITests: XCTestCase {
+    let tv = ProcessInfo.processInfo.environment["TVFALSA"] ?? "http://127.0.0.1:8791"
+    let carpeta = ProcessInfo.processInfo.environment["CAPTURAS"] ?? NSTemporaryDirectory()
+    let prefijo = ProcessInfo.processInfo.environment["PREFIJO"] ?? "r7"
+
+    private func shot(_ name: String) {
+        try? XCUIScreen.main.screenshot().pngRepresentation
+            .write(to: URL(fileURLWithPath: carpeta).appendingPathComponent("\(prefijo)-\(name).png"))
+    }
+
+    /// Lo que la TV de mentira dice que recibió: cada subida (con `force`) y sus anteriores.
+    private func control() throws -> (puts: [[String: Any]], history: [String], hash: String) {
+        let data = try Data(contentsOf: URL(string: "\(tv)/control")!)
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return (json["puts"] as? [[String: Any]] ?? [], json["history"] as? [String] ?? [], json["hash"] as? String ?? "")
+    }
+
+    private func text(_ app: XCUIApplication, _ part: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+    }
+
+    func test3BringFromFilesKeepsTheDifferentEarlierOne() throws {
+        continueAfterFailure = true
+        let antes = try control()
+        XCTAssertTrue(antes.puts.isEmpty, "la TV de mentira empieza sin subidas")
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-games", "-demo-tab", "4", "-demo-game", "emerald",
+                               "-demo-partidas-tv", tv]
+        app.launch()
+        let row = app.buttons["game-saves-row"]
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        row.tap()
+        XCTAssertTrue(app.staticTexts["En la TV"].waitForExistence(timeout: 10))
+        sleep(2)
+        shot("3a-partidas-antes")
+        let bring = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Traer de Archivos")).firstMatch
+        for _ in 0..<4 where !(bring.exists && bring.isHittable) { app.staticTexts["En la TV"].swipeUp(); sleep(1) }
+        XCTAssertTrue(bring.waitForExistence(timeout: 5), "Traer de Archivos")
+        bring.tap()
+        let file = text(app, "Pokemon Esmeralda delta")
+        if !file.waitForExistence(timeout: 12) {
+            let onMy = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "On My", "En mi")).firstMatch
+            if !onMy.waitForExistence(timeout: 3) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.896, dy: 0.919)).tap(); sleep(2) }
+            if onMy.waitForExistence(timeout: 5) { onMy.tap(); sleep(2) }
+        }
+        XCTAssertTrue(file.waitForExistence(timeout: 8), "el .sav en Archivos")
+        shot("3b-archivos")
+        file.tap()
+        XCTAssertTrue(app.staticTexts["¿Usar esta partida?"].waitForExistence(timeout: 8))
+        shot("3c-usar-esta-partida")
+        app.buttons["Usar esta partida"].tap()
+        XCTAssertTrue(text(app, "llegó de tu iPhone").waitForExistence(timeout: 15), "la de ahora vino del iPhone")
+        XCTAssertEqual(app.state, .runningForeground, "la app sigue abierta (antes se cerraba aquí)")
+        sleep(2)
+        shot("3d-gano")
+        // La TV recibió dos: primero la de antes (distinta) y luego la que llega; la de antes queda entre sus anteriores.
+        let despues = try control()
+        XCTAssertEqual(despues.puts.count, 2, "la de antes y la que llega")
+        XCTAssertEqual(despues.puts.compactMap { $0["force"] as? String }, ["true", "true"])
+        if despues.puts.count == 2, let deAntes = despues.puts[0]["hash"] as? String, let nueva = despues.puts[1]["hash"] as? String {
+            XCTAssertNotEqual(deAntes, nueva)
+            XCTAssertEqual(despues.hash, nueva, "la que llega es la de ahora")
+            XCTAssertEqual(despues.history.first, deAntes, "la de antes, la anterior más nueva")
+        }
+        let anterior = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Anterior")).firstMatch
+        for _ in 0..<4 where !(anterior.exists && anterior.isHittable) { app.staticTexts["En la TV"].swipeUp(); sleep(1) }
+        XCTAssertTrue(anterior.waitForExistence(timeout: 5), "la de antes se puede regresar desde Partidas")
+        shot("3e-anteriores")
+    }
+}

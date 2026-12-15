@@ -120,8 +120,10 @@ public enum EngineLink {
     }
 
     /// La demostración: lo que las apps de consola dejarían en el llavero compartido viene de memoria (`TVLink.memoria` de
-    /// OrbitalPartidas) y el llavero nunca se lee (ronda 4 de la revisión del 14 dic 2026).
-    nonisolated(unsafe) public static var enMemoria: (() -> [(String, Data)])?
+    /// OrbitalPartidas) y el llavero nunca se lee (ronda 4 de la revisión del 14 dic 2026). `@Sendable`: se llama fuera del
+    /// hilo principal (`GameStates.readSnapshot`); sin la marca, el cierre que pone la demo desde el hilo principal quedaba
+    /// atado a él y la app se cerraba al «Usar esta partida» (caso 3 de Kirby, 14 dic 2026).
+    nonisolated(unsafe) public static var enMemoria: (@Sendable () -> [(String, Data)])?
 
     static func sharedItems() -> [(String, Data)] {
         if let enMemoria { return enMemoria() }

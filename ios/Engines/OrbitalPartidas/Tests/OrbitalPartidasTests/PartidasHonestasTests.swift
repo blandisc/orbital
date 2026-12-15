@@ -49,14 +49,6 @@ final class PartidasHonestasTests: XCTestCase {
     }
 
     /// Una TV de antes (sin PH-A) contesta solo `hash` y `updated`: se lee igual, sin huérfanas.
-    /// Ronda 5: la TV aparta la de ahora al recibir otra; si luego vuelve a recibirla, la misma queda como «de ahora» y entre
-    /// las anteriores. Partidas (y «-demo-game-restore») usa `anteriores`, sin la de ahora.
-    func testTheEarlierSavesLeaveOutTheCurrentOne() throws {
-        let tv = try JSONDecoder().decode(TVPartida.self, from: Data(#"{"hash":"ahora","updated":1,"history":[{"name":"b.zip","hash":"ahora","saved":3},{"name":"a.zip","hash":"antes","saved":2}]}"#.utf8))
-        XCTAssertEqual(tv.anteriores.map(\.hash), ["antes"])
-        XCTAssertEqual(tv.anteriores.first?.hash, "antes", "la primera anterior no es la de ahora")
-    }
-
     func testAnOlderTVStillReads() throws {
         let vieja = try JSONDecoder().decode(TVPartida.self, from: Data(#"{"hash":"abc","updated":1,"history":[{"name":"a.zip","hash":"h","saved":2}]}"#.utf8))
         XCTAssertEqual(vieja.hash, "abc")

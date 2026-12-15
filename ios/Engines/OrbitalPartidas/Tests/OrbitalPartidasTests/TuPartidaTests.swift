@@ -243,6 +243,24 @@ final class TuPartidaTests: XCTestCase {
         XCTAssertEqual(info.history, [TVPartida.Anterior(name: "20261130-1-abc.zip", hash: "abc", saved: 2.5)])
         XCTAssertNil(try JSONDecoder().decode(TVPartida.self, from: Data(#"{"hash":"h","updated":null}"#.utf8)).history, "una TV de antes")
     }
+
+    /// Rondas 5 y 6: la TV aparta la de ahora al recibir otra; si luego vuelve a recibirla, la misma queda como «de ahora» y
+    /// también entre las anteriores, en cualquier lugar de la lista (y más de una vez). Partidas (y «-demo-game-restore») usa
+    /// `anteriores`: todas las demás, en el orden de la TV, sin la de ahora. Tomar «la primera» o quitar solo la primera no
+    /// basta: la de ahora va en medio y la primera no es ella.
+    func testTheEarlierSavesLeaveOutTheCurrentOne() throws {
+        func anteriores(_ hash: String, _ historia: [String]) throws -> [String] {
+            let lista = historia.enumerated().map { #"{"name":"\#($0.offset).zip","hash":"\#($0.element)","saved":\#(10 - $0.offset)}"# }
+            let json = #"{"hash":"\#(hash)","updated":1,"history":[\#(lista.joined(separator: ","))]}"#
+            return try JSONDecoder().decode(TVPartida.self, from: Data(json.utf8)).anteriores.map(\.hash)
+        }
+        XCTAssertEqual(try anteriores("ahora", ["c", "ahora", "b", "ahora", "a"]), ["c", "b", "a"], "en medio y repetida")
+        XCTAssertEqual(try anteriores("ahora", ["ahora", "b"]), ["b"], "la primera es la de ahora")
+        XCTAssertEqual(try anteriores("ahora", ["b", "a"]), ["b", "a"], "sin la de ahora, todas: no se quita la primera")
+        XCTAssertEqual(try anteriores("ahora", ["ahora"]), [], "solo la de ahora: no hay anteriores")
+        XCTAssertEqual(try JSONDecoder().decode(TVPartida.self, from: Data(#"{"hash":"h","updated":1}"#.utf8)).anteriores, [],
+                       "una TV de antes, sin historia")
+    }
 }
 
 /// Una TV de partidas en memoria (lo justo de orbital/api/saves.py).

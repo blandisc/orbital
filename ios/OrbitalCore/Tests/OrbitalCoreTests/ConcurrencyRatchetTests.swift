@@ -50,4 +50,33 @@ final class SystemCallbackThreadTests: XCTestCase {
         }
         XCTAssertEqual(offenders, [], "El aviso de requestGeometryUpdate llega en otro hilo: márcalo `{ @Sendable _ in … }`")
     }
+
+    /// Lo mismo con los cierres que la app deja guardados para que otro los llame (`nonisolated(unsafe) static var x: (…) -> …`):
+    /// el que los pone suele estar en el hilo principal y el que los llama no (14 dic 2026: `EngineLink.enMemoria` sin
+    /// `@Sendable` cerraba la app al «Usar esta partida» de Kirby en la demo). Se marcan `@Sendable`.
+    func testStoredClosuresAreSendable() throws {
+        var repo = URL(fileURLWithPath: #filePath)
+        for _ in 0..<5 { repo.deleteLastPathComponent() }
+        var roots = ["ios/App/Sources", "ios/App/Shared", "ios/OrbitalCore/Sources"].map { repo.appendingPathComponent($0) }
+        let engines = repo.appendingPathComponent("ios/Engines")
+        for engine in (try? FileManager.default.contentsOfDirectory(at: engines, includingPropertiesForKeys: nil)) ?? [] {
+            roots.append(engine.appendingPathComponent("Sources"))
+        }
+        let guardado = #/nonisolated\(unsafe\)[^=]*static var \w+\s*:\s*\(+(?!@Sendable)[^=]*->/#
+        XCTAssertTrue("nonisolated(unsafe) public static var x: (() -> Int)?".contains(guardado), "la regla atrapa uno sin la marca")
+        XCTAssertFalse("nonisolated(unsafe) public static var x: (@Sendable () -> Int)?".contains(guardado))
+        var offenders: [String] = [], revisados = 0
+        for root in roots {
+            guard let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects else { continue }
+            for case let file as URL in files where file.pathExtension == "swift" {
+                revisados += 1
+                for (i, line) in try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\n").enumerated()
+                where line.contains(guardado) {
+                    offenders.append("\(file.lastPathComponent):\(i + 1)")
+                }
+            }
+        }
+        XCTAssertGreaterThan(revisados, 100)
+        XCTAssertEqual(offenders, [], "Un cierre guardado para otro hilo se marca `@Sendable`")
+    }
 }
