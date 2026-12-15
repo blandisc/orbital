@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { repeatedPicks, SECTIONS, visibleCollections } from "../../orbital/web/js/components/showcase.js";
+import { repeatedPicks, SECTION_TITLES, SECTIONS, sectionGroups, visibleCollections } from "../../orbital/web/js/components/showcase.js";
 import { entryCount } from "../../orbital/web/js/components/list-entry.js";
 
 // OE-A y NS-A (Fernando, 8 dic 2026): Explorar en el mismo orden en la TV y en el iPhone, y nunca la misma película dos
@@ -63,6 +63,37 @@ test("una entrada da opciones, no conteo: se abre desde su encabezado con flecha
     "la TV volvió al renglón «Ver la lista completa ›» o perdió la flecha del encabezado");
   assert.match(read("orbital/web/js/components/showcase.js"), /closest\?\.\("\.list-entry__text"\)/, "con el mouse o el dedo, el encabezado abre la lista");
   assert.ok(!/Te faltan/.test(read("orbital/foryou/entries.py")), "el momento de Sight & Sound ya no cuenta");
+});
+
+// EX-1…EX-5 (Fer, 15 dic 2026: «vamos con tus sugerencias»), igual en la TV y en el iPhone.
+test("EX-5: «Ver todo» es la flecha del título; nunca un renglón «Ver la lista completa ›» al pie (TV y iPhone)", () => {
+  const tv = read("orbital/web/js/components/list-entry.js");
+  assert.ok(!tv.includes("Ver la lista completa") && !tv.includes("list-entry__more"), "la TV volvió al renglón «Ver la lista completa ›»");
+  assert.match(tv, /list-entry__chevron[\s\S]*ICONS\.chevron/, "la TV: la flecha de «Ver todo» junto al título");
+  assert.match(tv, /\[c\.meta, [^\]]*entryCount\(c\)[^\]]*\]/, "la TV: la cuenta va en el dato gris, junto a la fuente");
+  assert.match(tv, /opens && Number\(c\.total\) \? entryCount\(c\)/, "la TV: sin total conocido no hay cuenta, y el momento no lleva cuenta");
+  assert.match(tv, /opens && h\("span", \{ class: "list-entry__chevron"/, "la TV: el momento no abre una lista, no lleva flecha");
+  assert.ok(!read("orbital/web/styles/components/list-entry.css").includes("list-entry__more"), "CSS muerto del renglón viejo");
+  const entry = read("ios/App/Sources/Design/ListEntry.swift");
+  assert.ok(!entry.includes("Ver la lista completa") && entry.includes("ListOpenLink"), "el iPhone volvió al renglón «Ver la lista completa ›»");
+});
+
+test("EX-1 y EX-2: «Esta temporada» y «Según tu ánimo» (no «Para hoy»), con los mismos rótulos que el iPhone", () => {
+  assert.equal(SECTION_TITLES.season, "Esta temporada");
+  assert.equal(SECTION_TITLES.today, "Según tu ánimo");
+  const strings = read("ios/App/Resources/Localizable.xcstrings");
+  for (const label of [SECTION_TITLES.season, SECTION_TITLES.today]) assert.ok(strings.includes(`"${label}"`), `el iPhone no dice «${label}»`);
+});
+
+test("EX · el aire de Colecciones: una jerarquía fija de tokens (DS.Layout) y una parte vacía no deja su hueco", () => {
+  const css = read("orbital/web/styles/components/showcase.css");
+  assert.match(css, /\.showcase__grid \{[^}]*gap: var\(--layout-between-sections\)/, "entre partes: --layout-between-sections");
+  assert.match(css, /\.showcase__group \{[^}]*gap: var\(--layout-title-to-content\)/, "del rótulo a lo suyo: --layout-title-to-content");
+  assert.doesNotMatch(css, /\.showcase__section \{[^}]*margin: var/, "el rótulo no suma su margen al aire de la parte");
+  const groups = sectionGroups([{ id: "a", section: "season" }, { id: "b", section: "today" }, { id: "c", section: "today" }, { id: "d", section: "collections" }]);
+  assert.deepEqual(groups.map((g) => [g.section, g.title, g.items.length]),
+    [["season", "Esta temporada", 1], ["today", "Según tu ánimo", 2], ["collections", "Colecciones", 1]]);
+  assert.deepEqual(sectionGroups([]), [], "sin tarjetas, ninguna parte");
 });
 
 test("regla 16: una película repetida en la pantalla se detecta", () => {

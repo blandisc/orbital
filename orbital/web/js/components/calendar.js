@@ -1,6 +1,7 @@
 import { cssUrl, h, hideAfterExit, mount } from "../core/dom.js";
 import { sized } from "../core/images.js";
 import { EmptyState, ErrorState, ScreenHead } from "./ui.js";
+import { dayMonth } from "../core/format.js";
 
 // Del tamaño en que se ven (core/images.js): una casilla del mes (~1/7 de la pantalla) y el póster chico de la lista.
 const CELL_PX = 240;
@@ -108,7 +109,7 @@ export function createCalendar({ load, onPick, onMove, onClose, onEdge, onChange
           : upcoming === "none" ? "Ninguna de las series que sigues estrena este mes, ni en los meses que siguen."
             : "Ninguna de las series que sigues estrena este mes.",
       // En el botón, el mes corto («14 feb»): con el largo no cabía en el lado del calendario a 1280.
-      action: when ? { label: `Ir al próximo estreno (${upcoming.date.getDate()} ${MONTHS[upcoming.date.getMonth()].slice(0, 3)})`,
+      action: when ? { label: `Ir al próximo estreno (${dayMonth(upcoming.date)})`,
         glyph: glyphs().options, onPress: goUpcoming } : null }));
   }
 

@@ -26,8 +26,21 @@ import { EmptyState, ErrorState, Eyebrow, fitLines, Progress, ScreenHead } from 
 /** OE-A (Fernando, 8 dic 2026), el orden de Explorar, igual que el iPhone: Temporada, la saga (SG-E, 9 dic 2026), Para hoy, Descubre, el momento
  * y al final Colecciones, con su avance. */
 export const SECTIONS = ["season", "saga", "today", "discover", "moment", "collections"];
-/** El rótulo de cada parte (Temporada y el momento traen su propio porqué). */
-export const SECTION_TITLES = { today: "Para hoy", discover: "Descubre", collections: "Colecciones" };
+/** El rótulo de cada parte (la saga y el momento traen su propio porqué). EX-1 y EX-2 (Fer, 15 dic 2026, como el iPhone):
+ *  la Temporada lleva el suyo, «Esta temporada» (sin él, «Las 100 de Navidad» se leía como una lista más), y «Para hoy» se
+ *  llama «Según tu ánimo» (repetía el «hoy» de «Lo que se ve hoy»; la salida «Para hoy» del mazo no cambia). */
+export const SECTION_TITLES = { season: "Esta temporada", today: "Según tu ánimo", discover: "Descubre", collections: "Colecciones" };
+
+/** Las partes en el orden en que se pintan, cada una con sus tarjetas: una parte sin tarjetas no existe (no deja su aire). */
+export function sectionGroups(items) {
+  const groups = [];
+  items.forEach((c, i) => {
+    const section = c.section || "discover";
+    if (groups.at(-1)?.section !== section) groups.push({ section, title: SECTION_TITLES[section] || null, items: [] });
+    groups.at(-1).items.push([c, i]);
+  });
+  return groups.filter((g) => g.items.length);
+}
 
 /** Lo que se pinta, en el orden de Explorar: las entradas y luego Colecciones. */
 export function visibleCollections(items) {
@@ -111,16 +124,20 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
 
   function render({ keep = false } = {}) {
     if (!keep) focusId = "col:0";
-    let section = null;
-    const heading = (c) => {
-      const now = c.section || "discover";
-      if (now === section) return null;
-      section = now;
-      return SECTION_TITLES[now] ? h("h2", { class: "showcase__section" }, SECTION_TITLES[now]) : null;
-    };
-    // EX-5: con el mouse o el dedo, el encabezado (nombre con flecha) abre la lista al primer toque; el resto de la tarjeta, como
-    // toda pieza, primero la enfoca. Con el mando y el teclado, A o Enter sobre la enfocada.
-    mount(grid, items.flatMap((c, i) => [heading(c), c.picks ? ListEntry(c, {
+    // EX (15 dic 2026, DS.Layout del iPhone): cada parte es un bloque; entre bloques --layout-between-sections, del rótulo a lo
+    // suyo --layout-title-to-content y entre tarjetas --tile-gap (showcase.css). Sin sumas a mano ni márgenes por pieza.
+    mount(grid, sectionGroups(items).map((g) => h("section", { class: "showcase__group", "aria-label": g.title || null },
+      g.title && h("h2", { class: "showcase__section" }, g.title),
+      h("div", { class: "showcase__tiles" }, g.items.map(([c, i]) => tile(c, i))))));
+    noteShown("lists", items.map(listKey).filter(Boolean));
+    noteShown("saga", items.filter((c) => c.family === "saga").flatMap((c) => c.picks.map((p) => p.meta_id)));
+    paint();
+  }
+
+  // EX-5: con el mouse o el dedo, el encabezado (nombre con flecha) abre la lista al primer toque; el resto de la tarjeta, como
+  // toda pieza, primero la enfoca. Con el mando y el teclado, A o Enter sobre la enfocada.
+  function tile(c, i) {
+    return c.picks ? ListEntry(c, {
       role: "button", tabindex: "-1", "data-focus-id": `col:${i}`,
       onClick: (e) => (focusId === `col:${i}` || e.target.closest?.(".list-entry__text") ? (focusId = `col:${i}`, paint(), choose(c)) : (focusId = `col:${i}`, paint(), onMove?.())),
     }) : h("div", {
@@ -138,10 +155,7 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
     // nombre, se lo comía: «Top 250 de IMDb» quedaba en «To…»).
     Progress(c.total && c.seen != null ? c.seen / c.total : null, { className: "showcase__progress", label: "Cuánto llevas", zero: true }),
     // C8: la cifra con su veredicto («3 de 12 · te faltan 9»; toda vista, «12 de 12 · completa»).
-    h("span", { class: "showcase__count" }, c.seen == null ? `${c.total} títulos` : collectionVerdict(c.seen, c.total)))]).filter(Boolean));
-    noteShown("lists", items.map(listKey).filter(Boolean));
-    noteShown("saga", items.filter((c) => c.family === "saga").flatMap((c) => c.picks.map((p) => p.meta_id)));
-    paint();
+    h("span", { class: "showcase__count" }, c.seen == null ? `${c.total} títulos` : collectionVerdict(c.seen, c.total)));
   }
 
   /** A, el clic o el dedo: una lista se abre (y ya no se cansa). */
@@ -152,7 +166,7 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
   }
 
   function paint() {
-    for (const node of grid.children) node.classList.toggle("is-focused", !!node.dataset.focusId && node.dataset.focusId === focusId);
+    for (const node of grid.querySelectorAll("[data-focus-id]")) node.classList.toggle("is-focused", node.dataset.focusId === focusId);
     grid.querySelector(".tile.is-focused")?.scrollIntoView({ block: "nearest" });
     requestAnimationFrame(wholeCards);
   }
@@ -161,9 +175,17 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
    *  a media letra abajo) no se ve: o entero o nada. */
   function wholeCards() {
     const box = grid.getBoundingClientRect();
-    for (const node of grid.children) {
+    for (const node of grid.querySelectorAll(".showcase__section, .showcase__tiles > *")) {
       const r = node.getBoundingClientRect();
       node.classList.toggle("showcase__cut", r.top < box.top - 1 || r.bottom > box.bottom + 1);
+    }
+    // Un rótulo no se queda solo abajo: si su primera tarjeta no cabe, se va con ella (antes «Según tu ánimo» quedaba
+    // huérfano al pie de 1920×1080, sobre un hueco).
+    for (const group of grid.querySelectorAll(".showcase__group")) {
+      const first = group.querySelector(".showcase__tiles > *");
+      if (first?.classList.contains("showcase__cut") && first.getBoundingClientRect().bottom > box.bottom + 1) {
+        group.querySelector(".showcase__section")?.classList.add("showcase__cut");
+      }
     }
   }
   grid.addEventListener("scroll", () => requestAnimationFrame(wholeCards), { passive: true });

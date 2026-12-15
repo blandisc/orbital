@@ -11,7 +11,7 @@
   position: absolute; left: 50%; top: 50%; display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--type-body); font-weight: var(--type-body-weight);
   transform: translate(-50%, -50%) scale(var(--boot-brand-scale));
 }
-#boot .boot__mark { width: 2.05rem; height: 2.05rem; overflow: visible; }
+#boot .boot__mark { width: 2.05rem; height: 2.05rem; overflow: visible; animation: boot-mark var(--duration-brand-mark) var(--ease-brand-out) var(--delay-brand-ring) both; }
 #boot .boot__ring { stroke-dasharray: 1; animation: mark-draw var(--duration-brand-ring) var(--ease-brand-out) var(--delay-brand-ring) both; }
 #boot .boot__word {
   display: inline-flex; align-items: flex-start; font-family: var(--font-brand); font-size: var(--type-section); font-weight: var(--type-section-weight);
@@ -26,16 +26,21 @@
   display: inline-block; width: .26em; height: .26em; margin-left: .1em; border-radius: 50%; background: var(--color-brand-moon);
   margin-top: .1em; animation: boot-moon var(--duration-brand-moon) var(--ease-brand-moon) var(--delay-brand-moon) both;
 }
+/* EN-A: el reloj espera (boot.js › pose): hasta que la ventana se ve y pintó, e Inicio está armado, todo queda en su primer cuadro
+   (sobre el fondo, nada a la vista). Así no se come el principio en la Legion Go, que muestra la ventana tarde. */
+#boot:not(.boot--go) * { animation-play-state: paused; }
 #boot .boot__status {
   position: absolute; left: 0; right: 0; top: calc(50% + var(--boot-status-drop)); text-align: center; color: var(--color-text-muted);
   font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); opacity: 0; transition: opacity var(--duration-slow) var(--ease-out);
 }
 #boot .boot__status:not(:empty) { opacity: 1; }
 /* Salida: el fondo se funde (Inicio aparece debajo) y la marca viaja a la barra (boot.js le pone el transform). */
-#boot.boot--leaving::before { animation: fade-out var(--duration-brand-glide) var(--ease-out) forwards; }
+#boot.boot--leaving::before { animation: fade-out var(--duration-brand-reveal) var(--ease-smooth) var(--delay-brand-reveal) forwards; } /* Inicio, quieto, aparece cuando la marca ya va llegando */
 #boot.boot--leaving .boot__brand { transition: transform var(--duration-brand-glide) var(--ease-brand-glide); }
 #boot.boot--leaving .boot__status { animation: fade-out var(--duration-fast) var(--ease-out) forwards; }
+#boot.boot--handoff .boot__brand { opacity: 0; transition: opacity var(--duration-brand-handoff) var(--ease-out); } /* llegó: la de la barra ya está debajo */
 #boot.boot--fading { animation: fade-out var(--duration-brand-fade) var(--ease-out) forwards; } /* sin barra a dónde ir: se desvanece ahí */
+@keyframes boot-mark { from { opacity: 0; transform: scale(.82); } } /* DS.Splash.markFrom */
 @keyframes mark-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes boot-letter { from { opacity: 0; transform: translateY(.14em); } }
 @keyframes boot-moon { from { opacity: 0; transform: translate(-.9em, -.7em) scale(.2); } 20% { opacity: 1; } } /* DS.Brand.moonFrom */

@@ -4,6 +4,7 @@
  */
 import { isGame, isWatchable, primaryLabel, runnerName } from "./library.js";
 import { switchPrepOptions } from "./menus-settings.js";
+import { dayMonthClock } from "./format.js";
 export * from "./menus-cloud.js";
 export * from "./menus-languages.js";
 export * from "./menus-settings.js";
@@ -484,7 +485,7 @@ export function capturesMenu(items, { legion = false } = {}) {
     title: "Capturas", crumb: "Capturas",
     options: items.map((item, i) => ({
       icon: item.kind === "video" ? "play" : "camera", label: captureName(item.name),
-      hint: Number.isFinite(item.time) ? new Date(item.time * 1000).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "",
+      hint: Number.isFinite(item.time) ? dayMonthClock(new Date(item.time * 1000)) : "",
       command: { type: "view-capture", index: i },
     })),
   };

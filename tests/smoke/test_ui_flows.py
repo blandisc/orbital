@@ -403,7 +403,11 @@ def _collection_and_stage(page):
     page.locator("button.pill[aria-label=Colecciones]").click()
     # Desde OE-A (8 dic 2026) las listas son entradas (.list-entry) y su etiqueta empieza con el porqué.
     page.locator(".showcase [data-focus-id^='col:']").first.wait_for(timeout=30000)
-    page.locator(".showcase [data-focus-id^='col:'][aria-label*='Colección Criterion']").first.click()
+    # Colecciones va al final, abajo del pliegue: lo cortado por la orilla no se ve (V14, `showcase__cut`), así que primero se
+    # desliza la lista hasta ella, como con la rueda o el dedo, y luego el clic (antes el clic esperaba a una tarjeta oculta).
+    criterion = page.locator(".showcase [data-focus-id^='col:'][aria-label*='Colección Criterion']").first
+    criterion.evaluate("(e) => e.scrollIntoView({ block: 'center' })")
+    criterion.click()
     page.keyboard.press("Enter")
     page.locator(".list-screen .card").first.wait_for(timeout=30000)
     found = settled(page, """() => ({

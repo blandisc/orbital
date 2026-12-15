@@ -1,6 +1,7 @@
 import { h, hideAfterExit, mount } from "../core/dom.js";
 import { captureName } from "../core/menus.js";
 import { swipeArea } from "../core/swipe.js";
+import { dayMonthClock } from "../core/format.js";
 
 /**
  * Visor de capturas a pantalla completa: ◀/▶ (o deslizar) pasan de una a otra, B cierra.
@@ -24,7 +25,7 @@ export function createViewer({ onClose, onOpenVideo } = {}) {
     if (!item) return;
     img.src = item.kind === "image" ? `/api/captures/file?path=${encodeURIComponent(item.path)}` : "";
     img.hidden = item.kind !== "image";
-    const when = Number.isFinite(item.time) ? new Date(item.time * 1000).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "";
+    const when = Number.isFinite(item.time) ? dayMonthClock(new Date(item.time * 1000)) : "";
     // C10 · B9 · B7 (JT-8): el nombre limpio (sin lo que pone Windows), en su placa de vidrio (la captura puede ser clara) y
     // «1 de 2» con cifras del mismo ancho, que no baila al pasar. El botón del clip (A, Enter o tocar) va en el pie.
     mount(caption, [captureName(item.name), when].filter(Boolean).join(" · ") + " · ",
