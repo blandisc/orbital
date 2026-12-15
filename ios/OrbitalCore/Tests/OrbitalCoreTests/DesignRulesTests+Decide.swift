@@ -291,31 +291,41 @@ extension DesignRulesTests {
         }
     }
 
-    /// Una puerta dice su nombre entero (regla de las puertas, Fernando, 18 nov 2026: DM-A). Junto al abanico, el nombre de
-    /// «Decide por mí» y su línea van en un renglón (antes «Decide / por mí» y la tarjeta crecía hasta encimarse 10 pt sobre
-    /// «Seguir viendo»), y el de «La temporada» no se parte con guion («Navi-dad») ni se corta («La tempo…»). En el 17 Pro
-    /// (402 pt) al texto de «Decide por mí» le quedan al menos los 216 pt que miden el dado y el nombre.
+    /// Una puerta dice su nombre entero (regla de las puertas, Fernando, 18 nov 2026: DM-A), con la letra de su receta: no se
+    /// parte («Decide / por mí»), no se corta y no se achica (15 dic 2026: en el SE el achique no alcanzó y salía «Decide po…»
+    /// y «Desliza y g…»). Lo que se acomoda es la tarjeta, según lo que de verdad mide su texto: el abanico de siempre; si no
+    /// cabe, uno más chico (el 17 Pro); si tampoco, sin el dado junto al nombre (el SE); si ni así (letra grande), el abanico
+    /// arriba y el texto debajo. Las dos maneras van una por renglón. «La temporada» no se parte con guion («Navi-dad») ni se
+    /// corta («La tempo…»). En pantalla lo cuidan `TextoCortadoUITests` y las capturas del SE y el 17 Pro.
     func testDoorsSayTheirNameWhole() throws {
         let files = try sources()
         let door = try file("DecideDoor.swift", in: files)
-        XCTAssertTrue(door.contains("PosterFan(posters: posters, width: DS.ParaTiB.doorPoster, shift: DS.ParaTiB.doorShift)"))
-        XCTAssertGreaterThanOrEqual(door.components(separatedBy: ".lineLimit(oneLine).minimumScaleFactor(DS.ParaTiB.doorTitleScale)").count - 1, 2,
-                                    "el nombre sin pósters y «Elige entre tres · Desliza y guarda» en un renglón")
-        // Con pósters, junto al dado, el nombre puede achicarse más (el Duo cerrado, ~350 pt de tarjeta, 27 nov 2026): con
-        // `doorTitleScale` se cortaba en «Decide por…». El dado se queda (DM-A).
-        XCTAssertTrue(door.contains("doorName.lineLimit(oneLine).minimumScaleFactor(DS.ParaTiB.doorTitleNarrowScale)"),
-                      "con pósters, el dado y el nombre en un renglón, entero aunque la tarjeta sea angosta")
-        XCTAssertTrue(door.contains("Image(systemName: DS.Symbol.decide).foregroundStyle(DS.brandMoon)"), "el dado sigue junto al nombre")
+        XCTAssertFalse(door.contains("minimumScaleFactor"), "la puerta no achica su texto: se acomoda la tarjeta")
+        // La cuenta del ancho (`room`) es la de la fila: sin un `Spacer` que meta un aire que no cuenta (15 dic 2026, el 17 Pro
+        // decía «Decide por…» con 16 pt de menos).
+        XCTAssertFalse(door.contains("Spacer("), "la fila de la puerta no lleva un aire que la cuenta del ancho no ve")
+        let order = ["room(DS.ParaTiB.doorPoster) >= need.withDice {\n            row(beside, poster: DS.ParaTiB.doorPoster, wraps: false, dice: true)",
+                     "room(DS.ParaTiB.doorPosterCompact) >= need.withDice {\n            row(beside, poster: DS.ParaTiB.doorPosterCompact, wraps: false, dice: true)",
+                     "room(DS.ParaTiB.doorPosterCompact) >= need.plain {\n            row(beside, poster: DS.ParaTiB.doorPosterCompact, wraps: false, dice: false)",
+                     "} else {\n            row(stacked, poster: DS.ParaTiB.doorPoster, wraps: true, dice: true)"]
+        let places = order.map { door.range(of: $0)?.lowerBound }
+        XCTAssertFalse(places.contains(nil), "junto al abanico, junto a uno más chico, sin el dado o debajo del abanico")
+        XCTAssertEqual(places.compactMap { $0 }, places.compactMap { $0 }.sorted(), "en ese orden")
+        XCTAssertTrue(door.contains("name(wraps: false, dice: true).fixedSize()") && door.contains("name(wraps: false, dice: false).fixedSize()"),
+                      "se mide lo que el texto pide en un renglón, con la letra que tengas (no un número adivinado)")
+        XCTAssertTrue(door.contains(#"Text("Elige entre tres")"#) && door.contains(#"Text("Desliza y guarda")"#), "las dos maneras, una por renglón")
+        XCTAssertTrue(door.contains("Image(systemName: DS.Symbol.decide).foregroundStyle(DS.brandMoon)"), "el dado sigue junto al nombre donde cabe")
         XCTAssertTrue(door.contains(".padding(DS.Space.s4)   // DM-A"), "la puerta con 16 de aire, no 20")
         let tokens = try file("Tokens+Home.swift", in: files)
-        let poster = try XCTUnwrap(tokens.firstMatch(of: /doorPoster: CGFloat = (\d+)/)).1
-        let shift = try XCTUnwrap(tokens.firstMatch(of: /doorShift: CGFloat = (\d+)/)).1
-        let fan = Double(poster)! + 2 * Double(shift)!
-        // 402 de pantalla − 2 × 16 de margen − 2 × 16 de aire − el abanico − 16 entre el abanico y el texto.
-        XCTAssertGreaterThanOrEqual(402 - 32 - 32 - fan - 16, 216, "en el 17 Pro el dado y «Decide por mí» caben en un renglón")
+        let poster = Double(try XCTUnwrap(tokens.firstMatch(of: /doorPoster: CGFloat = (\d+)/)).1)!
+        let compact = Double(try XCTUnwrap(tokens.firstMatch(of: /doorPosterCompact: CGFloat = (\d+)/)).1)!
+        XCTAssertLessThan(compact, poster, "el abanico chico es más chico")
         let season = try file("Collections.swift", in: files)
         XCTAssertTrue(season.contains(#".lineLimit(name.contains(" ") ? 2 : 1)"#), "un nombre de una palabra no se parte con guion")
         XCTAssertTrue(season.contains("Eyebrow(text: when, reason: true).minimumScaleFactor"), "«La temporada · ahora» no se corta")
+        // Las puertas de las consolas (Juegos): chicas, el nombre en dos renglones y todas del alto que eso pide («Game Boy
+        // Adv…» en el SE, 15 dic 2026).
+        XCTAssertTrue(try file("GamesView.swift", in: files).contains("title.recipe(.cardTitle).lineLimit(2)"), "el nombre de una consola, entero en dos renglones")
     }
 
     /// Todos los selectores miden lo mismo (SZ1, Fernando, 23 nov 2026: «que todos los selectores sean del mismo tamaño»):

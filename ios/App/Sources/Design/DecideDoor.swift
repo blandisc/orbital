@@ -18,27 +18,28 @@ struct DecideDoor: View {
     var inset: CGFloat?
     let onOpen: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// Un renglón junto al abanico; con letra de accesibilidad el texto va debajo, a todo lo ancho, y puede partirse.
-    private var oneLine: Int? { typeSize.isAccessibilitySize ? nil : 1 }
+    /// El ancho de la tarjeta (sin su aire) y lo que mide su texto en un renglón, con y sin el dado junto al nombre: así
+    /// se elige cómo se acomoda con la letra que tengas (se mide, no se adivina: el nombre mide ~240 pt con su letra).
+    @State private var width: CGFloat = 0
+    @State private var need = Need()
+    struct Need: Equatable { var withDice: CGFloat = 0; var plain: CGFloat = 0 }
 
     /// El dado y el nombre de la puerta, en un renglón.
-    private var doorName: some View {
+    private func doorName(dice: Bool) -> some View {
         HStack(spacing: DS.Space.s2) {
-            Image(systemName: DS.Symbol.decide).foregroundStyle(DS.brandMoon).accessibilityHidden(true)
+            if dice { Image(systemName: DS.Symbol.decide).foregroundStyle(DS.brandMoon).accessibilityHidden(true) }
             Text("Decide por mí").recipe(.title)
         }
         .font(DS.TextRecipe.title.font)
     }
 
     var body: some View {
-        // Con letra de accesibilidad, el abanico arriba y el texto debajo: al lado no cabía y ensanchaba toda la página de
-        // Explorar (ChaosRegressionUITests, letra máxima).
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s4))
-                                                  : AnyLayout(HStackLayout(spacing: DS.Space.s4))
         Button(action: onOpen) {
-            if split { splitRow } else { row(layout) }
+            if split { splitRow } else { fitted }
         }
         .buttonStyle(.plain)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width - DS.Space.s4 * 2 } action: { width = $0 }
+        .background { if !split && !typeSize.isAccessibilitySize { measure } }
         .padding(.horizontal, inset ?? DS.Space.gutter)
         .accessibilityIdentifier(id)
     }
@@ -49,7 +50,7 @@ struct DecideDoor: View {
 
     private var splitRow: some View {
         HStack(spacing: 0) {
-            HStack(spacing: DS.Space.s4) { fan; name }
+            HStack(spacing: DS.Space.s4) { fan(DS.ParaTiB.doorPoster); name(wraps: false, dice: true) }
                 .frame(width: DS.Fold.half - DS.Space.s4, alignment: .leading)
             Color.clear.frame(width: DS.Fold.seam)   // FD1-B: el texto esquiva el pliegue; la tira (arte) lo cruza
             HStack(spacing: DS.Space.s4) { DecideStrip(posters: more, from: .leading); chevron }   // la tira arranca en la columna de la derecha
@@ -57,12 +58,57 @@ struct DecideDoor: View {
         .doorCard()
     }
 
-    private func row(_ layout: AnyLayout) -> some View {
+    /// Regla de las puertas (15 dic 2026, el SE decía «Decide po…» y «Desliza y g…»): el texto va con la letra de su receta,
+    /// entero y sin achicarse. Lo que se acomoda es la tarjeta, según lo que mide el texto (`measure`): junto al abanico de
+    /// siempre; si no cabe, junto a un abanico más chico (`doorPosterCompact`, el 17 Pro); si tampoco, sin el dado junto al
+    /// nombre (el SE); y si ni así (letra grande), el abanico arriba y el texto debajo, a todo lo ancho, donde puede bajar de
+    /// renglón. Se cuenta con el ancho, sin `ViewThatFits` (medir tres tarjetas con pósters en cada pasada). Con
+    /// letra de accesibilidad, de una vez arriba y abajo (al lado ensanchaba toda la página de Explorar: ChaosRegressionUITests).
+    @ViewBuilder private var fitted: some View {
+        let stacked = AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s4))
+        let beside = AnyLayout(HStackLayout(spacing: DS.Space.s4))
+        if typeSize.isAccessibilitySize {
+            row(stacked, poster: DS.ParaTiB.doorPoster, wraps: true, dice: true)
+        } else if width == 0 || need.withDice == 0 || room(DS.ParaTiB.doorPoster) >= need.withDice {
+            row(beside, poster: DS.ParaTiB.doorPoster, wraps: false, dice: true)
+        } else if room(DS.ParaTiB.doorPosterCompact) >= need.withDice {
+            row(beside, poster: DS.ParaTiB.doorPosterCompact, wraps: false, dice: true)   // el 17 Pro
+        } else if room(DS.ParaTiB.doorPosterCompact) >= need.plain {
+            row(beside, poster: DS.ParaTiB.doorPosterCompact, wraps: false, dice: false)   // el SE: el abanico ya dice qué es
+        } else {
+            row(stacked, poster: DS.ParaTiB.doorPoster, wraps: true, dice: true)
+        }
+    }
+
+    /// Lo que mide el texto en un renglón, con y sin el dado (invisible, detrás de la tarjeta).
+    private var measure: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            name(wraps: false, dice: true).fixedSize()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { need.withDice = $0 }
+            name(wraps: false, dice: false).fixedSize()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { need.plain = $0 }
+        }
+        .hidden()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+        .environment(\.dsClamped, true)   // el medidor de cortes no cuenta esta copia
+    }
+
+    /// Cuánto le queda al texto junto a un abanico de ese tamaño (sin pósters, el dado mide un toque). Con la tira de la Mac,
+    /// también el aire hacia la tira y hacia la flecha, y la flecha (~16). Cada aire de la fila cuenta: el 15 dic 2026 la cuenta
+    /// olvidaba el de un `Spacer` tras el texto y en el 17 Pro salía «Decide por…» con 16 pt de menos.
+    private func room(_ poster: CGFloat) -> CGFloat {
+        let fan = posters.isEmpty ? DS.Size.touchTarget : poster + DS.ParaTiB.doorShift * CGFloat(DS.ParaTiB.matchFan - 1)
+        let strip = more.isEmpty ? 0 : DS.Space.s4 * 3
+        return width - fan - DS.Space.s4 - strip
+    }
+
+    private func row(_ layout: AnyLayout, poster: CGFloat, wraps: Bool, dice: Bool) -> some View {
         layout {
-            fan
-            name
-            Spacer(minLength: 0)
-            if !more.isEmpty, !typeSize.isAccessibilitySize {
+            fan(poster)
+            name(wraps: wraps, dice: dice)
+            // Sin `Spacer` tras el texto: la fila le pondría 16 de aire que `room` no cuenta (la tarjeta ya alinea a la izquierda).
+            if !more.isEmpty, !wraps {
                 DecideStrip(posters: more)
                 chevron
             }
@@ -74,34 +120,35 @@ struct DecideDoor: View {
         Image(systemName: "chevron.right").font(DS.TextRecipe.section.font).foregroundStyle(DS.textMuted).accessibilityHidden(true)
     }
 
-    @ViewBuilder private var fan: some View {
+    @ViewBuilder private func fan(_ poster: CGFloat) -> some View {
                 if posters.isEmpty {
                     Image(systemName: DS.Symbol.decide).font(DS.TextRecipe.title.font).foregroundStyle(DS.accent)
                         .frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget)
                 } else {
-                    PosterFan(posters: posters, width: DS.ParaTiB.doorPoster, shift: DS.ParaTiB.doorShift)
+                    PosterFan(posters: posters, width: poster, shift: DS.ParaTiB.doorShift)
                 }
     }
 
-    private var name: some View {
-                VStack(alignment: .leading, spacing: DS.Space.s1) {
-                    // En el SE, junto al abanico, se cortaba («…no sabes qu…»): se achica un poco en vez de cortarse.
-                    Eyebrow(text: Text("Para cuando no sabes qué ver"), reason: true).minimumScaleFactor(DS.Size.statScale)
+    /// El porqué, el nombre y sus dos maneras, cada uno con la letra de su receta y entero: un renglón cada uno junto al
+    /// abanico (`wraps` en falso) o, debajo del abanico, los renglones que hagan falta. `dice`: el dado junto al nombre (en
+    /// el SE no cabe con el abanico: el abanico ya dice qué es).
+    private func name(wraps: Bool, dice: Bool) -> some View {
+                let lines: Int? = wraps ? nil : 1
+                return VStack(alignment: .leading, spacing: DS.Space.s1) {
+                    Eyebrow(text: Text("Para cuando no sabes qué ver"), reason: true, lines: lines)
                     // El dado una sola vez: junto al nombre si hay pósters; si no, ya es el ícono de la izquierda.
                     // Más grande y con su color (Fernando, 17 nov 2026: «Decide por mí, hazlo más vistoso en ambos, un poquito
-                    // más grande»): el nombre en tamaño de título y el dado en turquesa.
-                    // DM-A (Fernando, 18 nov 2026: «ajuste fino, pero ponle más grande el icono del dado»): el nombre en un
-                    // renglón; si no cabe (el SE), se achica tantito en vez de partirse en «Decide / por mí».
-                    if posters.isEmpty { Text("Decide por mí").recipe(.title).lineLimit(oneLine).minimumScaleFactor(DS.ParaTiB.doorTitleScale) }
-                    else {
-                        // Angosto (el Duo cerrado con la barra al costado, ~350 de tarjeta): achicado a `doorTitleScale` se
-                        // cortaba en «Decide por…». El nombre se achica solo lo que haga falta, hasta `doorTitleNarrowScale`;
-                        // donde ya cabía no cambia nada, y el dado se queda (DM-A).
-                        doorName.lineLimit(oneLine).minimumScaleFactor(DS.ParaTiB.doorTitleNarrowScale)
+                    // más grande»): el nombre en tamaño de título y el dado en turquesa. DM-A (18 nov 2026): en un renglón.
+                    if posters.isEmpty { Text("Decide por mí").recipe(.title).lineLimit(lines) }
+                    else { doorName(dice: dice).lineLimit(lines) }
+                    if offline && posters.isEmpty {
+                        Text("Sin conexión por ahora.").recipe(.secondary, color: DS.textMuted).lineLimit(lines)
+                    } else {
+                        // Las dos maneras de adentro, una por renglón (en uno, «Elige entre tres · Desliza y guarda», no cabía
+                        // junto al abanico ni en el 17 Pro sin achicarse). La tarjeta no crece: el abanico es más alto.
+                        Text("Elige entre tres").recipe(.secondary, color: DS.textMuted).lineLimit(lines)
+                        Text("Desliza y guarda").recipe(.secondary, color: DS.textMuted).lineLimit(lines)
                     }
-                    (offline && posters.isEmpty ? Text("Sin conexión por ahora.") : Text("Elige entre tres · Desliza y guarda"))
-                        .recipe(.secondary, color: DS.textMuted)
-                        .lineLimit(oneLine).minimumScaleFactor(DS.ParaTiB.doorTitleScale)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)

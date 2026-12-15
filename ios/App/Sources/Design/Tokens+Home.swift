@@ -139,11 +139,9 @@ extension DS {
         static let deckShift: CGFloat = 14, deckTurn: Double = 5, deckBehind: Double = 0.6
         /// La puerta de «Decide por mí» (DM-A, Fernando, 18 nov 2026): el abanico más chico y junto (88 + 2 × 8 = 104 de ancho)
         /// para que el dado con «Decide por mí» y «Elige entre tres · Desliza y guarda» quepan en un renglón en el 17 Pro (antes 132 de abanico y
-        /// 182 de texto: los dos se partían). Si aun así no cabe (SE, letra grande), se achica hasta `doorTitleScale`.
-        static let doorPoster: CGFloat = 88, doorShift: CGFloat = 8, doorTitleScale: CGFloat = 0.85
-        /// Si ni así cabe (la tarjeta de ~350 del Duo cerrado con la barra al costado), el nombre llega hasta aquí: entero y
-        /// con el dado, en vez de «Decide por…».
-        static let doorTitleNarrowScale: CGFloat = 0.72
+        /// 182 de texto: los dos se partían). El texto no se achica (15 dic 2026: en el SE se cortaba igual, «Decide po…»): si
+        /// no cabe, el abanico baja a `doorPosterCompact` (52 + 2 × 8 = 68: con 60 el dado no cabía en el 17 Pro por unos puntos) y, en el SE, el dado deja el renglón del nombre.
+        static let doorPoster: CGFloat = 88, doorShift: CGFloat = 8, doorPosterCompact: CGFloat = 52
         /// Cuántos pósters lleva el abanico de «¿Qué vemos hoy?» (y cuántos de la portada se saltan para no repetirlos).
         static let matchFan = 3
         /// En la Mac, la puerta de «Decide por mí» lleva a la derecha una tira de más carteles que se desvanece hacia el texto

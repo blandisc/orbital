@@ -77,9 +77,11 @@ struct Eyebrow: View {
     var onArt = false
     /// Es el porqué del título (la portada de Inicio): en el turquesa de los porqués, como el de cada sección.
     var reason = false
+    /// Un renglón; nil: los que haga falta (una puerta con el texto debajo del arte, `DecideDoor`).
+    var lines: Int? = 1
 
     var body: some View {
-        text.recipe(.eyebrow, color: reason ? DS.eyebrow : accent ? DS.accent : onArt ? DS.onArtSecondary : nil).lineLimit(1)
+        text.recipe(.eyebrow, color: reason ? DS.eyebrow : accent ? DS.accent : onArt ? DS.onArtSecondary : nil).lineLimit(lines)
             .shadow(DS.Elevation.low.color(onArt ? DS.scrim : .clear))   // sobre la parte clara del arte, como el logo
     }
 }

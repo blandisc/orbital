@@ -46,8 +46,9 @@ extension DS {
         static let consoleHeight: CGFloat = 132
         /// La foto de la consola en su puerta (IC2): hasta este alto, a la izquierda, como en la TV.
         static let doorPhoto: CGFloat = 64
-        /// PJ-A: las puertas chicas de la tira de consolas al final de la portada (ancho, alto y foto).
-        static let doorCompactWidth: CGFloat = 136, doorCompactHeight: CGFloat = 112, doorPhotoCompact: CGFloat = 44
+        /// PJ-A: las puertas chicas de la tira de consolas al final de la portada (ancho, alto y foto). El alto deja lugar a un
+        /// nombre de dos renglones («Game Boy / Advance»; en uno salía «Game Boy Adv…», 15 dic 2026): todas miden lo mismo.
+        static let doorCompactWidth: CGFloat = 136, doorCompactHeight: CGFloat = 120, doorPhotoCompact: CGFloat = 44
         /// Las portadas encimadas de cada consola: el ancho de cada una y cuánto se encima a la anterior.
         static let doorCover: CGFloat = 30, doorOverlap: CGFloat = 10
         /// La portada de la ficha: su alto, parte del ancho de la columna, con tope para el Duo abierto.

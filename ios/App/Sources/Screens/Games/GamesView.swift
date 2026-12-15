@@ -255,7 +255,9 @@ struct GameDoor<Art: View>: View {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 art
                 Spacer(minLength: DS.Space.s2)
-                title.recipe(.cardTitle).lineLimit(compact ? 1 : 2).minimumScaleFactor(DS.Games.factShrink)
+                // Regla de las puertas: el nombre entero con su letra, en dos renglones si hace falta (chica, en uno salía
+                // «Game Boy Adv…» aun achicado). Solo con letra muy grande se achica un poco.
+                title.recipe(.cardTitle).lineLimit(2).minimumScaleFactor(DS.Games.factShrink)
                 detail.recipe(.data, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Games.factShrink)
             }
             .frame(maxWidth: .infinity, minHeight: compact ? DS.Games.doorCompactHeight : DS.Games.consoleHeight, alignment: .leading)

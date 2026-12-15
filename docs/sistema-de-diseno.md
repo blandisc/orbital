@@ -554,10 +554,15 @@ Fernando probó la compilación 1729 en su iPhone. Lo que se rompía y es patró
 ### Una puerta dice su nombre entero (DM-A, 18 nov 2026, iPhone)
 
 Fernando: «ajuste fino, pero ponle más grande el icono del dado». Una puerta (tarjeta con abanico de pósters y texto:
-«Decide por mí», «La temporada») dice su nombre y su línea **en un renglón**: el abanico va junto (`DS.ParaTiB.doorPoster`
-88, `doorShift` 8) y el aire es de 16 (`DS.Space.s4`), para dejarle al texto lo que necesita. Si aun así no cabe (el SE, letra
-grande), se achica (`doorTitleScale`, `titleShrink`) antes de partirse o cortarse; nunca «Decide / por mí», «Navi-dad» ni
-«La tempo…». Con letra de accesibilidad el texto baja bajo el abanico y puede partirse. Prueba: `testDoorsSayTheirNameWhole`.
+«Decide por mí», «La temporada») dice su nombre y su línea **enteros y con la letra de su receta**: nunca «Decide / por mí»,
+«Navi-dad», «La tempo…», «Decide po…» ni «Game Boy Adv…». **El texto no depende del achique: se acomoda la tarjeta** (15 dic
+2026: en el SE el achique no alcanzó y salía «Decide po…», «Desliza y g…» y, en la tira de consolas, «Game Boy Adv…»). Según lo que de verdad mide el texto con tu letra: el abanico de siempre
+(`DS.ParaTiB.doorPoster` 88, `doorShift` 8, aire de 16); si no cabe, uno más chico (`doorPosterCompact`, el 17 Pro); si
+tampoco, el nombre sin el dado al lado (el SE: el abanico ya dice qué es); y si ni así (letra grande), el abanico arriba y el
+texto debajo, a todo lo ancho, donde baja de renglón. Lo que va en dos partes («Elige entre tres · Desliza y guarda») va en
+dos renglones, sin el «·». Las puertas chicas de las consolas (Juegos) llevan el nombre en dos renglones si hace falta
+(«Game Boy / Advance») y todas miden lo que eso pide (`doorCompactHeight`). Pruebas: `testDoorsSayTheirNameWhole` y, en
+pantalla, `TextoCortadoUITests` y las capturas en el SE.
 
 ### El control de un capítulo no le gana a su rótulo (EX-A, 19 nov 2026, iPhone; tamaño cambiado por SZ1 el 23 nov)
 
