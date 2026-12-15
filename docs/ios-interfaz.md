@@ -317,6 +317,8 @@ izquierda, entre el avance y las tarjetas, y «rompe simetría».
 - **En la ficha, el idioma y la calidad se eligen desde la zona derecha del botón principal** («Ver», «Continuar T2 E5»):
   el botón va partido (`SplitPlayButton`, `Design/SplitPlayButton.swift`, medidas en `DS.SplitPlay`). La izquierda, la
   mayor, reproduce; la derecha, más angosta, dice «🇲🇽 1080p ⌄» y abre «Versión». Cada lado se hunde por su cuenta.
+- **El nombre de «Ver» va al centro del botón entero, no de su lado** (15 dic 2026, «no se ve centrado»): se recorre lo
+  que mide la versión; si así no cabe, va al centro de su lado y nunca se corta.
 - **Elegir una versión no la reproduce** (26 nov 2026): queda elegida, el botón la dice y «Ver» o «En la TV» la usan.
   Solo el «⋯» de otro episodio arranca al elegir (`DesignRulesTests.testChoosingAVersionDoesNotPlay`).
 - **No existe un renglón de versión aparte.** Lo que queda bajo el botón: la línea del avance (barra, «quedan 20 min» y ↺,
