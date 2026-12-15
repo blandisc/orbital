@@ -73,11 +73,13 @@ final class DownloadContinuation {
         submitted = true
         do {
             try BGTaskScheduler.shared.submit(request)
+            DownloadTimeline.event("tarea de iOS: pedida")
             Task { await onRequested() }
             // Pedida pero sin arrancar en unos segundos: iOS no la va a dar; la de Orbital vuelve para que haya un aviso.
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(10))
                 guard let self, self.task == nil, self.submitted else { return }   // ya terminó (rápida): su aviso ya volvió
+                DownloadTimeline.event("tarea de iOS: no llegó en 10 s, vuelve el aviso de Orbital")
                 await self.onEnded()
             }
         } catch { NSLog("Orbital: sin tarea continua para las descargas (%@)", String(describing: error)) }
@@ -86,6 +88,7 @@ final class DownloadContinuation {
     private func started(_ task: BGTask) {
         guard let task = task as? BGContinuedProcessingTask else { return task.setTaskCompleted(success: false) }
         self.task = task
+        DownloadTimeline.event("tarea de iOS: empezó")
         task.progress.totalUnitCount = Self.units
         Task { await onStarted() }
         // iOS la vence (le pareció atorada): se le contesta en ese momento, no después de mover las descargas de carril (lo
@@ -94,6 +97,7 @@ final class DownloadContinuation {
         task.expirationHandler = { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.task != nil else { return }
+                DownloadTimeline.event("tarea de iOS: la venció iOS (le pareció atorada)")
                 self.task = nil
                 self.submitted = false
                 task.setTaskCompleted(success: false)
@@ -107,6 +111,7 @@ final class DownloadContinuation {
         batch = []
         submitted = false
         guard let task else { return }
+        DownloadTimeline.event("tarea de iOS: terminada (\(success ? "bien" : "con falla"))")
         task.progress.completedUnitCount = task.progress.totalUnitCount
         task.setTaskCompleted(success: success)
         self.task = nil

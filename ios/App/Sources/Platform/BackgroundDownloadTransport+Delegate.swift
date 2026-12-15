@@ -67,6 +67,7 @@ extension BackgroundDownloadTransport {
     func retryPart(_ id: String, part: Int, token: String?, message: String = DownloadMessages.forStatus(429), now: Bool = false) {
         let key = "\(id)#\(part)"
         let attempt = lock.withLock { () -> Int in throttled[key, default: 0] += 1; return throttled[key]! }
+        DownloadTimeline.event("pedazo \(part) de \(id): se vuelve a pedir (intento \(attempt), \(message))")
         guard attempt <= Self.throttleRetries else {
             return failParts(id, token: token, status: 429, message: message)
         }

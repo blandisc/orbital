@@ -132,6 +132,7 @@ extension BackgroundDownloadTransport {
     static let offlineCodes: Set<Int> = [NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorDataNotAllowed,
                                          NSURLErrorInternationalRoamingOff]
     func waitForNetwork(_ id: String, _ context: Context) {
+        DownloadTimeline.event("\(id): espera red")
         guard let token = context.token, lock.withLock({ failedTokens.insert(token).inserted }) else { return }   // una vez por archivo
         stopStreams(id)
         startParts(id: id, context: context, live: [], background: true)
@@ -201,6 +202,7 @@ extension BackgroundDownloadTransport {
     /// siguen donde iban.
     func failParts(_ id: String, token: String?, status: Int?, message: String) {
         guard let token, lock.withLock({ failedTokens.insert(token).inserted }) else { return }
+        DownloadTimeline.event("\(id): falló (\(status.map(String.init) ?? "sin código"), \(message))")
         Task {
             await cancel(id: id)
             continuation.yield(.failed(id: id, status: status, message: message))
