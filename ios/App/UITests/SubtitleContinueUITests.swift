@@ -124,6 +124,13 @@ final class SubtitleContinueUITests: XCTestCase {
         shot(app, tag + "5-solo-carteles")
         app.buttons["subtitle-dock-time"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-time-steps"].waitForExistence(timeout: 3), "Tiempo abre sus «−» «+»")
+        // Lo que abriste, a la vista sin deslizar: tocable y dentro de la tarjeta (revisión de 46de5e73c, punto 2: en el SE
+        // acostado el pie pasaba a la lista y quedaba abajo, fuera de la vista).
+        sleep(1)
+        let timeSteps = app.descendants(matching: .any)["subtitle-dock-time-steps"]
+        XCTAssertTrue(timeSteps.isHittable, "los «−» «+» de Tiempo, tocables")
+        XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-card"].frame.insetBy(dx: -1, dy: -1).contains(timeSteps.frame),
+                      "los «−» «+» de Tiempo, enteros dentro de la tarjeta (\(timeSteps.frame))")
         app.buttons["subtitle-dock-size"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["subtitle-dock-size-steps"].waitForExistence(timeout: 3), "Tamaño abre sus «−» «+»")
         shot(app, tag + "6-tamano")

@@ -590,7 +590,8 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   `PlayerLayoutTests`); con letra de accesibilidad también. Elegir «Solo carteles» se recuerda como carteles para el siguiente
   episodio, pero solo con el mismo audio (`SubtitlePick.signs`, `SubtitleFilter.signsFit`); si el audio de ahora no dice su idioma
   («und»), se conservan; si el que no lo decía era el de cuando los elegiste, solo vuelven si ahora suena el idioma de los
-  carteles o el tuyo (carteles en español elegidos sobre un latino «und» no salen sobre un episodio en inglés); tocar un idioma sin completos lo
+  carteles (carteles en español elegidos sobre un latino «und» no salen sobre un episodio en inglés, ni unos en inglés
+  sobre el doblaje en español); tocar un idioma sin completos lo
   dice y no toca nada; la lista de versiones y «Probar otra» solo cuentan los completos (`SubtitleFilter.full`,
   `PlayerModelTests+SoloCarteles`). «Tiempo» se abre solo mientras oye, no cada vez que abres la tarjeta, y si lo cierras se
   queda cerrado.

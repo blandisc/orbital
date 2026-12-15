@@ -154,7 +154,7 @@ extension PlayerModel {
         if let back = versionBeforeOff, subtitleVersions(language: back.language).contains(where: { $0.id == back.id }) {
             await selectVersion(back); return back
         }
-        if let request, let pick = subtitlePicks?.pick(metaID: request.metaID), pick.signsFit(heard: playingAudioLanguage, home: settings.value.uiLanguage),
+        if let request, let pick = subtitlePicks?.pick(metaID: request.metaID), pick.signsFit(heard: playingAudioLanguage),
            let best = pick.signs == true ? signsVersion(language: pick.language) : pick.best(in: fullSubtitleVersions(language: pick.language)) {
             await selectVersion(best); return best
         }
@@ -201,7 +201,7 @@ extension PlayerModel {
         // Los carteles los decide solo `signsFit` (abajo): la regla de los completos pide el mismo audio etiquetado y con uno
         // guardado sin idioma nunca los dejaba volver (revisión de b670ad429, punto 1).
         guard pick.signs == true || TrackChooser.keepsResumeSubtitle(subtitle: pick.language, savedAudio: pick.audio, nowAudio: heard,
-                                                                     chosen: true, home: settings.value.uiLanguage) else {
+                                                                     chosen: true) else {
             Self.note("subtítulos: la versión que elegiste (\(pick.language)) era para otro audio; suena \(heard ?? "?")")
             return false
         }
@@ -209,7 +209,7 @@ extension PlayerModel {
         // SI-A: elegiste «Solo carteles»: vuelven los carteles de ese idioma (la lista los esconde si no están puestos), no los
         // completos. Si este episodio no los trae, decide la regla.
         if pick.signs == true {
-            guard pick.signsFit(heard: heard, home: settings.value.uiLanguage) else {
+            guard pick.signsFit(heard: heard) else {
                 Self.note("subtítulos: los carteles que elegiste eran para otro audio; suena \(heard ?? "?")")
                 return false
             }

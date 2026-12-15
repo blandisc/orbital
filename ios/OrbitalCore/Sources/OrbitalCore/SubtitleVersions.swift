@@ -87,14 +87,12 @@ public enum SubtitleFilter {
     /// (revisión de f4d32c4c7: carteles en español elegidos oyendo latino salían con el episodio en inglés).
     /// - Si el audio de AHORA no dice su idioma («und», sin etiqueta), no hay cómo saber que cambió: se conservan (revisión de
     ///   f01870bbe: un mkv con audio «und» perdía sus carteles al continuar).
-    /// - Si el que no lo decía era el guardado y el de ahora sí, solo valen si ahora suena el idioma de los carteles (`signs`) o
-    ///   el tuyo (`home`): carteles en español elegidos sobre un latino «und» no salen sobre un episodio en inglés (revisión de
-    ///   70e2a953b).
-    public static func signsFit(savedAudio: String?, heard: String?, signs: String?, home: String) -> Bool {
+    /// - Si el que no lo decía era el guardado y el de ahora sí, solo valen si ahora suena el idioma de los carteles (`signs`):
+    ///   carteles en español elegidos sobre un latino «und» no salen sobre un episodio en inglés (revisión de 70e2a953b), ni
+    ///   carteles en inglés sobre el doblaje en español (revisión de 46de5e73c: «o el tuyo» los dejaba volver).
+    public static func signsFit(savedAudio: String?, heard: String?, signs: String?) -> Bool {
         guard let now = SubtitleLanguage.code(heard) else { return true }
-        guard let saved = SubtitleLanguage.code(savedAudio) else {
-            return now == SubtitleLanguage.code(signs) || now == SubtitleLanguage.code(home)
-        }
+        guard let saved = SubtitleLanguage.code(savedAudio) else { return now == SubtitleLanguage.code(signs) }
         return saved == now
     }
 
@@ -356,7 +354,7 @@ public struct SubtitlePick: Sendable, Equatable, Codable {
     public var name: String?
     /// El audio que sonaba cuando la elegiste: con otro audio en el idioma de estos subtítulos (o en el tuyo) ya no se ponen
     /// solos (13 dic 2026). nil en lo guardado antes: cuenta como elegida con otro audio (con carteles, `signsFit`: valen solo
-    /// si ahora suena el idioma de los carteles o el tuyo).
+    /// si ahora suena el idioma de los carteles).
     public var audio: String?
     /// SI-A: elegiste «Solo carteles» (true); en el siguiente episodio vuelven los carteles, no los completos. nil: completos
     /// (y lo guardado antes).
@@ -371,8 +369,8 @@ public struct SubtitlePick: Sendable, Equatable, Codable {
 
     /// SI-A: los carteles solo sirven con el audio con que los elegiste (son lo que el audio no dice). Con otro audio (elegiste
     /// carteles en español oyendo latino y este episodio suena en inglés), el pick de carteles no cuenta: decide la regla.
-    public func signsFit(heard: String?, home: String) -> Bool {
-        signs != true || SubtitleFilter.signsFit(savedAudio: audio, heard: heard, signs: language, home: home)
+    public func signsFit(heard: String?) -> Bool {
+        signs != true || SubtitleFilter.signsFit(savedAudio: audio, heard: heard, signs: language)
     }
 
     /// La versión que mejor le va a lo que elegiste: el mismo nombre, el mismo grupo o, si no, la primera de la lista. Solo

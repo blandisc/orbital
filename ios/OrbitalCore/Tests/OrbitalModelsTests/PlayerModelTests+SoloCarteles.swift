@@ -29,9 +29,9 @@ extension PlayerModelTests {
     /// siguiente episodio, como al reanudar (`keepsResumeSubtitle`). Revisión de f01870bbe, punto 1.
     func testSoloCartelesComeBackWhenTheAudioDoesNotSayItsLanguage() async throws {
         let und = MediaTrack(id: 2, kind: .audio, language: "und")
-        XCTAssertTrue(SubtitleFilter.signsFit(savedAudio: "und", heard: "und", signs: "es", home: "es"), "sin idioma ahora: se conservan")
-        XCTAssertTrue(SubtitleFilter.signsFit(savedAudio: "spa", heard: nil, signs: "es", home: "es"), "sin idioma ahora: se conservan")
-        XCTAssertFalse(SubtitleFilter.signsFit(savedAudio: "spa", heard: "eng", signs: "es", home: "es"), "con los dos idiomas y distintos, no")
+        XCTAssertTrue(SubtitleFilter.signsFit(savedAudio: "und", heard: "und", signs: "es"), "sin idioma ahora: se conservan")
+        XCTAssertTrue(SubtitleFilter.signsFit(savedAudio: "spa", heard: nil, signs: "es"), "sin idioma ahora: se conservan")
+        XCTAssertFalse(SubtitleFilter.signsFit(savedAudio: "spa", heard: "eng", signs: "es"), "con los dos idiomas y distintos, no")
         let rig = try nextEpisodeRig()
         rig.model.subtitlePicks = SubtitlePicks(rig.kv)
         rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
@@ -49,10 +49,11 @@ extension PlayerModelTests {
     /// carteles no dicen lo que dice el inglés, así que no vuelven (revisión de 70e2a953b, punto 1). Con un guardado sin
     /// idioma, solo valen si ahora suena el idioma de los carteles o el tuyo.
     func testSoloCartelesPickedOnAnUnlabeledAudioStayOffOverEnglish() async throws {
-        XCTAssertFalse(SubtitleFilter.signsFit(savedAudio: "und", heard: "eng", signs: "es", home: "es"), "guardado sin idioma, ahora inglés: no")
-        XCTAssertFalse(SubtitleFilter.signsFit(savedAudio: nil, heard: "eng", signs: "es", home: "es"), "guardado de antes, ahora inglés: no")
-        XCTAssertTrue(SubtitleFilter.signsFit(savedAudio: "und", heard: "spa", signs: "es", home: "es"), "ahora suena el idioma de los carteles: sí")
-        XCTAssertTrue(SubtitleFilter.signsFit(savedAudio: "und", heard: "eng", signs: "en", home: "es"), "carteles en inglés sobre inglés: sí")
+        XCTAssertFalse(SubtitleFilter.signsFit(savedAudio: "und", heard: "eng", signs: "es"), "guardado sin idioma, ahora inglés: no")
+        XCTAssertFalse(SubtitleFilter.signsFit(savedAudio: nil, heard: "eng", signs: "es"), "guardado de antes, ahora inglés: no")
+        XCTAssertTrue(SubtitleFilter.signsFit(savedAudio: "und", heard: "spa", signs: "es"), "ahora suena el idioma de los carteles: sí")
+        XCTAssertTrue(SubtitleFilter.signsFit(savedAudio: "und", heard: "eng", signs: "en"), "carteles en inglés sobre inglés: sí")
+        XCTAssertFalse(SubtitleFilter.signsFit(savedAudio: "und", heard: "spa", signs: "en"), "carteles en inglés sobre el doblaje: no")
         let und = MediaTrack(id: 2, kind: .audio, language: "und")
         let rig = try nextEpisodeRig()
         rig.model.subtitlePicks = SubtitlePicks(rig.kv)
@@ -93,6 +94,32 @@ extension PlayerModelTests {
         await rig.model.begin(rig.request())
         await rig.model.handle(rig.playing(0, audio: [eng], subs: [subEn, subEs, signsEn], selectedAudio: 1))
         XCTAssertEqual(rig.engine.calls.last { $0.hasPrefix("sub ") }, "sub 14", "al reanudar, tus carteles en inglés sobre el inglés")
+    }
+
+    /// Carteles en inglés elegidos sobre un audio «und»; el siguiente episodio suena con el doblaje en español etiquetado: los
+    /// carteles en inglés no dicen nada de ese doblaje, así que no vuelven, aunque el español sea tu idioma (revisión de
+    /// 46de5e73c: «o el tuyo» los dejaba volver).
+    func testSoloCartelesInEnglishPickedOnAnUnlabeledAudioStayOffOverTheSpanishDub() async throws {
+        let signsEn = MediaTrack(id: 14, kind: .subtitle, language: "eng", title: "Forced", isForced: true)
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.model.subtitlePicks = SubtitlePicks(rig.kv)
+        rig.model.subtitlePicks?.remember(metaID: "tt0386676", SubtitlePick(language: "en", audio: "und", signs: true))
+        await rig.model.begin(rig.request(fromStart: true))
+        await rig.model.handle(rig.playing(0, audio: [spa], subs: [subEn, subEs, signsEn], selectedAudio: 2))
+        XCTAssertFalse(rig.engine.calls.contains("sub 14"), "suena el doblaje en español: sin tus carteles en inglés")
+    }
+
+    /// Lo mismo al reanudar («Continuar») con el doblaje en español etiquetado (revisión de 46de5e73c).
+    func testSoloCartelesInEnglishDoNotResumeOverTheSpanishDubWhenTheSavedAudioHadNoLanguage() async throws {
+        let signsEn = MediaTrack(id: 14, kind: .subtitle, language: "eng", title: "Forced", isForced: true)
+        let rig = try twoSources()
+        rig.settings.update { $0.audio = "es"; $0.subtitles = "es" }
+        rig.titlePrefs.remember(metaID: "tt0386676", choice: ResumeChoice(videoID: "tt0386676:1:1", audio: .init(language: "und", title: nil),
+                                                                          subtitle: .init(language: "eng", title: "Forced", chosen: true)), share: false)
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(0, audio: [spa], subs: [subEn, subEs, signsEn], selectedAudio: 2))
+        XCTAssertFalse(rig.engine.calls.contains("sub 14"), "al reanudar con el doblaje en español: sin tus carteles en inglés")
     }
 
     /// Sin completos en ese idioma, tocarlo no vuelve a poner los carteles ni los guarda como elegidos: dice que no hay.

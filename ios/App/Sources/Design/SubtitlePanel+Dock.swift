@@ -114,13 +114,23 @@ struct SubtitleDock: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             // Siempre en un ScrollView del alto de la lista (nunca más): si cabe no se mueve; si no (SE, horizontal, letra
             // grande), se desplaza por dentro y nada se corta en la orilla. Antes un `ViewThatFits` lo dibujaba tres veces.
-            ScrollView {
-                VStack(alignment: .leading, spacing: DS.Space.s2) {
-                    list.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tallestList = max(tallestList, $0) }
-                    if footerScrolls { footer }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: DS.Space.s2) {
+                        list.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tallestList = max(tallestList, $0) }
+                        if footerScrolls { footer.id(Self.footerID) }
+                    }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                // Al abrir «Tiempo» o «Tamaño» con el pie dentro de la lista (o al pasar a ella por abrirlo), la lista baja hasta
+                // el pie: lo que tocaste y sus «−» «+» quedan a la vista (revisión de 46de5e73c, punto 2).
+                .onChange(of: footerScrolls && tool != nil) { _, show in
+                    if show { withAnimation(DS.Motion.base(reduceMotion)) { proxy.scrollTo(Self.footerID, anchor: .bottom) } }
+                }
+                .onChange(of: tool) { _, open in
+                    if open != nil, footerScrolls { withAnimation(DS.Motion.base(reduceMotion)) { proxy.scrollTo(Self.footerID, anchor: .bottom) } }
                 }
             }
-            .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: tallestList > 0 ? tallestList + (footerScrolls ? footerHeight : 0) : nil)
             // Los círculos del pie y los «−» «+» de Tiempo o Tamaño, fijos bajo la lista: cuando la lista no cabe (acostado, el
             // Duo cerrado) se desliza ella y lo que tocas queda entero a la vista; antes se iba con la lista y quedaba cortado
@@ -129,6 +139,8 @@ struct SubtitleDock: View {
             if !footerScrolls { footer }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
+        // Sin círculos, el pie no mide nada (antes lo ponía en cero `onDisappear`, que podía llegar después de la medida nueva).
+        .onChange(of: toolButtons.isEmpty, initial: true) { _, empty in if empty { toolsHeight = 0 } }
         // Los renglones traen su propio aire a los lados (`DSListRow`): la tarjeta pone el resto, y las pestañas, el porqué y
         // los círculos el mismo, para que todo arranque en la misma columna.
         .padding(.horizontal, DS.Space.s2)
@@ -149,6 +161,8 @@ struct SubtitleDock: View {
         guard let space else { return false }
         return PlayerLayout.app.compactSubtitleDock(in: space, margins: DS.PlayerPanel.dockMargins, fullHeight: fullHeight)
     }
+
+    private static let footerID = "subtitle-dock-footer"
 
     /// Los «−» «+» abiertos y los círculos: fijos bajo la lista o, si no cabe, dentro de ella.
     @ViewBuilder private var footer: some View {
@@ -307,7 +321,6 @@ struct SubtitleDock: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, DS.Space.s2)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { toolsHeight = $0 }
-            .onDisappear { toolsHeight = 0 }
         }
     }
 
