@@ -18,7 +18,7 @@ final class ListInsideUITests: XCTestCase {
 
     func testVariosGenerosConTodosOCualquiera() {
         let app = XCUIApplication()
-        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-appearance", "dark", "-demo-tmdb", "-demo-tab", "2", "-demo-open", "filter-genre"]
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-no-idle", "-demo-appearance", "dark", "-demo-tmdb", "-demo-tab", "2", "-demo-filter", "clear", "-demo-open", "filter-genre"]
         app.launch()
         let comedy = app.buttons["filter-genre-comedia"]
         XCTAssertTrue(comedy.waitForExistence(timeout: 25), "el cajón abre en Género")
@@ -42,6 +42,9 @@ final class ListInsideUITests: XCTestCase {
         sleep(1)
         shot(app, "genero-todos")
         let results = app.buttons["filter-results"]
+        // Primero que llegue la cuenta de «Todos» (antes de eso el botón dice «Ver resultados» y comparar no probaba nada).
+        let counted = expectation(for: NSPredicate(format: "label MATCHES %@", ".*[0-9].*"), evaluatedWith: results)
+        wait(for: [counted], timeout: 10)
         XCTAssertNotEqual(results.label, "Ver 9,600 resultados", "con «Todos» no es lo de «Cualquiera»")
         any.tap()
         XCTAssertTrue(app.staticTexts["Que tenga al menos uno"].waitForExistence(timeout: 5), "con «Cualquiera» basta uno")

@@ -105,7 +105,7 @@ enum FilterText {
     }
     static func genres(_ f: AdvancedFilter, language: String) -> Text? {
         let yes = f.chosenGenres.map { FilterCatalog.genreTitle($0.title, language: language) }   // GO-B: en el orden en que los marcaste
-        let no = Tmdb.filterGenres.filter { f.excluded.contains($0.slug) }.map { FilterCatalog.genreTitle($0.title, language: language) }
+        let no = f.chosenExcluded.map { FilterCatalog.genreTitle($0.title, language: language) }
         if yes.isEmpty && no.isEmpty { return nil }
         if yes.isEmpty { return Text("Sin \(no.joined(separator: ", "))") }
         // BA-G: «Fantasía y Romance» con «Todos» (deben tener los dos) y «Fantasía o Romance» con «Cualquiera» (basta uno).
@@ -323,21 +323,14 @@ struct FilterPanel<Content: View>: View {
 /// Cuántos trae una búsqueda, en palabras. RS-B (Fer, 14 dic 2026, «como la TV»): los resultados abren como una colección,
 /// con «Con tu filtro» en grande y esta línea debajo (antes, la cifra grande y cuántas películas y cuántas series).
 enum ResultCountHeader {
-    /// La línea bajo «Con tu filtro», con las palabras de la TV (`filterLabel`): «24 títulos · Películas · Terror y Comedia ·
-    /// Sin lo que ya viste». Los demás filtros van en los cuadritos de abajo. Sin cuenta todavía, solo lo filtrado.
-    static func line(count: FilterCount?, upTo: Bool, filter f: AdvancedFilter, language: String) -> Text? {
-        var parts: [Text] = []
-        if let count {
-            let shown = Strings.count(count.capped ? FilterCount.cap : count.total, language: language)
-            parts.append(count.capped ? Text("Más de \(shown) títulos") : upTo ? Text("Hasta \(shown) títulos")
-                         : count.total == 1 ? Text("\(shown) título") : Text("\(shown) títulos"))
-        }
-        if let t = FilterText.format(f) { parts.append(t) }
-        if let t = FilterText.genres(f, language: language) { parts.append(t) }
-        if f.hideWatched { parts.append(Text("Sin lo que ya viste")) }
-        guard var line = parts.first else { return nil }
-        for part in parts.dropFirst() { line = Text("\(line) · \(part)") }
-        return line
+    /// La línea bajo «Con tu filtro»: solo la cifra y, con lo que ya viste puesto, su nota pegada («24 títulos antes de quitar
+    /// las que ya viste»). Lo filtrado lo dicen los cuadritos de abajo (revisión del 14 dic 2026: la línea lo repetía y se
+    /// cortaba con muchos géneros). Las palabras salen de `FilterCount.words`. Sin cuenta todavía, nada.
+    static func line(count: FilterCount?, upTo: Bool, beforeWatched: Bool, language: String) -> Text? {
+        guard let w = count?.words(upTo: upTo, beforeWatched: beforeWatched) else { return nil }
+        var line = String(format: Strings.tr(w.key, language: language), Strings.count(w.shown, language: language))
+        if w.beforeWatched { line = String(format: Strings.tr(FilterCount.Words.beforeWatchedKey, language: language), line) }
+        return Text(verbatim: line)
     }
 
     /// En una línea, para la puerta de Buscar: «860 películas y 380 series», «12 películas», «1 serie».

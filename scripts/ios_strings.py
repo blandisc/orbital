@@ -2299,6 +2299,8 @@ TRANSLATIONS.update({
     'Que tenga todos a la vez': 'Has all of them at once',
     'Quita «%@» y ves %@.': 'Remove “%1$@” and you see %2$@.',
     'Quitar «%@»': 'Remove “%@”',
+    '%@ antes de quitar las que ya viste': '%@ before removing what you’ve watched',
+    'Hasta %@ título': 'Up to %@ title',
     '%@ título': '%@ title',
     'Con tu filtro': 'With your filter',
     'Hasta %@ títulos': 'Up to %@ titles',

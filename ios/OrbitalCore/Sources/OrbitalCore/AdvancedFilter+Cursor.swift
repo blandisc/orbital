@@ -171,6 +171,8 @@ public final class FilterCursor: @unchecked Sendable {
             for (i, w) in wanted.enumerated() {
                 group.addTask {
                     await gate.enter(rows: rows)
+                    // Cancelado mientras esperaba lugar (otro filtro, la salida soltada): ya no se pide.
+                    if Task.isCancelled { await gate.leave(); return (i, .failure(CancellationError())) }
                     let r = await Self.ask(tmdb, w.ask, w.params)
                     await gate.leave()
                     return (i, r)

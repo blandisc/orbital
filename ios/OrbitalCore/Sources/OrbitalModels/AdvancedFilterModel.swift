@@ -12,8 +12,9 @@ public final class AdvancedFilterModel: ObservableModel {
             services.kv.set(Self.savedKey, data: try? JSONEncoder().encode(filter))
             // Ya es otra búsqueda: el número viejo no aplica; si es una que ya se contó (A → B → A), vuelve el suyo.
             if Self.countKey(filter) != Self.countKey(oldValue) { setCount(previews[Self.countKey(filter)], for: filter); countExact = false }
-            // La salida con cero era del filtro de antes: tocarla deshacía lo último que elegiste (revisión del 14 dic 2026).
-            rescueTask?.cancel(); rescueTask = nil; found = nil
+            // La salida con cero era del filtro de antes: tocarla deshacía lo último que elegiste (revisión del 14 dic 2026). Si
+            // solo cambió el orden (o el de los géneros), el número es el mismo: la salida se queda y no se vuelve a contar.
+            if Self.countKey(filter) != Self.countKey(oldValue) { rescueTask?.cancel(); rescueTask = nil }   // `rescue` solo enseña la de este filtro
             schedulePreview()
             changed()
         }
@@ -92,14 +93,20 @@ public final class AdvancedFilterModel: ObservableModel {
     public private(set) var preview: Preview? {
         didSet {
             // Cada cero de un filtro nuevo busca su salida (también cero tras cero: antes el segundo no se volvía a calcular).
-            if preview?.count.total == 0 { if found?.filter != filter, rescueTask == nil { scheduleRescue() } }
+            if preview?.count.total == 0 { if !rescueIsCurrent, rescueTask == nil { scheduleRescue() } }
             else { rescueTask?.cancel(); rescueTask = nil; found = nil }
             if preview != oldValue { changed() }
         }
     }
     /// C7 con cero (BA-G, como la TV): la salida que devuelve más de las primeras `AdvancedFilter.rescueLimit` («Cambiar a
     /// «Cualquiera»», quitar un género, quitar otro filtro), con su número. nil: no hay, aún no se sabe o es de otro filtro.
-    public var rescue: AdvancedFilter.Rescue? { found?.filter == filter ? found?.rescue : nil }
+    public var rescue: AdvancedFilter.Rescue? {
+        guard rescueIsCurrent, let r = found?.rescue else { return nil }
+        // Con otro orden, la salida lo conserva (tocarla no regresa al orden de antes) y su «hasta» va con él.
+        var out = r.keeping(filter); out.upTo = Self.upTo(out.filter); return out
+    }
+    /// La salida guardada es de este filtro (salvo el orden).
+    private var rescueIsCurrent: Bool { found.map { Self.countKey($0.filter) == Self.countKey(filter) } ?? false }
     /// La salida y el filtro para el que se buscó.
     private var found: (filter: AdvancedFilter, rescue: AdvancedFilter.Rescue?)? { didSet { changed() } }
     var rescueTask: Task<Void, Never>?
@@ -125,7 +132,7 @@ public final class AdvancedFilterModel: ObservableModel {
                 }
                 for await r in group { if let r { counted.append(r) } }
             }
-            guard let self, !Task.isCancelled, asked == self.filter else { return }
+            guard let self, !Task.isCancelled, Self.countKey(asked) == Self.countKey(self.filter) else { return }
             // La que devuelve más; con empate, la primera en el orden de la TV.
             let order = { (r: AdvancedFilter.Rescue) in tries.firstIndex { $0.way == r.way } ?? tries.count }
             self.found = (asked, counted.filter { $0.total > 0 }.min { a, b in a.total != b.total ? a.total > b.total : order(a) < order(b) })
@@ -136,7 +143,7 @@ public final class AdvancedFilterModel: ObservableModel {
     private(set) var previews: [AdvancedFilter: FilterCount] = [:]
     /// Con «Que acabe antes de las…» la hora sí cuenta (a las 11 caben menos que a las 9).
     static func countKey(_ f: AdvancedFilter) -> AdvancedFilter {
-        var k = f.withoutClock; k.sort = .popular
+        var k = f.withoutClock.withCatalogOrder; k.sort = .popular   // ni el orden ni el de los géneros cambian el número
         if f.length == .before { k.nowMinute = f.nowMinute / 10 * 10 }   // de 10 en 10 minutos (no se vuelve a pedir cada minuto)
         return k
     }
@@ -252,8 +259,10 @@ public final class AdvancedFilterModel: ObservableModel {
 
     /// Busca desde la primera página con el filtro de ahora (si es el mismo de la última vez, no vuelve a pedir).
     public func search() async {
-        guard searched != filter || results.isEmpty else { return }
-        if searched == filter, loading != nil { return }   // ya va en camino (la pantalla y el cajón lo pidieron a la vez)
+        // El orden de los géneros no cambia lo que sale (GO-B): desmarcar y volver a marcar uno no recarga desde la página 1.
+        let same = searched?.withCatalogOrder == filter.withCatalogOrder
+        guard !same || results.isEmpty else { return }
+        if same, loading != nil { return }   // ya va en camino (la pantalla y el cajón lo pidieron a la vez)
         generation += 1   // lo que aún llegue de la búsqueda anterior ya no entra (aunque el filtro vuelva a ser el mismo)
         loading?.cancel()
         searched = filter; page = 0; exhausted = false; results = []; failed = false; moreFailed = false; letterboxdDown = false
@@ -302,7 +311,7 @@ public final class AdvancedFilterModel: ObservableModel {
                     await self.nextPage(run)
                     guard run == self.generation, !Task.isCancelled else { return }
                     // El filtro cambió (el cajón está abierto encima): no se sigue pidiendo lo viejo; al cerrarlo se busca.
-                    guard self.searched?.withoutClock == self.filter.withoutClock else { break }
+                    guard self.searched?.withoutClock.withCatalogOrder == self.filter.withoutClock.withCatalogOrder else { break }
                     if self.results.count - before >= Self.fillTarget || self.exhausted || self.failed || self.moreFailed { break }
                 }
             } while self.wantsMore && !self.exhausted && !self.failed && !self.moreFailed
@@ -336,7 +345,7 @@ public final class AdvancedFilterModel: ObservableModel {
             // Premios: sus ganadores, que vienen con la app (una sola «página»).
             if !asked.awards.isEmpty {
                 if asked.hideWatched, let watchedTask { watched = await watchedTask.value }
-                guard run == generation, asked.withoutClock == filter.withoutClock else { return }
+                guard run == generation, asked.withoutClock.withCatalogOrder == filter.withoutClock.withCatalogOrder else { return }
                 let hidden = asked.hideWatched ? watched : []
                 results = asked.awardWinners(hiding: hidden)
                 setCount(FilterCount(results), for: asked); page = 1; exhausted = true
@@ -359,7 +368,7 @@ public final class AdvancedFilterModel: ObservableModel {
                 rows = try await cursor!.next()
             }
             // Cambiaste el filtro mientras llegaba: se guarda para cuando vuelvas a este (no se brinca la página).
-            guard run == generation, asked.withoutClock == filter.withoutClock else { if !rows.isEmpty, page > 0 { pendingRows = (asked.withoutClock, rows) }; return }
+            guard run == generation, asked.withoutClock.withCatalogOrder == filter.withoutClock.withCatalogOrder else { if !rows.isEmpty, page > 0 { pendingRows = (asked.withoutClock, rows) }; return }
             // El número llega con la primera página, o en la que siga si una búsqueda no contestó la primera.
             if let c = cursor?.count, page == 0 || count == nil { setCount(c, for: asked); countExact = false; previews[Self.countKey(asked)] = c }
             page += 1
@@ -388,7 +397,7 @@ public final class AdvancedFilterModel: ObservableModel {
             var cut = false
             _ = await ForYou.streamSuggestions(found.rows, reason: .popular, tmdb: services.tmdb, urgent: page == 1) { [weak self] batch in
                 // Cambiaste el filtro: lo que falta de la página se guarda para cuando vuelvas (lo que ya salió no se repite).
-                guard let self, run == self.generation, asked.withoutClock == self.filter.withoutClock else { cut = true; return false }
+                guard let self, run == self.generation, asked.withoutClock.withCatalogOrder == self.filter.withoutClock.withCatalogOrder else { cut = true; return false }
                 let fresh = batch.filter { !hidden.contains($0.imdb) && asked.fits(kind: $0.kind, runtime: $0.runtime) && have.insert($0.imdb).inserted }
                 if asked.usesLetterboxd { held += fresh } else if !fresh.isEmpty { self.results += fresh }
                 return true
@@ -396,7 +405,7 @@ public final class AdvancedFilterModel: ObservableModel {
             if cut { pendingRows = (asked.withoutClock, found.rows); return }
             if asked.usesLetterboxd, !held.isEmpty {
                 let averages = await Letterboxd(http: services.http, kv: services.kv).averages(held.map(\.imdb))
-                guard run == generation, asked.withoutClock == filter.withoutClock else { return }
+                guard run == generation, asked.withoutClock.withCatalogOrder == filter.withoutClock.withCatalogOrder else { return }
                 // Ni una con su promedio: Letterboxd no contestó (o pidió verificación). Se dice, en vez de tirarlas todas
                 // como si fueran de 0 estrellas y decir «Nada con esos filtros».
                 // Ya con resultados: esa página no se pierde en silencio; «Reintentar» al final la vuelve a pedir (revisión del

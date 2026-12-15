@@ -96,6 +96,40 @@ final class AdvancedFilterGenreMatchTests: XCTestCase {
         XCTAssertEqual(back.genreOrder, ["comedia", "terror", "drama"], "el orden se guarda")
     }
 
+    /// GO-B llega a todas partes: los «No quiero», los avisos de series y lo que cuenta no depende del orden.
+    func testElOrdenLlegaALosAvisosYNoCambiaLaCuenta() throws {
+        var f = AdvancedFilter()
+        f.format = .series
+        f.genres.insert("terror"); f.genres.insert("romance")
+        XCTAssertEqual(f.moviesOnlyGenres.map(\.slug), ["terror", "romance"], "el aviso de series, como el encabezado")
+        XCTAssertEqual(f.nothing, .seriesGenres(["Terror", "Romance"]))
+        f.excluded.insert("drama"); f.excluded.insert("comedia")
+        XCTAssertEqual(f.chosenExcluded.map(\.slug), ["drama", "comedia"])
+        let back = try JSONDecoder().decode(AdvancedFilter.self, from: JSONEncoder().encode(f))
+        XCTAssertEqual(back.excludedOrder, ["drama", "comedia"], "los «No quiero» también guardan su orden")
+        var g = AdvancedFilter()
+        g.format = .series
+        g.genres.insert("romance"); g.genres.insert("terror"); g.excluded.insert("comedia"); g.excluded.insert("drama")
+        XCTAssertNotEqual(f, g)
+        XCTAssertEqual(f.withCatalogOrder, g.withCatalogOrder, "para contar y buscar, el orden no cuenta")
+    }
+
+    /// La cifra de los resultados (RS-B, revisión del 14 dic 2026): singular o plural en cada caso, «Más de» topado, «Hasta» y
+    /// la nota de lo que ya viste pegada a la cifra.
+    func testLaCifraDiceSingularPluralMasDeYHasta() {
+        XCTAssertEqual(FilterCount(movies: 1).words(upTo: false, beforeWatched: false).key, "%@ título")
+        XCTAssertEqual(FilterCount(movies: 24).words(upTo: false, beforeWatched: false).key, "%@ títulos")
+        XCTAssertEqual(FilterCount(movies: 1).words(upTo: true, beforeWatched: false).key, "Hasta %@ título")
+        XCTAssertEqual(FilterCount(series: 1758).words(upTo: true, beforeWatched: false).key, "Hasta %@ títulos")
+        let big = FilterCount(movies: 25_000).words(upTo: true, beforeWatched: true)
+        XCTAssertEqual(big.key, "Más de %@ títulos", "topado gana a «hasta»")
+        XCTAssertEqual(big.shown, FilterCount.cap)
+        XCTAssertTrue(big.beforeWatched)
+        XCTAssertEqual(FilterCount(movies: 0).words(upTo: false, beforeWatched: false).key, "%@ títulos")
+        XCTAssertFalse(FilterCount().words(upTo: false, beforeWatched: true).beforeWatched, "con cero, sin la nota")
+        XCTAssertEqual(FilterCount.Words.beforeWatchedKey, "%@ antes de quitar las que ya viste", "la cifra va primero y la nota pegada")
+    }
+
     /// Un filtro guardado antes de GO-B (sin el orden) se lee igual, con los géneros en el orden del catálogo.
     func testLoGuardadoSinOrdenSeLeeEnElDelCatalogo() throws {
         let old = try JSONDecoder().decode(AdvancedFilter.self, from: Data(#"{"format":"movie","genres":["terror","comedia"]}"#.utf8))

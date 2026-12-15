@@ -931,13 +931,15 @@ pestaña cuenta solo lo que baja a este aparato (lo de la nube se ve en su fila)
 ### Una lista por dentro (LI-A, 14 dic 2026)
 
 Toda lista abierta (un premio, una temporada, un género, un estudio, un año, una de «Descubre», un estante de Para ti, los
-rankings de una plataforma y tus listas) se ve igual, como en la TV (Fer, 11 dic 2026: «Navidad… muy chico, no había un
+rankings de una plataforma, tus listas y los resultados de la búsqueda avanzada) se ve igual, como en la TV (Fer, 11 dic 2026: «Navidad… muy chico, no había un
 fondo… una nueva receta para corregir todos a la vez»): **detrás, su arte borroso y teñido con su color; adelante, su emblema
 grande y el nombre en letra de título; bajo cada póster, el nombre y el año en letra de dato, sin partirse y con el año a la
 misma altura en toda la fila**. El nombre pasa a la barra de arriba cuando el grande sale de la pantalla. Una sola receta:
 `.listInside(title:art:tint:)` (`Design/ListInside.swift`) con el encabezado de siempre en su estilo de lista
-(`DSPageHeader(style: .inside…)`) y sus medidas en `DS.ListInside`. El mismo pie va en los resultados de la búsqueda
-avanzada (14 dic 2026: «pule la pantalla de resultados»). Lo cuidan `DesignRulesTests+ListInside` y `ListInsideUITests`.
+(`DSPageHeader(style: .inside…)`) y sus medidas en `DS.ListInside`. Los resultados de la búsqueda
+avanzada son una lista más (RS-B, Fer, 14 dic 2026: «como la TV»): «Con tu filtro», sin emblema, con la cifra debajo («24
+títulos», y «antes de quitar las que ya viste» pegado a ella); lo filtrado lo dicen sus cuadritos, y los géneros, en el
+orden en que los marcaste (GO-B). Lo cuidan `DesignRulesTests+ListInside`, `DesignRulesTests+GenreOrder` y `ListInsideUITests`.
 
 ### Una pregunta, una puerta (13 nov 2026)
 

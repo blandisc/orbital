@@ -76,6 +76,17 @@
         }
       }
     },
+    "%@ antes de quitar las que ya viste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ before removing what you’ve watched"
+          }
+        }
+      }
+    },
     "%@ cambió la clave de Real-Debrid": {
       "extractionState": "manual",
       "localizations": {
@@ -19050,6 +19061,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Up to"
+          }
+        }
+      }
+    },
+    "Hasta %@ título": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %@ title"
           }
         }
       }

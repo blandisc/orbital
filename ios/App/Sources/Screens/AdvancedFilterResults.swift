@@ -22,14 +22,14 @@ struct FilterResultsView: View {
         let language = env.services.appSettings.uiLanguage
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                // RS-B (Fer, 14 dic 2026): como una colección abierta de la TV, «Con tu filtro» en grande y debajo «24 títulos ·
-                // Películas · Terror y Comedia» (antes, la cifra grande sola).
+                // RS-B (Fer, 14 dic 2026): como una colección abierta de la TV, «Con tu filtro» en grande y debajo la cifra («24
+                // títulos», «… antes de quitar las que ya viste»); lo filtrado, en los cuadritos. Para VoiceOver, un solo encabezado.
                 DSPageHeader(style: .inside(long: false), title: Text("Con tu filtro"),
-                             detail: ResultCountHeader.line(count: model.count, upTo: model.countUpTo, filter: model.filter, language: language)) { EmptyView() }
+                             detail: ResultCountHeader.line(count: model.count, upTo: model.countUpTo,
+                                                            beforeWatched: model.filter.hideWatched && model.filter.awards.isEmpty, language: language)) { EmptyView() }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("filter-total")
-                if model.count != nil, model.filter.hideWatched, model.filter.awards.isEmpty {
-                    Text("Antes de quitar las que ya viste").recipe(.caption, color: DS.textMuted).padding(.horizontal, DS.Space.gutter)
-                }
                 ScrollView(.horizontal, showsIndicators: false) {   // sin flechas: cuadros del filtro
                     HStack(spacing: DS.Space.s2) {
                         ForEach(squares(language), id: \.id) { s in
@@ -97,8 +97,9 @@ struct FilterResultsView: View {
         }
         .listInside(title: Text("Con tu filtro"), art: ListInsideArt.pick(model.results))   // RS-B: el fondo y la barra de toda lista abierta
         .openingTitles(item: $openTitle)
-        // Quitaste un filtro, cambiaste el orden o cerraste el cajón: otra vez desde la primera página (si cambió algo).
-        .task(id: SearchKey(filter: model.filter.withoutClock, editing: editing)) {
+        // Quitaste un filtro, cambiaste el orden o cerraste el cajón: otra vez desde la primera página (si cambió algo). El orden
+        // de los géneros no vuelve a buscar.
+        .task(id: SearchKey(filter: model.filter.withoutClock.withCatalogOrder, editing: editing)) {
             guard !editing else { return }
             Perf.mark("filter.task")
             await model.search()
@@ -186,7 +187,7 @@ struct FilterResultsView: View {
             out.append(Square(id: page.rawValue, page: page, symbol: page.symbol, title: t) { remove(page) })
         }
         if f.hideWatched {
-            out.append(Square(id: "hide-watched", page: nil, symbol: "eye.slash", title: Text("Sin vistas")) { model.filter.hideWatched = false })
+            out.append(Square(id: "hide-watched", page: nil, symbol: "eye.slash", title: Text("Sin lo que ya viste")) { model.filter.hideWatched = false })
         }
         return out
     }

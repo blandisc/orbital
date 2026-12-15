@@ -76,21 +76,56 @@ final class AdvancedFilterRescueTests: XCTestCase {
         XCTAssertTrue(rescue.upTo, "con Letterboxd después se quitan las que no llegan: «hasta»")
     }
 
-    func testCambiarElFiltroSueltaLasCuentasDeLaSalida() async throws {
-        AdvancedFilterModel.previewDelay = .milliseconds(200)
+    /// Cambiar el filtro a media cuenta la suelta: lo que esperaba lugar ya no se pide (sin `withTaskCancellationHandler`,
+    /// la cuenta de la salida, que corre aparte, seguía hasta el final y pedía las 12 décadas).
+    func testCambiarElFiltroAMediaCuentaYaNoPideMas() async throws {
         let rig = try rig()
+        let released = Release()
+        let marker = "with_genres=27|35"
+        rig.http.holdFor = { url in
+            guard (url.removingPercentEncoding ?? url).contains(marker) else { return }
+            while !released.value { try? await Task.sleep(nanoseconds: 2_000_000) }
+        }
         let model = AdvancedFilterModel(rig.services, watched: { [] })
-        var f = scary(); f.minRating = 9.9
+        var f = scary(); f.years = 1900...2019; f.spread = true   // doce décadas: doce búsquedas por cuenta, ocho a la vez
         model.filter = f
         await model.previewTask?.value
         XCTAssertEqual(model.preview?.count.total, 0)
-        XCTAssertNotNil(model.rescueTask, "el cero lanza la salida (tras su espera)")
-        let asked = rig.http.calls.count
-        model.filter.minRating = nil   // antes de que pase la espera
+        let held = { rig.http.calls.filter { ($0.removingPercentEncoding ?? $0).contains(marker) }.count }
+        for _ in 0..<1_000 where held() < FilterCursor.maxConcurrent { try await Task.sleep(nanoseconds: 2_000_000) }
+        XCTAssertEqual(held(), FilterCursor.maxConcurrent, "«Cualquiera» se está contando: ocho en vuelo, cuatro esperan")
+        model.filter.genres = []   // otro filtro, a media cuenta
         XCTAssertNil(model.rescueTask, "la salida vieja se cancela")
         XCTAssertNil(model.rescue)
+        released.value = true
+        try await Task.sleep(nanoseconds: 300_000_000)
         await model.previewTask?.value
-        let rescueCalls = rig.http.calls.dropFirst(asked).filter { ($0.removingPercentEncoding ?? "").contains("with_genres=27|35") }
-        XCTAssertTrue(rescueCalls.isEmpty, "no se contó «Cualquiera» del filtro viejo")
+        XCTAssertEqual(held(), FilterCursor.maxConcurrent, "las que esperaban lugar ya no se pidieron")
     }
+
+    /// Con cero, cambiar solo el orden («Mejor calificadas») o el de los géneros no tira la salida ni vuelve a contar; tocarla
+    /// conserva el orden nuevo.
+    func testCambiarSoloElOrdenConservaLaSalida() async throws {
+        let rig = try rig()
+        let model = AdvancedFilterModel(rig.services, watched: { [] })
+        model.filter = scary()
+        await settle(model)
+        XCTAssertEqual(model.rescue?.way, .anyGenre)
+        let asked = rig.http.calls.count
+        model.filter.sort = .votes
+        XCTAssertEqual(model.rescue?.way, .anyGenre, "la salida se queda")
+        XCTAssertEqual(model.rescue?.filter.sort, .votes, "y tocarla no regresa al orden de antes")
+        var g = model.filter; g.genres.remove("comedia"); g.genres.insert("comedia")   // Terror primero ahora
+        model.filter = g
+        await settle(model)
+        XCTAssertEqual(model.rescue?.way, .anyGenre)
+        XCTAssertEqual(model.rescue?.filter.genreOrder, ["terror", "comedia"])
+        XCTAssertEqual(rig.http.calls.count, asked + 0, "ni la cuenta ni la salida se volvieron a pedir")
+    }
+}
+
+private final class Release: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+    var value: Bool { get { lock.withLock { flag } } set { lock.withLock { flag = newValue } } }
 }

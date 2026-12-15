@@ -26,7 +26,9 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
     /// primero). Lo sigue `genres` solo; la búsqueda no lo usa (TMDB no distingue el orden), el resumen y los cuadritos sí.
     public private(set) var genreOrder: [String] = []
     public var genreMatch: GenreMatch = .all
-    public var excluded: Set<String> = []
+    public var excluded: Set<String> = [] { didSet { excludedOrder = Self.ordered(excluded, after: excludedOrder) } }
+    /// Los «No quiero», también en el orden en que los marcaste (GO-B).
+    public private(set) var excludedOrder: [String] = []
     /// Años de estreno, inclusivos (nil: cualquiera).
     public var years: ClosedRange<Int>?
     public var length: Length = .any
@@ -84,9 +86,16 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
         return f.string(from: date)
     }
 
-    /// Los géneros elegidos que TMDB no tiene para series (Terror, Romance, Suspenso, Aventura): solo filtran películas.
     /// Los géneros marcados, en el orden en que se marcaron (`genreOrder`).
-    public var chosenGenres: [TmdbGenre] { genreOrder.compactMap { slug in Tmdb.filterGenres.first { $0.slug == slug } } }
+    public var chosenGenres: [TmdbGenre] { Self.catalog(genreOrder) }
+    /// Los «No quiero», en el orden en que se marcaron.
+    public var chosenExcluded: [TmdbGenre] { Self.catalog(excludedOrder) }
+    static func catalog(_ slugs: [String]) -> [TmdbGenre] { slugs.compactMap { slug in Tmdb.filterGenres.first { $0.slug == slug } } }
+    /// El mismo filtro con los géneros en el orden del catálogo: para lo que no depende del orden (la cuenta, la búsqueda).
+    /// Desmarcar y volver a marcar un género no vuelve a pedir nada.
+    public var withCatalogOrder: AdvancedFilter {
+        var f = self; f.genreOrder = Self.ordered(genres, after: []); f.excludedOrder = Self.ordered(excluded, after: []); return f
+    }
 
     /// El orden de `set`: primero lo que ya estaba en `prior` (en su orden) y luego lo nuevo, en el orden del catálogo (lo de
     /// fuera del catálogo, al final y por nombre).
@@ -97,7 +106,9 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
         return kept + catalog.filter(fresh.contains) + fresh.subtracting(catalog).sorted()
     }
 
-    public var moviesOnlyGenres: [TmdbGenre] { Tmdb.filterGenres.filter { genres.contains($0.slug) && $0.tv == nil } }
+    /// Los géneros elegidos que TMDB no tiene para series (Terror, Romance, Suspenso, Aventura): solo filtran películas. En el
+    /// orden en que los marcaste: el aviso dice lo mismo que el encabezado.
+    public var moviesOnlyGenres: [TmdbGenre] { chosenGenres.filter { $0.tv == nil } }
 
     /// Los géneros apagan las series: con «Todos», si alguno no existe en series (ninguna serie los tiene todos); con
     /// «Cualquiera», solo si ninguno existe (las series se piden con los que sí existen). BA-G, como en la TV.
@@ -106,7 +117,7 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
         guard !only.isEmpty else { return false }
         switch genreMatch {
         case .all: return true
-        case .any: return Tmdb.filterGenres.filter { genres.contains($0.slug) }.allSatisfy { $0.tv == nil }
+        case .any: return chosenGenres.allSatisfy { $0.tv == nil }
         }
     }
 
@@ -114,8 +125,8 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
     /// Fantasía): quitarlo no se puede sin quitar lo que pediste, y el cajón lo dice (revisión del 14 dic 2026).
     public var seriesPairs: [(wanted: String, unwanted: String)] {
         guard format != .movie else { return [] }
-        let chosen = Tmdb.filterGenres.filter { genres.contains($0.slug) }
-        return Tmdb.filterGenres.filter { excluded.contains($0.slug) }.compactMap { out in
+        let chosen = chosenGenres
+        return chosenExcluded.compactMap { out in
             chosen.first { $0.tv != nil && $0.tv == out.tv }.map { ($0.title, out.title) }
         }
     }
@@ -168,6 +179,15 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
         /// Es un máximo: después se quitan las que no llegan a Letterboxd, las series que no caben o las que ya viste («hasta»).
         public var upTo = false
         public var total: Int { count.total }
+        /// La misma salida sobre `current` cuando solo cambió el orden de los resultados o de los géneros: se queda con los
+        /// de ahora (tocarla no regresa a los de antes).
+        public func keeping(_ current: AdvancedFilter) -> Rescue {
+            var f = filter
+            f.sort = current.sort
+            f.genreOrder = AdvancedFilter.ordered(f.genres, after: current.genreOrder)
+            f.excludedOrder = AdvancedFilter.ordered(f.excluded, after: current.excludedOrder)
+            return Rescue(way: way, filter: f, count: count, upTo: upTo)
+        }
     }
     public static let rescueLimit = 5
     public var rescueTries: [Rescue] {
@@ -266,7 +286,7 @@ public struct AdvancedFilter: Sendable, Equatable, Hashable, Codable {
 
 extension AdvancedFilter {
     private enum Keys: String, CodingKey {
-        case format, seriesStatus, genres, genreOrder, genreMatch, excluded, years, length, endsBy, spread, minRating, minLetterboxd, fame, countries, studios, awards,
+        case format, seriesStatus, genres, genreOrder, genreMatch, excluded, excludedOrder, years, length, endsBy, spread, minRating, minLetterboxd, fame, countries, studios, awards,
              providers, region, hideWatched, sort
     }
 
@@ -281,6 +301,7 @@ extension AdvancedFilter {
         genreOrder = Self.ordered(genres, after: (try? c.decodeIfPresent([String].self, forKey: .genreOrder)) ?? [])
         genreMatch = (try? c.decodeIfPresent(GenreMatch.self, forKey: .genreMatch)) ?? genreMatch
         excluded = try c.decodeIfPresent(Set<String>.self, forKey: .excluded) ?? excluded
+        excludedOrder = Self.ordered(excluded, after: (try? c.decodeIfPresent([String].self, forKey: .excludedOrder)) ?? [])
         years = try c.decodeIfPresent(ClosedRange<Int>.self, forKey: .years)
         length = (try? c.decodeIfPresent(Length.self, forKey: .length)) ?? length
         endsBy = try c.decodeIfPresent(Double.self, forKey: .endsBy) ?? endsBy
@@ -301,7 +322,7 @@ extension AdvancedFilter {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: Keys.self)
         try c.encode(format, forKey: .format); try c.encode(seriesStatus, forKey: .seriesStatus)
-        try c.encode(genres, forKey: .genres); try c.encode(genreOrder, forKey: .genreOrder); try c.encode(genreMatch, forKey: .genreMatch); try c.encode(excluded, forKey: .excluded); try c.encodeIfPresent(years, forKey: .years)
+        try c.encode(genres, forKey: .genres); try c.encode(genreOrder, forKey: .genreOrder); try c.encode(genreMatch, forKey: .genreMatch); try c.encode(excluded, forKey: .excluded); try c.encode(excludedOrder, forKey: .excludedOrder); try c.encodeIfPresent(years, forKey: .years)
         try c.encode(length, forKey: .length); try c.encode(endsBy, forKey: .endsBy); try c.encode(spread, forKey: .spread)
         try c.encodeIfPresent(minRating, forKey: .minRating); try c.encodeIfPresent(minLetterboxd, forKey: .minLetterboxd); try c.encode(fame, forKey: .fame)
         try c.encode(countries, forKey: .countries); try c.encode(studios, forKey: .studios); try c.encode(awards, forKey: .awards)
@@ -347,5 +368,22 @@ public struct FilterCount: Sendable, Equatable, Codable {
     /// Los resultados ya hechos (premios): cuántas películas y cuántas series.
     public init(_ items: [Suggestion]) {
         self.init(movies: items.filter { $0.kind == "movie" }.count, series: items.filter { $0.kind != "movie" }.count)
+    }
+}
+
+extension FilterCount {
+    /// La cifra de los resultados en palabras (claves de Localizable, con `%@` para el número ya escrito): «Más de 20,000
+    /// títulos», «Hasta 1 título», «24 títulos»; singular o plural en cada caso. Con lo que ya viste puesto, la nota va pegada a
+    /// la cifra (`beforeWatched`, «24 títulos antes de quitar las que ya viste»): el número es de antes de quitarlas.
+    public struct Words: Equatable, Sendable {
+        public let key: String
+        public let shown: Int
+        public let beforeWatched: Bool
+        public static let beforeWatchedKey = "%@ antes de quitar las que ya viste"
+    }
+    public func words(upTo: Bool, beforeWatched: Bool) -> Words {
+        let one = total == 1
+        let key = capped ? "Más de %@ títulos" : upTo ? (one ? "Hasta %@ título" : "Hasta %@ títulos") : (one ? "%@ título" : "%@ títulos")
+        return Words(key: key, shown: capped ? Self.cap : total, beforeWatched: beforeWatched && total > 0)   // «0 títulos antes de quitar…» no dice nada
     }
 }
