@@ -175,8 +175,11 @@ final class PausaOrbitalTests: XCTestCase {
                       && consola.contains(".dynamicTypeSize(...Self.letraDelCirculo)"),
                       "con letra muy grande, de pie «Volver» encima de «Seguir»; acostada, en su círculo al lado (AX1-B)")
         XCTAssertFalse(consola.contains("try?"), "sin tragarse errores a ciegas (trinquete de concurrencia)")
-        XCTAssertEqual(consola.components(separatedBy: ".lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: grande))").count - 1, 2,
-                       "«Volver» y «Seguir» en un renglón que se achica (con letra muy grande se partían letra por letra)")
+        XCTAssertEqual(consola.components(separatedBy: ".lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: grande))").count - 1, 1,
+                       "«Volver» en un renglón que se achica (con letra muy grande se partía letra por letra)")
+        // AX1-B (Fer, 14 dic 2026): con letra muy grande «Seguir» se lee entero junto al círculo de «Volver», nunca «Se…».
+        XCTAssertTrue(consola.contains(".lineLimit(1).minimumScaleFactor(grande ? PlanDePausa.achicarSeguir : PlanDePausa.achicar)"),
+                      "«Seguir» se achica lo necesario para leerse entero")
     }
 
     /// «Más» como en Orbital: con lo de vez en cuando junto, solo las primeras sueltas; un «Más» de una sola no se hace.

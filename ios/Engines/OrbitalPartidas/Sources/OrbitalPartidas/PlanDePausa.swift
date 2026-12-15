@@ -17,6 +17,11 @@ public enum PlanDePausa {
     public static let parteLado: Double = 0.42
     /// «Seguir» (y «Volver» a su lado): lo que más se toca.
     public static let altoSeguir: Double = 48
+    /// Con letra muy grande y acostado, «Volver» es su círculo de `altoSeguir` con el ícono de este tamaño, sin crecer: así
+    /// «Seguir» ocupa el resto del renglón y se lee entero (AX1-B, Fer, 14 dic 2026; antes el círculo crecía y «Seguir» quedaba «S…»).
+    public static let iconoVolver: Double = 20
+    /// Y lo que se puede achicar «Seguir» en ese renglón antes de cortarse: con letra muy grande, `achicar` no alcanzaba («Se…»).
+    public static let achicarSeguir: Double = 0.3
     /// El aire alrededor de los controles y entre la columna y el juego (acostado, el juego no queda pegado a ella).
     public static let aire: Double = 16
     /// PV-A (Fer, 14 dic 2026: «Como el reproductor»): sin paneles. Cada tecla es un círculo de vidrio de este diámetro (el

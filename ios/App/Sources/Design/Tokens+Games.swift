@@ -132,6 +132,10 @@ extension DS {
         static let orbitalButtonInset: CGFloat = BotonOrbitalMedida.aire
         /// El alto del botón «Seguir» de la pausa: lo que se toca 9 de cada 10 veces, grande.
         static let pauseResume = CGFloat(PlanDePausa.altoSeguir)
+        /// Acostado con letra muy grande: el ícono de «Volver» en su círculo, con tope (`PlanDePausa.iconoVolver`).
+        static let pauseBackGlyph = CGFloat(PlanDePausa.iconoVolver)
+        /// Y cuánto se achica «Seguir» a su lado antes de cortarse (`PlanDePausa.achicarSeguir`).
+        static let pauseResumeShrink = CGFloat(PlanDePausa.achicarSeguir)
         /// PV-A: el tinte del vidrio de «Seguir», el mismo de `PausaOrbital` (`PlanDePausa.tinteSeguir`: el fondo con turquesa).
         static let pauseResumeTint = Color(.sRGB, red: PlanDePausa.tinteSeguir.r, green: PlanDePausa.tinteSeguir.g,
                                            blue: PlanDePausa.tinteSeguir.b, opacity: PlanDePausa.tinteSeguir.a)

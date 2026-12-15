@@ -303,7 +303,9 @@ public struct PausaOrbital: View {
             Button(action: seguir) {
                 let t = PlanDePausa.tinteSeguir
                 Label(Textos.seguir, systemImage: "play.fill").font(.subheadline.weight(.semibold))
-                    .lineLimit(1).minimumScaleFactor(PlanDePausa.achicar).labelStyle(EtiquetaDeAccion(soloPalabra: grande))   // con letra muy grande se partía letra por letra
+                    .lineLimit(1).minimumScaleFactor(grande ? PlanDePausa.achicarSeguir : PlanDePausa.achicar)   // con letra muy grande se partía letra por letra, y luego quedaba «Se…»
+                    .labelStyle(EtiquetaDeAccion(soloPalabra: grande))
+                    .padding(.horizontal, 16)   // con letra muy grande, la palabra no toca la orilla de la cápsula
                     .padding(.vertical, apiladas ? 8 : 0)
                     .frame(maxWidth: .infinity, minHeight: alto)
                     .vidrioDePausa(Capsule(), tinte: Color(.sRGB, red: t.r, green: t.g, blue: t.b, opacity: t.a))

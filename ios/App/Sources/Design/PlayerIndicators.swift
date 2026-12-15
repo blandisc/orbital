@@ -478,16 +478,16 @@ struct DSToastPill: View {
     }
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: DS.Space.s2) {
-            if let symbol {
-                Image(systemName: symbol).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).accessibilityHidden(true)
-            }
+            if let symbol, !typeSize.isAccessibilitySize { Image(systemName: symbol).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).accessibilityHidden(true) }
             VStack(spacing: 0) {
-                Text(text).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).contentTransition(.numericText())
-                if let detail { detail.recipe(.caption).lineLimit(2) }
+                Text(text).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).contentTransition(.numericText()).lineLimit(2).minimumScaleFactor(DS.Size.statScale)
+                if let detail, !typeSize.isAccessibilitySize { detail.recipe(.caption).lineLimit(2).minimumScaleFactor(DS.Size.statScale) }
             }
+            .fixedSize(horizontal: false, vertical: true)   // con letra muy grande quedaba «…»: sin ícono ni detalle, dos renglones
             // Con ↺, el aviso solo toma toques en su botón: el resto deja pasar el toque al video.
             .allowsHitTesting(iconAction == nil)
             if let action {
