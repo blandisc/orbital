@@ -12,16 +12,25 @@ extension DesignRulesTests {
             XCTAssertTrue(try text(name).contains(".playerSheetGlass(in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius"), "\(name): vidrio teñido")
         }
         XCTAssertTrue(try text("PlayerScreen+Controles.swift").contains("moreMenu(model).playerSheetGlass(in: glass)"), "El «⋯» (velocidad), teñido")
-        check(hits(#"glassEffect\(\.regular, in: RoundedRectangle\(cornerRadius: DS\.PlayerPanel\.radius"#, in: files),
+        // En los archivos del reproductor, ningún vidrio que no sea un círculo o una cápsula (los botones): una hoja con su
+        // propio glassEffect, se escriba como se escriba, quedaría sin teñir.
+        let player = files.filter { $0.name.hasPrefix("PlayerScreen") || $0.name.hasPrefix("SubtitlePanel") || $0.name.hasPrefix("SubtitleSync")
+            || ["EpisodesPanel.swift", "ChoiceSheet.swift", "AllSourcesList.swift", "VersionList.swift"].contains($0.name) }
+        check(hits(#"glassEffect\((?![^\n]*in: (Circle|Capsule)\(\))"#, in: player),
               "Una hoja del reproductor sin teñir: usa .playerSheetGlass(in:)")
         // El color tiñe el vidrio mismo (llega a la orilla: la regla del vidrio teñido), y lo pone el reproductor con el arte.
         let piece = try text("PlayerSheetGlass.swift")
-        XCTAssertTrue(piece.contains(".regular.tint($0.opacity(PlayerSheetTint.alpha))"), "El vidrio se tiñe con .tint, no con un relleno debajo")
-        XCTAssertTrue(try text("PlayerScreen.swift").contains(".playerSheetTint(art: current.poster)") && piece.contains(".environment(\\.playerSheetTint, Self.demoTint ?? tint.colors?.sheet)"),
+        XCTAssertTrue(piece.contains(".regular.tint($0.glass.opacity(PlayerSheetTint.alpha))"), "El vidrio se tiñe con .tint, no con un relleno debajo")
+        XCTAssertTrue(try text("PlayerScreen.swift").contains(".playerSheetTint(art: current.poster)") && piece.contains(".environment(\\.playerSheetTint, Demo.sheetHue.map { ArtColors.sheetColors(hue: $0) } ?? tint.colors?.sheet)"),
                       "El reproductor pone el color de lo que ves")
         // Lo elegido: el relleno turquesa suave vive solo en la pieza (es la tercera excepción de «el turquesa no pinta fondos»).
         XCTAssertTrue(try text("SubtitlePanel+Rows.swift").contains(".playerSheetSelected(selected)"), "Lo elegido de «Audio y subtítulos», en turquesa")
         XCTAssertTrue(try text("EpisodesPanel.swift").contains(".playerSheetSelected(now)"), "El episodio que suena, en turquesa")
+        XCTAssertTrue(try text("AllSourcesList.swift").contains(".playerSheetSelected(currentIsPlaying && source.index == current)")
+                      && text("PlayerScreen+Panel.swift").contains(".playerSheetSelected(option.id == model.source?.index)"),
+                      "«Versión»: la que ves, con el relleno de lo elegido")
+        XCTAssertTrue(piece.contains(".environment(\\.inPlayerSheet, true)") && piece.contains("on && inSheet ?"),
+                      "Fuera de una hoja del reproductor (Ajustes, el control remoto), lo elegido no se rellena")
         let fill = files.filter { $0.lines.joined(separator: "\n").contains("PlayerSheetTint.selectedAlpha") }.map(\.name)
         XCTAssertEqual(fill, ["PlayerSheetGlass.swift"], "El relleno turquesa de lo elegido solo en la pieza")
     }

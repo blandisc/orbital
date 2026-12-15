@@ -170,6 +170,10 @@ enum Demo {
     /// `-demo-player dock|subtitles|audio|version|close`: ya reproduciendo, abre «Audio y subtítulos» (con Subtítulos o Audio
     /// abierto) o «Versión»; `close` cierra el reproductor.
     static var player: String? { value(after: "-demo-player") }
+    /// `-demo-sheet-hue 180`: las hojas del reproductor en ese tono; `-demo-sheet-white`: con una escena blanca detrás del
+    /// vidrio (CL-C: la demo comparte un solo arte, y así se mide el peor caso).
+    static var sheetHue: Double? { isOn ? value(after: "-demo-sheet-hue").flatMap(Double.init) : nil }
+    static var sheetOnWhite: Bool { isOn && has("-demo-sheet-white") }
     /// `-demo-player-state skip-intro|error|upnext|locked|still-watching|slow-pick`: ya reproduciendo, pone «Saltar intro», el
     /// error, la tarjeta de «Siguiente episodio», el bloqueo, «¿Sigues viendo?» o «Real-Debrid aún no tiene esta versión»
     /// (estados que el simulador no alcanza solo). `-demo-player-portrait`: abre en vertical.

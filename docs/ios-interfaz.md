@@ -604,14 +604,21 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   colores… con tu sensibilidad artística»). «Audio y subtítulos» (y su página «Versión»), «Episodios», el «⋯» con la
   velocidad, «Una línea» y las preguntas sobre el video tiñen su vidrio del color del arte (`ArtTint` → `ArtColors.sheet`):
   cada serie se siente distinta, sin miedo al color, y un arte gris deja el vidrio de siempre. El tono sale de `ArtPalette`
-  bien saturado (0.8–0.95) y pesa 85 % en el vidrio, con la luz tan alta como lo deje el AA del nombre y del gris de la
-  segunda línea (y 3:1 la palomita turquesa), con el vidrio sobre una escena negra y una clara y con lo que el vidrio
-  de iOS 27 aclara (medido en el 17 Pro: hasta 1.55 veces; se mide con 1.6, `glassLift`) (`PlayerSheetTint`,
-  `PlayerSheetTintTests`): se lee de color, no como un gris cálido. Los rojos, morados y azules quedan vivos; los amarillos
-  y verdes, más hondos (oliva, bosque). Lo elegido va en turquesa sobre cualquier tinte: un turquesa hondo propio casi
-  opaco (`PlayerSheetTint.selectedFill`, no mezclado con el fondo, que sobre el café salía oliva) y la palomita; encima, el
-  nombre, el gris y «Viendo» en AA (revisión de 95abbfb10). «Aa» sale solo con subtítulos puestos: con «Apagados» no hay
-  tamaño ni tiempo que ajustar. El color tiñe el vidrio mismo (`.regular.tint`), nunca un relleno
+  bien saturado (0.8–0.95) y pesa 85 % en el vidrio, con la luz tan alta como lo deje el AA del nombre, del gris de la
+  segunda línea y del ámbar de los avisos («Grabada en el cine»), y 3:1 los gráficos (la palomita turquesa, el rayo verde
+  de «Al instante», los íconos ámbar). Se mide con una escena negra y una blanca de verdad detrás y con lo que hace el
+  vidrio de iOS 27, medido en el 17 Pro: deja ver la escena al 40 % sobre su gris y aclara lo que tiñe hasta 1.5 veces
+  (lo elegido, hasta 1.9) (`PlayerSheetTint`, `PlayerSheetTintTests`; `-demo-sheet-hue <grados>` y `-demo-sheet-white` lo
+  enseñan en la demo). Se lee de color, no como un gris cálido: los rojos, morados y azules quedan vivos; los amarillos y
+  verdes, más hondos (oliva, bosque). Lo elegido va en turquesa sobre cualquier tinte: un turquesa hondo casi opaco y la
+  palomita, que siempre se distingue de la hoja (1.3 veces más claro u oscuro), y un arte turquesa o cian corre su hoja
+  25° (petróleo o bosque) para no confundirse con él; encima, el nombre, el gris, el ámbar y «Viendo» en AA. En «Versión»,
+  la que ves lleva el mismo relleno. Fuera de las hojas del reproductor (Ajustes, el control remoto), lo elegido no se
+  rellena. «Aa» sale solo con subtítulos elegidos (con «Apagados» no hay tamaño ni tiempo que ajustar), sin parpadear
+  mientras llega la versión y con su lugar guardado, para que la fila de arriba no cambie de alto. Con VoiceOver, al abrir
+  «Cómo se ven» el foco pasa a «‹» y al volver a «Aa»; frotar con dos dedos vuelve a la lista (y en la lista cierra la
+  tarjeta, no el reproductor). Pendiente: «Reducir transparencia» (que la hoja sea sólida con el mismo color), el tinte
+  que cambia con animación al pasar de episodio y las descargas sin arte (hoy quedan sin tinte). El color tiñe el vidrio mismo (`.regular.tint`), nunca un relleno
   debajo, así llega hasta la orilla (la regla del vidrio teñido). Es una pieza del sistema (`playerSheetGlass`,
   `playerSheetSelected`, en `PlayerSheetGlass.swift`) que la pausa de los juegos usará igual
   (`DesignRulesTests.testPlayerSheetsWearTheColorOfWhatYouWatch`).

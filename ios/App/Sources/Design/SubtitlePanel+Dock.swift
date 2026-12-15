@@ -95,6 +95,10 @@ struct SubtitleDock: View {
     @State private var looks = false
     /// Cerraste «Cómo se ven» tú: ya no se abre solo mientras la tarjeta siga abierta.
     @State private var looksClosedByYou = false
+    /// VoiceOver: al abrir «Cómo se ven» el foco va a «‹»; al volver, a «Aa» (sin esto, el botón tocado desaparecía y el foco
+    /// quedaba huérfano).
+    @AccessibilityFocusState private var looksFocus: LooksFocus?
+    enum LooksFocus { case open, back }
     /// El modo (compacta o completa) con que abrió: no cambia mientras está abierta (al medirse el video, con las rayas o al
     /// cambiar de versión ya no brinca).
     @State private var openedCompact: Bool?
@@ -123,14 +127,16 @@ struct SubtitleDock: View {
         .playerSheetGlass(in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("subtitle-dock-card")
+        // Frotar con dos dedos: en «Cómo se ven» vuelve a la lista; en la lista cierra la tarjeta (antes cerraba el reproductor).
+        .accessibilityAction(.escape) { if looks { setLooks(false) } else { done() } }
         .onChange(of: need, initial: true) { _, value in onNeed(value) }
         .onAppear { if openedCompact == nil { openedCompact = fitsCompact } }
         // Mientras oye, «Cómo se ven» se abre solo (así se ve «Tiempo»); y cuando deja de oír sin poder decidir («Acomodar
         // solo»), una vez. Si lo cerraste, se queda cerrado; al volver a abrir la tarjeta no se reabre por un «Acomodar solo» viejo.
-        .onChange(of: listening != nil, initial: true) { _, on in if on, !looksClosedByYou, version != nil { looks = true } }
-        .onChange(of: listenAgain != nil) { was, now in if !was, now, !looksClosedByYou, version != nil { looks = true } }
-        // Sin subtítulos puestos no hay nada que ajustar: de vuelta a la lista.
-        .onChange(of: version == nil) { _, none in if none { looks = false } }
+        .onChange(of: listening != nil, initial: true) { _, on in if on, !looksClosedByYou, languageChosen { looks = true } }
+        .onChange(of: listenAgain != nil) { was, now in if !was, now, !looksClosedByYou, languageChosen { looks = true } }
+        // Sin subtítulos elegidos («Apagados») no hay nada que ajustar: de vuelta a la lista.
+        .onChange(of: languageChosen) { _, chosen in if !chosen { looks = false } }
     }
 
     /// Si la tarjeta completa no cabe bajo el video (con la banda 16:9, `PlayerLayout.compactSubtitleDock`).
@@ -158,24 +164,31 @@ struct SubtitleDock: View {
             .dsChromeType()
     }
 
-    /// «Aa»: abre «Cómo se ven» (solo con subtítulos puestos: sin ellos no hay qué ajustar).
-    @ViewBuilder private var looksButton: some View {
-        if version != nil {
-            Button { setLooks(true) } label: {
-                Image(systemName: DS.Symbol.subtitleSize).font(DS.TextRecipe.section.font)
-            }
-            .buttonStyle(.plain).foregroundStyle(DS.textMuted)
-            .frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget)
-            .contentShape(Rectangle())
-            .accessibilityLabel(Text("Cómo se ven"))
-            .accessibilityHint(Text("Tamaño, tiempo y una línea"))
-            .accessibilityIdentifier("subtitle-dock-looks")
+    /// Hay subtítulos elegidos (un idioma o «Solo carteles»), aunque su versión siga cargando: «Aa» no parpadea mientras llega.
+    private var languageChosen: Bool { choices.contains { $0.selected && !$0.id.isEmpty } || signs?.selected == true }
+
+    /// «Aa»: abre «Cómo se ven» (solo con subtítulos elegidos: con «Apagados» no hay qué ajustar). Su lugar queda guardado
+    /// aunque no se vea, para que la fila de arriba no cambie de ancho ni de alto.
+    private var looksButton: some View {
+        Button { setLooks(true) } label: {
+            Image(systemName: DS.Symbol.subtitleSize).font(DS.TextRecipe.section.font)
         }
+        .buttonStyle(.plain).foregroundStyle(DS.textMuted)
+        .frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget)
+        .contentShape(Rectangle())
+        .opacity(languageChosen ? 1 : 0)
+        .disabled(!languageChosen)
+        .accessibilityHidden(!languageChosen)
+        .accessibilityLabel(Text("Cómo se ven"))
+        .accessibilityHint(Text("Tamaño, tiempo y una línea"))
+        .accessibilityIdentifier("subtitle-dock-looks")
+        .accessibilityFocused($looksFocus, equals: .open)
     }
 
     private func setLooks(_ open: Bool) {
         if !open { looksClosedByYou = true }
         withAnimation(DS.Motion.base(reduceMotion)) { looks = open }
+        Task { @MainActor in looksFocus = open ? .back : .open }
     }
 
     @ViewBuilder private var tabBar: some View {
@@ -184,6 +197,7 @@ struct SubtitleDock: View {
             HStack(spacing: DS.Space.s1) {
                 DSIconButton(symbol: "chevron.backward", label: "Volver a la lista", size: .regular) { setLooks(false) }
                     .accessibilityIdentifier("subtitle-dock-looks-back")
+                    .accessibilityFocused($looksFocus, equals: .back)
                 Text("Cómo se ven").recipe(.cardTitle).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
             }
         } else if let tabs { tabs } else {

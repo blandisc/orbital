@@ -52,6 +52,18 @@ extension DesignRulesTests {
         XCTAssertTrue(looks.contains("sizeRow") && looks.contains("syncRow(delay)") && looks.contains(#""subtitle-dock-sync""#),
                       "«Cómo se ven»: Tamaño, Tiempo y Una línea")
         XCTAssertTrue(dock.contains(".dsChromeType()"), "La fila de arriba crece hasta el tope de las barras: cabe con letra grande")
+        // «Aa» solo con subtítulos elegidos (con «Apagados» no hay qué ajustar), sin parpadear mientras carga la versión y con
+        // su lugar guardado (la fila de arriba no cambia de alto); «Cómo se ven» se cierra solo si quitas los subtítulos, y con
+        // VoiceOver el foco no queda huérfano y frotar con dos dedos vuelve a la lista (revisión final de subtítulos, 3 y 5).
+        let aa = dock.components(separatedBy: "private var looksButton: some View {").last?.components(separatedBy: "private func setLooks").first ?? ""
+        XCTAssertTrue(aa.contains(".opacity(languageChosen ? 1 : 0)") && aa.contains(".accessibilityHidden(!languageChosen)") && !aa.contains("if "),
+                      "«Aa» se esconde sin subtítulos pero guarda su lugar")
+        XCTAssertFalse(aa.contains("version"), "«Aa» no depende de la versión que carga (parpadeaba)")
+        XCTAssertTrue(dock.contains(".onChange(of: languageChosen) { _, chosen in if !chosen { looks = false } }"), "Sin subtítulos, «Cómo se ven» se cierra")
+        XCTAssertTrue(dock.contains(".accessibilityFocused($looksFocus, equals: .open)") && dock.contains(".accessibilityFocused($looksFocus, equals: .back)"),
+                      "VoiceOver: el foco pasa de «Aa» a «‹» y de vuelta")
+        XCTAssertTrue(dock.contains(".accessibilityAction(.escape) { if looks { setLooks(false) } else { done() } }"),
+                      "Frotar con dos dedos en «Cómo se ven» vuelve a la lista (no cierra el reproductor)")
         // SI-D1 + SI-D3 (Fer, 14 dic 2026): si no cabe (el Duo cerrado), sin título y con las tarjetas más bajitas.
         // La cuenta es la pura de `PlayerLayout` (probada en PlayerLayoutTests), con la letra de quien la ve y congelada al abrir;
         // el reproductor le pasa la pantalla (revisión de f4d32c4c7, puntos 2, 3 y 8).

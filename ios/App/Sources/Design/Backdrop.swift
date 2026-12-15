@@ -15,13 +15,22 @@ struct ArtColors: Equatable {
     var tint: Color
     var accent: Color
     /// CL-C: el de las hojas del reproductor (`PlayerSheetTint`, más vivo y con el texto en AA); nil si el arte es casi gris.
-    var sheet: Color?
+    var sheet: PlayerSheetColors?
 
     init(_ palette: (tint: ArtPalette.RGB, accent: ArtPalette.RGB)) {
         func color(_ c: ArtPalette.RGB) -> Color { Color(.sRGB, red: Double(c.r) / 255, green: Double(c.g) / 255, blue: Double(c.b) / 255) }  // ds-exception: el color sale del arte (ArtPalette), no es un valor de diseño
         tint = color(palette.tint); accent = color(palette.accent)
-        sheet = PlayerSheetTint.color(fromArtTint: palette.tint).map(color)
+        sheet = PlayerSheetTint.colors(fromArtTint: palette.tint).flatMap(Self.sheetColors)
     }
+
+    /// Los colores de una hoja del reproductor (`PlayerSheetTint.colors`), ya en `Color`.
+    static func sheetColors(_ c: PlayerSheetTint.Colors) -> PlayerSheetColors? {
+        guard let glass = DS.Palette.color(hex: c.sheet), let selected = DS.Palette.color(hex: c.selected) else { return nil }
+        return PlayerSheetColors(glass: glass, selected: selected)
+    }
+
+    /// `-demo-sheet-hue 180`: la hoja en ese tono (la demo comparte un solo arte entre las series).
+    static func sheetColors(hue: Double) -> PlayerSheetColors? { sheetColors(PlayerSheetTint.colors(hue: hue, saturation: 0.6)) }
 
     /// Sin arte: los neutros de la TV (grafito y casi papel).
     static let neutral = ArtColors(ArtPalette.palette(for: nil))

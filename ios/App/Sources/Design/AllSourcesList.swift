@@ -183,6 +183,8 @@ struct AllSourcesList: View {
             if isOpen { details(source) }
         }
         .padding(DS.Space.s2)
+        // En el reproductor, la que ves con el relleno de lo elegido, como en las demás hojas (CL-C).
+        .playerSheetSelected(currentIsPlaying && source.index == current)
         .opacity(hidden ? DS.Opacity.faint : 1)
     }
 

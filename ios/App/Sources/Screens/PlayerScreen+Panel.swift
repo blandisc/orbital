@@ -194,6 +194,7 @@ extension PlayerScreen {
                                    service: env.services.debrid.service, action: { pickSource(option.id, model) }) {
                         Button("Cambiar a esta", systemImage: "play.fill") { pickSource(option.id, model) }
                     }
+                    .playerSheetSelected(option.id == model.source?.index)   // la que ves, como lo elegido de las demás hojas (CL-C)
                 }
             }
         }
