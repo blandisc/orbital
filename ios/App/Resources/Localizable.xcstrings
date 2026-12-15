@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "es",
   "strings": {
+    " Al volver se abre «%@».": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " When you come back, “%@” opens."
+          }
+        }
+      }
+    },
     " y ": {
       "extractionState": "manual",
       "localizations": {
@@ -377,6 +388,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ didn't answer in time: I don't know if there are versions. Try again."
+          }
+        }
+      }
+    },
+    "%@ no contestó": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ didn't answer"
           }
         }
       }
@@ -1203,6 +1225,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, up next"
+          }
+        }
+      }
+    },
+    "%@, se juega en la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, played on the TV"
           }
         }
       }
@@ -3280,6 +3313,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open the Orbital remote"
+          }
+        }
+      }
+    },
+    "Abrir el mosaico": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the mosaic"
           }
         }
       }
@@ -7858,6 +7902,17 @@
         }
       }
     },
+    "Chico": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small"
+          }
+        }
+      }
+    },
     "Cielo nocturno": {
       "extractionState": "manual",
       "localizations": {
@@ -8227,17 +8282,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Como venía": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As it was"
           }
         }
       }
@@ -10377,6 +10421,17 @@
         }
       }
     },
+    "Cómo se ven": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How they look"
+          }
+        }
+      }
+    },
     "Cómo te llamamos": {
       "extractionState": "manual",
       "localizations": {
@@ -10879,17 +10934,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keep it connected"
-          }
-        }
-      }
-    },
-    "Dejarlos como están": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leave them as they are"
           }
         }
       }
@@ -13207,6 +13251,17 @@
         }
       }
     },
+    "El juego se cerró": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game closed"
+          }
+        }
+      }
+    },
     "El juego se cerró de golpe: al abrirlo otra vez eliges cuál partida se queda": {
       "extractionState": "manual",
       "localizations": {
@@ -13225,6 +13280,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The game is about to close"
+          }
+        }
+      }
+    },
+    "El juego sigue abierto allá. Sal desde su pausa y tu avance va a la TV.%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game is still open there. Leave from its pause and your progress goes to the TV.%@"
           }
         }
       }
@@ -14956,17 +15022,6 @@
         }
       }
     },
-    "En tendencia esta semana": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trending this week"
-          }
-        }
-      }
-    },
     "En tu Mac, renueva el certificado de Apple en Xcode y vuelve a pedirle cada juego.": {
       "extractionState": "manual",
       "localizations": {
@@ -15192,17 +15247,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "In your favorites"
-          }
-        }
-      }
-    },
-    "En tu iPhone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On your iPhone"
           }
         }
       }
@@ -15746,7 +15790,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It's a channel"
+            "value": "Is a channel"
           }
         }
       }
@@ -17526,7 +17570,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coming to theaters"
+            "value": "In theaters soon"
           }
         }
       }
@@ -18441,17 +18485,6 @@
         }
       }
     },
-    "Guardada · va a la TV": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved · goes to the TV"
-          }
-        }
-      }
-    },
     "Guardada en Mi lista": {
       "extractionState": "manual",
       "localizations": {
@@ -18503,6 +18536,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saved · no Premium"
+          }
+        }
+      }
+    },
+    "Guardada · va a la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved · goes to the TV"
           }
         }
       }
@@ -20346,13 +20390,13 @@
         }
       }
     },
-    "Jugador %@ · Para volver a Orbital, pica %@": {
+    "Jugador %@ · Para la pausa, pica %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Player %@ · To go back to Orbital, press %@"
+            "value": "Player %@ · For the pause menu, press %@"
           }
         }
       }
@@ -20374,16 +20418,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Player %lld · For the pause menu, press %@"
-          }
-        }
-      }
-    },
-    "Jugador %lld · Para volver a Orbital, pica %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Player %lld · To go back to Orbital, press %@"
           }
         }
       }
@@ -22071,7 +22105,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ones you stopped partway"
+            "value": "You left them halfway"
           }
         }
       }
@@ -23495,7 +23529,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved for later"
+            "value": "What you left for later"
           }
         }
       }
@@ -23921,7 +23955,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick up where you left off"
+            "value": "What you have halfway"
           }
         }
       }
@@ -25809,6 +25843,17 @@
         }
       }
     },
+    "Momentos · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moments · %@"
+          }
+        }
+      }
+    },
     "Momentos · %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -26139,17 +26184,6 @@
         }
       }
     },
-    "Más de": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More than"
-          }
-        }
-      }
-    },
     "Más antiguas": {
       "extractionState": "manual",
       "localizations": {
@@ -26292,6 +26326,17 @@
         }
       }
     },
+    "Más de": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than"
+          }
+        }
+      }
+    },
     "Más de %@": {
       "extractionState": "manual",
       "localizations": {
@@ -26419,17 +26464,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "More languages · "
-          }
-        }
-      }
-    },
-    "Más nuevas": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Newest"
           }
         }
       }
@@ -27550,17 +27584,6 @@
         }
       }
     },
-    "No encontré la piel de esta consola": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I couldn't find this console's skin"
-          }
-        }
-      }
-    },
     "No encontré los episodios": {
       "extractionState": "manual",
       "localizations": {
@@ -28125,7 +28148,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't search. Check your connection."
+            "value": "I couldn't search: check your connection."
           }
         }
       }
@@ -28669,6 +28692,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "No response"
+          }
+        }
+      }
+    },
+    "No sabe terminar el juego desde Orbital. Sal desde su pausa y tu avance va a la TV. Se actualiza desde tu Mac, con el iPhone cerca.%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It can't finish the game from Orbital. Leave from its pause and your progress goes to the TV. It updates from your Mac, with the iPad nearby.%@"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It can't finish the game from Orbital. Leave from its pause and your progress goes to the TV. It updates from your Mac, with the iPhone nearby.%@"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It can't finish the game from Orbital. Leave from its pause and your progress goes to the TV. It updates from your Mac, with the Mac nearby.%@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "It can't finish the game from Orbital. Leave from its pause and your progress goes to the TV. It updates from your Mac, with the iPhone nearby.%@"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No sabe terminar el juego desde Orbital. Sal desde su pausa y tu avance va a la TV. Se actualiza desde tu Mac, con el iPad cerca.%@"
+                }
+              },
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No sabe terminar el juego desde Orbital. Sal desde su pausa y tu avance va a la TV. Se actualiza desde tu Mac, con el iPhone cerca.%@"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No sabe terminar el juego desde Orbital. Sal desde su pausa y tu avance va a la TV. Se actualiza desde tu Mac, con la Mac cerca.%@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No sabe terminar el juego desde Orbital. Sal desde su pausa y tu avance va a la TV. Se actualiza desde tu Mac, con el iPhone cerca.%@"
+                }
+              }
+            }
           }
         }
       }
@@ -30870,28 +30958,6 @@
         }
       }
     },
-    "Pausa rápida: no se borró un instante viejo (%@)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quick pause: an old moment wasn't deleted (%@)"
-          }
-        }
-      }
-    },
-    "Pausa rápida: no se marcó el instante (%@)": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quick pause: the moment wasn't stamped (%@)"
-          }
-        }
-      }
-    },
     "Pausa, volumen, siguiente episodio y lo de todos los días, en una sola frase.": {
       "extractionState": "manual",
       "localizations": {
@@ -31343,6 +31409,17 @@
         }
       }
     },
+    "Pieles: no se quitó la acomodada (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skins: the rearranged one wasn't removed (%@)"
+          }
+        }
+      }
+    },
     "Plataformas": {
       "extractionState": "manual",
       "localizations": {
@@ -31372,6 +31449,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Few from %@: the most watched in %@"
+          }
+        }
+      }
+    },
+    "Pon a tiempo con una frase": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync with one line"
           }
         }
       }
@@ -34499,17 +34587,6 @@
         }
       }
     },
-    "Resultados": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Results"
-          }
-        }
-      }
-    },
     "Retoma tus series": {
       "extractionState": "manual",
       "localizations": {
@@ -34894,6 +34971,17 @@
         }
       }
     },
+    "Sal desde su pausa: así tu avance va a la TV y luego se abre «%@».": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave from its pause: that way your progress goes to the TV and then “%@” opens."
+          }
+        }
+      }
+    },
     "Sale de %@. Se guarda en esta Mac y, si usas el llavero de iCloud, también lo ven tus otros aparatos Apple.": {
       "extractionState": "manual",
       "localizations": {
@@ -35086,17 +35174,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Out today: The Bear S4 · E1"
-          }
-        }
-      }
-    },
-    "Salen las que tengan cualquiera de estos géneros, no solo las que tengan todos.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows titles with any of these genres, not only those with all of them."
           }
         }
       }
@@ -35458,6 +35535,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "What already downloaded is deleted."
+          }
+        }
+      }
+    },
+    "Se borró el más viejo (caben %@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The oldest was deleted (%@ fit)"
           }
         }
       }
@@ -36481,6 +36569,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Seguir en Orbital": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay in Orbital"
           }
         }
       }
@@ -38387,6 +38486,28 @@
         }
       }
     },
+    "Sin noticias de la TV hace %@ min": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No word from the TV for %@ min"
+          }
+        }
+      }
+    },
+    "Sin noticias de la TV hace %@ s": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No word from the TV for %@ s"
+          }
+        }
+      }
+    },
     "Sin noticias de la TV hace %lld min": {
       "extractionState": "manual",
       "localizations": {
@@ -39021,28 +39142,6 @@
         }
       }
     },
-    "Solo películas": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Movies only"
-          }
-        }
-      }
-    },
-    "Solo películas: Letterboxd": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Movies only: Letterboxd"
-          }
-        }
-      }
-    },
     "Solo se guarda en Orbital. Lo cambias en Ajustes.": {
       "localizations": {
         "en": {
@@ -39464,17 +39563,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uploading %lld\\u{00A0}%"
-          }
-        }
-      }
-    },
-    "Subiendo tu avance a la TV…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sending your progress to the TV…"
           }
         }
       }
@@ -39940,6 +40028,17 @@
         }
       }
     },
+    "T%@ E%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S%@ E%@"
+          }
+        }
+      }
+    },
     "T%@ E%@ · %@": {
       "extractionState": "manual",
       "localizations": {
@@ -40127,17 +40226,6 @@
         }
       }
     },
-    "Tamaño de %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Size of %@"
-          }
-        }
-      }
-    },
     "Tamaño máximo": {
       "extractionState": "manual",
       "localizations": {
@@ -40145,6 +40233,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Maximum size"
+          }
+        }
+      }
+    },
+    "Tamaño, tiempo y una línea": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size, timing and one line"
           }
         }
       }
@@ -40638,6 +40737,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ted Lasso"
+          }
+        }
+      }
+    },
+    "Temporada": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Season"
           }
         }
       }
@@ -41983,136 +42093,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Toca para volver a la velocidad normal"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Toca un botón y arrástralo. Vale para todos los juegos de esta consola, %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Tap a button and drag it. It applies to every game on this console in %@"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Tap a button and drag it. It applies to every game on this console in %@"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Click a button and drag it. It applies to every game on this console in %@"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Tap a button and drag it. It applies to every game on this console in %@"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Toca un botón y arrástralo. Vale para todos los juegos de esta consola, %@"
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Toca un botón y arrástralo. Vale para todos los juegos de esta consola, %@"
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Haz clic en un botón y arrástralo. Vale para todos los juegos de esta consola, %@"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Toca un botón y arrástralo. Vale para todos los juegos de esta consola, %@"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Toca un botón y arrástralo. Vale para todos los juegos de esta consola, %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Tap a button and drag it. It applies to every game on this console in %@."
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Tap a button and drag it. It applies to every game on this console in %@."
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Click a button and drag it. It applies to every game on this console in %@."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Tap a button and drag it. It applies to every game on this console in %@."
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "device": {
-              "ipad": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Toca un botón y arrástralo. Vale para todos los juegos de esta consola, %@."
-                }
-              },
-              "iphone": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Toca un botón y arrástralo. Vale para todos los juegos de esta consola, %@."
-                }
-              },
-              "mac": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Haz clic en un botón y arrástralo. Vale para todos los juegos de esta consola, %@."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Toca un botón y arrástralo. Vale para todos los juegos de esta consola, %@."
                 }
               }
             }
@@ -43735,6 +43715,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "All genres"
+          }
+        }
+      }
+    },
+    "Todos tus momentos, %@ de %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All your moments, %@ of %@"
           }
         }
       }
@@ -46819,6 +46810,17 @@
         }
       }
     },
+    "Tus momentos · %@ de %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your moments · %@ of %@"
+          }
+        }
+      }
+    },
     "Tus momentos · %lld de %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -46826,6 +46828,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your moments · %lld of %lld"
+          }
+        }
+      }
+    },
+    "Tus momentos, %@ de %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your moments, %@ of %@"
           }
         }
       }
@@ -47262,7 +47275,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A random Simpsons episode"
+            "value": "A random Simpsons"
           }
         }
       }
@@ -48515,50 +48528,6 @@
         }
       }
     },
-    "Ver la lista": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See the list"
-          }
-        }
-      }
-    },
-    "Ver los resultados": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See the results"
-          }
-        }
-      }
-    },
-    "Ver menos": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show less"
-          }
-        }
-      }
-    },
-    "Ver más de %@ resultados": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See more than %@ results"
-          }
-        }
-      }
-    },
     "Ver hasta %@ resultados": {
       "extractionState": "manual",
       "localizations": {
@@ -48625,6 +48594,17 @@
         }
       }
     },
+    "Ver la lista": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the list"
+          }
+        }
+      }
+    },
     "Ver la que sigue": {
       "extractionState": "manual",
       "localizations": {
@@ -48669,6 +48649,28 @@
         }
       }
     },
+    "Ver los resultados": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the results"
+          }
+        }
+      }
+    },
+    "Ver menos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show less"
+          }
+        }
+      }
+    },
     "Ver más": {
       "extractionState": "manual",
       "localizations": {
@@ -48676,6 +48678,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show more"
+          }
+        }
+      }
+    },
+    "Ver más de %@ resultados": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See more than %@ results"
           }
         }
       }
@@ -48819,6 +48832,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Also show what can be requested"
+          }
+        }
+      }
+    },
+    "Ver todas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all"
           }
         }
       }
@@ -49416,6 +49440,17 @@
         }
       }
     },
+    "Volver a la lista": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the list"
+          }
+        }
+      }
+    },
     "Volver a las cartas": {
       "extractionState": "manual",
       "localizations": {
@@ -49445,17 +49480,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Back to channels"
-          }
-        }
-      }
-    },
-    "Volver a los de Orbital": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back to Orbital's"
           }
         }
       }
@@ -50335,17 +50359,6 @@
         }
       }
     },
-    "con cable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "wired"
-          }
-        }
-      }
-    },
     "con otra cuenta de Real-Debrid": {
       "extractionState": "manual",
       "localizations": {
@@ -50744,6 +50757,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "this week"
+          }
+        }
+      }
+    },
+    "esta vez": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this time"
           }
         }
       }

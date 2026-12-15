@@ -8,6 +8,6 @@ dest="$1"
 [ -n "$dest" ] || { echo "uso: $0 <carpeta de la app>"; exit 2; }
 src="$(cd "$(dirname "$0")/Sources/OrbitalPartidas" && pwd)"
 mkdir -p "$dest"
-cat "$src/OrbitalPartidas.swift" "$src/OrbitalPartidas+Juntar.swift" "$src/TVLink.swift" "$src/PartidasTV.swift" "$src/Esperas.swift" "$src/CarpetaCompartida.swift" "$src/Buzon.swift" "$src/TuPartida.swift" "$src/ExtrasDeSwitch.swift" "$src/TarjetaGameCube.swift" "$src/AjustesDeJuego.swift" "$src/TelonDeJuego.swift" "$src/PausaOrbital.swift" "$src/AvisoDelMotor.swift" "$src/BotonDeInicio.swift" "$src/BotonOrbitalVista.swift" "$src/Escena.swift" "$src/LatidoDeApp.swift" "$src/PlanDePausa.swift" "$src/MandoDePausa.swift" > "$dest/OrbitalPartidas.swift"
+cat "$src/OrbitalPartidas.swift" "$src/OrbitalPartidas+Juntar.swift" "$src/TVLink.swift" "$src/PartidasTV.swift" "$src/Esperas.swift" "$src/CarpetaCompartida.swift" "$src/Buzon.swift" "$src/EsperaDeTerminar.swift" "$src/TuPartida.swift" "$src/ExtrasDeSwitch.swift" "$src/TarjetaGameCube.swift" "$src/AjustesDeJuego.swift" "$src/TelonDeJuego.swift" "$src/PausaOrbital.swift" "$src/AvisoDelMotor.swift" "$src/BotonDeInicio.swift" "$src/BotonOrbitalVista.swift" "$src/Escena.swift" "$src/LatidoDeApp.swift" "$src/PlanDePausa.swift" "$src/MandoDePausa.swift" > "$dest/OrbitalPartidas.swift"
 cp "$src/Partida.swift" "$src/StoredZip.swift" "$dest/"
 echo "listo: $dest"

@@ -21,6 +21,11 @@ OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 TRANSLATIONS = {
     # Xbox: D1-A, D2-C y D3-A, el flujo para lanzar juegos (15 dic 2026).
     "Terminar y volver": "Finish and go back",
+    # Xbox: «Terminar y volver» con una app que no contesta (15 dic 2026).
+    "%@ no contestó": "%@ didn't answer", "Seguir en Orbital": "Stay in Orbital", " Al volver se abre «%@».": " When you come back, “%@” opens.",
+    "El juego sigue abierto allá. Sal desde su pausa y tu avance va a la TV.%@": "The game is still open there. Leave from its pause and your progress goes to the TV.%@",
+    "No sabe terminar el juego desde Orbital. Sal desde su pausa y tu avance va a la TV. Se actualiza desde tu Mac, con el iPhone cerca.%@": "It can't finish the game from Orbital. Leave from its pause and your progress goes to the TV. It updates from your Mac, with the iPhone nearby.%@",
+    "Sal desde su pausa: así tu avance va a la TV y luego se abre «%@».": "Leave from its pause: that way your progress goes to the TV and then “%@” opens.",
     "Cierra el juego allá y guarda tu avance para la TV": "Closes the game there and saves your progress for the TV",
     # Xbox a prueba de todo: lo que la app de consola dejó dicho al terminar (revisión del 15 dic 2026).
     "Tu avance todavía no va a la TV": "Your progress isn't on its way to the TV yet",

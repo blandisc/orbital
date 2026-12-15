@@ -34,6 +34,13 @@ import SwiftUI
     var awayPause: GameItem?
     /// La revisión de «cómo va tu avance» en curso: una a la vez (volver otra vez a la app cancela la anterior).
     @ObservationIgnored private var returnCheck: Task<Void, Never>?
+    /// «Terminar y volver» que espera el acuse de la app de consola (`GameSession+Terminar.swift`), y su juego.
+    @ObservationIgnored var finishWait: (wait: EsperaDeTerminar, game: GameItem)?
+    @ObservationIgnored var finishCheck: Task<Void, Never>?
+    /// La app de consola no contestó «Terminar y volver»: se dice y se ofrece abrirla para salir desde su pausa.
+    var noAnswer: FinishNoAnswer?
+    /// El juego que pediste con otro abierto allá: se abre cuando la app diga que el otro ya se cerró (no se pierde).
+    @ObservationIgnored var pendingAsk: (game: GameItem, since: Date)?
 
     static let firstTimeKey = "games.firstTimeDone"
 
@@ -78,9 +85,11 @@ import SwiftUI
     struct RunningAway { let game: GameItem? }
 
     /// «Terminar y volver» o «Seguir jugando» con el juego que sigue abierto (`busy`).
-    func settleBusy(_ busy: Busy, finish: Bool, env: AppEnvironment) {
+    /// `thenAsked`: al cerrarse el que sigue abierto, se abre el que pediste.
+    func settleBusy(_ busy: Busy, finish: Bool, thenAsked: Bool, env: AppEnvironment) {
         self.busy = nil
         let target = busy.running ?? busy.asked   // sin saber cuál, la misma app: la orden y la dirección son de ella
+        pendingAsk = thenAsked && busy.running?.id != busy.asked.id ? (busy.asked, .now) : nil
         if finish { finishAway(target, env: env) } else { resumeAway(target) }
     }
 
@@ -124,6 +133,10 @@ import SwiftUI
     /// revisión del 14 dic 2026: antes no salía la pausa y además se gastaba la visita).
     @discardableResult func pauseAway(_ url: URL, env: AppEnvironment) -> Bool {
         guard url.absoluteString.hasPrefix(PausaOrbital.direccionDePausa) else { return false }
+        // Llega su pausa mientras Orbital esperaba que cerrara el juego: no entendió «Terminar y volver» (una app nueva
+        // cierra y regresa sin pausa). Se dice eso, no se abre otra pausa que lo volvería a ofrecer.
+        if finishWait != nil { checkFinish(env: env, silent: true) }
+        if noAnswer != nil { return true }
         guard open == nil, let (id, undo) = away.pause(asked: DireccionDePausa.juego(de: url)) else { return true }
         // La activación llegó antes que la dirección y la vuelta ya había empezado: se cancela («subiendo a la TV» no va).
         if undo { returnCheck?.cancel(); returnCheck = nil }
@@ -204,7 +217,9 @@ import SwiftUI
     /// y en cualquier orden; esperar un poco deja que la pausa gane y `welcomeBack` no corra.
     func returned(env: AppEnvironment) async {
         _ = await Task.nap(for: DS.Games.pauseURLGrace)
+        if checkFinish(env: env) { return }   // «Terminar y volver» todavía sin respuesta: nada de «subiendo a la TV»
         welcomeBack(env: env)
+        continueAsked()
     }
 
     /// «Volver a Orbital» en esa pausa: ahora sí volviste de jugar.
@@ -215,11 +230,17 @@ import SwiftUI
         welcomeBack(env: env)
     }
 
+    /// «Seguir en Orbital» cuando la app no contestó «Terminar y volver»: la visita se cierra sin decir «subiendo a la TV»
+    /// (el juego sigue abierto allá; su pausa todavía sabe de qué juego es).
+    func leaveAwayQuietly() { _ = away.welcome() }
+
     /// D2-C (Fer, 15 dic 2026): si la app de la consola sabe cerrar el juego cuando Orbital se lo pide, esa pausa dice
     /// «Seguir jugando» y «Terminar y volver»; con una app de antes, «Seguir» y «Volver», como siempre.
+    /// Una compilación que no contestó la última vez ya no lo recibe (`EsperaDeTerminar.Silencio`): no en círculo.
     static func canFinishAway(_ game: GameItem) -> Bool {
-        guard let phone = game.phoneGame else { return false }
-        return phone.engine.usesMailbox && EngineVersions.sabe("terminar", motor: phone.engine.id)
+        guard let phone = game.phoneGame, phone.engine.usesMailbox,
+              EngineVersions.sabe("terminar", motor: phone.engine.id) else { return false }
+        return !FinishSilence.blocks(phone.engine.id)
     }
 
     /// «Terminar y volver» en esa pausa: la app de la consola cierra el juego (el disco se guarda y va a la TV) y regresa a
@@ -231,11 +252,15 @@ import SwiftUI
         stopWaitingForCatalog()
         away.left(game.id, phone: game.phone, since: .now)   // el mismo juego: el reloj de «jugaste» sigue desde que entraste
         #if DEBUG
+        // `-demo-terminar calla|vieja`: una app que no contesta (o que es de antes), sin consola ni buzón de verdad.
+        if Demo.value(after: "-demo-terminar") != nil { waitForFinish(game, motor: phone.engine.id, env: env); return }
         if Demo.has("-demo-engines") { welcomeBack(env: env); return }   // en el simulador no hay consola que cierre
         #endif
         do {
             try Buzon.ordenar(.terminar, motor: phone.engine.id)
-            UIApplication.shared.open(phone.openURL)
+            waitForFinish(game, motor: phone.engine.id, env: env)
+            // Si iOS ni siquiera la abre, no hay nada que esperar.
+            UIApplication.shared.open(phone.openURL) { [weak self] opened in if !opened { self?.checkFinish(env: env, silent: true) } }
         } catch {
             Logger(subsystem: "mx.iracheta.orbital", category: "juegos").error("no se pudo dejar «terminar» en el buzón: \(error.localizedDescription, privacy: .public)")
             stayHere(env: env)
@@ -257,7 +282,8 @@ import SwiftUI
     func welcomeBack(env: AppEnvironment) {
         // Con la pausa de un juego que sigue en su app (`orbital-ios://pausa`) no se volvió de jugar: ni «subiendo a la TV»
         // ni se reinicia desde cuándo juegas (revisión del 13 dic 2026). Se dice al quedarte en Orbital (`stayHere`).
-        guard awayPause == nil, let visit = away.welcome() else { return }
+        // Tampoco si la app no contestó «Terminar y volver»: el juego sigue abierto allá (`noAnswer` lo dice).
+        guard awayPause == nil, noAnswer == nil, let visit = away.welcome() else { return }
         let id = visit.id, since = visit.since
         // VP-4: iOS deja una VPN a la vez; si la de Orbital apagó Tailscale (o la que fuera) al preparar el juego, se dice.
         if LocalTunnel.replacedAnother {
@@ -313,6 +339,33 @@ private struct GameSessionHost: ViewModifier {
         return Text("Hay un juego abierto en \(app)")   // no-es-título: la app de consola
     }
 
+    /// Otro juego de la misma app sigue abierto: «Terminar y volver» si la app sabe cerrarlo cuando Orbital se lo pide; si
+    /// no (es de antes o no contestó la última vez), abrirla para salir desde su pausa. El que pediste se abre al volver.
+    private func busyCard(_ busy: GameSession.Busy) -> ChoiceCard {
+        let asked = Text(verbatim: busy.asked.title)   // no-es-título: el juego
+        let art = { let art = (busy.running ?? busy.asked).art; return (art.hero ?? art.cover)?.absoluteString }()
+        guard GameSession.canFinishAway(busy.running ?? busy.asked) else {
+            let app = Text(verbatim: busy.asked.phoneGame?.engine.name ?? "")
+            return ChoiceCard(title: busyTitle(busy),
+                              detail: Text("Sal desde su pausa: así tu avance va a la TV y luego se abre «\(asked)»."),   // no-es-título: el juego
+                              art: art,
+                              primary: ChoiceAction(id: "game-busy-open", title: Text("Abrir \(app)"), symbol: "arrow.up.forward.app") {   // no-es-título: la app de consola
+                                  session.settleBusy(busy, finish: false, thenAsked: true, env: env)
+                              },
+                              id: "game-busy")
+        }
+        return ChoiceCard(title: busyTitle(busy),
+                          detail: Text("Para abrir «\(asked)» primero termina el que sigue abierto. Tu avance se guarda para la TV."),   // no-es-título: el juego
+                          art: art,
+                          primary: ChoiceAction(id: "game-busy-finish", title: Text("Terminar y volver"), symbol: "stop.circle") {
+                              session.settleBusy(busy, finish: true, thenAsked: true, env: env)
+                          },
+                          options: [ChoiceAction(id: "game-busy-resume", title: Text("Seguir jugando"), symbol: "play.fill") {
+                              session.settleBusy(busy, finish: false, thenAsked: false, env: env)
+                          }],
+                          id: "game-busy")
+    }
+
     func body(content: Content) -> some View {
         content
             .fullScreenCover(item: $session.open) { open in
@@ -334,18 +387,9 @@ private struct GameSessionHost: ViewModifier {
                 Task { await GamesCatalog.shared.load(from: env.services.orbital); session.catalogTried(asked, env: env) }
             }
             // Otro juego de la misma app de consola sigue abierto allá: primero se decide qué pasa con él (no se cierra de golpe).
-            .choiceSheet(item: $session.busy) { busy in
-                ChoiceCard(title: busyTitle(busy),
-                           detail: Text("Para abrir «\(Text(verbatim: busy.asked.title))» primero termina el que sigue abierto. Tu avance se guarda para la TV."),   // no-es-título: el juego
-                           art: { let art = (busy.running ?? busy.asked).art; return (art.hero ?? art.cover)?.absoluteString }(),
-                           primary: ChoiceAction(id: "game-busy-finish", title: Text("Terminar y volver"), symbol: "stop.circle") {
-                               session.settleBusy(busy, finish: true, env: env)
-                           },
-                           options: [ChoiceAction(id: "game-busy-resume", title: Text("Seguir jugando"), symbol: "play.fill") {
-                               session.settleBusy(busy, finish: false, env: env)
-                           }],
-                           id: "game-busy")
-            }
+            .choiceSheet(item: $session.busy) { busyCard($0) }
+            // La app no contestó «Terminar y volver»: qué pasó y cómo salir (`GameSession+Terminar.swift`).
+            .choiceSheet(item: $session.noAnswer) { FinishNoAnswer.card($0, session: session, env: env) }
             .appSheet(item: $session.firstTime) { _ in GameFirstTimeGuide { session.firstTimeDone() } }
             .appSheet(item: $session.crashed) { game in
                 GameCrashPrompt(game: game) { again in session.crashed = nil; if again { session.play(game) } }

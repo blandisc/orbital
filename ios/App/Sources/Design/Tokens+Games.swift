@@ -231,6 +231,8 @@ extension DS {
         /// La app de consola todavía manda tu avance del juego anterior: el telón espera hasta esto antes de pedirle otro
         /// (revisión del 15 dic 2026: el siguiente juego la cerraba a media subida). Después se abre igual.
         static let savingWaitFor: Duration = .seconds(20)
+        /// El juego que pediste con otro abierto en su app de consola se abre al cerrarse el otro, si pasa antes de esto.
+        static let askedKeepFor: TimeInterval = 10 * 60
         /// Al volver a Orbital: lo que se espera por si llegó `orbital-ios://pausa` (la pausa gana al «volviste de jugar»).
         static let pauseURLGrace: Duration = .milliseconds(400)
         /// Cada cuánto la ficha relee cómo va una bajada (lo escribe quien baja en el llavero).
