@@ -49,11 +49,11 @@ struct FastForwardHold: UIGestureRecognizerRepresentable {
     let minimumDuration: TimeInterval
     let allowableMovement: CGFloat
     let began: () -> Void
-    /// Cuánto se movió el dedo hacia abajo (negativo, hacia arriba) desde donde estaba al empezar el ×2.
-    let moved: (CGFloat) -> Void
+    /// Cuánto se movió el dedo (a lo ancho y a lo alto) desde donde estaba al empezar el ×2.
+    let moved: (CGSize) -> Void
     let ended: () -> Void
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var startY: CGFloat = 0
+        var start: CGPoint = .zero
         func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     }
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
@@ -66,10 +66,10 @@ struct FastForwardHold: UIGestureRecognizerRepresentable {
         return press
     }
     func handleUIGestureRecognizerAction(_ recognizer: UILongPressGestureRecognizer, context: Context) {
-        let y = recognizer.location(in: recognizer.view).y
+        let at = recognizer.location(in: recognizer.view), from = context.coordinator.start
         switch recognizer.state {
-        case .began: context.coordinator.startY = y; began()
-        case .changed: moved(y - context.coordinator.startY)
+        case .began: context.coordinator.start = at; began()
+        case .changed: moved(CGSize(width: at.x - from.x, height: at.y - from.y))
         case .ended, .cancelled, .failed: ended()
         default: break
         }

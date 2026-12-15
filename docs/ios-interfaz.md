@@ -290,6 +290,8 @@ veces se traba» y «los controles aparecen los dos como conectados cuando no lo
   - «Sin noticias de la TV hace 9 s»: no se quita con una respuesta suelta, y saca el pad básico abajo.
   - Caída: qué tramo falló, con «Intentar ya».
   - Una tecla que la TV no tomó: a dónde fue, en palabras.
+  - Al día no lleva puntito (15 dic 2026, «no me encanta el puntito»): el punto ámbar o rojo sale solo cuando hay algo
+    que avisar, después del texto, para que el texto no se mueva.
 - Un control de juego que la TV no oye va atenuado, y «wired» no se pinta como cable (puede ser el receptor USB).
 - El control cambia solo según `TVNowModel.mode`. Con un juego abierto, aunque esté en pausa, siempre está «Cerrar».
 - Lo que no llegó no se amontona (`maxQueuedKeys`).
@@ -2378,9 +2380,9 @@ El reproductor tiene un solo botón de play/pausa, el grande al centro del video
 que se ve tras pausar o seguir con dos dedos o con doble toque. Nunca se ven dos. *Por qué:* el del gesto era otra pieza, en
 otro lugar, y a veces chocaba con el de los controles. `DesignRulesTests+PlayPause` falla si vuelve otro.
 
-El ×2 es vidrio nativo (5 dic 2026): una cápsula «2× ⏩» que se llena de un líquido turquesa de izquierda a derecha, pegado al
-dedo (de 0 donde lo tienes al empezar), y llega a su orilla al 90 % del recorrido, justo donde cae el candado; fija, la ola deja su
-lugar al candado, que es solo el símbolo turquesa dentro de la misma cápsula (sin insignia, aro ni círculo aparte), y al quitarlo el
+El ×2 es vidrio nativo (5 dic 2026): una cápsula «2×», sin flechitas (15 dic 2026), que se llena de un líquido turquesa de izquierda a
+derecha, pegado al dedo (de 0 donde lo tienes al empezar; cuenta lo mismo moverlo hacia arriba, abajo o a los lados), y llega a su orilla al 90 % del recorrido, justo donde cae el candado; fija, el candado cae
+junto al «2×», y es solo el símbolo turquesa dentro de la misma cápsula (sin insignia, aro ni círculo aparte), y al quitarlo el
 líquido y el tinte se vacían juntos desde ese mismo punto, con el tiempo o con el dedo, lo que vaya más rápido (mover el dedo
 poco no lo vuelve a llenar ni detiene el tiempo); el candado ocupa siempre lo del abierto, así la cápsula no cambia de ancho al
 abrirse. Dura exactamente lo que

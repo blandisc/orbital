@@ -132,19 +132,20 @@ final class FastForwardRingTests: XCTestCase {
         XCTAssertTrue(tokens.contains("lockOpen(_ reduce: Bool) -> Animation? { reduce ? nil"), "con Reducir movimiento, sin resorte")
     }
 
-    /// El ×2 rehecho (Fernando, 11 dic 2026, «como en X»): «2×» con tres chevrones en ola que se queda quieta con «Reducir
-    /// movimiento»; la ola o el candado, nunca los dos; el número rueda de «1×» a «2×» solo al aparecer sin estar fijo.
-    func testSpeedPillHasTheWaveLikeX() throws {
+    /// El ×2 sin flechitas (Fer, 15 dic 2026: «las flechitas que salen rápido a la derecha… quítalas»): «2×» solo, que rueda
+    /// de «1×» al aparecer sin estar fijo, y el candado a su lado al fijarse.
+    func testSpeedPillHasNoArrows() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("App/Sources")
         let indicators = try SourceCache.text(root.appendingPathComponent("Design/PlayerIndicators.swift"))
         let start = try XCTUnwrap(indicators.range(of: "struct DSSpeedPill"))
         let end = try XCTUnwrap(indicators.range(of: "/// Un aviso breve", range: start.upperBound..<indicators.endIndex))
         let pill = String(indicators[start.lowerBound..<end.lowerBound])
-        for needed in ["SpeedChevrons(running: !showsLock)", ".opacity(showsLock ? 0 : 1)", "TimelineView(.animation(paused: reduceMotion || !running))",
-                       ".contentTransition(.numericText(", "!locked else { shown = true; return }"] {
-            XCTAssertTrue(pill.contains(needed), "el ×2 como el de X: falta \(needed)")
+        for needed in ["if showsLock {", ".contentTransition(.numericText(", "!locked else { shown = true; return }"] {
+            XCTAssertTrue(pill.contains(needed), "el ×2: falta \(needed)")
         }
+        XCTAssertNil(pill.range(of: "Chevron"), "el ×2 no lleva flechitas")
+        XCTAssertNil(indicators.range(of: "struct SpeedChevron"), "las flechitas del ×2 ya no existen")
     }
 
     /// Lo que se va y lo que entra no se enciman, y nada brinca de la nada (crítica del 11 dic 2026): la ola se va antes de
@@ -167,17 +168,26 @@ final class FastForwardRingTests: XCTestCase {
         XCTAssertEqual(FastForwardRing.edgeLight(reach: 0.5, strength: 0.6, from: 0.05), 0.3, accuracy: 1e-9, "a medias, se ve")
     }
 
+    /// Para fijar el ×2 se recorre lo mismo hacia cualquier lado (Fer, 15 dic 2026: «hacia los lados tienes que hacer muchísimo
+    /// más»): el reconocedor manda el movimiento entero y el círculo cuenta la distancia, no solo lo vertical.
+    func testLockingDistanceIsTheSameInEveryDirection() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("App/Sources")
+        let hold = try SourceCache.text(root.appendingPathComponent("Screens/PlayerGestureRecognizers.swift"))
+        let rapido = try SourceCache.text(root.appendingPathComponent("Screens/PlayerScreen+Rapido.swift"))
+        XCTAssertTrue(hold.contains("let moved: (CGSize) -> Void"), "el ×2 recibe el movimiento a lo ancho y a lo alto")
+        XCTAssertTrue(rapido.contains("moved: Double(hypot(translation.width - start.width, translation.height - start.height))"),
+                      "el círculo del ×2 se llena con la distancia, sea cual sea la dirección")
+    }
+
     func testSpeedPillPiecesDoNotOverlapOrPop() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("App/Sources")
         let indicators = try SourceCache.text(root.appendingPathComponent("Design/PlayerIndicators.swift"))
         let tokens = try SourceCache.text(root.appendingPathComponent("Design/Tokens.swift"))
-        XCTAssertTrue(indicators.contains(".animation(DS.Motion.speedMorph(reduceMotion)?.delay(DesignTokens.Motion.fast))"), "el candado entra cuando la ola ya se fue")
         XCTAssertTrue(indicators.contains("FastForwardRing.liquidWidth("), "el ancho del líquido sale de la cuenta probada (`testTheLiquidLooksFullWhereItLocks`)")
         XCTAssertTrue(indicators.contains(".opacity(min(1, reach / DS.PlayerPanel.speedLiquidFadeIn))"), "el líquido aparece con fundido")
         XCTAssertFalse(tokens.contains(".replace.downUp"), "el candado no se encoge al cerrarse")
-        // Fija, la cápsula se ciñe al candado (sin aire de sobra a la derecha).
-        XCTAssertTrue(indicators.contains(".frame(width: showsLock ? 0 : nil, alignment: .leading)"), "la ola no ocupa lugar si está fija")
         // Apareció ya fija: el candado no vuelve a caer como si se fijara.
         XCTAssertTrue(indicators.contains("arrives: !(bornLocked ?? locked)"), "el candado no cae si ya estaba fijo")
         // Con «Reducir movimiento» el candado aparece en su tamaño (antes crecía de chiquito aunque nada debía moverse).

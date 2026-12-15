@@ -31,7 +31,7 @@ final class PlayerDragState {
     /// Lo que llena el círculo y, lleno, lo fija; se cancela al soltar.
     var fastForwardLockTask: Task<Void, Never>?
     /// Dónde iba el dedo al empezar a contar el movimiento que fija el ×2 (al abrir el candado se vuelve a contar desde ahí).
-    var fastForwardMoveStart: CGFloat?
+    var fastForwardMoveStart: CGSize?
     /// Este toque empezó con el ×2 ya fijo: moverlo vacía el anillo (`FastForwardRing`).
     var fastForwardDrains = false
     /// Cuándo empezó a vaciarse solo (mantener con el ×2 fijo); nil cuando ya manda el dedo (`FastForwardRing.draining`).
@@ -39,7 +39,7 @@ final class PlayerDragState {
     /// Si el aviso iba bajo el video al poner el dedo: ahí se queda hasta soltar (`SpeedPillPlacement.under`).
     var fastForwardPillBelow: Bool?
     /// El último movimiento del dedo mientras mantiene (para saber desde dónde contar al abrir el candado).
-    var fastForwardLastMove: CGFloat = 0
+    var fastForwardLastMove: CGSize = .zero
     /// Al soltar un ×2 fijo el aviso se queda `DS.Timing.fastForwardNoticeFor` y se va (vuelve con los controles).
     var fastForwardLinger = false
     var fastForwardLingerTask: Task<Void, Never>?

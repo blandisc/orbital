@@ -190,13 +190,13 @@ struct DSSeekBubble: View {
 }
 
 /// El aviso del ×2, rehecho desde cero (Fernando, 11 dic 2026: «muy parecido a como está en X… que parezca hecho por un
-/// profesional»). Una sola cápsula de vidrio oscuro, como la de X: «2×» y una hilera de tres chevrones que avanzan en ola,
-/// siempre hacia adelante, mientras el video va rápido.
-/// - Al aparecer, el número sube de «1×» a «2×» (rueda de dígitos) y la ola arranca desde apagada.
+/// profesional»). Una sola cápsula de vidrio oscuro, como la de X: «2×», sin flechitas (15 dic 2026),
+/// mientras el video va rápido.
+/// - Al aparecer, el número sube de «1×» a «2×» (rueda de dígitos).
 /// - Mientras mantienes y mueves el dedo, la cápsula se llena por dentro de izquierda a derecha: un líquido turquesa
-///   traslúcido con su orilla de luz; llena, se estira un poco y el candado cae adentro (`SpeedLock`), en lugar de la ola.
-/// - Fijo y manteniendo, el candado se abre, el líquido se vacía y vuelve la ola; al soltar se va todo. Fijo, tocarlo lo quita.
-/// Con «Reducir movimiento», la ola se queda quieta, el número no rueda y el candado solo cambia con un fundido.
+///   traslúcido con su orilla de luz; llena, se estira un poco y el candado cae a su lado (`SpeedLock`).
+/// - Fijo y manteniendo, el candado se abre, el líquido se vacía y el candado se va; al soltar se va todo. Fijo, tocarlo lo quita.
+/// Con «Reducir movimiento», el número no rueda y el candado solo cambia con un fundido.
 struct DSSpeedPill: View {
     /// Se quedó fijo en ×2 (se llenó).
     var locked = false
@@ -227,7 +227,7 @@ struct DSSpeedPill: View {
     /// la orilla y no salga ya vacío; si no, lo que lleva el dedo.
     private var visibleReach: Double { FastForwardRing.visible(startsFull: startsFull, reach: reach) }
     @State private var startsFull: Bool
-    /// El candado en vez de la ola: fijo y sin el dedo encima para quitarlo.
+    /// El candado: fijo y sin el dedo encima para quitarlo.
     private var showsLock: Bool { locked }
 
     var body: some View {
@@ -235,23 +235,13 @@ struct DSSpeedPill: View {
             Text(verbatim: shown || reduceMotion ? "2×" : "1×")
                 .font(DS.TextRecipe.cardTitle.font).monospacedDigit().foregroundStyle(DS.text)
                 .contentTransition(.numericText(value: shown ? 2 : 1))
-            // La ola o el candado, nunca los dos: al fijarse la ola se encoge y se apaga mientras el candado cae en su lugar;
-            // al quitarlo, el candado se abre y se va, y la ola vuelve.
-            ZStack(alignment: .leading) {
-                // La ola se va rápido y el candado entra hasta que ya se fue: antes los dos se enciman un instante (crítica del 11 dic).
-                // Fija, la ola deja de ocupar lugar y la cápsula se ciñe al candado: si no, sobraba aire a la derecha (11 dic).
-                SpeedChevrons(running: !showsLock)
-                    .opacity(showsLock ? 0 : 1)
-                    .scaleEffect(showsLock ? DS.PlayerPanel.speedLockBirth : 1, anchor: .leading)
-                    .frame(width: showsLock ? 0 : nil, alignment: .leading)
-                    // Al quitar el candado, la ola vuelve cuando él ya se fue (tampoco se enciman de regreso).
-                    .animation(showsLock ? DS.Motion.fast(reduceMotion) : DS.Motion.fast(reduceMotion)?.delay(DesignTokens.Motion.fast), value: showsLock)
-                if showsLock {
-                    SpeedLock(unlocking: unlocking, arrives: !(bornLocked ?? locked))
-                        .transition(.asymmetric(insertion: (reduceMotion ? AnyTransition.opacity : .scale(scale: DS.PlayerPanel.speedLockBirth, anchor: .leading).combined(with: .opacity))
-                                                    .animation(DS.Motion.speedMorph(reduceMotion)?.delay(DesignTokens.Motion.fast)),
-                                                removal: AnyTransition.opacity.animation(DS.Motion.fast(reduceMotion))))
-                }
+            // Sin flechitas (Fer, 15 dic 2026: «las flechitas que salen rápido a la derecha… quítalas»): «2×» solo, y al fijarse
+            // el candado cae a su lado y la cápsula crece con él.
+            if showsLock {
+                SpeedLock(unlocking: unlocking, arrives: !(bornLocked ?? locked))
+                    .transition(.asymmetric(insertion: (reduceMotion ? AnyTransition.opacity : .scale(scale: DS.PlayerPanel.speedLockBirth, anchor: .leading).combined(with: .opacity))
+                                                .animation(DS.Motion.speedMorph(reduceMotion)),
+                                            removal: AnyTransition.opacity.animation(DS.Motion.fast(reduceMotion))))
             }
         }
         .padding(.horizontal, DS.Space.s4).padding(.vertical, DS.Space.s2)
@@ -288,7 +278,7 @@ struct DSSpeedPill: View {
         .task {
             // Ya iba fijo (pusiste el dedo para quitarlo): no hay de dónde rodar, ya estaba en 2×.
             guard !reduceMotion, !shown, !locked else { shown = true; return }
-            _ = await Task.nap(for: .seconds(DS.PlayerPanel.SpeedChevronKeys.rollDelay))
+            _ = await Task.nap(for: .seconds(DS.PlayerPanel.speedRollDelay))
             withAnimation(DS.Motion.speedMorph(reduceMotion)) { shown = true }
         }
         .accessibilityElement(children: .ignore)
@@ -332,46 +322,6 @@ struct SpeedLiquid: View, Animatable {
         }
         .clipShape(Capsule())
         .allowsHitTesting(false)
-    }
-}
-
-/// Los tres chevrones del ×2, como el ▶▶ de X: una ola de luz que los recorre de izquierda a derecha, sin parar, y cada uno
-/// avanza un poco al prenderse (adelante, adelante, adelante). Dibujados a mano (no un símbolo): trazo redondo y fino, del
-/// mismo peso que el «2×». La ola nace apagada al aparecer y se detiene con «Reducir movimiento».
-struct SpeedChevrons: View {
-    var running = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var born = Date()
-    private typealias SpeedChevronKeys = DS.PlayerPanel.SpeedChevronKeys
-
-    var body: some View {
-        TimelineView(.animation(paused: reduceMotion || !running)) { clock in
-            let t = clock.date.timeIntervalSince(born)
-            HStack(spacing: SpeedChevronKeys.spacing) {
-                ForEach(0..<SpeedChevronKeys.count, id: \.self) { i in
-                    let glow = reduceMotion ? SpeedChevronKeys.restGlow : SpeedChevronKeys.glow(t: t, index: i)
-                    SpeedChevron()
-                        .stroke(DS.text, style: StrokeStyle(lineWidth: SpeedChevronKeys.stroke, lineCap: .round, lineJoin: .round))
-                        .frame(width: SpeedChevronKeys.width, height: SpeedChevronKeys.height)
-                        .opacity(SpeedChevronKeys.dim + (1 - SpeedChevronKeys.dim) * glow)
-                        .offset(x: SpeedChevronKeys.push * glow)
-                }
-            }
-            // Al nacer, la hilera se enciende en un instante (no de golpe).
-            .opacity(reduceMotion ? 1 : min(1, t / SpeedChevronKeys.fadeIn))
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// Un chevrón «›» que apunta adelante.
-struct SpeedChevron: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        return path
     }
 }
 

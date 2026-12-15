@@ -247,7 +247,7 @@ extension DesignRulesTests {
             let end = try XCTUnwrap(lines[(start + 1)...].firstIndex { $0.hasPrefix(to) }, to)
             return Array(lines[start..<end]).filter { !$0.hasPrefix("//") && !$0.isEmpty }
         }
-        let pill = try block(indicators, from: "struct DSSpeedPill", to: "struct SpeedChevrons")
+        let pill = try block(indicators, from: "struct DSSpeedPill", to: "struct SpeedLiquid")
         let lock = try block(indicators, from: "struct SpeedLock", to: "/// Un aviso breve")
         let rapido = try XCTUnwrap(files.first { $0.name == "PlayerScreen+Rapido.swift" }).lines.map { $0.trimmingCharacters(in: .whitespaces) }
         let host = try block(rapido, from: "var speedPill: some View", to: "/// Sale de arriba")

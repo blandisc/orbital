@@ -116,13 +116,13 @@ extension PlayerScreen {
             .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { value in
                 if drag.touchStartX == nil { drag.touchStartX = value.startLocation.x; drag.touchStartY = value.startLocation.y }
             }.onEnded { _ in drag.touchStartX = nil; drag.touchStartY = nil })
-            // ×2: casi al instante; moviendo el dedo arriba o abajo su círculo se llena y se fija (vibra), como en X. Dura lo que
+            // ×2: casi al instante; moviendo el dedo hacia cualquier lado su círculo se llena y se fija (vibra), como en X. Dura lo que
             // el dedo siga puesto: el reconocedor de iOS solo avisa «terminó» al levantarlo (`FastForwardHold`), no a mitad.
             // En cualquier lugar de la pantalla, no solo la mitad derecha (Fernando, 3 nov 2026: «que se pueda picar desde el
             // lado izquierdo, derecho, desde cualquier lugar»).
             .gesture(FastForwardHold(minimumDuration: DS.Timing.fastForwardStart, allowableMovement: DS.Gesture.axisThreshold,
                                      began: { holdFastForward(model) },
-                                     moved: { fastForwardDrag(translationY: $0) },
+                                     moved: { fastForwardDrag(translation: $0) },
                                      ended: { releaseFastForward(model) }))
             .dsFeedback(.impact, trigger: drag.isFastForwarding, condition: { _, now in now })
             .dsFeedback(.impact(weight: .light), trigger: skipHaptic)
