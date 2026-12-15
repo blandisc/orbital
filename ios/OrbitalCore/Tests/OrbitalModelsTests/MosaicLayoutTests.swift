@@ -238,5 +238,10 @@ final class MosaicLayoutTests: XCTestCase {
             let row = columns.map { $0.tiles[r].item.imdb }
             XCTAssertEqual(Set(row).count, row.count, "fila \(r) sin repetidos: \(row)")
         }
+        for (c, column) in columns.enumerated() {
+            for r in 1..<column.tiles.count {
+                XCTAssertNotEqual(column.tiles[r].item.imdb, column.tiles[r - 1].item.imdb, "columna \(c): el mismo póster dos veces seguidas")
+            }
+        }
     }
 }

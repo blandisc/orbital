@@ -82,7 +82,8 @@ private struct DSTabTitle: ViewModifier {
             .toolbar {
                 if beside {
                     ToolbarItem(placement: .topBarLeading) {
-                        Text(verbatim: text).recipe(.display).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
+                        // En el Duo cerrado, del tamaño del título de barra: más grande no cabía con los botones y la hora (iOS los mandaba a «…»).
+                        Text(verbatim: text).recipe(DS.Fold.splits ? .display : .cardTitle).lineLimit(1).fixedSize().accessibilityAddTraits(.isHeader)
                     }
                     .sharedBackgroundVisibility(.hidden)
                 }

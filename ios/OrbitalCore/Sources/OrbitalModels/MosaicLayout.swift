@@ -84,7 +84,7 @@ public struct MosaicPool: Sendable {
     /// «No me interesa»: ya no vuelve a salir.
     public mutating func remove(imdb: String) { items.removeAll { $0.imdb == imdb } }
 
-    /// `rowMates`: lo que ya va a la misma altura en otra columna. Con pocos títulos el mosaico repite, pero nunca en la misma
+    /// `rowMates`: lo que ya va a la misma altura en otra columna (y justo arriba en la suya). Con pocos títulos el mosaico repite, pero nunca en la misma
     /// fila (15 dic 2026: en el Duo abierto, cinco columnas, «Breaking Bad» y «Dark» salían dos veces en cada fila).
     public mutating func next(excluding visible: Set<String>, onScreen: Set<String> = [], rowMates: Set<String> = []) -> Suggestion? {
         guard !items.isEmpty else { return nil }
@@ -220,7 +220,9 @@ public struct MosaicGeometry: Sendable {
             // La fila de la pieza nueva, en la pantalla: lo que las otras columnas ya tienen a esa altura no se repite.
             let top = (column.tiles.isEmpty ? 0 : bottom() + gap) - column.offset
             let span = top...(top + tileHeight(columnWidth: column.frame.width, shape: .poster, isFocusedColumn: false, isFocusedRow: false))
+            // Y los dos de arriba en su misma columna: sin esto, al repetir se apilaba el mismo póster.
             let mates = Set(others.flatMap { o in o.tiles.filter { span.overlaps(($0.top - o.offset)...($0.top + $0.height - o.offset)) }.map(\.item.imdb) })
+                .union(column.tiles.suffix(2).map(\.item.imdb))
             guard let item = pool.next(excluding: visible, onScreen: onScreen, rowMates: mates) else { return }
             serial += 1
             let shape = uniform ? .poster : mosaicShape(key: item.imdb, heroWeak: item.wide.isEmpty)

@@ -185,7 +185,7 @@ extension DS {
         static let swipeBack: CGFloat = 80
         /// El velo de arriba del mosaico a pantalla completa: la hora y «‹» se leen sobre cualquier póster (15 dic 2026: la hora
         /// caía encima de «CHERNOBYL»).
-        static let barVeil: CGFloat = 130
+        static let barVeil: CGFloat = 220
     }
 
     /// Biblioteca › Guardado en pestañas (GD2, Fernando, 13 nov 2026: «Pestañas, como la tele»; reemplaza el tablero G2-A).
