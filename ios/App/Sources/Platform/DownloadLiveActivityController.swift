@@ -110,7 +110,7 @@ final class DownloadLiveActivityController {
         var state = DownloadActivityAttributes.ContentState(
             title: current.title,
             fraction: expected > 0 ? min(1, Double(written) / Double(expected)) : 0,
-            remaining: pending.count, waiting: !pending.contains { $0.state == .downloading && !$0.waitingForNetwork }, language: language(),
+            remaining: pending.count, waiting: Self.saysWaiting(pending, backgrounded: backgrounded), language: language(),
             detail: current.subtitle, poster: await posterFile(current))
         // D3: la tanda en tramos (lo que terminó desde que empezó esta tanda, más lo que falta).
         let started = batchStarted ?? 0
@@ -144,6 +144,13 @@ final class DownloadLiveActivityController {
         if let activity { await activity.update(content) }
         else { activity = try? Activity.request(attributes: DownloadActivityAttributes(), content: content) }
         seenState = activity?.activityState
+    }
+
+    /// «En espera» solo si de verdad nada baja. Con la app en segundo plano la actividad ya no se puede corregir: un «esperando
+    /// red» de un instante (la sesión de fondo lo dice al tomar la descarga) se quedaba congelado mientras la película seguía
+    /// bajando (Fer, 15 dic 2026). Ahí solo cuenta la pausa.
+    nonisolated static func saysWaiting(_ pending: [DownloadItem], backgrounded: Bool) -> Bool {
+        !pending.contains { $0.state == .downloading && (backgrounded || !$0.waitingForNetwork) }
     }
 
     /// Ya no hay nada bajando: la actividad dice «Listo» un momento y se va.

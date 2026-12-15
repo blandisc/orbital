@@ -30,6 +30,9 @@ final class DownloadContinuation {
     var onExpired: () async -> Void = {}
     /// Se acabó (terminó, la cancelaste o iOS la cortó): la actividad de Orbital puede volver.
     var onEnded: () async -> Void = {}
+    /// Se pidió la tarea y iOS ya enseña su aviso («Empezando…»): la actividad de Orbital se quita desde ahora, no hasta que
+    /// arranque (Fer, 15 dic 2026: «tenemos dos notificaciones… una aparece en espera»). Si iOS no la da, vuelve.
+    var onRequested: () async -> Void = {}
     var language: () -> String = { "es" }
 
     /// ¿Está corriendo? (la app al irse a segundo plano no suelta el carril rápido). Pedida pero sin arrancar no cuenta: si iOS
@@ -67,8 +70,17 @@ final class DownloadContinuation {
                                                        subtitle: Strings.tr("Empezando…", language: language()))
         request.strategy = .fail   // si iOS no puede ahora, no se forma para después: sigue el carril de segundo plano
         // Si iOS no la da (en el simulador nunca; en el iPhone, sin recursos), no se vuelve a pedir en esta tanda.
-        do { try BGTaskScheduler.shared.submit(request) } catch { NSLog("Orbital: sin tarea continua para las descargas (%@)", String(describing: error)) }
         submitted = true
+        do {
+            try BGTaskScheduler.shared.submit(request)
+            Task { await onRequested() }
+            // Pedida pero sin arrancar en unos segundos: iOS no la va a dar; la de Orbital vuelve para que haya un aviso.
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(10))
+                guard let self, self.task == nil else { return }
+                await self.onEnded()
+            }
+        } catch { NSLog("Orbital: sin tarea continua para las descargas (%@)", String(describing: error)) }
     }
 
     private func started(_ task: BGTask) {
@@ -128,6 +140,7 @@ final class DownloadContinuation {
     var onStarted: () async -> Void = {}
     var onExpired: () async -> Void = {}
     var onEnded: () async -> Void = {}
+    var onRequested: () async -> Void = {}
     var language: () -> String = { "es" }
     var isRunning: Bool { false }
     func update(_ items: [DownloadItem]) {}

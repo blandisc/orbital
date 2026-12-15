@@ -121,20 +121,31 @@ final class GamePads {
         case .saved: (0.8, 0.12)
         case .connected: (1.0, 0.18)
         }
+        // El motor se guarda mientras vibra: si se soltaba al salir de la función, el golpe a veces no llegaba.
+        vivos[ObjectIdentifier(engine)] = engine
+        play(engine, intensity: intensity, length: length)
+    }
+
+    /// Se arma fuera de la pantalla: el aviso de «terminó» llega por el hilo de la vibración, y un cierre escrito dentro
+    /// de `rumble` (que corre en la pantalla) tronaba al llegar (la 3934, 15 dic 2026: Fer tocó Orbital en Game Boy
+    /// Advance con el mando conectado y la app se cerró). Regla «Las respuestas del sistema se arman fuera de la pantalla».
+    nonisolated private static func play(_ engine: CHHapticEngine, intensity: Float, length: TimeInterval) {
+        let id = ObjectIdentifier(engine)
         do {
             try engine.start()
             let event = CHHapticEvent(eventType: .hapticContinuous,
                                       parameters: [CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity)],
                                       relativeTime: 0, duration: length)
             let player = try engine.makePlayer(with: CHHapticPattern(events: [event], parameters: []))
-            // El motor se guarda mientras vibra: si se soltaba al salir de la función, el golpe a veces no llegaba.
-            vivos[ObjectIdentifier(engine)] = engine
             engine.notifyWhenPlayersFinished { _ in
-                Task { @MainActor in vivos[ObjectIdentifier(engine)] = nil }
+                Task { @MainActor in vivos[id] = nil }
                 return .stopEngine
             }
             try player.start(atTime: CHHapticTimeImmediate)
-        } catch { engine.stop() }
+        } catch {
+            engine.stop()
+            Task { @MainActor in vivos[id] = nil }
+        }
     }
 
     /// La luz del mando (DualSense, DualShock) con el color del arte del juego; al salir vuelve a la de Orbital.

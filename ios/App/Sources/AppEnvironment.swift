@@ -349,6 +349,7 @@ final class AppEnvironment {
             GameDownloads.continuationChanged(true)   // los juegos también, por su carril rápido
             await activity.setSuppressed(true)   // una sola actividad: la de iOS mientras dura la tarea
         }
+        downloadContinuation.onRequested = { await activity.setSuppressed(true) }   // un solo aviso desde que se pide
         downloadContinuation.onEnded = {
             GameDownloads.continuationChanged(false)
             await activity.setSuppressed(false)

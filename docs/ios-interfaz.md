@@ -1707,8 +1707,8 @@ y lleva `// recorta: <motivo>` en la línea del `ScrollView`. Prueba: `DesignRul
 
 ### Las respuestas del sistema se arman fuera de la pantalla (13 nov 2026)
 
-Un permiso (dictado, micrófono, notificaciones), el audio que entrega el micrófono o el resultado del reconocimiento de voz
-llegan por un hilo que no es el de la pantalla. Escritos como cierre dentro de una clase `@MainActor`, Swift 6 los declara
+Un permiso (dictado, micrófono, notificaciones), el audio que entrega el micrófono, el resultado del reconocimiento de voz o
+el «terminé» de la vibración del mando (la 3934, 15 dic 2026: tronaba al tocar Orbital con el mando conectado) llegan por un hilo que no es el de la pantalla. Escritos como cierre dentro de una clase `@MainActor`, Swift 6 los declara
 de la pantalla y la app truena en cuanto llegan por otro hilo (la 2296: «truena al dar un comando de voz»). Se piden
 desde una función `nonisolated` (o con la versión `async` del sistema) y solo vuelven a la pantalla con
 `Task { @MainActor … }`. Prueba: `DesignRulesTests+SystemCallbacks`.
@@ -2223,6 +2223,13 @@ tres opciones cortas se eligen a la vista con `DSSelector`, nunca con una lista 
 Lo que muestra una actividad en vivo en la isla abierta cabe completo, sin cortarse por abajo: iOS le da un alto fijo, así
 que cada actividad usa en la isla sus propias medidas, más chicas que las de la pantalla bloqueada (26 nov 2026: la pausa de
 «Viendo en la TV» salía a la mitad). Lo vigila `DesignRulesTests.testTheOpenIslandFitsWhole`.
+
+### Una descarga, un aviso
+
+Una descarga tiene un solo aviso en la pantalla bloqueada y nunca dice «En espera» mientras baja (15 dic 2026: salían dos y
+uno decía «en espera» con la película bajando). Desde que se pide la tarea continua de iOS, que enseña el suyo, el de Orbital
+se quita; con la app en segundo plano, donde ya no se puede corregir, «En espera» es solo la pausa. Lo vigila
+`DesignRulesTests.testOneDownloadNoticeThatNeverSaysWaitingWhileItDownloads`.
 
 ## 4b. Bilingüe
 

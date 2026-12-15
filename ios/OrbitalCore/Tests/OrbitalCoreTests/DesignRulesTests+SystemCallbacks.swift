@@ -10,7 +10,9 @@ extension DesignRulesTests {
         let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)).allObjects
         // Las llamadas del sistema que contestan por otro hilo con un cierre.
         let calls = ["SFSpeechRecognizer.requestAuthorization {", ".installTap(onBus:", ".recognitionTask(with:",
-                     "AVCaptureDevice.requestAccess(", "PHPhotoLibrary.requestAuthorization(", "CNContactStore().requestAccess("]
+                     "AVCaptureDevice.requestAccess(", "PHPhotoLibrary.requestAuthorization(", "CNContactStore().requestAccess(",
+                     // La vibración del mando avisa «terminé» por su propio hilo (la 3934, 15 dic 2026: tronaba al tocar Orbital).
+                     ".notifyWhenPlayersFinished {", ".stoppedHandler = {", ".resetHandler = {"]
         var found = 0
         var bad: [String] = []
         for case let file as URL in files where file.pathExtension == "swift" {
@@ -22,7 +24,7 @@ extension DesignRulesTests {
                 if !owner.contains("nonisolated") { bad.append("\(file.lastPathComponent):\(i + 1)") }
             }
         }
-        XCTAssertGreaterThanOrEqual(found, 3, "se encontraron las llamadas del dictado")
+        XCTAssertGreaterThanOrEqual(found, 4, "se encontraron las llamadas del dictado y de la vibración del mando")
         XCTAssertEqual(bad, [], "Respuesta del sistema armada dentro de la pantalla (truena en Swift 6): va en una función `nonisolated`")
     }
 

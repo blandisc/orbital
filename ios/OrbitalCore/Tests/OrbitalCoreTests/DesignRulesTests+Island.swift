@@ -26,3 +26,22 @@ extension DesignRulesTests {
         XCTAssertTrue(island.contains("DS.Widget.islandTVPoster"), "en la isla, el póster con su medida de isla")
     }
 }
+
+/// Regla (15 dic 2026, Fer: «tenemos dos notificaciones… una aparece en espera»): una descarga tiene un solo aviso en la
+/// pantalla bloqueada y nunca dice «En espera» mientras baja. Desde que se pide la tarea continua de iOS (que enseña su propio
+/// aviso), la actividad de Orbital se quita; y con la app en segundo plano, donde ya no se puede corregir, «En espera» es
+/// solo la pausa.
+extension DesignRulesTests {
+    func testOneDownloadNoticeThatNeverSaysWaitingWhileItDownloads() throws {
+        let app = repo.appendingPathComponent("ios/App/Sources")
+        let continuation = try SourceCache.text(app.appendingPathComponent("Platform/DownloadContinuation.swift"))
+        let submit = try XCTUnwrap(continuation.components(separatedBy: "try BGTaskScheduler.shared.submit(request)").dropFirst().first)
+        XCTAssertTrue(submit.prefix(200).contains("onRequested()"), "al pedir la tarea continua se avisa en seguida (onRequested)")
+        let environment = try SourceCache.text(app.appendingPathComponent("AppEnvironment.swift"))
+        XCTAssertTrue(environment.contains("downloadContinuation.onRequested = { await activity.setSuppressed(true) }"),
+                      "al pedirla, la actividad de Orbital se quita: un solo aviso")
+        let activity = try SourceCache.text(app.appendingPathComponent("Platform/DownloadLiveActivityController.swift"))
+        XCTAssertTrue(activity.contains("waiting: Self.saysWaiting(pending, backgrounded: backgrounded)"), "«En espera» pasa por saysWaiting")
+        XCTAssertTrue(activity.contains("(backgrounded || !$0.waitingForNetwork)"), "en segundo plano, «En espera» es solo la pausa")
+    }
+}
