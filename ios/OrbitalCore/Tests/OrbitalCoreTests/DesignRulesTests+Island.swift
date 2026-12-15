@@ -1,4 +1,5 @@
 import XCTest
+import OrbitalCore
 
 /// Regla (26 nov 2026, Fernando: «esto se corta y no se ve bien»): lo de la isla abierta cabe entero en el alto que da iOS.
 /// La isla abierta mide como mucho ~160 pt y iOS se queda con unos 40 de orillas; lo que pasa de ahí se corta por abajo (la
@@ -62,5 +63,10 @@ extension DesignRulesTests {
         let moves = try XCTUnwrap(expiry.range(of: "onExpired()"))
         XCTAssertLessThan(done.lowerBound, moves.lowerBound, "a iOS se le contesta antes de cambiar de carril")
         XCTAssertTrue(expiry.contains("self.submitted = false"), "vencida, la próxima tanda puede pedir otra")
+        // El atoro se nota antes de que iOS corte la tarea (con 30 s la cortaba y avisaba «error»), y se reintenta ya.
+        XCTAssertLessThanOrEqual(DownloadPlan.stallSeconds, 10)
+        let transport = try SourceCache.text(app.appendingPathComponent("Platform/BackgroundDownloadTransport.swift"))
+        XCTAssertTrue(transport.contains("fast.timeoutIntervalForRequest = DownloadPlan.stallSeconds"), "el carril rápido usa esa medida")
+        XCTAssertTrue(finish.contains("message: DownloadMessages.stalled, now: true)"), "un pedazo atorado no espera para reintentar")
     }
 }

@@ -64,14 +64,15 @@ extension BackgroundDownloadTransport {
         }
     }
 
-    func retryPart(_ id: String, part: Int, token: String?, message: String = DownloadMessages.forStatus(429)) {
+    func retryPart(_ id: String, part: Int, token: String?, message: String = DownloadMessages.forStatus(429), now: Bool = false) {
         let key = "\(id)#\(part)"
         let attempt = lock.withLock { () -> Int in throttled[key, default: 0] += 1; return throttled[key]! }
         guard attempt <= Self.throttleRetries else {
             return failParts(id, token: token, status: 429, message: message)
         }
         Task {
-            _ = await Task.nap(nanoseconds: UInt64(min(30, 2 << min(attempt, 4))) * 1_000_000_000)
+            // Un pedazo atorado se vuelve a pedir ya (el servidor no está saturado, solo dejó de mandar); un 429, con espera.
+            _ = await Task.nap(nanoseconds: UInt64(now ? 1 : min(30, 2 << min(attempt, 4))) * 1_000_000_000)
             guard let context = lock.withLock({ contexts[id] }), context.token == token else { return }
             let live = await session.allTasks.filter { Self.parse($0.taskDescription)?.id == id }
             startParts(id: id, context: context, live: live)

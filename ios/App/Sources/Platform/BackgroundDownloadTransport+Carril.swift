@@ -95,11 +95,11 @@ extension BackgroundDownloadTransport {
         if let error, (error as NSError).code == NSURLErrorCancelled { return }
         if stream.got >= parts[part].size { return markPartsDone(id, parts: part...part, fromStream: true) }
         if let error, Self.offlineCodes.contains((error as NSError).code) { return waitForNetwork(id, context) }
-        // Un pedazo que se quedó sin datos 30 s (el último, casi siempre): se vuelve a pedir solo ese, desde lo que ya trae, como
+        // Un pedazo que se quedó sin datos `DownloadPlan.stallSeconds` (el último, casi siempre): se vuelve a pedir solo ese, desde lo que ya trae, como
         // un «espera» del servidor. Antes se tiraban todos y la cola esperaba para reintentar: la descarga se quedaba «trabada en
         // los últimos segundos» y iOS daba por fallida su tarea (15 dic 2026).
         if let error, (error as NSError).code == NSURLErrorTimedOut {
-            return retryPart(id, part: part, token: context.token, message: DownloadMessages.stalled)
+            return retryPart(id, part: part, token: context.token, message: DownloadMessages.stalled, now: true)
         }
         let status = (task.response as? HTTPURLResponse)?.statusCode
         failParts(id, token: context.token, status: status, message: error?.localizedDescription ?? "El servidor cortó el pedazo")

@@ -2234,7 +2234,8 @@ lleva la lista.
 
 ### Una descarga no se traba al final
 
-Un pedazo que se queda sin datos se vuelve a pedir solo, desde lo que ya trae; cuando iOS vence su tarea se le contesta en ese
+Un pedazo que se queda sin datos se nota pronto (antes de que iOS dé por atorada la tarea y avise «error») y se vuelve a pedir
+ya, solo, desde lo que ya trae; cuando iOS vence su tarea se le contesta en ese
 momento (Fer, 15 dic 2026: «siempre aparece un error descargando… se traba en los últimos segundos»).
 `testADownloadDoesNotStallAtTheEndNorLeaveAnError`.
 

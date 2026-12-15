@@ -517,6 +517,9 @@ public enum DownloadPlan {
     public static let chunkBytes: Int64 = 48_000_000
     public static let smallPieceBytes: Int64 = 8_000_000
     public static let connectionBudget = 8
+    /// Segundos sin un solo byte para dar un pedazo por atorado y volver a pedirlo (antes 30): iOS corta la tarea continua
+    /// que no avanza antes de eso y avisaba «error», y la descarga se quedaba «trabada en los últimos segundos» (15 dic 2026).
+    public static let stallSeconds: TimeInterval = 10
     /// En segundo plano lo pendiente se agrupa en pocos rangos (iOS relanza la app por cada tarea que termina).
     public static let backgroundGroups = 4
 

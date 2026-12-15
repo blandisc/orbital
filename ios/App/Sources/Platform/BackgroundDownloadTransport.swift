@@ -112,7 +112,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
         let fast = URLSessionConfiguration.default
         fast.httpMaximumConnectionsPerHost = DownloadPlan.connectionBudget
-        fast.timeoutIntervalForRequest = 30
+        fast.timeoutIntervalForRequest = DownloadPlan.stallSeconds
         fast.requestCachePolicy = .reloadIgnoringLocalCacheData
         fast.urlCache = nil
         let queue = OperationQueue()
