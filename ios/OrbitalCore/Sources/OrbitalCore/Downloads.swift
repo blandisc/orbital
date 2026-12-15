@@ -520,6 +520,16 @@ public enum DownloadPlan {
     /// Segundos sin un solo byte para dar un pedazo por atorado y volver a pedirlo (antes 30): iOS corta la tarea continua
     /// que no avanza antes de eso y avisaba «error», y la descarga se quedaba «trabada en los últimos segundos» (15 dic 2026).
     public static let stallSeconds: TimeInterval = 10
+    /// Un pedazo que gotea: cada `slowWindow` s se mide; si va a menos de 1/`slowFactor` de lo mejor que ha dado esa descarga
+    /// (y a menos de `slowCeiling` B/s), se suelta y se vuelve a pedir desde lo que trae en otra conexión. En el iPhone de Fer
+    /// los últimos pedazos se quedaban a 0,1 MB/s cuando los demás habían ido a 40 (15 dic 2026); con toda la red lenta, nada.
+    public static let slowWindow: TimeInterval = 8
+    public static let slowFactor: Double = 20
+    public static let slowCeiling: Double = 1_000_000
+    /// ¿Se vuelve a pedir un pedazo que en la última ventana bajó a `rate` B/s, si lo mejor de su descarga fue `peak`?
+    public static func isDripping(rate: Double, peak: Double) -> Bool {
+        rate < slowCeiling && rate * slowFactor < peak
+    }
     /// En segundo plano lo pendiente se agrupa en pocos rangos (iOS relanza la app por cada tarea que termina).
     public static let backgroundGroups = 4
 

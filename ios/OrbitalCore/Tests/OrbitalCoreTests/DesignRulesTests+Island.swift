@@ -68,5 +68,20 @@ extension DesignRulesTests {
         let transport = try SourceCache.text(app.appendingPathComponent("Platform/BackgroundDownloadTransport.swift"))
         XCTAssertTrue(transport.contains("fast.timeoutIntervalForRequest = DownloadPlan.stallSeconds"), "el carril rápido usa esa medida")
         XCTAssertTrue(finish.contains("message: DownloadMessages.stalled, now: true)"), "un pedazo atorado no espera para reintentar")
+        // Un pedazo que gotea (0,1 MB/s cuando la descarga fue a 40) se vuelve a pedir; con toda la red lenta, no.
+        XCTAssertTrue(DownloadPlan.isDripping(rate: 100_000, peak: 40_000_000))
+        XCTAssertFalse(DownloadPlan.isDripping(rate: 300_000, peak: 400_000), "red lenta pareja: no se toca")
+        XCTAssertFalse(DownloadPlan.isDripping(rate: 3_000_000, peak: 80_000_000), "rápido aunque menos que el mejor: no se toca")
+        XCTAssertTrue(lane.contains("if dripping { return restartDripping("), "el carril rápido mide cada pedazo")
+    }
+
+    /// Una descarga, un solo aviso aunque iOS empiece su tarea mientras el de Orbital se arma (Fer, 15 dic 2026: «las 2
+    /// notificaciones», la de Orbital congelada en «En espera 0 %»): justo antes de pedirlo se vuelve a mirar si ya se quitó.
+    func testOrbitalsDownloadActivityNeverJoinsIOSOne() throws {
+        let source = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Platform/DownloadLiveActivityController.swift"))
+        let guardLine = try XCTUnwrap(source.range(of: "guard !dismissedByUser, !suppressed else { return }"))
+        let request = try XCTUnwrap(source.range(of: "Activity.request(attributes: DownloadActivityAttributes()"))
+        XCTAssertLessThan(guardLine.lowerBound, request.lowerBound)
+        XCTAssertTrue(source.contains("for live in Activity<DownloadActivityAttributes>.activities where"), "al quitarla, ninguna se queda viva")
     }
 }

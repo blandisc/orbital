@@ -78,7 +78,17 @@ extension BackgroundDownloadTransport {
             dropStream(id, part: part, task: dataTask)
             return failParts(id, token: context.token, status: nil, message: "No pude guardar el archivo: \(error.localizedDescription)")
         }
-        lock.withLock { stream.got += Int64(data.count); partWritten[id, default: [:]][part] = stream.got }
+        let dripping = lock.withLock { () -> Bool in
+            stream.got += Int64(data.count); partWritten[id, default: [:]][part] = stream.got
+            let elapsed = Date().timeIntervalSince(stream.windowStart)
+            guard part >= 0, elapsed >= DownloadPlan.slowWindow else { return false }
+            let rate = Double(stream.got - stream.windowGot) / elapsed
+            stream.windowStart = Date(); stream.windowGot = stream.got
+            let peak = max(peakRate[id] ?? 0, rate)
+            peakRate[id] = peak
+            return DownloadPlan.isDripping(rate: rate, peak: peak)
+        }
+        if dripping { return restartDripping(id, part: part, task: dataTask, context: context) }
         if part == -1 {
             let expected = dataTask.response?.expectedContentLength ?? -1
             return report(id, written: stream.got, total: expected > 0 ? expected : nil)
@@ -103,6 +113,15 @@ extension BackgroundDownloadTransport {
         }
         let status = (task.response as? HTTPURLResponse)?.statusCode
         failParts(id, token: context.token, status: status, message: error?.localizedDescription ?? "El servidor cortó el pedazo")
+    }
+
+    /// Un pedazo que gotea se suelta y se vuelve a pedir ya, desde lo que trae, en una conexión nueva (no cuenta como intento:
+    /// el servidor responde, solo que esa conexión se quedó lenta).
+    func restartDripping(_ id: String, part: Int, task: URLSessionDataTask, context: Context) {
+        guard dropStream(id, part: part, task: task) != nil else { return }
+        task.cancel()
+        DownloadTimeline.event("pedazo \(part) de \(id): goteaba, se vuelve a pedir")
+        startParts(id: id, context: lock.withLock { contexts[id] } ?? context, live: [], refill: true)
     }
 
     /// Terminó la de una pieza rápida: completa, se renombra al video; sin red, sigue por la sesión de segundo plano.

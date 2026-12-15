@@ -80,10 +80,13 @@ final class DownloadLiveActivityController {
     func setSuppressed(_ value: Bool) async {
         guard suppressed != value else { return }
         suppressed = value
-        if value, let activity {
-            await activity.end(nil, dismissalPolicy: .immediate)
-            self.activity = nil; last = nil
-        } else if !value {
+        if value {
+            // También una que quedó viva sin que esta la tenga (de antes de reabrir la app, o pedida a la vez): ninguna se queda.
+            for live in Activity<DownloadActivityAttributes>.activities where live.activityState == .active || live.activityState == .stale {
+                await live.end(nil, dismissalPolicy: .immediate)
+            }
+            activity = nil; last = nil
+        } else {
             await update(latest)
         }
     }
@@ -140,7 +143,9 @@ final class DownloadLiveActivityController {
             default: break
             }
         }
-        guard !dismissedByUser else { return }
+        // Mientras se armaba (el póster tarda), iOS pudo haber empezado su tarea y pedido quitar esta: no se pide otra. Antes
+        // salía de todos modos, congelada en «En espera 0 %», junto a la de iOS (Fer, 15 dic 2026: «las 2 notificaciones»).
+        guard !dismissedByUser, !suppressed else { return }
         if let activity { await activity.update(content) }
         else { activity = try? Activity.request(attributes: DownloadActivityAttributes(), content: content) }
         seenState = activity?.activityState

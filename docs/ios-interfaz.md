@@ -2235,7 +2235,7 @@ lleva la lista.
 ### Una descarga no se traba al final
 
 Un pedazo que se queda sin datos se nota pronto (antes de que iOS dé por atorada la tarea y avise «error») y se vuelve a pedir
-ya, solo, desde lo que ya trae; cuando iOS vence su tarea se le contesta en ese
+ya, solo, desde lo que ya trae; uno que gotea (mucho más lento que lo mejor de esa descarga) también; cuando iOS vence su tarea se le contesta en ese
 momento (Fer, 15 dic 2026: «siempre aparece un error descargando… se traba en los últimos segundos»).
 `testADownloadDoesNotStallAtTheEndNorLeaveAnError`.
 
@@ -2243,7 +2243,7 @@ momento (Fer, 15 dic 2026: «siempre aparece un error descargando… se traba en
 
 Una descarga tiene un solo aviso en la pantalla bloqueada y nunca dice «En espera» mientras baja (15 dic 2026: salían dos y
 uno decía «en espera» con la película bajando). Desde que se pide la tarea continua de iOS, que enseña el suyo, el de Orbital
-se quita; con la app en segundo plano, donde ya no se puede corregir, «En espera» es solo la pausa. Lo vigila
+se quita, también si iOS empieza la suya mientras la de Orbital se arma (`testOrbitalsDownloadActivityNeverJoinsIOSOne`); con la app en segundo plano, donde ya no se puede corregir, «En espera» es solo la pausa. Lo vigila
 `DesignRulesTests.testOneDownloadNoticeThatNeverSaysWaitingWhileItDownloads`.
 
 ## 4b. Bilingüe

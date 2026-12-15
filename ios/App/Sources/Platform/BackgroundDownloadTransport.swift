@@ -67,13 +67,18 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         let task: URLSessionDataTask
         let handle: FileHandle
         var got: Int64
-        init(task: URLSessionDataTask, handle: FileHandle, got: Int64) { self.task = task; self.handle = handle; self.got = got }
+        /// La ventana con que se mide si gotea (`DownloadPlan.isDripping`).
+        var windowStart = Date()
+        var windowGot: Int64
+        init(task: URLSessionDataTask, handle: FileHandle, got: Int64) { self.task = task; self.handle = handle; self.got = got; windowGot = got }
     }
     var streams: [String: [Int: Stream]] = [:]
     /// Lo que ya tenía el archivo de un pedazo cuando arrancó su tarea de segundo plano (su avance se suma a eso).
     var backgroundBase: [String: [Int: Int64]] = [:]
     /// Descargas que se quedaron con menos conexiones de las que les tocan: al soltarse una, se les da (D5).
     var hungry = Set<String>()
+    /// Lo más rápido (B/s) que ha bajado un pedazo de cada descarga en una ventana: con eso se nota uno que gotea.
+    var peakRate: [String: Double] = [:]
     var lastSaved: [String: Date] = [:]
     let continuation: AsyncStream<DownloadEvent>.Continuation
     let events: AsyncStream<DownloadEvent>
