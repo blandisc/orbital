@@ -1298,7 +1298,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     // el pie dice «Cerrar», no «Atrás».
     : zone === "tabs"
     ? [shownTab() !== "details" && { glyph: g.select, label: TAB_NAMES[shownTab()] || "Entrar" }, tabIds().length > 1 && { glyph: g.sides, label: "Otra parte" },
-      shownTab() === "episodes" && seasons().length > 1 && { glyph: g.section, label: "Temporada", secondary: true },
+      shownTab() === "episodes" && seasons().length > 1 && { glyph: g.section, label: "Temporadas", secondary: true },
       { glyph: g.back, label: "Cerrar", end: true }, g.menu && { glyph: g.menu, label: "Menú", end: true, collapsible: true }].filter(Boolean)
     : zone === "about"
     ? [{ glyph: g.select, label: aboutOpen ? "Ver menos" : "Ver más" }, { glyph: g.back, label: "Atrás", end: true }]
@@ -1313,7 +1313,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
       : episode().id === details?.resume?.video_id && details.resume.position > 0 ? "Continuar episodio" : "Ver" },
       episode() && { glyph: g.options, label: "Versión" },
       episode() && onDownload && { glyph: g.alt, label: downloadOf(episode().id) ? "Descarga" : "Descargar" },
-      seasons().length > 1 && { glyph: g.section, label: "Temporada" },
+      seasons().length > 1 && { glyph: g.section, label: "Temporadas" },
       seasons().length > 5 && { glyph: g.page, label: "Saltar 5", secondary: true },
       { glyph: g.back, label: "Atrás", end: true }, g.menu && { glyph: g.menu, label: "Menú", end: true, collapsible: true }].filter(Boolean)
     : !details ? [{ glyph: g.back, label: "Atrás", end: true }] // cargando: nada que pulsar todavía
@@ -1324,7 +1324,7 @@ export function createTitle({ onPlay, onTrailer = () => {}, onSources, onSave = 
     !onVersion && buttons[action]?.id === "status" && buttons[action]?.verb !== "¿Cómo vas?" && { glyph: g.alt, label: "¿Cómo vas?" },
     hasTarget() && !led() && !onVersion && !buttons[0]?.hint && { glyph: g.options, label: "Versión" },
       tabbed() ? { glyph: g.down, label: TAB_NAMES[shownTab()] } : led() ? { glyph: g.rows, label: "Episodios" } : panelZone() && { glyph: g.rows, label: PANEL_NAMES[panelZone()] },
-      kindOf() === "series" && seasons().length > 1 && { glyph: g.section, label: "Temporada", secondary: true },
+      kindOf() === "series" && seasons().length > 1 && { glyph: g.section, label: "Temporadas", secondary: true },
       { glyph: g.back, label: "Atrás", end: true },
       // I5 (ronda 2): M abre el menú también aquí (main.js · «menu» con la ficha abierta); el pie lo dice, como en las demás.
       g.menu && { glyph: g.menu, label: "Menú", end: true, collapsible: true }].filter(Boolean));

@@ -34,7 +34,8 @@ test("EN-A · la luna cae, la marca vuela, espera a Inicio y se cruza con la de 
 });
 
 test("EN-A · la luna rebota 0.3 (DS.Splash.moon), no 0.45: se pasa ~4.6 % y nada más", () => {
-  const bounce = Number(SPLASH.match(/moon = Animation\.spring\(duration: moonSeconds, bounce: ([\d.]+)\)/)[1]);
+  // El iPhone lo escribe como `moonSpring = Spring(…)` (o, antes, `moon = Animation.spring(…)`): el rebote es el mismo número.
+  const bounce = Number(SPLASH.match(/(?:moonSpring = Spring|moon = Animation\.spring)\(duration: moonSeconds, bounce: ([\d.]+)\)/)[1]);
   const zeta = 1 - bounce;
   const overshoot = Math.exp(-Math.PI * zeta / Math.sqrt(1 - zeta * zeta));
   const ys = TOKENS.match(/--ease-brand-moon:\s*linear\(([^)]*)\)/)[1].split(",").map(Number);
