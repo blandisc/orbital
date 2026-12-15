@@ -44,7 +44,10 @@ struct PosterView: View {
     private var shownURL: String? { primaryFailed ? fallback : url }
 
     var body: some View {
-        content.onChange(of: url) { primaryFailed = false }
+        // Los toques se quedan en su marco: el arte que llena (`scaledToFill`) se recorta a la vista, pero sin esto seguía
+        // recibiendo toques fuera de él. El «Mejor resultado» de Buscar, ancho en el Duo, se llevaba el toque del filtro
+        // Todo · Películas · Series de arriba (Fer, 15 dic 2026: «toca el póster»).
+        content.contentShape(Rectangle()).onChange(of: url) { primaryFailed = false }
     }
 
     @ViewBuilder private var content: some View {

@@ -32,6 +32,7 @@ struct CoverCard: View {
         }
         .frame(height: height)
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))   // solo su tarjeta recibe el toque
         .accessibilityElement(children: .combine)
     }
 }
