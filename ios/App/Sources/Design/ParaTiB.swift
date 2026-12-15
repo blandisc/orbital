@@ -8,13 +8,15 @@ import OrbitalCore
 /// La portada de Para ti: un muro de pósters inclinado que se funde con el fondo. MO1 (Fernando, 13 nov 2026: «lo saquemos de
 /// la barra de menú… y lo pongamos de manera creativa abajo»): es la puerta del mosaico, con su chapa (`MosaicDoorBadge`); se
 /// hunde al tocarla (`DS.Motion.press`), se endereza y crece al abrir y hace el camino inverso al volver. La primera vez se
-/// endereza sola un momento (nunca con «Reducir movimiento»); jalar más allá de «actualizar» también la abre. Sin piezas
+/// endereza sola un momento (nunca con «Reducir movimiento»); jalar solo actualiza (`pullOpens`). Sin piezas
 /// (`count` 0) no se toca. Sube detrás de la barra, se apaga en las orillas, cambia de orden con pósters nuevos y se
 /// desliza despacio en diagonal (quieto con «Reducir movimiento» o fuera de pantalla).
 struct MosaicCover: View {
-    /// La puerta del mosaico (jalar o tocar el muro para abrirlo) está apagada (Fer, 11 dic 2026: «deja de explorar, mejor
-    /// apaga esa feature»): el muro queda como portada quieta y el mosaico no se abre. Se prende de nuevo con `true`.
-    static let doorEnabled = false
+    /// Jalar hacia abajo más allá de «actualizar» ya no abre el mosaico: jalar solo actualiza. El mosaico se abre con su botón
+    /// (la chapa y el toque en la portada). Fer, 11 dic 2026, apagó la puerta entera («deja de explorar, mejor apaga esa
+    /// feature»); el 14 dic 2026 la volvió a prender sin el gesto: «lo que quiero que dejes apagado es que le das hacia abajo y
+    /// que transiciona al mosaico, pero quiero que dejes el botón». El código del gesto se queda; se prende con `true`.
+    static let pullOpens = false
     let posters: [String]
     /// El muro de la última vez (de qué pósters salió y su orden), en `ParaTiModel`: sobrevive a que la pantalla se vuelva
     /// a armar. El orden lo decide `CoverWall` (OrbitalModels, con pruebas).

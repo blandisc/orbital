@@ -166,7 +166,7 @@ struct ListsView: View {
                     // pasaba de los estantes a 3 del mosaico y luego a 48, y el muro se revolvía dos veces al abrir).
                     let walls = Self.distinct((model.mosaic.isEmpty ? generalShelves.flatMap { model.items(for: $0) } : model.mosaic).map(\.poster))   // MT4-A: con mosaico, solo sus pósters (el muro se vuelve el mosaico)
                     // MO1: la portada es la puerta del mosaico (su chapa dice cuántas piezas trae); sin piezas no promete nada.
-                    if !walls.isEmpty, !Self.hide("mosaic") { MosaicCover(posters: walls, memory: model.coverWall, count: MosaicCover.doorEnabled ? model.mosaic.count : 0, settled: !model.isLoading) { model.mode = .mosaic }.perfTag("paraTi.hero").zIndex(1) }   // ds-exception: MT3, al abrirse el mosaico tapa lo de abajo
+                    if !walls.isEmpty, !Self.hide("mosaic") { MosaicCover(posters: walls, memory: model.coverWall, count: model.mosaic.count, settled: !model.isLoading) { model.mode = .mosaic }.perfTag("paraTi.hero").zIndex(1) }   // ds-exception: MT3, al abrirse el mosaico tapa lo de abajo
                     // QV-A (Fernando, 9 dic 2026): «Decide por mí» solo aquí; Inicio es lo tuyo, Explorar lo nuevo (como la TV, D5-A).
                     // DP-C (Fernando, 11 dic 2026: «no arriba perdido»): la primera fila debajo del mosaico, como estaba antes.
                     // «Decide por mí», la única puerta (DE2: antes el dado de la barra y «¿Qué vemos hoy?»). Sin pósters (sin red)
@@ -245,7 +245,7 @@ struct ListsView: View {
             if self.top.value != top { self.top.value = top }
             if !top, !restReady { restReady = true }   // deslizaste: lo de abajo ya hace falta
         }
-        // Tirar para actualizar, con la luna de Orbital. MO1: jalar más (desde la portada, arriba del todo) y soltar abre el mosaico.
+        // Tirar para actualizar, con la luna de Orbital. Solo actualiza: el mosaico se abre con su botón (`MosaicCover.pullOpens`).
         // UX1-B (Fer, 11 dic 2026): arriba de todo el borde del sistema no se ve y el título y los botones quedaban sobre pósters
         // claros; una sombra suave los hace legibles sin tapar el muro. Va antes de `orbitalRefreshable` para saber cuánto se
         // jala: al abrir la puerta se apaga, porque el mosaico a pantalla completa no la tiene (si no, la fila de arriba se
@@ -253,7 +253,7 @@ struct ListsView: View {
         .overlay(alignment: .top) {
             if !ThisDevice.isMac { TopVeil(top: top) }
         }
-        .orbitalRefreshable(beyond: !MosaicCover.doorEnabled || model.mosaic.isEmpty ? nil : DS.ParaTiB.doorPull, onBeyond: { [model] in
+        .orbitalRefreshable(beyond: !MosaicCover.pullOpens || model.mosaic.isEmpty ? nil : DS.ParaTiB.doorPull, onBeyond: { [model] in
             MosaicCover.cameFromMosaic = true
             MosaicHandoff.capture()   // MT4-A
             model.mode = .mosaic
@@ -590,7 +590,7 @@ private struct DoorVeil: View {
     @Environment(RefreshPull.self) private var pull: RefreshPull?
 
     var body: some View {
-        let open: CGFloat = MosaicCover.doorEnabled ? ((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)) : 0
+        let open: CGFloat = MosaicCover.pullOpens ? ((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)) : 0
         ArtVeil(kind: .top, at: 1, strength: .deep)
             .frame(height: DS.ParaTiB.topScrim).ignoresSafeArea(edges: .top).allowsHitTesting(false)
             .opacity(DS.ParaTiB.doorLeft(open))

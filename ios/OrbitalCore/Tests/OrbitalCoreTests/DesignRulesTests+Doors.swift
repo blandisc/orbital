@@ -26,14 +26,15 @@ extension DesignRulesTests {
 
     /// El mosaico no vive en la barra de Explorar: su puerta es la portada, con su chapa (ícono y nombre), se toca entera y se
     /// hunde al tocarla. Ninguna barra de arriba lleva un botón que cambie al mosaico.
-    /// La puerta del mosaico está apagada (Fer, 11 dic 2026: «deja de explorar, mejor apaga esa feature»): el muro es una
-    /// portada quieta, sin chapa, sin toque que la abra y jalar solo actualiza.
-    func testTheMosaicDoorIsOff() throws {
+    /// El mosaico se abre con su botón y jalar hacia abajo solo actualiza (Fer, 14 dic 2026: «lo que quiero que dejes apagado es
+    /// que le das hacia abajo y que transiciona al mosaico, pero quiero que dejes el botón»).
+    func testTheMosaicOpensWithItsButtonNotByPulling() throws {
         let cover = try file("ParaTiB.swift", in: try sources(["Design"]))
-        XCTAssertTrue(cover.contains("static let doorEnabled = false"), "la puerta, apagada")
+        XCTAssertTrue(cover.contains("static let pullOpens = false"), "jalar hacia abajo no abre el mosaico")
+        XCTAssertFalse(cover.contains("doorEnabled"), "la puerta (botón) no tiene apagador: está prendida")
         let lists = try file("ListsView.swift", in: try sources(["Screens"]))
-        XCTAssertTrue(lists.contains("count: MosaicCover.doorEnabled ? model.mosaic.count : 0"), "sin chapa ni toque")
-        XCTAssertTrue(lists.contains("beyond: !MosaicCover.doorEnabled ||"), "jalar no abre el mosaico")
+        XCTAssertTrue(lists.contains("count: model.mosaic.count,"), "la chapa y el toque, prendidos")
+        XCTAssertTrue(lists.contains("beyond: !MosaicCover.pullOpens ||"), "jalar solo actualiza")
     }
 
     func testTheMosaicDoorIsTheCoverWithAName() throws {
@@ -54,7 +55,7 @@ extension DesignRulesTests {
                       "Toda la portada se toca y se hunde al tocarla (DS.Motion.press)")
         XCTAssertTrue(cover.contains("private var isDoor: Bool { count > 0 }"), "Sin piezas, la portada no promete un muro vacío (F8)")
         let lists = try file("ListsView.swift", in: files)
-        XCTAssertTrue(lists.contains("model.mosaic.count : 0"), "La chapa cuenta las piezas del mosaico de verdad")
+        XCTAssertTrue(lists.contains("count: model.mosaic.count,"), "La chapa cuenta las piezas del mosaico de verdad")
         XCTAssertTrue(lists.contains("model.mosaic.isEmpty ? nil : DS.ParaTiB.doorPull"), "Sin piezas tampoco se abre al jalar")
     }
 

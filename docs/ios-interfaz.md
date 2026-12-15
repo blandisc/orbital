@@ -1299,10 +1299,12 @@ discoverability de que hay un mosaico». Decidió MO1 («Vamos con MO1»): **la 
 - **Regla: nada importante vive solo como un ícono en una barra.** Una función grande (un modo, una pantalla entera) tiene una
   puerta grande en el contenido, con su ícono y su nombre, que se toca entera y se hunde al tocarla (`DS.Motion.press`). La
   barra de arriba es para herramientas de la pantalla (ir a una sección, el perfil), no para puertas.
-- **Apagada desde el 11 dic 2026** (Fer: «deja de explorar, mejor apaga esa feature»): `MosaicCover.doorEnabled = false`. El
-  muro es una portada quieta, sin chapa ni toque, y jalar solo actualiza. Lo de abajo describe la puerta para cuando vuelva
-  (`testTheMosaicDoorIsOff`). Ese mismo día, Explorar dejó de atorarse al bajar: «arriba de todo» vive en su caja
-  (`ScrollTop`) y lo que señala un aviso, en `CoachTarget`, en lugar de recalcular la pantalla entera en cada fila nueva.
+- **Solo el botón, sin jalar** (Fer, 14 dic 2026: «lo que quiero que dejes apagado es que le das hacia abajo y que
+  transiciona al mosaico, pero quiero que dejes el botón»): el 11 dic la puerta se apagó entera («deja de explorar, mejor
+  apaga esa feature»); el 14 dic volvió la chapa y el toque, y jalar hacia abajo solo actualiza (`MosaicCover.pullOpens =
+  false`; lo cuida `testTheMosaicOpensWithItsButtonNotByPulling`). El 11 dic, además, Explorar dejó de atorarse al bajar:
+  «arriba de todo» vive en su caja (`ScrollTop`) y lo que señala un aviso, en `CoachTarget`, en lugar de recalcular la
+  pantalla entera en cada fila nueva.
 - **El mosaico:** su puerta es la portada inclinada de Explorar (`MosaicCover`). Lleva su chapa de vidrio anclada abajo a la
   izquierda, dentro de la portada (`MosaicDoorBadge`: la cuadrícula del mosaico y «Pasea por tus 96», con el número real de
   piezas; con letra grande parte en dos renglones). Al tocarla el muro se endereza y crece (`DS.Motion.grow`) y el mosaico
@@ -1316,7 +1318,7 @@ discoverability de que hay un mosaico». Decidió MO1 («Vamos con MO1»): **la 
 - **La primera vez** (una sola, `mosaic-door-hint-seen` en los ajustes locales; nunca con «Reducir movimiento» ni fuera de
   pantalla) la portada se endereza sola un momento (`DS.ParaTiB.doorHintHold`) y regresa: enseña que se abre. No mueve el
   contenido: solo gira y crece el arte dentro de su marco.
-- **Jalar:** «jalar para actualizar» se queda como está y la puerta va **más allá**: jalar poco (hasta `DS.Refresh.threshold`)
+- **Jalar (apagado desde el 14 dic 2026; se prende con `pullOpens`):** «jalar para actualizar» se queda como está y la puerta va **más allá**: jalar poco (hasta `DS.Refresh.threshold`)
   actualiza con la luna; seguir jalando (hasta `DS.ParaTiB.doorPull`) apaga la luna y endereza la portada siguiendo al dedo;
   soltar ahí entra al mosaico y no actualiza; soltar antes regresa (o actualiza, si pasaste la luna). Solo cuenta con el dedo
   puesto (`RefreshPull.door`, `orbitalRefreshable(beyond:)`): la inercia no abre nada.
