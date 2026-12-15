@@ -119,7 +119,9 @@ AA_W, AA_H = 76, 48  # el botón «Aa» (crece con el tamaño del texto)
 
 LOOK_ROW_H, LOOK_STEP = 72, 84  # «Cómo se ven»: renglones con su nombre y, debajo, de cuánto es cada paso
 
-LOOK_ROWS = 4  # lo que mide «Cómo se ven» en renglones de lista (su título y Tamaño y Tiempo): 4 × 60 ≥ 52 + 2 × 84
+# Lo que mide «Cómo se ven» en renglones de lista (su título, Tamaño, Tiempo y, RP-1 c, «Acomodar solo»): 5 × 60 − 6 ≥ 52 +
+# 2 × 84 + 72. Siempre el mismo (RP-3 a): el renglón de «Acomodar solo» cambia de texto, nunca de alto, y nada brinca.
+LOOK_ROWS = 5
 
 
 def _veil(top: float = GLASS_TOP) -> list[str]:
@@ -172,6 +174,10 @@ def panel_ass(panel: Panel, *, playing: bool = True, muted: bool = False, tone: 
             ("B", "Cerrar")]
     if panel.column.key == "look":  # «Cómo se ven»: ↑↓ tamaño o tiempo, ◀▶ de opción en opción (del borde, a «Subtítulos»)
         keys = [("↑ ↓", "Tamaño o tiempo"), ("◀ ▶", "Opción"), ("A", "Poner"), ("B", "Cerrar")]
+        chosen = panel.column.chosen or {}
+        if chosen.get("action", ("",))[0] == "autosync":  # «Acomodar solo»: una sola casilla; A solo si puede oír
+            keys = [("↑ ↓", "Tamaño o tiempo"), *([("A", chosen.get("verb") or "Acomodar")] if not chosen.get("idle") else []),
+                    ("B", "Cerrar")]
     # Lo que queda a la izquierda de los botones de abajo (con el dedo, «‹ Temporada · Temporada › · Cerrar» miden más).
     note_room = canvas.W - 2 * MARGIN - 48 - (pills_width([*turn, ("Cerrar", "close")]) if canvas.TOUCH else hints_width(keys))
     while legend_below and legend_width(legend_below) > note_room:  # 4:3 con la letra más grande: lo de menos uso, fuera
@@ -364,7 +370,9 @@ def _look_rows(column: Column, c: int, x: float, y: float, w: float, colors: tin
     """«Cómo se ven» (PF-B): Tamaño y Tiempo en renglones, cada uno con sus opciones en casillas de vidrio. La enfocada,
     clara; la puesta, en turquesa con su ✓. Debajo del nombre de la opción, de cuánto es (−0,5 s, «Volver a cero»)."""
     lines: list[str] = []
-    name_w = min(GRID_NAME, w * .26)
+    # Los nombres enteros también con la letra más grande («Acomodar solo» no cabía en la cuarta parte): la columna crece.
+    widest = max((text_width(row["label"], TYPE_MD, "semi") for row in column.options), default=0.0)
+    name_w = min(w * .36, max(min(GRID_NAME, w * .26), widest + 36))
     for i, row in enumerate(column.options):
         here = i == column.index
         weight = "semi" if here else "regular"
@@ -376,6 +384,7 @@ def _look_rows(column: Column, c: int, x: float, y: float, w: float, colors: tin
         for j, cell in enumerate(cells):
             focused = here and j == min(column.cell, len(cells) - 1)
             current = bool(cell.get("current"))
+            idle = bool(cell.get("idle"))  # «Acomodar solo» sin qué oír (o ya oyendo): se lee, pero A no hace nada
             if focused:
                 lines.append(rrect(cx, y, cell_w, LOOK_ROW_H, 12, TEXT))
             elif current:
@@ -387,14 +396,22 @@ def _look_rows(column: Column, c: int, x: float, y: float, w: float, colors: tin
             hint = cell.get("hint") or ""
             mark = text_width("✓", TYPE_MD, "semi") + 10 if current else 0
             label = fit(cell["label"], TYPE_MD, cell_w - 24 - mark, "semi")
-            middle = y + (25 if hint else LOOK_ROW_H / 2)
+            bar = cell.get("progress") is not None  # con raya, el texto sube un poco para dejarle su lugar al pie
+            middle = y + (21 if bar else 25 if hint else LOOK_ROW_H / 2)
             left = cx + (cell_w - mark - text_width(label, TYPE_MD, "semi")) / 2
             if current:
                 lines.append(text(left, middle, "✓", TYPE_MD, ON_LIGHT if focused else TEXT, weight="semi", align=4))
-            lines.append(text(left + mark, middle, esc(label), TYPE_MD, ON_LIGHT if focused else TEXT, weight="semi", align=4))
+            lines.append(text(left + mark, middle, esc(label), TYPE_MD, ON_LIGHT if focused else SOFT if idle else TEXT,
+                              weight="semi", align=4))
             if hint:
                 ink = ON_LIGHT if focused else SOFT if current else MUTED
-                lines.append(text(cx + cell_w / 2, y + 52, esc(fit(hint, TYPE_SM, cell_w - 24)), TYPE_SM, ink, align=5))
+                lines.append(text(cx + cell_w / 2, y + (46 if bar else 52), esc(fit(hint, TYPE_SM, cell_w - 24)), TYPE_SM, ink,
+                                  align=5))
+            if bar:  # «Acomodando…»: cuánto lleva oído, en una raya al pie de la casilla
+                ink = ON_LIGHT if focused else LIVE
+                bar_x, bar_w = cx + 24, cell_w - 48
+                lines += [rrect(bar_x, y + LOOK_ROW_H - 6, bar_w, 4, 2, ink, "A0"),
+                          rrect(bar_x, y + LOOK_ROW_H - 6, max(4, bar_w * min(1.0, cell["progress"])), 4, 2, ink)]
             cx += cell_w + 12
         y += LOOK_STEP
     return lines
@@ -611,28 +628,52 @@ def sync_options(delay: float) -> list[dict]:
 
 
 def tracks_panel(tracks: list[dict], sub_scale: float, extra_subs: list[dict] | None = None, focus: str = "audio",
-                 sub_delay: float = 0.0, versions: list[dict] | None = None) -> Panel:
+                 sub_delay: float = 0.0, versions: list[dict] | None = None, autosync: dict | None = None) -> Panel:
     """X (SI-A): las pestañas Audio y Subtítulos y «Aa» (Cómo se ven: Tamaño y Tiempo), en una tarjeta (el video sigue).
     En Audio, después de las pistas de esta versión, tu idioma en otra («Latino · en otra versión  4K · al instante»):
     cambia de fuente y sigue donde ibas."""
     other = [{"label": v["label"], "hint": v.get("hint", ""), "action": ("source", v["id"]), "current": False,
               "flag": v.get("flag")} for v in versions or []]
     columns = [_column("audio", track_options("audio", tracks, other)), _column("sub", track_options("sub", tracks, extra_subs)),
-               look_column(sub_scale, sub_delay)]
+               look_column(sub_scale, sub_delay, autosync)]
     focus = "look" if focus in ("size", "sync") else focus
     return Panel("tracks", columns, next((i for i, c in enumerate(columns) if c.key == focus), 0))
 
 
-def look_options(sub_scale: float, sub_delay: float) -> list[dict]:
-    """«Cómo se ven» (PF-B, como el iPhone): Tamaño (Pequeño · Normal · Grande · Muy grande) y Tiempo (Antes · A tiempo ·
-    Después, de medio segundo en medio segundo; la de en medio dice cómo va y vuelve a cero)."""
+def autosync_cell(status: dict | None) -> dict:
+    """RP-1 c: la casilla de «Acomodar solo» (lo que en el iPhone es su renglón): qué hace A o, si no puede, por qué, y en qué
+    va mientras oye y después. `status` es el de `autosync_status` del reproductor."""
+    status = status or {"state": "off"}
+    state = str(status.get("state") or "off")
+    shift = f"{status.get('shift') or 0:+.1f} s".replace(".", ",").replace("-", "−")
+    said = {"off": ("Sin subtítulos", "Elige unos en Subtítulos y aquí se acomodan"),
+            "inside": ("No se puede aquí", "Vienen dentro del video: muévelos con Tiempo"),
+            "ready": ("Acomodar", "Oye la película y los pone a tiempo"),
+            "listening": ("Acomodando…", "Escuchando… sigue viendo"),
+            "adjusted": ("Acomodados", f"{shift} · ajustado solo"),
+            "fine": ("Ya iban a tiempo", "No hubo que moverlos"),
+            "unsure": ("No pude saber", "Oye otra vez, o muévelos con Tiempo")}
+    label, hint = said.get(state, said["off"])
+    cell = {"label": label, "hint": hint, "action": ("autosync", None), "current": False,
+            "idle": state in ("off", "inside", "listening"), "verb": "Acomodar" if state == "ready" else "Oír otra vez"}
+    if state == "listening":
+        cell["progress"] = float(status.get("heard") or 0.0)
+    return cell
+
+
+def look_options(sub_scale: float, sub_delay: float, autosync: dict | None = None) -> list[dict]:
+    """«Cómo se ven» (PF-B, como el iPhone): Tamaño (Pequeño · Normal · Grande · Muy grande), Tiempo (Antes · A tiempo ·
+    Después, de medio segundo en medio segundo; la de en medio dice cómo va y vuelve a cero) y, RP-1 c (Fer, 15 dic 2026),
+    «Acomodar solo» donde el iPhone tiene «Una línea»: oye la película y pone los subtítulos a tiempo (ST2 a pedido)."""
     sizes = [{"label": name, "action": ("subscale", value), "current": abs(value - sub_scale) < .01} for value, name in SUB_SCALES]
-    return [{"label": "Tamaño", "cells": sizes}, {"label": "Tiempo", "cells": sync_options(sub_delay)}]
+    return [{"label": "Tamaño", "cells": sizes}, {"label": "Tiempo", "cells": sync_options(sub_delay)},
+            {"label": "Acomodar solo", "cells": [autosync_cell(autosync)]}]
 
 
-def look_column(sub_scale: float, sub_delay: float) -> Column:
-    """La columna de «Aa»: una cuadrícula (↑↓ Tamaño o Tiempo, ◀▶ sus opciones), empezando en el tamaño puesto."""
-    options = look_options(sub_scale, sub_delay)
+def look_column(sub_scale: float, sub_delay: float, autosync: dict | None = None) -> Column:
+    """La columna de «Aa»: una cuadrícula (↑↓ Tamaño, Tiempo o Acomodar solo; ◀▶ sus opciones), empezando en el tamaño
+    puesto."""
+    options = look_options(sub_scale, sub_delay, autosync)
     return Column("look", options, 0, cell=next((j for j, o in enumerate(options[0]["cells"]) if o["current"]), 1))
 
 

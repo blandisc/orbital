@@ -132,6 +132,10 @@ class _Menus(_Hud):
             self.toast("Subtítulos a tiempo" if not self.sub_delay else
                        f"Subtítulos {abs(self.sub_delay):.1f} s {'antes' if self.sub_delay < 0 else 'después'}".replace(".", ","), 2)
             return
+        if prop == "autosync":  # RP-1 c «Acomodar solo»: se queda en el panel, y su casilla dice en qué va
+            if not option.get("idle"):
+                self.resync()
+            return
         if prop == "subscale":  # se queda en el panel: ves el cambio y sigues ajustando
             self.sub_scale = value
             self.mpv.command("set_property", "sub-scale", value)
@@ -196,7 +200,7 @@ class _Menus(_Hud):
         """«Cómo se ven» con lo puesto (el tamaño y el tiempo): el foco se queda donde estaba."""
         column = self.menu.find("look") if self.menu is not None and self.menu.kind == "tracks" else None
         if column is not None:
-            column.options = player_ui.look_options(self.sub_scale, self.sub_delay)
+            column.options = player_ui.look_options(self.sub_scale, self.sub_delay, self.autosync_status())
             self._draw_panel()
 
     def _pick_track(self, option: dict) -> None:

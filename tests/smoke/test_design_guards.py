@@ -842,3 +842,70 @@ def test_controls_texts_and_words_are_whole(server, size):  # noqa: F811
     finally:
         _set_text_size(server, "normal")
     assert not found, f"Algo no se ve entero ({width}×{height}, letra {text}): " + json.dumps(found, ensure_ascii=False)[:4000]
+
+
+# ── IN-3 b · lo que sube en Colecciones se desvanece (Fer, 15 dic 2026) ───────────────────────────────────────────────────────
+# Antes (V14) la tarjeta que la orilla de arriba cortaba se escondía entera y dejaba un hueco; ahora sigue a la vista y se
+# desvanece hacia arriba en el fundido fijo de la lista. Abajo sigue «o entero o nada». clipped_text.js no cuenta lo que va bajo
+# una máscara: esta prueba mide que esa máscara de verdad funde el renglón cortado (no un fundido que acaba antes, o ninguno).
+CLIPPED = (HERE / "clipped_text.js").read_text(encoding="utf-8")
+CUT_AT_TOP = """() => {
+  const grid = document.querySelector('.showcase__grid');
+  // La segunda tarjeta con texto propio: su primer renglón queda partido justo en la orilla de arriba.
+  const card = [...grid.querySelectorAll('.showcase__tiles > *')][1];
+  const line = card.querySelector('.eyebrow, .list-entry__text *, .showcase__text *') || card;
+  const r = line.getBoundingClientRect();
+  grid.scrollTop += r.top + r.height / 2 - grid.getBoundingClientRect().top;
+  grid.dispatchEvent(new Event('scroll'));
+  return card.getAttribute('data-focus-id');
+}"""
+FADE_STATE = """(id) => {
+  const grid = document.querySelector('.showcase__grid');
+  const card = grid.querySelector(`[data-focus-id="${id}"]`);
+  const box = grid.getBoundingClientRect(), r = card.getBoundingClientRect();
+  const s = getComputedStyle(grid);
+  const mask = s.maskImage && s.maskImage !== 'none' ? s.maskImage : s.webkitMaskImage;
+  const stops = [...mask.matchAll(/(rgba?\\([^)]*\\))\\s+([\\d.]+)px/g)].map((m) => [m[1], parseFloat(m[2])]);
+  const bottomCut = [...grid.querySelectorAll('.showcase__tiles > *')].filter((t) => t.getBoundingClientRect().bottom > box.bottom + 1
+    && t.getBoundingClientRect().top < box.bottom);
+  return { visible: getComputedStyle(card).visibility !== 'hidden', cutTop: r.top < box.top - 1 && r.bottom > box.top + 1,
+           stops, bottomHidden: bottomCut.every((t) => getComputedStyle(t).visibility === 'hidden') };
+}"""
+
+
+def _cut_colecciones(page, base: str) -> str:
+    _open(page, f"{base}/?seccion=media", 2500)
+    page.locator('.hero__kinds .pill[aria-label="Colecciones"]').click()
+    page.locator(".showcase [data-focus-id^='col:']").first.wait_for(timeout=30000)
+    page.wait_for_timeout(1500)
+    card = page.evaluate(CUT_AT_TOP)
+    page.wait_for_timeout(400)
+    return card
+
+
+@pytest.mark.parametrize("size", SIZES, ids=lambda s: f"{s[0]}x{s[1]}-{s[2]}")
+def test_in3b_a_card_cut_at_the_top_fades_instead_of_hiding(server, size):  # noqa: F811
+    """La tarjeta que sube bajo la orilla de arriba se ve (no deja hueco) y su renglón partido cae en el fundido: la máscara de
+    la lista empieza transparente en la orilla y llega a sólido más abajo de ese renglón. La de abajo sigue escondida entera."""
+    width, height, text = size
+    _set_text_size(server, text)
+    try:
+        with playwright.sync_playwright() as p:
+            browser = p.chromium.launch(channel=os.environ.get("ORBITAL_SMOKE_BROWSER") or None)
+            page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+            card = _cut_colecciones(page, server)
+            state = page.evaluate(FADE_STATE, card)
+            cut = [c for c in page.evaluate(CLIPPED) if "showcase" in c["where"] or "list-entry" in c["where"]]
+            page.evaluate("document.querySelector('.showcase__grid').style.setProperty('mask-image', 'none')")
+            page.evaluate("document.querySelector('.showcase__grid').style.setProperty('-webkit-mask-image', 'none')")
+            bare = [c for c in page.evaluate(CLIPPED) if c["kind"] == "mitad"]
+            browser.close()
+    finally:
+        _set_text_size(server, "normal")
+    assert state["cutTop"] and state["visible"], f"la tarjeta cortada arriba se esconde (hueco): {state}"
+    first, solid = state["stops"][0], next((px for color, px in state["stops"] if color.startswith("rgb(")), 0)
+    assert first[0].startswith("rgba") and first[0].endswith(", 0)") and first[1] == 0, f"sin fundido en la orilla: {state['stops']}"
+    assert solid >= 24, f"el fundido de arriba es muy corto: {state['stops']}"
+    assert state["bottomHidden"], "abajo sigue «o entero o nada»"
+    assert not [c for c in cut if c["kind"] == "mitad"], cut
+    assert bare, "autoprueba: sin el fundido, el renglón partido sí se ve cortado (la guardia lo ve)"

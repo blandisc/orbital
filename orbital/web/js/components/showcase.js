@@ -171,13 +171,16 @@ export function createShowcase({ load, onOpen, onMove, onClose, onChange, glyphs
     requestAnimationFrame(wholeCards);
   }
 
-  /** V14 (ronda 3): lo que queda cortado por una orilla de la lista (los pósters de la de arriba bajo el encabezado, «Para hoy»
-   *  a media letra abajo) no se ve: o entero o nada. */
+  /** V14 (ronda 3): lo que queda cortado por la orilla de abajo («Para hoy» a media letra) no se ve: o entero o nada.
+   *  IN-3 b (Fer, 15 dic 2026): arriba ya no se esconde (dejaba un hueco vacío al bajar): lo que sube se desvanece en el fundido
+   *  de arriba (`showcase__grid--scrolled`, solo cuando ya bajaste: en reposo la primera fila se ve entera). Un fundido fijo
+   *  (máscara) y una clase por cada vuelta del desplazamiento, en rAF: nada se anima solo. */
   function wholeCards() {
     const box = grid.getBoundingClientRect();
+    grid.classList.toggle("showcase__grid--scrolled", grid.scrollTop > 0);
     for (const node of grid.querySelectorAll(".showcase__section, .showcase__tiles > *")) {
       const r = node.getBoundingClientRect();
-      node.classList.toggle("showcase__cut", r.top < box.top - 1 || r.bottom > box.bottom + 1);
+      node.classList.toggle("showcase__cut", r.bottom > box.bottom + 1 && r.top >= box.top - 1);
     }
     // Un rótulo no se queda solo abajo: si su primera tarjeta no cabe, se va con ella (antes «Según tu ánimo» quedaba
     // huérfano al pie de 1920×1080, sobre un hueco).

@@ -196,8 +196,9 @@ def test_tv_panel_has_the_iphone_names():
     p.open_tracks("sub")
     labels = [o["label"] for o in p.menu.find("sub").options]
     assert labels[0] == "Buscar más subtítulos" and "Este no quedó" in labels
-    look = p.menu.find("look")  # «Cómo se ven» (PF-B): Tamaño y Tiempo, los nombres del iPhone
-    assert player.player_ui.TAB_NAMES["look"] == "Cómo se ven" and [r["label"] for r in look.options] == ["Tamaño", "Tiempo"]
+    look = p.menu.find("look")  # «Cómo se ven» (PF-B): Tamaño, Tiempo y (RP-1 c) «Acomodar solo», los nombres del iPhone
+    assert player.player_ui.TAB_NAMES["look"] == "Cómo se ven"
+    assert [r["label"] for r in look.options] == ["Tamaño", "Tiempo", "Acomodar solo"]
     p.menu.col = p.menu.columns.index(look)
     look.index, look.cell = 1, 2  # Tiempo › «Después»
     p.press("a")

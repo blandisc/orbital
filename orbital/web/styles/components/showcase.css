@@ -69,5 +69,12 @@
 .showcase__counting { margin: 0; color: var(--color-text-muted); font-size: var(--type-secondary); font-weight: var(--type-secondary-weight); }
 /* OE-A (8 dic 2026): el rótulo de cada parte (Esta temporada, Según tu ánimo, Descubre, Colecciones); no se enfoca. */
 .showcase__section { margin: 0; font-size: var(--type-section); font-weight: var(--type-section-weight); letter-spacing: var(--type-section-tracking); }
-/* V14 (ronda 3): lo cortado por una orilla de la lista no se ve (showcase.js · wholeCards): o entero o nada. */
+/* V14 (ronda 3): lo cortado por la orilla de abajo no se ve (showcase.js · wholeCards): o entero o nada. */
 .showcase__cut { visibility: hidden; }
+/* IN-3 b (Fer, 15 dic 2026): lo cortado por la orilla de arriba ya no se esconde (dejaba un hueco): se desvanece hacia arriba.
+   En la tele el fundido de arriba ya está (V3); en la mano aparece en cuanto bajas, y la enfocada se trae fuera de él. */
+:root:not([data-layout="tv"]) .showcase__grid--scrolled {
+  scroll-padding-block: var(--space-12) var(--space-6);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-6)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, var(--mask-solid) var(--space-12), var(--mask-solid) calc(100% - var(--space-6)), transparent 100%);
+}

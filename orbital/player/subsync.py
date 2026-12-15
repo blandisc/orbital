@@ -149,16 +149,30 @@ class Listener:
 
 def listen_and_fix(path: str, get: Callable[[str], object], command: Callable[..., object],
                    still: Callable[[], bool], apply: Callable[[float], None],
-                   sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic) -> float | None:
+                   sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic, *,
+                   offset: float = 0.0, progress: Callable[[float], None] | None = None,
+                   report: Callable[[str], None] | None = None) -> float | None:
     """Oye la película mientras se ve y, si el subtítulo de `path` va corrido, lo pone a tiempo (`apply`). Da el
     retraso puesto, o None si iba bien o no se pudo saber. `still()`: sigue puesto ese subtítulo y nadie movió la
-    sincronía. Corre en su hilo."""
+    sincronía. Corre en su hilo.
+
+    RP-1 c («Acomodar solo» en la TV, 15 dic 2026): `offset` es la sincronía que ya tiene (los renglones se miden donde
+    salen ahora, así oír otra vez no suma dos veces lo mismo); `progress` recibe cuánto lleva oído (0–1) y `report` cómo
+    acabó: «adjusted» (lo movió), «fine» (ya iba a tiempo), «unsure» (no pudo saber) o «stopped» (cambiaste algo)."""
+    def tell(outcome: str) -> None:
+        if report is not None:
+            report(outcome)
+
     try:
         subs = cues(Path(path).read_text("utf-8", errors="replace"))
     except OSError:
+        tell("unsure")
         return None
     if len(subs) < MIN_CUES:
+        tell("unsure")
         return None
+    if offset:
+        subs = [(s + offset, e + offset) for s, e in subs]
     command("af", "add", FILTER)
     try:
         ears, began = Listener(), clock()
@@ -167,6 +181,8 @@ def listen_and_fix(path: str, get: Callable[[str], object], command: Callable[..
             if isinstance(pos, (int, float)) and not isinstance(pos, bool):
                 meta = get(f"af-metadata/{LABEL}")
                 ears.feed(float(pos), meta if isinstance(meta, dict) else None)
+                if progress is not None:
+                    progress(min(1.0, ears.heard / LISTEN))
             if ears.heard >= LISTEN:
                 found = best_offset(ears.speech, (ears.start or 0.0, ears.last or 0.0), subs)
                 if found is None:
@@ -177,9 +193,12 @@ def listen_and_fix(path: str, get: Callable[[str], object], command: Callable[..
                 fix = decide(found)
                 if fix is not None and still():
                     apply(fix)
+                    tell("adjusted")
                     return fix
+                tell("stopped" if fix is not None else "fine" if abs(shift) < MIN_SHIFT else "unsure")
                 return None
             sleep(0.2)
+        tell("unsure" if still() else "stopped")
         return None
     finally:
         command("af", "remove", f"@{LABEL}")

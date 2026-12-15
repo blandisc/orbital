@@ -44,7 +44,7 @@ class PlayerScreen(_Live):
         # Tu idioma (y los que esta no trae) en otra versión: de la lista ya buscada, sin esperar a internet.
         versions = self._safe(self.versions_provider, meta) if self.versions_provider and self.current else None
         self._open_panel(player_ui.tracks_panel(tracks, self.sub_scale, extra, focus, sub_delay=self.sub_delay,
-                                                versions=versions or None))
+                                                versions=versions or None, autosync=self.autosync_status()))
         if extra and extra[0].get("first") and not player_ui.TOUCH and not PlayerScreen.subs_taught:
             PlayerScreen.subs_taught = True  # la primera vez (en esta Orbital): cómo se llega directo
             key = "S" if player_ui.KEYBOARD else "X"

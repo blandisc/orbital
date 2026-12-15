@@ -125,3 +125,114 @@ def test_the_tabs_never_cut_a_short_name(size, width):
         drawn = player_ui.panel_ass(player_ui.tracks_panel(TRACKS, 1.0, focus=focus))
         assert "Español latino" in drawn
         assert "Solo carteles" in drawn and "Españ…" not in drawn and "Solo cart…" not in drawn
+
+
+# --- RP-1 c (Fer, 15 dic 2026): «Acomodar solo» en «Cómo se ven», donde el iPhone tiene «Una línea» -------------------------
+def _srt_tracks(path):
+    return [{"type": "audio", "id": 1, "lang": "eng", "selected": True},
+            {"type": "sub", "id": 7, "lang": "spa", "external": True, "external-filename": str(path), "selected": True}]
+
+
+def _srt_player(tmp_path):
+    path = tmp_path / "s.srt"
+    path.write_text("1\n00:00:01,000 --> 00:00:02,000\nHola\n", "utf-8")
+    p, mpv = make_player(**{"track-list": _srt_tracks(path), "current-tracks/sub/external-filename": str(path)})
+    work = []
+    p.background = work.append  # lo que va en su hilo, a mano
+    return p, mpv, work
+
+
+def _to_autosync(p):
+    p.press("x")
+    p.press("right")
+    p.press("right")
+    p.press("down")
+    p.press("down")
+    assert p.menu.column.key == "look" and p.menu.column.options[p.menu.column.index]["label"] == "Acomodar solo"
+
+
+def test_autosync_row_says_why_when_it_cannot(monkeypatch):
+    """Sin subtítulos, o con unos que vienen dentro del video (no hay archivo que medir contra la voz), el renglón dice por
+    qué y A no hace nada; el pie no ofrece A."""
+    for tracks, words in (([t for t in TRACKS if t["type"] == "audio"], "Sin subtítulos"), (TRACKS, "No se puede aquí")):
+        p, mpv = make_player(**{"track-list": tracks})
+        started = []
+        monkeypatch.setattr(p, "auto_sync", lambda *a, started=started, **k: started.append(a))
+        _to_autosync(p)
+        drawn = mpv.overlays[2]
+        assert words in drawn and "Acomodar solo" in drawn
+        assert "Poner" not in drawn and "Oír otra vez" not in drawn  # el pie: sin A
+        p.press("a")
+        assert started == [] and p.menu is not None and not p.resync()
+
+
+def test_autosync_row_listens_and_says_how_it_went(monkeypatch, tmp_path):
+    """Con un subtítulo de archivo: A oye (ST2 a pedido) y se queda en la tarjeta; la casilla dice «Acomodando…» con su raya
+    y, al acabar, «Acomodados» con lo que movió. Oír otra vez parte de la sincronía que ya tiene (no suma dos veces)."""
+    from orbital.player import subsync
+
+    p, mpv, work = _srt_player(tmp_path)
+    _to_autosync(p)
+    assert "Oye la película y los pone a tiempo" in mpv.overlays[2] and "Acomodar" in mpv.overlays[2]
+    p.press("a")
+    assert p.menu is not None and work, "se queda en la tarjeta y oye en su hilo"
+    assert "Acomodando…" in mpv.overlays[2] and "Escuchando… sigue viendo" in mpv.overlays[2]
+    calls = []
+
+    def fake(path_, get, command, still, apply, *, offset, progress, report):
+        calls.append(offset)
+        progress(.5)
+        assert p.autosync_status()["heard"] == .5
+        apply(2.5)
+        report("adjusted")
+
+    monkeypatch.setattr(subsync, "listen_and_fix", fake)
+    work.pop()()
+    assert p.sub_delay == 2.5 and calls == [0.0]
+    drawn = mpv.overlays[2]
+    assert "Acomodados" in drawn and "+2,5 s · ajustado solo" in drawn and "Oír otra vez" in drawn
+    p.press("a")
+    monkeypatch.setattr(subsync, "listen_and_fix", lambda *a, offset, report, **k: (calls.append(offset), report("unsure")))
+    work.pop()()
+    assert calls == [0.0, 2.5] and "No pude saber" in mpv.overlays[2]
+
+
+def test_autosync_moving_the_time_yourself_wins(monkeypatch, tmp_path):
+    """Si mueves Tiempo mientras oye, se deja de oír y el renglón vuelve a ofrecerlo (tu sincronía manda)."""
+    from orbital.player import subsync
+
+    p, mpv, work = _srt_player(tmp_path)
+    _to_autosync(p)
+    p.press("a")
+    p.press("up")
+    p.press("right")  # Tiempo › «Después»
+    p.press("a")
+    seen = []
+    monkeypatch.setattr(subsync, "listen_and_fix",
+                        lambda path_, get, command, still, apply, **k: (seen.append(still()), k["report"]("stopped")))
+    work.pop()()
+    assert seen == [False] and p.autosync_status()["state"] == "ready"
+
+
+def test_autosync_tap_and_the_card_does_not_jump(tmp_path):
+    """Con el dedo (y el mouse) se toca la casilla; la tarjeta mide lo mismo en todos sus estados (RP-3 a) y los tres
+    renglones caben dentro del vidrio, sin cortar nada."""
+    p, mpv, work = _srt_player(tmp_path)
+    p._on_mpv_message(["orbital-tap", "960", "300", "1920", "1080"])
+    x = next(t for t in player_ui.targets["hud"] if t[4] == "x")
+    p._on_mpv_message(["orbital-tap", str(x[0] + 5), str(x[1] + 5), "1920", "1080"])
+    look = p.menu.columns.index(p.menu.find("look"))
+    aa = next(t for t in player_ui.targets["panel"] if t[4] == ("column", look))
+    p.tap(aa[0] + aa[2] / 2, aa[1] + aa[3] / 2)
+    rows = player_ui.tracks_rows(p.menu)
+    cell = next(t for t in player_ui.targets["panel"] if t[4] == ("cell", look, 2, 0))
+    assert cell[1] + cell[3] <= player_ui.panels.PANEL_BOTTOM - 12, "«Acomodar solo» cabe dentro del vidrio"
+    p.tap(cell[0] + cell[2] / 2, cell[1] + cell[3] / 2)
+    assert work and "Acomodando…" in mpv.overlays[2] and player_ui.tracks_rows(p.menu) == rows
+    for size in ("normal", "xlarge"):
+        player_ui.set_text_size(size)
+        for state in ("off", "inside", "ready", "listening", "adjusted", "fine", "unsure"):
+            panel = player_ui.tracks_panel(TRACKS[:2], 1.0, focus="look", autosync={"state": state, "heard": .3, "shift": -1.5})
+            assert player_ui.tracks_rows(panel) == player_ui.panels.LOOK_ROWS
+            drawn = player_ui.panel_ass(panel).replace("Acomodando…", "").replace("Escuchando…", "")
+            assert "…" not in drawn, (size, state)

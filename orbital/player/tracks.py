@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import subprocess
+from pathlib import Path
 from urllib.parse import quote
 
 from .. import player_ui
@@ -268,21 +269,76 @@ class _Tracks(_UpNext):
 
         self.background(work)
 
-    def auto_sync(self, path: str) -> None:
+    def auto_sync(self, path: str, force: bool = False) -> None:
         """ST2: oye la película y, si ese subtítulo de internet va corrido, lo pone a tiempo con un aviso. Solo mientras
-        siga puesto y nadie mueva la sincronía (tus ↑ ↓ en «Probar otros» mandan)."""
+        siga puesto y nadie mueva la sincronía (tus ↑ ↓ en «Probar otros» mandan). RP-1 c: `force` es «Acomodar solo» (lo
+        pediste tú en «Cómo se ven»): oye desde la sincronía que ya tiene y lo que encuentre lo dice el renglón."""
         playback, delay = self.current, self.sub_delay
+        state = {"playback": playback, "path": path, "state": "listening", "heard": 0.0, "shift": 0.0, "force": force}
+        self._autosync = state
+
+        def mine() -> bool:  # que otro «Acomodar solo» (o el de otro subtítulo) no pise este renglón
+            return self.__dict__.get("_autosync") is state
 
         def still() -> bool:
             here = self.mpv.get("current-tracks/sub/external-filename")
-            return self.current is playback and self.sub_delay == delay and (here is None or str(here) == path)
+            return self.current is playback and self.sub_delay == delay and (here is None or str(here) == path) and mine()
 
         def apply(shift: float) -> None:
             self.sub_delay = round(delay + shift, 1)
             self.mpv.command("set_property", "sub-delay", self.sub_delay)
+            state["shift"] = shift
             self.toast(f"Subtítulos ajustados a tu copia ({shift:+.1f} s)".replace(".", ","), 3.0)
 
-        self.background(lambda: subsync.listen_and_fix(path, self.mpv.get, self.mpv.command, still, apply))
+        def progress(heard: float) -> None:  # la raya del renglón: se pinta de nuevo cada 5 % (no a cada vistazo)
+            if int(heard * 20) != int(state["heard"] * 20) and mine():
+                state["heard"] = heard
+                self._refresh_look()
+            state["heard"] = heard
+
+        def report(outcome: str) -> None:
+            if not mine():
+                return
+            if outcome == "stopped":  # cambiaste de subtítulo o moviste el tiempo: el renglón vuelve a ofrecerlo
+                self._autosync = None
+            else:
+                state["state"] = outcome
+                if force and outcome != "adjusted":  # lo pediste tú: también en palabras si no lo movió
+                    self.toast("Tus subtítulos ya iban a tiempo" if outcome == "fine" else
+                               "No pude saber si van a tiempo: prueba con Tiempo", 3.0)
+            self._refresh_look()
+
+        self._refresh_look()
+        self.background(lambda: subsync.listen_and_fix(path, self.mpv.get, self.mpv.command, still, apply,
+                                                       offset=delay, progress=progress, report=report))
+
+    def autosync_status(self) -> dict:
+        """RP-1 c: en qué va «Acomodar solo» con el subtítulo puesto, para su renglón en «Cómo se ven». `state`: «off» (sin
+        subtítulos), «inside» (vienen dentro del video: no hay archivo que medir), «ready», «listening», «adjusted»,
+        «fine» o «unsure»; con `heard` (0–1) y `shift` (s)."""
+        tracks = self.mpv.get("track-list")
+        chosen = next((t for t in tracks if isinstance(t, dict) and t.get("type") == "sub" and t.get("selected")), None)             if isinstance(tracks, list) else None
+        if chosen is None:
+            return {"state": "off"}
+        path = str(chosen.get("external-filename") or "") if chosen.get("external") else ""
+        if not path or path.startswith(("http://", "https://")) or not Path(path).is_file():
+            return {"state": "inside"}
+        state = self.__dict__.get("_autosync")
+        if state and state["playback"] is self.current and state["path"] == path:
+            return {key: state[key] for key in ("state", "heard", "shift")}
+        return {"state": "ready"}
+
+    def resync(self) -> bool:
+        """«Acomodar solo» (RP-1 c, como el iPhone): oye otra vez el subtítulo puesto y lo pone a tiempo. False si no se
+        puede (apagados o dentro del video: el renglón dice por qué) o si ya está oyendo."""
+        status = self.autosync_status()
+        if status["state"] in ("off", "inside", "listening") or self.current is None or self._is_live():
+            return False
+        here = self.mpv.get("current-tracks/sub/external-filename")
+        tracks = self.mpv.get("track-list") or []
+        chosen = next((t for t in tracks if isinstance(t, dict) and t.get("type") == "sub" and t.get("selected")), {})
+        self.auto_sync(str(here or chosen.get("external-filename") or ""), force=True)
+        return True
 
     def pause(self) -> None:
         if self._is_live():
