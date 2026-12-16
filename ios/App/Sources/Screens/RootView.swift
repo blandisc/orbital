@@ -447,8 +447,6 @@ struct MainTabs: View {
         .environment(\.openRemote, openRemoteAction)
         .environment(\.tallArt, TallArtLookup(env.services.tallArt))   // el póster sin texto en los marcos altos (ficha, «En tendencia»)
         .onChange(of: showRemote) { _, visible in ui.remotePresented = visible; if visible { ui.cancelDownloadReturn() } }
-        // (Estirado, el control completo sirve aunque no haya video: se queda.)
-        // Se dice con un aviso breve: la hoja no desaparece sin explicación (revisión del 9 dic 2026).
         .onChange(of: tvNow.model.now == nil) { _, stopped in
             if stopped, !remoteLarge, showRemote { showRemote = false; env.notify("Terminó en la TV", tone: .info) }
         }
@@ -458,7 +456,6 @@ struct MainTabs: View {
         }
         .task { if Demo.isOn, Demo.open == "remote-idle" { remoteLarge = true; showRemote = true } }   // el control sin nada en la TV
         #endif
-        // Tocar el accesorio abre el control remoto completo (−10 · pausa · +10 · siguiente, salir, seguir aquí).
         .appSheet(isPresented: $showGame) {
             if let game = tvNow.model.game {
                 GameCompanionView(tvNow: tvNow, game: game).dsSheetContent(sides: false)   // su carrusel llega a las orillas
@@ -467,7 +464,6 @@ struct MainTabs: View {
         }
         .onChange(of: tvNow.model.game == nil) { _, ended in if ended { showGame = false } }
         .onChange(of: tvNow.model.gameEnded) { _, _ in CompanionAlerts.endTimers(env, keeping: tvNow.model.game) }
-        // Los avisos del juego, con la hoja abierta o no.
         .onChange(of: tvNow.model.game?.closesAt) { _, _ in CompanionAlerts.scheduleCloseWarning(env, game: tvNow.model.game) }
         .onChange(of: tvNow.model.console?.batteryPercent) { _, percent in
             if let game = tvNow.model.game { CompanionAlerts.warnBattery(env, game: game, percent: percent, plugged: tvNow.model.console?.plugged ?? true) }
@@ -505,8 +501,13 @@ struct MainTabs: View {
         // Un aviso o «Tus pedidos» (RX1-A) abre la pestaña desde su principio: Descargas, no Ajustes encima.
         .onChange(of: ui.openTab, initial: true) { _, new in   // también si llegó antes de aparecer (notificación con la app cerrada)
             guard let new else { return }
-            env.openTab = nil
-            afterCovers { titleHost.hide(); withAnimation(DS.Motion.base(reduceMotion)) { setTab(new) }; paths[new] = NavigationPath() }   // el cambio de pestaña, suave (revisión del 9 dic 2026)
+            let downloads = new == AppEnvironment.downloadsTab && ui.showDownloads
+            ui.showDownloads = false; env.openTab = nil
+            afterCovers {
+                titleHost.hide()
+                paths[new] = downloads ? NavigationPath([DownloadsView.Part.phone]) : NavigationPath()
+                withAnimation(DS.Motion.base(reduceMotion)) { setTab(new) }
+            }
         }
         .onChange(of: ui.goBack) { _, back in
             guard back else { return }
@@ -525,8 +526,6 @@ struct MainTabs: View {
             guard wants else { return }
             ui.openRemote = false
             guard env.services.capabilities.console else { return }   // la Mac no tiene control de la TV (ni manda a Ajustes a conectarla)
-            // Sin tu Orbital conectada (el control del Centro de control abre la app igual): a Ajustes, donde se conecta.
-            // Como panel, ⌘R (y el control del Centro de control) lo abre y lo cierra.
             if tvNow.model.isConfigured { if remoteAsPanel && showRemote { showRemote = false } else if !showRemote { afterCovers { titleHost.hide(); remoteLarge = true; showRemote = true } } }
             else { afterCovers { paths[currentTab].append(SettingsRoute()) } }   // con una hoja encima no salía nada (30 nov 2026)
         }

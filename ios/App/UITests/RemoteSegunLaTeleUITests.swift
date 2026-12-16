@@ -22,6 +22,29 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         return found.waitForExistence(timeout: timeout)
     }
 
+    /// La misma descarga dos veces y luego TV desde segundo plano. Un regreso implícito no debe cerrar el control.
+    func testActivitiesKeepTheirOwnDestinations() throws {
+        let app = launch(["-demo-tv-horror", "-demo-downloads", "-demo-free-tabs", "-demo-tab", "3"])
+        let downloads = app.navigationBars["En este iPhone"]
+        let remote = any(app, "remote-sheet")
+        func open(_ path: String) throws {
+            app.open(try XCTUnwrap(URL(string: "orbital-ios://" + path)))
+            let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+            if ask.waitForExistence(timeout: 2) { ask.tap() }
+        }
+        XCTAssertTrue(downloads.waitForExistence(timeout: 20))
+        try open("downloads")
+        XCTAssertTrue(downloads.waitForExistence(timeout: 8))
+        XCUIDevice.shared.press(.home)
+        try open("remote")
+        XCTAssertTrue(remote.waitForExistence(timeout: 15))
+        try open("remote")
+        XCTAssertTrue(remote.exists)
+        try open("downloads")
+        XCTAssertTrue(remote.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(downloads.waitForExistence(timeout: 10))
+    }
+
     /// Viendo algo: el control de video y la línea «Reproduciendo en la TV · al día»; la pausa responde.
     func testWatchingShowsTheVideoControl() {
         let app = launch(["-demo-tv-horror", "-demo-open", "remote-full"])

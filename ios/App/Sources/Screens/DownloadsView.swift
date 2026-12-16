@@ -102,12 +102,9 @@ struct DownloadsView: View {
                 if part == .saved { openSaved(Demo.value(after: "-demo-saved-tab").flatMap(SavedTab.init(rawValue:)) ?? .myList) } else { open(part) }
             }
         }
-        // Un aviso de descargas, «Ver en Descargas» o «Tus pedidos»: a «Descargas», aunque la dejaras en otra parte.
-        .onChange(of: env.ui.showDownloads, initial: true) { _, wants in if wants { open(.phone); env.ui.showDownloads = false } }
-        // El aviso «Ya está…» de un pedido: aquí, con su hoja abierta.
+        // La raíz ya abrió la parte de descargas junto con la pestaña. Aquí solo se presenta el pedido.
         .onChange(of: env.ui.openCloudRequest, initial: true) { _, hash in
             guard let hash else { return }
-            open(.phone)
             cloud.opened = .init(id: hash)
             env.ui.openCloudRequest = nil
         }
