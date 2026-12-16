@@ -30,10 +30,10 @@ struct HomeView: View {
     @ScaledMetric(relativeTo: .body) private var watchRow = DS.Editorial.watchlistRow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) var scheme
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.dynamicTypeSize) var typeSize
     @Environment(\.openRemote) var openRemote
     @Environment(\.scenePhase) private var scenePhase
-
+    @Environment(\.homeDownloadActive) var homeDownloadActive
     /// Bajaste: el encabezado se encoge (las historias se achican en su lugar).
     @State private var collapsed = false
     @State var homeTop: CGFloat = 0   // lo alto de la barra de arriba (el Duo de pie parte la portada en el pliegue)
@@ -265,11 +265,11 @@ struct HomeView: View {
         }
         .task(priority: .utility) { await prefetchSimpsons() }   // HomeView+Simpsons.swift
         // El encabezado propio de Inicio (HE1-B): el logo, la cápsula y los tipos (sin historias desde el 18 nov).
-        .toolbar(Self.headerInBar ? .visible : .hidden, for: .navigationBar)
-        .toolbar { if Self.headerInBar { barHeader } }
+        .toolbar(usesClockRow ? .visible : .hidden, for: .navigationBar)
+        .toolbar { if usesClockRow { barHeader } }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { homeTop = $0 }
         .macTopShade()   // en la Mac, lo que sube no pasa crudo detrás del logo y las pestañas
-        .safeAreaBar(edge: .top) { if !Self.headerInBar {
+        .safeAreaBar(edge: .top) { if !usesClockRow {
             HomeHeader(kind: Binding(get: { model.spotlightKind ?? "" }, set: { model.spotlightKind = $0.isEmpty ? nil : $0 }),
                        collapsed: collapsed,
                        showsRemote: showsRemote,

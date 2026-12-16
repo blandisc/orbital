@@ -37,6 +37,28 @@ final class DuoHomeBarUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["Pad de la TV"].waitForExistence(timeout: 10), "el control abre")
     }
 
+    func testDuoKeepsFullBrandAndRemoteDuringPlayback() throws {
+        try XCTSkipUnless(duo, "solo en la pantalla de afuera")
+        app.launchArguments += ["-demo-tv-horror", "-demo-downloads", "-demo-free-tabs", "-demo-tab", "0"]
+        app.launch()
+        let remote = app.buttons["home-remote"]
+        let logo = app.descendants(matching: .any)["Orbital"].firstMatch
+        let profile = app.buttons["Ajustes"].firstMatch
+        XCTAssertTrue(remote.waitForHittable(timeout: 20))
+        XCTAssertTrue(logo.waitForExistence(timeout: 10))
+        XCTAssertTrue(profile.waitForHittable(timeout: 5))
+        XCTAssertGreaterThan(logo.frame.width, logo.frame.height * 2, "se ve el nombre junto al planeta")
+        XCTAssertLessThan(logo.frame.maxX, remote.frame.minX)
+        XCTAssertLessThanOrEqual(remote.frame.maxX, profile.frame.minX)
+        XCTAssertFalse(app.buttons["Más"].exists)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "DuoCerrado"
+        shot.lifetime = .keepAlways
+        add(shot)
+        remote.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["remote-sheet"].firstMatch.waitForExistence(timeout: 10))
+    }
+
     func testTheAvatarOpensSettings() {
         let profile = app.buttons["Ajustes"].firstMatch
         XCTAssertTrue(profile.waitForExistence(timeout: 30))

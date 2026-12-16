@@ -446,6 +446,7 @@ struct MainTabs: View {
         .onChange(of: [tab, env.ui.seeingDownloads ? 0 : pendingDownloads], initial: true) { _, now in macTabs.sync(tab: deck ? macTabs.current : now[0], badge: now[1]) }
         .environment(\.posterQuick, ThisDevice.isMac ? .app(env) : nil)
         .environment(\.openRemote, openRemoteAction)
+        .environment(\.homeDownloadActive, pendingDownloads > 0)
         .environment(\.tallArt, TallArtLookup(env.services.tallArt))   // el póster sin texto en los marcos altos (ficha, «En tendencia»)
         .onChange(of: showRemote) { _, visible in ui.remotePresented = visible; if visible { ui.cancelDownloadReturn() } else { linkedRemote = false } }
         .onChange(of: tvNow.model.now == nil) { _, stopped in
