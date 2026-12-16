@@ -94,7 +94,7 @@ enum CompanionAlerts {
         let language = env.services.appSettings.uiLanguage
         env.notify(format: "A la consola le queda %lld %%", percent, detail: "Conéctala antes de que se apague", tone: .warn)
         notify(id: key, title: Strings.tr("Batería baja en la consola", language: language),
-               body: String(format: Strings.tr("Le queda %lld %%: conéctala antes de que se apague.", language: language), percent), at: nil)
+               body: String(format: Strings.tr("Queda un %lld %%. Conecta la consola a la corriente.", language: language), percent), at: nil)
     }
 
     /// Cerraste el juego (o cambiaste a otro): su temporizador ya no suena (antes llegaba «Se cumplió tu tiempo» de un juego
@@ -124,7 +124,7 @@ enum CompanionAlerts {
         guard let at = game.closeWarning(lead: DS.Companion.closeWarning) else { return }
         let language = env.services.appSettings.uiLanguage
         notify(id: id, title: Strings.tr("El juego se va a cerrar", language: language),
-               body: String(format: Strings.tr("%@ lleva rato en pausa: se cierra solo en 10 minutos.", language: language), game.title),
+               body: String(format: Strings.tr("%@ se cerrará en 10 minutos si sigue en pausa.", language: language), game.title),
                at: at)
     }
 
@@ -134,6 +134,7 @@ enum CompanionAlerts {
             guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
             let content = UNMutableNotificationContent()
             content.title = title; content.body = body; content.sound = .default
+            content.threadIdentifier = "juegos"
             let seconds = max(1, (at ?? Date()).timeIntervalSinceNow)
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)))
         }

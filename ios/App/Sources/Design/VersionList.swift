@@ -113,6 +113,7 @@ struct VersionListRow<Menu: View>: View {
     let uiLanguage: String
     /// Solo una combinación de fuente e idioma lleva la palomita.
     var selected = false
+    var inPlayback = false
     /// Ya pedida: cómo va en la nube.
     var cloud: DebridRequestStatus?
     /// Tu nube («TorBox no lo dejó bajar»).
@@ -126,13 +127,22 @@ struct VersionListRow<Menu: View>: View {
     var body: some View { bodyContent.pointerHover(.highlight) }
     @ViewBuilder private var bodyContent: some View {
         let marks = VersionMark.marks(option, cloud: cloud, service: service, tr)
-        let language = VersionText.name(code, uiLanguage)
+        let language = option.showsLanguage ? VersionText.name(code, uiLanguage) : tr("No dice idioma")
         let size = VersionText.size(option, locale: locale)
-        let status = marks.filter { !$0.tip && ($0.symbol != DS.Symbol.instant || option.requested || !option.recommended || !selected) }.map(\.words)
         let warning = marks.first(where: \.tip).map { AnyView(VersionMarkTip(mark: $0)) }
-        let detail = ([size, option.recommended && selected ? tr("Recomendada") : nil].compactMap { $0 } + status).joined(separator: " · ")
-        DSListRow(lead: .flag(code), title: Text(verbatim: language + " · " + option.quality),
-                  detail: detail.isEmpty ? nil : Text(verbatim: detail), mark: selected ? .check : .none,
+        let state = marks.filter { !$0.tip && ($0.symbol != DS.Symbol.instant || option.requested) }.map(\.words)
+        let inference: String? = switch option.evidence {
+        case .original: tr("se supone")
+        case .sibling: tr("Lo trajo otro episodio")
+        case .site: tr("Lo dice el sitio")
+        default: nil
+        }
+        let recommendation = option.recommended && selected && !inPlayback && !option.refused && !option.otherTitle
+            && option.showsLanguage && option.speed != .cloudMustDownload ? tr("Recomendada") : nil
+        let detail = (state + [inference, recommendation, size].compactMap { $0 }).joined(separator: " · ")
+        DSListRow(lead: .flag(option.showsLanguage ? code : "und"), title: Text(verbatim: language),
+                  detail: detail.isEmpty ? nil : Text(verbatim: detail), quality: option.reportedQuality,
+                  mark: selected ? .check : .none,
                   identifier: "version-\(code)-\(option.quality)", action: action, trailing: warning, selected: selected,
                   hint: option.speed == .cloudMustDownload && !option.refused ? "Toca para pedirla. Mantén presionado para más." : "Mantén presionado para más.")
             .contextMenu { menu } preview: { VersionPreview(option: option, code: code, uiLanguage: uiLanguage, marks: marks) }
@@ -149,10 +159,11 @@ struct VersionPreview: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        let language = VersionText.name(code, uiLanguage)
+        let language = option.showsLanguage ? VersionText.name(code, uiLanguage) : Strings.tr("No dice idioma", language: uiLanguage)
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
-                Text("\(Text.flag(code))\(Text(verbatim: "\(language) · \(option.quality)"))").recipe(.cardTitle, color: DS.text)
+                let heading = [language, option.reportedQuality].compactMap { $0 }.joined(separator: " · ")
+                Text("\(Text.flag(option.showsLanguage ? code : nil))\(Text(verbatim: heading))").recipe(.cardTitle, color: DS.text)
                 let facts = [VersionText.size(option, locale: locale), option.badges.isEmpty ? nil : option.badges.joined(separator: " · ")]
                     .compactMap { $0 } + marks.filter { !$0.tip }.map(\.words)
                 Text(verbatim: facts.joined(separator: " · ")).recipe(.footnote)

@@ -33,14 +33,21 @@ final class HomeTimelineTests: XCTestCase {
         XCTAssertEqual(HomeModel.timeline(recent: [today], upcoming: [today]).count, 1)
     }
 
-    /// EN-2A (7 dic 2026): cada serie una sola vez, con su último episodio ya disponible o, si no hay, el próximo.
-    func testCadaSerieUnaSolaVez() {
+    func testWeeklySeriesKeepsItsNextEpisodeAfterToday() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let sunday = airing("tt1", "A", daysFromNow: -3)
+        let next = airing("tt1", "A", daysFromNow: 4)
+        let both = HomeModel.onePerSeries([sunday, next], now: now)
+        XCTAssertEqual(both.map(\.id), [sunday.id, next.id])
+        XCTAssertEqual(HomeModel.nowIndex(in: both, now: now), 1)
+        XCTAssertEqual(HomeModel.onePerSeries(both, now: next.aired).map(\.id), [next.id])
+    }
+
+    func testCadaSerieUnaVezPorLado() {
         let line = [airing("tt1", "A", daysFromNow: -3), airing("tt1", "A", daysFromNow: -1), airing("tt2", "B", daysFromNow: 2),
                     airing("tt1", "A", daysFromNow: 4), airing("tt2", "B", daysFromNow: 6)]
         let one = HomeModel.onePerSeries(line, now: Date(timeIntervalSince1970: 1_800_000_000))
-        XCTAssertEqual(one.map(\.series.imdb), ["tt1", "tt2"])
-        XCTAssertEqual(one[0].id, line[1].id, "de A, el último ya disponible")
-        XCTAssertEqual(one[1].id, line[2].id, "de B, sin nada disponible, el próximo")
+        XCTAssertEqual(one.map(\.id), [line[1].id, line[2].id, line[3].id])
     }
 
     /// EN-6A: el Top 10 de Netflix lleva su puesto oficial (si falta el 5, el 6 sigue siendo 6); uno mezclado se cuenta.

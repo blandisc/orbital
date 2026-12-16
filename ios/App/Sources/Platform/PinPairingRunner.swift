@@ -157,6 +157,7 @@ import UserNotifications
         guard text.pin != nil else { return }
         let strings = taskStrings(text)
         let content = UNMutableNotificationContent()
+        content.threadIdentifier = Self.identifier
         content.title = strings.title
         content.body = strings.subtitle
         content.sound = .default

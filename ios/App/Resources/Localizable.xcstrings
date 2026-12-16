@@ -579,6 +579,17 @@
         }
       }
     },
+    "%@ se cerrará en 10 minutos si sigue en pausa.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ will close in 10 minutes if it stays paused."
+          }
+        }
+      }
+    },
     "%@ se cerró": {
       "extractionState": "manual",
       "localizations": {
@@ -11092,6 +11103,17 @@
         }
       }
     },
+    "Descarga detenida al %lld %%. Reintenta o elige otra versión.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download stopped at %lld%%. Retry or choose another version."
+          }
+        }
+      }
+    },
     "Descarga en el iPhone": {
       "extractionState": "manual",
       "localizations": {
@@ -11447,6 +11469,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Downloading “%@”"
+          }
+        }
+      }
+    },
+    "Descargando…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading…"
           }
         }
       }
@@ -12136,6 +12169,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Available"
+          }
+        }
+      }
+    },
+    "Disponible sin conexión": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Available offline"
           }
         }
       }
@@ -13445,6 +13489,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The practice audio and subtitles panel"
+          }
+        }
+      }
+    },
+    "El pedido sigue sin avanzar. Prueba otra versión.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your request is still stalled. Try another version."
           }
         }
       }
@@ -18045,6 +18100,17 @@
         }
       }
     },
+    "Faltan %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld left"
+          }
+        }
+      }
+    },
     "Faltan 9 GB para %@. Quita juegos que ya no juegas; tus partidas se quedan en la TV.": {
       "extractionState": "manual",
       "localizations": {
@@ -18250,6 +18316,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filters · %lld"
+          }
+        }
+      }
+    },
+    "Fin estimado · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated finish · %@"
           }
         }
       }
@@ -21223,6 +21300,17 @@
         }
       }
     },
+    "La descarga no empezó. Reintenta o elige otra versión.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download didn’t start. Retry or choose another version."
+          }
+        }
+      }
+    },
     "La distribución habitual del emulador.": {
       "extractionState": "manual",
       "localizations": {
@@ -22875,6 +22963,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        }
+      }
+    },
+    "Listo para jugar en tu iPhone sin la TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to play on your iPhone without the TV."
+          }
+        }
+      }
+    },
+    "Listo para jugar sin la TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to play without the TV"
+          }
+        }
+      }
+    },
+    "Listo para ver desde la nube.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to stream from the cloud."
+          }
+        }
+      }
+    },
+    "Listo para ver. Lo pediste desde la TV.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to watch. You requested it from the TV."
           }
         }
       }
@@ -33139,6 +33271,17 @@
         }
       }
     },
+    "Queda un %lld %%. Conecta la consola a la corriente.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% left. Plug in your console."
+          }
+        }
+      }
+    },
     "Quedan %lld min": {
       "extractionState": "manual",
       "localizations": {
@@ -34663,6 +34806,17 @@
         }
       }
     },
+    "Renueva tu plan para seguir viendo. La renovación es manual.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renew your plan to keep watching. Renewal is manual."
+          }
+        }
+      }
+    },
     "Renuévalo para no quedarte sin fuentes. No se renueva solo.": {
       "extractionState": "manual",
       "localizations": {
@@ -34856,6 +35010,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check your internet and try again"
+          }
+        }
+      }
+    },
+    "Revisa la renovación de tu plan para seguir viendo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your plan renewal to keep watching."
           }
         }
       }
@@ -35899,6 +36064,17 @@
         }
       }
     },
+    "Se estrena hoy. Lo marcaste en «Llega pronto».": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premieres today. You marked it in Coming Soon."
+          }
+        }
+      }
+    },
     "Se está jugando en la TV": {
       "extractionState": "manual",
       "localizations": {
@@ -36113,6 +36289,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plays on the TV"
+          }
+        }
+      }
+    },
+    "Se liberó un lugar en Real-Debrid. Pedido reenviado.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A slot opened up on Real-Debrid. Request sent again."
           }
         }
       }
@@ -41163,6 +41350,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trending on %@"
+          }
+        }
+      }
+    },
+    "Termina a las %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ends at %@"
           }
         }
       }
@@ -49218,6 +49416,17 @@
         }
       }
     },
+    "Ver todos los capítulos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all episodes"
+          }
+        }
+      }
+    },
     "Ver tu pedido": {
       "extractionState": "manual",
       "localizations": {
@@ -50279,6 +50488,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Already in the cloud: starts right away."
+          }
+        }
+      }
+    },
+    "Ya hay una versión compartida. Revisa las opciones.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A version is now shared. Check your options."
           }
         }
       }
@@ -53145,17 +53365,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "— This is how they'll look."
-          }
-        }
-      }
-    },
-    "Ver todos los capítulos": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See all episodes"
           }
         }
       }

@@ -209,6 +209,8 @@ public final class SourcesModel: ObservableModel {
 public struct VersionOption: Identifiable, Equatable, Sendable {
     public var id: Int                    // el índice de la fuente
     public var quality: String            // «4K», «1080p», «720p», «SD»
+    /// La calidad agrupa fuentes. Solo la resolución que declaró el archivo se imprime en la fila.
+    public var reportedQuality: String?
     public var sizeGB: Double?
     public var cached: Bool
     /// «DV · Atmos»: lo que la distingue.
@@ -241,6 +243,8 @@ public struct VersionOption: Identifiable, Equatable, Sendable {
     /// De qué complemento viene (Torrentio, Comet u otro): el ícono chico junto a la calidad.
     public var from: Streams.AddonKind = .other
     /// Qué tan rápido arranca, sin prometer de más.
+    /// «en» puede ser una suposición del motor de ordenación.
+    public var showsLanguage: Bool { evidence != .unknown }
     public var speed: SourceSpeed { cached ? .inCloud : debrid ? .cloudMustDownload : .unknown }
 }
 
@@ -288,7 +292,8 @@ extension SourcesModel {
 
     /// Una versión para enseñar en el idioma `code`.
     static func option(_ s: Source, code: String, evidence: AudioLanguage.Evidence, limitGB: Double, recommended: Bool, others: [Int] = []) -> VersionOption {
-        VersionOption(id: s.index, quality: quality(s), sizeGB: s.size > 0 ? Double(s.size) / 1e9 : nil, cached: s.cached,
+        VersionOption(id: s.index, quality: quality(s),
+                      reportedQuality: s.resolution.isEmpty ? nil : s.resolution == "2160p" ? "4K" : s.resolution, sizeGB: s.size > 0 ? Double(s.size) / 1e9 : nil, cached: s.cached,
                       badges: s.qualitySummary.filter { $0 != s.resolution }, evidence: evidence,
                       alsoHas: s.audio.map(rowCode).filter { $0 != code }, release: s.release, site: s.site,
                       downloadable: s.playbackURL.map { !["m3u8", "mpd"].contains($0.pathExtension.lowercased()) } ?? false,

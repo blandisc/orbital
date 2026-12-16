@@ -12,6 +12,21 @@ extension DemoHTTPClient {
                     "episode": ["season": .int(season), "number": .int(episode), "title": "Episodio de prueba"],
                     "show": ["title": .string(title), "year": 2022, "network": .string(network), "ids": ["imdb": .string(imdb), "trakt": 1]]]
         }
+        #if DEBUG && targetEnvironment(simulator)
+        if Demo.has("-demo-local-releases") {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("orbital-releases.json")
+            guard let data = try? Data(contentsOf: url), let rows = JSON.parse(data)?["rows"]?.array else {
+                return HTTPResponse(status: 503, data: Data())
+            }
+            return HTTPResponse(status: 200, data: JSON.array(rows).serialized())
+        }
+        #endif
+        // Una sola serie semanal, con estreno hace tres días y el siguiente en cuatro.
+        if Demo.has("-demo-weekly-releases") {
+            let pair: JSON = .array([row("tt14452776", "The Bear", days: -3, hour: 20, season: 3, episode: 3, network: "FX"),
+                                     row("tt14452776", "The Bear", days: 4, hour: 20, season: 3, episode: 4, network: "FX")])
+            return HTTPResponse(status: 200, data: pair.serialized())
+        }
         let rows: JSON = .array([row("tt14452776", "The Bear", days: 0, hour: 20, season: 3, episode: 4, network: "FX"),
                                  // Ya salió hoy en la madrugada: lleva la cinta «Nuevo» en Inicio.
                                  row("tt5180504", "The Witcher", days: 0, hour: 0, season: 4, episode: 1, network: "Netflix"),

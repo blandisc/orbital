@@ -211,9 +211,9 @@ extension PlayerScreen {
                 let playingCode = (playingRows.first { $0.code == audio } ?? playingRows.first)?.code
                 VersionLanguageList(rows: rows.main + rows.more) { row, option in
                     VersionListRow(option: option, code: row.code, uiLanguage: ui,
-                                   selected: option.id == model.source?.index && playingCode == row.code,
-                                   service: env.services.debrid.service, action: { pickSource(option.id, model, language: row.code) }) {
-                        Button("Cambiar a esta", systemImage: "play.fill") { pickSource(option.id, model, language: row.code) }
+                                   selected: option.id == model.source?.index && playingCode == row.code, inPlayback: true,
+                                   service: env.services.debrid.service, action: { pickSource(option.id, model, language: option.showsLanguage ? row.code : nil) }) {
+                        Button("Cambiar a esta", systemImage: "play.fill") { pickSource(option.id, model, language: option.showsLanguage ? row.code : nil) }
                     }
 
                 }

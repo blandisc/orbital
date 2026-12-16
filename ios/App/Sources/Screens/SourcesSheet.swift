@@ -58,7 +58,7 @@ struct SourcesSheet: View {
     private func pick(_ source: Source, _ purpose: Purpose, code: String? = nil) {
         var source = source
         source.pickedLanguage = code   // el renglón dice el idioma: suena ese aunque la versión traiga otros
-        let chosen = code ?? source.audio.first(where: { $0.evidence.solid })?.code ?? source.audio.first?.code
+        let chosen = code ?? source.audio.first(where: { $0.evidence.solid && $0.evidence != .unknown })?.code ?? source.audio.first(where: { $0.evidence != .unknown })?.code
         let same = code.map(speaksSeries) ?? source.audio.contains { $0.evidence.solid && speaksSeries($0.code) }
         if episode, !fromHere, !same, let chosen {
             seriesAsk = SeriesAsk(source: source, purpose: purpose, code: chosen)
@@ -87,7 +87,7 @@ struct SourcesSheet: View {
             return
         }
         guard let source = observer.model.source(option.id) else { return }
-        pick(source, purpose, code: code)
+        pick(source, purpose, code: option.showsLanguage ? code : nil)
     }
 
     @State private var showsGlossary = false
@@ -156,10 +156,10 @@ struct SourcesSheet: View {
     /// RX2-A · mientras la tuya baja en la nube: la mejor que ya arranca en tus idiomas (la primera de la misma lista que
     /// usa «Ver»), «Ver en inglés · 1080p (ya arranca)». nil si no hay ninguna.
     private func instantInstead(_ model: SourcesModel, _ ui: String) -> (title: Text, action: () -> Void)? {
-        let instant = model.languageRows.flatMap { row in row.options.filter { $0.cached && !$0.otherTitle }.map { (row.code, $0) } }
+        let instant = model.languageRows.flatMap { row in row.options.filter { $0.cached && !$0.otherTitle && $0.showsLanguage }.map { (row.code, $0) } }
         guard let source = model.ranked.first(where: { s in instant.contains { $0.1.id == s.index } }),
               let match = instant.first(where: { $0.1.id == source.index }) else { return nil }
-        let name = "\(VersionText.inline(Streams.versionLanguageName(match.0, in: ui), ui)) · \(match.1.quality)"
+        let name = [VersionText.inline(VersionText.name(match.0, ui), ui), match.1.reportedQuality].compactMap { $0 }.joined(separator: " · ")
         return (Text("Ver en \(Text.withFlagImages(LanguageFlags.flagged(name, match.0))) (ya arranca)"), { waiting = nil; pick(source, .watch, code: match.0) })
     }
 
@@ -398,8 +398,9 @@ struct SourcesSheet: View {
         if request != nil, !toRequest.isEmpty {
             VersionRequestGroup {
                 ForEach(toRequest) { item in
-                    let name = Streams.versionLanguageName(item.code, in: ui)
-                    VersionRequestRow(title: Text("\(Text.flag(item.code))\(Text(verbatim: "\(name) · \(item.option.quality)"))"), option: item.option,
+                    let name = item.option.showsLanguage ? VersionText.name(item.code, ui) : Strings.tr("No dice idioma", language: ui)
+                    let heading = [name, item.option.reportedQuality].compactMap { $0 }.joined(separator: " · ")
+                    VersionRequestRow(title: Text("\(Text.flag(item.option.showsLanguage ? item.code : nil))\(Text(verbatim: heading))"), option: item.option,
                                       status: requestStatus(item.id), request: { ask(item.id) },
                                       open: { open(item.option, code: item.code) })
                 }

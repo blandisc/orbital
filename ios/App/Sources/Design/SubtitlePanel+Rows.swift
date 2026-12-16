@@ -33,6 +33,7 @@ struct DSListRow: View {
     let lead: SubtitleLead
     let title: Text
     var detail: Text?
+    var quality: String?
     var mark: SubtitleMark = .none
     /// Apagado (sin conexión): se ve tenue y no se toca.
     var dimmed = false
@@ -84,12 +85,21 @@ struct DSListRow: View {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 titleText.recipe(.labelLarge, color: dimmed ? DS.textFaint : DS.text)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).fixedSize(horizontal: false, vertical: true)
+                if typeSize.isAccessibilitySize, let quality {
+                    Text(verbatim: quality).recipe(.secondary, color: DS.textMuted)
+                }
                 if let detail {
                     detail.recipe(.footnote, color: dimmed ? DS.textFaint : DS.textMuted)
                         .lineLimit(typeSize.isAccessibilitySize ? 4 : 2).fixedSize(horizontal: false, vertical: true)
                 }
             }
-        } trailing: { if trailing == nil || selected { markView } }
+        } trailing: {
+            if let quality, !typeSize.isAccessibilitySize {
+                Text(verbatim: quality).recipe(.secondary, color: DS.textMuted)
+                    .monospacedDigit().fixedSize()
+            }
+            if trailing == nil || selected { markView }
+        }
         .contentShape(Rectangle())
     }
 

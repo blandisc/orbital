@@ -69,14 +69,14 @@ enum DebridRequestNotifier {
         requests.onRetried = { request in Task { await post(retried: request, language: env.services.appSettings.uiLanguage) } }
     }
 
-    /// N3-A · «Volví a pedir T1 E2» con «Ya se liberó un lugar en tu Real-Debrid»: «Muchas descargas activas» se volvió a pedir
+    /// N3-A · «Volví a pedir T1 E2» con «Se liberó un lugar en Real-Debrid. Pedido reenviado.»: «Muchas descargas activas» se volvió a pedir
     /// solo (una vez). Solo con permiso de avisos. Tocarlo abre la ficha.
     @MainActor static func post(retried request: DebridRequest, language: String) async {
         guard await allowed() else { return }
         let content = UNMutableNotificationContent()
-        let what = [AppEnvironment.shared.services.titleNames.name(request.title, id: request.metaID, kind: request.kind), episodeName(request, language: language)].compactMap { $0 }.joined(separator: " · ")
-        content.title = String(format: Strings.tr("Volví a pedir %@", language: language), what)
-        content.body = request.cloud.spoken(Strings.tr("Ya se liberó un lugar en tu Real-Debrid", language: language))
+        content.title = AppEnvironment.shared.services.titleNames.name(request.title, id: request.metaID, kind: request.kind)
+        if let episode = episodeName(request, language: language) { content.subtitle = episode }
+        content.body = request.cloud.spoken(Strings.tr("Se liberó un lugar en Real-Debrid. Pedido reenviado.", language: language))
         content.threadIdentifier = thread
         content.userInfo = ["kind": request.kind, "id": request.metaID, "title": request.title, "open": "title"]
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: DebridNoticeID.retried(request.hash), content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
@@ -91,15 +91,14 @@ enum DebridRequestNotifier {
     }
 
     /// «Ya está T1 E2» (o «Ya está Nocturne»): Real-Debrid terminó de bajarlo. R14-B: si lo pidió la TV con tu cuenta, el
-    /// iPhone también avisa: «Ya está T1 E2 · Nocturne · Lo pediste desde la TV», con los mismos botones.
+    /// iPhone también avisa: «Ya está T1 E2 · Nocturne · Listo para ver. Lo pediste desde la TV.», con los mismos botones.
     @MainActor static func post(ready request: DebridRequest, language: String) async {
         guard await allowed() else { return }
         let content = UNMutableNotificationContent()
-        let what = episodeName(request, language: language) ?? AppEnvironment.shared.services.titleNames.name(request.title, id: request.metaID, kind: request.kind)
-        content.title = String(format: Strings.tr("Ya está %@", language: language), what)
-        if request.kind == "series" { content.subtitle = AppEnvironment.shared.services.titleNames.name(request.title, id: request.metaID, kind: request.kind) }
-        content.body = request.device == DebridRequestsModel.tvDevice ? Strings.tr("Lo pediste desde la TV", language: language)
-                                                                      : Strings.tr("La nube terminó de bajarlo · ábrelo para verlo", language: language)
+        content.title = AppEnvironment.shared.services.titleNames.name(request.title, id: request.metaID, kind: request.kind)
+        if let episode = episodeName(request, language: language) { content.subtitle = episode }
+        content.body = request.device == DebridRequestsModel.tvDevice ? Strings.tr("Listo para ver. Lo pediste desde la TV.", language: language)
+                                                                      : Strings.tr("Listo para ver desde la nube.", language: language)
         content.threadIdentifier = thread
         content.categoryIdentifier = category
         content.sound = .default
@@ -108,12 +107,13 @@ enum DebridRequestNotifier {
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: DebridNoticeID.ready(request.hash), content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
     }
 
-    /// «Sigue sin bajar · ¿probar otra versión?» (R13): una vez, a las 24 h sin avance. Tocarlo abre la ficha.
+    /// «El pedido sigue sin avanzar. Prueba otra versión.» (R13): una vez, a las 24 h sin avance. Tocarlo abre la ficha.
     @MainActor static func post(stalled request: DebridRequest, language: String) async {
         guard await allowed() else { return }
         let content = UNMutableNotificationContent()
-        content.title = [AppEnvironment.shared.services.titleNames.name(request.title, id: request.metaID, kind: request.kind), episodeName(request, language: language)].compactMap { $0 }.joined(separator: " · ")
-        content.body = Strings.tr("Sigue sin bajar · ¿probar otra versión?", language: language)
+        content.title = AppEnvironment.shared.services.titleNames.name(request.title, id: request.metaID, kind: request.kind)
+        if let episode = episodeName(request, language: language) { content.subtitle = episode }
+        content.body = Strings.tr("El pedido sigue sin avanzar. Prueba otra versión.", language: language)
         content.threadIdentifier = thread
         content.userInfo = ["kind": request.kind, "id": request.metaID, "title": request.title, "open": "title"]
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: DebridNoticeID.stalled(request.hash), content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))

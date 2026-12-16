@@ -13,8 +13,9 @@ enum ComingSoonNotifier {
         let status = await DebridRequestNotifier.permission()
         guard status == .authorized || status == .provisional else { return }
         let content = UNMutableNotificationContent()
-        content.title = String(format: Strings.tr("Hoy se estrena %@", language: language), r.title)
-        content.body = Strings.tr("Lo pediste en «Llega pronto»", language: language)
+        content.title = r.title
+        content.threadIdentifier = "estrenos"
+        content.body = Strings.tr("Se estrena hoy. Lo marcaste en «Llega pronto».", language: language)
         content.sound = .default
         var when = Calendar.current.dateComponents([.year, .month, .day], from: r.date)
         when.hour = hour

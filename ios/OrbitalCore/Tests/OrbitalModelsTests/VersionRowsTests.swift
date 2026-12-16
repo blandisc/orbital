@@ -11,6 +11,25 @@ final class VersionRowsTests: XCTestCase {
         return Streams.parse(stream, addon: "Torrentio", transportURL: "", index: i, origin: TitleOrigin(language: "en", country: "United States", year: 2024))
     }
 
+    func testOrderingBucketsAreNotPlaybackFacts() throws {
+        func option(_ name: String) throws -> VersionOption {
+            let input: JSON = .object(["name": .string("Torrentio"), "title": .string(name),
+                                       "url": .string("https://example.invalid/test.mkv")])
+            let parsed = Streams.parse(input, addon: "Torrentio", transportURL: "", index: 0, origin: nil)
+            let rows = SourcesModel.languageRows([parsed], prefs: Preferences(), limitGB: 5)
+            return try XCTUnwrap((rows.main + rows.more).first?.options.first)
+        }
+        let unknown = try option("Film.2025.WEB-DL")
+        XCTAssertFalse(unknown.showsLanguage)
+        XCTAssertNil(unknown.reportedQuality)
+        XCTAssertNil(unknown.sizeGB)
+        let anime = try option("Film.2025.1440p.LATINO")
+        XCTAssertTrue(anime.showsLanguage)
+        XCTAssertEqual(anime.quality, "1080p")
+        XCTAssertEqual(anime.reportedQuality, "1440p")
+        XCTAssertEqual(try option("Film.2025.2160p.LATINO").reportedQuality, "4K")
+    }
+
     func testRowsByLanguageWithTheBestOfEachQuality() {
         let all = [
             source(1, "4k", "Inside.Out.2.2024.2160p.WEB-DL.DV.HDR10.PLUS.ENG.LATINO.DDP5.1.Atmos.H265-BEN.THE.MEN", gb: 17.72, site: "TorrentGalaxy", flags: "🇬🇧 🇲🇽"),

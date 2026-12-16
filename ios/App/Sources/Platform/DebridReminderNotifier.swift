@@ -29,8 +29,8 @@ enum DebridReminderNotifier {
             let content = UNMutableNotificationContent()
             content.title = title(reminder.daysLeft, language: language, service: cloud)
             // «No se renueva solo» es solo de Real-Debrid; con las otras, «Revisa tu plan» (`design/debrid-services.json`).
-            content.body = cloud.renewsByHand ? Strings.tr("Renuévalo para no quedarte sin fuentes. No se renueva solo.", language: language)
-                : Strings.tr("Renuévalo para no quedarte sin fuentes. Revisa tu plan.", language: language)
+            content.body = cloud.renewsByHand ? Strings.tr("Renueva tu plan para seguir viendo. La renovación es manual.", language: language)
+                : Strings.tr("Revisa la renovación de tu plan para seguir viendo.", language: language)
             content.threadIdentifier = thread
             content.sound = .default
             let when = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fireAt)

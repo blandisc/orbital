@@ -28,25 +28,10 @@ struct OrbitalWidgets: WidgetBundle {
 struct DownloadLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DownloadActivityAttributes.self) { context in
-            // D3 (Fernando, 8 nov): el póster, «The Office y 2 más · 2 de 5», qué baja ahora y la tanda en tramos (verde lo listo,
-            // blanco lo que baja). Una sola descarga se ve como antes: nombre, episodio y su barra.
-            HStack(spacing: DS.Space.s2) {
-                ActivityPoster(file: context.state.poster, width: DS.Widget.activityPoster, game: context.state)
-                VStack(alignment: .leading, spacing: DS.Space.s1) {
-                    HStack(alignment: .firstTextBaseline) {
-                        batchTitle(context.state).font(DS.font(.md, weight: .semibold)).foregroundStyle(DS.paper).lineLimit(1)
-                        Spacer(minLength: DS.Space.s2)
-                        counter(context.state).font(DS.font(.sm, weight: .semibold)).foregroundStyle(context.state.done ? DS.good : DS.onArtSecondary)
-                    }
-                    nowLine(context.state).font(DS.font(.sm)).foregroundStyle(DS.onArtSecondary).lineLimit(1)
-                    BatchBar(state: context.state)
-                    subtitleText(context.state).font(DS.font(.sm)).foregroundStyle(context.state.waiting ? DS.warning : DS.onArtSecondary).lineLimit(1)
-                }
-            }
-            .padding()
+            lockCard(context.state)
             .environment(\.locale, Locale(identifier: context.state.language))   // el idioma de la app, no el del sistema
             .environment(\.colorScheme, .dark)   // el fondo es el velo oscuro en los dos modos: letra clara siempre
-            .activityBackgroundTint(DS.scrim)
+            .activityBackgroundTint(DS.scrimStrong)
             .activitySystemActionForegroundColor(DS.paper)
             .widgetURL(link(context.state))   // tocarla abre Descargas (las de Juegos si baja un juego)
         } dynamicIsland: { context in
@@ -91,6 +76,30 @@ struct DownloadLiveActivity: Widget {
 
     private func link(_ s: DownloadActivityAttributes.ContentState) -> URL { s.game ? WidgetLink.gameDownloadsURL : WidgetLink.downloadsURL }
 
+    func lockCard(_ state: DownloadActivityAttributes.ContentState) -> some View {
+        HStack(spacing: DS.Space.s4) {
+            ActivityPoster(file: state.poster, width: DS.Widget.activityPoster, game: state)
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                HStack(spacing: DS.Space.s1) {
+                    Image("orbital.mark").foregroundStyle(state.waiting ? DS.onArtSecondary : DS.brandMoon)
+                    Text(state.game ? "Juegos" : "Descargas")
+                    Spacer(minLength: DS.Space.s1)
+                    counter(state).monospacedDigit().foregroundStyle(state.done ? DS.good : DS.paper)
+                }
+                .font(DS.font(.sm, weight: .semibold)).foregroundStyle(state.waiting ? DS.onArtSecondary : DS.accent)
+                batchTitle(state).font(DS.font(.lg, weight: .semibold)).foregroundStyle(DS.paper)
+                if state.total > 1 || (!state.detail.isEmpty && state.detail != state.title) || (state.game && state.expected > 0) {
+                    nowLine(state).font(DS.font(.sm)).foregroundStyle(DS.onArtSecondary)
+                }
+                if !state.done { BatchBar(state: state) }
+                subtitleText(state).font(DS.font(.sm)).foregroundStyle(state.waiting ? DS.warning : DS.onArtSecondary)
+            }.lineLimit(1)
+        }
+        .padding(.horizontal, DS.Space.s4)
+        .padding(.vertical, DS.Space.s2 + DS.Space.s1)
+    }
+
+
     /// «The Office y 2 más» (o solo el nombre); terminado, «3 listas para ver» («3 listos para jugar» si son juegos).
     private func batchTitle(_ s: DownloadActivityAttributes.ContentState) -> Text {
         if s.done, s.total > 1 { return s.game ? Text("\(s.total) listos para jugar") : Text("\(s.total) listas para ver") }
@@ -124,10 +133,10 @@ struct DownloadLiveActivity: Widget {
         }
     }
 
-    /// «Termina como a las 10:42» mientras avanza sola; si no, lo de siempre.
+    /// «Fin estimado · 10:42» mientras avanza sola; si no, lo de siempre.
     private func subtitleText(_ state: DownloadActivityAttributes.ContentState) -> Text {
-        if !state.done, let end = state.estimateEnd {
-            return Text("Termina como a las \(end.formatted(Date.FormatStyle(locale: Locale(identifier: state.language)).hour().minute()))")
+        if !state.done, !state.waiting, let end = state.estimateEnd {
+            return Text("Fin estimado · \(end.formatted(Date.FormatStyle(locale: Locale(identifier: state.language)).hour().minute()))")
         }
         return Text(subtitle(state))
     }
@@ -166,11 +175,11 @@ struct DownloadLiveActivity: Widget {
     }
 
     private func subtitle(_ state: DownloadActivityAttributes.ContentState) -> LocalizedStringKey {
-        if state.done, state.game { return "Descargado · listo para jugar sin la TV" }
-        if state.done { return "Descargado · listo para ver sin conexión" }
+        if state.done, state.game { return "Listo para jugar sin la TV" }
+        if state.done { return "Disponible sin conexión" }
         if state.waiting { return "En espera" }   // en pausa o esperando red
-        if state.total > 1 { return "Orbital · \(state.finished) de \(state.total) listas" }
-        return state.remaining > 1 ? "Orbital · faltan \(state.remaining)" : "Orbital · descargando"
+        if state.total > 1 { return "\(state.finished) de \(state.total) listas" }
+        return state.remaining > 1 ? "Faltan \(state.remaining)" : "Descargando…"
     }
 }
 
@@ -201,8 +210,13 @@ struct ActivityPoster: View {
             Image(uiImage: image).resizable().scaledToFill()
                 .frame(width: width, height: width / aspect)
                 .clipShape(RoundedRectangle(cornerRadius: DS.Widget.posterRadius, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: DS.Widget.posterRadius, style: .continuous).strokeBorder(DS.hairline, lineWidth: DS.Size.hairline) }
+                .accessibilityHidden(true)
         } else {
-            Image(systemName: placeholder).font(DS.font(.lg)).foregroundStyle(DS.paper).frame(width: width)
+            Image(systemName: placeholder).font(DS.font(.lg)).foregroundStyle(DS.onArtSecondary)
+                .frame(width: width, height: width / aspect)
+                .background(DS.fill, in: RoundedRectangle(cornerRadius: DS.Widget.posterRadius, style: .continuous))
+                .accessibilityHidden(true)
         }
     }
 
@@ -228,7 +242,7 @@ struct BatchBar: View {
                         ZStack(alignment: .leading) {
                             Capsule().fill(i < state.finished || state.done ? DS.good : DS.fillStrong)
                             if i == state.finished && !state.done {
-                                Capsule().fill(state.waiting ? DS.warning : DS.paper).frame(width: geo.size.width * state.current)
+                                Capsule().fill(state.waiting ? DS.warning : DS.brandMoon).frame(width: geo.size.width * state.current)
                             }
                         }
                     }
@@ -237,7 +251,7 @@ struct BatchBar: View {
             .frame(height: DS.Widget.batchHeight)
             .accessibilityLabel(Text("\(state.finished) de \(state.total) listas"))
         } else {
-            ProgressView(value: state.done ? 1 : state.fraction).tint(state.done ? DS.good : DS.paper)
+            ProgressView(value: state.done ? 1 : state.fraction).tint(state.done ? DS.good : (state.waiting ? DS.warning : DS.brandMoon))
         }
     }
 }

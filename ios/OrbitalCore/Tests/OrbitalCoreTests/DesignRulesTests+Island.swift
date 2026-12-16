@@ -120,7 +120,7 @@ extension DesignRulesTests {
         let top = try read("Screens/HomeTopTen")
         XCTAssertTrue(top.contains("poster: g.poster") && top.contains("LazyHStack(alignment: .top"))
         XCTAssertTrue(try read("Design/Tokens+Entradas").contains("bandCount = 6"))
-        XCTAssertTrue(try read("Design/VersionList").contains("DSListRow(lead: .flag(code)"))
+        XCTAssertTrue(try read("Design/VersionList").contains("DSListRow(lead: .flag(option.showsLanguage ? code"))
         XCTAssertTrue(try read("Screens/SourcesSheet").contains(".playerSheetTint(art: cover)"))
         XCTAssertTrue(try read("Screens/RootView").contains("env.resumeMediaDownloads()"))
         XCTAssertTrue(try read("Platform/DownloadContinuation").contains("guard downloadContinuation.mediaActivity, playing == nil"))

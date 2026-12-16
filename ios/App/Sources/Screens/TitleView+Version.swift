@@ -12,7 +12,9 @@ extension TitleView {
         if pending || model.continueVideoID == nil { return .searchingPlaceholder }
         guard model.sourceCheck != .none, model.sourceCheck != .offline, let video = model.continueVideoID,
               let source = model.recommendedSource else { return nil }
-        let code = model.recommendedLanguage
+        let guessed = source.audio.first { $0.code == model.recommendedLanguage }?.evidence == .unknown
+        let code = guessed ? nil : model.recommendedLanguage
+        let languageName = guessed ? nil : languageName
         let quality = source.qualitySummary
         let mark = LanguageFlags.flag(code) ?? languageName ?? quality.first ?? ""
         let shown = [LanguageFlags.flag(code) ?? languageName, quality.first].compactMap { $0 }

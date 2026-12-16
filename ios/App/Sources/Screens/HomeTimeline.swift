@@ -4,7 +4,7 @@ import OrbitalModels
 
 /// «Lo nuevo de lo tuyo» (Inicio, docs/producto/inicio-benchmark/): lo que ya salió de tus series en los últimos días y lo
 /// que viene, en una sola línea de tiempo con la píldora «Hoy» entre los dos (por hora: lo de hoy más tarde va después). Cada serie
-/// una vez (EN-2A). Lo que ya salió va con su punto turquesa (`DS.fresh`) junto al día; lo que viene, apagado pero legible. Abre en HOY (lo de antes a la izquierda). El calendario del mes
+/// una vez por lado. Lo que ya salió va con su punto turquesa (`DS.fresh`) junto al día; lo que viene, apagado pero legible. Abre en HOY (lo de antes a la izquierda). El calendario del mes
 /// completo, en el botón del encabezado.
 struct ReleaseTimeline: View {
     @Environment(\.titleName) var titleName
@@ -30,9 +30,10 @@ struct ReleaseTimeline: View {
     }
 
     private func line(now: Date) -> some View {
-        // EN-2A (7 dic 2026, como la TV): cada serie una vez, con su último episodio disponible o, si no hay, el próximo.
+        // Una misma serie puede tener un estreno reciente y otro por venir.
         let airings = HomeModel.onePerSeries(airings, now: now)
         let nowIndex = HomeModel.nowIndex(in: airings, now: now)
+        let start = nowIndex > 0 ? airings[nowIndex - 1].id : Self.today
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             // Con letra de accesibilidad el mes baja bajo el título (al lado no cabía y se salía de la pantalla).
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s2))
@@ -47,7 +48,7 @@ struct ReleaseTimeline: View {
                     .accessibilityIdentifier("release-calendar")
             }
             .padding(.horizontal, inset ?? DS.Space.gutter)
-            ScrollViewReader { proxy in
+            Group {
                 ScrollView(.horizontal, showsIndicators: false) {
                     // En el panel del tablero, una fila simple (no perezosa): el panel la mide con `ViewThatFits` y una fila
                     // perezosa medida así se volvía a acomodar sin parar (Inicio quieto gastaba un núcleo entero en la Mac,
@@ -63,12 +64,14 @@ struct ReleaseTimeline: View {
                 .contentMargins(.horizontal, inset ?? DS.Space.gutter, for: .scrollContent)
                 .scrollTargetBehavior(.viewAligned)
                 .pagingArrows()   // C4: ‹ › con el puntero
+                .scrollPosition(id: $position, anchor: .leading)
+                .onScrollPhaseChange { _, phase in
+                    if phase == .interacting { movedByUser = true }
+                }
+                .onChange(of: start, initial: true) { _, entry in
+                    if !movedByUser { position = entry }
+                }
                 .onAppear {
-                    // Abre ya en HOY, sin deslizarse sola: al bajar por Inicio la tira se movía (Fernando, 4 dic 2026).
-                    // Arranca en una tarjeta entera (la última que ya salió) a la orilla: anclar HOY a media tira dejaba la de la
-                    // izquierda cortada a la mitad («eparación», «Viernes» mocho; Mac, 10 dic 2026).
-                    if nowIndex > 0 { proxy.scrollTo(airings[nowIndex - 1].id, anchor: .leading) }
-                    else { proxy.scrollTo(Self.today, anchor: .leading) }
                     guard !Self.settled, !reduceMotion else { return }
                     Self.settled = true
                     pulse += 1   // la marca de hoy late una vez, la primera vez en la sesión
@@ -78,13 +81,18 @@ struct ReleaseTimeline: View {
     }
 
     @ViewBuilder private func items(_ airings: [Airing], nowIndex: Int, now: Date) -> some View {
-        ForEach(Array(airings.enumerated()), id: \.element.id) { i, a in
-            if i == nowIndex { todayMark.id(Self.today) }
-            card(a, moment: a.moment(now: now), aired: i < nowIndex)
+        // Una vista por identificador para que el ancla de apertura mida también la marca de hoy.
+        ForEach(airings.prefix(nowIndex)) { a in
+            card(a, moment: a.moment(now: now), aired: true).id(a.id)
         }
-        if nowIndex == airings.count { todayMark.id(Self.today) }
+        todayMark.id(Self.today)
+        ForEach(airings.dropFirst(nowIndex)) { a in
+            card(a, moment: a.moment(now: now), aired: false).id(a.id)
+        }
     }
 
+    @State private var position: String?
+    @State private var movedByUser = false
     private static let today = "hoy"
     /// Ya se deslizó hasta HOY en esta sesión.
     @MainActor private static var settled = false

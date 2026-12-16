@@ -31,8 +31,8 @@ extension DesignRulesTests {
                      "`ContinueAction` no lleva otro selector de versión (flechita, `versions:`, banderas): la versión va en el botón")
         // 3 · «▶ Continuar la película» va al centro del botón entero, no de su lado (Fer, 15 dic 2026: «no se ve centrado»).
         let split = try XCTUnwrap(files.first { $0.name == "SplitPlayButton.swift" }).lines.joined(separator: "\n")
-        XCTAssertTrue(split.contains("row(version.compact, centered: true)") && split.contains(".padding(.leading, centered ? versionWidth : 0)"),
-                      "El nombre de «Ver» se recorre lo que mide el lado de la versión, para quedar al centro del botón entero")
+        XCTAssertTrue(split.contains("row(version.compact)") && split.contains("row(version.mark)") && !split.contains("versionWidth"),
+                      "El centro de Ver depende solo de su propia zona táctil")
         // 3 · Fuera de la pieza, la ficha solo abre «Versión» por las puertas conocidas.
         var counts: [String: Int] = [:]
         for line in hits(#"openVersions\(|SourcesTarget\([^)]*purpose: \.watch"#, in: files.filter(isTitleScreen)) {

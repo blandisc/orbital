@@ -323,8 +323,10 @@ izquierda, entre el avance y las tarjetas, y «rompe simetría».
 - **En la ficha, el idioma y la calidad se eligen desde la zona derecha del botón principal** («Ver», «Continuar T2 E5»):
   el botón va partido (`SplitPlayButton`, `Design/SplitPlayButton.swift`, medidas en `DS.SplitPlay`). La izquierda, la
   mayor, reproduce; la derecha, más angosta, dice «🇲🇽 1080p ⌄» y abre «Versión». Cada lado se hunde por su cuenta.
-- **El nombre de «Ver» va al centro del botón entero, no de su lado** (15 dic 2026, «no se ve centrado»): se recorre lo
-  que mide la versión; si así no cabe, va al centro de su lado y nunca se corta.
+- **Cada acción se centra en su zona** (16 dic 2026). El triángulo y «Ver T1 E1» se centran juntos entre el borde y la división.
+  La versión conserva su propio centro. Si falta espacio, se compacta la versión.
+- **Idioma y calidad**. Reservar la calidad para el dato publicado, sin convertir un dato ausente en SD. Distinguir idioma
+  desconocido, sugerido y comprobado. Mantener el mismo orden y tipografía en la ficha y en el reproductor.
 - **Elegir una versión no la reproduce** (26 nov 2026): queda elegida, el botón la dice y «Ver» o «En la TV» la usan.
   Solo el «⋯» de otro episodio arranca al elegir (`DesignRulesTests.testChoosingAVersionDoesNotPlay`).
 - **No existe un renglón de versión aparte.** Lo que queda bajo el botón: la línea del avance (barra, «quedan 20 min» y ↺,
@@ -2525,3 +2527,9 @@ no vibra por sí misma. (Reemplaza la espera de 0,8 s tras cargar, que fallaba s
 Un juego, un video o un archivo bajado se pone en su lugar de un solo golpe: si ya había uno, se reemplaza
 (`replaceItemAt`, `JuegoBajada.ponerEnSuLugar`), nunca «borrar el de antes y luego mover el nuevo». Si iOS cerraba la app
 entre los dos pasos, el juego se quedaba sin su archivo. Lo cuida `DesignRulesTests.testAFileIsReplacedWithoutAGap`.
+
+### Pantalla bloqueada y estrenos · 16 dic 2026
+
+- En las actividades de TV y descargas, identificar primero la actividad, destacar el título y reservar el turquesa para la luna y el avance activo. La pausa conserva el tiempo, el directo oculta la barra y la descarga terminada omite el porcentaje.
+- En un aviso de contenido, título de la obra primero, episodio cuando existe y estado o acción en el cuerpo. Conservar las acciones nativas y la entrega silenciosa donde corresponda.
+- En Inicio, una serie puede ocupar dos posiciones, la última emisión a la izquierda de Hoy y la siguiente a la derecha. Respetar el desplazamiento manual.
