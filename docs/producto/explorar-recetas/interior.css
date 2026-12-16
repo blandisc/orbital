@@ -1,0 +1,40 @@
+#or-lib .phone .folio{--ink:#f6d393;isolation:isolate;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;overflow:hidden;width:100%;min-height:205px;aspect-ratio:1.4;padding:16px;margin:10px 0 15px;background:#171820;color:#fff;border-radius:16px}
+#or-lib .phone .folio img{position:absolute;inset:0;width:100%;height:100%;z-index:-3;border-radius:0}
+#or-lib .phone .folio:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(5deg,#080a0ff7 4%,#0809108f 49%,transparent 90%),linear-gradient(90deg,#05061050,transparent)}
+#or-lib .phone .folio em{font:600 11px Inter,system-ui;letter-spacing:1px;text-transform:uppercase;color:var(--ink);margin:6px 0}
+#or-lib .phone .folio strong{font:600 clamp(24px,8cqw,36px)/1.05 Sora,system-ui;letter-spacing:-1px;display:block}
+#or-lib .phone .folio .lead{margin-top:8px;font:500 14px/1.3 Inter,system-ui;text-align:left}
+#or-lib .phone .folio .foil{font:italic 700 20cqw/.95 Georgia;letter-spacing:-.06em;color:var(--ink)}
+#or-lib .phone .folio .label{position:absolute;top:13px;left:14px;background:#0b0e14cc;border-radius:6px;padding:6px 9px;font-size:11px;color:white}
+#or-lib .phone .folio.archivo{border-block:7px dashed #191b21;border-radius:0}
+#or-lib .phone .folio.archivo img{filter:sepia(.48)}
+#or-lib .phone .folio.palmarés strong,#or-lib .phone .folio.postal strong,#or-lib .phone .folio.archivo strong{font:italic 600 10cqw/1.03 Georgia;color:var(--ink)}
+#or-lib .phone .folio.palmarés img.prize{width:31%;height:65%;inset:6% 2% auto auto;object-fit:contain;z-index:-2}
+#or-lib .phone .folio.marca{box-shadow:inset 0 -4px var(--ink)}
+#or-lib .phone .folio.escena strong{font-size:9cqw;max-width:85%}
+#or-lib .phone .folio.álbum{box-shadow:inset 8px 0 #161821a6;border-left:3px solid var(--ink);border-radius:4px 16px 16px 4px;padding-left:22px}
+#or-lib .phone .book{position:relative;display:flex;align-items:center;overflow:hidden;background:radial-gradient(at 100% 0,#464840,#272b31 65%,#1e2027);width:100%;border-radius:13px;margin:5px 0 16px;padding:16px;min-height:112px}
+#or-lib .phone .book strong{display:block;font:italic 600 7cqw Georgia;color:#ffe9ba}
+#or-lib .phone .book .spines{display:flex;position:absolute;right:-6%;width:44%;transform:rotate(10deg)}
+#or-lib .phone .spines img{width:52%;margin-left:-15%;border-radius:5px;box-shadow:-6px 0 10px #0008}
+#or-lib .phone .book>span:first-child{max-width:55%}
+#or-lib .phone .track{display:flex;gap:4px;width:100%;margin:12px 0 6px}
+#or-lib .phone .track i{flex:1;height:5px;border-radius:2px;background:#545761}
+#or-lib .phone .track i.done{background:#96e7d4}
+#or-lib .phone .chapter{margin:18px 0 8px}
+#or-lib .phone .folio.short{min-height:150px;aspect-ratio:2.24}
+#or-lib .phone .folio.short strong{font-size:clamp(20px,6.4cqw,28px)}
+#or-lib .phone .folio.short .foil{font-size:13cqw}
+#or-lib .phone .action{display:flex;width:100%;align-items:center;justify-content:center;background:#b9efe2;color:#112722;border-radius:12px;padding:10px;font-weight:600}
+#or-lib .phone .action:hover{color:#112722}
+#or-lib .phone .caption{margin:9px 0;color:#c3ccda;font-size:12px}
+#or-lib .phone .still{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0;align-items:start}
+#or-lib .phone .still img{aspect-ratio:1.48}
+#or-lib .phone .still strong{display:block;margin:6px 0 2px}
+#or-lib .phone .still small{color:#c8ccd6;font-size:12px}
+#or-lib .phone .folio.clásica img{filter:grayscale(1)}
+#or-lib .phone .folio.neón .foil{font-family:Sora,system-ui;text-shadow:3px 3px #813872,-2px -2px #486db7}
+#or-lib .phone .folio.noventa .foil{text-shadow:2px 3px #9a431b}
+#or-lib .phone .folio.milenio .foil{font-family:monospace;letter-spacing:-.09em}
+#or-lib .phone .folio.actual .foil{font:600 16cqw/1 Sora,system-ui;letter-spacing:-.08em}
+#or-lib .phone .folio.actual.short .foil{font-size:12cqw}
