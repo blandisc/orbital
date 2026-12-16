@@ -24,6 +24,11 @@ extension DesignRulesTests {
         let widget = try SourceCache.text(repo.appendingPathComponent("ios/App/Widgets/TVActivityWidget.swift"))
         let island = try XCTUnwrap(widget.range(of: "DynamicIsland {").map { widget[$0.upperBound...] }?.components(separatedBy: "compactLeading").first)
         XCTAssertTrue(island.contains("TVButtons(state: context.state, size: DS.Widget.islandKey, wide: true)"), "en la isla, botones anchos y bajos con su medida de isla")
+        let right = try XCTUnwrap(island.components(separatedBy: "DynamicIslandExpandedRegion(.trailing)").dropFirst().first?.components(separatedBy: "DynamicIslandExpandedRegion(").first)
+        XCTAssertTrue(right.contains("TVSymbol(") && right.contains(".padding(.trailing, DS.Space.s2)"))
+        let symbol = try XCTUnwrap(widget.components(separatedBy: "private struct TVSymbol:").dropFirst().first)
+        XCTAssertTrue(symbol.contains(".resizable().scaledToFit()") && symbol.contains(".frame(width: DS.Widget.compactRing, height: DS.Widget.compactRing)"))
+        XCTAssertLessThanOrEqual(try value("compactRing") + gap * 3, try value("islandTVPoster") * 1.5)
         XCTAssertTrue(island.contains("DS.Widget.islandTVPoster"), "en la isla, el póster con su medida de isla")
     }
 }

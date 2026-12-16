@@ -45,7 +45,9 @@ extension DesignRulesTests {
     /// algo, pero que no desaparezca completamente»; y «podríamos quitar el letrerito… del carrusel principal»).
     func testDuoHeaderKeepsItsMarkAndTheHeroHasNoEyebrow() throws {
         let bar = try text("HomeView+BarHeader.swift", in: try sources(["Screens"]))
-        XCTAssertTrue(bar.contains("AppMark(small: true, markOnly: tvNow.model.now != nil)"), "con algo en la TV, solo el planeta")
+        XCTAssertTrue(bar.contains("AppMark(small: true, markOnly: tvNow.model.now != nil && !insidePortrait)"), "abierto de pie conserva el nombre con la TV activa")
+        XCTAssertTrue(bar.contains("if WindowMetrics.duoInner { return true }"), "el encabezado se queda en la línea del sistema")
+        XCTAssertTrue(bar.contains("openRemote != nil && (insidePortrait ||"), "el accesorio de TV no quita el mando de arriba")
         let leading = try XCTUnwrap(bar.range(of: "placement: .topBarLeading"))
         let trailing = try XCTUnwrap(bar.range(of: "placement: .orbitalHeaderActions"))
         XCTAssertTrue(bar[leading.upperBound..<trailing.lowerBound].contains(".keepsVisible()"), "y iOS no lo quita del renglón")

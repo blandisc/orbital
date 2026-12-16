@@ -46,7 +46,7 @@ final class DuoHomeBarUITests: XCTestCase {
     }
 
     func testDuoKeepsFullBrandAndRemoteDuringPlayback() throws {
-        try XCTSkipUnless(duo, "solo en la pantalla de afuera")
+        try XCTSkipUnless(duo, "solo en el Duo de pie")
         app.launchArguments += ["-demo-tv-horror", "-demo-downloads", "-demo-free-tabs", "-demo-tab", "0"]
         app.launch()
         let remote = app.buttons["home-remote"]
@@ -60,7 +60,12 @@ final class DuoHomeBarUITests: XCTestCase {
         XCTAssertLessThanOrEqual(remote.frame.maxX, profile.frame.minX)
         XCTAssertFalse(app.buttons["Más"].exists)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "DuoCerrado"
+        if app.windows.firstMatch.frame.width >= 600 {
+            XCTAssertLessThan(profile.frame.midY, app.windows.firstMatch.frame.minY + 60)
+            XCTAssertEqual(profile.frame.midY, remote.frame.midY, accuracy: 3)
+            XCTAssertEqual(profile.frame.midY, logo.frame.midY, accuracy: 4)
+        }
+        shot.name = "DuoVertical"
         shot.lifetime = .keepAlways
         add(shot)
         remote.tap()

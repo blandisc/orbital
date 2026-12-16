@@ -66,6 +66,22 @@ final class WidgetGalleryUITests: XCTestCase {
         shot("tv-bloqueo")
     }
 
+    func testExpandedTVSymbol() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SHOTS"] != nil, "solo al capturar la isla")
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-tv-now", "-demo-no-idle"]
+        app.launch()
+        XCTAssertTrue(app.buttons["tv-dock-remote"].waitForExistence(timeout: 25))
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 10))
+        springboard.waitForSettled(timeout: 6)
+        shot("tv-compacta")
+        let island = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.34, dy: 0.035))
+        island.press(forDuration: 1)
+        springboard.waitForSettled(timeout: 3)
+        shot("tv-expandida")
+    }
+
     private func shot(_ name: String) {
         let s = XCUIScreen.main.screenshot()
         let a = XCTAttachment(screenshot: s)

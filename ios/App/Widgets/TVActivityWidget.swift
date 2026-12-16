@@ -21,7 +21,9 @@ struct TVLiveActivity: Widget {
                     ActivityPoster(file: context.state.poster, width: DS.Widget.islandTVPoster, placeholder: "tv").padding(.leading, DS.Space.s1)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    TVSymbol(paused: context.state.paused).padding(.trailing, DS.Space.s1)
+                    TVSymbol(paused: context.state.paused)
+                        .padding(.trailing, DS.Space.s2)
+                        .padding(.vertical, DS.Space.s1)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -208,7 +210,9 @@ private struct TVSymbol: View {
     let paused: Bool
     var body: some View {
         Image(systemName: paused ? "tv" : "play.tv.fill")
-            .font(DS.font(.sm, weight: .semibold))
+            .resizable().scaledToFit()
+            .frame(width: DS.Widget.compactRing, height: DS.Widget.compactRing)
+            .padding(DS.Space.s1 / 2)
             .foregroundStyle(paused ? DS.onArtSecondary : DS.brandMoon)
             .accessibilityLabel(paused ? Text("En tu TV, en pausa") : Text("En tu TV"))
     }

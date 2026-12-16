@@ -15,6 +15,7 @@ extension HomeView {
     /// Con una actividad la hora ya no deja el mismo espacio. Fuera de esa franja el nombre
     /// y el mando permanecen juntos, sin depender de la prioridad de la barra del sistema.
     var usesClockRow: Bool {
+        if WindowMetrics.duoInner { return true }
         guard WindowMetrics.titleBesideClock else { return Self.headerInBar }
         return tvNow.model.now == nil && tvNow.model.game == nil && !homeDownloadActive && typeSize <= .large
     }
@@ -25,8 +26,9 @@ extension HomeView {
     /// El logo a la izquierda y el control y tu foto a la derecha, como en todo iPhone (Fernando, 1 dic 2026: «mantener el
     /// patrón que la gente sabe de que perfil, ajustes está a la derecha… en cualquier modo»). Antes iban junto al logo porque
     /// iOS los mandaba a «…» al lado de la hora; con prioridad alta (iOS 27) se quedan a la vista.
-    /// Sin nada en la TV, el control de tu Orbital vive en el encabezado (con algo reproduciéndose, en el accesorio de abajo).
-    var showsRemote: Bool { openRemote != nil && (WindowMetrics.titleBesideClock || tvNow.model.now == nil || !Self.hasTabAccessory) }
+    /// Abierto de pie, el Duo conserva el par junto a la hora incluso con el accesorio de TV abajo.
+    private var insidePortrait: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook }
+    var showsRemote: Bool { openRemote != nil && (insidePortrait || WindowMetrics.titleBesideClock || tvNow.model.now == nil || !Self.hasTabAccessory) }
 
     /// Hay «Seguir viendo» (del tipo que estás viendo) para encimar en el borde de la portada. Sin él, la portada no le guarda
     /// lugar: quedaba un hueco vacío bajo los puntos (Fer, 13 dic 2026, en Clayface: «hay mucho espacio vacío entre eso y lo
@@ -41,8 +43,8 @@ extension HomeView {
     }
 
     @ToolbarContentBuilder var barHeader: some ToolbarContent {
-        // Con algo en la TV, su actividad en vivo se come el renglón de la hora: el logo se queda, solo con el planeta.
-        ToolbarItem(placement: .topBarLeading) { AppMark(small: true, markOnly: tvNow.model.now != nil).fixedSize() }
+        // En la pantalla interior vertical cabe el nombre junto al planeta aun con la TV activa.
+        ToolbarItem(placement: .topBarLeading) { AppMark(small: true, markOnly: tvNow.model.now != nil && !insidePortrait).fixedSize() }
             .sharedBackgroundVisibility(.hidden)
             .keepsVisible()
         ToolbarItem(placement: .orbitalHeaderActions) {

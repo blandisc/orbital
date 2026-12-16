@@ -155,7 +155,7 @@ salía ~20 pt más ancha, recorrida a la izquierda y cortada de los dos lados.
   que pone iOS (LD1-B, 27 nov 2026, `Platform/DuoBars.swift`). `-demo-duo-bars-side` (solo Debug) deja la franja para comparar.
 - En el Duo, Inicio va en el renglón de la hora: el logo completo a la izquierda; el control y tu foto (los ajustes), a la
   derecha, junto a la hora. Con el Duo abierto de pie, las pestañas mantienen ambos botones juntos al extremo del sistema
-  (Fernando, 16 dic 2026), sin desplazarse al centro al cambiar de sección. En otras posturas se conserva el margen normal (antes LD2-B los
+  (Fernando, 16 dic 2026), en la misma línea del logo y la hora incluso cuando se reproduce algo en la TV. En otras posturas se conserva el margen normal (antes LD2-B los
   ponía a la izquierda porque iOS los escondía en «…»; ahora van con prioridad alta, `keepsVisible`). El filtro de Inicio va recogido en la esquina de arriba de la portada, a la distancia del texto de la portada (HB1-B); desde el 27 nov así en todo iPhone, no solo en el Duo («que sea lo más posible la misma aplicación»). En el iPad y la Mac sigue en el renglón de arriba. La portada es más baja (`aspectShortPhone`) y va al centro (`artCentered`). Con el Duo abierto la portada se recorta por abajo, nunca las cabezas, y llega entera arriba, sin bajarse ni desvanecerse: empieza bajo la barra, no detrás, y eso dejaba un hueco (13 dic 2026); los puntos y ‹ › van dentro de la portada, a la derecha y a la altura de «Ver», sin renglón propio ni huecos (en la Mac siguen abajo, donde el clic no se lo queda la portada). La ficha sigue al centro (11 dic 2026; lo cuida `testWideHomeCarouselIsCentered`). Solo cuando
   `WindowMetrics.shortPhone`: en el 17 Pro no cambia nada. En la ficha, el arte cede hasta `heroAspectMaxShortPhone` para que los
   mosaicos (Guardar, Descargar, Vista, Tráiler) queden sobre las pestañas y sobre «¿Qué tal…?», que también se resta del lugar libre.
@@ -2258,6 +2258,7 @@ tres opciones cortas se eligen a la vista con `DSSelector`, nunca con una lista 
 
 ### La isla abierta se ve entera
 
+El icono de TV deja aire antes de la curva derecha, tanto en pausa como al reproducir.
 Lo que muestra una actividad en vivo en la isla abierta cabe completo, sin cortarse por abajo: iOS le da un alto fijo, así
 que cada actividad usa en la isla sus propias medidas, más chicas que las de la pantalla bloqueada (26 nov 2026: la pausa de
 «Viendo en la TV» salía a la mitad). Lo vigila `DesignRulesTests.testTheOpenIslandFitsWhole`.
