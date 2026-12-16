@@ -74,7 +74,7 @@ struct DSListRow: View {
     /// El ícono, el nombre y su segunda línea (y la palomita): un botón si hace algo; si no, solo dice.
     @ViewBuilder private var main: some View {
         if let action, !dimmed {
-            Button(action: action) { label }.buttonStyle(MediaPress()).modifier(SpokenRow(row: self))
+            Button(action: action) { label }.buttonStyle(DSPressStyle(media: true)).modifier(SpokenRow(row: self))
         } else {
             label.modifier(SpokenRow(row: self))
         }
@@ -98,7 +98,7 @@ struct DSListRow: View {
                 Text(verbatim: quality).recipe(.secondary, color: DS.textMuted)
                     .monospacedDigit().fixedSize()
             }
-            if trailing == nil || selected { markView }
+            if quality != nil || trailing == nil || selected { markView }
         }
         .contentShape(Rectangle())
     }
@@ -136,17 +136,6 @@ struct DSListRow: View {
         }
         .frame(width: DS.PlayerPanel.rowMark)
         .accessibilityHidden(true)
-    }
-}
-
-/// La presión sigue al dedo y cede al soltar o empezar a desplazar la lista.
-struct MediaPress: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reduce ? DS.PlayerPanel.pressedScale : 1)
-            .opacity(configuration.isPressed ? DS.Opacity.dimmed : 1)
-            .animation(configuration.isPressed ? DS.Motion.fast(reduce) : DS.Motion.spring(reduce), value: configuration.isPressed)
     }
 }
 
@@ -254,7 +243,7 @@ struct DockTabs: View {
                     .frame(minHeight: DS.Size.touchTarget)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(MediaPress())
+                .buttonStyle(DSPressStyle(media: true))
                 .pointerHover(.highlight)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(tab.label))

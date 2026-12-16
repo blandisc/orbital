@@ -33,7 +33,7 @@ struct ReleaseTimeline: View {
         // Una misma serie puede tener un estreno reciente y otro por venir.
         let airings = HomeModel.onePerSeries(airings, now: now)
         let nowIndex = HomeModel.nowIndex(in: airings, now: now)
-        let start = nowIndex > 0 ? airings[nowIndex - 1].id : Self.today
+        let start = CGFloat(max(0, nowIndex - 1)) * (cardWidth + DS.Space.s2) - (inset ?? DS.Space.gutter)
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             // Con letra de accesibilidad el mes baja bajo el título (al lado no cabía y se salía de la pantalla).
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s2))
@@ -63,13 +63,16 @@ struct ReleaseTimeline: View {
                 .rowEdge(inset == nil ? .bleeds : .inCard)
                 .contentMargins(.horizontal, inset ?? DS.Space.gutter, for: .scrollContent)
                 .scrollTargetBehavior(.viewAligned)
-                .pagingArrows()   // C4: ‹ › con el puntero
-                .scrollPosition(id: $position, anchor: .leading)
+                .pagingArrows(position: $position)   // Una sola posición para las flechas y la apertura en Hoy.
+                // Esperar a que la fila tenga ancho real. Una posición por ID se perdía al medir las dos listas.
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.width } action: { _, width in
+                    if !movedByUser && width > 0 { position.scrollTo(x: start) }
+                }
                 .onScrollPhaseChange { _, phase in
                     if phase == .interacting { movedByUser = true }
                 }
                 .onChange(of: start, initial: true) { _, entry in
-                    if !movedByUser { position = entry }
+                    if !movedByUser { position.scrollTo(x: entry) }
                 }
                 .onAppear {
                     guard !Self.settled, !reduceMotion else { return }
@@ -91,7 +94,7 @@ struct ReleaseTimeline: View {
         }
     }
 
-    @State private var position: String?
+    @State private var position = ScrollPosition(edge: .leading)
     @State private var movedByUser = false
     private static let today = "hoy"
     /// Ya se deslizó hasta HOY en esta sesión.

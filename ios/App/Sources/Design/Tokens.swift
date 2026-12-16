@@ -509,7 +509,7 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         static let posterRadius = Radius.md
         /// La cuenta regresiva («1:12:24») tiene ancho fijo: un `Text(timerInterval:)` sin él se estira a todo lo que puede (en
         /// la isla compacta salía enorme y en medio). En la compacta, en vez de texto, un anillo chico que se llena solo.
-        static let timerWidth: CGFloat = 64, compactRing: CGFloat = 18
+        static let timerWidth: CGFloat = 64, minuteWidth: CGFloat = 44, compactRing: CGFloat = 18
         /// «Lo nuevo de lo tuyo» mediano: cuántos pósters caben (y de ellos, cuántos de lo que ya salió) y su ancho.
         static let releasesShown = 5, releasesOut = 2
         static let releasePoster: CGFloat = 50
@@ -521,8 +521,8 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
         static let tvKey: CGFloat = 44
         /// En la isla abierta (alto fijo de iOS): póster y botones más chicos para que la pausa no se corte.
         static let islandKey: CGFloat = 32, islandTVPoster: CGFloat = 34, islandKeyFill = 0.16
-        /// «Viendo en la TV» en la pantalla bloqueada: el póster a todo lo alto de la actividad (2:3, 96 pt de alto).
-        static let tvPoster: CGFloat = 64
+        /// «Viendo en la TV» en la pantalla bloqueada: el póster a todo lo alto de la actividad (2:3, 102 pt de alto).
+        static let tvPoster: CGFloat = 68
         /// D3: la barra de la tanda de descargas (alto, separación entre tramos y hasta cuántos tramos; más, una barra seguida).
         static let batchHeight: CGFloat = 6, batchGap = DS.Space.s1, batchSegmentsMax = 8
         /// «Los Simpson en la tele»: el ancho de la tele en el mediano, su proporción (con la antena), cuánto del ancho es pantalla,

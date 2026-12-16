@@ -21,7 +21,7 @@ struct TVLiveActivity: Widget {
                     ActivityPoster(file: context.state.poster, width: DS.Widget.islandTVPoster, placeholder: "tv").padding(.leading, DS.Space.s1)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    OrbitalSeal(paused: context.state.paused, compact: true).padding(.trailing, DS.Space.s1)
+                    TVSymbol(paused: context.state.paused).padding(.trailing, DS.Space.s1)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -39,11 +39,11 @@ struct TVLiveActivity: Widget {
                     .padding(.horizontal, DS.Space.s1)
                 }
             } compactLeading: {
-                OrbitalSeal(paused: context.state.paused, compact: true)
+                TVSymbol(paused: context.state.paused)
             } compactTrailing: {
                 ring(context.state)
             } minimal: {
-                OrbitalSeal(paused: context.state.paused, compact: true)
+                TVSymbol(paused: context.state.paused)
             }
             .widgetURL(WidgetLink.remoteURL)
         }
@@ -78,8 +78,8 @@ struct TVLockCard: View {
     let state: TVActivityAttributes.ContentState
 
     var body: some View {
-        HStack(spacing: DS.Space.s4) {
-            ActivityPoster(file: state.poster, width: DS.Widget.tvPoster, placeholder: "tv")
+        HStack(alignment: .center, spacing: DS.Space.s2 + DS.Space.s1) {
+            ActivityPoster(file: state.poster, width: state.live ? DS.Widget.activityPoster : DS.Widget.tvPoster, placeholder: "tv")
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 HStack(spacing: DS.Space.s2) {
                     OrbitalSeal(paused: state.paused).fixedSize()
@@ -104,11 +104,11 @@ struct TVLockCard: View {
                 }.lineLimit(1)
                 if !state.live && state.duration > 0 { TVTimeline(state: state) }
                 TVButtons(state: state)
+                    .padding(.bottom, -DS.Space.s1)   // el área de toque se extiende al margen, la tecla queda a ras del póster
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, DS.Space.s4)
-        .padding(.vertical, DS.Space.s2 + DS.Space.s1)
+        .padding(DS.Space.s2 + DS.Space.s1)
     }
 }
 
@@ -118,11 +118,12 @@ private struct TVTimeline: View {
     var state: TVActivityAttributes.ContentState
     var body: some View {
         let moving = !state.paused && state.end > state.start
+        let clockWidth = state.duration >= 3600 ? DS.Widget.timerWidth : DS.Widget.minuteWidth
         HStack(spacing: DS.Space.s2) {
             Group {
                 if moving { Text(timerInterval: state.start...state.end, countsDown: false) } else { Text(verbatim: clock(state.position)) }
             }
-            .frame(width: DS.Widget.timerWidth, alignment: .leading)
+            .frame(width: clockWidth, alignment: .leading)
             Group {
                 if moving {
                     ProgressView(timerInterval: state.start...state.end, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
@@ -135,7 +136,7 @@ private struct TVTimeline: View {
                 Text(verbatim: "−")
                 if moving { Text(timerInterval: state.start...state.end, countsDown: true).multilineTextAlignment(.leading) } else { Text(verbatim: clock(max(0, state.duration - state.position))) }
             }
-            .frame(width: DS.Widget.timerWidth, alignment: .trailing)
+            .frame(width: clockWidth, alignment: .trailing)
         }
         .font(DS.font(.sm, weight: .medium)).monospacedDigit()
         .foregroundStyle(DS.onArtSecondary)
@@ -149,17 +150,13 @@ private struct TVTimeline: View {
     }
 }
 
-/// −10 s, pausa o seguir, +10 s (en vivo, solo pausa): símbolos grandes sin cápsula, como los de Apple; la pausa, en el círculo
-/// de vidrio mate. Cada uno con su objetivo táctil completo.
+/// La cara de la tecla es más baja que el área de toque. La isla conserva su altura limitada.
 private struct TVButtons: View {
     var state: TVActivityAttributes.ContentState
-    /// El alto de cada botón y el círculo de la pausa: entero en la pantalla bloqueada, más chico en la isla, que tiene un alto
-    /// fijo y cortaba la pausa por abajo (Fernando, 26 nov 2026).
     var size: CGFloat = DS.Widget.tvKey
-    /// En la isla: teclas anchas y bajas que llenan el ancho (Fernando, 26 nov 2026: «más anchos, no tan altos»).
     var wide = false
     var body: some View {
-        HStack(spacing: wide ? DS.Space.s2 : 0) {
+        HStack(spacing: DS.Space.s2) {
             if !state.live { key("gobackward.10", action: "back", label: Text("−10 s")) }
             key(state.paused ? "play.fill" : "pause.fill", action: "toggle", label: state.paused ? Text("Seguir viendo") : Text("Pausa"), solid: true)
             if !state.live { key("goforward.10", action: "forward", label: Text("+10 s")) }
@@ -171,18 +168,16 @@ private struct TVButtons: View {
     private func key(_ symbol: String, action: String, label: Text, solid: Bool = false) -> some View {
         Button(intent: TVControlIntent(action: action)) {
             ZStack {
-                // IS-B (Fernando, 26 nov 2026): la forma de las teclas del control (esquina `Radius.lg`, mate, borde fino), no
-                // cápsulas translúcidas.
-                if wide {
-                    RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                        .fill(solid ? DS.accent : DS.paper.opacity(DS.Widget.islandKeyFill))
-                        .overlay { if !solid { RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous).strokeBorder(DS.hairline, lineWidth: DS.Size.hairline) } }
-                }
-                else if solid { Circle().fill(DS.fillStrong)
-                        .overlay { Circle().strokeBorder(DS.hairline, lineWidth: DS.Size.hairline) }
-                        .frame(width: size, height: size) }
-                Image(systemName: symbol).font(DS.font(solid || size < DS.Widget.tvKey ? .lg : .xl, weight: .semibold))
-                    .foregroundStyle(solid && wide ? DS.backdropDeep : DS.paper)
+                let shape = RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
+                shape.fill(solid ? DS.onArtSecondary : DS.paper.opacity(DS.Widget.islandKeyFill))
+                    .overlay { shape.strokeBorder(DS.hairline, lineWidth: DS.Size.hairline) }
+                    .frame(height: wide ? size : size - DS.Space.s2)
+                HStack(spacing: DS.Space.s1) {
+                    Image(systemName: symbol)
+                        .font(DS.font(.lg, weight: .semibold))
+                        .contentTransition(.symbolEffect(.replace))
+                    if state.live && !wide { label.font(DS.font(.md, weight: .semibold)).lineLimit(1) }
+                }.foregroundStyle(solid ? DS.backdropDeep : DS.paper)
             }
             .frame(maxWidth: .infinity).frame(height: size)
             .contentShape(Rectangle())
@@ -192,22 +187,29 @@ private struct TVButtons: View {
 }
 
 
-/// TV3: el sello de Orbital en «Viendo en la TV»: la luna del logo (encendida mientras suena, apagada en pausa) y «En tu TV» en
-/// turquesa. `compact`: solo la luna, para la isla.
+/// La luna se apaga al pausar. En la isla compacta queda solo la marca.
 struct OrbitalSeal: View {
     var paused = false
-    var compact = false
+
 
     var body: some View {
         HStack(spacing: DS.Space.s1) {
             Image("orbital.mark")
-                .font(DS.font(compact ? .md : .sm, weight: .semibold))
+                .font(DS.font(.sm, weight: .semibold))
                 .foregroundStyle(paused ? DS.onArtSecondary : DS.brandMoon)
-            if !compact {
-                Text("En tu TV").font(DS.font(.sm, weight: .semibold)).foregroundStyle(paused ? DS.onArtSecondary : DS.accent)
-            }
+            Text("En tu TV").font(DS.font(.sm, weight: .semibold)).foregroundStyle(paused ? DS.onArtSecondary : DS.accent)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(paused ? Text("En tu TV, en pausa") : Text("En tu TV"))
+    }
+}
+
+private struct TVSymbol: View {
+    let paused: Bool
+    var body: some View {
+        Image(systemName: paused ? "tv" : "play.tv.fill")
+            .font(DS.font(.sm, weight: .semibold))
+            .foregroundStyle(paused ? DS.onArtSecondary : DS.brandMoon)
+            .accessibilityLabel(paused ? Text("En tu TV, en pausa") : Text("En tu TV"))
     }
 }

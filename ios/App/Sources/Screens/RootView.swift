@@ -195,7 +195,7 @@ struct RootView: View {
             // pantalla bloqueada siguen a la TV si cambias de capítulo justo después (26 nov: «tengo que volver a entrar»).
             if phase == .background, env.tvNow.now != nil { TVKeepFresh.start(env.tvNow) }
             else if phase != .inactive { TVKeepFresh.stop(); env.tvNow.setActive(phase == .active) }
-            if phase == .background { returnedFromBackground = true; foreground.wentToBackground() }
+            if phase == .background { returnedFromBackground = true; env.ui.beginBackgroundReturn(); foreground.wentToBackground() }
             if phase == .active, returnedFromBackground { returnedFromBackground = false; env.resumeMediaDownloads() }
             if phase == .active { GamePlayingActivity.endLeftovers()   // JG-A: apaga la de una versión anterior que se quedó prendida
                 // De vuelta a la app con el Duo abierto: el giro se suelta otra vez y la ventana se vuelve a medir. Acostado, al salir y
@@ -446,7 +446,7 @@ struct MainTabs: View {
         .environment(\.posterQuick, ThisDevice.isMac ? .app(env) : nil)
         .environment(\.openRemote, openRemoteAction)
         .environment(\.tallArt, TallArtLookup(env.services.tallArt))   // el póster sin texto en los marcos altos (ficha, «En tendencia»)
-        // Si la TV deja de reproducir con la hoja abierta, la hoja se cierra (no se queda vacía).
+        .onChange(of: showRemote) { _, visible in ui.remotePresented = visible; if visible { ui.cancelDownloadReturn() } }
         // (Estirado, el control completo sirve aunque no haya video: se queda.)
         // Se dice con un aviso breve: la hoja no desaparece sin explicación (revisión del 9 dic 2026).
         .onChange(of: tvNow.model.now == nil) { _, stopped in

@@ -15,7 +15,7 @@ extension DemoHTTPClient {
         #if DEBUG && targetEnvironment(simulator)
         if Demo.has("-demo-local-releases") {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("orbital-releases.json")
-            guard let data = try? Data(contentsOf: url), let rows = JSON.parse(data)?["rows"]?.array else {
+            guard let data = Log.attempt("Calendario de prueba", { try Data(contentsOf: url) }), let rows = JSON.parse(data)?["rows"]?.array else {
                 return HTTPResponse(status: 503, data: Data())
             }
             return HTTPResponse(status: 200, data: JSON.array(rows).serialized())

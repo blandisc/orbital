@@ -42,7 +42,7 @@ final class GameReady {
     func finished(_ game: Known) {
         if UIApplication.shared.applicationState != .active { post(game); return }
         let language = AppEnvironment.shared.services.appSettings.uiLanguage
-        UIAccessibility.post(notification: .announcement, argument: game.title)
+        UIAccessibility.post(notification: .announcement, argument: String(format: Strings.tr("%@ ya está en tu iPhone", language: language), game.title))
         // JD-A (Fernando, 3 dic 2026): el mismo aviso en todas partes, también en su ficha (ahí, después de su palomita).
         pending.append(game)
         flushing?.cancel()
@@ -66,7 +66,7 @@ final class GameReady {
         let target: String? = games.count == 1 ? first.game : nil
         let perform: () -> Void = { [weak self] in self?.play(target) }
         var notice = Notice(text: text, tone: .success, action: .perform(env.notices.register(perform)),
-                            detail: Strings.tr("Listo para jugar en tu iPhone sin la TV.", language: language),
+                            detail: Strings.tr("Sin la TV, cuando quieras", language: language),
                             actionTitle: Strings.tr(games.count == 1 ? "Jugar" : "Ver", language: language), actionSymbol: games.count == 1 ? "play.fill" : nil)
         notice.art = first.cover
         env.notices.show(notice)

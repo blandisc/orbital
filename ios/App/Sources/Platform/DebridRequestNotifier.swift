@@ -44,8 +44,17 @@ enum DebridRequestNotifier {
     @MainActor static var canNotify = false
     static func allows(_ status: UNAuthorizationStatus) -> Bool { [.authorized, .provisional, .ephemeral].contains(status) }
 
+    /// Un solo horario para pedidos y avisos de disponibilidad. No registrar el título del usuario.
+    @MainActor static func deliver(_ content: UNMutableNotificationContent, id: String) async {
+        let request = UNNotificationRequest(identifier: id, content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true))
+        do { try await UNUserNotificationCenter.current().add(request) }
+        catch { Log.swallowed(error, where: "Programar aviso de disponibilidad") }
+    }
+
     static func requestPermission() async -> Bool {
-        let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        let granted: Bool
+        do { granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) }
+        catch { Log.swallowed(error, where: "Permiso de avisos"); granted = false }
         await MainActor.run { canNotify = granted }
         return granted
     }
@@ -79,7 +88,7 @@ enum DebridRequestNotifier {
         content.body = request.cloud.spoken(Strings.tr("Se liberó un lugar en Real-Debrid. Pedido reenviado.", language: language))
         content.threadIdentifier = thread
         content.userInfo = ["kind": request.kind, "id": request.metaID, "title": request.title, "open": "title"]
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: DebridNoticeID.retried(request.hash), content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
+        await DebridRequestNotifier.deliver(content, id: DebridNoticeID.retried(request.hash))
     }
 
     /// Con la app cerrada (iOS la despierta un momento): una sola consulta a Real-Debrid por todos los pedidos en camino.
@@ -104,7 +113,7 @@ enum DebridRequestNotifier {
         content.sound = .default
         content.userInfo = ["kind": request.kind, "id": request.metaID, "video": request.videoIDs.first ?? request.metaID, "title": request.title]
         if let image = await attachment(request) { content.attachments = [image] }
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: DebridNoticeID.ready(request.hash), content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
+        await DebridRequestNotifier.deliver(content, id: DebridNoticeID.ready(request.hash))
     }
 
     /// «El pedido sigue sin avanzar. Prueba otra versión.» (R13): una vez, a las 24 h sin avance. Tocarlo abre la ficha.
@@ -116,7 +125,7 @@ enum DebridRequestNotifier {
         content.body = Strings.tr("El pedido sigue sin avanzar. Prueba otra versión.", language: language)
         content.threadIdentifier = thread
         content.userInfo = ["kind": request.kind, "id": request.metaID, "title": request.title, "open": "title"]
-        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: DebridNoticeID.stalled(request.hash), content: content, trigger: ReleaseNotifier.quietTrigger(unlessActive: true)))
+        await DebridRequestNotifier.deliver(content, id: DebridNoticeID.stalled(request.hash))
     }
 
     /// Tocar el aviso o uno de sus botones. false si no es de los pedidos.
@@ -177,7 +186,11 @@ enum DebridRequestNotifier {
                   let jpeg = ImagePipeline.downsample(data, maxPixel: DS.Image.notification)?.jpegData(compressionQuality: DS.Image.notificationQuality) else { continue }
             let file = FileManager.default.temporaryDirectory.appendingPathComponent("debrid-\(request.hash)-\(UUID().uuidString).jpg")
             guard Log.attempt("DebridRequestNotifier póster", { try jpeg.write(to: file, options: .atomic) }) != nil else { continue }
-            return try? UNNotificationAttachment(identifier: request.hash, url: file, options: [UNNotificationAttachmentOptionsTypeHintKey: "public.jpeg"])
+            do { return try UNNotificationAttachment(identifier: request.hash, url: file, options: [UNNotificationAttachmentOptionsTypeHintKey: "public.jpeg"]) }
+            catch {
+                Log.swallowed(error, where: "Imagen del aviso")
+                _ = Log.attempt("Limpiar imagen del aviso") { try FileManager.default.removeItem(at: file) }
+            }
         }
         return nil
     }

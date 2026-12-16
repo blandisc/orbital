@@ -15,7 +15,7 @@ final class AppUI {
     var playing: PlayRequest?
     /// La tarjeta de la que nace el reproductor (la pone quien toca «Ver»); se olvida al cerrarlo, ya que regresó a ella.
     var playerSource: PlayerZoomID?
-    var pendingTitle: TitleRoute?
+    var pendingTitle: TitleRoute? { didSet { if pendingTitle != nil { cancelDownloadReturn() } } }
     var askFinished: PlayRequest?
     var handoff: AppEnvironment.TVHandoff?
     /// Lo que se está mandando a tu Orbital (su `metaID`): el botón de la tele gira y no se manda dos veces.
@@ -31,7 +31,7 @@ final class AppUI {
     /// Una pantalla encima de todo (el mazo de «¿Qué vemos hoy?») pinta los avisos ella misma: la raíz no los repite (vibraría
     /// dos veces y VoiceOver los leería dos veces).
     var coverShowsNotices = false
-    var openTab: Int?
+    var openTab: Int? { didSet { if openTab != nil { cancelDownloadReturn() } } }
     /// T10-1 B: lo que Buscar escribe al abrirse (el nombre de un puesto del Top 10 que no se pudo abrir).
     var searchText: String?
     /// Un aviso de descargas, «Ver en Descargas» o «Tus pedidos»: Biblioteca abre en su parte «Descargas» (no donde la dejaste).
@@ -53,7 +53,20 @@ final class AppUI {
     /// Cuántas barras de abajo están a la vista (elegir varios, «Siguiente» de una colección): mientras, «¿Qué tal…?» se aparta.
     var bottomBars = 0
     /// El Centro de control pidió el control de tu Orbital.
-    var openRemote = false
+    var openRemote = false { didSet { if openRemote { cancelDownloadReturn() } } }
+    /// El regreso sin URL de iOS es una alternativa de último recurso. Una ruta explícita gana aunque ya se consumió.
+    @ObservationIgnored var downloadReturn: Task<Void, Never>?
+    @ObservationIgnored var mayReturnToDownloads = false
+    @ObservationIgnored var remotePresented = false
+    func cancelDownloadReturn() {
+        mayReturnToDownloads = false
+        downloadReturn?.cancel()
+        downloadReturn = nil
+    }
+    func beginBackgroundReturn() {
+        cancelDownloadReturn()
+        mayReturnToDownloads = !remotePresented && !openRemote
+    }
     /// V9: lo que hacen el botón del control de Inicio y abrir una ficha en el panel (iPad, Mac), por ventana (`window`). Las
     /// pone la raíz de cada ventana; el entorno solo lleva datos (`RemoteOpener`, `TitlePanelOpener`), así no se vuelve a
     /// pintar quien lo lee con cada pasada de la raíz.

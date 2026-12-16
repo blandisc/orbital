@@ -124,6 +124,13 @@ extension DesignRulesTests {
         XCTAssertTrue(try read("Screens/SourcesSheet").contains(".playerSheetTint(art: cover)"))
         XCTAssertTrue(try read("Screens/RootView").contains("env.resumeMediaDownloads()"))
         XCTAssertTrue(try read("Platform/DownloadContinuation").contains("guard downloadContinuation.mediaActivity, playing == nil"))
+        let ui = try read("App/AppUI")
+        XCTAssertTrue(ui.contains("if openRemote { cancelDownloadReturn() }") && ui.contains("downloadReturn?.cancel()"))
+        XCTAssertTrue(try read("AppEnvironment").contains("ui.cancelDownloadReturn()"))
+        XCTAssertTrue(try read("Platform/DownloadContinuation").contains("!ui.remotePresented, !ui.seeingDownloads"))
+        let line = try read("Screens/HomeTimeline")
+        XCTAssertTrue(line.contains(".pagingArrows(position: $position)") && !line.contains(".scrollPosition("),
+                      "El carrusel y las flechas comparten la posición inicial de Hoy")
         XCTAssertTrue(try read("Screens/TitleView+Version").contains("[LanguageFlags.flag(code) ?? languageName, quality.first]"))
     }
 }

@@ -104,7 +104,7 @@ struct AtmosphereBand: View {
                     .shadow(DS.Elevation.medium.color(i == index ? DS.scrim : .clear))
                     .offset(y: i == index ? -DS.Entrada.bandLift : 0)
             }
-            .buttonStyle(MediaPress())
+            .buttonStyle(DSPressStyle(media: true))
             .accessibilityLabel(Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)))
             .accessibilityIdentifier("band-thumb-\(i)")
             .accessibilityAddTraits(i == index ? .isSelected : [])

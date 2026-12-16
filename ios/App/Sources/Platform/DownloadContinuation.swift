@@ -39,7 +39,7 @@ final class DownloadContinuation {
     /// no la arranca, las descargas no se quedan en un carril que se congela con la app suspendida.
     var isRunning: Bool { task != nil }
     var mediaActivity: Bool {
-        lastItems.contains { $0.state == .downloading || $0.state == .queued }
+        (task != nil || submitted) && lastItems.contains { $0.state == .downloading || $0.state == .queued }
     }
 
     /// Cada cambio de la cola: con algo bajando y la app a la vista, se pide la tarea; sin nada pendiente, se termina.
@@ -124,7 +124,7 @@ final class DownloadContinuation {
         Task { await onEnded() }
     }
 
-    /// El avance de la tanda en la actividad de iOS («Descargando «Dune»» · «62 % · 5.3 GB de 8.5 GB»). Que avance de verdad
+    /// El avance de la tanda en la actividad de iOS («Dune» · «62% · 5.3 GB / 8.5 GB»). Que avance de verdad
     /// importa: iOS corta primero las tareas que parecen atoradas.
     private func report(_ items: [DownloadItem], to task: BGContinuedProcessingTask) {
         let mine = items.filter { batch.contains($0.id) }
@@ -134,16 +134,17 @@ final class DownloadContinuation {
             + games.values.reduce(Int64(0)) { $0 + $1.written }
         guard expected > 0 else { return }
         let fraction = min(1, Double(written) / Double(expected))
-        task.progress.completedUnitCount = Int64(fraction * Double(Self.units))
+        task.progress.completedUnitCount = min(Self.units - 1, Int64(fraction * Double(Self.units)))
         let current = (items.first { $0.state == .downloading } ?? mine.first { $0.state != .done })?.title ?? games.values.first?.title
         let size = ByteSize.text(written, language: language()) + " / " + ByteSize.text(expected, language: language())
-        // Varias a la vez (películas y juegos): «Descargando «Mario Kart 8» +1», con el avance de todas juntas.
+        // Varias a la vez (películas y juegos): «Mario Kart 8 +1», con el avance de todas juntas.
         let others = Set(items.filter { $0.state == .downloading || $0.state == .queued }.map(\.metaID)).count + games.count - 1
         let title = current.map { Self.title($0, language: language()) + (others > 0 ? " +\(others)" : "") } ?? task.title
-        task.updateTitle(title, subtitle: "\(Int(fraction * 100))\u{00A0}% · \(size)")
+        let detail = fraction >= 1 ? Strings.tr("Guardando…", language: language()) : "\(Int(fraction * 100))% · \(size)"
+        task.updateTitle(title, subtitle: detail)
     }
 
-    private static func title(_ name: String, language: String) -> String { String(format: Strings.tr("Descargando «%@»", language: language), name) }
+    private static func title(_ name: String, language: String) -> String { name.isEmpty ? Strings.tr("Descargas", language: language) : name }
     private static let units: Int64 = 1000
 }
 
@@ -168,6 +169,12 @@ extension AppEnvironment {
     func resumeMediaDownloads() {
         guard downloadContinuation.mediaActivity, playing == nil, !ui.showingGuide,
               ui.openTab == nil, ui.pendingTitle == nil, !ui.openRemote else { return }
-        openTab = AppEnvironment.downloadsTab
+        guard ui.mayReturnToDownloads, !ui.remotePresented, !ui.seeingDownloads else { return }
+        ui.downloadReturn = Task { @MainActor [weak self] in
+            guard await Task.nap(for: DS.Motion.tabSettle), let self, ui.mayReturnToDownloads,
+                  !ui.remotePresented, !ui.seeingDownloads, !ui.showingGuide, playing == nil,
+                  UIApplication.shared.applicationState == .active, downloadContinuation.mediaActivity else { return }
+            openTab = AppEnvironment.downloadsTab
+        }
     }
 }

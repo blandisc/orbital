@@ -46,10 +46,15 @@ struct MatchActionButton: View {
 
 /// Lo que se toca entero (un cartel de «Elige entre tres») se hunde tantito al apretarlo, en cuanto lo tocas.
 struct DSPressStyle: ButtonStyle {   // ds-exception: el hundido de un cartel que se toca entero
+    var media = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        let scale = media ? DS.PlayerPanel.pressedScale : DS.DecideLive.pressed
+        let motion = pressed ? DS.Motion.fast(reduceMotion) : DS.Motion.spring(reduceMotion)
         configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? DS.DecideLive.pressed : 1)
-            .animation(DS.Motion.press, value: configuration.isPressed)
+            .scaleEffect(pressed && !reduceMotion ? scale : 1)
+            .opacity(media && pressed ? DS.Opacity.dimmed : 1)
+            .animation(media ? motion : DS.Motion.press, value: pressed)
     }
 }

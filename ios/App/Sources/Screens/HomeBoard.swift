@@ -136,6 +136,7 @@ struct BoardRow: View {
 /// C4 (Fernando, 18 nov 2026): con mouse o trackpad, al pasar el puntero por una fila salen ‹ › en sus orillas y la avanzan
 /// una pantalla. Con el dedo no salen (no hay puntero): la fila se desliza como siempre. Va en la `ScrollView` horizontal.
 struct PagingArrows: ViewModifier {
+    var sharedPosition: Binding<ScrollPosition>? = nil
     @State private var position = ScrollPosition(edge: .leading)
     @State private var edges = ScrollEdges()
     @State private var hovering = false
@@ -149,7 +150,7 @@ struct PagingArrows: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scrollPosition($position)
+            .scrollPosition(sharedPosition ?? $position)
             .onScrollGeometryChange(for: ScrollEdges.self) { g in
                 ScrollEdges(offset: g.across.offset, end: g.across.end, page: g.containerSize.width, inset: g.contentInsets.leading)
             } action: { _, new in edges = new }
@@ -172,7 +173,7 @@ struct PagingArrows: ViewModifier {
         if hovering && shown {
             DSIconButton(symbol: symbol, label: label, size: .regular, steady: true) {
                 let target = min(edges.end, max(0, edges.offset + step * edges.page * DS.HomeBoard.arrowPage))
-                withAnimation(DS.Motion.smooth(reduceMotion) ?? DS.Motion.fade) { position.scrollTo(x: target - edges.inset) }   // el desplazamiento cuenta desde antes del margen
+                withAnimation(DS.Motion.smooth(reduceMotion) ?? DS.Motion.fade) { (sharedPosition ?? $position).wrappedValue.scrollTo(x: target - edges.inset) }   // el desplazamiento cuenta desde antes del margen
             }
             .padding(.horizontal, DS.Space.s2)
             .transition(.opacity)
@@ -183,7 +184,7 @@ struct PagingArrows: ViewModifier {
 
 extension View {
     /// C4: ‹ › al pasar el puntero por una fila horizontal (`PagingArrows`).
-    func pagingArrows() -> some View { modifier(PagingArrows()) }
+    func pagingArrows(position: Binding<ScrollPosition>? = nil) -> some View { modifier(PagingArrows(sharedPosition: position)) }
 }
 
 extension DS {

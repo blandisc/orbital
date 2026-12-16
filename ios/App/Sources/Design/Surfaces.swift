@@ -169,7 +169,7 @@ struct DSLoadingSheen: ViewModifier {
         else if reduceMotion || !ThisDevice.ambientMotion { content.opacity(DS.Sheen.dim) }
         else {
             content.overlay {
-                TimelineView(.animation) { time in
+                TimelineView(.animation(paused: reduceMotion)) { time in
                     let phase = time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: DS.Sheen.period) / DS.Sheen.period
                     GeometryReader { box in
                         let band = box.size.width * DS.Sheen.band

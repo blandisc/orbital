@@ -18,7 +18,7 @@ extension DesignRulesTests {
                 // Hasta la siguiente fila (o 45 renglones): su `.pagingArrows()` va al cerrar la `ScrollView`.
                 let next = lines[(i + 1)...].firstIndex { $0.contains("ScrollView(.horizontal") } ?? lines.count
                 let after = lines[i..<min(next, i + 45)].joined(separator: "\n")
-                XCTAssertTrue(after.contains(".pagingArrows()"),
+                XCTAssertTrue(after.contains(".pagingArrows()") || after.contains(".pagingArrows(position: $position)"),
                               "\(file.name):\(i + 1): una fila horizontal lleva `.pagingArrows()` (C4) o dice «sin flechas: <motivo>»")
             }
         }

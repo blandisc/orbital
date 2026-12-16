@@ -275,9 +275,6 @@ public final class HomeModel: ObservableModel {
         dressList()
         if let fetchedFavorites { favorites = fetchedFavorites }
         else if !linked { favorites = [] }      // ni favoritos
-        #if os(iOS) && !targetEnvironment(simulator)
-        Self.snapshotReleases(pastAirings, newAirings, linked: linked)
-        #endif
         if let newAirings { upcoming = newAirings; fetchedAirings = newAirings }
         if let pastAirings { recentAirings = pastAirings } else if !linked { recentAirings = [] }
     }
@@ -514,30 +511,3 @@ public enum FavoriteChange {
     static func read(_ note: Notification) -> Box? { note.userInfo?["change"] as? Box }
     final class Box: Sendable { let suggestion: Suggestion; let add: Bool; init(suggestion: Suggestion, add: Bool) { self.suggestion = suggestion; self.add = add } }
 }
-
-#if os(iOS) && !targetEnvironment(simulator)
-extension HomeModel {
-    /// Diagnóstico local de Inicio solicitado al lanzar desde Xcode. Sin cuenta, historial ni credenciales.
-    private static func snapshotReleases(_ past: [Airing]?, _ next: [Airing]?, linked: Bool) {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("orbital-releases.json")
-        guard ProcessInfo.processInfo.arguments.contains("-diagnose-releases") else {
-            try? FileManager.default.removeItem(at: url)
-            return
-        }
-        var rows: [JSON] = []
-        for a in (past ?? []) + (next ?? []) {
-            for (number, date) in a.episodeTimes.isEmpty ? [a.first: a.aired] : a.episodeTimes {
-                let show: JSON = ["title": .string(a.series.title), "network": .string(a.network), "ids": ["imdb": .string(a.series.imdb)]]
-                let episode: JSON = ["season": .int(a.season), "number": .int(number), "title": .string(a.episodeTitle)]
-                rows.append(["show": show, "episode": episode, "first_aired": .string(LibraryRules.iso(date.timeIntervalSince1970))])
-            }
-        }
-        let data: JSON = ["linked": .bool(linked), "futureOK": .bool(next != nil), "recentOK": .bool(past != nil), "rows": .array(rows)]
-        try? data.serialized().write(to: url, options: [.atomic, .completeFileProtection])
-        Task {
-            try? await Task.sleep(for: .seconds(240))
-            try? FileManager.default.removeItem(at: url)
-        }
-    }
-}
-#endif

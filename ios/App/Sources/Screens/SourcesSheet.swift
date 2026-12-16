@@ -200,7 +200,7 @@ struct SourcesSheet: View {
             }
             .padding(.horizontal, DS.Space.s4)
             ScrollView {
-                VStack(spacing: DS.Space.s2) {   // ds-exception: renglones de la lista de versiones, no secciones de pantalla
+                VStack(spacing: DS.Layout.titleToContent) {
                     if model.isLoading { VersionsSkeleton() }   // la forma de lo que viene, no una ruedita sola
                     // V4: sin ninguna versión, la causa de la tabla de «Ver» con su salida, no un aviso suelto.
                     if !model.isLoading, let cause = model.emptyCause {
@@ -249,7 +249,7 @@ struct SourcesSheet: View {
         .environment(\.choiceSheet, true)
         .background { Color.clear.playerSheetGlass(in: Rectangle(), choice: true).ignoresSafeArea() }
         .playerSheetTint(art: cover)
-        .presentationBackground(.clear)
+        .presentationBackground(.clear)   // ds-exception: el vidrio de playerSheetGlass ya cubre la hoja, evitar dos capas
         .task {
             model.playerOpen = { HardwareVolumeButtons.yieldsToPlayer }   // con el reproductor abierto no se revisa el audio de nada
             await model.load(onCellular: env.connectivity.isCellular)

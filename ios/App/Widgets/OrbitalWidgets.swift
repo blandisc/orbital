@@ -47,28 +47,37 @@ struct DownloadLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 0) {
                         batchTitle(context.state).font(DS.font(.md, weight: .semibold)).lineLimit(1)
-                        nowLine(context.state).font(DS.font(.sm)).foregroundStyle(.secondary).lineLimit(1)
+                        if showsDetail(context.state) {
+                            nowLine(context.state).font(DS.font(.sm)).foregroundStyle(.secondary).lineLimit(1)
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .environment(\.locale, Locale(identifier: context.state.language))
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: DS.Space.s1) {
-                        BatchBar(state: context.state)
-                        subtitleText(context.state).font(DS.font(.sm)).foregroundStyle(.secondary).lineLimit(1)
+                        if !context.state.done { BatchBar(state: context.state) }
+                        if context.state.waiting || context.state.done || context.state.fraction >= 1 {
+                            subtitleText(context.state).font(DS.font(.sm)).foregroundStyle(.secondary).lineLimit(1)
+                        }
                     }
                     .padding(.horizontal, DS.Space.s1)
                     .environment(\.locale, Locale(identifier: context.state.language))
                 }
             } compactLeading: {
-                ActivityPoster(file: context.state.poster, width: DS.Space.s6, game: context.state)
+                Image(systemName: context.state.game ? "gamecontroller.fill" : "arrow.down").font(DS.font(.sm, weight: .semibold)).accessibilityLabel(Text("Descargas"))
             } compactTrailing: {
                 // Un anillo chico y blanco que se llena (con la app en segundo plano, solo hasta la hora estimada); al terminar,
                 // la palomita. Antes: el porcentaje, que en segundo plano se volvía una cuenta regresiva que estiraba la isla.
                 compactProgress(context.state)
             } minimal: {
-                Image(systemName: context.state.done ? "checkmark" : context.state.game ? "gamecontroller.fill" : "arrow.down").font(DS.font(.sm, weight: .bold))
-                    .foregroundStyle(context.state.done ? DS.good : DS.paper)
+                ZStack {
+                    compactProgress(context.state)
+                    if !context.state.done {
+                        Image(systemName: "arrow.down").font(DS.font(.sm, weight: .semibold))
+                    }
+                }
+                .accessibilityLabel(Text("Descargas"))
             }
             .widgetURL(link(context.state))
         }
@@ -77,7 +86,7 @@ struct DownloadLiveActivity: Widget {
     private func link(_ s: DownloadActivityAttributes.ContentState) -> URL { s.game ? WidgetLink.gameDownloadsURL : WidgetLink.downloadsURL }
 
     func lockCard(_ state: DownloadActivityAttributes.ContentState) -> some View {
-        HStack(spacing: DS.Space.s4) {
+        HStack(spacing: DS.Space.s2 + DS.Space.s1) {
             ActivityPoster(file: state.poster, width: DS.Widget.activityPoster, game: state)
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 HStack(spacing: DS.Space.s1) {
@@ -88,15 +97,16 @@ struct DownloadLiveActivity: Widget {
                 }
                 .font(DS.font(.sm, weight: .semibold)).foregroundStyle(state.waiting ? DS.onArtSecondary : DS.accent)
                 batchTitle(state).font(DS.font(.lg, weight: .semibold)).foregroundStyle(DS.paper)
-                if state.total > 1 || (!state.detail.isEmpty && state.detail != state.title) || (state.game && state.expected > 0) {
+                if showsDetail(state) {
                     nowLine(state).font(DS.font(.sm)).foregroundStyle(DS.onArtSecondary)
                 }
                 if !state.done { BatchBar(state: state) }
-                subtitleText(state).font(DS.font(.sm)).foregroundStyle(state.waiting ? DS.warning : DS.onArtSecondary)
+                if state.done || state.waiting || state.fraction >= 1 {
+                    subtitleText(state).font(DS.font(.sm)).foregroundStyle(state.waiting ? DS.warning : DS.onArtSecondary)
+                }
             }.lineLimit(1)
         }
-        .padding(.horizontal, DS.Space.s4)
-        .padding(.vertical, DS.Space.s2 + DS.Space.s1)
+        .padding(DS.Space.s2 + DS.Space.s1)
     }
 
 
@@ -105,6 +115,16 @@ struct DownloadLiveActivity: Widget {
         if s.done, s.total > 1 { return s.game ? Text("\(s.total) listos para jugar") : Text("\(s.total) listas para ver") }
         if s.otherTitles > 0 { return Text("\(Text(verbatim: s.title)) y \(s.otherTitles) más") }
         return Text(verbatim: s.title)
+    }
+
+    private func showsDetail(_ s: DownloadActivityAttributes.ContentState) -> Bool {
+        if s.total > 1 { return !s.done && (!s.detail.isEmpty || s.otherTitles > 0) }
+        return (!s.detail.isEmpty && s.detail != s.title) || (s.game && !s.done && s.expected > 0)
+    }
+
+    /// El 100 % solo llega con la confirmación de que el archivo se guardó.
+    private func progressText(_ value: Double) -> String {
+        String(min(99, max(0, Int(value * 100)))) + "%"
     }
 
     /// «2 de 5» con varias; con una sola, el porcentaje de siempre.
@@ -120,36 +140,25 @@ struct DownloadLiveActivity: Widget {
         if s.game, !s.done, s.total <= 1, s.expected > 0 {
             return Text("\(Text(verbatim: detail)) · \(gigabytes(s.written, s.language)) de \(gigabytes(s.expected, s.language))\u{00A0}GB")
         }
-        if s.total > 1 && !s.done { return Text("ahora: \(Text(verbatim: detail)) · \(Text(verbatim: "\(Int((s.current * 100).rounded())) %"))") }
+        if s.total > 1 && !s.done { return Text(verbatim: detail + " · " + progressText(s.current)) }
         return Text(verbatim: detail)
     }
 
-    /// La barra: con la app en segundo plano avanza sola hasta la hora estimada; si no, la fracción que mandó la app.
-    @ViewBuilder private func bar(_ state: DownloadActivityAttributes.ContentState) -> some View {
-        if !state.done, let start = state.estimateStart, let end = state.estimateEnd, end > start {
-            ProgressView(timerInterval: start...end, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-        } else {
-            ProgressView(value: state.fraction)
-        }
-    }
-
-    /// «Fin estimado · 10:42» mientras avanza sola; si no, lo de siempre.
     private func subtitleText(_ state: DownloadActivityAttributes.ContentState) -> Text {
-        if !state.done, !state.waiting, let end = state.estimateEnd {
-            return Text("Fin estimado · \(end.formatted(Date.FormatStyle(locale: Locale(identifier: state.language)).hour().minute()))")
-        }
-        return Text(subtitle(state))
+        if state.done { return state.game ? Text("Listo para jugar sin la TV") : Text("Disponible sin conexión") }
+        if state.waiting { return Text("En espera") }
+        return Text("Guardando…")
     }
 
     private func percent(_ state: DownloadActivityAttributes.ContentState) -> some View {
         Group {
             if state.done { Image(systemName: "checkmark.circle.fill").foregroundStyle(DS.good) }
             // En segundo plano, lo que falta en cuenta regresiva (el porcentaje se quedaría congelado), con ancho fijo.
-            else if let end = state.estimateEnd, end > .now {
+            else if !state.waiting, let end = state.estimateEnd, end > .now {
                 Text(timerInterval: Date.now...end, countsDown: true).monospacedDigit().multilineTextAlignment(.trailing)
                     .frame(width: DS.Widget.timerWidth, alignment: .trailing)
             }
-            else { Text(state.fraction, format: .percent.precision(.fractionLength(0))).monospacedDigit() }
+            else { Text(verbatim: progressText(state.fraction)).monospacedDigit() }
         }
     }
 
@@ -158,7 +167,7 @@ struct DownloadLiveActivity: Widget {
             Image(systemName: "checkmark.circle.fill").font(DS.font(.sm, weight: .bold)).foregroundStyle(DS.good)
         } else {
             Group {
-                if let start = state.estimateStart, let end = state.estimateEnd, end > start {
+                if !state.waiting, let start = state.estimateStart, let end = state.estimateEnd, end > start {
                     ProgressView(timerInterval: start...end, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
                 } else {
                     ProgressView(value: state.fraction)
@@ -174,13 +183,7 @@ struct DownloadLiveActivity: Widget {
         (Double(bytes) / 1_000_000_000).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: language)))
     }
 
-    private func subtitle(_ state: DownloadActivityAttributes.ContentState) -> LocalizedStringKey {
-        if state.done, state.game { return "Listo para jugar sin la TV" }
-        if state.done { return "Disponible sin conexión" }
-        if state.waiting { return "En espera" }   // en pausa o esperando red
-        if state.total > 1 { return "\(state.finished) de \(state.total) listas" }
-        return state.remaining > 1 ? "Faltan \(state.remaining)" : "Descargando…"
-    }
+
 }
 
 /// El póster de lo que baja (lo dejó la app en el App Group); sin él, la flecha de descarga.

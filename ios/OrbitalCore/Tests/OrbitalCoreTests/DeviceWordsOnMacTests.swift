@@ -82,7 +82,7 @@ final class DeviceWordsOnMacTests: XCTestCase {
     /// reproductor decía «No cabe en tu iPhone»). Solo se quedan sin ella los de juegos y de la TV, que la Mac y el iPad no ven
     /// (no se conectan a la TV).
     static let onlyOnThePhone: Set<String> = [
-        "%@ en tu iPhone", "%@ ya está en tu iPhone", "%@, en tu iPhone", "%lld en tu iPhone", "%lld juegos ya están en tu iPhone",
+        "Listo para jugar en tu iPhone sin la TV.", "%@ en tu iPhone", "%@ ya está en tu iPhone", "%@, en tu iPhone", "%lld en tu iPhone", "%lld juegos ya están en tu iPhone",
         "Actualiza Orbital en este iPhone para usar esto.", "Bajar al iPhone",
         "En este aparato, Orbital no controla la TV. Usa tu iPhone.", "En este iPhone",
         "Esperando a tu iPhone · desbloquéalo cerca de tu Mac",   // Switch: tu Mac lo instala en tu iPhone, también desde el iPad

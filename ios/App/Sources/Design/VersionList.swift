@@ -55,7 +55,7 @@ struct VersionListLink: View {
                 .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(MediaPress())
+        .buttonStyle(DSPressStyle(media: true))
         .accessibilityIdentifier("sources-all")
     }
 }

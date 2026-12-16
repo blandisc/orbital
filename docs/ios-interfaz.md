@@ -866,6 +866,7 @@ el ámbar junto con la forma, nunca el color solo. La misma `testOneIconPerIdea`
 | Repartido por décadas (una de cada época) | `calendar.day.timeline.left` (`DS.Symbol.spreadDecades`) | Filtro avanzado › Época |
 | Elige entre tres (tres carteles lado a lado) | `rectangle.split.3x1` (`DS.Symbol.decideTrio`) | «Decide por mí», su primera pestaña |
 | Desliza y guarda (el mazo) | `rectangle.portrait.on.rectangle.portrait.angled` (`DS.Symbol.decideDeck`) | «Decide por mí», su segunda pestaña |
+| Limpiar filtros | `eraser` (`DS.Symbol.clearFilters`) | Quita los filtros activos |
 | Filtros (abre la hoja de filtros) | `slider.horizontal.3` (`DS.Symbol.refine`) | «Decide por mí», el botón «Filtros» de las dos pestañas y lo de afinar en la línea de lo puesto |
 | Duración | `clock` (`DS.Symbol.filterTime`) | «Decide por mí» › Filtros › Duración, y en la línea de lo puesto |
 | Ánimo (sin elegir) | `face.smiling` (`DS.Symbol.filterMood`) | Lo mismo; elegido, el ícono de su ánimo |
@@ -2533,3 +2534,6 @@ entre los dos pasos, el juego se quedaba sin su archivo. Lo cuida `DesignRulesTe
 - En las actividades de TV y descargas, identificar primero la actividad, destacar el título y reservar el turquesa para la luna y el avance activo. La pausa conserva el tiempo, el directo oculta la barra y la descarga terminada omite el porcentaje.
 - En un aviso de contenido, título de la obra primero, episodio cuando existe y estado o acción en el cuerpo. Conservar las acciones nativas y la entrega silenciosa donde corresponda.
 - En Inicio, una serie puede ocupar dos posiciones, la última emisión a la izquierda de Hoy y la siguiente a la derecha. Respetar el desplazamiento manual.
+- Con dos actividades, TV usa una pantalla y Descargas una flecha dentro del avance. En bloqueo, las teclas tienen 36 pt visibles y 44 pt táctiles. El póster de TV mide 68 × 102 pt y comparte borde inferior con las teclas.
+- El enlace explícito gana al volver desde segundo plano. Solo la tarea continua de iOS carece de enlace y tiene un regreso diferido. Cancelarlo al pedir otra ruta y mientras se ve el control remoto. No cerrar la hoja si ya se estaba en Descargas.
+- Una sola posición gobierna «Hoy» y las flechas de la fila, también con el ratón. Al entrar queda a la vista el último episodio emitido y el siguiente.
