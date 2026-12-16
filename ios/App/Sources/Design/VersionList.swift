@@ -63,11 +63,34 @@ struct VersionListLink: View {
 /// La misma jerarquía en cada idioma. Cada pantalla aporta su acción y menú.
 struct VersionLanguageList<Row: View>: View {
     let rows: [LanguageRow]
+    let more: [LanguageRow]
+    let uiLanguage: String
+    let activeCode: String?
     @ViewBuilder let row: (LanguageRow, VersionOption) -> Row
+    @State private var expanded = false
+
+    private func group(_ items: [LanguageRow]) -> some View {
+        VersionGroup(inset: DSListRow.textInset, boxed: false) {
+            ForEach(items) { item in ForEach(item.options) { row(item, $0) } }
+        }
+    }
 
     var body: some View {
-        VersionGroup(inset: DSListRow.textInset, boxed: false) {
-            ForEach(rows) { item in ForEach(item.options) { row(item, $0) } }
+        // El audio elegido sigue a la vista aunque proceda de «Más idiomas».
+        let pinned = more.filter { $0.code == activeCode }
+        let rest = more.filter { $0.code != activeCode }
+        group(rows + pinned)
+        if !rest.isEmpty {
+            DisclosureGroup(isExpanded: $expanded) {
+                group(rest)
+            } label: {
+                let names = rest.map { LanguageFlags.flagged(VersionText.inline(VersionText.name($0.code, uiLanguage), uiLanguage), $0.code) }
+                Text("\(Text("Más idiomas · "))\(Text.withFlagImages(names.joined(separator: ", ")))")
+                    .font(DS.TextRecipe.secondary.font).foregroundStyle(DS.text)
+                    .frame(minHeight: DS.Size.touchTarget, alignment: .leading)
+            }
+            .padding(.horizontal, DS.Space.s2)
+            .tint(DS.textMuted)
         }
     }
 }
@@ -124,30 +147,40 @@ struct VersionListRow<Menu: View>: View {
 
     private func tr(_ key: String) -> String { Strings.tr(key, language: uiLanguage) }
 
+    /// El audio que sonará al tocar va primero. Los demás quedan en un segundo plano.
+    private func audioHeading(_ name: String) -> Text {
+        let title = Text(verbatim: name)
+        guard let other = option.alsoHas.first else { return title }
+        let count = option.alsoHas.count > 1 ? " +\(option.alsoHas.count - 1)" : ""
+        let extra = VersionText.name(other, uiLanguage) + count
+        let secondary = Text("  ·  \(Text.flag(other))\(Text(verbatim: extra))")
+            .font(DS.TextRecipe.secondary.font).foregroundStyle(DS.textMuted)
+        return Text("\(title)\(secondary)")
+    }
+
     var body: some View { bodyContent.pointerHover(.highlight) }
     @ViewBuilder private var bodyContent: some View {
         let marks = VersionMark.marks(option, cloud: cloud, service: service, tr)
         let language = option.showsLanguage ? VersionText.name(code, uiLanguage) : tr("No dice idioma")
-        let extras = option.alsoHas.prefix(1).map { LanguageFlags.flagged(VersionText.name($0, uiLanguage), $0) }
-        let more = option.alsoHas.count > 1 ? " +\(option.alsoHas.count - 1)" : ""
-        let heading = ([language] + extras).joined(separator: " · ") + more
+        let heading = audioHeading(language)
         let spokenLanguages = ([language] + option.alsoHas.map { VersionText.name($0, uiLanguage) }).joined(separator: ", ")
         let size = VersionText.size(option, locale: locale)
         let warning = marks.first(where: \.tip).map { AnyView(VersionMarkTip(mark: $0)) }
         let state = marks.filter { !$0.tip && ($0.symbol != DS.Symbol.instant || option.requested) }.map(\.words)
         let inference: String? = switch option.evidence {
         case .checked: tr("Comprobado")
-        case .name: option.unnamedSecondAudio ? tr("Segundo audio sin identificar") : tr("Lo dice el nombre")
-        case .original: tr("se supone")
+        case .name: option.unnamedSecondAudio ? tr("Segundo audio sin identificar") : tr("Según el nombre")
+        case .original: tr("Sin confirmar")
         case .sibling: tr("Lo trajo otro episodio")
-        case .site: tr("Lo dice el sitio")
+        case .site: tr("Según la fuente")
         default: nil
         }
         let recommendation = option.recommended && selected && !inPlayback && !option.refused && !option.otherTitle
             && option.showsLanguage && option.speed != .cloudMustDownload ? tr("Recomendada") : nil
-        let detail = (state + [inference, recommendation, size].compactMap { $0 }).joined(separator: " · ")
-        DSListRow(lead: .flag(option.showsLanguage ? code : "und"), title: Text.withFlagImages(heading).accessibilityLabel(Text(verbatim: spokenLanguages)),
-                  detail: detail.isEmpty ? nil : Text(verbatim: detail), quality: option.reportedQuality,
+        let facts = [recommendation, inference].compactMap { $0 }
+        let detail = (state + facts).joined(separator: " · ")
+        DSListRow(lead: .flag(option.showsLanguage ? code : "und"), title: heading.accessibilityLabel(Text(verbatim: spokenLanguages)),
+                  detail: detail.isEmpty ? nil : Text(verbatim: detail), quality: option.reportedQuality, fileSize: size, alignFlagToTitle: true,
                   mark: selected ? .check : .none,
                   identifier: "version-\(code)-\(option.quality)", action: action, trailing: warning, selected: selected,
                   hint: option.speed == .cloudMustDownload && !option.refused ? "Toca para pedirla. Mantén presionado para más." : "Mantén presionado para más.")

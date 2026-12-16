@@ -62,14 +62,19 @@ struct DSRowMetrics {
 /// `SettingsMenuRow`) son renglones de lista del sistema y comparten la columna del ícono con `DSRowLabel`.
 struct DSRowShape<Lead: View, Content: View, Trailing: View>: View {
     var metrics: DSRowMetrics
+    var alignLeadToTitle = false
     @ViewBuilder var lead: Lead
     @ViewBuilder var content: Content
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
         HStack(spacing: DS.Space.s2) {
-            lead
-            content
+            if alignLeadToTitle {
+                HStack(alignment: .firstTextBaseline, spacing: DS.Space.s2) { lead; content }
+            } else {
+                lead
+                content
+            }
             Spacer(minLength: metrics.gap)
             trailing
         }

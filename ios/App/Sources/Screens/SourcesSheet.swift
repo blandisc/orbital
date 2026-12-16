@@ -101,7 +101,6 @@ struct SourcesSheet: View {
     /// se medía a sí misma mientras se movía y subía y bajaba). Vuelve a calcularse al cambiar entre «por idioma» y «Todas».
     @State private var settled: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showsMore = false
     /// «Todas» (la lista completa y plana), desde el enlace del pie.
     @State private var showsAll = SourcesSheet.demoShowsAll
     /// `-demo-open sources-all`: la hoja ya en «Todas» (solo en las compilaciones de prueba; `Demo` no existe en la de tienda).
@@ -222,8 +221,6 @@ struct SourcesSheet: View {
                         AddonQuietLine(names: model.quiet) { Task { await model.retryQuiet(onCellular: env.connectivity.isCellular) } }
                             .padding(.top, DS.Space.s1)
                     }
-                    // V3 · «Todas» ya no es una pestaña: un enlace al pie (y de vuelta).
-                    if !model.isLoading, !model.ranked.isEmpty { allLink(model) }
                 }
             }
             .animation(DS.Motion.base(reduceMotion), value: loaded)   // el esqueleto se funde con la lista
@@ -235,6 +232,8 @@ struct SourcesSheet: View {
                 if settled == nil { settle() }
             }
             .onChange(of: showsAll) { Task { @MainActor in settle() } }   // un cambio, desde el alto de ahora
+            // La misma acción fija que en el reproductor. Siempre se puede regresar a «Por idioma».
+            if !model.isLoading, !model.ranked.isEmpty { allLink(model).padding(.horizontal, DS.Space.s4) }
             if env.connectivity.isCellular {
                 Text("Con datos móviles te avisamos antes de usar versiones de más de \(Int(env.services.appSettings.warnCellularOverGB)) GB.").recipe(.caption, color: DS.textFaint).padding(.horizontal, DS.Space.s4)
             }
@@ -375,23 +374,8 @@ struct SourcesSheet: View {
             VersionYoursRefused(language: Text.withFlagImages(LanguageFlags.flagged(VersionText.inline(VersionText.name(code, ui), ui), code)),
                                 service: env.services.debrid.service)
         }
-        VersionLanguageList(rows: model.languageRows) { row, option in
+        VersionLanguageList(rows: model.languageRows, more: model.moreLanguages, uiLanguage: ui, activeCode: selectedCode) { row, option in
             versionRow(row, option, model, ui)
-        }
-        if !model.moreLanguages.isEmpty {
-            DisclosureGroup(isExpanded: $showsMore) {
-                VersionGroup {
-                    ForEach(model.moreLanguages) { row in
-                        ForEach(row.options) { option in versionRow(row, option, model, ui) }
-                    }
-                }
-                .padding(.top, DS.Space.s2)
-            } label: {
-                Text("\(Text("Más idiomas · "))\(Text.withFlagImages(model.moreLanguages.map { LanguageFlags.flagged(VersionText.inline(Streams.versionLanguageName($0.code, in: ui), ui), $0.code) }.joined(separator: ", ")))")
-            }
-            .font(DS.TextRecipe.secondary.font).foregroundStyle(DS.text)
-            .padding(DS.Space.s2)
-            .tint(DS.textMuted)
         }
         // La de tu idioma ya va arriba («Hay latino, pero hay que pedirlo a la nube»): aquí no se repite.
         let toRequest = model.toRequest.filter { $0.id != model.yoursToRequest?.id }

@@ -34,6 +34,8 @@ struct DSListRow: View {
     let title: Text
     var detail: Text?
     var quality: String?
+    var fileSize: String?
+    var alignFlagToTitle = false
     var mark: SubtitleMark = .none
     /// Apagado (sin conexión): se ve tenue y no se toca.
     var dimmed = false
@@ -81,12 +83,13 @@ struct DSListRow: View {
     }
 
     private var label: some View {
-        DSRowShape(metrics: .panel) { leadView } content: {
+        DSRowShape(metrics: .panel, alignLeadToTitle: alignFlagToTitle) { leadView } content: {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 titleText.recipe(.labelLarge, color: dimmed ? DS.textFaint : DS.text)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 2).fixedSize(horizontal: false, vertical: true)
-                if typeSize.isAccessibilitySize, let quality {
-                    Text(verbatim: quality).recipe(.secondary, color: DS.textMuted)
+                if typeSize.isAccessibilitySize {
+                    let facts = [quality, fileSize].compactMap { $0 }.joined(separator: " · ")
+                    if !facts.isEmpty { Text(verbatim: facts).recipe(.secondary, color: DS.textMuted) }
                 }
                 if let detail {
                     detail.recipe(.footnote, color: dimmed ? DS.textFaint : DS.textMuted)
@@ -94,9 +97,12 @@ struct DSListRow: View {
                 }
             }
         } trailing: {
-            if let quality, !typeSize.isAccessibilitySize {
-                Text(verbatim: quality).recipe(.secondary, color: DS.textMuted)
-                    .monospacedDigit().fixedSize()
+            if !typeSize.isAccessibilitySize, quality != nil || fileSize != nil {
+                VStack(alignment: .trailing, spacing: DS.Space.s1) {
+                    if let quality { Text(verbatim: quality).recipe(.secondary, color: DS.text) }
+                    if let fileSize { Text(verbatim: fileSize).recipe(.footnote, color: DS.textMuted) }
+                }
+                .monospacedDigit().fixedSize()
             }
             if quality != nil || trailing == nil || selected { markView }
         }
@@ -115,7 +121,7 @@ struct DSListRow: View {
             case .symbol(let symbol):
                 Image(systemName: symbol).font(DS.TextRecipe.label.font).foregroundStyle(dimmed ? DS.textFaint : DS.textMuted)
             case .flag(let code):
-                if let flag = Text.flagMark(code) { flag.font(DS.TextRecipe.label.font).opacity(dimmed ? DS.Opacity.dimmed : 1) }
+                if let flag = Text.flagMark(code) { flag.font(alignFlagToTitle ? DS.TextRecipe.secondary.font : DS.TextRecipe.label.font).opacity(dimmed ? DS.Opacity.dimmed : 1) }
                 else { Image(systemName: "globe").font(DS.TextRecipe.label.font).foregroundStyle(DS.textMuted) }
             case .flags(let flags):
                 Text.withFlagImages(flags).font(DS.TextRecipe.label.font).opacity(dimmed ? DS.Opacity.dimmed : 1).accessibilityHidden(true)

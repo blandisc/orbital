@@ -37196,6 +37196,17 @@
         }
       }
     },
+    "Según el nombre": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the file name"
+          }
+        }
+      }
+    },
     "Según el título que elijas": {
       "extractionState": "manual",
       "localizations": {
@@ -37203,6 +37214,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Based on the title you pick"
+          }
+        }
+      }
+    },
+    "Según la fuente": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the source"
           }
         }
       }
@@ -38635,6 +38657,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not set up"
+          }
+        }
+      }
+    },
+    "Sin confirmar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unconfirmed"
           }
         }
       }

@@ -2,6 +2,38 @@ import XCTest
 
 /// El reproductor: botones con nombre y la hoja «Audio y subtítulos» (con su pestaña «Versión»).
 final class PlayerPanelUITests: XCTestCase {
+    private func checkVersionRows(_ app: XCUIApplication, name: String) {
+        let bilingual = app.buttons["version-es-419-4K"].firstMatch
+        let dual = app.buttons["version-es-419-1080p"].firstMatch
+        guard bilingual.waitForExistence(timeout: 12), dual.waitForExistence(timeout: 5) else {
+            XCTFail("Faltan las dos versiones anunciadas en latino")
+            return
+        }
+        XCTAssertTrue(bilingual.label.contains("Inglés"), bilingual.label)
+        XCTAssertFalse(dual.label.contains("Inglés"), dual.label)
+        XCTAssertGreaterThanOrEqual(bilingual.frame.height, 44)
+        XCTAssertEqual(bilingual.frame.minX, dual.frame.minX, accuracy: 1)
+        XCTAssertEqual(bilingual.frame.maxX, dual.frame.maxX, accuracy: 1)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testVersionsBeforePlaying() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-demo-versions", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-title", "movie:tt22022452", "-demo-open", "sources"]
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        checkVersionRows(app, name: "Ficha")
+        let all = app.buttons["sources-all"]
+        XCTAssertTrue(all.waitForHittable(timeout: 6))
+        all.tap()
+        XCTAssertTrue(all.waitForHittable(timeout: 6))
+        all.tap()
+        XCTAssertTrue(app.buttons["version-es-419-4K"].firstMatch.waitForExistence(timeout: 8))
+    }
+
     func testAudioAndSubtitlesOpensFromTheSubtitleButtonWithItsVersionTab() {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-demo-versions", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-title", "movie:tt22022452", "-demo-open", "play"]
@@ -19,6 +51,7 @@ final class PlayerPanelUITests: XCTestCase {
         XCTAssertTrue(app.buttons["subtitle-dock-read"].exists)
         versionTab.tap()
         XCTAssertTrue(app.buttons["sources-all"].waitForExistence(timeout: 8))
+        checkVersionRows(app, name: "Reproductor")
         app.buttons["subtitle-dock-read"].tap()
         let done = app.buttons["subtitle-dock-done"]
         XCTAssertTrue(done.waitForHittable(timeout: 5))

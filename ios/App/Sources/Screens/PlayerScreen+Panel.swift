@@ -209,7 +209,7 @@ extension PlayerScreen {
                 let playingRows = (rows.main + rows.more).filter { row in row.options.contains { $0.id == model.source?.index } }
                 let audio = model.snapshot.audioTracks.first { $0.id == model.shownAudio }.flatMap(TrackChooser.audioCode) ?? model.source?.pickedLanguage
                 let playingCode = (playingRows.first { $0.code == audio } ?? playingRows.first)?.code
-                VersionLanguageList(rows: rows.main + rows.more) { row, option in
+                VersionLanguageList(rows: rows.main, more: rows.more, uiLanguage: ui, activeCode: playingCode) { row, option in
                     VersionListRow(option: option, code: row.code, uiLanguage: ui,
                                    selected: option.id == model.source?.index && playingCode == row.code, inPlayback: true,
                                    service: env.services.debrid.service, action: { pickSource(option.id, model, language: option.showsLanguage ? row.code : nil) }) {
