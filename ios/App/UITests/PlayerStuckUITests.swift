@@ -71,8 +71,24 @@ final class PlayerStuckUITests: XCTestCase {
         // En menos de un minuto da paso sola a otra: se espera a que se vaya la carga, con el minuto como tope.
         XCTAssertTrue(app.buttons["Cargando"].waitForDisappearance(timeout: max(5, 65 - Date().timeIntervalSince(start))), "dio paso a otra en menos de un minuto")
         shot("a2-sonando")
-        app.tap(); app.buttons["player-close"].waitForHittable(timeout: 3); shot("a3-controles")
-        XCTAssertTrue(app.buttons["Pausa"].waitForExistence(timeout: 5), "ya suena otra versión")
+        // El cambio automático ya puede mostrar los controles. Tocar sin mirar los ocultaba.
+        XCTAssertTrue(button(app, "Pausa").isHittable, "ya suena otra versión")
+        shot("a3-controles")
+        let scrub = app.descendants(matching: .any)["player-scrub"]
+        func seconds() -> Int? {
+            guard scrub.exists, let label = scrub.value as? String,
+                  let elapsed = label.components(separatedBy: " / ").first else { return nil }
+            let parts = elapsed.split(separator: ":").compactMap { Int($0) }
+            guard parts.count >= 2 else { return nil }
+            return parts.reduce(0) { $0 * 60 + $1 }
+        }
+        let first = try XCTUnwrap(seconds())
+        let limit = Date().addingTimeInterval(8)
+        while Date() < limit {
+            if !scrub.exists { _ = button(app, "Pausa") }
+            if let current = seconds(), current > first { return }
+        }
+        XCTFail("La versión de reemplazo no avanzó")
     }
 
     /// El peor caso de abajo en vertical: el video hasta arriba (la barra de ✕ baja con los controles), la tarjeta de «Siguiente

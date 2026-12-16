@@ -89,7 +89,7 @@ struct TVLockCard: View {
                     else if state.duration > 0 {
                         let time = state.end.formatted(Date.FormatStyle(locale: Locale(identifier: state.language)).hour().minute())
                         ViewThatFits(in: .horizontal) {
-                            Text("Termina a las \(time)")
+                            Text("termina a las \(time)")
                             Label(time, systemImage: "clock")
                         }
                     }

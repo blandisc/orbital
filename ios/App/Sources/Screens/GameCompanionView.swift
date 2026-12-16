@@ -92,9 +92,9 @@ enum CompanionAlerts {
         guard env.services.kv.data(key) == nil else { return }
         env.services.kv.set(key, data: Data([1]))
         let language = env.services.appSettings.uiLanguage
-        env.notify(format: "A la consola le queda %lld %%", percent, detail: "Conéctala antes de que se apague", tone: .warn)
+        env.notify(format: "A la consola le queda %lld%%", percent, detail: "Conéctala antes de que se apague", tone: .warn)
         notify(id: key, title: Strings.tr("Batería baja en la consola", language: language),
-               body: String(format: Strings.tr("Queda un %lld %%. Conecta la consola a la corriente.", language: language), percent), at: nil)
+               body: String(format: Strings.tr("Queda un %lld%%. Conecta la consola a la corriente.", language: language), percent), at: nil)
     }
 
     /// Cerraste el juego (o cambiaste a otro): su temporizador ya no suena (antes llegaba «Se cumplió tu tiempo» de un juego

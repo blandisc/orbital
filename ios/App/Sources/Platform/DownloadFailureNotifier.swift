@@ -43,7 +43,7 @@ enum DownloadFailureNotifier {
         content.title = AppEnvironment.shared.services.titleNames.name(item.title, id: item.metaID, kind: item.kind)
         if !item.subtitle.isEmpty { content.subtitle = item.subtitle }
         if let progress = item.progress, progress > 0 {
-            content.body = String(format: Strings.tr("Descarga detenida al %lld %%. Reintenta o elige otra versión.", language: language), Int64(progress * 100))
+            content.body = String(format: Strings.tr("Descarga detenida al %lld%%. Reintenta o elige otra versión.", language: language), Int64(progress * 100))
         } else {
             content.body = Strings.tr("La descarga no empezó. Reintenta o elige otra versión.", language: language)
         }

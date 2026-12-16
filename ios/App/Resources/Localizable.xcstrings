@@ -2793,13 +2793,13 @@
         }
       }
     },
-    "A la consola le queda %lld %%": {
+    "A la consola le queda %lld%%": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The console has %lld %% left"
+            "value": "The console has %lld%% left"
           }
         }
       }
@@ -11103,7 +11103,7 @@
         }
       }
     },
-    "Descarga detenida al %lld %%. Reintenta o elige otra versión.": {
+    "Descarga detenida al %lld%%. Reintenta o elige otra versión.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -33271,7 +33271,7 @@
         }
       }
     },
-    "Queda un %lld %%. Conecta la consola a la corriente.": {
+    "Queda un %lld%%. Conecta la consola a la corriente.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -41394,17 +41394,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trending on %@"
-          }
-        }
-      }
-    },
-    "Termina a las %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ends at %@"
           }
         }
       }
