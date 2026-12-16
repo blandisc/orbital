@@ -20,6 +20,7 @@ public struct Source: Sendable, Equatable, Identifiable {
     /// mismo sin variantes («es»), para lo que no distingue latino de castellano.
     public var audio: [AudioLanguage] = []
     public var release = ""
+    public var dualGuesses: Set<String> = []   // Para ordenar. «Dual» no nombra la otra pista.
     public var tags: [String] = []
     public var score = 0.0
     public var binge: String?      // behaviorHints.bingeGroup: misma calidad e idioma en el siguiente episodio
@@ -357,7 +358,7 @@ public enum Streams {
     /// El audio de una versión con cómo lo sabemos, de su nombre, su archivo, su sitio y las marcas de Torrentio (la última
     /// línea: banderas, «Dual Audio»…), como `parse` de la TV. Sin nada que lo diga, el idioma original del título (si se sabe;
     /// si no, inglés «se supone»).
-    public static func audio(name: String, description: String, filename: String, site: String, origin: TitleOrigin?) -> [AudioLanguage] {
+    public static func audio(name: String, description: String, filename: String, site: String, origin: TitleOrigin?, guessed: (String) -> Void = { _ in }) -> [AudioLanguage] {
         let lines = description.components(separatedBy: "\n")
         let last = lines.last ?? ""
         let marked = lines.count > 1 && (matches(flagPattern, last) || matches(marksPattern, last))
@@ -365,12 +366,12 @@ public enum Streams {
             .joined(separator: "\n")
         // Peerflix pone la bandera en el nombre («Peerflix 🇪🇸 1080p»): cuenta como una marca más (solo en el iPhone).
         let marks = ([marked ? last : ""] + allMatches(flagPattern, name) + [cometFlags(description)]).joined(separator: " ")
-        return audioLanguages(words, marks: marks, site: site, original: origin?.originalCode)
+        return audioLanguages(words, marks: marks, site: site, original: origin?.originalCode, guessed: guessed)
     }
 
     /// Los idiomas de AUDIO y cómo lo sabemos (`audio_languages` de la TV, de 405 fuentes reales): las banderas de Torrentio
     /// mezclan audio y subtítulos; un nombre que lista subtítulos no habla del audio; «Dual» es el original más un doblaje.
-    static func audioLanguages(_ words: String, marks: String = "", site: String = "", original: String? = nil) -> [AudioLanguage] {
+    static func audioLanguages(_ words: String, marks: String = "", site: String = "", original: String? = nil, guessed: (String) -> Void = { _ in }) -> [AudioLanguage] {
         var found: [AudioLanguage] = []
         func level(_ code: String) -> Int { found.first { $0.code == code }?.evidence.level ?? 0 }
         func put(_ code: String, _ how: AudioLanguage.Evidence) {
@@ -410,8 +411,9 @@ public enum Streams {
         }
         if dualAudio || matches(dualPattern, audioWords) {
             // «Dual»: el original y un doblaje (en anime, japonés + inglés). Sin saber el original, inglés supuesto.
+            if level(original ?? "en") < AudioLanguage.Evidence.name.level { guessed(original ?? "en") }
             put(original ?? "en", original == nil ? .unknown : .name)
-            if let original, original != "en", !found.contains(where: { $0.code != original && $0.evidence.level >= 4 }) { put("en", .name) }
+            if let original, original != "en", !found.contains(where: { $0.code != original && $0.evidence.level >= 4 }) { if level("en") < 4 { guessed("en") }; put("en", .name) }
         }
         if level("es") >= AudioLanguage.Evidence.name.level, let dub = simpsonsDub(audioWords), level(dub) == 0 { put(dub, .name) }   // «Homer ama a Flanders»
         if level("es") > 0, spanishVariants.contains(where: { level($0) >= level("es") }) { _ = pop("es") }   // «SPANiSH.LATiNO»: ya se sabe cuál
@@ -494,7 +496,10 @@ public enum Streams {
         src.release = first.isEmpty ? filename : first   // M2: sin descripción, el nombre del archivo que declara
         src.tags = tagPatterns.filter { matches($0.1, blob) }.map(\.0)
         // El audio y cómo lo sabemos; lo comprobado al verla (sus pistas reales) gana a todo. Pone «Latino» / «Castellano» primero.
-        src.setAudio(checked ?? audio(name: name, description: description, filename: filename, site: src.site, origin: origin))
+        var guesses = Set<String>()
+        let tracks = checked ?? audio(name: name, description: description, filename: filename, site: src.site, origin: origin, guessed: { guesses.insert($0) })
+        src.setAudio(tracks)
+        src.dualGuesses = guesses
         src.originalLanguage = origin?.originalCode
         if Self.otherTitle(release: first, year: origin?.year) { src.tags.append(Self.otherTitleTag) }
         return src

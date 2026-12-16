@@ -11,6 +11,25 @@ final class VersionRowsTests: XCTestCase {
         return Streams.parse(stream, addon: "Torrentio", transportURL: "", index: i, origin: TitleOrigin(language: "en", country: "United States", year: 2024))
     }
 
+    func testOnlyExplicitExtraTracksAreListedOnce() {
+        var item = source(1, "1080p", "IntensaMente.2.2024.1080p-Dual-Lat", gb: 2.93, site: "Cinecalidad")
+        func option(_ evidence: AudioLanguage.Evidence) -> VersionOption {
+            SourcesModel.option(item, code: "es-419", evidence: evidence, limitGB: 5, recommended: true)
+        }
+        XCTAssertTrue(option(.name).unnamedSecondAudio)
+        XCTAssertEqual(option(.name).alsoHas, [])
+        item = source(2, "4k", "Inside.Out.2.2024.2160p.WEB-DL.ENG.LATINO", gb: 17.72, site: "TorrentGalaxy")
+        XCTAssertEqual(option(.name).alsoHas, ["en"])
+        item.audio = [.init("es-419", .name), .init("en", .original), .init("ja", .maybe)]
+        XCTAssertEqual(option(.name).alsoHas, [])
+        item.audio += [.init("en", .name), .init("en", .name)]
+        XCTAssertEqual(option(.name).alsoHas, ["en"])
+        XCTAssertFalse(option(.name).unnamedSecondAudio)
+        item.audio += [.init("fr", .checked)]
+        XCTAssertEqual(option(.checked).alsoHas, ["fr"])
+        XCTAssertFalse(option(.checked).unnamedSecondAudio)
+    }
+
     func testOrderingBucketsAreNotPlaybackFacts() throws {
         func option(_ name: String) throws -> VersionOption {
             let input: JSON = .object(["name": .string("Torrentio"), "title": .string(name),

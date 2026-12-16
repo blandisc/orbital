@@ -128,10 +128,16 @@ struct VersionListRow<Menu: View>: View {
     @ViewBuilder private var bodyContent: some View {
         let marks = VersionMark.marks(option, cloud: cloud, service: service, tr)
         let language = option.showsLanguage ? VersionText.name(code, uiLanguage) : tr("No dice idioma")
+        let extras = option.alsoHas.prefix(1).map { LanguageFlags.flagged(VersionText.name($0, uiLanguage), $0) }
+        let more = option.alsoHas.count > 1 ? " +\(option.alsoHas.count - 1)" : ""
+        let heading = ([language] + extras).joined(separator: " · ") + more
+        let spokenLanguages = ([language] + option.alsoHas.map { VersionText.name($0, uiLanguage) }).joined(separator: ", ")
         let size = VersionText.size(option, locale: locale)
         let warning = marks.first(where: \.tip).map { AnyView(VersionMarkTip(mark: $0)) }
         let state = marks.filter { !$0.tip && ($0.symbol != DS.Symbol.instant || option.requested) }.map(\.words)
         let inference: String? = switch option.evidence {
+        case .checked: tr("Comprobado")
+        case .name: option.unnamedSecondAudio ? tr("Segundo audio sin identificar") : tr("Lo dice el nombre")
         case .original: tr("se supone")
         case .sibling: tr("Lo trajo otro episodio")
         case .site: tr("Lo dice el sitio")
@@ -140,7 +146,7 @@ struct VersionListRow<Menu: View>: View {
         let recommendation = option.recommended && selected && !inPlayback && !option.refused && !option.otherTitle
             && option.showsLanguage && option.speed != .cloudMustDownload ? tr("Recomendada") : nil
         let detail = (state + [inference, recommendation, size].compactMap { $0 }).joined(separator: " · ")
-        DSListRow(lead: .flag(option.showsLanguage ? code : "und"), title: Text(verbatim: language),
+        DSListRow(lead: .flag(option.showsLanguage ? code : "und"), title: Text.withFlagImages(heading).accessibilityLabel(Text(verbatim: spokenLanguages)),
                   detail: detail.isEmpty ? nil : Text(verbatim: detail), quality: option.reportedQuality,
                   mark: selected ? .check : .none,
                   identifier: "version-\(code)-\(option.quality)", action: action, trailing: warning, selected: selected,

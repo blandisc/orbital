@@ -4,29 +4,26 @@ import XCTest
 final class PlayerPanelUITests: XCTestCase {
     func testAudioAndSubtitlesOpensFromTheSubtitleButtonWithItsVersionTab() {
         let app = XCUIApplication()
-        app.launchArguments = ["-demo", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-title", "series:tt0386676", "-demo-open", "play"]
+        app.launchArguments = ["-demo", "-demo-versions", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-title", "movie:tt22022452", "-demo-open", "play"]
         XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
         app.launch()
-        _ = app.buttons["Cargando"].waitForDisappearance(timeout: 20)
-        // Una sola entrada: el botón de subtítulos de la barra (ya no hay «Audio y subtítulos» en el «⋯»).
+        _ = app.buttons["player-loading"].waitForDisappearance(timeout: 20)
         let subtitles = app.buttons["player-next-subtitle"]
-        if !subtitles.waitForExistence(timeout: 3) { app.tap() }
-        XCTAssertTrue(subtitles.waitForExistence(timeout: 10), "el botón de subtítulos está en la barra")
+        for _ in 0..<3 where !subtitles.waitForHittable(timeout: 2) { app.tap() }
+        XCTAssertTrue(subtitles.waitForHittable(timeout: 10))
         subtitles.tap()
-        // En horizontal, a la derecha con dos pestañas fijas: «Audio y subtítulos» y «Versión».
-        let versionTab = app.buttons["Versión"]
-        XCTAssertTrue(versionTab.waitForExistence(timeout: 5), "abre «Audio y subtítulos» con su pestaña «Versión»")
-        XCTAssertTrue(app.buttons["Audio y subtítulos"].exists)
-        XCTAssertTrue(versionTab.waitForHittable(timeout: 5))   // que el panel termine de entrar: un toque a media animación no cae
-        app.waitForSettled(timeout: 5)
+        let versionTab = app.buttons["subtitle-dock-version-tab"]
+        guard versionTab.waitForHittable(timeout: 10) else { return XCTFail("Falta la pestaña Versión") }
+        XCTAssertTrue(app.buttons["subtitle-dock-heard"].exists)
+        XCTAssertTrue(app.buttons["subtitle-dock-read"].exists)
         versionTab.tap()
-        _ = app.buttons["Por idioma"].waitForExistence(timeout: 5)
-        XCTAssertTrue(app.buttons["Por idioma"].exists, "la pestaña «Versión», por idioma o todas las fuentes")
-        app.buttons["Audio y subtítulos"].tap()
-        XCTAssertTrue(app.buttons["Listo"].waitForExistence(timeout: 5))
-        app.buttons["Listo"].tap()
-        XCTAssertTrue(versionTab.waitForNonExistence(timeout: 5), "«Listo» la cierra")
-        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(app.buttons["sources-all"].waitForExistence(timeout: 8))
+        app.buttons["subtitle-dock-read"].tap()
+        let done = app.buttons["subtitle-dock-done"]
+        XCTAssertTrue(done.waitForHittable(timeout: 5))
+        done.tap()
+        XCTAssertTrue(versionTab.waitForNonExistence(timeout: 5))
     }
 
     /// «Episodios» (solo el ícono): abre la lista bajo el video, con el que suena marcado; tocar otro lo pone.

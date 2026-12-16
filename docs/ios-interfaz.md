@@ -2541,3 +2541,5 @@ entre los dos pasos, el juego se quedaba sin su archivo. Lo cuida `DesignRulesTe
 - Una sola posición gobierna «Hoy» y las flechas de la fila, también con el ratón. Al entrar queda a la vista el último episodio emitido y el siguiente.
 - Desde la actividad de TV el control completo abre a la altura final de la pantalla. Una medición anterior no debe cambiarlo al modo corto. La vista compacta sigue disponible al arrastrar.
 - En segundo plano, para una sola descarga de vídeo por rangos, tras tres ventanas lentas consecutivas con una caída de más de ocho veces respecto a la app visible, pasar a la sesión de iOS si quedan más de dos tramos. Conservar los avances parciales al formar rangos. Evitar reintentos simultáneos por falta de mediciones.
+
+En «Elegir versión», dentro y fuera del reproductor, se distinguen las pistas comprobadas de los idiomas anunciados. «Dual» por sí solo no identifica el segundo idioma. El nombre y la bandera de una pista adicional solo aparecen con evidencia explícita. VoiceOver enumera los idiomas por nombre. Lo comprueba `VersionRowsTests.testOnlyExplicitExtraTracksAreListedOnce`.

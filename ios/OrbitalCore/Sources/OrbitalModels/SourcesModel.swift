@@ -217,8 +217,9 @@ public struct VersionOption: Identifiable, Equatable, Sendable {
     public var badges: [String]
     /// Cómo sabemos que trae este idioma.
     public var evidence: AudioLanguage.Evidence
-    /// Los otros idiomas que trae («en» en una «Dual-Lat»).
+    /// Otros idiomas explícitos. «Dual-Lat» por sí solo no identifica el segundo.
     public var alsoHas: [String]
+    public var unnamedSecondAudio = false
     public var release: String
     public var site: String
     public var downloadable: Bool
@@ -292,10 +293,19 @@ extension SourcesModel {
 
     /// Una versión para enseñar en el idioma `code`.
     static func option(_ s: Source, code: String, evidence: AudioLanguage.Evidence, limitGB: Double, recommended: Bool, others: [Int] = []) -> VersionOption {
-        VersionOption(id: s.index, quality: quality(s),
+        var additional: [String] = []
+        for track in s.audio {
+            guard track.evidence == .checked || (track.evidence == .name && evidence == .name && !s.dualGuesses.contains(track.code)) else { continue }
+            let other = rowCode(track)
+            guard !other.isEmpty, other != "und", other != code, !additional.contains(other) else { continue }
+            additional.append(other)
+        }
+        return VersionOption(id: s.index, quality: quality(s),
                       reportedQuality: s.resolution.isEmpty ? nil : s.resolution == "2160p" ? "4K" : s.resolution, sizeGB: s.size > 0 ? Double(s.size) / 1e9 : nil, cached: s.cached,
-                      badges: s.qualitySummary.filter { $0 != s.resolution }, evidence: evidence,
-                      alsoHas: s.audio.map(rowCode).filter { $0 != code }, release: s.release, site: s.site,
+                      badges: s.qualitySummary.filter { $0 != s.resolution },
+                      evidence: evidence == .name && s.dualGuesses.contains(code) ? .original : evidence,
+                      alsoHas: additional, unnamedSecondAudio: evidence == .name && !s.dualGuesses.isEmpty && !s.dualGuesses.contains(code) && additional.isEmpty,
+                      release: s.release, site: s.site,
                       downloadable: s.playbackURL.map { !["m3u8", "mpd"].contains($0.pathExtension.lowercased()) } ?? false,
                       heavy: Double(s.size) / 1e9 > limitGB, recommended: recommended, others: others,
                       otherTitle: s.tags.contains(Streams.otherTitleTag) || s.tags.contains(Streams.otherEpisodeTag) || s.otherTitle,
