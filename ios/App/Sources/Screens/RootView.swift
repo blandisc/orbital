@@ -253,7 +253,8 @@ struct MainTabs: View {
     /// El acompañante del juego abierto en la consola.
     @State private var showGame = false
     /// La hoja del control estirada (el control completo) o corta.
-    @State private var remoteLarge = false, linkedRemote = false
+    @State private var remoteLarge = false
+    @State private var linkedRemote = false
     @State private var tab: Int; @State private var macTabs = MacTabs()   // la tira de la Mac: una caja por ventana
     /// Cuántas descargas siguen bajando o en pausa: el globito de la pestaña Descargas.
     @State private var pendingDownloads = 0

@@ -78,8 +78,8 @@ struct TVLockCard: View {
     let state: TVActivityAttributes.ContentState
 
     var body: some View {
-        HStack(alignment: .center, spacing: DS.Space.s2 + DS.Space.s1) {
-            ActivityPoster(file: state.poster, width: state.live ? DS.Widget.activityPoster : DS.Widget.tvPoster, placeholder: "tv")
+        HStack(alignment: .bottom, spacing: DS.Space.s2 + DS.Space.s1) {
+            ActivityPoster(file: state.poster, width: state.live ? DS.Widget.activityPoster + DS.Space.s1 : DS.Widget.tvPoster, placeholder: "tv")
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 HStack(spacing: DS.Space.s2) {
                     OrbitalSeal(paused: state.paused).fixedSize()
@@ -104,7 +104,7 @@ struct TVLockCard: View {
                 }.lineLimit(1)
                 if !state.live && state.duration > 0 { TVTimeline(state: state) }
                 TVButtons(state: state)
-                    .padding(.bottom, -DS.Space.s1)   // el área de toque se extiende al margen, la tecla queda a ras del póster
+                    .padding(.bottom, -(DS.Space.s2 / 2))   // Compensa media diferencia entre la cara visible y el área táctil.
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
