@@ -4,6 +4,7 @@ import OrbitalCore
 /// SL-1 en el iPhone (Fernando, 14 dic 2026: decidió SL-1 también aquí; la TV ya lo tenía): lo que el reproductor lleva
 /// contado de este video.
 struct SlowWatch {
+    var diagnosticStart: Date?
     /// Cuándo terminó cada espera del búfer a media reproducción.
     var waits: [Date] = []
     /// Desde cuándo espera ahora (nil: no espera).
@@ -25,7 +26,7 @@ struct SlowWatch {
     /// Otra carga. Si es otra versión, sus esperas empiezan de cero, como en la TV; si es la misma otra vez (el búfer atorado
     /// 20 s, volver a la app), siguen contando: si no, la que peor se traba nunca cambiaría. «Ya se cambió» es por video.
     mutating func newLoad(_ key: String?) {
-        waitStart = nil
+        diagnosticStart = nil; waitStart = nil
         guard key != loadedKey else { return }
         loadedKey = key; waits = []; samples = []
     }
@@ -49,6 +50,16 @@ extension PlayerModel {
 
     /// Lo que dice el motor: una espera del búfer empieza (sonaba y se detuvo a llenar) o termina (vuelve a sonar).
     func watchWaits(from old: EngineState, to new: EngineState, now: Date) async {
+        // También en versiones elegidas a mano y si pausa interrumpe la espera antes de que vuelva el audio.
+        if hasPlayed, new == .buffering, old != .buffering {
+            slow.diagnosticStart = now
+            Self.note("inicio de búfer en \(Int(snapshot.position)) s · \(engine.playbackDiagnostics)")
+        } else if new != .buffering, let start = slow.diagnosticStart {
+            slow.diagnosticStart = nil
+            let elapsed = String(format: "%.2f", now.timeIntervalSince(start))
+            let result = switch new { case .failed: "error"; default: String(describing: new) }
+            Self.note("fin de búfer tras \(elapsed) s · \(result) · \(engine.playbackDiagnostics)")
+        }
         guard !slow.switched else { return }
         if new == .buffering, old == .playing {
             let afterSeek = slow.seekAt.map { now.timeIntervalSince($0) < SlowVersion.afterSeek } ?? false

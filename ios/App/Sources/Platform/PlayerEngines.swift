@@ -192,6 +192,12 @@ final class AVPlayerEngine: VideoPlayerEngine, @unchecked Sendable {
     var drawsSubtitles: Bool { false }
     @MainActor func subtitleLines(from seconds: Double, count: Int) -> [SubtitleLine] { [] }
     @MainActor var shownTime: Double { player.currentTime().seconds }
+    @MainActor var playbackDiagnostics: String {
+        guard !player.isExternalPlaybackActive, let item = player.currentItem else { return "AVPlayer sin medición local" }
+        let bytes = item.accessLog()?.events.reduce(Int64(0)) { $0 + max(0, $1.numberOfBytesTransferred) }
+        return "AVPlayer · leídos=\(bytes.map(String.init) ?? "?") B · vacío=\(item.isPlaybackBufferEmpty)"
+    }
+
     /// SL-1: lo que AVPlayer lleva bajado de este video (su registro de acceso).
     func receivedBytes() async -> Int? {
         // Con AirPlay baja la Apple TV, no el iPhone: no hay dato (y sin dato no se cambia de versión).

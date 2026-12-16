@@ -338,6 +338,13 @@ final class AetherEnginePlayer: VideoPlayerEngine, @unchecked Sendable {
     func scrubStill(at seconds: Double, maxWidth: Int) async -> CGImage? {   // descargado sin caché: sin imagen, nunca en blanco
         engine.supportsCacheBackedStills ? await engine.scrubThumbnail(atSeconds: seconds, maxWidth: maxWidth) : nil
     }
+    var playbackDiagnostics: String {
+        guard let data = engine.liveTelemetry else { return "Aether sin medición" }
+        let ahead = data.forwardBufferSeconds.map { String(format: "%.2f", $0) } ?? "?"
+        let route = proxied == nil ? "directo" : "intermediario"
+        return "Aether \(route) · leídos=\(data.demuxerBytesFetched) B · reserva=\(ahead) s · reinicios=\(data.producerRestartCount)"
+    }
+
     /// SL-1: lo bajado por el intermediario de varias conexiones (directo, el motor no lo dice: nil, y nunca se cambia por lenta).
     func receivedBytes() async -> Int? {
         guard let url = proxied, let stream = LocalStreamProxy.shared.stream(for: url) else { return nil }

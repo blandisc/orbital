@@ -91,14 +91,17 @@ extension PlayerModel {
     /// Pausaste en los primeros segundos: el arranque ya no es carga (el botón dice play al momento, sin esperar al motor).
     func settleStartup() { playWantedWhileRestoring = false; if hasPlayed { playbackSettled = true } }
 
+    static let resumeStallSeconds: TimeInterval = 3
+
     /// Pediste que sonara y todavía no avanza (sobre todo al volver de segundo plano, con el video soltado por el motor): la
-    /// pantalla enseña la carga en vez del play, y si en `foregroundStallSeconds` no avanza, el video se pide otra vez ahí mismo.
+    /// pantalla enseña la carga en vez del play, y si en `resumeStallSeconds` no avanza, el video se pide otra vez ahí mismo.
     public var awaitingPlayback: Bool { playRequest != nil }
 
     func requestPlayback() {
         guard hasPlayed, phase == .playing, !closing else { return }
         // A media rearmada el motor dice 0: el punto de verdad es donde lo dejaste.
         if restoringQuietly { playWantedWhileRestoring = true }
+        Self.note("reproducir en \(Int(snapshot.position)) s · \(engine.playbackDiagnostics)")
         playRequest = (clock(), restoringQuietly ? max(snapshot.position, backgroundPosition) : snapshot.position)
     }
 
@@ -108,7 +111,13 @@ extension PlayerModel {
         // Simpson se quedó en búfer y luego en pausa con el Duo cerrado, y al abrirlo ya no cargaba).
         guard let request = playRequest, !inBackground || (resumeOnForeground && !frozenAway) else { return }
         if snapshot.state == .playing, snapshot.position > request.position + 0.3 { playRequest = nil; return }   // ya suena
-        guard now.timeIntervalSince(request.at) >= Self.foregroundStallSeconds, !reconnecting, !retrying else { return }
+        // El regreso de otra app y la pantalla apagada conservan su margen para rearmar el motor.
+        let restoring = inBackground || restoringQuietly || foregroundCheck != nil
+        let limit = restoring ? Self.foregroundStallSeconds : Self.resumeStallSeconds
+        let elapsed = now.timeIntervalSince(request.at)
+        guard elapsed >= limit, !reconnecting, !retrying, !closing else { return }
+        let state = switch snapshot.state { case .failed: "error"; default: String(describing: snapshot.state) }
+        Self.note("sin avance tras reproducir \(Int(elapsed)) s en \(Int(snapshot.position)) s · \(state) · \(engine.playbackDiagnostics) · reintento")
         playRequest = nil
         startReload(at: max(request.position, snapshot.position), resume: true)
     }

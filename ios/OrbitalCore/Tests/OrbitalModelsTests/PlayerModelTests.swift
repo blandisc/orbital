@@ -88,16 +88,40 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertTrue(rig.model.awaitingPlayback, "dice que suena pero no avanza")
         await rig.model.handle(rig.playing(301))
         XCTAssertFalse(rig.model.awaitingPlayback, "ya avanza: se quita la carga")
-        // Otra vez, y ahora no avanza nunca: a los 8 s se pide el video otra vez en el mismo punto.
+        // Otra vez, y ahora no avanza nunca: a los 3 s se pide el video otra vez en el mismo punto.
         await rig.model.handle(rig.playing(301, state: .paused))
         await rig.model.togglePlay()
         let loadsBefore = rig.engine.loads.count
-        rig.clock.advance(PlayerModel.foregroundStallSeconds + 1)
+        rig.clock.advance(2)
+        await rig.model.tick()
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.engine.loads.count, loadsBefore)
+        rig.clock.advance(1)
         await rig.model.tick()
         await rig.model.waitForTransition()
         XCTAssertEqual(rig.engine.loads.count, loadsBefore + 1)
         XCTAssertEqual(rig.engine.loads.last?.start ?? 0, 301, accuracy: 1)
         XCTAssertFalse(rig.model.awaitingPlayback)
+    }
+
+    func testPauseDuringBufferingKeepsDiagnosticsAndCancelsRecovery() async throws {
+        let rig = try twoSources()
+        await rig.model.begin(rig.request())
+        await rig.model.handle(rig.playing(300))
+        let loads = rig.engine.loads.count
+        await rig.model.handle(rig.playing(300, state: .buffering))
+        XCTAssertNotNil(rig.model.slow.diagnosticStart)
+        await rig.model.pause()
+        await rig.model.handle(rig.playing(300, state: .paused))
+        XCTAssertNil(rig.model.slow.diagnosticStart)
+        XCTAssertTrue(rig.model.slow.waits.isEmpty)
+        await rig.model.play()
+        rig.clock.advance(2)
+        await rig.model.pause()
+        rig.clock.advance(5)
+        await rig.model.tick()
+        await rig.model.waitForTransition()
+        XCTAssertEqual(rig.engine.loads.count, loads)
     }
 
     func testPauseWorksWhileLoading() async throws {

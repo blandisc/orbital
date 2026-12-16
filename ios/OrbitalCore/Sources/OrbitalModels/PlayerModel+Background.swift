@@ -26,7 +26,7 @@ extension PlayerModel {
         guard now.timeIntervalSince(since) >= Self.bufferingStallSeconds else { return }
         bufferingSince = nil
         if await stalledWaitSwitches(now: now) { return }   // SL-1: era la espera de más: otra versión, no la misma otra vez
-        Self.note("en búfer \(Int(now.timeIntervalSince(since))) s en \(Int(snapshot.position)) s: se pide otra vez")
+        Self.note("en búfer \(Int(now.timeIntervalSince(since))) s en \(Int(snapshot.position)) s: se pide otra vez · \(engine.playbackDiagnostics)")
         startReload(at: snapshot.position, resume: true)
     }
 

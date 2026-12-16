@@ -83,6 +83,8 @@ public protocol PlayerEngine: AnyObject, Sendable {
     /// SL-1: los bytes del video que el motor lleva bajados de la red (un contador que solo sube mientras sea el mismo archivo),
     /// para saber a qué velocidad baja cuando se traba. nil si el motor no lo sabe: entonces nunca se cambia por lenta.
     func receivedBytes() async -> Int?
+    /// Lectura instantánea sin abrir conexiones. Solo diagnóstico, independiente del cambio automático de versión.
+    @MainActor var playbackDiagnostics: String { get }
 }
 
 /// Un trozo del audio que suena: sus muestras (mono), dónde empieza en la película y si no sigue al anterior (un salto).
@@ -97,6 +99,7 @@ public struct VoiceChunk: Sendable {
 }
 
 public extension PlayerEngine {
+    @MainActor var playbackDiagnostics: String { "sin medición" }
     func restoreAfterBackground(resume: Bool, frozen: Bool) async -> Bool { true }
     func scrubStill(at seconds: Double, maxWidth: Int) async -> CGImage? { nil }
     func voiceTap() async -> AsyncStream<VoiceChunk>? { nil }
