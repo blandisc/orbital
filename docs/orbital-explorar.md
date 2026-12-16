@@ -5,3 +5,29 @@ Encargo de Fernando del 16 de diciembre de 2026, para retomar desde el celular.
 1. Al entrar al mosaico desde Explorar se nota un corte. La portada debe continuar en el muro sin salto. En iOS el cambio 08bb89873 entrega la portada al terminar el resorte y evita que la bienvenida la pliegue otra vez. Comprobar entrada durante la bienvenida, apertura normal, regreso y segunda apertura con `MosaicUITests` y movimiento reducido.
 2. La prioridad de producto es encontrar algo nuevo que valga la pena ver cada día. Revisar las filas dinámicas actuales, investigar otras apps con fuentes primarias y presentar una propuesta original en dos partes. Cómo se selecciona y renueva el contenido y cómo se ve cada entrada en el iPhone. Los iconos actuales se sienten crudos. Mantener la identidad de Orbital y presentar opciones interactivas en el chat con códigos breves y recomendación. Fernando aún no eligió un rediseño.
 3. Puntos de partida en el proyecto. `ParaTiModel+Motor` ya conoce turnos, fatiga y vistos. `ParaTiModel+Fresh` evita repeticiones entre los tres primeros elementos de las filas sin alterar el orden de Top 10. `ExploreLists` admite rotación, temporadas y motivos editoriales. Verificar qué señales existen en iPhone y TV antes de proponer otras.
+
+## Propuesta para decidir
+
+**M1 · Una idea, tres caminos.** Hoy dos filas pueden cambiar de título y seguir prometiendo lo mismo. Propongo elegir primero la pregunta que hará interesante la fila. Ejemplo para la tarde, «El día que contestaron». ¿Qué pasa cuando recibimos una señal? La llegada ofrece una entrada conocida, Contacto cuenta el dilema desde la ciencia y The Vast of Night lo convierte en una investigación de radio local. Son ejemplos editoriales. No se presupone disponibilidad en México ni que la persona las haya visto.
+
+- Seleccionar dos motivos distintos por turno entre los que tengan al menos tres candidatos pertinentes. Arrancar con pequeñas colecciones editoriales por identificador de IMDb, usando la tabla existente. Validar disponibilidad, tipo de contenido permitido, vistos, descartes, cartel y duplicados. Respetar el orden de los rankings.
+- En cada trío buscar un título afín a una preferencia demostrable, uno que no salga en el Top y una sorpresa de otra época, país o estilo que comparta el motivo. A igual afinidad, preferir el que lleva más tiempo sin mostrarse. Una simple impresión no equivale a rechazo.
+- Si faltan datos, usar una razón editorial comprobable. Sin historial, empezar por temas distintos. Si faltan tres candidatos o falla el arte, recurrir a una fila compacta del catálogo. No prometer un estreno ni «porque viste» sin la fecha o la reproducción correspondiente.
+- Mantener orden y selección mientras la persona navega y al volver de una ficha. Ofrecer «Otra selección» para cambiar la fila sin castigar el género y «Menos de esto» para una preferencia explícita que pueda deshacerse. Separar lo que se guardó de lo que efectivamente se reprodujo.
+
+**E1 · Una escena.** Solo arriba. Una imagen horizontal y tres carteles. El motivo breve sustituye al icono. Elegir un cartel actualiza la escena manteniendo el texto estable y entrar a la ficha permite volver al mismo lugar. Reducir movimiento usa sustitución directa. Evitar video automático y precargar solo la escena elegida.
+
+**E2 · Cartelera.** Debajo. Filas compactas con arte, nombre y año. Jerarquía editorial con Sora e Inter y el acento de Orbital. Con letra grande, colocar el texto debajo del arte. Ante ausencia de una imagen conservar tamaño y etiqueta. Para TV, distinguir el foco del mando de una decisión de reproducción.
+
+### Cómo distinguir una mejora del simple cambio visual
+
+Primero comparar M1 contra el orden vigente con la misma presentación. Después comparar E1 más E2 contra E2 con los mismos títulos. Mantener la variante por perfil durante la prueba, incluyendo los distintos turnos. Medir sesiones de Explorar que llevan a reproducir un título no visto durante al menos diez minutos o hasta terminarlo si es más corto. Medir también tiempo hasta elegir, abandonos tempranos y títulos repetidos en primeras posiciones. Los diez minutos son una hipótesis de prueba. Separar perfiles nuevos de los que tienen historial y evitar inferir éxito a partir de un toque. Comprobar primero qué eventos pueden medirse localmente, sin enviar historial a terceros.
+
+### Qué tomar de otras experiencias
+
+- [Netflix](https://help.netflix.com/en/node/100639/). Elegir qué fila se muestra y en qué posición es una decisión distinta de ordenar las películas dentro de ella.
+- [MUBI](https://help.mubi.com/article/22-what-makes-mubi-special). Las retrospectivas y funciones dobles justifican unir obras que no comparten popularidad.
+- [Spotify daylist](https://newsroom.spotify.com/2023-09-12/ever-changing-playlist-daylist-music-for-all-day/). El turno puede cambiar el propósito de la selección. Conservar una opción guardable para el siguiente turno.
+- [Google TV](https://blog.google/products-and-platforms/platforms/google-tv/tailor-your-recommendations/). Una preferencia explícita ayuda a corregir recomendaciones cuando el historial se interpreta mal.
+
+La propuesta pendiente de elección es M1 con E1 arriba y E2 en las demás filas. La maqueta interactiva de esta conversación es ilustrativa.
