@@ -5,7 +5,7 @@
  * dice el pie. ← → van de una a otra; ↓ (y en TV en vivo también B) regresan a la sección. Con el mouse o el dedo, la barra
  * se toca como siempre (status-bar.js).
  */
-export const BAR = ["search", "alexa", "pads"];
+export const BAR = ["search", "running", "alexa", "pads"]; // PL-A (15 dic 2026): lo abierto, a la derecha, también es un botón
 
 /** ¿Es una pieza de la barra? */
 export const onBar = (id) => BAR.includes(id);
@@ -27,9 +27,11 @@ export function markBar(nodes, id) {
   }
 }
 
-/** Lo que dice el pie con una pieza de la barra enfocada (A); null si no es de la barra. */
-export const barHint = (glyphs, kind) => ({
+/** Lo que dice el pie con una pieza de la barra enfocada (A); null si no es de la barra. `open`: el título de lo abierto. */
+export const barHint = (glyphs, kind, { open = null } = {}) => ({
   search: { glyph: glyphs.select, label: "Buscar" },
+  // PL-A: lo abierto vuelve a él, como «Volver a …» del menú (☰) y Home.
+  running: { glyph: glyphs.select, label: `Volver a ${open || "lo abierto"}` },
   alexa: { glyph: glyphs.select, label: "Qué pedirle a Alexa" },
   pads: { glyph: glyphs.select, label: "Jugadores" }, // IN2-A: los controles de la barra abren Jugadores
 })[kind] ?? null;
@@ -37,5 +39,5 @@ export const barHint = (glyphs, kind) => ({
 /** M11 (ronda 3): el pie completo con una pieza de la barra enfocada, igual en el Inicio y en TV en vivo: A lo abre, ↓ regresa
  *  a la sección (B también: se rotula en el control del iPhone, la tele no lo repite) y Menú. Antes el Inicio solo decía
  *  «Enter Buscar · M» y TV en vivo «B Atrás». null si no es de la barra. */
-export const barHints = (glyphs, kind) => (barHint(glyphs, kind) ? [barHint(glyphs, kind),
+export const barHints = (glyphs, kind, opts) => (barHint(glyphs, kind, opts) ? [barHint(glyphs, kind, opts),
   { glyph: glyphs.down, label: "Volver" }, { glyph: glyphs.back, label: "Volver", offscreen: true }] : null);

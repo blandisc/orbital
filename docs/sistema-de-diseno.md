@@ -1112,6 +1112,37 @@ pieza, se paga de paso.
 | Medidas sueltas en rem (.55, .6, .15…) que no coinciden con un `--space-*`, **fuera de los rellenos, márgenes y huecos** (posiciones, anchos, desplazamientos en `em`) | Son ajustes ópticos de cada pieza; un token por cada una no aclararía nada. Los rellenos, márgenes y huecos ya van todos en la escala (B1, 24 nov 2026). |
 | El mosaico de Para ti llega a 9 px del borde de la pantalla | Es a propósito (los pósters pasan por los lados); con sobrebarrido de la TV, ajustar «Márgenes de la TV» no lo mueve. |
 
+### La barra de arriba y el pie: lo aprendido se retira (15 dic 2026)
+
+Fernando: «que aparezcan cuando le piques… y que se vuelvan a desaparecer… no solamente se los enseñas una vez, se los tienes
+que recordar». Una sola lógica (`core/learn.js`, pura y con pruebas en `tests/web/learn.test.mjs`) por id, con un solo ajuste
+`learn_keys` (`{ id: { count, last } }`, validado en `api/ui.py · valid_setting`). Se cuenta solo con el mando o el teclado; se
+guarda una vez por ráfaga (`--duration-learn-save` sin usar atajos; sin usos, ningún reloj corre). Ajustes › Aprende › «Volver
+a ver los avisos» lo borra todo (`LEARN_RESET`, junto con `COACH_RESET`).
+
+- **BR-C · LB/RB aprenden y se retiran.** Aprendidos (10 cambios de sección con LB/RB o Q/E, el último hace menos de 7 días),
+  los dos glifos de junto a las secciones quedan **invisibles en su hueco** (`opacity`, nunca fuera del acomodo: las secciones
+  no se recorren, A3) y **asoman** `--duration-learn-peek` al apretarlos (el apretado, hundido en el foco invertido
+  `--duration-learn-press`), al llegar un control, al subir a la barra y `--duration-learn-peek-boot` al arrancar; entran en
+  `--duration-fast` y se van en `--duration-tint`, solo con una transición. Una semana sin usarlos: se ven otra vez y la cuenta
+  vuelve a empezar. Con el mouse moviéndose (`data-pointer`) o el dedo, como siempre. En el pie, «LB RB · Sección» ya iba
+  `offscreen` (la barra lo enseña); aprendido, también.
+- **AR-1 · El pie de siempre se retira, cada pista por su lado.** «B Atrás» (10 usos de B) y «↕ Cambiar de fila / Recorrer» (10
+  movimientos ↑↓) van con `offscreen` al aprenderse (`retireHints`, en un solo lugar: `ui.hints.render`): no se dibujan, pero el
+  control del iPhone los sigue rotulando. Dibujada, B sigue a la derecha junto a Menú (`toRight`).
+- **AR-2 · La tecla de Buscar se retira.** Tras 5 búsquedas abiertas con ⧉ o S, la cápsula de Buscar queda en su lupa (se
+  encoge dentro de su hueco, IN3-A: las secciones no se mueven) y la tecla vuelve al enfocarla. Llegar a la lupa con las flechas
+  y A es un rodeo: se olvida y la tecla vuelve a verse hasta aprenderla otra vez. «⧉ Buscar» del pie sigue lo mismo.
+- **AR-3 · Lo que nunca se retira:** ☰ Menú, la A del botón principal («A Jugar»), lo propio de cada pantalla (Y Opciones, X Ver
+  todos, LT RT Otra consola, Saltar 5, Reintentar, Q E Temporada), los avisos y el reproductor (mpv). `retireHints` solo toca el
+  glifo y las palabras de `LEARNABLE`.
+- **PL-A · Lo abierto es un botón.** El ▶ verde (ámbar en pausa) y su nombre a la derecha de la barra van en una cápsula de
+  vidrio como Buscar (`--bar-height`; sin nombre, un círculo): A, Enter, un clic o un toque hacen `resume` (lo mismo que
+  «Volver a …» del menú ☰ y Home). Es pieza de la barra (`bar.js · BAR`, foco `running`): ↑ y ← → la alcanzan desde el Inicio y
+  TV en vivo; el pie dice «A Volver a <título>». Enfocada, el foco invertido; señalada, `--color-glass-hover`. Sin nada abierto
+  no está (como los controles); si se cierra con el foco encima, el foco pasa a Buscar. El nombre cede como siempre (`fit`) y
+  no empuja las secciones.
+
 ### Ronda 3 de la tele (14 dic 2026): reglas que salieron
 
 - **O entero o nada.** Lo que una orilla corta (una pestaña de TV en vivo, una casilla del riel, una pregunta de la búsqueda

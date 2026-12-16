@@ -117,6 +117,7 @@ export function createHome({ onFocus, onPick, onAction, outside = () => [] }) {
     targets.set("search", { kind: "search" });
     targets.set("alexa", { kind: "alexa" });
     targets.set("pads", { kind: "pads" }); // IN2-A: los controles, junto a la hora
+    targets.set("running", { kind: "running" }); // PL-A: lo abierto, a la derecha
 
     // «A continuación»: lo que te toca primero (lo abierto, lo que dejaste a medias) y luego lo demás.
     const queue = model.feature ? [model.feature, ...model.cards] : [];

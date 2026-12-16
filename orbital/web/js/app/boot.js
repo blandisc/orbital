@@ -54,7 +54,7 @@ const stillMotion = () => reducedMotion() || !!globalThis.matchMedia?.("(prefers
 /** Cuánto está escalada la marca al centro (--boot-brand-scale): su ancho sin escalar es el de la barra. */
 const scaleOf = (node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).a || 1;
 
-export function createBoot({ state, applySettings, openMenu, notify = null, busy = () => false, el = document.getElementById("boot") }) {
+export function createBoot({ state, applySettings, openMenu, notify = null, busy = () => false, onLanded = () => {}, el = document.getElementById("boot") }) {
   let leavingAt = 0;
   /** EN-A (como el iPhone, LaunchSplash): el reloj de la entrada arranca cuando la ventana se ve y pintó, e Inicio está
    *  armado (`finish`) y la página desocupada, o pasó `--duration-brand-wait`; hasta entonces la marca espera en su primer
@@ -108,6 +108,7 @@ export function createBoot({ state, applySettings, openMenu, notify = null, busy
       el.remove();
       delete document.body.dataset.bootGlide;
       delete document.body.dataset.landing;
+      onLanded(); // BR-C: LB/RB asoman los primeros segundos (main.js)
     };
     if (glide) {
       // Del centro de la marca grande al de la de la barra, y de su ancho al de ella (los dos se arman igual).

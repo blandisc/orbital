@@ -117,7 +117,7 @@ test("los focos de los controles dicen cuántos hay y quién tiene la batería b
 test("TV en vivo en la tele: ↑ desde las pestañas llega a la barra de arriba, como el Inicio (14 dic 2026)", async () => {
   const { tvHints } = await import("../../orbital/web/js/core/hints.js");
   const { BAR, barHint, onBar } = await import("../../orbital/web/js/core/bar.js");
-  assert.deepEqual(BAR, ["search", "alexa", "pads"]);
+  assert.deepEqual(BAR, ["search", "running", "alexa", "pads"]); // PL-A (15 dic 2026): lo abierto también
   assert.ok(onBar("pads") && !onBar("cat:0") && !onBar("channel:3"));
   const g = GLYPHS.gamepad;
   // En la barra: A abre lo enfocado (lo mismo que en el Inicio) y ↓ (o B) regresa a las categorías. M11 (ronda 3): el mismo

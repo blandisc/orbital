@@ -266,6 +266,10 @@
   --duration-notice-long: 6.5s; /* un error: se lee de lejos, en el sillón (solo la TV) */
   --duration-layout-settle: 1.2s; /* I9 (ronda 2): «Modo de pantalla» se aplica cuando dejas de cambiarlo (main.js · applyLayoutSoon) */
   --duration-coach-wait: 1.2s; /* F3: un aviso de la primera vez espera a que veas la pantalla (DS.Coach.wait del iPhone) */
+  --duration-learn-peek: 2s; /* BR-C: LB/RB ya aprendidos asoman este rato al usarlos, al llegar un control o al subir a la barra */
+  --duration-learn-peek-boot: 3s; /* BR-C: …y al arrancar Orbital */
+  --duration-learn-press: 300ms; /* BR-C: la que apretaste se ve hundida este rato */
+  --duration-learn-save: 3s; /* BR-C/AR: la cuenta de lo aprendido se guarda cuando dejas de usar los atajos este rato (una vez por ráfaga) */
   /* Cómo aparece un aviso (Fernando, 6 nov 2026): primero la alerta (el ícono, con un «pop»), luego la cajita crece desde
      el ícono y rebota un poco, y al final el texto. Lo mismo encima del juego (overlay.py usa estos valores; tests/test_overlay.py lo cuida). */
   --duration-notice-icon: 240ms; /* el ícono sale solo (--ease-pop) */

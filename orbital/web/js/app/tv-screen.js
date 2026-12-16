@@ -9,18 +9,21 @@ import { mainMenu, mineChannelMenu } from "../core/menus.js";
 import { failure, retry } from "../core/notices.js";
 import { sound } from "../core/sound.js";
 
-export function createTvScreen({ state, ui, glyphs, inTv, renderHints, goToSection, stepSection, openSearch, openMenu, traktLinked, resumeRunning,
+export function createTvScreen({ state, ui, glyphs, inTv, barFocus = () => {}, searchDetour = () => {}, renderHints, goToSection, stepSection, openSearch, openMenu, traktLinked, resumeRunning,
   playChannel, runCommand }) {
   /** El fondo es el espacio del Inicio; lo único que cambia al enfocar es el pie (Ver / Elegir). */
   function tvFocused() {
-    if (inTv()) renderHints();
+    if (!inTv()) return;
+    barFocus(onBar(ui.tv.focusId)); // BR-C: subir a la barra hace asomar LB/RB
+    renderHints();
   }
 
   /** A: sintoniza el canal enfocado, o aplica la categoría de la píldora enfocada; en la barra de arriba (en la tele, ↑ desde
    *  las pestañas), lo mismo que en el Inicio: Buscar, Alexa o Jugadores. */
   function tvActivate(target) {
     if (!target) return;
-    if (target.kind === "search") return openSearch();
+    if (target.kind === "search") { searchDetour(); return openSearch(); } // AR-2: el camino largo
+    if (target.kind === "running") return runCommand({ type: "resume" }); // PL-A: lo abierto, en la barra
     if (target.kind === "alexa") return runCommand({ type: "alexa-menu" });
     if (target.kind === "pads") return runCommand({ type: "players" });
     if (target.kind === "filter") { // una categoría: ↑↓ ya la eligen; A pasa a sus canales

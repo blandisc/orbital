@@ -29,3 +29,20 @@ def test_birth_year_valido():
     assert not valid_setting("birth_year", 2016)
     assert not valid_setting("birth_year", True)
     assert not valid_setting("birth_year", "1985")
+
+
+def test_learn_keys_valido():
+    """BR-C/AR (15 dic 2026): los atajos aprendidos, { id: { count, last } }, con ids conocidos y números acotados."""
+    assert valid_setting("learn_keys", {})
+    assert valid_setting("learn_keys", {"section": {"count": 10, "last": 1_800_000_000}, "search": {"count": 0, "last": 0}})
+    assert valid_setting("learn_keys", {"back": {"count": 1000, "last": 1}, "rows": {"count": 3, "last": 5}})
+    assert not valid_setting("learn_keys", {"menu": {"count": 1, "last": 1}})  # AR-3: Menú nunca se retira
+    assert not valid_setting("learn_keys", {"section": {"count": 1001, "last": 1}})
+    assert not valid_setting("learn_keys", {"section": {"count": -1, "last": 1}})
+    assert not valid_setting("learn_keys", {"section": {"count": True, "last": 1}})
+    assert not valid_setting("learn_keys", {"section": {"count": 1, "last": 1.5}})
+    assert not valid_setting("learn_keys", {"section": {"count": 1}})
+    assert not valid_setting("learn_keys", {"section": {"count": 1, "last": 1, "x": 2}})
+    assert not valid_setting("learn_keys", {"section": [1, 2]})
+    assert not valid_setting("learn_keys", [])
+    assert not valid_setting("learn_keys", None)

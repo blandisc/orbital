@@ -45,6 +45,8 @@ SETTINGS = {
     "screensaver_minutes": {0, 5, 10, 20, 30},  # protector de pantalla: el mosaico de Para ti tras ese rato sin tocar nada  # versiones nuevas de los emuladores (emulator_updates.py)  # ya vio "Tu consola" (la pantalla de primer uso)
 }
 BIRTH_YEARS = (1940, 2015)  # los mismos que el iPhone (SettingsView, Tu perfil)
+# BR-C, AR-1, AR-2 (15 dic 2026): los atajos que ya aprendiste (web/js/core/learn.js · LEARNABLE): { id: { count, last } }.
+LEARN_KEYS = ("section", "back", "rows", "search")
 VIEWS = ("buscar", "serie", "seccion", "fuentes")
 
 
@@ -57,6 +59,12 @@ def valid_setting(key, value) -> bool:
         return isinstance(value, int) and not isinstance(value, bool) and 0 <= value < 10 ** 11
     if key == "birth_year":  # ME-A: «Año en que naciste» (como Tu perfil del iPhone), None = «Sin decir»
         return value is None or (isinstance(value, int) and not isinstance(value, bool) and BIRTH_YEARS[0] <= value <= BIRTH_YEARS[1])
+    if key == "learn_keys":  # BR-C/AR: cuántas veces usaste cada atajo y cuándo fue la última (segundos)
+        return isinstance(value, dict) and all(
+            k in LEARN_KEYS and isinstance(v, dict) and set(v) == {"count", "last"}
+            and all(isinstance(v[f], int) and not isinstance(v[f], bool) for f in ("count", "last"))
+            and 0 <= v["count"] <= 1000 and 0 <= v["last"] < 10 ** 11
+            for k, v in value.items())
     if key == "languages":  # N4-A: tu orden de idiomas (una lista)
         from ..library.streams import valid_languages
         return valid_languages(value)

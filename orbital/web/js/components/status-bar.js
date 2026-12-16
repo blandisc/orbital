@@ -19,7 +19,7 @@ export const batteryHidden = (pct, charging) => !!charging && pct >= 95;
 /** IN2-A: el foco de cada jugador según su batería (sin dato o con cable, prendido en turquesa). */
 const PAD_LIGHT = { low: "pad-lights__light--low", empty: "pad-lights__light--empty" };
 
-export function createStatusBar({ onBrand, onSection, onSearch, onAlexa, onPads }) {
+export function createStatusBar({ onBrand, onSection, onSearch, onAlexa, onPads, onResume }) {
   // Buscar siempre a la mano (botón Vista ⧉): juegos, películas y series desde cualquier sección. IN3-A (Fernando, 26 nov
   // 2026): en reposo, la lupa y su tecla; la palabra se abre de lado al enfocarlo o señalarlo (status-bar.css).
   const searchGlyph = h("span", { class: "status-bar__search-glyph" });
@@ -28,8 +28,11 @@ export function createStatusBar({ onBrand, onSection, onSearch, onAlexa, onPads 
   const searchSlot = h("span", { class: "status-bar__search-slot" }, search);
   const playingTitle = h("span", { class: "status-bar__playing-title" });
   // Lo abierto: un ícono quieto, en verde, y su nombre: ▶ si es un video, el control si es un juego (setRunning).
+  // PL-A (Fernando, 15 dic 2026): es un botón de vidrio, como Buscar: A, Enter, un clic o un toque vuelven a él (lo mismo que
+  // «Volver a …» del menú y que Home); con el mando o el teclado se llega con ↑ y ← →, como a las demás piezas de la barra.
   const liveIcon = h("span", { class: "status-bar__live", "aria-hidden": "true" });
-  const playing = h("span", { class: "status-bar__playing", hidden: true }, liveIcon, playingTitle);
+  const playing = h("button", { class: "status-bar__playing", type: "button", hidden: true, "data-focus-id": "running",
+    onClick: () => onResume?.() }, liveIcon, playingTitle);
   let liveKind = null;
   // Alexa: el anillo de asistente de voz y su nombre, discretos ("Orbital está conectado a Alexa").
   // Cuando acaba de escucharte, el anillo se pinta de azul y el texto dice «Te escuché» un momento.
@@ -74,6 +77,7 @@ export function createStatusBar({ onBrand, onSection, onSearch, onAlexa, onPads 
   // La píldora de la sección activa es una sola: al cambiar de sección viaja hasta la nueva y se ajusta a ella mientras
   // su nombre se despliega.
   const pill = h("span", { class: "status-bar__pill", "aria-hidden": "true" });
+  let keys = []; // LB y RB (Q y E) a los lados de las secciones
   let shown = null;
   let shownIds = "";
 
@@ -90,6 +94,7 @@ export function createStatusBar({ onBrand, onSection, onSearch, onAlexa, onPads 
       next && Glyph(next, { small: true }));
     }
     mount(searchGlyph, glyphs?.search && Glyph(glyphs.search, { small: true }));
+    keys = [...tabs.querySelectorAll(":scope > .glyph")];
     for (const tab of tabs.querySelectorAll(".status-bar__tab")) {
       const on = tab.dataset.section === active;
       tab.classList.toggle("status-bar__tab--active", on);
@@ -195,10 +200,36 @@ export function createStatusBar({ onBrand, onSection, onSearch, onAlexa, onPads 
     [el, tabs, search, time, time.parentElement].forEach((node) => watch.observe(node));
   }
 
+  /**
+   * BR-C y AR-2 (Fernando, 15 dic 2026): lo que ya aprendiste se retira. `section`: LB/RB quedan invisibles en su hueco (las
+   * secciones no se recorren) y asoman al usarlos; `search`: la tecla de Buscar se va (vuelve al enfocar la lupa). Solo con el
+   * mando o el teclado; con el mouse o el dedo, como siempre (status-bar.css).
+   */
+  function setLearned({ section = false, search: searchKey = false } = {}) {
+    el.classList.toggle("status-bar--learn-section", section);
+    el.classList.toggle("status-bar--learn-search", searchKey);
+    fit();
+  }
+
+  /** LB/RB asoman un rato y se desvanecen; `side` ("prev" o "next") es el que apretaste: se marca como una tecla hundida. */
+  let peekTimer = 0;
+  let pressTimer = 0;
+  function peek(ms, side = null, pressMs = 0) {
+    el.classList.add("status-bar--peek");
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => el.classList.remove("status-bar--peek"), ms);
+    if (!side) return;
+    const key = keys[side === "prev" ? 0 : 1];
+    keys.forEach((k) => k.classList.toggle("status-bar__key--pressed", k === key));
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => keys.forEach((k) => k.classList.remove("status-bar__key--pressed")), pressMs);
+  }
+
   function setRunning(running) {
     playing.hidden = !running;
     playing.classList.toggle("status-bar__playing--paused", !!running?.paused);
     playingTitle.textContent = running ? running.title : "";
+    if (running) playing.setAttribute("aria-label", `Volver a ${running.title}${running.paused ? " (en pausa)" : ""}`);
     const kind = running?.id === "media:player" ? "video" : "game";
     if (running && kind !== liveKind) {
       liveKind = kind;
@@ -279,5 +310,6 @@ export function createStatusBar({ onBrand, onSection, onSearch, onAlexa, onPads 
   setInterval(tick, 10_000);
   watchBattery();
 
-  return { el, setRunning, setSystem, setSections, pulseAlexa, searchButton: search, alexaButton: alexa, padsButton: pads };
+  return { el, setRunning, setSystem, setSections, setLearned, peek, pulseAlexa, searchButton: search, alexaButton: alexa, padsButton: pads,
+    runningButton: playing };
 }

@@ -112,10 +112,12 @@ export function shortTitle(title = "") {
 /** La X de una película o serie (su ficha): desde MN-A no tiene botón en el destacado, así que el pie la dice. */
 const SHEET_ALTS = new Set(["Episodios", "Ficha"]);
 
-export function homeHints(glyphs, target, { running = null, primary = "Abrir", alt = null, sections = 2, onScreen = false, jump = null, cue = false } = {}) {
+export function homeHints(glyphs, target, { running = null, primary = "Abrir", alt = null, sections = 2, onScreen = false, jump = null, cue = false, open = null } = {}) {
   // Buscar, Alexa o los controles, en la barra de arriba (core/bar.js): lo mismo que en TV en vivo.
-  if (barHints(glyphs, target?.kind)) {
-    return capHints([...barHints(glyphs, target.kind), running && glyphs.home && { glyph: glyphs.home, label: `Volver a ${shortTitle(running.title)}` },
+  // PL-A: en lo abierto (la barra), A ya dice «Volver a …»: Home no lo repite.
+  const bar = barHints(glyphs, target?.kind, { open: open && shortTitle(open) });
+  if (bar) {
+    return capHints([...bar, running && glyphs.home && target.kind !== "running" && { glyph: glyphs.home, label: `Volver a ${shortTitle(running.title)}` },
       { glyph: glyphs.menu, label: "Menú", end: true, collapsible: true }].filter(Boolean), glyphs);
   }
   const list = [];
@@ -169,11 +171,13 @@ export function gamesHints(glyphs, target, { showAll = false } = {}) {
  * Pie de TV en vivo (lógica pura): A sintoniza el canal enfocado; LT/RT cambian de categoría (LB/RB, como en toda
  * la app, de sección); X vuelve a buscar y revisar los canales.
  */
-export function tvHints(glyphs, target, { empty = false, failed = false, categories = 1, atStart = true, onAir = false, running = null, mine = false, tv = false } = {}) {
+export function tvHints(glyphs, target, { empty = false, failed = false, categories = 1, atStart = true, onAir = false, running = null, mine = false, tv = false, open = null } = {}) {
   const list = [];
   // En la tele, ↑ desde las pestañas sube a la barra (Buscar, Alexa, los controles): A lo abre; ↓ y B regresan a las categorías.
-  if (barHints(glyphs, target?.kind)) {
-    return capHints([...barHints(glyphs, target.kind), running && glyphs.home && { glyph: glyphs.home, label: `Volver a ${shortTitle(running.title)}` },
+  // PL-A: en lo abierto (la barra), A ya dice «Volver a …»: Home no lo repite.
+  const bar = barHints(glyphs, target?.kind, { open: open && shortTitle(open) });
+  if (bar) {
+    return capHints([...bar, running && glyphs.home && target.kind !== "running" && { glyph: glyphs.home, label: `Volver a ${shortTitle(running.title)}` },
       { glyph: glyphs.menu, label: "Menú", end: true, collapsible: true }].filter(Boolean), glyphs);
   }
   // El canal que ya está al aire: A vuelve a él (no lo sintoniza otra vez). En la tele (I7, ronda 1) el pie dice lo mismo que

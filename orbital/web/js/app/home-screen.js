@@ -10,6 +10,7 @@ import { alternativeRunner, isSeries, isWatchable } from "../core/library.js";
 import { itemsOf } from "../core/media-plan.js";
 import { gameMenu, mainMenu } from "../core/menus.js";
 import { sound } from "../core/sound.js";
+import { onBar } from "../core/bar.js";
 
 /** X en el Inicio: la ficha (videos) o el otro emulador (juegos). */
 export function altLabel(item) {
@@ -28,7 +29,7 @@ export function homeMyList(lists, items, trakt) {
     edit: list.id === "watchlist" && trakt ? { where: "watchlist", name: "Mi lista" } : null };
 }
 
-export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems, traktLinked, renderHints, runCommand, goToSection,
+export function createHomeScreen({ state, ui, glyphs, inHome, barFocus = () => {}, searchDetour = () => {}, getLists, getItems, traktLinked, renderHints, runCommand, goToSection,
   stepSection, openSearch, openTitle, openMenu, launch, loadLibrary, wantConsole }) {
   let door = null; // NQ-1: { picks } de la puerta de «Decide por mí»
   let doorAt = 0;
@@ -72,7 +73,8 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
     if (!inHome()) return;
     // V14 (ronda 1): subir a la barra (Buscar, Alexa, los controles) no apaga el fondo: se queda la luz de lo último que
     // enfocaste abajo (antes quedaban el logo y los botones del destacado sobre negro).
-    if (["search", "alexa", "pads"].includes(target?.kind)) return renderHints();
+    barFocus(onBar(target?.kind)); // BR-C: subir a la barra hace asomar LB/RB
+    if (onBar(target?.kind)) return renderHints();
     if (target?.kind === "console") ui.backdrop.show(null, { color: systemColor(target.console?.system) });
     else if (target?.kind === "decide") ui.backdrop.show(target.door?.picks?.[0]?.hero || null); // la luz de la primera de hoy
     else ui.backdrop.show(target?.item?.hero || target?.item?.image || null, { tone: target?.item?.art_tone });
@@ -92,7 +94,8 @@ export function createHomeScreen({ state, ui, glyphs, inHome, getLists, getItems
       if (target.unhide) return runCommand({ type: "unhide-all" });
       return target.setup ? runCommand({ type: "setup" }) : goToSection("games", 1);
     }
-    if (target.kind === "search") return action === "select" ? openSearch() : sound.play("error");
+    if (target.kind === "search") return action === "select" ? (searchDetour(), openSearch()) : sound.play("error"); // AR-2: el camino largo
+    if (target.kind === "running") return action === "select" ? runCommand({ type: "resume" }) : sound.play("error"); // PL-A
     if (target.kind === "alexa") return action === "select" ? runCommand({ type: "alexa-menu" }) : sound.play("error");
     if (target.kind === "pads") return action === "select" ? runCommand({ type: "players" }) : sound.play("error");
     if (target.kind === "decide") return action === "select" ? runCommand({ type: "decide" }) : sound.play("error");

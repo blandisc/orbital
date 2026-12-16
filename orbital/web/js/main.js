@@ -13,6 +13,7 @@ import { edenBuildMenu, emulatorMenu, playerMenu, playersMenu, playersRestartMen
 import { torrentioLanguageAddMenu, torrentioLanguageMenu, torrentioLanguagesMenu, torrentioMenu, torrentioProvidersMenu, torrentioQualitiesMenu } from "./core/menus.js";
 import { tokenMs } from "./core/tokens.js";
 import { coached, coachFor, COACH_RESET } from "./core/coach.js";
+import { createLearner, LEARN_RESET, LEARN_SETTING, retireHints } from "./core/learn.js";
 import { failure, retry, serverDetail, triedTitle } from "./core/notices.js";
 import { cloudSay, debridConnectMenu, debridForm, debridCancelMenu, debridExpiryNotice, debridRemoteMenu, debridServiceMenu, debridSignupMenu, deviceMenu, deviceRemoveMenu, explainerMenu, moviesSetupMenu } from "./core/menus.js";
 import { isEditableList, listEditOptions } from "./core/menus.js";
@@ -37,6 +38,7 @@ import { createSources } from "./components/sources.js";
 import { createShelf } from "./components/shelf.js";
 import { sagaEntry, sagaName, sagaParts, sagaPhrase, sagaStart, setReminded, tonightEyebrow } from "./components/entradas.js";
 import { createStatusBar } from "./components/status-bar.js";
+import { onBar } from "./core/bar.js";
 import { createLogin } from "./components/login.js";
 import { createTitle, titleRef } from "./components/title.js";
 import { createToast } from "./components/toast.js";
@@ -88,6 +90,25 @@ const state = createState();
 state.modality = (() => { const m = storage.get("orbital.modality", "gamepad"); return m in GLYPHS ? m : "gamepad"; })();
 // Avisos que esperan a que la ventana se vea (Edge la da por oculta cuando un juego la tapa).
 const deferred = createDeferred(() => document.hidden);
+// BR-C, AR-1, AR-2 (Fernando, 15 dic 2026): los atajos que ya aprendiste se retiran (core/learn.js). La cuenta vive en los
+// ajustes; se guarda una vez por ráfaga, cuando dejas de usarlos un rato (sin usos, ningún reloj corre).
+const learner = createLearner({
+  read: () => state.settings?.[LEARN_SETTING],
+  write: (all) => { state.settings = { ...(state.settings || {}), [LEARN_SETTING]: all }; },
+  save: (body) => api.setSettings(body).catch(() => {}),
+  wait: () => tokenMs("--duration-learn-save"),
+  onChange: () => { showLearned(); renderHints(); },
+});
+/** La barra con lo aprendido: LB/RB invisibles en su hueco y Buscar sin su tecla (status-bar.css dice con qué entrada). */
+function showLearned() {
+  const ids = learner.ids();
+  ui.status.setLearned({ section: ids.has("section"), search: ids.has("search") });
+}
+/** BR-C: LB/RB asoman (al arrancar, un poco más). `side`: el que apretaste. */
+const peekSections = (side = null, { boot: first = false } = {}) => ui.status.peek(
+  tokenMs(first ? "--duration-learn-peek-boot" : "--duration-learn-peek"), side, tokenMs("--duration-learn-press"));
+// La acción que llegó del mando o del teclado mientras se atiende (null si vino del pie, el dedo, el iPhone o la voz).
+let keyAction = null;
 
 // En Inicio lo enfocado es una pieza del Inicio (puede ser una consola: entonces no hay juego).
 const inHome = () => state.section === "home" && state.libraryLoaded;
@@ -114,7 +135,8 @@ const { openMatch, openDecide, ...decideScreens } = createDecideScreens({ ui: ()
   openList: ({ id, title, source }) => openCollection({ collection: { type: "list", source, list: { id, title, meta: source === "trakt" ? "Lo que guardas en «Desliza y guarda»" : "" } } }) });
 const ui = {
   backdrop: createBackdrop(),
-  status: createStatusBar({ onBrand: () => handleAction("menu"), onSection: (id) => goToSection(id), onSearch: () => openSearch(), onAlexa: () => runCommand({ type: "alexa-menu" }), onPads: () => runCommand({ type: "players" }) }),
+  status: createStatusBar({ onBrand: () => handleAction("menu"), onSection: (id) => goToSection(id), onSearch: () => openSearch(), onAlexa: () => runCommand({ type: "alexa-menu" }), onPads: () => runCommand({ type: "players" }),
+    onResume: () => runCommand({ type: "resume" }) }), // PL-A: lo abierto, en la barra, vuelve a él (como «Volver a …» del menú)
   hero: createHero({ onAction: (action) => handleAction(action), onKind: (value) => runCommand({ type: "media-filter", value }),
     onLayout: () => renderHints(), // sin lugar para sus botones, el pie los dice
     // R2-9 también con el mouse o el dedo (QA 7 dic 2026): al cerrar lo que abrió, el foco regresa a ese ícono (el toque lo
@@ -122,7 +144,7 @@ const ui = {
     onTool: (id) => { focusTool(id); return runCommand(MEDIA_TOOLS.find((t) => t.id === id).command); } }),
   home: createHome({
     // Buscar, Alexa y los controles (arriba) también se alcanzan con ↑
-    outside: () => [ui.status.searchButton, ui.status.alexaButton, ui.status.padsButton],
+    outside: () => [ui.status.searchButton, ui.status.runningButton, ui.status.alexaButton, ui.status.padsButton],
     onFocus: (target) => homeFocused(target),
     onPick: (target, id) => (ui.home.focusId === id && !justTouched() ? homeActivate(target) : ui.home.focus(id)),
     onAction: (action, target) => homeActivate(target, action),
@@ -256,7 +278,7 @@ const ui = {
     onRefresh: () => tvRefresh(), // el botón «Buscar canales» del vacío (C4), lo mismo que X
     onOptions: () => handleTv("options"), // MT-B: el botón «Opciones» de la tele, lo mismo que Y
     // En la tele, ↑ desde las pestañas sube a Buscar, Alexa y los controles (como desde el destacado del Inicio).
-    outside: () => [ui.status.searchButton, ui.status.alexaButton, ui.status.padsButton],
+    outside: () => [ui.status.searchButton, ui.status.runningButton, ui.status.alexaButton, ui.status.padsButton],
   }),
   traktLink: createTraktLink({
     glyphs, onChange: () => renderHints(),
@@ -382,7 +404,7 @@ const ui = {
 };
 
 // Inicio (app/home-screen.js): «A continuación», Mi lista y Tus consolas, el destacado que sigue al foco y sus botones.
-const { renderHome, loadAiring, homeFocused, homeActivate, handleHome } = createHomeScreen({ state, ui, glyphs, inHome,
+const { renderHome, loadAiring, homeFocused, homeActivate, handleHome } = createHomeScreen({ state, ui, glyphs, inHome, barFocus, searchDetour,
   getLists: () => mediaLists, getItems: () => mediaItems, traktLinked: () => traktLinked(), renderHints, runCommand, goToSection,
   stepSection, openSearch, openTitle, openMenu, launch: (...args) => launch(...args), loadLibrary, wantConsole: (id) => { wantedConsole = id; } });
 
@@ -529,7 +551,8 @@ const topOverlay = () => overlays().find((view) => view.isOpen) ?? null;
 let reportedUi = "";
 let shownLegend = [];
 const renderLegend = ui.hints.render;
-ui.hints.render = (list) => { shownLegend = list; return renderLegend(list); };
+// AR-1/AR-2: lo aprendido no se dibuja (offscreen), pero sigue en la leyenda para el control del iPhone.
+ui.hints.render = (list) => { list = retireHints(list, glyphs(), learner.ids()); shownLegend = list; return renderLegend(list); };
 // Cada pantalla completa o panel, con su nombre para el iPhone. Antes solo se contaban cinco: con Ajustes, una lista, la página
 // de un juego o «Versión» encima de la ficha, el control decía la sección (o la ficha) de atrás y su tarjeta enseñaba lo
 // enfocado detrás (13 dic 2026: «a veces el control no refleja lo que está en la TV»).
@@ -620,6 +643,7 @@ function renderHints() {
       running: state.running?.managed && state.running.live ? state.running : null,
       mine: String(ui.tv.current?.channel?.id || "").startsWith("mine:"),
       tv: document.documentElement.dataset.layout === "tv",
+      open: state.running?.title ?? null,
     }));
   }
   if (inGames() && !ui.sheet.isOpen) {
@@ -636,7 +660,8 @@ function renderHints() {
       sections: visibleSections(state.allRows).length,
       // El destacado enseña sus botones (A, X, Y) también con un renglón enfocado: enseña ese renglón.
       // Lo de arriba sigue al foco en todas las filas (D4-B) y enseña sus botones: el pie no los repite.
-      onScreen: !["search", "alexa", "pads"].includes(ui.home.focusId),
+      onScreen: !onBar(ui.home.focusId),
+      open: state.running?.title ?? null, // PL-A: «Volver a …» con lo abierto enfocado en la barra
       jump: ui.home.nextRow ?? (ui.home.focusId.split(":")[0] !== "card" ? "Arriba" : null),
       cue: ui.home.cueShown,
     }));
@@ -781,7 +806,10 @@ function applySettings(settings) {
   const known = ["audio", "text_size", "safe_area", "sounds", "quality"];
   if (!settings || typeof settings !== "object" || !known.some((key) => key in settings)) return;
   const rowChanged = (state.settings?.cloud_row_hidden || 0) !== (settings.cloud_row_hidden || 0); // «Ocultar esta fila»
+  // La cuenta de lo aprendido que todavía no se guarda manda sobre la que trae el servidor (BR-C).
+  if (learner.pending && state.settings?.[LEARN_SETTING]) settings = { ...settings, [LEARN_SETTING]: state.settings[LEARN_SETTING] };
   state.settings = settings;
+  showLearned();
   const root = document.documentElement;
   root.dataset.textSize = settings.text_size || "normal";
   root.style.setProperty("--safe-area", `${settings.safe_area ?? 4}`);
@@ -880,10 +908,25 @@ function offerCoach(id, still, { used = false } = {}) {
   }, tokenMs("--duration-coach-wait"));
 }
 
+/** BR-C: al subir a la barra de arriba (Buscar, lo abierto, Alexa, los controles) LB/RB asoman; moverse dentro de ella, no. */
+let wasOnBar = false;
+function barFocus(on) {
+  if (on && !wasOnBar) peekSections();
+  wasOnBar = on;
+}
+
+/** AR-2: llegar a la lupa con las flechas y A es el camino largo: la tecla de Buscar se olvida y vuelve a verse. */
+function searchDetour() {
+  if (keyAction === "select") learner.forget("search");
+}
+
 /** Ajustes › Aprende › «Volver a ver los avisos»: desde cero, como el iPhone. */
 function resetCoach() {
-  Object.assign(state.settings, COACH_RESET);
-  api.setSettings(COACH_RESET).catch(() => {});
+  // BR-C/AR: también los atajos aprendidos (LB/RB, B, ↕, la tecla de Buscar) vuelven a verse.
+  Object.assign(state.settings, COACH_RESET, LEARN_RESET);
+  api.setSettings({ ...COACH_RESET, ...LEARN_RESET }).catch(() => {});
+  showLearned();
+  renderHints();
   ui.toast.show("Los avisos vuelven a salir", { tone: "success", detail: "Uno a la vez, la primera vez que entres a cada cosa" });
 }
 
@@ -1060,6 +1103,7 @@ function handleGames(action, { repeat = false } = {}) {
 // ---------------------------------------------------------------- datos
 function renderSections() {
   ui.status.setSections(visibleSections(state.allRows), state.section, searchGlyphs());
+  showLearned(); // una semana sin usarlos: se ven otra vez (se mira al cambiar de sección, sin reloj)
 }
 
 /** Cambia de sección (LB/RB) recordando dónde estabas en la que dejas. */
@@ -1138,8 +1182,13 @@ function stepSection(delta) {
   const list = visibleSections(state.allRows);
   const i = list.findIndex((s) => s.id === state.section);
   const next = list[i + delta];
-  if (next) goToSection(next.id, delta);
-  else sound.play("edge");
+  // BR-C: con LB/RB (o Q/E) de verdad, el que apretaste asoma hundido; cambiar de sección con ellos cuenta para aprenderlos.
+  const pressed = keyAction === "prevsection" || keyAction === "nextsection";
+  if (pressed) peekSections(delta < 0 ? "prev" : "next");
+  if (next) {
+    if (pressed) learner.use("section");
+    goToSection(next.id, delta);
+  } else sound.play("edge");
 }
 
 let libraryRetry = 0;
@@ -1154,7 +1203,8 @@ const boot = createBoot({ state, applySettings: (settings) => applySettings(sett
     const duration = tokenMs("--duration-notice-long");
     ui.toast.show(message, { heading, duration, ...offerToastAction({ label: "Ver", button: "options", duration, run: open }) });
   },
-  busy: () => ui.launch.visible || ui.sheet.isOpen || !!topOverlay() });
+  busy: () => ui.launch.visible || ui.sheet.isOpen || !!topOverlay(),
+  onLanded: () => peekSections(null, { boot: true }) }); // BR-C: al arrancar, LB/RB asoman un poco más
 
 async function loadLibrary({ refresh = false, keepId = null } = {}) {
   const before = { ...state.focus };
@@ -2023,6 +2073,9 @@ function applyStatus(running) {
   state.running = running;
   markPip();
   ui.status.setRunning(running);
+  // PL-A: se cerró lo abierto con su botón enfocado: el foco pasa a Buscar (como los controles al irse el último).
+  if (!running && ui.home.focusId === "running") ui.home.focus("search");
+  if (!running && ui.tv.focusId === "running") ui.tv.focus("search");
   ui.tv.setPlaying(running?.live ?? null); // qué canal de TV está al aire (o ninguno)
   if (inTv()) renderHints();
   if (changed) { // "Jugar" <-> "Volver al juego" y el pie, sin esperar a moverse
@@ -2049,6 +2102,10 @@ async function pollSystem() {
   try {
     const system = await api.system();
     state.wifi = system.wifi;
+    // BR-C: llegó un control (también uno que Edge no ve: lo cuenta el servidor): LB/RB asoman.
+    const count = Array.isArray(system.players) ? system.players.length : 0;
+    if (count > (state.padCount ?? count)) peekSections();
+    state.padCount = count;
     ui.status.setSystem(system);
     // Se fue el último control con su indicador enfocado (MN-A: sin controles no se ve): el foco pasa a Buscar.
     if (ui.home.focusId === "pads" && ui.status.padsButton.hidden) ui.home.focus("search");
@@ -2635,7 +2692,7 @@ function handleRows(action, { repeat = false } = {}) {
 
 /** Botones en el Inicio: moverse por posición (spatial), A/X/Y sobre lo enfocado, lo demás igual. */
 // TV en vivo, los botones (app/tv-screen.js).
-const { tvFocused, tvActivate, handleTv, tvRefresh } = createTvScreen({ state, ui, glyphs, inTv, renderHints, goToSection, stepSection, openSearch,
+const { tvFocused, tvActivate, handleTv, tvRefresh } = createTvScreen({ state, ui, glyphs, inTv, barFocus, searchDetour, renderHints, goToSection, stepSection, openSearch,
   openMenu, traktLinked, resumeRunning, playChannel, runCommand: (...args) => runCommand(...args) });
 
 // ---------------------------------------------------------------- eventos del servidor (app/server-events.js)
@@ -2662,7 +2719,13 @@ const input = createInput({
   onAction: (action, options) => {
     if (videoInFront() && !ui.launch.visible) return;
     feel(action, options); // hacia dónde vas y el hundido de A (core/feel.js)
-    handleAction(action, options);
+    // AR-1/AR-2: B, ↕ y la tecla de Buscar cuentan para aprenderlos (una pulsación, no lo que repite al mantener).
+    if (!options?.repeat && !boot.blocking) {
+      const learnId = { back: "back", up: "rows", down: "rows", search: "search" }[action];
+      if (learnId) learner.use(learnId);
+    }
+    keyAction = action;
+    try { handleAction(action, options); } finally { keyAction = null; }
     reportUiSoon(); // también si solo cambió lo enfocado (no todas las vistas repintan el pie al moverse)
   },
   onModality: setModality,
@@ -2788,6 +2851,7 @@ const legionStuck = () => {
 onPadDisconnected(() => tellPad(true));
 onPadConnected((gamepad) => {
   tellPad(true);
+  peekSections(); // BR-C: llegó un control: LB/RB asoman
   if (legionTip || usablePad(gamepad) || !/legion/i.test(gamepad.id || "")) return;
   setTimeout(() => {
     if (legionTip || !legionStuck()) return;
