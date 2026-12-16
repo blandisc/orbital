@@ -11,6 +11,12 @@
  ],
  "topics":{"tt0":["senal","tiempo","senal"],"tt1":["senal","tiempo"],"tt2":["senal"],"tt3":["tiempo"],"tt4":["senal"],"tt5":["humor"]},
  "cases":[
+  {"name":"origen abre camino aunque tenga fatiga","input":{"anchor":"tt0","topics":{"tt0":["a","b","c"],"tt1":["a"],"tt2":["b"],"tt3":["c"]},"context":"c","fatigue":{"tt3":2},"affinity":["tt1"]},"expected":[["tt3","c"],["tt1","a"]]},
+  {"name":"el formato obligatorio manda sobre la entrada","input":{"anchor":"tt0","topics":{"tt0":["a","b","c"],"tt1":["a"],"tt2":["b"],"tt3":["c"]},"context":"c","kind":"movie"},"expected":[["tt1","a"],["tt2","b"]]},
+  {"name":"el contexto no rompe el descarte","input":{"anchor":"tt0","topics":{"tt0":["a","b","c"],"tt1":["a"],"tt2":["b"],"tt3":["c"]},"context":"c","exclude":["tt3"]},"expected":[["tt1","a"],["tt2","b"]]},
+  {"name":"origen sin evidencia de servicio","input":{"anchor":"tt0","topics":{"tt0":["a","b","c"],"tt1":["a"],"tt2":["b"],"tt3":["c"]},"context":"c","provider":"net","confirmed":{"tt1":["net"]}},"expected":[["tt1","a"]]},
+  {"name":"intención estricta antes que contexto","input":{"anchor":"tt0","topics":{"tt0":["a","b","c"],"tt1":["a"],"tt2":["b"],"tt3":["c"]},"context":"c","intent":"b"},"expected":[["tt2","b"]]},
+
   {"name":"asignación conjunta","input":{"anchor":"tt0","exclude":["tt3","tt4"],"affinity":["tt1"]},"expected":[["tt2","senal"],["tt1","tiempo"]]},
   {"name":"a igual afinidad contrastan formatos","input":{"anchor":"video:tt0","affinity":["tt1"]},"expected":[["tt1","senal"],["tt3","tiempo"]]},
   {"name":"un solo destino","input":{"anchor":"tt0","exclude":["movie:tt3","video:tt2","tt4"]},"expected":[["tt1","senal"]]},

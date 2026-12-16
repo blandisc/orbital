@@ -81,13 +81,21 @@ class _Home(_Shelves):
         plataforma, su `brand` (FR-5 A, motor.brand_of)."""
         return [{**b, "brand": b["source"]} if b.get("source") in tmdb_api.PLATFORMS else b for b in raw.get("batches") or []]
 
+    def collection_choices(self, anchor: str, context: str, collections: dict[str, list[str]], *,
+                           exclude: tuple[str, ...] = (), kind: str | None = None) -> list[discovery.Choice]:
+        """Premios locales y listas ya cargadas. La lista no amplía el mosaico autorizado."""
+        groups = {**collections, **{f"award:{a['id']}": [w["imdb"] for w in a["winners"]] for a in load_awards()}}
+        return self.discovery_choices(discovery.collection_topics(groups), anchor=anchor, context=context,
+                                      exclude=exclude, kind=kind)
+
     def discovery_choices(self, topics: dict[str, list[str]], *, anchor: str | None = None,
-                          intent: str | None = None, exclude: tuple[str, ...] = (), affinity: tuple[str, ...] = (),
+                          context: str | None = None, intent: str | None = None, exclude: tuple[str, ...] = (), affinity: tuple[str, ...] = (),
                           kind: str | None = None, max_minutes: int | None = None, provider: str | None = None,
                           confirmed: dict[str, list[str]] | None = None) -> list[discovery.Choice]:
         """Vista previa interna sobre el mosaico ya filtrado. Sin impresiones ni cambios en las filas."""
         turn = self.turn()
-        return discovery.discover(self.mosaic(turn), topics, turn=turn["number"], anchor=anchor, intent=intent,
+        return discovery.discover(self.mosaic(turn), topics, turn=turn["number"], anchor=anchor, context=context,
+                                  intent=intent,
                                   exclude=exclude, affinity=affinity, fatigue=self.impressions.fatigue(turn["start"]),
                                   kind=kind, max_minutes=max_minutes, provider=provider, confirmed=confirmed)
 

@@ -6,6 +6,8 @@ extension Motor {
     public struct Discovery: Sendable {
         public var topics: [String: [String]]
         public var anchor: String?
+        /// Prioriza una conexión comprobada. A diferencia de intent, no restringe la otra rama.
+        public var context: String?
         public var intent: String?
         public var kind: String?
         public var exclude = Set<String>()
@@ -15,6 +17,20 @@ extension Motor {
         public var confirmed = [String: [String]]()
 
         public init(topics: [String: [String]]) { self.topics = topics }
+    }
+
+    /// Claves ordenadas como en Python aunque las fuentes lleguen en otro orden. No convierte un episodio en una serie entera.
+    public static func collectionTopics(_ collections: [CanonCollection]) -> [String: [String]] {
+        var result = [String: [String]]()
+        for collection in collections where !collection.id.isEmpty {
+            let topic = (collection.family == .award ? "award:" : "canon:") + collection.id
+            for item in collection.items where isIMDb(item.imdb) {
+                if result[item.imdb]?.contains(topic) != true {
+                    result[item.imdb, default: []].append(topic)
+                }
+            }
+        }
+        return result.mapValues { $0.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) } }
     }
 
     public struct Choice: Equatable, Sendable {
@@ -85,9 +101,11 @@ extension Motor {
             }
             if !options.isEmpty { branches.append(options) }
         }
+        let active = branches.firstIndex { $0.first?.topic == request.context }
+        if let active { branches.insert(branches.remove(at: active), at: 0) }
         var best = [Choice]()
         var cost = (Int.max, Int.max, Int.max)
-        for (index, left) in branches.enumerated() {
+        for (index, left) in branches.enumerated() where active == nil || index == 0 {
             for right in branches.dropFirst(index + 1) {
                 for a in left {
                     for b in right where a.imdb != b.imdb {
@@ -100,6 +118,7 @@ extension Motor {
             }
         }
         if !best.isEmpty { return best }
+        if active != nil, let first = branches.first?.first { return [first] }
         guard let first = branches.compactMap(\.first).min(by: { rank($0.imdb) < rank($1.imdb) }) else { return [] }
         return [first]
     }

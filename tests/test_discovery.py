@@ -79,3 +79,15 @@ def test_pilot_routes_only_use_shared_topics_and_can_end():
                     assert choice.topic in tags and choice.topic in topics[choice.imdb]
                     assert choice.imdb != origin and (kind is None or kinds[choice.imdb] == kind)
     assert not discovery.discover(rows, topics, turn=1, anchor=rows[0]["key"], exclude=topics)
+
+
+def test_collection_context_uses_real_awards_and_filtered_candidates(make_foryou):  # noqa: F811
+    fy = make_foryou(trakt_keys=False)
+    rows = [{"key": f"video:{i}", "kind": "movie", "title": i} for i in ("tt28607951", "tt2543164", "tt30144839")]
+    fy.cache.put(home.MOSAIC_KEY, {"batches": [{"source": "recs", "items": rows, "top": False}],
+                                   "games": [], "watched": ["tt30144839"]})
+    lists = {"canon:test": ["tt15398776", "tt2543164", "tt28607951:1:2", "tt9999"]}
+    choices = fy.collection_choices("tt15398776", "award:oscar", lists)
+    assert [(c.imdb, c.topic) for c in choices] == [("tt28607951", "award:oscar"), ("tt2543164", "canon:test")]
+    assert fy.collection_choices("tt15398776", "canon:test", lists) == choices[::-1]
+    assert "tt28607951:1:2" not in discovery.collection_topics(lists)

@@ -19,15 +19,28 @@ class Choice:
     topic: str | None
 
 
+def collection_topics(collections: Mapping[str, Iterable[str]]) -> dict[str, list[str]]:
+    """Solo pertenencias por IMDb. Una colección no concede permiso para abrir sus obras."""
+    result: dict[str, list[str]] = {}
+    for topic, members in sorted(collections.items()):
+        if not topic or isinstance(members, str):
+            continue
+        for key in dict.fromkeys(members):
+            if _IMDB.fullmatch(key):
+                result.setdefault(key, []).append(topic)
+    return result
+
+
 def discover(
     items: Iterable[dict], topics: Mapping[str, Sequence[str]], *, turn: int,
-    anchor: str | None = None, intent: str | None = None, kind: str | None = None,
+    anchor: str | None = None, context: str | None = None, intent: str | None = None, kind: str | None = None,
     exclude: Iterable[str] = (), affinity: Iterable[str] = (), fatigue: Mapping[str, int] | None = None,
     max_minutes: int | None = None, provider: str | None = None,
     confirmed: Mapping[str, Sequence[str]] | None = None,
 ) -> list[Choice]:
     """Sin origen: una propuesta. Con origen: hasta dos obras, cada una por un motivo diferente.
 
+    'context' prioriza un camino verificable desde la ficha. 'intent' restringe todos los destinos.
     'exclude' reúne vistos, descartes, ruta y «hoy no». 'confirmed' solo admite datos vigentes
     en la región. Duración de película o episodio, nunca de la serie completa.
     """
@@ -97,7 +110,12 @@ def discover(
                     break
         if options:
             branches.append(options)
-    pairs = ((a, b) for n, left in enumerate(branches) for right in branches[n + 1:]
+    # La entrada solo determina la primera rama cuando hay un destino que realmente la comparte.
+    active = next((row for row in branches if row[0].topic == context), None)
+    if active:
+        branches = [active, *(row for row in branches if row is not active)]
+    pairs = ((a, b) for n, left in enumerate(branches) if not active or n == 0
+             for right in branches[n + 1:]
              for a in left for b in right if a.imdb != b.imdb)
     # El orden editorial del origen desempata pares con el mismo coste.
     def cost(pair: tuple[Choice, Choice]) -> tuple[int, int, int]:
@@ -108,4 +126,6 @@ def discover(
     best = min(pairs, key=cost, default=None)
     if best:
         return list(best)
+    if active:
+        return [active[0]]
     return [min((row[0] for row in branches), key=lambda c: rank(c.imdb))] if branches else []

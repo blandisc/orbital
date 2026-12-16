@@ -16,6 +16,16 @@ extension ParaTiModel {
     public var motorFatigue: [String: Int] { motor.fatigue }
     public var motorWatched: Set<String> { motor.watched }
 
+    /// Colecciones ya presentes en la repisa. Solo los destinos del mosaico del perfil son elegibles.
+    public func collectionChoices(anchor: String, context: String, shelf: RepisaModel,
+                                  exclude: Set<String> = []) -> [Motor.Choice] {
+        var query = Motor.Discovery(topics: Motor.collectionTopics(shelf.collections + shelf.weekly))
+        query.anchor = anchor
+        query.context = context
+        query.exclude = exclude.union(shelf.watched)
+        return discoveryChoices(query)
+    }
+
     /// Vista previa sobre el mosaico que ya recibió el perfil. No anota impresiones ni mueve las filas.
     public func discoveryChoices(_ request: Motor.Discovery) -> [Motor.Choice] {
         var query = request

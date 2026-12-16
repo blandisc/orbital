@@ -6,6 +6,18 @@ final class MotorDiscoveryTests: XCTestCase {
         Suggestion(kind: kind, imdb: key, title: key, runtime: runtime, poster: "", wide: "", reason: .recommended)
     }
 
+    func testCanonicalCollectionContext() {
+        let topics = Motor.collectionTopics(Canon.awards())
+        let anchor = "tt15398776"
+        XCTAssertTrue(topics[anchor]?.contains("award:oscar") == true)
+        var query = Motor.Discovery(topics: topics)
+        query.anchor = anchor
+        query.context = "award:oscar"
+        let choices = Motor.discover([item("tt28607951"), item("tt2543164")], request: query, turn: 2)
+        XCTAssertEqual(choices.first?.imdb, "tt28607951")
+        XCTAssertEqual(choices.first?.topic, "award:oscar")
+    }
+
     func testSharedRoutes() throws {
         let data = try Fixtures.json("motor/caminos.json")
         let items = try XCTUnwrap(data["items"]?.array).map {
@@ -17,6 +29,7 @@ final class MotorDiscoveryTests: XCTestCase {
             let topics = try XCTUnwrap((input["topics"] ?? data["topics"])?.object)
             var query = Motor.Discovery(topics: topics.mapValues { strings($0) })
             query.anchor = input["anchor"]?.string
+            query.context = input["context"]?.string
             query.intent = input["intent"]?.string
             query.kind = input["kind"]?.string
             query.maxMinutes = input["max_minutes"]?.intValue
