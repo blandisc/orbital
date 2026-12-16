@@ -1,5 +1,7 @@
 # Orbital · Explorar, mosaico y descubrimiento
 
+[Informe de investigación y auditoría de UX, 16 de diciembre](orbital-descubrimiento-reporte.md). La escena con seis carteles ya existe. La primera comparación propuesta cambia la selección antes de cambiar el diseño.
+
 Encargo de Fernando del 16 de diciembre de 2026, para retomar desde el celular.
 
 1. Al entrar al mosaico desde Explorar se nota un corte. La portada debe continuar en el muro sin salto. En iOS el cambio 08bb89873 entrega la portada al terminar el resorte y evita que la bienvenida la pliegue otra vez. Comprobar entrada durante la bienvenida, apertura normal, regreso y segunda apertura con `MosaicUITests` y movimiento reducido.
