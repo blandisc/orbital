@@ -31,7 +31,8 @@ extension DesignRulesTests {
         let system = try text("SystemPlacement.swift", in: files)
         let rule = try XCTUnwrap(system.components(separatedBy: "static var orbitalHeaderActions:").dropFirst().first)
             .components(separatedBy: "static var confirm:")[0]
-        XCTAssertTrue(rule.contains("WindowMetrics.duoInner, !WindowMetrics.duoBook"))
+        XCTAssertTrue(system.contains("roomForHeaderPair: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook }"))
+        XCTAssertTrue(rule.contains("SystemPlacement.roomForHeaderPair"))
         XCTAssertTrue(rule.contains("return .topBarPinnedTrailing"))
         XCTAssertTrue(rule.contains("return .topBarTrailing"))
         for file in files {
@@ -45,9 +46,9 @@ extension DesignRulesTests {
     /// algo, pero que no desaparezca completamente»; y «podríamos quitar el letrerito… del carrusel principal»).
     func testDuoHeaderKeepsItsMarkAndTheHeroHasNoEyebrow() throws {
         let bar = try text("HomeView+BarHeader.swift", in: try sources(["Screens"]))
-        XCTAssertTrue(bar.contains("AppMark(small: true, markOnly: tvNow.model.now != nil && !insidePortrait)"), "abierto de pie conserva el nombre con la TV activa")
-        XCTAssertTrue(bar.contains("if WindowMetrics.duoInner { return true }"), "el encabezado se queda en la línea del sistema")
-        XCTAssertTrue(bar.contains("openRemote != nil && (insidePortrait ||"), "el accesorio de TV no quita el mando de arriba")
+        XCTAssertTrue(bar.contains("AppMark(small: true, markOnly: tvNow.model.now != nil && !SystemPlacement.roomForHeaderPair)"), "abierto de pie conserva el nombre con la TV activa")
+        XCTAssertTrue(bar.contains("guard WindowMetrics.titleBesideClock else { return Self.headerInBar }"), "el encabezado se queda en la línea del sistema")
+        XCTAssertTrue(bar.contains("openRemote != nil && (SystemPlacement.roomForHeaderPair ||"), "el accesorio de TV no quita el mando de arriba")
         let leading = try XCTUnwrap(bar.range(of: "placement: .topBarLeading"))
         let trailing = try XCTUnwrap(bar.range(of: "placement: .orbitalHeaderActions"))
         XCTAssertTrue(bar[leading.upperBound..<trailing.lowerBound].contains(".keepsVisible()"), "y iOS no lo quita del renglón")

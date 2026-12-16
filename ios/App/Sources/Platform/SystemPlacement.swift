@@ -3,6 +3,9 @@ import SwiftUI
 /// Fase 3 de «espacio, no aparato» (1 dic 2026): dónde van las hojas y los botones de barra lo dice el sistema (iOS 27), no
 /// una cuenta nuestra. En iOS 26 y en el Xcode de la CI (26.3) estas envolturas no hacen nada: todo queda como hoy (EN1-A).
 enum SystemPlacement {
+    /// La barra interior de pie admite el nombre y los dos botones junto al reloj.
+    static var roomForHeaderPair: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook }
+
     /// ¿Puede el sistema poner una hoja a un lado? Desde iOS 27, y no en la Mac (ahí la hoja es ventana).
     static var sheetsAside: Bool {
         #if compiler(>=6.4)
@@ -17,7 +20,7 @@ extension ToolbarItemPlacement {
     /// La hora y las actividades las mide iOS. No reservamos anchos ni desplazamos el área táctil.
     static var orbitalHeaderActions: ToolbarItemPlacement {
         #if compiler(>=6.4)
-        if #available(iOS 27.0, *), WindowMetrics.duoInner, !WindowMetrics.duoBook { return .topBarPinnedTrailing }
+        if #available(iOS 27.0, *), SystemPlacement.roomForHeaderPair { return .topBarPinnedTrailing }
         #endif
         return .topBarTrailing
     }
