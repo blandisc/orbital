@@ -15,10 +15,13 @@ struct RemoteSheet: View {
     /// En un panel fijo a la derecha (ventana ancha: iPad horizontal, Mac) en vez de una hoja: con título y «Cerrar», siempre
     /// completo. Sin esto, la hoja de siempre (el iPhone no cambia).
     var close: (() -> Void)? = nil
+    /// El enlace de la TV abre directamente a su altura final, incluso si la consola sigue respondiendo.
+    var stableFull = false
     @State private var compactHeight: CGFloat = DS.Remote.padHeight
     /// El alto del control completo, medido: la hoja estirada mide eso (sin hueco abajo) y, como no llega a la altura
     /// completa de la pantalla, iOS la deja de vidrio translúcido como la corta (a la altura completa la vuelve opaca).
-    @State private var fullHeight: CGFloat = DS.Remote.padHeight * 4
+    @State private var fittedFull: CGFloat = DS.Remote.padHeight * 4
+    private var fullHeight: CGFloat { stableFull ? DS.Remote.maxHeightFitted : fittedFull }
     /// Lo que mide el contenido ahora mismo; la hoja lo alcanza un instante después (`settle`), cuando el contenido dejó de
     /// cambiar, y en una sola animación. Antes tomaba cada medida al vuelo: al pasar del menú de la TV al reproductor el
     /// contenido cambiaba en dos pasos y la hoja bajaba y subía; al ocultar los sustos brincaba.
@@ -126,7 +129,10 @@ struct RemoteSheet: View {
         // solo la altura completa, y bajarla la cierra.
         .presentationDetents(singleHeight ? [.height(fullHeight)] : [.height(compactHeight), .height(fullHeight)], selection: Binding(
             get: { large || singleHeight ? .height(fullHeight) : .height(compactHeight) },
-            set: { large = $0 == .height(fullHeight) }))
+            set: { value in
+                if value == .height(fullHeight) { large = true }
+                else if !singleHeight && value == .height(compactHeight) { large = false }
+            }))
         .onChange(of: singleHeight) { _, single in if single { large = true } }
         .onChange(of: holdsHeight) { _, holding in heldSingle = holding ? singleHeight : nil; if !holding { settle() } }
         .presentationDragIndicator(.visible)
@@ -192,7 +198,7 @@ struct RemoteSheet: View {
         if !measuredOnce {
             measuredOnce = true
             if let measuredCompact { compactHeight = measuredCompact }
-            if let measuredFull { fullHeight = measuredFull }
+            if let measuredFull { fittedFull = measuredFull }
             return
         }
         settling = Task { @MainActor in
@@ -200,7 +206,7 @@ struct RemoteSheet: View {
             guard !Task.isCancelled else { return }
             withAnimation(DS.Motion.smooth(reduceMotion)) {
                 if let measuredCompact { compactHeight = measuredCompact }
-                if let measuredFull { fullHeight = measuredFull }
+                if let measuredFull { fittedFull = measuredFull }
             }
         }
     }

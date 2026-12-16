@@ -745,3 +745,43 @@ final class DownloadPlanTests: XCTestCase {
         }
     }
 }
+
+extension DownloadPlanTests {
+    func testAnUnmeasuredPeerIsNotTheFinalConnection() {
+        XCTAssertFalse(DownloadPlan.isDripping(rate: 90_000, siblings: [], peak: 8_000_000, peers: 7))
+        XCTAssertFalse(DownloadPlan.isDripping(rate: 90_000, siblings: [8_000_000], peak: 8_000_000, peers: 7))
+        XCTAssertTrue(DownloadPlan.isDripping(rate: 90_000, siblings: [3_000_000, 5_000_000], peak: 8_000_000, peers: 3))
+        XCTAssertTrue(DownloadPlan.isDripping(rate: 90_000, siblings: [], peak: 8_000_000, peers: 0))
+    }
+
+    func testBackgroundCollapseNeedsThreeWindowsAndCanOnlyHandOffOnce() {
+        var monitor = DownloadLaneMonitor()
+        func sample(_ second: Int, _ mb: Int64, _ background: Bool, total: Int64 = 2260) -> Bool {
+            monitor.sample(id: "film", bytes: mb * 1_000_000, total: total * 1_000_000,
+                           time: Double(second), background: background)
+        }
+        XCTAssertFalse(sample(0, 0, false))
+        XCTAssertFalse(sample(16, 578, false))
+        XCTAssertFalse(sample(22, 995, true))
+        XCTAssertFalse(sample(28, 1229, true))
+        XCTAssertFalse(sample(34, 1234, true))
+        XCTAssertFalse(sample(40, 1251, true))
+        XCTAssertFalse(sample(41, 1267, false))
+        XCTAssertFalse(sample(50, 1404, false))
+        XCTAssertFalse(sample(54, 1467, true))
+        XCTAssertFalse(sample(60, 1509, true))
+        XCTAssertFalse(sample(66, 1513, true))
+        XCTAssertFalse(sample(72, 1518, true))
+        XCTAssertTrue(sample(78, 1521, true))
+        XCTAssertFalse(sample(84, 1524, true))
+        XCTAssertFalse(sample(90, 2000, false))
+        XCTAssertFalse(sample(96, 2180, false))
+        XCTAssertFalse(sample(102, 2200, true))
+        for n in 1...4 { XCTAssertFalse(sample(102 + n * 6, 2200 + Int64(n), true)) }
+    }
+
+    func testBackgroundTransferPreservesEveryPartialOffset() {
+        let ranges = DownloadPlan.backgroundRuns(pending: [0, 1, 2, 3, 5, 6], groups: 1, partial: [1, 2, 6])
+        XCTAssertEqual(ranges, [0...0, 1...1, 2...3, 5...5, 6...6])
+    }
+}

@@ -334,7 +334,13 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
                 startBackground(id: id, head: i, through: through, have: min(parts[i].size, got(id, i)), task: session.downloadTask(withResumeData: data), token: token)
                 left.subtract(i...through)
             }
-            for run in DownloadPlan.backgroundRuns(pending: Array(left)) {
+            // Cada tramo ya escrito inicia su propio rango. Así iOS pide únicamente lo que falta de cada uno.
+            for i in left.sorted() where got(id, i) >= parts[i].size {
+                left.remove(i)
+                finished.append(i)
+            }
+            let partial = Set(left.filter { got(id, $0) > 0 })
+            for run in DownloadPlan.backgroundRuns(pending: Array(left), partial: partial) {
                 let head = run.lowerBound, have = min(parts[head].size, got(id, head))
                 var request = URLRequest(url: target)
                 if let link = lock.withLock({ links[id] }) { Self.addLinkHeaders(&request, for: link) }
@@ -477,6 +483,14 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     /// ¿Va por el carril rápido? (para la bitácora de velocidad).
     var isFastLane: Bool { lock.withLock { inForeground } }
 
+    func canHandOff(_ id: String) -> Bool {
+        lock.withLock {
+            guard inForeground, streams.count == 1, let active = streams[id], !active.isEmpty,
+                  let c = contexts[id], c.layout == Self.inPlace, c.parts != nil else { return false }
+            return links[id] != nil || c.resolved.flatMap(URL.init(string:)) != nil
+        }
+    }
+
     /// La app se ve (o se va): cada archivo por pedazos cambia de carril desde donde iba.
     func setForeground(_ value: Bool) async {
         let changed = rescueLock.withLock {
@@ -495,8 +509,10 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
             let streaming = lock.withLock { !(streams[id] ?? [:]).isEmpty }
             // Solo las que estaban bajando (no las pausadas ni las que esperan turno en la cola).
             guard streaming || live.contains(where: { $0.state == .running || $0.state == .suspended }) else { continue }
+            guard lock.withLock({ inForeground == value }) else { return }
             if !value { stopStreams(id) }
-            startParts(id: id, context: context, live: live)
+            guard let latest = lock.withLock({ contexts[id] }), latest.token == token else { continue }
+            startParts(id: id, context: latest, live: live)
         }
     }
 

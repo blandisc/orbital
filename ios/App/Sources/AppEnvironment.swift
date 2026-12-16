@@ -371,10 +371,23 @@ final class AppEnvironment {
         }
         downloadContinuation.onExpired = { if UIApplication.shared.applicationState != .active { await lanes.setForeground(false) } }
         Task {
+            var monitor = DownloadLaneMonitor()
             for await items in services.downloads.makeUpdates() {
                 DownloadFailureNotifier.observe(items, language: settings.value.uiLanguage)
                 downloadContinuation.update(items)
                 DownloadTimeline.record(items, fastLane: lanes.isFastLane, continued: downloadContinuation.isRunning)
+                let active = items.filter { $0.state == .downloading }
+                guard lanes.isFastLane, active.count == 1, let item = active.first, let total = item.expectedBytes else {
+                    monitor = DownloadLaneMonitor()
+                    continue
+                }
+                let outside = UIApplication.shared.applicationState == .background
+                if monitor.sample(id: item.id, bytes: item.writtenBytes, total: total,
+                                  time: ProcessInfo.processInfo.systemUptime, background: outside),
+                   outside, downloadContinuation.isRunning, lanes.canHandOff(item.id) {
+                    DownloadTimeline.event("velocidad baja sostenida: los rangos pendientes pasan a la sesión de iOS")
+                    await lanes.setForeground(false)
+                }
             }
         }
     }

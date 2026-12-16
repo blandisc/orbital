@@ -534,7 +534,9 @@ public enum DownloadPlan {
     public static let slowCeiling: Double = 1_000_000
     /// ¿Se vuelve a pedir un pedazo que en la última ventana bajó a `rate` B/s? `siblings`: cómo van ahora los otros pedazos de
     /// la misma descarga; `peak`: lo mejor que dio esa descarga.
-    public static func isDripping(rate: Double, siblings: [Double], peak: Double) -> Bool {
+    public static func isDripping(rate: Double, siblings: [Double], peak: Double, peers: Int = 0) -> Bool {
+        // Sin muestra de un vecino no sabemos si es lento. El pico histórico solo sirve para la última conexión.
+        guard peers == 0 || siblings.count * 2 > peers else { return false }
         guard rate < slowCeiling else { return false }
         if siblings.isEmpty { return rate * slowFactor < peak }
         let sorted = siblings.sorted()
@@ -563,10 +565,10 @@ public enum DownloadPlan {
 
     /// Los pedazos pendientes (índices en orden) agrupados en rangos contiguos para la sesión de segundo plano: los huecos
     /// (pedazos terminados) cortan un rango; si quedan menos de `groups`, se parten los más largos.
-    public static func backgroundRuns(pending: [Int], groups: Int = backgroundGroups) -> [ClosedRange<Int>] {
+    public static func backgroundRuns(pending: [Int], groups: Int = backgroundGroups, partial: Set<Int> = []) -> [ClosedRange<Int>] {
         var runs: [ClosedRange<Int>] = []
         for i in pending.sorted() {
-            if let last = runs.last, last.upperBound + 1 == i { runs[runs.count - 1] = last.lowerBound...i } else { runs.append(i...i) }
+            if let last = runs.last, last.upperBound + 1 == i, !partial.contains(i) { runs[runs.count - 1] = last.lowerBound...i } else { runs.append(i...i) }
         }
         while runs.count < groups, let widest = runs.indices.max(by: { runs[$0].count < runs[$1].count }), runs[widest].count > 1 {
             let run = runs[widest], middle = run.lowerBound + run.count / 2

@@ -253,7 +253,7 @@ struct MainTabs: View {
     /// El acompañante del juego abierto en la consola.
     @State private var showGame = false
     /// La hoja del control estirada (el control completo) o corta.
-    @State private var remoteLarge = false
+    @State private var remoteLarge = false, linkedRemote = false
     @State private var tab: Int; @State private var macTabs = MacTabs()   // la tira de la Mac: una caja por ventana
     /// Cuántas descargas siguen bajando o en pausa: el globito de la pestaña Descargas.
     @State private var pendingDownloads = 0
@@ -446,7 +446,7 @@ struct MainTabs: View {
         .environment(\.posterQuick, ThisDevice.isMac ? .app(env) : nil)
         .environment(\.openRemote, openRemoteAction)
         .environment(\.tallArt, TallArtLookup(env.services.tallArt))   // el póster sin texto en los marcos altos (ficha, «En tendencia»)
-        .onChange(of: showRemote) { _, visible in ui.remotePresented = visible; if visible { ui.cancelDownloadReturn() } }
+        .onChange(of: showRemote) { _, visible in ui.remotePresented = visible; if visible { ui.cancelDownloadReturn() } else { linkedRemote = false } }
         .onChange(of: tvNow.model.now == nil) { _, stopped in
             if stopped, !remoteLarge, showRemote { showRemote = false; env.notify("Terminó en la TV", tone: .info) }
         }
@@ -473,7 +473,7 @@ struct MainTabs: View {
         #endif
         // Se cerró un juego en la consola: su resumen.
         .appSheet(isPresented: Binding(get: { showRemote && !remoteAsPanel }, set: { if !$0 { showRemote = false } })) {
-            RemoteSheet(tvNow: tvNow, large: $remoteLarge, onContinueHere: { now in showRemote = false; openNowPlaying(now) })
+            RemoteSheet(tvNow: tvNow, large: $remoteLarge, onContinueHere: { now in showRemote = false; openNowPlaying(now) }, stableFull: linkedRemote)
         }
     }
 
@@ -526,7 +526,7 @@ struct MainTabs: View {
             guard wants else { return }
             ui.openRemote = false
             guard env.services.capabilities.console else { return }   // la Mac no tiene control de la TV (ni manda a Ajustes a conectarla)
-            if tvNow.model.isConfigured { if remoteAsPanel && showRemote { showRemote = false } else if !showRemote { afterCovers { titleHost.hide(); remoteLarge = true; showRemote = true } } }
+            if tvNow.model.isConfigured { if remoteAsPanel && showRemote { showRemote = false } else if !showRemote { afterCovers { titleHost.hide(); linkedRemote = true; remoteLarge = true; showRemote = true } } }
             else { afterCovers { paths[currentTab].append(SettingsRoute()) } }   // con una hoja encima no salía nada (30 nov 2026)
         }
         .task {

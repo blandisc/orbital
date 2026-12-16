@@ -185,3 +185,44 @@ public final class InMemoryDownloadTransport: DownloadTransport, Sendable {
     }
     public func cancel(id: String) async {}
 }
+
+/// Un archivo rápido con la app abierta puede caer de 60 a menos de 1 MB/s al bloquear.
+/// Tres ventanas lentas seguidas justifican cederlo a la sesión de iOS. Nunca con solo el remate pendiente.
+public struct DownloadLaneMonitor {
+    private var current = ""
+    private var start: (TimeInterval, Int64)?
+    private var foregroundPeak: Double = 0
+    private var outside = false
+    private var slow = 0
+    private var yielded = false
+
+    public init() {}
+
+    public mutating func sample(id: String, bytes: Int64, total: Int64, time: TimeInterval, background: Bool) -> Bool {
+        if id != current { self = Self(); current = id }
+        if background != outside {
+            outside = background
+            start = nil
+            slow = 0
+            if !background { yielded = false; foregroundPeak = 0 }
+        }
+        guard let (then, previous) = start, time > then, bytes >= previous else {
+            start = (time, bytes)
+            slow = 0
+            return false
+        }
+        guard time - then >= DownloadPlan.slowWindow else { return false }
+        start = (time, bytes)
+        let rate = Double(bytes - previous) / (time - then)
+        if !background { foregroundPeak = max(foregroundPeak, rate); return false }
+        guard !yielded, total - bytes > 2 * DownloadPlan.chunkBytes,
+              foregroundPeak >= 8_000_000, rate < 1_500_000, rate * DownloadPlan.slowFactor < foregroundPeak else {
+            slow = 0
+            return false
+        }
+        slow += 1
+        guard slow >= 3 else { return false }
+        yielded = true
+        return true
+    }
+}

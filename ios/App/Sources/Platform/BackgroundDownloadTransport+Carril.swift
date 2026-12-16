@@ -90,10 +90,13 @@ extension BackgroundDownloadTransport {
             peakRate[id] = peak
             // Los compañeros que bajan ahora (medidos hace poco); los que acaban de empezar todavía no cuentan.
             let siblings = (streams[id] ?? [:]).compactMap { key, other -> Double? in
-                guard key != part, key >= 0, now.timeIntervalSince(other.rateAt) < DownloadPlan.slowWindow * 2 else { return nil }
+                guard key != part, key >= 0, now.timeIntervalSince(other.rateAt) < DownloadPlan.slowWindow else { return nil }
                 return other.lastRate
             }
-            guard DownloadPlan.isDripping(rate: rate, siblings: siblings, peak: peak) else { return false }
+            let peers = max(0, (streams[id]?.count ?? 1) - 1)
+            guard DownloadPlan.isDripping(rate: rate, siblings: siblings, peak: peak, peers: peers) else { return false }
+            // No reiniciar todas las conexiones al caer juntas en una sola ventana.
+            if let latest = lastRescue[id]?.values.max(), now.timeIntervalSince(latest) < DownloadPlan.slowWindow { return false }
             // Si no mejora, no sacrificar la misma conexión en cada ventana.
             if let last = lastRescue[id]?[part], now.timeIntervalSince(last) < DownloadPlan.slowWindow * 3 { return false }
             lastRescue[id, default: [:]][part] = now
