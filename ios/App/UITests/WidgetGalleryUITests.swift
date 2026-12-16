@@ -72,6 +72,7 @@ final class WidgetGalleryUITests: XCTestCase {
         app.launchArguments = ["-demo", "-demo-mute", "-demo-tv-now", "-demo-no-idle"]
         app.launch()
         XCTAssertTrue(app.buttons["tv-dock-remote"].waitForExistence(timeout: 25))
+        sleep(12)   // espera-fija: ActivityKit publica la isla después de aparecer el control en la app
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 10))
         springboard.waitForSettled(timeout: 6)
