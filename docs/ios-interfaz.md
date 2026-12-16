@@ -285,11 +285,17 @@ veces se traba» y «los controles aparecen los dos como conectados cuando no lo
 
 - **Lo que el iPhone enseña de la TV nunca se ve más vivo de lo que es.** Arriba del control (hoja y panel) va siempre la
   línea `RemoteLinkLine`, armada de `TVNowModel.link`, con el estado primero:
-  - «Al día · …»: solo con una respuesta de /now (o de una orden del reproductor) pedida después de activar. Al volver a la
-    app o abrir el control dice «Poniéndose al día…»; el «recibido» de una tecla no cuenta.
+  - Al día dice solo lo que hay («Reproduciendo en la TV»), sin «Al día» (15 dic 2026: «no se entiende eso del día, mejor
+    quítalo»): solo con una respuesta de /now (o de una orden del reproductor) pedida después de activar. Al volver a la
+    app o abrir el control, el mismo texto se recorre con una luz mientras se pone al día (`dsLoadingSheen`; con «Reducir
+    movimiento», tenue), sin «Poniéndose al día…» ni ruedita; el «recibido» de una tecla no cuenta.
   - «Sin noticias de la TV hace 9 s»: no se quita con una respuesta suelta, y saca el pad básico abajo.
   - Caída: qué tramo falló, con «Intentar ya».
   - Una tecla que la TV no tomó: a dónde fue, en palabras.
+  - Mientras se pone al día la hoja no cambia de alto (15 dic 2026, «le dan ahí ataques de crecimiento»): al
+    quedar al día toma su alto una sola vez (`RemoteSheet.holdsHeight`).
+  - Sin puntito cuando todo va bien (15 dic 2026, «no me encanta el puntito»): el punto ámbar o rojo sale solo cuando hay algo
+    que avisar, después del texto, para que el texto no se mueva.
 - Un control de juego que la TV no oye va atenuado, y «wired» no se pinta como cable (puede ser el receptor USB).
 - El control cambia solo según `TVNowModel.mode`. Con un juego abierto, aunque esté en pausa, siempre está «Cerrar».
 - Lo que no llegó no se amontona (`maxQueuedKeys`).
@@ -317,6 +323,8 @@ izquierda, entre el avance y las tarjetas, y «rompe simetría».
 - **En la ficha, el idioma y la calidad se eligen desde la zona derecha del botón principal** («Ver», «Continuar T2 E5»):
   el botón va partido (`SplitPlayButton`, `Design/SplitPlayButton.swift`, medidas en `DS.SplitPlay`). La izquierda, la
   mayor, reproduce; la derecha, más angosta, dice «🇲🇽 1080p ⌄» y abre «Versión». Cada lado se hunde por su cuenta.
+- **El nombre de «Ver» va al centro del botón entero, no de su lado** (15 dic 2026, «no se ve centrado»): se recorre lo
+  que mide la versión; si así no cabe, va al centro de su lado y nunca se corta.
 - **Elegir una versión no la reproduce** (26 nov 2026): queda elegida, el botón la dice y «Ver» o «En la TV» la usan.
   Solo el «⋯» de otro episodio arranca al elegir (`DesignRulesTests.testChoosingAVersionDoesNotPlay`).
 - **No existe un renglón de versión aparte.** Lo que queda bajo el botón: la línea del avance (barra, «quedan 20 min» y ↺,
@@ -946,6 +954,15 @@ tiempo de la hora solo ordenaba.
 - «Mi lista», Favoritos, «Tus series» y tus listas van bajo «Tus listas» en «De qué listas», no bajo «Sugerencias».
 - La hoja lleva ✕; con letra de accesibilidad la cuenta baja bajo el título y la hoja se abre completa si no cabe.
 
+
+- **Con los dos puntajes, tú dices si deben pasar los dos o basta uno** (Fer, 15 dic 2026: «en los dos servicios o en
+  cualquiera de los dos»). Con el público y los cinéfilos puestos sale «Las dos · Cualquiera» y su línea, como en los
+  géneros; lo puesto se dice con «y» o con «o» («7+ o ★3.8+»). Con «Cualquiera» se piden también las series (entran por el
+  público) (`AdvancedFilterRatingMatchTests`).
+- **En el filtro avanzado, los selectores van de orilla a orilla y «Limpiar» es un ícono** (FS-A y LF-A, Fer, 15 dic 2026:
+  en el Duo abierto «están pegados a un lado»). «Quiero · No quiero», «Todos · Cualquiera» y el estado de las series van del
+  ancho de la cuadrícula y del botón de abajo (`DSSelector.filling()`); quitar todos los filtros es un botón de ícono (la goma de borrar) junto a
+  «Ver resultados», que se queda con el resto del ancho. `DesignRulesTests.testFilterSelectorsFillTheWidth` lo cuida.
 ### Un aviso que se va solo te deja tocarlo (14 dic 2026)
 
 Fer, de «¿Qué tal…?» al terminar una película: «desaparece muy rápido y abruptamente».
@@ -1382,6 +1399,11 @@ filtros) son uno solo, se quedan quietos y van encima del contenido**: lo que se
 nunca les quita los toques. En Decide el encabezado es el mismo para las dos pestañas, con `zIndex` sobre el contenido, y
 cambia solo lo de abajo. Lo cuidan `testContentGestureNeverCoversSheetControls` y `DecideTabsUITests` (ida y vuelta, después
 de arrastrar una carta y abriendo «Filtros» en las dos pestañas, con tiempos límite).
+
+Lo mismo con el arte: **una imagen solo recibe toques dentro de su marco**. El arte que llena se recorta a la vista, pero
+seguía tomando toques fuera; el «Mejor resultado» de Buscar, ancho en el Duo, se llevaba el toque de «Todo · Películas ·
+Series» (Fer, 15 dic 2026: «toca el póster»). `PosterView` y `CoverCard` llevan su `contentShape`
+(`testArtOnlyTakesTouchesInsideItsFrame`).
 
 ### En una hoja, lo que crece cede ante los controles (13 nov 2026)
 
@@ -2376,9 +2398,9 @@ El reproductor tiene un solo botón de play/pausa, el grande al centro del video
 que se ve tras pausar o seguir con dos dedos o con doble toque. Nunca se ven dos. *Por qué:* el del gesto era otra pieza, en
 otro lugar, y a veces chocaba con el de los controles. `DesignRulesTests+PlayPause` falla si vuelve otro.
 
-El ×2 es vidrio nativo (5 dic 2026): una cápsula «2× ⏩» que se llena de un líquido turquesa de izquierda a derecha, pegado al
-dedo (de 0 donde lo tienes al empezar), y llega a su orilla al 90 % del recorrido, justo donde cae el candado; fija, la ola deja su
-lugar al candado, que es solo el símbolo turquesa dentro de la misma cápsula (sin insignia, aro ni círculo aparte), y al quitarlo el
+El ×2 es vidrio nativo (5 dic 2026): una cápsula «2×», sin flechitas (15 dic 2026), que se llena de un líquido turquesa de izquierda a
+derecha, pegado al dedo (de 0 donde lo tienes al empezar; cuenta lo mismo moverlo hacia arriba, abajo o a los lados), y llega a su orilla al 90 % del recorrido, justo donde cae el candado; fija, el candado cae
+junto al «2×», y es solo el símbolo turquesa dentro de la misma cápsula (sin insignia, aro ni círculo aparte), y al quitarlo el
 líquido y el tinte se vacían juntos desde ese mismo punto, con el tiempo o con el dedo, lo que vaya más rápido (mover el dedo
 poco no lo vuelve a llenar ni detiene el tiempo); el candado ocupa siempre lo del abierto, así la cápsula no cambia de ancho al
 abrirse. Dura exactamente lo que

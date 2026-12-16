@@ -25,6 +25,8 @@ struct RemoteSheet: View {
     @State private var measuredCompact: CGFloat?
     @State private var measuredFull: CGFloat?
     @State private var settling: Task<Void, Never>?
+    /// Una o dos alturas, congelado mientras se pone al día (`holdsHeight`).
+    @State private var heldSingle: Bool?
     /// La primera medida va directa (la hoja abre ya de su alto); la espera es solo para lo que cambia después.
     @State private var measuredOnce = false
     /// El alto del panel del iPad (`panel`): su contenido mide al menos eso y el control llega al borde de abajo.
@@ -74,7 +76,11 @@ struct RemoteSheet: View {
     /// Una sola altura: sin nada en la TV, o si la corta topa igual que la completa (letra muy grande en pantalla baja).
     /// La hoja completa cabe sin deslizarse (con letra grande puede no caber: `maxHeightFitted`).
     private var fullFits: Bool { RemoteRules.fullFits(large: large, measured: measuredFull, estimate: fullHeight, limit: DS.Remote.maxHeightFitted) }
-    private var singleHeight: Bool { tvNow.model.now == nil || compactHeight >= fullHeight }
+    private var singleHeight: Bool { heldSingle ?? (tvNow.model.now == nil || compactHeight >= fullHeight) }
+    /// Mientras se pone al día (al volver a la app o al abrirla), la hoja no cambia de alto: lo de adentro cambia varias veces
+    /// en un segundo («Poniéndose al día…», lo que hay en la TV, los controles) y la hoja crecía y se encogía con cada uno
+    /// (Fer, 15 dic 2026: «le dan ahí ataques de crecimiento»). Al quedar al día toma su alto una sola vez.
+    private var holdsHeight: Bool { measuredOnce && [.connecting, .catchingUp].contains(tvNow.model.link) }
 
     var body: some View {
         let model = tvNow.model
@@ -122,6 +128,7 @@ struct RemoteSheet: View {
             get: { large || singleHeight ? .height(fullHeight) : .height(compactHeight) },
             set: { large = $0 == .height(fullHeight) }))
         .onChange(of: singleHeight) { _, single in if single { large = true } }
+        .onChange(of: holdsHeight) { _, holding in heldSingle = holding ? singleHeight : nil; if !holding { settle() } }
         .presentationDragIndicator(.visible)
         .fittedFormSizing(idealHeight: large ? fullHeight : compactHeight)   // iPad y Mac: tarjeta del alto del control (ahí abre siempre completo: `MainTabs`)
         .presentationBackgroundInteraction(.disabled)
@@ -181,6 +188,7 @@ struct RemoteSheet: View {
     /// La hoja alcanza lo que mide su contenido cuando este deja de cambiar, con la misma animación que lo de adentro.
     private func settle() {
         settling?.cancel()
+        if holdsHeight { return }   // se aplica al quedar al día (`onChange(of: holdsHeight)`)
         if !measuredOnce {
             measuredOnce = true
             if let measuredCompact { compactHeight = measuredCompact }

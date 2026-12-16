@@ -26,7 +26,7 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
     func testWatchingShowsTheVideoControl() {
         let app = launch(["-demo-tv-horror", "-demo-open", "remote-full"])
         XCTAssertTrue(any(app, "remote-link").waitForExistence(timeout: 20), "la línea de arriba")
-        XCTAssertTrue(line(app, contains: "Al día · Reproduciendo en la TV"), "el estado primero")
+        XCTAssertTrue(line(app, contains: "Reproduciendo en la TV"), "lo que hay en la TV, sin «Al día»")
         let pause = app.buttons["Pausa"].firstMatch
         XCTAssertTrue(pause.waitForExistence(timeout: 5), "la pausa grande")
         pause.tap()

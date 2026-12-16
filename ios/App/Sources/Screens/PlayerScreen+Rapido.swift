@@ -169,7 +169,7 @@ extension PlayerScreen {
         drag.fastForwardLingerTask?.cancel()
         drag.fastForwardLockTask?.cancel()
         // El anillo parte de 0 justo donde está el dedo al empezar el ×2: `FastForwardHold` cuenta desde ahí.
-        drag.fastForwardMoveStart = nil; drag.fastForwardLastMove = 0; drag.fastForwardPillBelow = nil
+        drag.fastForwardMoveStart = nil; drag.fastForwardLastMove = .zero; drag.fastForwardPillBelow = nil
         fastForwardProgress = 0
         hideTask?.cancel()
         // En vertical la pantalla queda limpia mientras el dedo sigue puesto.
@@ -202,13 +202,17 @@ extension PlayerScreen {
         }
     }
 
-    /// Manteniendo (sin fijar): moverte hacia arriba o hacia abajo desde donde apoyaste llena el círculo; lleno, se fija.
-    func fastForwardDrag(translationY: CGFloat) {
-        drag.fastForwardLastMove = translationY
+    /// Arriba o abajo (las pruebas y la demo).
+    func fastForwardDrag(translationY: CGFloat) { fastForwardDrag(translation: CGSize(width: 0, height: translationY)) }
+
+    /// Manteniendo (sin fijar): mover el dedo desde donde apoyaste llena el círculo; lleno, se fija. Cuenta lo mismo hacia
+    /// cualquier lado (Fer, 15 dic 2026: «hacia los lados tienes que hacer muchísimo más»): antes solo contaba lo vertical.
+    func fastForwardDrag(translation: CGSize) {
+        drag.fastForwardLastMove = translation
         guard drag.fastForwardHolding, drag.isFastForwarding else { return }
-        let start = drag.fastForwardMoveStart ?? 0   // desde donde apoyaste el dedo (o desde donde se abrió el candado)
+        let start = drag.fastForwardMoveStart ?? .zero   // desde donde apoyaste el dedo (o desde donde se abrió el candado)
         switch FastForwardRing.step(locked: drag.fastForwardLocked, drains: drag.fastForwardDrains,
-                                    moved: Double(translationY - start), distance: Double(DS.Gesture.fastForwardLockDrag),
+                                    moved: Double(hypot(translation.width - start.width, translation.height - start.height)), distance: Double(DS.Gesture.fastForwardLockDrag),
                                     full: DS.PlayerPanel.speedLiquidFullAt, deadZone: Double(DS.Gesture.axisThreshold)) {
         case .fill(let share): fastForwardProgress = share
         case .lock:
@@ -235,7 +239,7 @@ extension PlayerScreen {
             fastForwardProgress = 0
             withAnimation(DS.Motion.base(reduceMotion)) { drag.fastForwardLocked = false }
             drag.fastForwardDrains = false   // después del candado (si no, un instante se ve lleno)
-            drag.fastForwardMoveStart = translationY   // para volver a fijarlo hay que mover desde aquí
+            drag.fastForwardMoveStart = translation   // para volver a fijarlo hay que mover desde aquí
             AccessibilityNotification.Announcement("Velocidad 2×, sin fijar").post()
         case nil: break
         }

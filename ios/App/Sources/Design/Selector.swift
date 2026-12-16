@@ -43,6 +43,9 @@ struct DSSelector<ID: Hashable>: View {
     /// miden muy seguido, como el de una hoja que cambia de alto (Decide por mí): ahí medir varias formas en cada pasada colgaba
     /// la app (como `DSTextTabs.adapts`).
     var adapts = true
+    /// De orilla a orilla, sin el tope de ancho: cuando lo de arriba y lo de abajo ya ocupan todo el ancho (el filtro avanzado,
+    /// FS-A, Fer, 15 dic 2026: en el Duo abierto quedaban «pegados a un lado»).
+    var fills = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Namespace private var mark
@@ -67,7 +70,10 @@ struct DSSelector<ID: Hashable>: View {
         .frame(maxWidth: cap, alignment: .leading)
     }
 
-    private var cap: CGFloat { DS.Fold.splits ? min(DS.Size.segmentedMax, DS.Fold.half) : DS.Size.segmentedMax }
+    private var cap: CGFloat { fills ? .infinity : DS.Fold.splits ? min(DS.Size.segmentedMax, DS.Fold.half) : DS.Size.segmentedMax }
+
+    /// El mismo selector, de orilla a orilla (`fills`).
+    func filling() -> Self { var copy = self; copy.fills = true; return copy }
 
     private var cellRadius: CGFloat { size == .full ? DS.Radius.lg : DS.Radius.pill }
 

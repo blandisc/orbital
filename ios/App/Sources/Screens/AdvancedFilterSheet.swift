@@ -106,6 +106,7 @@ struct AdvancedFilterSheet: View {
             let statuses: [(AdvancedFilter.SeriesStatus, LocalizedStringKey)] = [(.any, "Todas"), (.airing, "En emisión"), (.ended, "Terminadas")]
             DSSelector(choices: statuses,
                         selection: Binding(get: { model.filter.seriesStatus }, set: { model.filter.seriesStatus = $0 }))
+                .filling()
                 .accessibilityIdentifier("filter-series-status")
         }
     }
@@ -189,8 +190,8 @@ struct AdvancedFilterSheet: View {
     private func buttons(_ model: AdvancedFilterModel) -> some View {
         HStack(spacing: DS.Space.s2) {
             if !model.filter.isEmpty {
-                Button("Limpiar") { withAnimation(DS.Motion.base(reduceMotion)) { model.clear() } }
-                    .dsGlassButton().buttonBorderShape(.capsule).dsControlSize(.large)
+                // LF-A (Fer, 15 dic 2026): solo el ícono, para que «Ver resultados» se quede con el ancho y no compitan.
+                DSIconButton(symbol: DS.Symbol.clearFilters, label: "Limpiar filtros") { withAnimation(DS.Motion.base(reduceMotion)) { model.clear() } }
                     .accessibilityIdentifier("filter-clear")
             }
             Button(action: onResults) {

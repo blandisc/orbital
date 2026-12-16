@@ -16,26 +16,30 @@ struct SplitPlayButton<Title: View>: View {
     let version: VersionSummary
     let enabled: Bool
     let play: () -> Void
+    /// El ancho del lado de la versión, medido: el lado de «Ver» se recorre eso para centrar su nombre en el botón entero.
+    @State private var versionWidth: CGFloat = 0
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
+            row(version.compact, centered: true)
             row(version.compact)
             row(version.mark)
         }
     }
 
-    private func row(_ shown: Text) -> some View {
+    /// `centered`: «▶ Continuar la película» va al centro del botón entero, no de su lado (Fer, 15 dic 2026: «no se ve
+    /// centrado»): del lado de «Ver» se deja a la izquierda un aire igual al ancho del lado de la versión. Si con ese aire no
+    /// cabe, se cae a la fila de siempre y el nombre nunca se corta.
+    private func row(_ shown: Text, centered: Bool = false) -> some View {
         HStack(spacing: 0) {
-            Button(action: play) { title.frame(maxHeight: .infinity) }
+            Button(action: play) {
+                title.frame(maxHeight: .infinity).padding(.leading, centered ? versionWidth : 0)
+            }
                 .dsPrimaryButton(shape: .roundedRectangle(radius: .zero)).disabled(!enabled)
                 .accessibilityIdentifier("title-play")
                 .coachAnchor("title-play")   // F3: el aviso con foco de la ficha señala este lado
             Button(action: version.open) {
-                HStack(spacing: DS.SplitPlay.gap) {
-                    shown.font(DS.TextRecipe.label.font).lineLimit(1)
-                    Image(systemName: "chevron.down").font(DS.TextRecipe.caption.font).accessibilityHidden(true)
-                }
-                .fixedSize()
+                versionLabel(shown)
                 // Mientras se busca: la letra invisible ocupa su ancho y encima va una placa gris del mismo tamaño
                 // (`.redacted` dibujaba la bandera más angosta y el botón brincaba al llegar la versión).
                 .opacity(version.searching ? 0 : 1)
@@ -48,9 +52,18 @@ struct SplitPlayButton<Title: View>: View {
             .accessibilityLabel(version.accessibilityLabel)
             .accessibilityIdentifier("title-sources")
             .overlay(alignment: .leading) { divider }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { versionWidth = $0 }
         }
         .fixedSize(horizontal: false, vertical: true)   // los dos lados, del mismo alto
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+    }
+
+    private func versionLabel(_ shown: Text) -> some View {
+        HStack(spacing: DS.SplitPlay.gap) {
+            shown.font(DS.TextRecipe.label.font).lineLimit(1)
+            Image(systemName: "chevron.down").font(DS.TextRecipe.caption.font).accessibilityHidden(true)
+        }
+        .fixedSize()
     }
 
     /// El esqueleto de la zona derecha mientras se busca: una placa gris del alto de la letra.

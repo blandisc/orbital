@@ -130,7 +130,7 @@ enum FilterText {
         case .before: Text("Antes de las \(clock(f.endsBy, language: language))")
         }
     }
-    /// «Muy buena · 7.5+», «Excelente · ★4.2+» o, con las dos, «7+ y ★3.8+» (`RatingLevels`).
+    /// «Muy buena · 7.5+», «Excelente · ★4.2+» o, con las dos, «7+ y ★3.8+» (con «Cualquiera», «7+ o ★3.8+»; `RatingLevels`).
     static func rating(_ f: AdvancedFilter) -> Text? { RatingLevels.summary(f) }
     static func fame(_ f: AdvancedFilter) -> Text? {
         switch f.fame { case .any: nil; case .gems: Text("Joyas ocultas"); case .classics: Text("Las de siempre"); case .niche: Text("Para pocos"); case .blockbusters: Text("Taquilleras") }

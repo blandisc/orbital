@@ -39,7 +39,7 @@ struct FilterTile: View {
                         if f.minRating != nil {
                             Image("rating-tmdb").resizable().scaledToFit().frame(height: DS.Filter.tmdbMark).accessibilityLabel(Text(verbatim: "TMDB"))
                         } else { LetterboxdMark() }
-                        if f.minRating != nil, let stars { Text(verbatim: "· ★" + RatingLevels.short(stars)).recipe(.caption, color: DS.Letterboxd.leaf).monospacedDigit() } else { Text("o más").recipe(.caption, color: DS.text) }
+                        if f.minRating != nil, let stars { Text(verbatim: (f.ratingEither ? "o ★" : "· ★") + RatingLevels.short(stars)).recipe(.caption, color: DS.Letterboxd.leaf).monospacedDigit() } else { Text("o más").recipe(.caption, color: DS.text) }
                     }
                 } else if let value {
                     value.recipe(.caption, color: !art.isEmpty ? DS.paper : DS.text).lineLimit(1)

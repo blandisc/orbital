@@ -452,7 +452,7 @@ public final class AdvancedFilterModel: ObservableModel {
                 // 30 nov 2026).
                 if averages.isEmpty { letterboxdDown = true; failed = results.isEmpty; moreFailed = !results.isEmpty; page -= 1; retryRows = rows; exhausted = false; return }
                 let rated = held.map { s in var s = s; s.letterboxdRating = averages[s.imdb]; return s }
-                    .filter { s in asked.activeLetterboxd.map { min in (s.letterboxdRating ?? 0) >= min } ?? true }
+                    .filter(asked.passesRatings)
                 // Cada página en orden de Letterboxd, abajo de lo que ya ves (reordenar todo movería lo que estás viendo).
                 results += asked.letterboxdSort ? rated.sorted { ($0.letterboxdRating ?? 0) > ($1.letterboxdRating ?? 0) } : rated
             }
