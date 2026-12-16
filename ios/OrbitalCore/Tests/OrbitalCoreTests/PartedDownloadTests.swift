@@ -34,6 +34,22 @@ final class PartedDownloadTests: XCTestCase {
 
     /// La app se cierra justo después de poner el segundo pedazo (antes de borrar su archivo): al volver se sigue desde ahí y
     /// el video queda igual, sin pedazos repetidos.
+    func testBlockedTransferRetriesEvenWhenProgressStops() {
+        var monitor = DownloadLaneMonitor()
+        func tick(_ seconds: Double, ready: Bool = true) -> Bool {
+            monitor.sample(id: "film", bytes: seconds == 0 ? 0 : 360_000_000, total: 2_260_000_000,
+                           time: seconds, background: seconds >= 7, canTransfer: ready)
+        }
+        XCTAssertFalse(tick(0))
+        XCTAssertFalse(tick(6))
+        XCTAssertFalse(tick(7))
+        XCTAssertFalse(tick(13))
+        XCTAssertFalse(tick(19))
+        XCTAssertFalse(tick(25, ready: false))
+        XCTAssertTrue(tick(31))
+        XCTAssertFalse(tick(37))
+    }
+
     func testLaJuntaCortadaAMediasSigueDondeIba() throws {
         var (context, whole) = try legacy()
         let video = folder.appendingPathComponent("video.mkv")

@@ -102,7 +102,7 @@ llaves que trae; una lista va completa y en orden.
 | `request_aside` | Al lado de «Ver», «Pedir a la nube en latino» (FQ1-A): «Ver» arranca ya en otro idioma de tu orden y el tuyo existe pero hay que pedirlo (solo si su nombre o su sitio dicen tu idioma, sin «¿Otro título?» ni rechazada). `{hash, language, res}`, o `null`. |
 | `instant_aside` | «Verlo en X al instante»: `{hash, language, res}`, o `null`. |
 | `recommended` | Lo que pone «Ver»: `{hash, file, language, res}` (`file`: su `fileIdx`), o `null`. |
-| `rows` | Las tarjetas de arriba de «Versión», en orden: `{code, hash, res, state, recommended, other}`. `code` es la fila (`es-419`, `es-ES`, `es` = «Español (no dice cuál)», `en`, `ja`…); una dual sale en sus dos filas. `state`: `instant`, `requested_ready` («Al instante · la pediste»), `requested_pending` (la pediste o un paquete tuyo la trae y sigue en camino: «Bajando · 40 %», «En cola»…; tocarla abre el pedido, nunca lo pide otra vez; nunca va en «Hay que pedirlas», N2-A), `to_request` («↓ Por pedir»), `refused` («Real-Debrid no lo dejó bajar», FQ2-A: nunca la recomendada ni la ofrecida, y no va en «Hay que pedirlas») o `direct`. `other`: marcada «¿Otro título?» / «¿Otro episodio?». |
+| `rows` | Las tarjetas de arriba de «Versión», en orden: `{code, hash, res, state, recommended, other}`. `code` es la fila (`es-419`, `es-ES`, `es` = «Español (no dice cuál)», `en`, `ja`…); una dual solo sale en las dos filas si se identifican ambas pistas. `state`: `instant`, `requested_ready` («Al instante · la pediste»), `requested_pending` (la pediste o un paquete tuyo la trae y sigue en camino: «Bajando · 40 %», «En cola»…; tocarla abre el pedido, nunca lo pide otra vez; nunca va en «Hay que pedirlas», N2-A), `to_request` («↓ Por pedir»), `refused` («Real-Debrid no lo dejó bajar», FQ2-A: nunca la recomendada ni la ofrecida, y no va en «Hay que pedirlas») o `direct`. `other`: marcada «¿Otro título?» / «¿Otro episodio?». |
 | `to_request` | «Hay que pedirlas · tardan»: `{code, hash, res}`. |
 | `hidden` | Cuántas se esconden (de cine, tráileres). |
 | `play_now` | Lo que pone «Ver ahora» del aviso de listo (el reproductor sin versión elegida): la huella, `"ready_source"` (el enlace de tu Real-Debrid de un pedido listo que Torrentio no lista) o `null`. |
@@ -145,7 +145,7 @@ En el iPhone, `RDScenarioTests.testInvariantsHoldInEveryScenario` (la 4 cuenta t
 5. Todo problema tiene su salida: sin «Ver» que funcione, la causa trae su botón.
 6. Títulos: en español si existe; el original si su idioma original es el de la app.
 7. La misma versión (torrent) nunca sale dos veces en «Versión» con dos promesas: al instante en un lado y por pedir en otro
-   («Hay que pedirlas» incluida). Una dual sale en sus dos filas, igual en las dos.
+   («Hay que pedirlas» incluida). Una dual con dos pistas identificadas sale en ambas filas. «Dual-Lat» por sí sola solo acredita latino.
 8. «Ver ahora» de un pedido listo pone exactamente ese torrent (su huella o su `ready_source`), nunca «la mejor».
 9. La causa dice exactamente el texto de `vocabulario.json › causas` (más su `cause_arg`).
 

@@ -240,3 +240,25 @@ def test_a_show_hidden_in_trakt_leaves_continue_watching_and_up_next():
     playback, shows, _, _ = lib.snapshot()
     assert "tt9" not in shows and not any(r.get("meta_id") == "tt9" for r in playback)
     assert any(r.get("meta_id") == "tt1" for r in playback)  # lo demás se queda
+
+
+def test_ficha_con_siguiente_temporada_futura_conserva_el_marcador(library):
+    last = {"id": "tt9:2:15", "season": 2, "episode": 15, "released": "2020-01-01"}
+    future = {"id": "tt9:3:1", "season": 3, "episode": 1, "released": "2099-01-01"}
+    special = {"id": "tt9:0:1", "season": 0, "episode": 1, "released": "2020-01-02"}
+    info = {"videos": [special, future, last]}
+    marker = {"video_id": future["id"], "position": 0, "duration": 0}
+
+    def resume():
+        return library.watch._resume_from((10, marker), info, "series", "tt9")["video_id"]
+
+    assert resume() == last["id"]
+    assert marker["video_id"] == future["id"]
+    marker["position"] = 42
+    assert resume() == future["id"]
+    marker["position"] = 0
+    info["videos"] = [future, special]
+    assert resume() == future["id"]
+    info["videos"].append(last)
+    future["released"] = "2020-02-01"
+    assert resume() == future["id"]

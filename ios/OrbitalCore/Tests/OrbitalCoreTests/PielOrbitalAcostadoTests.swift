@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 
 /// Revisión del 14 dic 2026: acostado, «◉ Orbital» va arriba al centro y su toque mide al menos 44 puntos también en la
-/// pantalla más chica (el Duo cerrado de lado, 678×466), sin pisar el juego. Arma la piel con el mismo código que
+/// pantalla más chica (el Duo cerrado de lado, 678×466), flotando en GBA y fuera del juego en DS. Arma la piel con el mismo código que
 /// `motor-delta.sh` (`vidrio.swift` + `piel-dibujo.swift`, con `xcrun swift`) sobre un GBA acostado como lo trae Delta.
 final class PielOrbitalAcostadoTests: XCTestCase {
     /// GBA y DS: «Orbital» arriba al centro (el DS siempre, así lo pidió Fer: «arriba en medio»).
@@ -13,7 +13,13 @@ final class PielOrbitalAcostadoTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(m.alto, 44, "\(consola): alto del toque de «Orbital» en el Duo cerrado de lado")
             XCTAssertGreaterThanOrEqual(m.arriba, 8, "\(consola): el botón no va pegado a la orilla de arriba")
             XCTAssertLessThan(abs(m.centro - m.mitad), 1, "\(consola): «Orbital» va al centro")
-            XCTAssertFalse(m.choca, "\(consola): el toque de «Orbital» no pisa el juego")
+            if consola == "gba" {
+                XCTAssertTrue(m.choca, "Orbital flota sobre el juego en GBA")
+                XCTAssertEqual(m.alturaJuego, 375, accuracy: 1, "GBA aprovecha todo el alto de la piel")
+                XCTAssertLessThanOrEqual(m.alto, 46, "El toque no invade más de lo necesario")
+            } else {
+                XCTAssertFalse(m.choca, "En DS el botón queda fuera de las dos pantallas")
+            }
         }
     }
 
@@ -28,7 +34,7 @@ final class PielOrbitalAcostadoTests: XCTestCase {
         XCTAssertFalse(m.choca, "el toque de «Orbital» no pisa el juego")
     }
 
-    private struct Medida { var ancho, alto, arriba, izquierda, centro, mitad: Double; var choca: Bool }
+    private struct Medida { var ancho, alto, arriba, izquierda, centro, mitad, alturaJuego: Double; var choca: Bool }
 
     /// Arma la piel acostada de la consola con el código del script y mide el toque de «Orbital» en el Duo cerrado de lado.
     private func medir(_ consola: String) throws -> Medida {
@@ -50,8 +56,8 @@ final class PielOrbitalAcostadoTests: XCTestCase {
         swift.waitUntilExit()
         let linea = try XCTUnwrap(texto.split(separator: "\n").first { $0.hasPrefix("TOQUE") }, "\(consola): la piel no se armó: \(texto)")
         let n = linea.split(separator: " ").compactMap { Double($0) }
-        XCTAssertEqual(n.count, 6, String(linea))
-        return Medida(ancho: n[0], alto: n[1], arriba: n[2], izquierda: n[3], centro: n[4], mitad: n[5], choca: linea.hasSuffix("true"))
+        guard n.count == 7 else { throw NSError(domain: String(linea), code: 1) }
+        return Medida(ancho: n[0], alto: n[1], arriba: n[2], izquierda: n[3], centro: n[4], mitad: n[5], alturaJuego: n[6], choca: linea.hasSuffix("true"))
     }
 
     private static let prueba = #"""
@@ -111,8 +117,12 @@ default:
 }
 let tamD = repPrueba["mappingSize"] as! [String: Double]
 let tamPrueba = CGSize(width: tamD["width"]!, height: tamD["height"]!)
-repPrueba = orbitalArribaAlCentro(repPrueba, tipo: "edgeToEdge")
+repPrueba = orbitalArribaAlCentro(juegoATodoLoAlto(repPrueba), tipo: "edgeToEdge")
 let salidaPrueba = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("piel-\(UUID().uuidString).pdf")
+defer {
+    try? FileManager.default.removeItem(at: salidaPrueba)
+    try? FileManager.default.removeItem(at: salidaPrueba.appendingPathExtension("p.pdf"))
+}
 guard let itemsPrueba = dibujar(repPrueba, en: salidaPrueba, apretado: salidaPrueba.appendingPathExtension("p.pdf"), acostado: true, tipo: "edgeToEdge") else {
     print("FALLO \(falloDePiel ?? "")"); exit(1)
 }
@@ -123,6 +133,6 @@ let toquePrueba = CGRect(x: fPrueba.minX - (ePrueba["left"] ?? 0), y: fPrueba.mi
 let marcosPrueba = (repPrueba["screens"] as? [[String: Any]])?.compactMap { rect($0["outputFrame"]) } ?? []
 let juegoPrueba = marcosPrueba.isEmpty ? [rect(repPrueba["gameScreenFrame"])].compactMap { $0 } : marcosPrueba
 let escala = min(678 / tamPrueba.width, 466 / tamPrueba.height)   // el Duo cerrado de lado
-print("TOQUE \(toquePrueba.width * escala) \(toquePrueba.height * escala) \(fPrueba.minY) \(fPrueba.minX * escala) \(fPrueba.midX) \(tamPrueba.width / 2) CHOCA \(juegoPrueba.contains { $0.intersects(toquePrueba) })")
+print("TOQUE \(toquePrueba.width * escala) \(toquePrueba.height * escala) \(fPrueba.minY) \(fPrueba.minX * escala) \(fPrueba.midX) \(tamPrueba.width / 2) \(juegoPrueba.first?.height ?? 0) CHOCA \(juegoPrueba.contains { $0.intersects(toquePrueba) })")
 """#
 }

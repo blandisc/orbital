@@ -371,27 +371,46 @@ final class AppEnvironment {
         }
         downloadContinuation.onExpired = { if UIApplication.shared.applicationState != .active { await lanes.setForeground(false) } }
         Task {
-            var monitor = DownloadLaneMonitor()
             for await items in services.downloads.makeUpdates() {
                 DownloadFailureNotifier.observe(items, language: settings.value.uiLanguage)
                 downloadContinuation.update(items)
                 DownloadTimeline.record(items, fastLane: lanes.isFastLane, continued: downloadContinuation.isRunning)
                 let active = items.filter { $0.state == .downloading }
-                guard lanes.isFastLane, active.count == 1, let item = active.first, let total = item.expectedBytes else {
-                    monitor = DownloadLaneMonitor()
-                    continue
-                }
-                let outside = UIApplication.shared.applicationState == .background
-                if monitor.sample(id: item.id, bytes: item.writtenBytes, total: total,
-                                  time: ProcessInfo.processInfo.systemUptime, background: outside),
-                   outside, downloadContinuation.isRunning, lanes.canHandOff(item.id) {
-                    DownloadTimeline.event("velocidad baja sostenida: los rangos pendientes pasan a la sesión de iOS")
-                    await lanes.setForeground(false)
-                }
+                await trackLane(active.count == 1 ? active.first : nil)
             }
         }
     }
 
+    @ObservationIgnored private var laneMonitor = DownloadLaneMonitor()
+    @ObservationIgnored private var laneItem: DownloadItem?
+    @ObservationIgnored private var laneWatch: Task<Void, Never>?
+
+    /// Sin bytes nuevos no llega otro aviso de progreso. Mantener el reloj durante el atasco.
+    private func trackLane(_ item: DownloadItem?) async {
+        guard transport.isFastLane, let item, let total = item.expectedBytes else {
+            laneWatch?.cancel()
+            laneWatch = nil
+            laneItem = nil
+            laneMonitor = DownloadLaneMonitor()
+            return
+        }
+        laneItem = item
+        if laneWatch == nil {
+            laneWatch = Task { @MainActor [weak self] in
+                while await Task.nap(for: .seconds(DownloadPlan.slowWindow)) {
+                    guard let self, let latest = self.laneItem else { return }
+                    await self.trackLane(latest)
+                }
+            }
+        }
+        let outside = UIApplication.shared.applicationState == .background
+        let ready = outside && downloadContinuation.isRunning && transport.canHandOff(item.id)
+        if laneMonitor.sample(id: item.id, bytes: item.writtenBytes, total: total,
+                              time: ProcessInfo.processInfo.systemUptime, background: outside, canTransfer: ready) {
+            DownloadTimeline.event("velocidad baja sostenida: los rangos pendientes pasan a la sesión de iOS")
+            await transport.setForeground(false)
+        }
+    }
 
     /// El aviso (con háptica, por el tono del aviso) de lo que pasó con lo que mandó la TV.
     private func announce(_ event: InboxModel.Event) {

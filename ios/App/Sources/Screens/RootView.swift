@@ -250,23 +250,19 @@ struct MainTabs: View {
     @State private var showRemote = false
     /// Esta ventana (V9: sus acciones del entorno viven en `AppUI`, ver `RemoteOpener`).
     @State private var window = AppEnvironment.shared.ui.newWindow()
-    /// El acompañante del juego abierto en la consola.
     @State private var showGame = false
-    /// La hoja del control estirada (el control completo) o corta.
     @State private var remoteLarge = false
     @State private var linkedRemote = false
     @State private var tab: Int; @State private var macTabs = MacTabs()   // la tira de la Mac: una caja por ventana
-    /// Cuántas descargas siguen bajando o en pausa: el globito de la pestaña Descargas.
     @State private var pendingDownloads = 0
     @State private var finishedDownloads = 0
     /// Uno por pestaña, Juegos (`GamesTab.tab`, la 4) incluida: Juegos lleva su propio camino, pero lo que pide «la pestaña
     /// actual» (Ajustes, un aviso, ⌘[) lo busca aquí. Con 4, abrir algo estando en Juegos tronaba la app (1 dic 2026).
     @State var paths: [NavigationPath] = Array(repeating: NavigationPath(), count: GamesTab.tab + 1)
-    /// Primero se cierran las hojas encima (no la guía ni el reproductor) y luego se va (`openTab`, Ajustes).
+    @State private var destination = CoverDestination()
     private func afterCovers(_ go: @escaping () -> Void) {
-        if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { _ = await Task.nap(for: DS.Motion.tabSettle); go() } } else { go() }
+        destination.open(keep: ui.showingGuide || env.playing != nil, go)
     }
-    /// Ventana ancha (iPad, Mac): las hojas son tarjetas sin alturas que estirar, así que el control abre completo.
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// La ficha de la Mac a la derecha, en su propia capa (`MacTitleHost`): tocar una serie o película la abre ahí, sobre lo
     /// que veías, sin volver a acomodar lo de atrás.
@@ -507,6 +503,7 @@ struct MainTabs: View {
             ui.showDownloads = false; env.openTab = nil
             afterCovers {
                 titleHost.hide()
+                if downloads && remoteAsPanel { showRemote = false }
                 paths[new] = downloads ? NavigationPath([DownloadsView.Part.phone]) : NavigationPath()
                 withAnimation(DS.Motion.base(reduceMotion)) { setTab(new) }
             }
@@ -528,7 +525,10 @@ struct MainTabs: View {
             guard wants else { return }
             ui.openRemote = false
             guard env.services.capabilities.console else { return }   // la Mac no tiene control de la TV (ni manda a Ajustes a conectarla)
-            if tvNow.model.isConfigured { if remoteAsPanel && showRemote { showRemote = false } else if !showRemote { afterCovers { titleHost.hide(); linkedRemote = true; remoteLarge = true; showRemote = true } } }
+            if tvNow.model.isConfigured {
+                guard !showRemote || destination.isWaiting else { return }
+                afterCovers { titleHost.hide(); linkedRemote = true; remoteLarge = true; showRemote = true }
+            }
             else { afterCovers { paths[currentTab].append(SettingsRoute()) } }   // con una hoja encima no salía nada (30 nov 2026)
         }
         .task {
@@ -573,7 +573,7 @@ struct MainTabs: View {
         guard let route = env.pendingTitle else { return }
         env.pendingTitle = nil
         let show = { setTab(0); if titleAsPanel { titleHost.show(route) } else { paths[0].append(route) } }   // iPad y Mac: flotando
-        if LinkCovers.clear(keep: ui.showingGuide || env.playing != nil) { Task { _ = await Task.nap(for: DS.Motion.tabSettle); show() } } else { show() }
+        afterCovers(show)
     }
 }
 

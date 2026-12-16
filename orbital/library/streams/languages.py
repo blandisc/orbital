@@ -47,10 +47,11 @@ def comet_flags(text: str) -> str:
     return ("Multi Audio " if "multi" in codes else "") + " ".join(f for f in flags if f)
 
 
-def audio_languages(words: str, marks: str = "", site: str = "", original: str | None = None) -> dict[str, str]:
+def audio_languages(words: str, marks: str = "", site: str = "", original: str | None = None,
+                    *, guesses: set[str] | None = None) -> dict[str, str]:
     """Los idiomas de AUDIO de una fuente y cómo lo sabemos (EVIDENCE), de lo que dicen el nombre, el sitio y las marcas de
     Torrentio. Reglas sacadas de 405 fuentes reales (tests/fixtures/streams): las banderas de Torrentio mezclan audio y
-    subtítulos; un nombre que lista subtítulos no habla del audio; «Dual» es el original más un doblaje."""
+    subtítulos; un nombre que lista subtítulos no habla del audio; «Dual» indica dos pistas, sin identificar la segunda."""
     found: dict[str, str] = {}
 
     def put(code: str, how: str) -> None:
@@ -80,8 +81,12 @@ def audio_languages(words: str, marks: str = "", site: str = "", original: str |
             put(code, "name" if code == "es-419" or ("Dual Audio" in marks and len(flags) <= 2) else "maybe")
     if dual:
         # «Dual»: el original y un doblaje (en anime, japonés + inglés). Sin saber el original, inglés supuesto.
+        if guesses is not None and EVIDENCE.get(found.get(original or "en", ""), 0) < EVIDENCE["name"]:
+            guesses.add(original or "en")
         put(original or "en", "name" if original else "assumed")
         if original and original != "en" and not any(c != original and EVIDENCE[h] >= EVIDENCE["name"] for c, h in found.items()):
+            if guesses is not None and EVIDENCE.get(found.get("en", ""), 0) < EVIDENCE["name"]:
+                guesses.add("en")
             put("en", "name")
     if "es" in found and any(EVIDENCE.get(found.get(v, ""), 0) >= EVIDENCE[found["es"]] for v in ("es-419", "es-ES")):
         found.pop("es")  # «SPANiSH.LATiNO»: ya se sabe cuál

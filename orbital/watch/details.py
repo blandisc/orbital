@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 
 from .. import player, ytdlp
 from ..library import cinemeta
@@ -81,6 +82,21 @@ class _Details(_Playback):
         found = best[1]
         if found["position"] < 1 and (kind != "series" or found["video_id"] == meta_id):
             return None  # sin avance que sirva
+        # La TV o Trakt pueden dejar como siguiente el estreno de otra temporada.
+        # Solo cambia el destino de esta ficha, conservando el marcador original.
+        if kind == "series" and found["position"] == 0:
+            now = time.time()
+            previous = None
+            episodes = (ep for season in cinemeta.seasons(info) if season["season"] != 0 for ep in season["episodes"])
+            for episode in episodes:
+                released = cinemeta.released_at(episode["released"])
+                future = released is not None and released > now
+                if episode["id"] == found["video_id"]:
+                    if future and previous:
+                        found = {**found, "video_id": previous, "duration": 0}
+                    break
+                if not future:
+                    previous = episode["id"]
         label, name = self._episode_label(info, found["video_id"]) if kind == "series" else ("", "")
         return {**found, "position": round(found["position"]), "label": label, "episode_title": name}
 

@@ -1,7 +1,7 @@
 {
   "id": "27-dexter-dual-latino",
-  "name": "«Dexter: Resurrection» T2 E1: dual latino / inglés",
-  "why": "Salió ayer. Al instante están la de Cinecalidad «Dual-Lat» (latino e inglés) y una «DUAL» de Comando (brasileña, la que más gente comparte) que no dice qué idiomas.",
+  "name": "«Dexter: Resurrection» T2 E1: dual con latino y otra pista sin identificar",
+  "why": "Salió ayer. Al instante están la de Cinecalidad «Dual-Lat» (latino y otra pista sin identificar) y una «DUAL» de Comando (brasileña, la que más gente comparte) que no dice qué idiomas.",
   "now": "2026-11-03T18:00:00Z",
   "app": {
     "language": "es-MX",
@@ -52,7 +52,7 @@
     "error": null
   },
   "expected": {
-    "_note": "La «Dual-Lat» sale en latino y en inglés, igual en las dos filas, y es la recomendada en latino. La «DUAL» brasileña que más gente comparte no cuenta como latino. «¿Otro título?» en la latina: «Resurreccion» no es «Resurrection» sin TMDB (FQ3).",
+    "_note": "La «Dual-Lat» solo declara latino y es la recomendada en esa fila. La «DUAL» brasileña que más gente comparte no cuenta como latino. «¿Otro título?» en la latina: «Resurreccion» no es «Resurrection» sin TMDB (FQ3).",
     "title": "Dexter: Resurrection",
     "logo": true,
     "video_id": "tt33043892:2:1",
@@ -104,11 +104,11 @@
       },
       {
         "code": "en",
-        "hash": "b0fd8f99ba4b5cd9aef770ac27dcef0efada39c0",
+        "hash": "8c132db0fd1345a5e9166a66dfeb7e21e6faebcf",
         "res": "1080p",
-        "state": "instant",
-        "recommended": true,
-        "other": true
+        "state": "to_request",
+        "recommended": false,
+        "other": false
       },
       {
         "code": "en",
@@ -144,11 +144,6 @@
       }
     ],
     "to_request": [
-      {
-        "code": "en",
-        "hash": "8c132db0fd1345a5e9166a66dfeb7e21e6faebcf",
-        "res": "1080p"
-      },
       {
         "code": "en",
         "hash": "d322f66ac966906045b208988410c63c179878a2",

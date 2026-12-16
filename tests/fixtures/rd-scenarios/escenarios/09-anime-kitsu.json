@@ -82,14 +82,6 @@
       },
       {
         "code": "ja",
-        "hash": "625c297f0bd93eeb4ff2f51e34a2b0f3d685f867",
-        "res": "4K",
-        "state": "to_request",
-        "recommended": false,
-        "other": false
-      },
-      {
-        "code": "ja",
         "hash": "14089d3216abf964ee8564b6204ab66967bc283c",
         "res": "1080p",
         "state": "instant",

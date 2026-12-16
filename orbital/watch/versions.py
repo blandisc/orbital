@@ -213,7 +213,7 @@ def version_layout(found: list[streams.Source], prefs: streams.Preferences,
     original_row = _row_code(prefs.original, "name") if prefs.original else None
     for src in visible:
         placed: set[str] = set()
-        langs = src.audio_langs or {code: "assumed" for code in src.languages}
+        langs = src.display_audio or {code: "assumed" for code in src.languages}
         for code, how in langs.items():
             row = _row_code(code, how)
             if row not in cells:

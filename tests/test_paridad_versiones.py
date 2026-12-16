@@ -63,6 +63,16 @@ def _audio(title, file="", marks="", name="Torrentio", size="49.7 MB", site="The
     return streams.parse(stream, "Torrentio", "https://torrentio.strem.fun/manifest.json", 0, "en")
 
 
+def test_dual_no_anuncia_un_idioma_supuestamente_original():
+    src = _audio("Serie.1080p.Dual-Lat", marks="Dual Audio / 🇲🇽")
+    assert src.display_audio == {"es-419": "name"}
+    assert [a["code"] for a in src.public()["audio_langs"]] == ["es-419"]
+    assert src.public()["languages"] == [streams.LANG_NAMES["es"]]
+    assert set(_audio("Serie.1080p.Dual.Latino.English").display_audio) == {"es-419", "en"}
+    src.audio_langs = {"es-419": "seen", "en": "seen"}
+    assert set(src.display_audio) == {"es-419", "en"}
+
+
 def test_latino_mejor_detectado():
     # Los mismos casos que LatinoDetectionTests del iPhone (Los Simpson, 9 nov).
     homer = _audio("Los Simpson: Español: Temporadas 1 A 10\nLos Simpson T05/Los Simpson 5x16 - Homer ama a Flanders.avi",

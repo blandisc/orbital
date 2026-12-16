@@ -198,7 +198,7 @@ public struct DownloadLaneMonitor {
 
     public init() {}
 
-    public mutating func sample(id: String, bytes: Int64, total: Int64, time: TimeInterval, background: Bool) -> Bool {
+    public mutating func sample(id: String, bytes: Int64, total: Int64, time: TimeInterval, background: Bool, canTransfer: Bool = true) -> Bool {
         if id != current { self = Self(); current = id }
         if background != outside {
             outside = background
@@ -221,7 +221,7 @@ public struct DownloadLaneMonitor {
             return false
         }
         slow += 1
-        guard slow >= 3 else { return false }
+        guard slow >= 3, canTransfer else { return false }
         yielded = true
         return true
     }

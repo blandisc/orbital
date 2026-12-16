@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
 from .languages import FLAG_RE, MARKS, audio_languages, comet_flags, set_languages
-from .rules import _WAITS, LANG_NAMES, RES, SEEDERS, SITE, SIZE, UNITS, _number
+from .rules import _WAITS, LANG_NAMES, RES, SEEDERS, SITE, SIZE, SPANISH, UNITS, _number
 
 
 @dataclass
@@ -47,6 +47,19 @@ class Source:
     refused: bool = False  # Real-Debrid no la dejó bajar (FQ2-A): −1500, como el iPhone; solo es la tarjeta si está sola
     kind: str = "other"  # de qué complemento viene: "torrentio", "comet" u "other" (addon_kind; el ícono de «Versión»)
 
+    dual_guesses: set[str] = field(default_factory=set)
+
+    @property
+    def display_audio(self) -> dict[str, str]:
+        """Las hipótesis sirven para ordenar, no para anunciar una segunda pista."""
+        if not self.dual_guesses or self.checked:
+            return self.audio_langs
+        named = {code: how for code, how in self.audio_langs.items() if code not in self.dual_guesses}
+        if any(how in ("name", "site") for how in named.values()):
+            return named
+        return {code: "original" if code in self.dual_guesses and how == "name" else how
+                for code, how in self.audio_langs.items()}
+
     @property
     def doubtful(self) -> bool:
         """De otro año o de otro episodio: nunca la recomendada, la ofrecida ni «al instante» si hay otra."""
@@ -80,14 +93,16 @@ class Source:
 
     def public(self) -> dict:
         """Lo que ve la interfaz: nada de URLs ni claves."""
+        audio = self.display_audio
+        languages = list(dict.fromkeys("es" if code in SPANISH else code for code in audio)) or self.languages
         return {
             "id": self.index, "key": self.key, "addon": self.addon, "resolution": self.resolution, "hdr": self.hdr,
             "size": self.size, "seeders": self.seeders, "site": self.site, "cached": self.cached,
-            "debrid": self.debrid, "languages": [LANG_NAMES.get(l, l) for l in self.languages],
+            "debrid": self.debrid, "languages": [LANG_NAMES.get(l, l) for l in languages],
             "release": self.release, "tags": self.tags, "audio": self.audio_label, "dub": self.dub,
             # Para «Versión»: cada idioma con su código, su nombre y cómo lo sabemos.
             "audio_langs": [{"code": code, "name": LANG_NAMES.get(code, code), "proof": how}
-                            for code, how in self.audio_langs.items()],
+                            for code, how in audio.items()],
             "addon_kind": self.kind,  # Ⓣ Torrentio, Ⓒ Comet o la pieza de los demás, junto a la calidad (AddonMark)
             "other_title": self.other_title or self.other_year or self.other_series, "other_episode": self.other_episode, "checked": self.checked, "requested": self.requested,
             # T8-A: la que hay que pedir lleva su huella (no es secreta) para «Pedirlo y avisarme» justo esta.
@@ -234,7 +249,7 @@ def parse(stream: dict, addon: str, transport_url: str, index: int, original: st
                       + [filename])
     # Peerflix pone la bandera en el nombre («Peerflix 🇪🇸 1080p»): cuenta como una marca más.
     marks = " ".join([marks, *FLAG_RE.findall(name), comet_flags(text)])
-    set_languages(src, audio_languages(words, marks, src.site, original))
+    set_languages(src, audio_languages(words, marks, src.site, original, guesses=src.dual_guesses))
     src.release = first
     src.tags = [t for t, p in (("REMUX", r"\bremux\b"), ("BluRay", r"\bblu-?ray\b"), ("WEB-DL", r"\bweb-?(dl|rip)\b"),
                                 ("x265", r"\b(x265|hevc|h\.?265)\b"), ("AV1", r"\bav1\b"), ("Atmos", r"\batmos\b"),

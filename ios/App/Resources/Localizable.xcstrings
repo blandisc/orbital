@@ -2793,17 +2793,6 @@
         }
       }
     },
-    "A la consola le queda %lld%%": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The console has %lld%% left"
-          }
-        }
-      }
-    },
     "A la consola le queda %lld %% de batería.": {
       "extractionState": "manual",
       "localizations": {
@@ -2811,6 +2800,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The console has %lld %% battery left."
+          }
+        }
+      }
+    },
+    "A la consola le queda %lld%%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The console has %lld%% left"
           }
         }
       }
@@ -22813,6 +22813,17 @@
         }
       }
     },
+    "Limpiar filtros": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear filters"
+          }
+        }
+      }
+    },
     "Limpiar la búsqueda avanzada": {
       "extractionState": "manual",
       "localizations": {
@@ -25325,6 +25336,71 @@
           "stringUnit": {
             "state": "translated",
             "value": "Touch and hold to move it"
+          }
+        }
+      }
+    },
+    "Mantén presionado para más.": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "variations": {
+            "device": {
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Mantén presionado para más."
+                }
+              },
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Mantén presionado para más."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Mantén el clic para más."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Mantén presionado para más."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "iphone": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Touch and hold for more."
+                }
+              },
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Touch and hold for more."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Click and hold for more."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Touch and hold for more."
+                }
+              }
+            }
           }
         }
       }
@@ -33245,6 +33321,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ends before %@"
+          }
+        }
+      }
+    },
+    "Que pase en al menos una": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match at least one rating"
+          }
+        }
+      }
+    },
+    "Que pase en las dos a la vez": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match both ratings"
           }
         }
       }

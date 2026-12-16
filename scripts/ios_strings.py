@@ -1757,7 +1757,7 @@ TRANSLATIONS = {
     "Subtítulos guardados con la descarga": "Subtitles saved with the download", "Tu Orbital no contestó.": "Your Orbital didn't respond.",
     "Ya está descargada": "Already downloaded", "¿Está instalado?": "Is it installed?", "«%@» no cabe en el iPhone": "“%@” doesn't fit on the iPhone",
     "Abrir Ajustes": "Open Settings", "Ver aquí": "Watch here", "Descargas": "Downloads",
-    "A la consola le queda %lld %%": "The console has %lld %% left", "Conéctala antes de que se apague": "Plug it in before it turns off",
+    "A la consola le queda %lld%%": "The console has %lld%% left", "Conéctala antes de que se apague": "Plug it in before it turns off",
     "Se detuvo «%@»": "“%@” stopped", "Iba en %lld %%. Puedes reintentar o elegir otra fuente.": "It was at %lld %%. You can retry or pick another source.",
     "No pudo empezar. Puedes reintentar o elegir otra fuente.": "It couldn't start. You can retry or pick another source.",
     "Descargando «%@»": "Downloading “%@”", "Empezando…": "Starting…",
@@ -2434,6 +2434,12 @@ TV_LEGENDS = {
 }
 RUNTIME_KEYS.update(TV_LEGENDS)
 
+TRANSLATIONS.update({
+    "Limpiar filtros": "Clear filters",
+    "Mantén presionado para más.": "Touch and hold for more.",
+    "Que pase en al menos una": "Match at least one rating",
+    "Que pase en las dos a la vez": "Match both ratings",
+})
 TRANSLATIONS.update(RUNTIME_KEYS)
 
 
