@@ -532,6 +532,13 @@ public enum DownloadPlan {
     public static let slowWindow: TimeInterval = 6
     public static let slowFactor: Double = 8
     public static let slowCeiling: Double = 1_000_000
+    /// Un rango completo puede terminar antes del primer muestreo. Ignora restos diminutos
+    /// y ráfagas de menos de un segundo para no inflar la referencia de la última conexión.
+    public static func completedRangeRate(bytes: Int64, elapsed: TimeInterval) -> Double? {
+        guard elapsed >= 1, elapsed < slowWindow, bytes >= 2_000_000 else { return nil }
+        return Double(bytes) / elapsed
+    }
+
     /// ¿Se vuelve a pedir un pedazo que en la última ventana bajó a `rate` B/s? `siblings`: cómo van ahora los otros pedazos de
     /// la misma descarga; `peak`: lo mejor que dio esa descarga.
     public static func isDripping(rate: Double, siblings: [Double], peak: Double, peers: Int = 0) -> Bool {

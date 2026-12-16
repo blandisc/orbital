@@ -117,7 +117,17 @@ extension BackgroundDownloadTransport {
         guard let stream = dropStream(id, part: part, task: task) else { return }   // lo soltamos nosotros (pausa, cambio de carril)
         defer { refill() }   // se soltó una conexión: la toma quien se quedó con menos
         if let error, (error as NSError).code == NSURLErrorCancelled { return }
-        if stream.got >= parts[part].size { return markPartsDone(id, parts: part...part, fromStream: true) }
+        if stream.got >= parts[part].size {
+            if stream.lastRate == nil, let rate = DownloadPlan.completedRangeRate(
+                bytes: stream.got - stream.windowGot, elapsed: Date().timeIntervalSince(stream.windowStart)
+            ) {
+                lock.withLock {
+                    guard contexts[id]?.token == context.token, inForeground else { return }
+                    peakRate[id] = max(peakRate[id] ?? 0, rate)
+                }
+            }
+            return markPartsDone(id, parts: part...part, fromStream: true)
+        }
         if let error, Self.offlineCodes.contains((error as NSError).code) { return waitForNetwork(id, context) }
         // Un pedazo que se quedó sin datos `DownloadPlan.stallSeconds` (el último, casi siempre): se vuelve a pedir solo ese, desde lo que ya trae, como
         // un «espera» del servidor. Antes se tiraban todos y la cola esperaba para reintentar: la descarga se quedaba «trabada en
@@ -212,7 +222,7 @@ extension BackgroundDownloadTransport {
             }
             FileManager.default.discard(partFolder(id))
             excludeFromBackup(destination)
-            lock.withLock { contexts[id] = nil; partWritten[id] = nil; backgroundBase[id] = nil; saveContexts() }
+            lock.withLock { contexts[id] = nil; peakRate[id] = nil; lastRescue[id] = nil; partWritten[id] = nil; backgroundBase[id] = nil; saveContexts() }
             continuation.yield(.finished(id: id))
         } catch {
             continuation.yield(.failed(id: id, status: nil, message: "No pude guardar el archivo: \(error.localizedDescription)"))
@@ -227,7 +237,7 @@ extension BackgroundDownloadTransport {
             excludeFromBackup(destination)
             removeResumeFiles(id, count: context.parts?.count ?? 0)
             FileManager.default.discard(partFolder(id))
-            lock.withLock { contexts[id] = nil; partWritten[id] = nil; backgroundBase[id] = nil; lastSaved[id] = nil; saveContexts() }
+            lock.withLock { contexts[id] = nil; peakRate[id] = nil; lastRescue[id] = nil; partWritten[id] = nil; backgroundBase[id] = nil; lastSaved[id] = nil; saveContexts() }
             continuation.yield(.finished(id: id))
         } catch {
             continuation.yield(.failed(id: id, status: nil, message: "No pude guardar el archivo: \(error.localizedDescription)"))

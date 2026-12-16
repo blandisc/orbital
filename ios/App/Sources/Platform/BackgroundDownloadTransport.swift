@@ -430,6 +430,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
             let all = streams[id] ?? [:]
             streams[id] = nil
             lastRescue[id] = nil
+            peakRate[id] = nil
             hungry.remove(id)
             if contexts[id]?.layout == Self.inPlace {
                 for (i, stream) in all where i >= 0 { contexts[id]?.parts?[i].got = stream.got }
@@ -566,6 +567,6 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         removeResumeFiles(id, count: context?.parts?.count ?? 0)
         FileManager.default.discard(partFolder(id))
         if let context { FileManager.default.discard(partial(context)) }
-        lock.withLock { contexts[id] = nil; lastProgress[id] = nil; partWritten[id] = nil; backgroundBase[id] = nil; saveContexts() }
+        lock.withLock { contexts[id] = nil; peakRate[id] = nil; lastProgress[id] = nil; partWritten[id] = nil; backgroundBase[id] = nil; saveContexts() }
     }
 }

@@ -34,6 +34,15 @@ final class PartedDownloadTests: XCTestCase {
 
     /// La app se cierra justo después de poner el segundo pedazo (antes de borrar su archivo): al volver se sigue desde ahí y
     /// el video queda igual, sin pedazos repetidos.
+    func testFastCompletedRangesExposeSlowLastRange() throws {
+        let peak = try XCTUnwrap(DownloadPlan.completedRangeRate(bytes: 48_000_000, elapsed: 4))
+        XCTAssertEqual(peak, 12_000_000)
+        XCTAssertTrue(DownloadPlan.isDripping(rate: 250_000, siblings: [], peak: peak))
+        XCTAssertFalse(DownloadPlan.isDripping(rate: 250_000, siblings: [], peak: peak, peers: 2))
+        XCTAssertNil(DownloadPlan.completedRangeRate(bytes: 48_000_000, elapsed: 0.1))
+        XCTAssertNil(DownloadPlan.completedRangeRate(bytes: 500_000, elapsed: 2))
+    }
+
     func testBlockedTransferRetriesEvenWhenProgressStops() {
         var monitor = DownloadLaneMonitor()
         func tick(_ seconds: Double, ready: Bool = true) -> Bool {
