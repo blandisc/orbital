@@ -173,7 +173,8 @@ class _UpNext(_Lifecycle):
             except LookupError as exc:
                 self.toast(str(exc), 6)
                 return
-            self.toast("Pedido a la nube · te aviso cuando esté", 5)
+            label = info.get("label")  # «T2 E5»
+            self.toast(f"Pedido a la nube · {label} · te aviso cuando esté" if label else "Pedido a la nube · te aviso cuando esté", 5)
 
         threading.Thread(target=run, daemon=True, name="rd-request").start()
 

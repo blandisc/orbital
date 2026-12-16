@@ -356,25 +356,25 @@ def fit(value: str, size: int, width: float, weight: str = "regular") -> str:
     return value.rstrip(" ,.;:·") + "…"
 
 
-# La cruceta (14 dic 2026, Fernando: «▲» parecía el triángulo de PlayStation): la cruz entera, tenue, y en cada
-# brazo que cuenta, el brazo lleno con su flecha calada (15 dic 2026, tras la crítica: la flecha sola sobre la cruz tenue no se
-# leía en el aviso). La misma cruz que la interfaz (web/js/components/glyph.js · dpadSvg, que también entiende «↕»), en una
+# La cruceta (14 dic 2026, Fernando: «▲» parecía el triángulo de PlayStation): la cruz entera, en el gris claro, y el
+# brazo que cuenta en blanco, con la punta hacia donde va (15 dic 2026, dos rondas de crítica: la flecha sola sobre la cruz
+# tenue, y luego un brazo con una flecha calada adentro, se veían como una mancha a ~44 px). La misma cruz que la interfaz (web/js/components/glyph.js · dpadSvg, que también entiende «↕»), en una
 # cuadrícula de 16. Cada una tiene su tecla en `KEY_NAMES`: con teclado se ve la flecha del teclado, no la cruz.
 DPAD_LABELS = {"◀ ▶": ("left", "right"), "↑ ↓": ("up", "down"), "▲ ▼": ("up", "down"), "↕": ("up", "down"),
                "▲": ("up",), "▼": ("down",), "◀": ("left",), "▶": ("right",)}
 DPAD_CROSS = [(5.7, 1.6), (10.3, 1.6), (10.3, 5.7), (14.4, 5.7), (14.4, 10.3), (10.3, 10.3), (10.3, 14.4), (5.7, 14.4),
               (5.7, 10.3), (1.6, 10.3), (1.6, 5.7), (5.7, 5.7)]
-# El brazo que cuenta, lleno de la orilla al centro, con su flecha calada (en lo oscuro) para que se lea hacia dónde.
-DPAD_ARMS = {"up": [(5.7, 1.6), (10.3, 1.6), (10.3, 8), (5.7, 8)], "down": [(5.7, 8), (10.3, 8), (10.3, 14.4), (5.7, 14.4)],
-             "left": [(1.6, 5.7), (8, 5.7), (8, 10.3), (1.6, 10.3)], "right": [(8, 5.7), (14.4, 5.7), (14.4, 10.3), (8, 10.3)]}
-DPAD_NOTCH = {"up": [(8, 2.9), (9.7, 5.6), (6.3, 5.6)], "down": [(8, 13.1), (6.3, 10.4), (9.7, 10.4)],
-              "left": [(2.9, 8), (5.6, 6.3), (5.6, 9.7)], "right": [(13.1, 8), (10.4, 9.7), (10.4, 6.3)]}
-DPAD_DIM = .35  # la cruz, tenue pero a la vista: lo que cuenta es el brazo lleno
+# El brazo que cuenta, de su punta al centro, en punta hacia afuera: se lee hacia dónde sin nada adentro.
+DPAD_ARMS = {"up": [(8, 1.6), (10.3, 3.9), (10.3, 8), (5.7, 8), (5.7, 3.9)],
+             "down": [(8, 14.4), (5.7, 12.1), (5.7, 8), (10.3, 8), (10.3, 12.1)],
+             "left": [(1.6, 8), (3.9, 5.7), (8, 5.7), (8, 10.3), (3.9, 10.3)],
+             "right": [(14.4, 8), (12.1, 10.3), (8, 10.3), (8, 5.7), (12.1, 5.7)]}
+DPAD_DIM = .55  # la cruz, en el gris claro a media luz: a la vista, pero lo que cuenta es el brazo en blanco
 DPAD_SIZE = .88  # la cuadrícula de la cruz, de lo que mide el disco: la cruz (12,8 de 16) queda en ~70 % del aro
 
 
 def dpad(cx: float, cy: float, size: float, directions: tuple[str, ...], color: str = TEXT) -> str:
-    """La cruceta dibujada: la cruz tenue de `size` de lado, el brazo de cada dirección lleno y su flecha calada."""
+    """La cruceta dibujada: la cruz en el gris claro de `size` de lado y el brazo de cada dirección, lleno y en punta."""
     k = size / 16
 
     def path(points: list[tuple[float, float]]) -> str:
@@ -382,8 +382,7 @@ def dpad(cx: float, cy: float, size: float, directions: tuple[str, ...], color: 
         return "m " + pts[0] + " l " + " ".join(pts[1:])
 
     arms = " ".join(path(DPAD_ARMS[d]) for d in directions)
-    notches = " ".join(path(DPAD_NOTCH[d]) for d in directions)
-    return "\n".join([_shape(path(DPAD_CROSS), color, _alpha(DPAD_DIM)), _shape(arms, color), _shape(notches, SHADE, _alpha(.8))])
+    return "\n".join([_shape(path(DPAD_CROSS), SOFT, _alpha(DPAD_DIM)), _shape(arms, color)])
 
 
 FACE_LETTER = .55  # la letra de un botón del mando (A, B, X, Y, LB…), de lo que mide su disco: seminegrita, que se lea

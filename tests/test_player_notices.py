@@ -204,6 +204,8 @@ class _Fake:
     _subs_pending = _Lifecycle._subs_pending
     _after_tracks = _Lifecycle._after_tracks
     _tracks_notice = _Lifecycle._tracks_notice
+    _tracks_coming = _Lifecycle._tracks_coming
+    RESUME_PATIENCE = _Lifecycle.RESUME_PATIENCE
     tracks_reason = _Lifecycle.tracks_reason
     _say_audio = _Tracks._say_audio
     _selected_sub = _Tracks._selected_sub
@@ -233,12 +235,12 @@ def test_subtitles_still_downloading_are_not_called_missing_and_resume_does_not_
     """1: mientras bajan los de internet no se dice «Sin subtítulos»; al llegar se vuelve a pintar; y al continuar no se
     repite (lo que se recuerda es el audio, la razón y los subtítulos pedidos, no el texto que cambió al llegar)."""
     fake = _Fake([{**ENGLISH, "selected": True}])
-    fake._subs_fetching = fake.current
+    fake._subs_jobs = {1: fake.current}
     first = _segment()
     fake.segment = first
     assert fake._tracks_notice(first, "No hay en español")
     assert fake.said[-1][0].split("\n") == ["{audio}{flag:us}Inglés", "{dot}No hay en español · se puso inglés"]
-    fake._subs_fetching = None
+    fake._subs_jobs = {}
     fake.tracks = [{**ENGLISH, "selected": True}, {**SUB_ES, "selected": True, "title": "Latino"}]
     assert fake._tracks_notice(first, refresh=True)
     assert fake.said[-1][0].split("\n")[1] == "{cc}{flag:mx}Español latino" and fake.said[-1][1] <= 6.0
@@ -253,11 +255,11 @@ def test_a_pending_download_holds_the_start_notice_until_it_lands():
     fake.TRACKS_WAIT = 1.0
     segment = _segment()
     fake.segment = segment
-    fake._subs_fetching = fake.current
+    fake._subs_jobs = {1: fake.current}
     fake._say_tracks(segment, None)
     assert fake.said == []  # espera a los subtítulos
     fake.tracks = [{**LATINO, "selected": True}, {**SUB_ES, "selected": True}]
-    fake._subs_fetching = None
+    fake._subs_jobs = {}
     assert _wait(lambda: fake.said)
     assert fake.said[0][0].split("\n")[1].startswith("{cc}")
 
@@ -361,11 +363,12 @@ def test_name_and_flag_always_agree():
 
 
 def test_the_amber_line_names_what_was_put_whole_unless_it_is_about_spanish():
-    """9: «No hay X · se puso Y»; «español» solo se quita si la razón ya habla del español."""
+    """9: «No hay X · se puso Y», con Y el nombre entero del renglón del audio."""
     latino, castellano = "{audio}{flag:mx}Español latino", "{audio}{flag:es}Castellano"
     assert mentions.spoken(latino, "No hay en inglés") == "español latino"
     assert mentions.spoken(castellano, "No hay latino") == "castellano"
-    assert mentions.spoken(latino, "No hay castellano") == "latino"
+    assert mentions.spoken(latino, "No hay castellano") == "español latino"  # el mismo nombre del renglón de arriba
+    assert mentions.spoken(latino, "El castellano tarda en llegar") == "español latino"
     assert mentions.spoken("{audio}{flag:us}Inglés", "No hay en español") == "inglés"
     fake = _Fake([{**LATINO, "selected": True}])
     fake._tracks_notice(_segment(), "No hay en inglés")
@@ -388,14 +391,20 @@ def test_track_toasts_count_icons_as_words():
 
 # --- lo que se ve -----------------------------------------------------------------------------------------------------
 def test_the_veil_hugs_the_text():
-    """15: el velo, pegado al texto (no una losa en la esquina): poco sobrante, centrado en el bloque, un poco más abajo
-    para las letras que bajan."""
-    assert max(notice.VEIL_REACHES) <= 60 and min(notice.VEIL_REACHES) >= 12
-    box = notice.layout(notice.message_lines("Esta versión es más corta · empieza desde el principio"))
-    x, y, w, h = notice.veil_box(box, max(notice.VEIL_REACHES))
-    assert y > 0 and abs((box.top - y) - max(notice.VEIL_REACHES)) < 1  # no sube hasta la orilla de la pantalla
-    assert (y + h) - (box.top + box.height) > box.top - y  # abajo sobra un poco más
-    assert x + w <= canvas.W  # no se pega a la orilla derecha
+    """15: el velo, pegado al texto (no una losa en la esquina): una sombra por renglón (`_row_spans`) con poco sobrante,
+    que sigue el largo de cada renglón y nunca toca la orilla de la pantalla."""
+    assert max(notice.VEIL_REACHES) <= 60 and min(notice.VEIL_REACHES) >= 8
+    message = "{audio}{flag:us}Inglés\n{cc}{flag:mx}Español latino\n{dot}No hay en español · se puso inglés"
+    box = notice.layout(notice.message_lines(message))
+    spans = notice._row_spans(box)
+    assert len(spans) == len(box.rows)
+    widths = [x1 - x0 for x0, _, x1, _ in spans]
+    assert len(set(round(w) for w in widths)) == 3  # cada renglón, su largo: no una caja del más ancho
+    reach = max(notice.VEIL_REACHES)
+    assert min(y0 for _, y0, _, _ in spans) - reach > 0  # no sube hasta la orilla de arriba
+    assert max(x1 for _, _, x1, _ in spans) + reach < canvas.W  # ni se pega a la derecha
+    for (x0, y0, _x1, y1), row in zip(spans, box.rows, strict=True):
+        assert x0 <= row.x and y0 < row.cy < y1  # cubre su texto
 
 
 def test_track_icons_form_a_column_and_the_amber_gap_shows():
@@ -404,8 +413,11 @@ def test_track_icons_form_a_column_and_the_amber_gap_shows():
     message = "{audio}{flag:us}Inglés\n{cc}{flag:mx}Español latino\n{dot}No hay en español · se puso inglés"
     box = notice.layout(notice.message_lines(message))
     assert len({round(row.x, 1) for row in box.rows}) == 1  # los nombres desde la misma orilla
-    centers = [row.mark_x + notice._mark_size(row.mark, row.line.size)[0] / 2 for row in box.rows]
-    assert max(centers) - min(centers) < 1  # el punto, al centro de la columna de íconos
+    rights = [row.mark_x + notice._mark_size(row.mark, row.line.size)[0] for row in box.rows]
+    assert max(rights) - min(rights) < 1  # el punto, a la orilla derecha de la columna: tan cerca de su texto como un ícono
+    amber = box.rows[-1].line.pieces[0]
+    assert amber.weight == "semi" and amber.color == canvas.NEXT  # 10: en seminegrita
+    assert .25 <= notice.DOT <= .3
     gaps = [b.cy - a.cy for a, b in zip(box.rows, box.rows[1:], strict=False)]
     assert notice.WARN_GAP >= 18 and gaps[1] - gaps[0] > 0
     assert notice.ICON >= .85 and notice.ICON_STROKE > 1
@@ -426,7 +438,9 @@ def test_wrapped_lines_have_no_trailing_space():
 def test_pad_glyphs_read():
     """17: la cruceta, la cruz tenue a la vista y el brazo que cuenta lleno; la letra de un botón, más grande y seminegrita."""
     from orbital.player_ui import draw
-    assert .3 <= draw.DPAD_DIM <= .4 and abs(draw.DPAD_SIZE * 12.8 / 16 - .70) < .02
+    assert abs(draw.DPAD_SIZE * 12.8 / 16 - .70) < .02
+    cross, arm = draw.dpad(0, 0, 32, ("left",)).splitlines()
+    assert canvas.SOFT in cross and canvas.TEXT in arm and arm.count("m ") == 1  # la cruz gris, el brazo blanco, nada adentro
     assert draw.FACE_LETTER >= .5
     ass, _ = draw.glyph(0, 50, "Y", 40)
     assert "\\fs" + str(round(round(40 * draw.FACE_LETTER) * canvas.FS)) in ass and canvas.FONT_SEMI in ass
@@ -442,3 +456,109 @@ def test_the_volume_goes_below_the_notice(size):
     top = player_ui.volume_top(bottom)
     assert top is not None and top >= bottom
     assert player_ui.volume_top(900) is None
+
+
+# --- segunda ronda de crítica (15 dic 2026) ---------------------------------------------------------------------------
+def test_no_subtitles_in_your_language_goes_in_the_tracks_notice():
+    """1: «No hay en español · hay en inglés» va en el renglón ámbar bajo «Sin subtítulos», no en otro aviso que las tapa;
+    con una razón del audio, manda esa (un solo renglón ámbar)."""
+    fake = _Fake([{**LATINO, "selected": True}])
+    fake._sub_auto = {"playback": fake.current, "said": "No hay en español · hay en inglés"}
+    segment = _segment()
+    fake.segment = segment
+    fake._tracks_for = (segment, None)
+    assert fake._tracks_coming()  # todavía no las dicen: el aviso de subtítulos espera a ir con ellas
+    fake._say_tracks(segment, None)
+    lines = fake.said[-1][0].split("\n")
+    assert lines[1:] == ["{cc}{soft}Sin subtítulos", "{dot}No hay en español · hay en inglés"] and fake.said[-1][1] == 6.0
+    assert fake._tracks_coming()  # a la vista
+    fake._tracks_notice(_segment(), "No hay latino")
+    assert [ln for ln in fake.said[-1][0].split("\n") if ln.startswith("{dot}")] == ["{dot}No hay latino · se puso español latino"]
+    source = (ROOT.parent / "orbital" / "player_subs_more.py").read_text(encoding="utf-8")
+    assert "_tracks_coming" in source  # el aviso suelto se salta mientras las pistas vienen o se ven
+
+
+def test_a_late_toast_does_not_eat_the_resume_notice():
+    fake = _Fake([{**LATINO, "selected": True}])
+    fake.TRACKS_NOTICE = .1
+    segment = _segment(start=600)
+    fake.segment = segment
+    fake._say_tracks(segment, None)
+    fake.toast("Algo más", .2)
+    import time
+    fake._toast_reach = (None, time.monotonic() + .2)
+    assert _wait(lambda: fake.said[-1][0] == _Lifecycle.RESUME_NOTICE)
+
+
+def test_subtitles_that_follow_an_audio_change_are_said_when_they_land():
+    """2: con un cambio de audio, los subtítulos de internet que bajan se dicen al llegar, con los dos renglones."""
+    fake = _Fake([{**ENGLISH, "selected": True}])
+    fake.background = lambda work: work()
+    fake._safe = staticmethod(lambda fn, *a: fn(*a))
+    fake._subs_job = _Tracks._subs_job.__get__(fake)
+    landed = []
+
+    def work():
+        assert fake._subs_pending()
+        fake._say_audio(ENGLISH, None)  # dicho mientras bajan: solo el audio
+        landed.append(fake.said[-1][0])
+        fake.tracks = [{**ENGLISH, "selected": True}, {**SUB_ES, "selected": True}]
+    fake._subs_job(work)
+    assert landed == ["{audio}{flag:us}Inglés"]
+    assert fake.said[-1][0].split("\n") == ["{audio}{flag:us}Inglés", "{cc}{flag:esmx}Español"]
+
+
+def test_two_downloads_each_keep_their_token():
+    """6: una bajada que termina no borra a otra que sigue."""
+    fake = _Fake([{**ENGLISH, "selected": True}])
+    held = []
+    fake.background = lambda work: held.append(work)
+    fake._safe = staticmethod(lambda fn, *a: fn(*a))
+    fake._subs_job = _Tracks._subs_job.__get__(fake)
+    fake._subs_job(lambda: None)
+    fake._subs_job(lambda: None)
+    held.pop()()
+    assert fake._subs_pending()
+    held.pop()()
+    assert not fake._subs_pending()
+
+
+def test_a_reason_before_the_notice_is_kept_and_resume_does_not_repeat_it():
+    """3 y 4: la razón que llega antes de que se digan las pistas no se pierde; al continuar, sin la razón todavía, no se
+    repiten (y si llega la misma de antes, tampoco)."""
+    fake = _Fake([{**ENGLISH, "selected": True}])
+    segment = _segment()
+    fake.segment = segment
+    fake._tracks_for = (segment, None)  # lo pone `_started` antes de preguntar
+    assert fake.tracks_reason("tt1", "El latino tarda en llegar")
+    fake._say_tracks(segment, None)
+    assert fake.said[-1][0].endswith("{dot}El latino tarda en llegar · se puso inglés")
+    fake.said.clear()
+    again = _segment(start=900)
+    fake.segment = again
+    fake._tracks_for = (again, None)
+    fake._say_tracks(again, None)
+    assert [t for t, _ in fake.said] == [_Lifecycle.RESUME_NOTICE]  # sin razón todavía: no se repiten
+    assert fake.tracks_reason("tt1", "El latino tarda en llegar")
+    assert [t for t, _ in fake.said] == [_Lifecycle.RESUME_NOTICE]  # la misma de antes: tampoco
+
+
+def test_giving_up_waits_while_you_choose_another_version():
+    """5: con Versión abierta, el reproductor no se cierra a los 4 s; sin quién ofrezca versiones, no se nombra Y."""
+    import orbital.player.lifecycle as lifecycle
+    timers = []
+    quits = []
+    fake = SimpleNamespace(segment="s", menu="versión", _quit=lambda: quits.append(1))
+    real = lifecycle._timer
+    lifecycle._timer = lambda seconds, fn: timers.append(fn)
+    try:
+        _Lifecycle._quit_soon(fake, "s")
+        timers.pop()()
+        assert not quits and timers  # espera
+        fake.menu = None
+        timers.pop()()
+        assert quits == [1]
+    finally:
+        lifecycle._timer = real
+    source = (ROOT / "player" / "lifecycle.py").read_text(encoding="utf-8")
+    assert '"No abrió ninguna versión · {Y:Versión} para elegir otra" if getattr(self, "versions_provider", None)' in source

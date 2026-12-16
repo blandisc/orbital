@@ -110,6 +110,7 @@ class _Lifecycle(_Pip):
             return
         # PI-C (Fernando, 15 dic 2026): las pistas con que arranca, sin frases: el audio y los subtítulos con su bandera y, si
         # no es lo que pediste, por qué en ámbar. Se dice cuando ya quedaron puestos (el doblaje y lo de «Continuar»).
+        self._tracks_for = (segment, None)  # desde ya: una razón que llegue tarde (`tracks_reason`) se guarda aquí
         reason = self._safe(self.on_tracks, segment.meta, tracks) if self.on_tracks else None
         if not (isinstance(reason, str) and reason) and wrong_audio(tracks, self._audio_lang):
             # El archivo dice ser de otro idioma (un doblaje mal etiquetado): avisa en vez de callar.
@@ -128,11 +129,14 @@ class _Lifecycle(_Pip):
         """Las pistas al empezar (PI-C) y, si sigues donde ibas, «Sigues donde te quedaste» justo después (en fila, no en
         vez de ellas). Un tráiler no dice sus pistas. Si los subtítulos se están bajando, se espera a que lleguen (hasta
         `TRACKS_WAIT`) para no decir «Sin subtítulos» de algo que está por llegar."""
-        self._tracks_for = (segment, reason)  # la razón puede llegar tarde (`tracks_reason`)
+        stored = self.__dict__.get("_tracks_for")
+        late = stored[1] if stored and stored[0] is segment else None
+        self._tracks_for = (segment, reason or late)  # la razón puede llegar tarde (`tracks_reason`): no se pierde
 
         def say() -> None:
             if self.segment is not segment:
                 return
+            self._tracks_done = segment
             told = not segment.meta.get("clip") and self._tracks_notice(segment, self._tracks_for[1])
             if segment.start > 5:
                 if told:
@@ -151,22 +155,45 @@ class _Lifecycle(_Pip):
         threading.Thread(target=wait, daemon=True, name="tracks-notice").start()
 
     def _subs_pending(self) -> bool:
-        """¿Se están bajando los subtítulos de este video (los que se ponen solos al empezar)?"""
-        pending = self.__dict__.get("_subs_fetching")
-        return pending is not None and pending is getattr(self, "current", None)
+        """¿Se están bajando subtítulos de este video (los que se ponen solos)? Cada bajada tiene su ficha (`_subs_job`):
+        una que termina no borra a otra que sigue."""
+        jobs = self.__dict__.get("_subs_jobs") or {}
+        current = getattr(self, "current", None)
+        return any(playback is current for playback in list(jobs.values()))
+
+    def _tracks_coming(self) -> bool:
+        """¿Las pistas al empezar de este video están por salir o a la vista? Lo que avisarían por su cuenta (que no hay
+        subtítulos en tu idioma) va con ellas, en su renglón ámbar, en vez de taparlas."""
+        segment = getattr(self, "segment", None)
+        said = self.__dict__.get("_tracks_for")
+        if segment is None or not said or said[0] is not segment or segment.meta.get("clip"):
+            return False
+        if self.__dict__.get("_tracks_done") is not segment:
+            return True  # todavía esperan (a los subtítulos que bajan)
+        shown = self.__dict__.get("_tracks_shown")
+        return bool(shown and shown[0] is segment and time.monotonic() < shown[1]
+                    and self.__dict__.get("_toast_serial") == shown[3])
+
+    RESUME_PATIENCE = 10.0  # s: cuánto puede esperar «Sigues donde te quedaste» a que se vayan otros avisos
 
     def _after_tracks(self, segment: Segment, message: str, seconds: float) -> None:
-        """Un aviso en fila detrás de las pistas: sale cuando se van (si las pistas se alargan, espera; si otro aviso las
-        tapó, ya no)."""
+        """Un aviso en fila detrás de las pistas: sale cuando se van. Si las pistas se alargan o otro aviso llega encima,
+        espera a que ese también se vaya (hasta `RESUME_PATIENCE`): un aviso tardío no se lo come."""
+        give_up = time.monotonic() + self.RESUME_PATIENCE
+
         def fire() -> None:
             shown = self.__dict__.get("_tracks_shown")
             if self.segment is not segment or not shown or shown[0] is not segment:
                 return
-            if self.__dict__.get("_toast_serial") != shown[3]:
-                return  # otro aviso ya tomó su lugar
-            left = shown[1] - time.monotonic()
-            if left > .05:  # las pistas se alargaron (la razón llegó tarde): todavía no
-                return _timer(left, fire)
+            now = time.monotonic()
+            busy = shown[1]
+            if self.__dict__.get("_toast_serial") != shown[3]:  # otro aviso a la vista: hasta que se vaya
+                reach = self.__dict__.get("_toast_reach")
+                busy = max(busy, reach[1]) if reach else busy
+            if busy - now > .05:
+                if now < give_up:
+                    _timer(busy - now, fire)
+                return
             self.toast(message, seconds)
         shown = self.__dict__.get("_tracks_shown")
         _timer(max(.05, (shown[1] - time.monotonic()) if shown else 0), fire)
@@ -180,9 +207,8 @@ class _Lifecycle(_Pip):
         if segment is None or segment.meta.get("video_id") != video_id or not said or said[0] is not segment:
             return False
         self._tracks_for = (segment, reason)
-        shown = self.__dict__.get("_tracks_shown")
-        if shown and shown[0] is segment and not segment.meta.get("clip"):
-            self._tracks_notice(segment, reason, late=True)
+        if self.__dict__.get("_tracks_done") is segment and not segment.meta.get("clip"):
+            self._tracks_notice(segment, reason, late=True)  # ya se dijeron: otra vez, con la razón (salvo si ya la sabías)
         return True
 
     def _tracks_notice(self, segment: Segment, reason: str | None = None, *, refresh: bool = False, late: bool = False) -> bool:
@@ -205,22 +231,32 @@ class _Lifecycle(_Pip):
         lines = [player_ui.track_line("audio", audio)]
         if sub is not None or not _Lifecycle._subs_pending(self):
             lines.append(player_ui.track_line("sub", sub))  # mientras bajan los de internet, nada de «Sin subtítulos»
-        if reason:
+        auto = getattr(self, "_sub_auto", None)
+        missing = (auto.get("said") if isinstance(auto, dict) and auto.get("playback") is getattr(self, "current", None)
+                   else None)
+        if reason:  # un solo renglón ámbar: lo del audio manda
             named = audio is not None and player_ui.mentions.track_name("audio", audio)[1] != player_ui.mentions.UNTAGGED["audio"]
             put = player_ui.mentions.spoken(lines[0], reason) if named else ""
             lines.append("{dot}" + reason + (f" · se puso {put}" if put else ""))
+        elif sub is None and missing:  # «No hay en español · hay en inglés», bajo «Sin subtítulos»
+            lines.append("{dot}" + missing)
+        warn = lines[-1].startswith("{dot}")
         said = "\n".join(lines)
         key = segment.meta.get("video_id") or segment.meta.get("meta_id") or segment.title
         stable = (lines[0], reason or "", str(getattr(self, "_subs_lang", "") or ""))
         memory = self.__dict__.setdefault("_tracks_said", {})
-        if not refresh and not late and segment.start > 5 and memory.get(key) == stable:
-            return False  # sigues donde ibas y suena lo mismo: ya lo sabes
+        known = memory.get(key)
+        if not refresh and segment.start > 5 and known is not None:
+            # Sigues donde ibas y suena lo mismo: ya lo sabes. Sin razón todavía (puede llegar tarde, `tracks_reason`), se
+            # compara sin ella: si llega y es la de antes, tampoco se repite.
+            if known == stable or (not reason and not late and known[0] == stable[0] and known[2] == stable[2]):
+                return False
         if not refresh:
             memory[key] = stable
         if refresh and shown:
             seconds = max(.5, shown[1] - time.monotonic())
         else:
-            seconds = self.TRACKS_NOTICE_WARN if reason else self.TRACKS_NOTICE
+            seconds = self.TRACKS_NOTICE_WARN if warn else self.TRACKS_NOTICE
         self.toast(said, seconds)
         self._tracks_shown = (segment, time.monotonic() + seconds, reason, self.__dict__.get("_toast_serial"))
         return True
@@ -334,10 +370,19 @@ class _Lifecycle(_Pip):
         if not retrying:
             self._end_loading(target=segment)
             if not self.on_failed:  # con on_failed, Orbital ya dijo por qué y qué hacer (watch.give_up_words)
-                self.toast("No abrió ninguna versión · {Y:Versión} para elegir", 4)
-            timer = threading.Timer(4, lambda: self.segment is segment and self._quit())
-            timer.daemon = True
-            timer.start()
+                self.toast("No abrió ninguna versión · {Y:Versión} para elegir otra" if getattr(self, "versions_provider", None)
+                           else "No abrió ninguna versión", 4)
+            self._quit_soon(segment)
+
+    def _quit_soon(self, segment: Segment, seconds: float = 4.0) -> None:
+        """Se cierra en `seconds` si nada abrió; mientras un panel está abierto (eligiendo otra versión con Y), espera."""
+        def check() -> None:
+            if self.segment is not segment:
+                return  # ya se eligió otra cosa
+            if getattr(self, "menu", None) is not None:
+                return _timer(1.0, check)
+            self._quit()
+        _timer(seconds, check)
 
     def _fail_synthetic(self, segment: Segment) -> None:
         """Un episodio de un canal de Orbital no abrió: el canal prueba otra fuente u otro episodio (en su hilo)."""

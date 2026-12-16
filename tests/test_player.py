@@ -10,6 +10,31 @@ from orbital.library import cinemeta, streams
 RD_URL = "https://real-debrid.example/d/abc/movie.mkv"
 
 
+@pytest.fixture(autouse=True)
+def _no_leftover_timers(monkeypatch):
+    """Los relojes de un reproductor de una prueba (`_tick_timer`, `_pip_timer`, la barra que se va sola…) no pintan en la
+    siguiente: `player_ui.targets` es de todos y un repintado tardío cambiaba los botones a media prueba (el PiP fallaba a
+    veces en la corrida completa). Cada reloj que se arma aquí se apaga al terminar, y los blancos se vacían."""
+    import threading
+    started: list = []
+    real = threading.Timer
+
+    class Tracked(real):  # type: ignore[misc, valid-type]
+        def start(self):
+            started.append(self)
+            super().start()
+
+    monkeypatch.setattr(threading, "Timer", Tracked)
+    def empty() -> None:
+        for key in player_ui.targets:
+            player_ui.targets[key] = []
+    empty()
+    yield
+    for timer in started:
+        timer.cancel()
+    empty()
+
+
 def test_stream_url_only_direct_links():
     assert player.stream_url({"url": RD_URL}) == RD_URL
     # 4 nov 2026: un torrent suelto ya no se reproduce (se quitó el respaldo con el servidor de Stremio), ni un magnet.
@@ -716,9 +741,9 @@ def test_the_dpad_is_a_cross_not_a_playstation_triangle():
         assert "◀" not in ass and "▲" not in ass and "↑" not in ass, ass  # ningún triángulo de texto
         assert width == 34  # del tamaño de un botón de cara
         shapes = [ln for ln in ass.splitlines() if r"\p1}" in ln]
-        assert len(shapes) == 4, ass  # el disco, la cruz tenue, los brazos llenos y sus flechas caladas
-        assert shapes[2].count("m ") == arrows and shapes[3].count("m ") == arrows
-    assert draw.dpad(0, 0, 16, ("up",)).count("m ") == 3  # la cruz, un brazo y su flecha
+        assert len(shapes) == 3, ass  # el disco, la cruz en gris y los brazos que cuentan, en punta
+        assert shapes[2].count("m ") == arrows
+    assert draw.dpad(0, 0, 16, ("up",)).count("m ") == 2  # la cruz y un brazo
     player_ui.set_input("keyboard")
     try:
         assert "← →" in player_ui.glyph(0, 50, "◀ ▶", 34)[0]  # con teclado, la tecla de siempre
@@ -735,7 +760,7 @@ def test_with_a_keyboard_every_dpad_label_says_its_arrow_keys():
     assert draw.DPAD_LABELS["↕"] == ("up", "down")
     assert set(draw.DPAD_LABELS) <= set(player_ui.KEY_NAMES), "cada forma de la cruceta tiene su tecla"
     with_pad = [ln for ln in player_ui.glyph(0, 50, "↕", 34)[0].splitlines() if r"\p1}" in ln]
-    assert len(with_pad) == 4  # con mando: el disco, la cruz, los brazos y sus flechas
+    assert len(with_pad) == 3  # con mando: el disco, la cruz y los brazos
     player_ui.set_input("keyboard")
     try:
         for label, keys in (("↑ ↓", "↑ ↓"), ("▲ ▼", "↑ ↓"), ("↕", "↑ ↓"), ("▲", "↑"), ("▼", "↓"), ("◀", "←"), ("▶", "→")):

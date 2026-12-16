@@ -442,12 +442,13 @@ class _Playback(_Progress):
                 return self._source_failed(meta, position, alive)  # esa tampoco abrió: la siguiente
             message, detail = give_up_words(title, found, prefs.audio)
             self.events.publish({"type": "toast", "ok": False, "message": message, "detail": detail})
-            self.player.toast(" · ".join(give_up_words(title, found, prefs.audio, player=True)), 6)
+            if alive:  # con el reproductor ya cerrado no hay a quién decírselo (lo dice la interfaz)
+                self.player.toast(" · ".join(give_up_words(title, found, prefs.audio, player=True)), 6)
             return False
         self.events.publish({"type": "toast", "ok": False,
                       "message": f"No pude reproducir {title}", "detail": "Prueba otra versión desde la ficha (Y)"})
         if alive:
-            self.player.toast(f"No abrió ninguna versión · {player_ui.button('Y', 'Versión')} para elegir", 6)
+            self.player.toast(f"No abrió ninguna versión · {player_ui.button('Y', 'Versión')} para elegir otra", 6)
         return False
 
     def _scares_for(self, meta: dict) -> list[tuple[float, bool, str]]:

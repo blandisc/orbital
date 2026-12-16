@@ -273,20 +273,27 @@ class _Tracks(_UpNext):
             self._subs_job(work)
 
     def _subs_job(self, work) -> None:
-        """Bajar los subtítulos que se ponen solos (en su hilo). Mientras bajan, las pistas al empezar no dicen «Sin
-        subtítulos» (`_subs_pending`); al terminar (lleguen o no), si las pistas siguen a la vista, se vuelven a pintar."""
+        """Bajar los subtítulos que se ponen solos (en su hilo), con su ficha en `_subs_jobs`. Mientras bajan, las pistas al
+        empezar no dicen «Sin subtítulos» (`_subs_pending`); al terminar el último (lleguen o no) se dice lo que quedó: si
+        las pistas siguen a la vista se vuelven a pintar, y si los pidió un cambio de audio, ese aviso con los dos renglones."""
         playback = self.current
-        self._subs_fetching = playback
+        token = object()
+        jobs = self.__dict__.setdefault("_subs_jobs", {})
+        jobs[token] = playback
 
         def run() -> None:
             try:
                 work()
             finally:
-                if self.__dict__.get("_subs_fetching") is playback:
-                    self._subs_fetching = None
-                segment = self.segment
-                if segment is not None and self.current is playback:
-                    self._safe(lambda: self._tracks_notice(segment, refresh=True))
+                jobs.pop(token, None)
+                if self.current is playback and not self._subs_pending():
+                    audio = self.__dict__.get("_audio_said")
+                    segment = self.segment
+                    if audio and audio[0] is playback:
+                        self._audio_said = None
+                        self._safe(lambda: self._say_audio(audio[1], audio[2]))
+                    elif segment is not None:
+                        self._safe(lambda: self._tracks_notice(segment, refresh=True))
 
         self.background(run)
 
@@ -296,10 +303,12 @@ class _Tracks(_UpNext):
 
     def _say_audio(self, track: dict | None, sub_before: dict | None) -> None:
         """El audio que se puso, como al empezar; si con él cambiaron los subtítulos (SA-1: los siguen), los dos renglones
-        (PI-C). Mientras bajan los de internet, solo el audio: llegarán con su aviso."""
+        (PI-C). Mientras bajan los de internet, solo el audio, y al llegar (`_subs_job`) se dice otra vez con los dos."""
         lines = [player_ui.track_line("audio", track)]
         sub = self._selected_sub()
-        if (sub or {}).get("id") != (sub_before or {}).get("id") and (sub is not None or not self._subs_pending()):
+        if sub is None and self._subs_pending():
+            self._audio_said = (self.current, track, sub_before)  # se dice completo cuando lleguen
+        elif (sub or {}).get("id") != (sub_before or {}).get("id"):
             lines.append(player_ui.track_line("sub", sub))
         self.toast("\n".join(lines), player_ui.TRACK_CHANGE)
 
@@ -338,8 +347,8 @@ class _Tracks(_UpNext):
             else:
                 state["state"] = outcome
                 if force and outcome != "adjusted":  # lo pediste tú: también en palabras si no lo movió
-                    self.toast("Tus subtítulos ya iban a tiempo" if outcome == "fine" else
-                               "No pude saber si van a tiempo: prueba con Tiempo", 3.0)
+                    self.toast("{cc}Ya iban a tiempo" if outcome == "fine" else
+                               "No supe si van a tiempo · prueba con Tiempo", 3.0)
             self._refresh_look()
 
         self._refresh_look()

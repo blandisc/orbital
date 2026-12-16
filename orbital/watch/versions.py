@@ -151,13 +151,13 @@ def give_up_words(title: str, left: list[streams.Source], audio: str, *, player:
     con el botón como ficha (`player_ui.mentions`: lo dibuja como en su pie); sin él, en palabras de siempre (la interfaz y
     el iPhone)."""
     language = streams.LANG_NAMES.get(audio, audio)
-    ask = "pídelo a la nube desde la ficha" if player else "Pídelo a la nube desde la ficha: lo baja y te aviso cuando esté"
+    ask = "pídelo desde la ficha" if player else "Pídelo a la nube desde la ficha: lo baja y te aviso cuando esté"
     if any(audio in s.languages and s.debrid and not s.cached for s in left):
         return f"{title} todavía no está en la nube en {language.lower()}", ask
     if any(not s.cached and s.debrid for s in left):
         return f"{title} todavía no está en la nube", ask
     if player:  # el patrón de los avisos del reproductor: qué pasó · qué hacer, en minúscula y sin «:»
-        return "No abrió ninguna versión", "{Y:Versión} para elegir"
+        return "No abrió ninguna versión", "{Y:Versión} para elegir otra"
     return f"No pude abrir ninguna versión de {title}", "Las que hay no abrieron · inténtalo más tarde o elige otra con Y"
 
 

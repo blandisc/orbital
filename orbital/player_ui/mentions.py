@@ -133,11 +133,11 @@ def track_line(kind: str, track: dict | None) -> str:
 
 
 def spoken(line: str, reason: str = "") -> str:
-    """Lo que dice un renglón de pista, para la línea en ámbar. Si lo que no hubo ya habla del español («No hay latino»),
-    sin repetir «español» («se puso castellano»); si no, entero («No hay en inglés · se puso español latino»)."""
-    name = DECOR.sub("", str(line or "")).strip().lower()
-    about_spanish = any(w in str(reason or "").lower() for w in ("latino", "castellano", "español"))
-    return name.removeprefix("español ") if about_spanish and name.startswith("español ") else name
+    """Lo que dice un renglón de pista, para la línea en ámbar: su nombre entero, en minúscula, el mismo del renglón de
+    arriba («No hay latino · se puso castellano», «El castellano tarda en llegar · se puso español latino», «No hay en
+    inglés · se puso español latino»). `reason` queda por compatibilidad."""
+    del reason
+    return DECOR.sub("", str(line or "")).strip().lower()
 
 
 def selected(tracks: list[dict], kind: str) -> dict | None:

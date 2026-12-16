@@ -26,17 +26,18 @@ TITLE, DETAIL = TYPE_XL, TYPE_LG  # como un título (PI-C: ~44 px a 1080) y lo d
 
 NOTICE_Y = 124  # el primer renglón de arriba, bajo la hora (a la misma altura la tapaba)
 
-VEIL = .76  # lo oscuro del velo, sumadas sus capas: el gris claro sobre una escena blanca, ≥ 4,6:1 bajo las letras (`veil_under_text`)
+VEIL = .80  # lo oscuro del velo, sumadas sus capas: el gris claro sobre una escena blanca, ≥ 4,6:1 bajo las letras (`veil_under_text`)
 # El velo son capas que se apilan, cada una más grande y más difuminada, pegadas al texto: lo más oscuro detrás de las letras y
 # se desvanece a poco de ellas (con más, se veía como una losa gris en la esquina). Cuánto sobra cada una alrededor del texto.
-VEIL_REACHES = (16, 32, 56)
-VEIL_BLUR = .7  # el difuminado de cada capa, por lo que sobra
+VEIL_REACHES = (12, 26, 48)
+VEIL_BLUR = 1.0  # el difuminado de cada capa, por lo que sobra
 VEIL_BELOW = 1.3  # abajo sobra un poco más: las letras que bajan (g, p, y) no quedan en lo que se desvanece
 HALO = (3, 5, .55)  # el halo de cada letra: su grosor, su difuminado y lo oscuro (como `text-shadow`)
 LINE_GAP = 6  # entre renglones
 WARN_GAP = 18  # antes del renglón en ámbar: un respiro que se ve (lo que no es lo que pediste va aparte)
 # Botones, íconos y banderas un poco abajo del centro de la línea: donde el ojo ve el centro de las letras.
 MARK_DROP = .04
+DOT = .28  # el punto ámbar, del alto de su línea
 ICON = .9  # el ícono de una pista, del alto de la línea
 ICON_STROKE = 1.35  # su trazo, más grueso que en los paneles: va sobre el video
 
@@ -84,7 +85,7 @@ def _mark_size(name: str, size: int) -> tuple[float, float]:
         h = round(lp * .62)
         return h * flags.W / flags.H, h
     if name == "dot":
-        return round(lp * .22), round(lp * .22)
+        return round(lp * DOT), round(lp * DOT)
     if name.startswith("ring:"):
         return round(lp * .86), round(lp * .86)
     return round(lp * ICON), round(lp * ICON)  # un ícono
@@ -198,7 +199,7 @@ def message_lines(message: str, *, lead: list[Piece] | None = None) -> list[Line
             if not said.strip():
                 continue
             if said.startswith("{dot}"):
-                out.append(Line(pieces(said, "regular", NEXT), DETAIL))
+                out.append(Line(pieces(said, "semi", NEXT), DETAIL))  # en seminegrita: se lee a 32 px sobre el video
             else:
                 out.append(Line(pieces(said, "semi", TEXT, soft=SOFT), TITLE))
         return out
@@ -340,16 +341,22 @@ def layout(lines: list[Line], *, align: str = "right", top: float = NOTICE_Y, mi
         at += gap
         x = left + slot if legend else right - w if align == "right" else canvas.W / 2 - w / 2
         icon_w = _mark_size("audio", TITLE)[0]
-        mark_x = left + (icon_w - _mark_size(mark, line.size)[0]) / 2 if mark else 0.0  # el punto, al centro de la columna
+        # Los íconos llenan su columna; el punto va a su orilla derecha, a la misma distancia de su texto que un ícono de su
+        # bandera.
+        mark_x = left + icon_w - _mark_size(mark, line.size)[0] if mark else 0.0
         rows.append(Row(x, at + h / 2, line, mark, mark_x))
         at += h
     return Layout(rows, left, y, block_w, block_h)
 
 
-def veil_box(box: Layout, reach: float) -> tuple[float, float, float, float]:
-    """(x, y, ancho, alto) de una capa del velo: pegada al texto, con `reach` de sobra a los lados y arriba y un poco más
-    abajo (`VEIL_BELOW`)."""
-    return box.left - reach, box.top - reach, box.width + 2 * reach, box.height + reach * (1 + VEIL_BELOW)
+def _row_spans(box: Layout) -> list[tuple[float, float, float, float]]:
+    """(izquierda, arriba, derecha, abajo) del texto de cada renglón, con la columna de íconos de una leyenda."""
+    spans = []
+    for row in box.rows:
+        h = line_px(row.line.size)
+        x0 = box.left if row.mark else row.x
+        spans.append((x0, row.cy - h / 2, row.x + line_width(row.line.pieces, row.line.size), row.cy + h / 2))
+    return spans
 
 
 def veil_under_text() -> float:
@@ -377,9 +384,13 @@ def draw(lines: list[Line], *, align: str = "right", top: float = NOTICE_Y, midd
         return ""
     layer = 1 - (1 - VEIL) ** (1 / len(VEIL_REACHES))  # todas juntas, `VEIL` detrás del texto
     out = []
-    for reach in VEIL_REACHES:  # una cápsula difuminada alrededor del texto, nunca una losa en la esquina
-        x, y, w, h = veil_box(box, reach)
-        out.append(_shape(rrect_path(x, y, w, h, min(reach * 1.5, h / 2)), SHADE, _alpha(layer), blur=reach * VEIL_BLUR))
+    for reach in VEIL_REACHES:  # una sombra por renglón (juntas en una figura): sigue la forma del texto, nunca una caja
+        paths = []
+        for i, (x0, y0, x1, y1) in enumerate(_row_spans(box)):
+            below = reach * (VEIL_BELOW if i == len(box.rows) - 1 else 1)
+            h = y1 - y0 + reach + below
+            paths.append(rrect_path(x0 - reach, y0 - reach, x1 - x0 + 2 * reach, h, h / 2))
+        out.append(_shape(" ".join(paths), SHADE, _alpha(layer), blur=reach * VEIL_BLUR))
     for row in box.rows:
         if row.mark:
             out += [m for m in _draw_mark(row.mark, row.mark_x, row.cy + line_px(row.line.size) * MARK_DROP, row.line.size) if m]
