@@ -45,7 +45,7 @@ extension HomeView {
         ToolbarItem(placement: .topBarLeading) { AppMark(small: true, markOnly: tvNow.model.now != nil).fixedSize() }
             .sharedBackgroundVisibility(.hidden)
             .keepsVisible()
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .orbitalHeaderActions) {
             HStack(spacing: DS.Space.s2) {   // con más aire ya no cabe junto a la hora: iOS manda el renglón a «…» (probado)
                 if showsRemote {
                     Button { openRemote?() } label: {

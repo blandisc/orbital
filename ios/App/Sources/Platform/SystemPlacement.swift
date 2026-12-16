@@ -13,6 +13,15 @@ enum SystemPlacement {
 }
 
 extension ToolbarItemPlacement {
+    /// En la pantalla interior vertical, Control y Ajustes se anclan junto al área del sistema.
+    /// La hora y las actividades las mide iOS. No reservamos anchos ni desplazamos el área táctil.
+    static var orbitalHeaderActions: ToolbarItemPlacement {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *), WindowMetrics.duoInner, !WindowMetrics.duoBook { return .topBarPinnedTrailing }
+        #endif
+        return .topBarTrailing
+    }
+
     /// «Listo» y «Guardar»: fijo arriba a la derecha; si la barra se llena, lo demás se va al «…» y este botón nunca.
     static var confirm: ToolbarItemPlacement {
         #if compiler(>=6.4)

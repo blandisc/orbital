@@ -172,7 +172,7 @@ struct BrowseView: View {
         // `.searchPresentationToolbarBehavior(.avoidHidingContent)` para dejar el título, y en iOS 27 la lupa y el texto
         // brincaban de lugar al abrir el campo.
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { HeaderTrailing() }
+            ToolbarItem(placement: .orbitalHeaderActions) { HeaderTrailing() }
         }
         .advancedFilter(isPresented: $showFilter, start: filterStart) { showResults = true }
         .onChange(of: showFilter, initial: true) { _, open in env.advancedFilter.warming = open }   // se adelanta solo con el cajón abierto

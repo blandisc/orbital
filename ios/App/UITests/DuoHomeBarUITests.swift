@@ -29,6 +29,14 @@ final class DuoHomeBarUITests: XCTestCase {
             XCTAssertLessThan(remote.frame.midY - top, 60, "en el Duo, el control va en el renglón de la hora")
             XCTAssertLessThan(profile.frame.midY - top, 60, "y tu foto también")
             XCTAssertFalse(app.buttons["Más"].exists, "nada escondido en «…»")
+            let screen = app.windows.firstMatch.frame
+            if screen.width >= 600 {
+                XCTAssertGreaterThan(remote.frame.minX, screen.midX, "El par queda a la derecha del centro")
+                XCTAssertGreaterThan(profile.frame.midX, screen.minX + screen.width * 0.70)
+                XCTAssertLessThanOrEqual(remote.frame.maxX, profile.frame.minX)
+                XCTAssertEqual(remote.frame.midY, profile.frame.midY, accuracy: 3)
+                XCTAssertTrue(profile.isHittable)
+            }
         } else {
             XCTAssertGreaterThan(remote.frame.midY - top, 60, "en los demás iPhone, el encabezado sigue debajo de la hora")
         }

@@ -16,7 +16,7 @@ extension DesignRulesTests {
         XCTAssertTrue(bar.contains("static var headerInBar: Bool { WindowMetrics.shortPhone || WindowMetrics.duoInner }"),
                       "solo en el Duo: cerrado y, desde el 30 nov 2026, también abierto (el 17 Pro no cambia)")
         // El logo (completo, o solo el planeta con algo en la TV): `testDuoHeaderKeepsItsMarkAndTheHeroHasNoEyebrow`.
-        let right = try XCTUnwrap(bar.range(of: "ToolbarItem(placement: .topBarTrailing)"), "tu foto y el control, a la derecha")
+        let right = try XCTUnwrap(bar.range(of: "ToolbarItem(placement: .orbitalHeaderActions)"), "tu foto y el control, a la derecha")
         XCTAssertTrue(bar[right.upperBound...].contains(".keepsVisible()") && bar.contains("visibilityPriority(.high)"), "tu foto y el control, siempre a la vista")
         XCTAssertFalse(bar.contains("ToolbarItem(placement: .topBarLeading) {\n            HStack"), "nunca a la izquierda")
         XCTAssertTrue(bar.contains("static var kindOnHero: Bool { headerInBar || WindowMetrics.phoneLayout }")
@@ -26,13 +26,28 @@ extension DesignRulesTests {
         XCTAssertTrue(header.contains("if !HomeView.kindOnHero {"), "y en el iPhone ya no se repite arriba")
     }
 
+    func testOpenPortraitDuoPinsTheSamePairOnEveryTab() throws {
+        let files = try sources(["Platform", "Screens"])
+        let system = try text("SystemPlacement.swift", in: files)
+        let rule = try XCTUnwrap(system.components(separatedBy: "static var orbitalHeaderActions:").dropFirst().first)
+            .components(separatedBy: "static var confirm:")[0]
+        XCTAssertTrue(rule.contains("WindowMetrics.duoInner, !WindowMetrics.duoBook"))
+        XCTAssertTrue(rule.contains("return .topBarPinnedTrailing"))
+        XCTAssertTrue(rule.contains("return .topBarTrailing"))
+        for file in files {
+            for line in file.lines where line.contains("ToolbarItem(") && line.contains("HeaderTrailing()") {
+                XCTAssertTrue(line.contains(".orbitalHeaderActions"), file.name)
+            }
+        }
+    }
+
     /// 13 dic 2026 (Fer, Duo cerrado con algo en la TV: «se oculta el nombre de la aplicación… que solamente aparezca el logo o
     /// algo, pero que no desaparezca completamente»; y «podríamos quitar el letrerito… del carrusel principal»).
     func testDuoHeaderKeepsItsMarkAndTheHeroHasNoEyebrow() throws {
         let bar = try text("HomeView+BarHeader.swift", in: try sources(["Screens"]))
         XCTAssertTrue(bar.contains("AppMark(small: true, markOnly: tvNow.model.now != nil)"), "con algo en la TV, solo el planeta")
         let leading = try XCTUnwrap(bar.range(of: "placement: .topBarLeading"))
-        let trailing = try XCTUnwrap(bar.range(of: "placement: .topBarTrailing"))
+        let trailing = try XCTUnwrap(bar.range(of: "placement: .orbitalHeaderActions"))
         XCTAssertTrue(bar[leading.upperBound..<trailing.lowerBound].contains(".keepsVisible()"), "y iOS no lo quita del renglón")
         let slide = try text("HomeHeroSlide.swift", in: try sources(["Screens"]))
         XCTAssertFalse(slide.contains("Eyebrow("), "la portada va sin el porqué en turquesa")
