@@ -63,6 +63,27 @@ final class SigueEdgeTests: XCTestCase {
         XCTAssertEqual(e?.nextUp, true)
     }
 
+    func testFutureNextUpKeepsLastReleasedEpisodeAndSeasonPlayable() async throws {
+        let rig = try rig([ep(2, 14, "2020-01-01"), ep(2, 15, "2020-01-08"), ep(3, 1, "2099-01-01T00:00:00.000Z")])
+        let last = "\(show):2:15", future = "\(show):3:1"
+        rig.services.library.update(show, make: { LibraryEntry(metaID: self.show, kind: "series", name: "Serie") }) {
+            $0.finish(videoID: last, next: future, at: 1_700_000_000)
+        }
+        let title = TitleModel(rig.services, kind: "series", metaID: show)
+        await title.load()
+        XCTAssertEqual(title.continueVideoID, last)
+        XCTAssertEqual(title.selectedSeason, 2)
+        XCTAssertNil(title.continueAirs)
+        XCTAssertEqual(rig.services.library.entry(show)?.videoID, future)
+        title.select(season: 3)
+        XCTAssertNotNil(title.rows.first?.airs)
+        let entry = rig.services.library.entry(show)
+        XCTAssertEqual(TitleModel.continueVideoID(kind: "series", metaID: show, entry: entry,
+                                                  seasons: title.seasons, now: 4_200_000_000), future)
+        XCTAssertEqual(TitleModel.continueVideoID(kind: "series", metaID: show, entry: entry,
+                                                  seasons: Array(title.seasons.suffix(1))), future)
+    }
+
     /// Al día en el último que había y luego sale otro: la ficha pone el nuevo, no el que ya viste desde el principio.
     func testTheTitlePageOffersTheEpisodeThatCameOutAfter() {
         var e = LibraryMerge.make(show, kind: "series", name: "Serie")

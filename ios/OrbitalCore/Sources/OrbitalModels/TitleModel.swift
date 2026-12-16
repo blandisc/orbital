@@ -238,7 +238,7 @@ public final class TitleModel: ObservableModel {
             if kind == "movie" { Task { await finder.warm(kind: kind, videoID: id) } }
             let mine = await state.value
             var video = Self.continueVideoID(kind: kind, metaID: id, entry: mine, seasons: [])
-            if video == nil, let meta = try? await cinemeta.meta(kind: kind, id: id) {
+            if video == nil || (kind == "series" && mine?.nextUp == true), let meta = try? await cinemeta.meta(kind: kind, id: id) {
                 video = Self.continueVideoID(kind: kind, metaID: id, entry: mine, seasons: CinemetaParsing.seasons(meta))
             }
             if let video { introDB.warm(videoID: video); await finder.warm(kind: kind, videoID: video) }   // «Saltar intro» listo al reproducir
@@ -439,7 +439,7 @@ public final class TitleModel: ObservableModel {
     /// La temporada salta sola solo al abrir la ficha; luego manda la tuya (Fernando, 9 nov: volver de ver la cambiaba).
     private func settleSeason() {
         guard !seasons.isEmpty else { return }
-        if !seasonSettled, let state = entry?.videoID, kind == "series", let season = seasons.first(where: { $0.episodes.contains { $0.id == state } }) {
+        if !seasonSettled, kind == "series", let state = continueVideoID, let season = seasons.first(where: { $0.episodes.contains { $0.id == state } }) {
             selectedSeason = season.season
         } else if !seasons.contains(where: { $0.season == selectedSeason }) {
             selectedSeason = seasons.first { !$0.isSpecials }?.season ?? seasons.first?.season ?? 1
@@ -472,6 +472,16 @@ public final class TitleModel: ObservableModel {
     nonisolated public static func continueVideoID(kind: String, metaID: String, entry: LibraryEntry?, seasons: [Season],
                                                    now: Double = Date().timeIntervalSince1970) -> String? {
         if let entry, let video = entry.videoID, !video.isEmpty, entry.position > 0 || kind == "series" {
+            // La biblioteca puede adelantar «Sigue» a una temporada por estrenar. Conserva ese
+            // marcador, pero ofrece el último capítulo emitido mientras llega el siguiente.
+            if kind == "series", entry.nextUp, entry.position == 0 {
+                let episodes = seasons.filter { !$0.isSpecials }.flatMap(\.episodes)
+                if let i = episodes.firstIndex(where: { $0.id == video }),
+                   !CinemetaParsing.aired(episodes[i].released, now: now),
+                   let previous = episodes[..<i].last(where: { CinemetaParsing.aired($0.released, now: now) }) {
+                    return previous.id
+                }
+            }
             // Ibas al día y terminaste el último que había: «Ver» pone el que salió después, si ya salió. Antes se quedaba en
             // el que ya viste y lo ponía otra vez desde el principio, mientras Inicio decía «Nuevo» (revisión del 30 nov 2026).
             if kind == "series", !entry.nextUp, entry.position == 0, entry.seen.contains(video) {
