@@ -31,3 +31,30 @@ Primero comparar M1 contra el orden vigente con la misma presentación. Después
 - [Google TV](https://blog.google/products-and-platforms/platforms/google-tv/tailor-your-recommendations/). Una preferencia explícita ayuda a corregir recomendaciones cuando el historial se interpreta mal.
 
 La propuesta pendiente de elección es M1 con E1 arriba y E2 en las demás filas. La maqueta interactiva de esta conversación es ilustrativa.
+
+## Qué se puede probar sin cambiar el catálogo
+
+En iPhone, conservar el mosaico y «Decide por mí». Probar la primera escena en el espacio de descubrimiento que sigue. En TV, conforme a EX-M, Explorar se queda con el mosaico y la prueba editorial corresponde a Películas y series. No se ha aprobado ni activado ninguna variante.
+
+| Señal | Con qué contamos | Límite para la prueba |
+| --- | --- | --- |
+| Turno | `Motor.swift` y `orbital/foryou/motor.py` coinciden en los cortes locales de las 5, 12 y 19 h. El iPhone puede usar el reloj de la TV. | Preparar el cambio fuera de pantalla. Volver de una ficha conserva la selección. |
+| Exposición | `ParaTiModel+Motor` registra los primeros 30 del mosaico al entrar. En TV, `impressions.js` agrupa títulos mostrados y aperturas. `rotation.py` baja listas ignoradas. | No asumir que se miró cada cartel. En el piloto contar solo tríos que llegaron a verse. |
+| Catálogo | `ExploreLists.swift` y `weekly.py` leen la misma tabla. Ya hay fechas, títulos por IMDb y una razón editorial. `ParaTiModel+Fresh` retrasa repeticiones entre los tres primeros sin tocar el Top 10. | La presencia en una lista no garantiza reproducción local ni disponibilidad regional. No publicar una promesa de plataforma sin confirmación. |
+| Reproducción | `PlayerModel+EngineEvents` acumula tiempo en reproducción y `orbital/player/watching.py` cuenta tiempo visto. | Falta comprobar la atribución desde la fila hasta la reproducción. Un salto al minuto diez no cuenta. Separar «Ver en la TV» si no se puede seguir el traspaso y excluir sesiones privadas. |
+
+### Ensayo editorial M1
+
+Ejemplos para juzgar el tono, sin modificar `listas/explorar.json`. Son semillas de tres títulos. Para ofrecer recambios hacen falta más candidatos validados o un segundo tema completo.
+
+| Turno | Pregunta que une el trío | Tres caminos |
+| --- | --- | --- |
+| Mañana | ¿Cuánto puede cambiarte un encuentro en otra ciudad? | Antes del amanecer · Perdidos en Tokio · Vacaciones en Roma |
+| Tarde | ¿Qué harías si llegara una señal? | La llegada · Contacto · The Vast of Night |
+| Noche | ¿Qué harías distinto si el día volviera a empezar? | Al filo del mañana · Palm Springs · El día de la marmota |
+
+En E1, un toque en un cartel distinto cambia la escena y su frase. Tocar la escena o repetir el toque abre la ficha. En E2, el cartel abre la ficha directamente. «Otra selección» cambia solo la primera fila. Al volver, restaurar el título elegido y el desplazamiento. Un guardado se conserva aunque cambie el turno.
+
+## Comprobación del mosaico · 16 de diciembre
+
+En simulador de iPhone 17 Pro con iOS 27, la acción de entrada durante el giro de bienvenida pasó con `testWalkDuringWelcome`. La demo la invoca al empezar el giro porque XCTest espera a que acabe antes de tocar. Con toques, `testWalkTheMosaicTwice` y `testCoverWallAfterWalking` pasaron tanto en modo normal como con Reducir movimiento confirmado por la app. Se verificó que el muro volviera con la misma selección al salir y cambiar de pestaña. La prueba de inercia falló en el primer barrido y pasó aislada. Falta juzgar la fluidez en el iPhone físico.

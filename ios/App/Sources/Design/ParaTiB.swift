@@ -33,6 +33,7 @@ struct MosaicCover: View {
     @State private var opening: CGFloat
     @State private var walking: Task<Void, Never>?
     @State private var walkID = 0
+    @State private var growing: UUID?
     /// MT4-A: dónde está la portada en la pantalla (su orilla izquierda y su ancho). Se mide la portada, que no se mueve, y no
     /// el muro: medir el muro mientras se recorría lo volvía a recorrer sin fin (Fernando, 25 nov 2026: «brinco al final»).
     @State private var coverFrame = CGRect.zero
@@ -131,7 +132,7 @@ struct MosaicCover: View {
         .onChange(of: posters) { order = memory.order(for: posters, size: DS.ParaTiB.coverPosters) }
         .task(id: isDoor && settled) { await returnOrHint() }
         .task(id: columns) { await buildColumns() }
-        .onDisappear { walking?.cancel(); walking = nil }
+        .onDisappear { walking?.cancel(); walking = nil; growing = nil }
     }
 
     /// El muro con su chapa. La chapa va anclada a la orilla de abajo de la portada, dentro de ella (no flota sobre lo demás).
@@ -184,11 +185,25 @@ struct MosaicCover: View {
             guard await Task.nap(for: .seconds(DS.Motion.growDuration * 2)) else { return }
             finishWalk(id)
         }
-        withAnimation(grow, completionCriteria: .removed) { opening = 1 } completion: { finishWalk(id) }
+        // La bienvenida ya pudo poner opening en 1 aunque las columnas sigan girando.
+        // Volver a escribir 1 completaría una animación vacía antes de que termine la real.
+        guard growing == nil else { return }
+        if opening == 1 { finishWalk(id) } else { straighten(grow) }
+    }
+
+    private func straighten(_ grow: Animation) {
+        let token = UUID()
+        growing = token
+        withAnimation(grow, completionCriteria: .removed) { opening = 1 } completion: {
+            guard growing == token else { return }
+            growing = nil
+            if walking != nil { finishWalk(walkID) }
+        }
     }
 
     private func finishWalk(_ id: Int) {
         guard id == walkID, walking != nil else { return }
+        growing = nil
         walking?.cancel()
         walking = nil
         MosaicCover.cameFromMosaic = true
@@ -203,6 +218,7 @@ struct MosaicCover: View {
         if MosaicCover.cameFromMosaic || opening > 0 {
             MosaicCover.cameFromMosaic = false
             guard await Task.nap(for: DS.Motion.tabSettle), walking == nil else { return }
+            growing = nil
             withAnimation(DS.Motion.fold(reduceMotion)) { opening = 0 }
             return
         }
@@ -215,8 +231,14 @@ struct MosaicCover: View {
         _ = await Task.nap(for: DS.ParaTiB.doorHintDelay)
         guard !Task.isCancelled, onScreen, opening == 0, let grow = DS.Motion.grow(reduceMotion) else { return }
         hintSeen = true
-        withAnimation(grow) { opening = 1 }
+        straighten(grow)
+        #if DEBUG
+        // XCTest espera a que cese la animación antes de tocar. En demo podemos pedir la entrada
+        // desde el primer cuadro del giro, sin depender de la velocidad del simulador.
+        if forced && Demo.has("-demo-walk-during-hint") { walk() }
+        #endif
         guard await Task.nap(for: DS.ParaTiB.doorHintHold), walking == nil else { return }
+        growing = nil
         withAnimation(DS.Motion.fold(reduceMotion)) { opening = 0 }
     }
 
@@ -228,6 +250,7 @@ struct MosaicCover: View {
             Color.clear
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: "\(order.count) " + order.prefix(columns).map { $0.split(separator: "/").suffix(2).joined(separator: "/") }.joined(separator: ",")))
+                .accessibilityValue(Text(verbatim: reduceMotion ? "reduced" : "normal"))
                 .accessibilityIdentifier("paraTi-cover-wall")
                 .allowsHitTesting(false)
         }

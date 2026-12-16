@@ -62,6 +62,24 @@ final class MosaicUITests: XCTestCase {
         start.press(forDuration: hold, thenDragTo: end, withVelocity: velocity, thenHoldForDuration: 0)
     }
 
+    /// La demo invoca la acción de la portada justo cuando empieza a enderezarse.
+    /// Al volver, la pista no debe volver a abrir el mosaico por su cuenta.
+    func testWalkDuringWelcome() throws {
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-tab", "1", "-demo-mode", "lists",
+                               "-demo-door-hint", "-demo-walk-during-hint", "-demo-no-idle"]
+        app.launch()
+        let probe = app.otherElements["paraTi-cover-wall"]
+        if probe.waitForExistence(timeout: 3) {
+            try XCTSkipIf(probe.value as? String == "reduced", "Reducir movimiento omite la bienvenida")
+        }
+        XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 30))
+        app.buttons["paraTi-back"].tap()
+        let cover = app.buttons["paraTi-walk-mosaic"]
+        XCTAssertTrue(cover.waitForExistence(timeout: 10))
+        XCTAssertFalse(mosaic.waitForExistence(timeout: 3), "una sola apertura por toque")
+        XCTAssertTrue(cover.isHittable)
+    }
+
     /// «Pasear por el mosaico» desde Listas, volver a Listas y entrar otra vez: el mosaico vuelve a tener piezas (el error
     /// del 31 oct 2026: la segunda vez ya no cargaba).
     func testWalkTheMosaicTwice() {
@@ -70,6 +88,8 @@ final class MosaicUITests: XCTestCase {
         let walk = app.buttons["paraTi-walk-mosaic"]
         for round in 1...2 {
             XCTAssertTrue(walk.waitForExistence(timeout: 20), "el botón de pasear (vuelta \(round))")
+            let motion = app.otherElements["paraTi-cover-wall"].value as? String
+            print("Movimiento de la portada: \(motion ?? "desconocido")")
             walk.tap()
             XCTAssertTrue(tiles.firstMatch.waitForExistence(timeout: 20), "el mosaico tiene piezas (vuelta \(round))")
             let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "mosaico-\(round)"; shot.lifetime = .keepAlways; add(shot)

@@ -7,6 +7,9 @@ extension DesignRulesTests {
     func testMosaicWaitsForTheWallToSettleAndHintCannotFoldIt() throws {
         let cover = try XCTUnwrap(try sources(["Design"]).first { $0.name == "ParaTiB.swift" })
         let text = cover.lines.joined(separator: " ")
+        XCTAssertEqual(text.components(separatedBy: "straighten(grow)").count - 1, 2, "El toque y la bienvenida comparten el giro")
+        XCTAssertTrue(text.contains("guard growing == nil else { return }") && text.contains("guard growing == token"),
+                      "Tocar durante el giro espera su final, sin iniciar una animación vacía ni aceptar un giro cancelado")
         XCTAssertTrue(text.contains("completionCriteria: .removed"), "La entrega del muro espera el último cuadro del resorte")
         XCTAssertTrue(text.contains("guard await Task.nap(for: DS.ParaTiB.doorHintHold), walking == nil"), "La pista no debe cerrar la portada mientras entras")
         XCTAssertTrue(text.contains("guard id == walkID, walking != nil"), "Una apertura cancelada o repetida no debe cambiar la pantalla")
