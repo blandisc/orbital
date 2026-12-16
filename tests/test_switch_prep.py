@@ -220,7 +220,14 @@ def test_the_alert_goes_to_apple_with_one_per_game(tmp_path):
     payload = json.loads(body)
     assert (host, path) == ("api.sandbox.push.apple.com", "/3/device/" + "ab" * 32)
     assert (headers["apns-topic"], headers["apns-push-type"], headers["apns-collapse-id"]) == ("mx.iracheta.orbital", "alert", "emu:switch:1")
-    assert payload["aps"]["alert"]["title"] == "Luigi's Mansion 3 ya está en tu iPhone" and payload["game"] == "emu:switch:1"
+    assert payload["game"] == entry["id"] and payload["aps"]["thread-id"] == "juegos"
+    assert payload["aps"]["alert"] == {"title": entry["title"], "body": "Listo para jugar en tu iPhone sin la TV."}
+    problem = {**entry, "state": "error", "detail": "Disk full."}
+    assert alerts.body(problem, "en-US")["aps"]["alert"] == {
+        "title": entry["title"], "body": "Couldn’t prepare the game. Disk full."}
+    unsupported = {**entry, "state": "no-convertible", "title": ""}
+    assert alerts.body(unsupported, "es")["aps"]["alert"] == {
+        "title": "Juego", "body": "Este juego no se puede convertir."}
     assert not alerts.game_finished({**entry, "state": "instalando"})
 
 

@@ -22,13 +22,13 @@ log = logging.getLogger(__name__)
 
 TOPIC = "mx.iracheta.orbital"  # el bundle de la app: avisos normales (no la isla)
 FILE = "avisos-iphone.json"
-TEXTS = {  # como el aviso del iPhone de un juego que terminó de bajar (GameReady): «<juego> ya está en tu iPhone»
-    "es": {"lista": ("{title} ya está en tu iPhone", "Toca para jugar, sin la TV."),
-           "error": ("No se pudo preparar {title}", "{detail}"),
-           "no-convertible": ("{title} no se puede convertir", "{detail}")},
-    "en": {"lista": ("{title} is on your iPhone", "Tap to play, no TV needed."),
-           "error": ("Couldn't prepare {title}", "{detail}"),
-           "no-convertible": ("{title} can't be converted", "{detail}")},
+TEXTS = {  # La misma jerarquía que GameReady en el teléfono. El nombre va completo en el título.
+    "es": {"lista": "Listo para jugar en tu iPhone sin la TV.",
+           "error": "No se pudo preparar el juego.",
+           "no-convertible": "Este juego no se puede convertir."},
+    "en": {"lista": "Ready to play on your iPhone without the TV.",
+           "error": "Couldn’t prepare the game.",
+           "no-convertible": "This game can’t be converted."},
 }
 
 
@@ -58,10 +58,13 @@ class GameAlerts:
         return self.keys.key() is not None
 
     def body(self, entry: dict, language: str) -> dict:
-        texts = TEXTS.get(language[:2], TEXTS["es"])[entry["state"]]
-        detail = entry.get("detail") or ("No se pudo terminar en tu Mac" if language[:2] != "en" else "Your Mac couldn't finish it")
-        title = entry.get("title") or ""
-        return {"aps": {"alert": {"title": texts[0].format(title=title), "body": texts[1].format(title=title, detail=detail)},
+        english = language[:2] == "en"
+        body = TEXTS["en" if english else "es"][entry["state"]]
+        detail = (entry.get("detail") or "").strip()
+        if entry["state"] != "lista" and detail and detail.rstrip(".") != body.rstrip("."):
+            body = f"{body} {detail}"
+        title = (entry.get("title") or "").strip() or ("Game" if english else "Juego")
+        return {"aps": {"alert": {"title": title, "body": body},
                         "sound": "default", "thread-id": "juegos"},
                 "game": entry["id"]}
 
