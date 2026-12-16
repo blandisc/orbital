@@ -230,7 +230,12 @@ def explore_picks(entries: Sequence[Sequence], watched: Iterable[str], turn: int
     taken: set[str] = set()
     out = []
     for _, items in entries:
-        fits = [{"key": k} for k in dict.fromkeys(items) if motor.title_id(k) not in seen and motor.title_id(k) not in taken]
+        first: dict[str, str] = {}
+        for key in items:
+            identity = motor.title_id(key)
+            if identity and identity not in seen and identity not in taken:
+                first.setdefault(identity, key)
+        fits = [{"key": k} for k in first.values()]
         picked = [i["key"] for i in motor.band_items(fits, (), turn, dict(fatigue), count)]
         taken.update(motor.title_id(k) for k in picked)
         out.append(picked)

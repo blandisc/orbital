@@ -16,6 +16,14 @@ extension ParaTiModel {
     public var motorFatigue: [String: Int] { motor.fatigue }
     public var motorWatched: Set<String> { motor.watched }
 
+    /// Vista previa sobre el mosaico que ya recibió el perfil. No anota impresiones ni mueve las filas.
+    public func discoveryChoices(_ request: Motor.Discovery) -> [Motor.Choice] {
+        var query = request
+        query.exclude.formUnion(motorWatched)
+        if query.kind == nil, kind != "all" { query.kind = kind }
+        return Motor.discover(mosaic, request: query, turn: motorTurn.number, fatigue: motorFatigue)
+    }
+
     func modeChanged() {
         if mode == .mosaic { noteShown("mosaic", ids: mosaic.prefix(Self.mosaicShownCount).map(\.imdb)) }   // lo de la primera vista cansa
         changed()

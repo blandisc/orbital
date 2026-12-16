@@ -201,7 +201,7 @@ def arrange_mosaic(batches: list[dict], games: list[dict], *, turn: int, fatigue
     (FR-5 A); en los Tops y el descubrimiento, lo que se sabe que solo está en otras baja (`platforms_first`)."""
     away = away_from(known_platforms(batches, discovery), platforms,
                      keep=[i for b in batches if not b.get("top") for i in b["items"]])
-    watched = set(watched)
+    watched = {title_id(k) for k in watched}
     hidden = {title_id(h) for h in hidden}
     seen: set[str] = set()
 
@@ -210,17 +210,24 @@ def arrange_mosaic(batches: list[dict], games: list[dict], *, turn: int, fatigue
         return bool(key) and key not in hidden and key not in seen and key not in watched
 
     def take(items: list[dict]) -> list[dict]:
-        return rotated([i for i in items if fits(i)], turn, fatigue)[:per_source]
+        unique: dict[str, dict] = {}
+        for item in items:
+            if fits(item):
+                unique.setdefault(title_id(item), item)
+        return rotated(list(unique.values()), turn, fatigue)[:per_source]
 
     # Un título tuyo que también está en un Top (tu watchlist y el N.º 1 de Netflix) cuenta como Top para el 30 %: va primero
     # en esa cola (es de lo tuyo), pero no se cuela por fuera del tope.
     top_keys = {title_id(i) for b in batches if b.get("top") for i in b["items"]}
     mine = _interleave([take(b["items"]) for b in batches if not b.get("top")])
+    # Una joya que también está en un Top consume su cupo, incluso si quedó fuera del corte de esa fuente.
+    fresh = rotated([i for i in discovery if fits(i)], turn, fatigue, keep_rank=False)
+    ranked = [i for i in fresh if title_id(i) in top_keys]
+    fresh = [i for i in fresh if title_id(i) not in top_keys]
     queues = {"mine": iter([i for i in mine if title_id(i) not in top_keys]),
               "tops": iter(platforms_first([i for i in mine if title_id(i) in top_keys]
-                                           + _interleave([take(b["items"]) for b in batches if b.get("top")]), away)),
-              "fresh": iter(platforms_first(_fresh_first(rotated([i for i in discovery if fits(i)], turn, fatigue, keep_rank=False),
-                                                         fatigue), away))}
+                                           + _interleave([take(b["items"]) for b in batches if b.get("top")]) + ranked, away)),
+              "fresh": iter(platforms_first(_fresh_first(fresh, fatigue), away))}
     ahead: dict[str, dict | None] = {}
 
     def peek(name: str) -> dict | None:

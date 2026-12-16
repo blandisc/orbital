@@ -15,7 +15,7 @@ from datetime import date, datetime
 from .. import decide as decide_api
 from ..library import letterboxd as letterboxd_api
 from ..library import tmdb as tmdb_api
-from . import entries, impressions, moments, motor, pools
+from . import discovery, entries, impressions, moments, motor, pools
 from .base import (
     DECIDE_POOL_BUDGET,
     DECIDE_POOL_TTL,
@@ -80,6 +80,16 @@ class _Home(_Shelves):
         """Las listas de Para ti, con la plataforma de cada una: lo popular de una plataforma en TMDB (sin Trakt) es de esa
         plataforma, su `brand` (FR-5 A, motor.brand_of)."""
         return [{**b, "brand": b["source"]} if b.get("source") in tmdb_api.PLATFORMS else b for b in raw.get("batches") or []]
+
+    def discovery_choices(self, topics: dict[str, list[str]], *, anchor: str | None = None,
+                          intent: str | None = None, exclude: tuple[str, ...] = (), affinity: tuple[str, ...] = (),
+                          kind: str | None = None, max_minutes: int | None = None, provider: str | None = None,
+                          confirmed: dict[str, list[str]] | None = None) -> list[discovery.Choice]:
+        """Vista previa interna sobre el mosaico ya filtrado. Sin impresiones ni cambios en las filas."""
+        turn = self.turn()
+        return discovery.discover(self.mosaic(turn), topics, turn=turn["number"], anchor=anchor, intent=intent,
+                                  exclude=exclude, affinity=affinity, fatigue=self.impressions.fatigue(turn["start"]),
+                                  kind=kind, max_minutes=max_minutes, provider=provider, confirmed=confirmed)
 
     def platforms_away(self) -> set[str]:
         """FR-5 A en la banda y en «Decide por mí» (como `ParaTiModel.platformsAway` del iPhone): lo que se sabe que solo está

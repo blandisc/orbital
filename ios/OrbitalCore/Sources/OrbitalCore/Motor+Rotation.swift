@@ -190,8 +190,10 @@ extension Motor {
         var taken = Set<String>()
         return entries.map { entry in
             var once = Set<String>()
-            let fits = entry.items.filter { once.insert($0).inserted }
-                .filter { !seen.contains(titleID(key: $0)) && !taken.contains(titleID(key: $0)) }.map(ExploreKey.init)
+            let fits = entry.items.filter {
+                let id = titleID(key: $0)
+                return !id.isEmpty && once.insert(id).inserted && !seen.contains(id) && !taken.contains(id)
+            }.map(ExploreKey.init)
             let picked = bandItems(fits, taken: [], turn: turn, fatigue: fatigue, count: count).map(\.key)
             taken.formUnion(picked.map { titleID(key: $0) })
             return picked

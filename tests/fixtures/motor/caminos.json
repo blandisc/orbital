@@ -1,0 +1,30 @@
+{
+ "about": "Identidades y temas sintéticos. Cada respuesta es [IMDb, tema]. Apertura sin tema explícito usa cadena vacía en el archivo.",
+ "items": [
+  {"key":"video:tt1","kind":"movie","runtime":90},
+  {"key":"movie:tt1","kind":"movie"},
+  {"key":"tt2","kind":"movie","runtime":105},
+  {"key":"tt3","kind":"series","runtime":35},
+  {"key":"tt4","kind":"movie"},
+  {"key":"tt5","kind":"movie","runtime":85},
+  {"key":"game:123","kind":"movie","runtime":15}
+ ],
+ "topics":{"tt0":["senal","tiempo","senal"],"tt1":["senal","tiempo"],"tt2":["senal"],"tt3":["tiempo"],"tt4":["senal"],"tt5":["humor"]},
+ "cases":[
+  {"name":"asignación conjunta","input":{"anchor":"tt0","exclude":["tt3","tt4"],"affinity":["tt1"]},"expected":[["tt2","senal"],["tt1","tiempo"]]},
+  {"name":"a igual afinidad contrastan formatos","input":{"anchor":"video:tt0","affinity":["tt1"]},"expected":[["tt1","senal"],["tt3","tiempo"]]},
+  {"name":"un solo destino","input":{"anchor":"tt0","exclude":["movie:tt3","video:tt2","tt4"]},"expected":[["tt1","senal"]]},
+  {"name":"corte exacto y sin duración desconocida","input":{"anchor":"tt0","max_minutes":90,"kind":"movie"},"expected":[["tt1","senal"]]},
+  {"name":"no aflojar la plataforma","input":{"anchor":"tt0","provider":"netflix","confirmed":{"tt2":["hbo"]}},"expected":[]},
+  {"name":"solo confirmada por región","input":{"provider":"netflix","confirmed":{"tt3":["netflix"]},"affinity":["tt5"]},"expected":[["tt3",""]]},
+  {"name":"intención antes de historial","input":{"intent":"humor","affinity":["tt1"]},"expected":[["tt5","humor"]]},
+  {"name":"episodios cortos","input":{"max_minutes":35},"expected":[["tt3",""]]},
+  {"name":"ni origen ni ruta","input":{"anchor":"tt1","exclude":["movie:tt2","video:tt3","tt4"]},"expected":[]},
+  {"name":"ancla sin relación","input":{"anchor":"tt99"},"expected":[]},
+  {"name":"evita repetición con claves mixtas","input":{"kind":"series","exclude":["video:tt3"]},"expected":[]},
+  {"name":"cansancio antes de afinidad","input":{"intent":"senal","fatigue":{"video:tt1":2,"tt4":1},"affinity":["tt1"]},"expected":[["tt2","senal"]]},
+  {"name":"no inventa tema","input":{"intent":"ciencia"},"expected":[]},
+  {"name":"distingue dos formatos con más de dos opciones","input":{"anchor":"tt0","topics":{"tt0":["A","B"],"tt4":["A"],"tt2":["A"],"tt3":["A"],"tt1":["B"]}},"expected":[["tt3","A"],["tt1","B"]]},
+  {"name":"inicio conectado","input":{"exclude":["tt3","tt4"],"topics":{"tt1":["a"],"tt2":["a"],"tt5":["b"]},"turn":4},"expected":[["tt1",""]]}
+ ]
+}

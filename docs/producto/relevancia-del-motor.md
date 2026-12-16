@@ -36,7 +36,9 @@ repetición de lo que abrió hoy contra el día anterior (Jaccard), la cobertura
 
 **F1 · arreglos** (`orbital/foryou/motor.py`, funciones puras sobre lo que ya está en caché): el cansancio (lo mostrado en
 las 24 h antes de este turno pasa atrás; lo mostrado dentro del turno no reacomoda nada), Tops ≤ 30 % de los videos del
-mosaico (un título tuyo que también está en un Top cuenta como Top), descubrimiento en uno de cada cinco lugares (crítica,
+mosaico. Toda obra de un Top consume su cupo aunque también llegue por una lista personal o por descubrimiento.
+Si faltan alternativas, se permite superar el límite hasta reunir 24 videos. Con una reserva de descubrimiento
+se busca una novedad en uno de cada cinco lugares (crítica,
 nuevo en tus plataformas y joyas ocultas de la reserva de «Decide por mí», lo nunca mostrado primero), ánimo de la banda
 por turno sin repetir el anterior y rotación dentro del ánimo, y la semilla de «Porque viste» entre 12 sin repetir la de
 los últimos 5 días.
@@ -61,6 +63,8 @@ semillas de «Porque viste», 5 → 10 distintas y ninguna repetida en 5 días (
 * Una sola llave por título: `motor.title_id` (Python) y `titleId` (`core/impressions.js`): el IMDb («tt…») de `meta_id`,
   `imdb` o de la clave («video:tt…»); sin IMDb, el respaldo es la clave tal cual («game:12»), igual en lo visto, lo
   descartado, `fits`, el cansancio y las impresiones. Un descubrimiento sin `meta_id` cansa igual.
+  En Python y Swift cada lista elimina repeticiones por esa llave antes de recortar, también dentro de cada fuente
+  del mosaico. Se conserva la primera representación para abrir la ficha. Ver [pruebas de descubrimiento](../orbital-explorar-mapa.md).
 * El tamaño del mosaico (`size`) no depende de la pantalla: la TV usa 96 y la pantalla solo decide cuántas se ven a la vez.
   El mosaico del iPhone solo trae películas y series (`games: []`).
 * La batería: `scripts/motor_fixtures.py` arma las entradas (cada turno sale de `turn_of` real; las zonas van escritas en el

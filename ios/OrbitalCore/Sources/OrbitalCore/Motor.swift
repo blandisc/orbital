@@ -236,17 +236,24 @@ public enum Motor {
         let away = awayFrom(knownPlatforms(batches, discovery: discovery), platforms: platforms,
                             keep: Set(batches.filter { !$0.top }.flatMap { $0.items.map(\.motorID) }))
         let hiddenIDs = Set(hidden.map { titleID(key: $0) })
+        let watchedIDs = Set(watched.map { titleID(key: $0) })
         var seen = Set<String>()
-        func fits(_ i: T) -> Bool { let k = i.motorID; return !k.isEmpty && !hiddenIDs.contains(k) && !seen.contains(k) && !watched.contains(k) }
-        func take(_ items: [T]) -> [T] { Array(rotated(items.filter(fits), turn: turn, fatigue: fatigue).prefix(perSource)) }
+        func fits(_ i: T) -> Bool { let k = i.motorID; return !k.isEmpty && !hiddenIDs.contains(k) && !seen.contains(k) && !watchedIDs.contains(k) }
+        func take(_ items: [T]) -> [T] {
+            var unique = Set<String>()
+            let eligible = items.filter { fits($0) && unique.insert($0.motorID).inserted }
+            return Array(rotated(eligible, turn: turn, fatigue: fatigue).prefix(perSource))
+        }
 
         let topKeys = Set(batches.filter(\.top).flatMap { $0.items.map(\.motorID) })
         let mine = interleave(batches.filter { !$0.top }.map { take($0.items) })
-        let fresh = rotated(discovery.filter(fits), turn: turn, fatigue: fatigue, keepRank: false)
+        let found = rotated(discovery.filter(fits), turn: turn, fatigue: fatigue, keepRank: false)
+        let ranked = found.filter { topKeys.contains($0.motorID) }
+        let fresh = found.filter { !topKeys.contains($0.motorID) }
+        let tops = interleave(batches.filter(\.top).map { take($0.items) })
         let queues: [String: [T]] = [
             "mine": mine.filter { !topKeys.contains($0.motorID) },
-            "tops": platformsFirst(mine.filter { topKeys.contains($0.motorID) } + interleave(batches.filter(\.top).map { take($0.items) }),
-                                   away: away),
+            "tops": platformsFirst(mine.filter { topKeys.contains($0.motorID) } + tops + ranked, away: away),
             "fresh": platformsFirst(fresh.filter { fatigue[$0.motorID] == nil } + fresh.filter { fatigue[$0.motorID] != nil }, away: away),
         ]
         var cursor: [String: Int] = ["mine": 0, "tops": 0, "fresh": 0]
