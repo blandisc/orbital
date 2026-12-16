@@ -95,8 +95,16 @@ public enum AllSources {
         return true
     }
 
+    /// Un idioma inferido al ordenar un archivo dual no equivale a una pista declarada.
+    static func displayAudio(_ s: Source) -> [AudioLanguage] {
+        guard !s.dualGuesses.isEmpty else { return s.audio }
+        let named = s.audio.filter { $0.evidence == .checked || !s.dualGuesses.contains($0.code) }
+        if named.contains(where: { $0.evidence == .checked || $0.evidence == .name || $0.evidence == .site }) { return named }
+        return s.audio.map { $0.evidence == .name && s.dualGuesses.contains($0.code) ? AudioLanguage($0.code, .original) : $0 }
+    }
+
     /// Los códigos de audio de una fuente (con variante si la hay).
-    static func languageCodes(_ s: Source) -> [String] { s.audio.isEmpty ? s.languages : s.audio.map(\.code) }
+    static func languageCodes(_ s: Source) -> [String] { s.audio.isEmpty ? s.languages : displayAudio(s).map(\.code) }
 
     /// Ordena sin perder el orden de la recomendación entre iguales; lo que no se sabe (tamaño o semillas en 0) va al final.
     public static func sorted(_ sources: [Source], order: Order) -> [Source] {
@@ -160,7 +168,7 @@ public enum AllSources {
 
     /// El audio de una fuente con cómo lo sabemos, idioma por idioma (sin repetir: el mejor indicio de cada código).
     public static func languageEvidence(_ s: Source) -> [(code: String, kind: EvidenceKind)] {
-        let audio = s.audio.isEmpty ? s.languages.map { AudioLanguage($0, .maybe) } : s.audio
+        let audio = s.audio.isEmpty ? s.languages.map { AudioLanguage($0, .maybe) } : displayAudio(s)
         var out: [(code: String, kind: EvidenceKind)] = []
         var best: [String: AudioLanguage.Evidence] = [:]
         for a in audio {

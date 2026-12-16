@@ -361,9 +361,7 @@ extension SourcesModel {
         for source in visible {
             var placed = Set<String>()   // una versión, una vez por fila (con «es» y «es-419 tal vez» salía dos veces)
             // «Dual-Lat» no debe reaparecer como otra opción en inglés si solo conocemos el latino.
-            let named = source.audio.filter { $0.evidence == .checked || !source.dualGuesses.contains($0.code) }
-            let explicit = named.contains { $0.evidence == .checked || $0.evidence == .name || $0.evidence == .site }
-            for audio in explicit ? named : source.audio {
+            for audio in AllSources.displayAudio(source) {
                 let code = rowCode(audio)
                 if cells[code] == nil { order.append(code) }
                 if placed.insert(code).inserted { cells[code, default: [:]][quality(source), default: []].append(source) }
