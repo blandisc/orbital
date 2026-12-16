@@ -32,6 +32,7 @@ struct MosaicCover: View {
     /// `CoverOpening`.
     @State private var opening: CGFloat
     @State private var walking: Task<Void, Never>?
+    @State private var walkID = 0
     /// MT4-A: dónde está la portada en la pantalla (su orilla izquierda y su ancho). Se mide la portada, que no se mueve, y no
     /// el muro: medir el muro mientras se recorría lo volvía a recorrer sin fin (Fernando, 25 nov 2026: «brinco al final»).
     @State private var coverFrame = CGRect.zero
@@ -130,7 +131,7 @@ struct MosaicCover: View {
         .onChange(of: posters) { order = memory.order(for: posters, size: DS.ParaTiB.coverPosters) }
         .task(id: isDoor && settled) { await returnOrHint() }
         .task(id: columns) { await buildColumns() }
-        .onDisappear { walking?.cancel() }
+        .onDisappear { walking?.cancel(); walking = nil }
     }
 
     /// El muro con su chapa. La chapa va anclada a la orilla de abajo de la portada, dentro de ella (no flota sobre lo demás).
@@ -173,25 +174,35 @@ struct MosaicCover: View {
 
     /// Tocarla: el muro se endereza y crece (`DS.Motion.grow`) y entonces entra el mosaico. Con «Reducir movimiento», de una vez.
     private func walk() {
-        MosaicCover.cameFromMosaic = true
-        guard let grow = DS.Motion.grow(reduceMotion) else { onWalk(); return }
-        walking?.cancel()
-        withAnimation(grow) { opening = 1 }
-        // MT4-A: ya derecho, se mide dónde quedó cada póster y el mosaico arranca con esos mismos. Con un reloj y no con el
-        // `completion` de la animación: a veces no llegaba y el muro se quedaba abierto sin entrar al mosaico.
+        guard walking == nil else { return }
+        guard let grow = DS.Motion.grow(reduceMotion) else { MosaicCover.cameFromMosaic = true; onWalk(); return }
+        walkID += 1
+        let id = walkID
+        // La duración perceptual del resorte no es su último cuadro. El reloj solo rescata una animación
+        // cuya terminación no llegó. Los dos caminos entregan el mismo muro una sola vez.
         walking = Task { @MainActor in
-            guard (await Task.nap(for: .seconds(DS.Motion.growDuration))) != nil else { return }
-            MosaicHandoff.capture()
-            onWalk()
+            guard await Task.nap(for: .seconds(DS.Motion.growDuration * 2)) else { return }
+            finishWalk(id)
         }
+        withAnimation(grow, completionCriteria: .removed) { opening = 1 } completion: { finishWalk(id) }
+    }
+
+    private func finishWalk(_ id: Int) {
+        guard id == walkID, walking != nil else { return }
+        walking?.cancel()
+        walking = nil
+        MosaicCover.cameFromMosaic = true
+        MosaicHandoff.capture()
+        onWalk()
     }
 
     /// De vuelta del mosaico, la portada se inclina otra vez (`DS.Motion.fold`). La primera vez, se endereza sola un momento y
     /// regresa, para enseñar que se abre: una sola vez, nunca con «Reducir movimiento» ni fuera de pantalla.
     private func returnOrHint() async {
+        guard walking == nil else { return }
         if MosaicCover.cameFromMosaic || opening > 0 {
             MosaicCover.cameFromMosaic = false
-            _ = await Task.nap(for: DS.Motion.tabSettle)
+            guard await Task.nap(for: DS.Motion.tabSettle), walking == nil else { return }
             withAnimation(DS.Motion.fold(reduceMotion)) { opening = 0 }
             return
         }
@@ -205,7 +216,7 @@ struct MosaicCover: View {
         guard !Task.isCancelled, onScreen, opening == 0, let grow = DS.Motion.grow(reduceMotion) else { return }
         hintSeen = true
         withAnimation(grow) { opening = 1 }
-        _ = await Task.nap(for: DS.ParaTiB.doorHintHold)
+        guard await Task.nap(for: DS.ParaTiB.doorHintHold), walking == nil else { return }
         withAnimation(DS.Motion.fold(reduceMotion)) { opening = 0 }
     }
 

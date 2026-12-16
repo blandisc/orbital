@@ -258,6 +258,8 @@ no va antes de recortar, nunca después. Igual en la TV. Lo cuidan los casos con
 `tests/fixtures/motor/explorar-sin-repetir.json` (pytest, swift test y node) y
 `test_explore_season_falls_to_the_next_when_the_turns_one_is_empty`.
 
+Al tocar el mosaico en Explorar, la portada entrega sus pósters una sola vez al terminar de enderezarse. La pista de bienvenida no puede replegar la portada durante ese gesto (testMosaicWaitsForTheWallToSettleAndHintCannotFoldIt).
+
 ### Un panel alto no deja el fondo vacío (11 nov 2026)
 
 Fernando, sobre el control de la TV abierto como columna a la derecha del iPad: «no tiene caso tener todo ese espacio vacío

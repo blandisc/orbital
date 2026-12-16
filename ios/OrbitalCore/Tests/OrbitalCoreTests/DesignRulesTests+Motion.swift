@@ -4,6 +4,14 @@ import XCTest
 /// los botones que están arriba a la derecha… que tenga un poquito de física, de intencionalidad»). Regla en
 /// `docs/ios-interfaz.md` § «Lo que crece no choca».
 extension DesignRulesTests {
+    func testMosaicWaitsForTheWallToSettleAndHintCannotFoldIt() throws {
+        let cover = try XCTUnwrap(try sources(["Design"]).first { $0.name == "ParaTiB.swift" })
+        let text = cover.lines.joined(separator: " ")
+        XCTAssertTrue(text.contains("completionCriteria: .removed"), "La entrega del muro espera el último cuadro del resorte")
+        XCTAssertTrue(text.contains("guard await Task.nap(for: DS.ParaTiB.doorHintHold), walking == nil"), "La pista no debe cerrar la portada mientras entras")
+        XCTAssertTrue(text.contains("guard id == walkID, walking != nil"), "Una apertura cancelada o repetida no debe cambiar la pantalla")
+    }
+
     /// Los tiempos de los resortes, leídos de `Tokens.swift` (`static let growDuration = 0.42, growBounce = 0.06`).
     private func motionNumber(_ name: String, in tokens: Source) -> Double? {
         for line in tokens.lines {
