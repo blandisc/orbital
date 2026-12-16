@@ -12,11 +12,11 @@ final class PlayerStuckUITests: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/\(name).png"))
     }
 
-    private func launch() throws -> XCUIApplication {
+    private func launch(stuckEpisode: Bool = false) throws -> XCUIApplication {
         let video = try XCTUnwrap(env["DEMO_VIDEO"], "sin DEMO_VIDEO: corre scripts/ios_software_path.sh")
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-demo-mute", "-demo-appearance", "dark", "-demo-no-idle", "-demo-title", "series:tt0096697", "-demo-open", "play",
-                               "-demo-player-portrait", "-demo-versions", "-demo-video", video]
+                               "-demo-player-portrait", stuckEpisode ? "-demo-stuck-episode" : "-demo-versions", "-demo-video", video]
         XCUIDevice.shared.orientation = .portrait
         app.launch()
         return app
@@ -60,16 +60,16 @@ final class PlayerStuckUITests: XCTestCase {
         XCTAssertFalse(app.buttons["player-zoom"].exists, "parado no hay zoom: el video en su franja, no agrandado")
     }
 
-    /// Sin tocar nada: la versión trabada da paso sola a otra en menos de un minuto (antes, si se colgaba al pedirla otra vez,
+    /// Sin tocar nada: la versión trabada da paso sola a otra antes del plazo normal (antes, si se colgaba al pedirla otra vez,
     /// cargaba para siempre).
     func testAStuckVersionGivesWayOnItsOwn() throws {
-        let app = try launch()
+        let app = try launch(stuckEpisode: true)
         let start = Date()
         XCTAssertTrue(app.buttons["player-loading"].waitForExistence(timeout: 15), "se queda cargando")
         XCTAssertTrue(app.buttons["player-close"].waitForExistence(timeout: 5), "✕ a la vista mientras carga")
         shot("a1-cargando")
-        // En menos de un minuto da paso sola a otra: se espera a que se vaya la carga, con el minuto como tope.
-        XCTAssertTrue(app.buttons["Cargando"].waitForDisappearance(timeout: max(5, 65 - Date().timeIntervalSince(start))), "dio paso a otra en menos de un minuto")
+        // 15 s para abrir más margen para lanzar y pintar en el simulador.
+        XCTAssertTrue(app.buttons["Cargando"].waitForDisappearance(timeout: max(5, 30 - Date().timeIntervalSince(start))), "dio paso a otra antes del plazo normal")
         shot("a2-sonando")
         // El cambio automático ya puede mostrar los controles. Tocar sin mirar los ocultaba.
         XCTAssertTrue(button(app, "Pausa").isHittable, "ya suena otra versión")

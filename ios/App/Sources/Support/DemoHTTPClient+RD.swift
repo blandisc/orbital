@@ -8,6 +8,16 @@ extension DemoHTTPClient {
     /// (RX2-A: la hoja de lo que baja sin otra que ya arranque); `-demo-rd-instant-latino`: la que arranca es latina 720p (en
     /// tus idiomas: «Ver Latino · 720p, ya arranca»). nil: no aplica (`ready` o sin la bandera).
     static func requestStreams() -> HTTPResponse? {
+        #if DEBUG
+        // El servidor de la prueba bloquea v=1. Ambas versiones corresponden a la misma serie.
+        if Demo.has("-demo-stuck-episode"), let video = Demo.value(after: "-demo-video") {
+            let streams: [JSON] = [
+                ["name": "[RD+] Demo\n1080p", "title": "The.Simpsons.1080p.Dual.Latino.mkv\n💾 1.1 GB 🇲🇽", "url": .string(video + "?v=1")],
+                ["name": "[RD+] Demo\n720p", "title": "The.Simpsons.720p.Dual.Latino.mkv\n💾 540 MB 🇲🇽", "url": .string(video + "?v=2")],
+            ]
+            return HTTPResponse(status: 200, data: JSON.object(["streams": .array(streams)]).serialized())
+        }
+        #endif
         guard let rd = Demo.rdRequest, rd != "ready" else { return nil }
         guard rd != "none" else { return HTTPResponse(status: 200, data: JSON.object(["streams": []]).serialized()) }
         let arguments = Demo.arguments

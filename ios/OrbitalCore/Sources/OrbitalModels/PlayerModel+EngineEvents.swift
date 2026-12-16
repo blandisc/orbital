@@ -93,6 +93,25 @@ extension PlayerModel {
         }
     }
 
+    /// Si la primera elección automática sigue sin abrir, no agotar 45 s cuando hay
+    /// otro archivo al instante. Una elección manual o volver a la app conserva su plazo.
+    static let automaticOpenLimit: TimeInterval = 15
+
+    func canTryAnotherEarly(elapsed: TimeInterval) -> Bool {
+        guard elapsed >= Self.automaticOpenLimit, !engineOpened, !returnReload, !restoringInPlace,
+              switchBack == nil, failedSources.isEmpty, snapshot.duration <= 0,
+              let request, request.localFile == nil, request.sourceIndex == nil, request.sourceKey == nil,
+              !request.ownCopy, let source, source.instant, !source.requested, let url = source.playbackURL else { return false }
+        let skip = retrySkip
+        let file = Self.fileName(source)
+        return sourceChoices.contains { other in
+            guard other.instant, other.key != source.key, !skip.contains(other.index), !other.isOtherTitle,
+                  !other.refused, !SourcesModel.hidden(other),
+                  let link = other.playbackURL, link != url else { return false }
+            return file == nil || Self.fileName(other) != file
+        }
+    }
+
     /// Cada segundo desde la vista: guardado cada minuto, plazo de arranque y cuenta atrás.
     public func tick() async {
         guard phase != .closed, !closing else { return }
@@ -110,8 +129,10 @@ extension PlayerModel {
             foregroundPending = false
             transition = Task { [weak self] in await self?.appDidBecomeActive() }
         }
-        if let deadline = startupDeadline, now >= deadline, !hasPlayed, phase == .preparing, !retrying, !inBackground {
-            let why = "no arrancó en \(Int(PlaybackRules.startupTimeout)) s"
+        if let deadline = startupDeadline, !hasPlayed, phase == .preparing, !retrying, !inBackground,
+           now >= deadline || canTryAnotherEarly(elapsed: PlaybackRules.startupTimeout - deadline.timeIntervalSince(now)) {
+            let limit = now >= deadline ? PlaybackRules.startupTimeout : Self.automaticOpenLimit
+            let why = "no arrancó en \(Int(limit)) s"
             Self.note(why)
             if goBackAfterSwitch() { return }
             if returnReload { returnRetried = true }   // colgada 45 s al volver: no se espera otro plazo entero, se dice ya
