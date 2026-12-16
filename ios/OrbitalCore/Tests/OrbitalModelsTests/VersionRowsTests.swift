@@ -18,6 +18,8 @@ final class VersionRowsTests: XCTestCase {
         }
         XCTAssertTrue(option(.name).unnamedSecondAudio)
         XCTAssertEqual(option(.name).alsoHas, [])
+        let dual = SourcesModel.languageRows([item], prefs: Preferences(), limitGB: 5)
+        XCTAssertEqual((dual.main + dual.more).map(\.code), ["es-419"])
         item = source(2, "4k", "Inside.Out.2.2024.2160p.WEB-DL.ENG.LATINO", gb: 17.72, site: "TorrentGalaxy")
         XCTAssertEqual(option(.name).alsoHas, ["en"])
         item.audio = [.init("es-419", .name), .init("en", .original), .init("ja", .maybe)]
