@@ -80,8 +80,9 @@ extension RemoteSheet {
         .animation(DS.Motion.smooth(reduceMotion), value: showsPad)
         .animation(DS.Motion.smooth(reduceMotion), value: model.now == nil)
         // Otra pantalla en la TV: vuelve a lo suyo; VoiceOver se entera de que el control cambió de forma.
-        .onChange(of: model.mode) { old, new in
-            if !(old == .menu && new == .idle) { showsPad = false }
+        .onChange(of: model.mode) { _, new in
+            // Una visita al menú o al teclado de la TV no deshace la elección del pad.
+            if new == .game { showsPad = false }
             AccessibilityNotification.LayoutChanged().post()
         }
     }

@@ -286,6 +286,7 @@ struct MainTabs: View {
         guard tvNow.model.isConfigured else { return nil }
         ui.remoteButtons[window] = {
             if remoteAsPanel && showRemote { showRemote = false; return }
+            guard !showRemote else { return }
             if remoteAsPanel { titleHost.hide() }   // un solo panel a la derecha: el control reemplaza a la ficha
             remoteLarge = tvNow.model.now == nil || sizeClass == .regular; showRemote = true
         }
@@ -422,7 +423,7 @@ struct MainTabs: View {
                 if let game = tvNow.model.game {
                     GameAccessory(game: game) { showGame = true }
                 } else if let now = tvNow.model.now {
-                    TVAccessory(now: now, busy: tvNow.model.busy, toggle: { Task { await tvNow.model.control("toggle") } }, openRemote: { remoteLarge = sizeClass == .regular; showRemote = true },
+                    TVAccessory(now: now, busy: tvNow.model.busy, toggle: { Task { await tvNow.model.control("toggle") } }, openRemote: { guard !showRemote else { return }; remoteLarge = sizeClass == .regular; showRemote = true },
                                 yearOf: { kind, imdb in
                                     let meta = try? await env.services.cinemeta.meta(kind: kind, id: imdb)
                                     let found = (meta?["releaseInfo"]?.string ?? meta?["year"]?.string)?.trimmingCharacters(in: .whitespaces) ?? ""
@@ -469,10 +470,9 @@ struct MainTabs: View {
         #if DEBUG
         .onChange(of: tvNow.model.game?.id) { _, id in if id != nil, Demo.isOn, Demo.open == "game" { showGame = true } }   // `-demo-open game`
         #endif
-        // Se cerró un juego en la consola: su resumen.
-        .appSheet(isPresented: Binding(get: { showRemote && !remoteAsPanel }, set: { if !$0 { showRemote = false } })) {
-            RemoteSheet(tvNow: tvNow, large: $remoteLarge, onContinueHere: { now in showRemote = false; openNowPlaying(now) }, stableFull: linkedRemote)
-        }
+        .modifier(RemotePresentation(shown: Binding(get: { showRemote && !remoteAsPanel }, set: { if !$0 { showRemote = false } }),
+                                     large: $remoteLarge, tvNow: tvNow, linked: linkedRemote,
+                                     resume: { now in showRemote = false; openNowPlaying(now) }))
     }
 
     /// En la Mac la pestaña vive en `macTabs` y solo la baraja la lee (`MacTabDeck`): cambiar de pestaña no vuelve a armar esta

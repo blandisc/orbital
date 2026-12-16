@@ -64,6 +64,7 @@ struct NowPlayingCard: View {
                     if scares.isEmpty { DSProgress(fraction: now.duration > 0 ? interpolatedPosition(at: context.date) / now.duration : 0) }
                     else { ScareTimeline(position: interpolatedPosition(at: context.date), duration: now.duration, scares: scares) }
                 }
+                .frame(minHeight: !framed && now.kind == "movie" ? DS.Remote.scareMarkMajor : nil)
             }
         }
     }

@@ -295,7 +295,8 @@ veces se traba» y «los controles aparecen los dos como conectados cuando no lo
   - Caída: qué tramo falló, con «Intentar ya».
   - Una tecla que la TV no tomó: a dónde fue, en palabras.
   - Mientras se pone al día la hoja no cambia de alto (15 dic 2026, «le dan ahí ataques de crecimiento»): al
-    quedar al día toma su alto una sola vez (`RemoteSheet.holdsHeight`).
+    quedar al día toma su alto una sola vez (`RemoteSheet.holdsHeight`). Desde el dock abre a su altura medida
+    y, si eliges el pad, al volver de un menú de la TV sigues con el pad hasta que tú vuelvas a los botones.
   - Sin puntito cuando todo va bien (15 dic 2026, «no me encanta el puntito»): el punto ámbar o rojo sale solo cuando hay algo
     que avisar, después del texto, para que el texto no se mueva.
 - Un control de juego que la TV no oye va atenuado, y «wired» no se pinta como cable (puede ser el receptor USB).

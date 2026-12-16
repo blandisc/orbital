@@ -242,6 +242,8 @@ final class ServicesRig {
 
     init(signedIn: Bool = true, traktLinked: Bool = false, traktClientID: String = "", tmdbKey: String = "", builtInTraktClientID: String = "",
          platform: String? = nil, allowsOrbital: Bool = true, edition: Edition = .ultra, cacheRoot: URL? = nil) throws {
+        // La TV simulada vive en memoria. No publicar su conexión en el llavero de la Mac.
+        EngineLink.publica = false
         if signedIn { secrets.set(SecretKey.stremioAuth, "KEY") }
         if !tmdbKey.isEmpty { secrets.set(SecretKey.tmdbKey, tmdbKey) }
         if !traktClientID.isEmpty {

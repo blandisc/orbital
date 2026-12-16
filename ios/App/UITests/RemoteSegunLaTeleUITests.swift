@@ -38,7 +38,11 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         try open("remote")
         XCTAssertTrue(remote.waitForExistence(timeout: 15))
+        app.waitForSettled(timeout: 5)
+        let top = remote.frame.minY
         try open("remote")
+        app.waitForSettled(timeout: 5)
+        XCTAssertEqual(remote.frame.minY, top, accuracy: 2, "Otro toque conserva el control abierto a su altura")
         XCTAssertTrue(remote.exists)
         try open("downloads")
         XCTAssertTrue(remote.waitForNonExistence(timeout: 10))

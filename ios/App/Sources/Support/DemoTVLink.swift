@@ -20,6 +20,7 @@ final class DemoTVLink: Sendable {
     static let slowKey = Duration.milliseconds(1200)
     static let titles = ["Dune: Parte dos", "Shōgun", "Severance", "The Office"]
     /// Lo enfocado en la TV de mentira: cambia con cada tecla.
+    var visitingMenu: Bool { Self.link == "pad-menu" && count.withLock { !$0.keys.isMultiple(of: 2) } }
     var focusTitle: String { count.withLock { Self.titles[$0.keys % Self.titles.count] } }
 
     func respond(_ request: HTTPRequest) async throws -> HTTPResponse? {

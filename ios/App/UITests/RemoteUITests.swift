@@ -87,6 +87,47 @@ final class RemoteUITests: XCTestCase {
         XCTAssertFalse(pad.exists, "el pad se fue")
     }
 
+    func testDockExpandsAndThePadSurvivesAMenu() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-tv-horror", "-demo-tv-link", "pad-menu", "-demo-no-idle"]
+        app.launch()
+        let dock = app.buttons["tv-dock-remote"]
+        XCTAssertTrue(dock.waitForExistence(timeout: 20))
+        dock.tap()
+        let sheet = app.descendants(matching: .any)["remote-sheet"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        app.waitForSettled(timeout: 5)
+        let compact = sheet.frame.height
+        let toggle = app.buttons["remote-pad-button"]
+        XCTAssertFalse(toggle.exists)
+        shot(app, "dock-corto")
+        let map = app.buttons["remote-scares"]
+        XCTAssertTrue(map.waitForExistence(timeout: 5))
+        map.tap()
+        app.waitForSettled(timeout: 5)
+        XCTAssertGreaterThan(sheet.frame.height, compact)
+        map.tap()
+        app.waitForSettled(timeout: 5)
+        XCTAssertEqual(sheet.frame.height, compact, accuracy: 2)
+        sheet.swipeUp()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 6))
+        app.waitForSettled(timeout: 5)
+        XCTAssertGreaterThan(sheet.frame.height, compact)
+        toggle.tap()
+        let pad = app.descendants(matching: .any)["Pad de la TV"]
+        XCTAssertTrue(pad.waitForExistence(timeout: 5))
+        app.buttons["remote-menu"].tap()
+        XCTAssertTrue(app.buttons["remote-prevsection"].waitForExistence(timeout: 10))
+        app.buttons["remote-back"].tap()
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        app.waitForSettled(timeout: 5)
+        shot(app, "dock-vuelta")
+        XCTAssertTrue(pad.isHittable, "El menú de la TV no pliega el pad elegido a mano")
+        XCTAssertGreaterThan(sheet.frame.height, compact)
+        toggle.tap()
+        XCTAssertTrue(pad.waitForNonExistence(timeout: 5))
+    }
+
     private func shot(_ app: XCUIApplication, _ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["ORBITAL_SHOTS"] else { return }
         try? app.windows.firstMatch.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))

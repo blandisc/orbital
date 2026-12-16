@@ -114,7 +114,7 @@ extension DS {
         static var sheetAllowance: CGFloat { -WindowMetrics.homeIndicator + (WindowMetrics.large ? 0 : sheetFloatFoot) }
         /// La hoja flotante (iPhone) tiene esquinas más redondas que la tarjeta de abajo: un poco más de aire para que no se toquen.
         static let sheetFloatFoot = DS.Space.s2
-        /// Lo que la hoja corta suma bajo lo de arriba: el renglón «Estira hacia arriba…», su aire y el pie de la hoja. En la
+        /// Lo que la hoja corta suma bajo lo de arriba: la pista de estirar o el mapa de sustos y su aire. En la
         /// pantalla grande la hoja no se come nada y sobraba un hueco abajo (Fer, 11 dic 2026).
         static var compactFoot: CGFloat { WindowMetrics.large ? DS.Space.s6 : DS.Space.s12 }
         /// El alto de una tecla y del pad según el teléfono.

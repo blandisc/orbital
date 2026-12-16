@@ -473,7 +473,7 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
                                        "tracks": DemoTVWatch.shared.tracks])
             // Con el reproductor abierto la consola dice también el Extra (100: sin Extra), como `companion.volume_state`.
             let extra = Demo.volumeExtra ?? 100
-            let playerUI: JSON = ["screen": "player", "text_field": false, "section": "Películas y series", "legend": ["select": "Pausa", "alt": "Audio y subtítulos", "options": "Versión", "back": "Salir"],
+            let playerUI: JSON = ["screen": DemoTVLink.shared.visitingMenu ? "settings" : "player", "text_field": false, "section": "Películas y series", "legend": ["select": "Pausa", "alt": "Audio y subtítulos", "options": "Versión", "back": "Salir"],
                                   "volume": ["level": .int(extra > 100 ? 100 : demoVolume), "muted": .bool(demoMuted), "extra": .int(extra), "extra_max": 200]]
             return HTTPResponse(status: 200, data: JSON.object(["playing": movie, "inbox": .array(inbox), "ui": playerUI]).serialized())
         }

@@ -260,7 +260,7 @@ struct TVAccessory: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s2) {
-            Button(action: openRemote) { info }.buttonStyle(.plain).accessibilityHint(Text("Control remoto"))
+            Button(action: openRemote) { info }.buttonStyle(.plain).accessibilityHint(Text("Control remoto")).accessibilityIdentifier("tv-dock-remote")
             Spacer(minLength: DS.Space.s2)
             if !now.live {
                 Button(action: toggle) { Image(systemName: now.paused ? "play.fill" : "pause.fill") }
