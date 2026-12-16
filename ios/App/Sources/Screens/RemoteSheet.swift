@@ -15,14 +15,11 @@ struct RemoteSheet: View {
     /// En un panel fijo a la derecha (ventana ancha: iPad horizontal, Mac) en vez de una hoja: con título y «Cerrar», siempre
     /// completo. Sin esto, la hoja de siempre (el iPhone no cambia).
     var close: (() -> Void)? = nil
-    /// El enlace de la TV abre directamente a su altura final, incluso si la consola sigue respondiendo.
-    var stableFull = false
     @State var compactHeight: CGFloat = DS.Remote.padHeight
-    var measureCompact: ((CGFloat) -> Void)?
+    var measureHeight: ((CGFloat) -> Void)?
     /// El alto del control completo, medido: la hoja estirada mide eso (sin hueco abajo) y, como no llega a la altura
     /// completa de la pantalla, iOS la deja de vidrio translúcido como la corta (a la altura completa la vuelve opaca).
-    @State private var fittedFull: CGFloat = DS.Remote.padHeight * 4
-    private var fullHeight: CGFloat { stableFull ? DS.Remote.maxHeightFitted : fittedFull }
+    @State var fullHeight: CGFloat = DS.Remote.padHeight * 4
     /// Lo que mide el contenido ahora mismo; la hoja lo alcanza un instante después (`settle`), cuando el contenido dejó de
     /// cambiar, y en una sola animación. Antes tomaba cada medida al vuelo: al pasar del menú de la TV al reproductor el
     /// contenido cambiaba en dos pasos y la hoja bajaba y subía; al ocultar los sustos brincaba.
@@ -88,15 +85,17 @@ struct RemoteSheet: View {
 
     /// La primera medida se toma antes de presentar la hoja. No arranca tareas de voz ni de conexión.
     var body: some View {
-        if let measureCompact {
-            topBlock(tvNow.model)
-                .dsSheetContent(bottom: false, top: 0)
-                .dsChromeType()
-                .fixedSize(horizontal: false, vertical: true)
-                .hidden().accessibilityHidden(true).allowsHitTesting(false)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                    if height > 0 { measureCompact(Self.compactSize(height)) }
-                }
+        if let measureHeight {
+            Group {
+                if large { sheetContents(tvNow.model, measuring: true) }
+                else { topBlock(tvNow.model).dsSheetContent(bottom: false, top: 0) }
+            }
+            .dsChromeType()
+            .fixedSize(horizontal: false, vertical: true)
+            .hidden().accessibilityHidden(true).allowsHitTesting(false)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                if height > 0 { measureHeight(large ? Self.fullSize(height) : Self.compactSize(height)) }
+            }
         } else { presented }
     }
 
@@ -104,10 +103,29 @@ struct RemoteSheet: View {
         min(height + DS.Remote.sheetTop + DS.Remote.compactFoot, DS.Remote.maxHeightFitted)
     }
 
+    private static func fullSize(_ height: CGFloat) -> CGFloat {
+        min(height + DS.Remote.sheetAllowance, DS.Remote.maxHeightFitted)
+    }
+
     private func topBlock(_ model: TVNowModel) -> some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            linkLine(model)
+            if !large || model.now == nil { linkLine(model) }
             header(model)
+        }
+    }
+
+    private func sheetContents(_ model: TVNowModel, measuring: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: large ? DS.Remote.blockGap : DS.Space.s2) {   // ds-exception: la hoja del control no lleva título; sus bloques van a su ritmo
+            topBlock(model)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    if !measuring && !large { measuredCompact = Self.compactSize(height); settle() }
+                }
+            if large { full(model).startsAfterFold().transition(.opacity) }
+            else { compactFoot(model).frame(minHeight: DS.Size.touchTarget) }
+        }
+        .dsSheetContent(top: DS.Remote.sheetTop)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            if !measuring && large { measuredFull = Self.fullSize(height); settle() }
         }
     }
 
@@ -132,19 +150,7 @@ struct RemoteSheet: View {
             // iPad y Mac (CT2, 11 nov 2026): en el panel de la derecha, arriba lo que suena y abajo el control (`panel`).
             if let close { panel(model, close: close) } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: large ? DS.Remote.blockGap : DS.Space.s2) {   // ds-exception: la hoja del control no lleva título; sus bloques van a su ritmo
-                        topBlock(model)
-                            // El alto de la hoja corta: el de la tarjeta completa (estirada se vuelve compacta y no cuenta).
-                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                                if !large { measuredCompact = Self.compactSize(height); settle() }
-                            }
-                        // Lo completo se funde en su lugar (la voz, que ya estaba, se desliza a su sitio: `remoteMorph`). Antes subía
-                        // desde abajo mientras lo de arriba cambiaba de forma, y parecía que todo desaparecía y volvía.
-                        if large { full(model).startsAfterFold().transition(.opacity) }   // DU5-A: «control de mesa» en el Duo de pie
-                        else { compactFoot(model).frame(minHeight: DS.Size.touchTarget) }
-                    }
-                    .dsSheetContent(top: DS.Remote.sheetTop)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if large { measuredFull = min($0 + DS.Remote.sheetAllowance, DS.Remote.maxHeightFitted); settle() } }
+                    sheetContents(model)
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("remote-sheet")   // RemoteSegunLaTeleUITests mide el aire de abajo contra el de los lados
@@ -233,7 +239,7 @@ struct RemoteSheet: View {
         if !measuredOnce {
             measuredOnce = true
             if let measuredCompact { compactHeight = measuredCompact }
-            if let measuredFull { fittedFull = measuredFull }
+            if let measuredFull { fullHeight = measuredFull }
             return
         }
         settling = Task { @MainActor in
@@ -241,7 +247,7 @@ struct RemoteSheet: View {
             guard !Task.isCancelled else { return }
             withAnimation(DS.Motion.smooth(reduceMotion)) {
                 if let measuredCompact { compactHeight = measuredCompact }
-                if let measuredFull { fittedFull = measuredFull }
+                if let measuredFull { fullHeight = measuredFull }
             }
         }
     }
@@ -351,12 +357,10 @@ struct RemoteSheet: View {
         if large, let now = model.now {
             HStack(spacing: DS.Space.s2) {   // estirada: lo que se ve en la TV en un renglón (póster, nombre y pausa)
                 if !DuoNowArt.shown(typeSize), !DS.Remote.tight { PosterView(url: now.art, title: titleName(now.title, id: now.metaID, kind: now.kind), aspect: DS.Poster.aspect, whole: true, fallback: now.artFallback).frame(width: DS.Size.thumbSmall).remoteMorph("poster", in: morph) }
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: DS.Space.s1) {
                     Text(now.live ? (now.channel ?? now.title) : now.title).recipe(.cardTitle).lineLimit(1)
                         .remoteMorph("title", in: morph)
-                    HStack(spacing: DS.Space.s2) {
-                        Text(now.live ? "En la TV · En vivo" : "En la TV").recipe(.footnote, color: now.live ? DS.live : DS.textMuted).lineLimit(1)
-                    }
+                    linkLine(model)
                 }
                 Spacer(minLength: DS.Space.s2)
                 if model.context == .player || model.context == .live {
@@ -484,23 +488,27 @@ struct RemotePresentation: ViewModifier {
         // El Centro de control abre la app antes de que su ventana esté activa.
         // Una vez abierta no se retira al bloquear el iPhone ni al salir y volver.
         let ready = initialHeight != nil
+        // La actividad puede llegar antes que la ventana. Si ya conocemos el video, medimos su hoja completa antes de abrirla.
+        let canPrepare = shown && (!linked || phase == .active)
+        let measureFull = linked && large && tvNow.model.now != nil
+            && [.video, .live].contains(tvNow.model.mode)
         content
             .background {
-                if shown && !ready && !large {
-                    RemoteSheet(tvNow: tvNow, large: .constant(false), onContinueHere: resume, measureCompact: { height in
-                        if shown && !large { initialHeight = height }
+                if canPrepare && !ready && (!large || measureFull) {
+                    RemoteSheet(tvNow: tvNow, large: .constant(large), onContinueHere: resume, measureHeight: { height in
+                        if shown && initialHeight == nil { initialHeight = height }
                     })
                 }
             }
             .appSheet(isPresented: Binding(get: { shown && ready }, set: { if !$0 { shown = false } })) {
-                RemoteSheet(tvNow: tvNow, large: $large, onContinueHere: resume, stableFull: linked,
-                            compactHeight: initialHeight ?? DS.Remote.padHeight)
+                RemoteSheet(tvNow: tvNow, large: $large, onContinueHere: resume, compactHeight: large ? DS.Remote.padHeight : initialHeight ?? DS.Remote.padHeight,
+                            fullHeight: large ? initialHeight ?? DS.Remote.maxHeightFitted : DS.Remote.padHeight * 4)
             }
             .onChange(of: shown, initial: true) { _, visible in
                 if !visible { initialHeight = nil }
             }
-            .onChange(of: shown && large && (!linked || phase == .active), initial: true) { _, open in
-                if open && initialHeight == nil { initialHeight = DS.Remote.padHeight }
+            .onChange(of: canPrepare && large && !measureFull, initial: true) { _, open in
+                if open && initialHeight == nil { initialHeight = linked ? DS.Remote.maxHeightFitted : DS.Remote.padHeight * 4 }
             }
     }
 }

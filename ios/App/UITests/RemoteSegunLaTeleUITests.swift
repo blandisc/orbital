@@ -39,6 +39,14 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         try open("remote")
         XCTAssertTrue(remote.waitForExistence(timeout: 15))
         app.waitForSettled(timeout: 5)
+        let volume = app.buttons["Subir volumen"].firstMatch
+        XCTAssertTrue(volume.waitForExistence(timeout: 8))
+        let bottomGap = remote.frame.maxY - volume.frame.maxY
+        let sideGap = remote.frame.maxX - volume.frame.maxX
+        XCTAssertLessThanOrEqual(bottomGap, sideGap + Self.sheetFloatFoot + 12,
+                                 "La actividad debe abrir el control a la altura de sus botones")
+        XCTAssertTrue(line(app, contains: "Reproduciendo en la TV"))
+        XCTAssertFalse(app.staticTexts["En la TV"].exists, "El encabezado dice el estado una sola vez")
         let top = remote.frame.minY
         try open("remote")
         app.waitForSettled(timeout: 5)
