@@ -609,8 +609,13 @@ en dos filas desalineadas, medían distinto y los «−» «+» no eran del mism
   dice y no toca nada; la lista de versiones y «Probar otra» solo cuentan los completos (`SubtitleFilter.full`,
   `PlayerModelTests+SoloCarteles`). «Cómo se ven» se abre solo mientras oye, no cada vez que abres la tarjeta, y si lo cierras
   se queda cerrado.
+- **U1 · Elegir versión, Audio y Subtítulos** (16 dic 2026). En estas hojas se aplica la variante suave de CL-C.
+  Un solo vidrio regular lleva un matiz del arte mezclado con el fondo de Orbital. La selección se ilumina con un toque
+  de turquesa y una palomita. La fila cede al dedo y vuelve con resorte. Con Reducir movimiento conserva la respuesta
+  de opacidad. La ficha y el reproductor usan las mismas filas y la ficha conserva la bandera siempre que conoce el idioma.
+  Si hay otra versión, las tres pestañas se ven también en vertical. Elegir otro idioma del mismo archivo cambia la pista.
 - **Las hojas del reproductor llevan el color de lo que ves** (CL-C, Fer, 14 dic 2026: «un poco más de color, de diferentes
-  colores… con tu sensibilidad artística»). «Audio y subtítulos» (y su página «Versión»), «Episodios», el «⋯» con la
+  colores… con tu sensibilidad artística»). «Episodios», el «⋯» con la
   velocidad, «Una línea» y las preguntas sobre el video tiñen su vidrio del color del arte (`ArtTint` → `ArtColors.sheet`):
   cada serie se siente distinta, sin miedo al color, y un arte gris deja el vidrio de siempre. El tono sale de `ArtPalette`
   bien saturado (0.8–0.95) y pesa 85 % en el vidrio, con la luz tan alta como lo deje el AA del nombre, del gris de la

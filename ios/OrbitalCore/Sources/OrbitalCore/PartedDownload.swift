@@ -74,6 +74,27 @@ public enum PartedDownload {
         DownloadPlan.chunks(total: total).map { Part(start: $0.start, end: $0.end, got: 0) }
     }
 
+    /// Solo al soltar la última conexión lenta. Conserva el prefijo escrito y el orden de los rangos en disco.
+    public static func redistributeTail(_ context: inout Context, index: Int, slots: Int) -> Bool {
+        guard context.layout == inPlace, var parts = context.parts, parts.indices.contains(index),
+              !parts[index].done, parts.allSatisfy({ $0.through == nil }),
+              parts.filter({ !$0.done }).count == 1 else { return false }
+        let part = parts[index], got = part.got ?? 0
+        guard got >= 0, got < part.size else { return false }
+        let left = part.size - got
+        let count = min(slots, DownloadPlan.connectionBudget, Int(left / 2_000_000))
+        guard count > 1 else { return false }
+        let first = part.start + got
+        let slices = (0..<count).map { i -> Part in
+            let begin = first + left * Int64(i) / Int64(count)
+            let end = first + left * Int64(i + 1) / Int64(count) - 1
+            return Part(start: i == 0 ? part.start : begin, end: end, got: i == 0 ? got : 0)
+        }
+        parts.replaceSubrange(index...index, with: slices)
+        context.parts = parts
+        return true
+    }
+
     /// Una descarga por partes nueva o con enlace renovado. Si el archivo mide lo mismo, los pedazos terminados se quedan (y su
     /// formato, viejo o nuevo); si no, se parte de cero (`fresh`: hay que borrar lo de antes).
     public static func renewed(existing: Context?, file: String, url: URL, total: Int64, resolved: URL, token: String) -> (context: Context, fresh: Bool) {

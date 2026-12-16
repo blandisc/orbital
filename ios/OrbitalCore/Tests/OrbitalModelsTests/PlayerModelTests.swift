@@ -1819,6 +1819,19 @@ final class PlayerModelTests: XCTestCase {
         XCTAssertEqual(rig.model.notice, .switchFailedBack, "y lo dice")
     }
 
+    func testSwitchSourceKeepsPickedLanguageAndRestoresItOnFailure() async throws {
+        let rig = try twoSources()
+        var request = rig.request()
+        request.audioLanguage = "es-419"
+        await rig.model.begin(request)
+        await rig.model.handle(rig.playing(600))
+        let other = try XCTUnwrap(rig.model.sourceChoices.first { $0.playbackURL?.absoluteString.contains("second") == true })
+        await rig.model.switchSource(to: other.index, language: "en")
+        XCTAssertEqual(rig.model.request?.audioLanguage, "en")
+        XCTAssertTrue(rig.model.goBackAfterSwitch())
+        XCTAssertEqual(rig.model.request?.audioLanguage, "es-419")
+    }
+
     func testSwitchSourceKeepsThePosition() async throws {
         let rig = try twoSources()
         await rig.model.begin(rig.request())

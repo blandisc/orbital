@@ -42,25 +42,32 @@ struct VersionGroup<Content: View>: View {
     }
 }
 
-/// Tu idioma primero, con su bandera de encabezado; los demás bajo «Otros idiomas», con la bandera en cada renglón. `row`
-/// arma cada renglón (la hoja «Versión» y el reproductor ponen su toque y su menú).
-struct VersionLanguageList<Row: View>: View {
-    let rows: [LanguageRow]
-    let uiLanguage: String
-    @ViewBuilder let row: (LanguageRow, VersionOption, Bool) -> Row
+/// El mismo acceso secundario en la ficha y en el reproductor.
+struct VersionListLink: View {
+    @Binding var showsAll: Bool
+    let count: Int
 
     var body: some View {
-        let yours = rows.first.flatMap { $0.yours ? $0 : nil }
-        let others = rows.filter { $0.code != yours?.code }
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
-            if let yours {
-                VersionGroupHeader(title: Text("\(Text.flag(yours.code))\(Text(verbatim: VersionText.name(yours.code, uiLanguage)))"))
-                VersionGroup { ForEach(yours.options) { row(yours, $0, false) } }
-            }
-            if !others.isEmpty {
-                if yours != nil { VersionGroupHeader(title: Text("Otros idiomas")) }
-                VersionGroup { ForEach(others) { r in ForEach(r.options) { row(r, $0, true) } } }
-            }
+        Button { withAnimation(DS.Motion.fade) { showsAll.toggle() } } label: {
+            Label { showsAll ? Text("Ver por idioma") : Text("Ver todas las versiones · \(count)") }
+                icon: { Image(systemName: showsAll ? "flag" : "list.bullet") }
+                .recipe(.secondary, color: DS.textMuted)
+                .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MediaPress())
+        .accessibilityIdentifier("sources-all")
+    }
+}
+
+/// La misma jerarquía en cada idioma. Cada pantalla aporta su acción y menú.
+struct VersionLanguageList<Row: View>: View {
+    let rows: [LanguageRow]
+    @ViewBuilder let row: (LanguageRow, VersionOption) -> Row
+
+    var body: some View {
+        VersionGroup(inset: DSListRow.textInset, boxed: false) {
+            ForEach(rows) { item in ForEach(item.options) { row(item, $0) } }
         }
     }
 }
@@ -98,14 +105,14 @@ struct VersionMark: Equatable {
     }
 }
 
-/// Un renglón: ✦ si es la recomendada, la calidad (con la bandera y el idioma si va en «Otros idiomas»), los íconos de
-/// estado y el tamaño a la derecha. Tocarlo hace lo de siempre (`action`); mantenerlo presionado, `menu` con `VersionPreview`.
+/// La bandera, el idioma y la calidad encabezan la fila. La segunda línea indica el tamaño y la disponibilidad.
+/// Un toque hace lo de siempre (`action`); mantenerlo presionado, `menu` con `VersionPreview`.
 struct VersionListRow<Menu: View>: View {
     let option: VersionOption
     let code: String
     let uiLanguage: String
-    /// En «Otros idiomas»: la bandera y el nombre del idioma en el renglón.
-    var showsLanguage = false
+    /// Solo una combinación de fuente e idioma lleva la palomita.
+    var selected = false
     /// Ya pedida: cómo va en la nube.
     var cloud: DebridRequestStatus?
     /// Tu nube («TorBox no lo dejó bajar»).
@@ -121,59 +128,14 @@ struct VersionListRow<Menu: View>: View {
         let marks = VersionMark.marks(option, cloud: cloud, service: service, tr)
         let language = VersionText.name(code, uiLanguage)
         let size = VersionText.size(option, locale: locale)
-        Button(action: action) {
-            // En un renglón; si no cabe (letra grande, SE), el idioma baja a su propio renglón en vez de perderse (revisión 2
-            // del 11 nov: el renglón recomendado se quedaba sin el idioma, justo lo que decide).
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: DS.Space.s2) {
-                    recommendedMark
-                    quality
-                    if showsLanguage { languageText(language).fixedSize() }
-                    Spacer(minLength: DS.Space.s2)
-                    trailing(marks, size)
-                }
-                VStack(alignment: .leading, spacing: DS.Space.s1) {
-                    HStack(spacing: DS.Space.s2) {
-                        recommendedMark
-                        quality
-                        Spacer(minLength: DS.Space.s2)
-                        trailing(marks, size)
-                    }
-                    if showsLanguage { languageText(language).fixedSize(horizontal: false, vertical: true).padding(.leading, DS.Version.mark + DS.Space.s2) }
-                }
-                .padding(.vertical, DS.Space.s1)
-            }
-            .padding(.horizontal, DS.Space.s2)
-            .frame(minHeight: DS.Size.touchTarget)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .contextMenu { menu } preview: { VersionPreview(option: option, code: code, uiLanguage: uiLanguage, marks: marks) }
-        .accessibilityLabel(Text(verbatim: ([language, option.quality, size] + marks.map(\.words) + [option.recommended ? tr("Recomendada") : nil]).compactMap { $0 }.joined(separator: ", ")))
-        .accessibilityHint(Text(option.speed == .cloudMustDownload && !option.refused ? "Toca para pedirla. Mantén presionado para más." : "Toca para verla. Mantén presionado para más."))
-        .accessibilityIdentifier("version-\(code)-\(option.quality)")
-    }
-
-    private var recommendedMark: some View {
-        Image(systemName: DS.Symbol.recommended).font(DS.TextRecipe.caption.font).foregroundStyle(DS.brandMoon)
-            .frame(width: DS.Version.mark).opacity(option.recommended ? 1 : 0).accessibilityHidden(true)
-    }
-
-    private var quality: some View {
-        Text(verbatim: option.quality).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).lineLimit(1).fixedSize()
-    }
-
-    private func languageText(_ language: String) -> some View {
-        Text("\(Text.flag(code))\(Text(verbatim: language))").recipe(.footnote)
-    }
-
-    @ViewBuilder private func trailing(_ marks: [VersionMark], _ size: String?) -> some View {
-        ForEach(marks, id: \.symbol) { mark in
-            if mark.tip { VersionMarkTip(mark: mark) } else {
-                Image(systemName: mark.symbol).font(DS.TextRecipe.footnote.font).foregroundStyle(mark.color)
-            }
-        }
-        if let size { Text(verbatim: size).recipe(.footnote).monospacedDigit().lineLimit(1).fixedSize() }
+        let status = marks.filter { !$0.tip && ($0.symbol != DS.Symbol.instant || option.requested || !option.recommended || !selected) }.map(\.words)
+        let warning = marks.first(where: \.tip).map { AnyView(VersionMarkTip(mark: $0)) }
+        let detail = ([size, option.recommended && selected ? tr("Recomendada") : nil].compactMap { $0 } + status).joined(separator: " · ")
+        DSListRow(lead: .flag(code), title: Text(verbatim: language + " · " + option.quality),
+                  detail: detail.isEmpty ? nil : Text(verbatim: detail), mark: selected ? .check : .none,
+                  identifier: "version-\(code)-\(option.quality)", action: action, trailing: warning, selected: selected,
+                  hint: option.speed == .cloudMustDownload && !option.refused ? "Toca para pedirla. Mantén presionado para más." : "Mantén presionado para más.")
+            .contextMenu { menu } preview: { VersionPreview(option: option, code: code, uiLanguage: uiLanguage, marks: marks) }
     }
 }
 

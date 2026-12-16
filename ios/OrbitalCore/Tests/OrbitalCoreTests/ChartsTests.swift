@@ -132,3 +132,12 @@ final class ChartsPrimeTests: XCTestCase {
         XCTAssertEqual(http.asked, ["prv", "amp"])
     }
 }
+
+extension ChartsTests {
+    func testJustWatchKeepsPosterWithoutIMDb() throws {
+        let data = Data(#"{"data":{"streamingCharts":{"edges":[{"node":{"content":{"title":"La emperatriz divorciada","posterUrl":"/poster/356946012/{profile}/the-remarried-empress.{format}","externalIds":{"imdbId":null}}}}]}}}"#.utf8)
+        let entry = try XCTUnwrap(Charts.parseJustWatch(try XCTUnwrap(JSON.parse(data))).first)
+        XCTAssertTrue(entry.isGap)
+        XCTAssertEqual(entry.poster, "https://images.justwatch.com/poster/356946012/s592/the-remarried-empress.webp")
+    }
+}

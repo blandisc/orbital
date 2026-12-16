@@ -55,9 +55,9 @@ extension PlayerModel {
             if wasPlaying { await engine.play() }
             return
         }
-        let pickBefore = inFlight?.pick ?? (index: self.request?.sourceIndex, key: self.request?.sourceKey)   // para volver tal cual si no abre
+        let pickBefore = inFlight?.pick ?? (index: self.request?.sourceIndex, key: self.request?.sourceKey, audio: self.request?.audioLanguage)   // para volver tal cual si no abre
         if automatic == nil { self.request?.sourceIndex = choice.index; self.request?.sourceKey = choice.key }
-        self.request?.audioLanguage = nil   // lo de «solo esta vez» era de la versión que dejas; manda lo que elijas aquí
+        self.request?.audioLanguage = language   // lo de «solo esta vez» era de la versión que dejas; manda lo que elijas aquí
         let subtitlesWereOn = snapshot.selectedSubtitle != nil
         rememberChoice(anyTime: true, going: choice)   // tus pistas del primer minuto pasan a la otra versión (13 dic 2026)
         source = choice
@@ -87,7 +87,7 @@ extension PlayerModel {
         guard let back = switchBack, let url = back.source.playbackURL, !closing else { return false }
         switchBack = nil
         // Lo elegido vuelve a como estaba antes del cambio: tuya si lo era, de la app si la puso la app.
-        request?.sourceIndex = back.pick.index; request?.sourceKey = back.pick.key
+        request?.sourceIndex = back.pick.index; request?.sourceKey = back.pick.key; request?.audioLanguage = back.pick.audio
         rememberChoice(anyTime: true, going: back.source)
         if let source, source.key != back.source.key { markFailed(source, "la elegiste y no llegó a sonar: se vuelve a la de antes") }
         generation += 1

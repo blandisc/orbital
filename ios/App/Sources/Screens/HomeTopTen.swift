@@ -25,6 +25,7 @@ struct HomeTopTen: View {
         let pageKind = model.spotlightKind
         let movies = pageKind == "movie" ? true : pageKind == "series" ? false : (topMovies && !films.isEmpty || series.isEmpty)
         let items = movies ? films : series
+        let gaps = items.isEmpty ? [] : model.gaps(kind: movies ? "movie" : "series")
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             // Con letra de accesibilidad la pastilla baja bajo el título (al lado lo empujaba fuera de la pantalla).
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s2))
@@ -67,7 +68,7 @@ struct HomeTopTen: View {
             }
             .dsFeedback(.selection, trigger: service.brand)
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .bottom, spacing: DS.Space.s2) {
+                LazyHStack(alignment: .top, spacing: DS.Space.s2) {
                     if items.isEmpty {
                         if model.loadingTop { ShelfSkeleton() }
                         else {
@@ -83,7 +84,6 @@ struct HomeTopTen: View {
                     // EN-6A (7 dic 2026): el puesto oficial, nunca renumerado (`officialRanks`); con un ranking mezclado, el
                     // puesto dentro de lo que ves (antes, al quitar las películas, brincaba del 4 al 6: Fernando, 16 nov 2026).
                     // T10-1 B: el puesto que la fuente publica pero no se encontró, con su nombre: tocarlo lo busca.
-                    let gaps = items.isEmpty ? [] : model.gaps(kind: movies ? "movie" : "series")
                     let ranks = HomeModel.officialRanks(items, perKind: service.weekly || !gaps.isEmpty)
                     ForEach(HomeModel.topSlots(items, gaps: gaps, perKind: service.weekly)) { slot in
                         Group {
@@ -92,7 +92,7 @@ struct HomeTopTen: View {
                                 TitleNavigationLink(route: s.route) { RankedPosterCard(rank: ranks[i], title: titleName(s.title, id: s.imdb, kind: s.kind), poster: s.poster, fallback: s.wide, movement: s.movement, isNew: s.isNew, tint: DS.PlatformTint.color(service.brand), zoom: s.route) }
                             case .gap(let g):
                                 Button { env.search(g.title) } label: {
-                                    RankedPosterCard(rank: g.rank, title: g.title, poster: nil, tint: DS.PlatformTint.color(service.brand))   // no-es-título: el puesto sin ficha solo trae su nombre
+                                    RankedPosterCard(rank: g.rank, title: g.title, poster: g.poster, tint: DS.PlatformTint.color(service.brand))   // no-es-título: el puesto sin ficha solo trae su nombre
                                 }
                                     .accessibilityLabel(Text("\(g.rank). \(g.title). Buscar"))   // no-es-título: sin ficha
                                     .accessibilityIdentifier("top-gap-\(g.rank)")
@@ -113,6 +113,8 @@ struct HomeTopTen: View {
             .transition(.opacity)
         }
         .animation(DS.Motion.base(reduceMotion), value: service.brand)
-        .task(id: items.first?.imdb) { ImagePipeline.shared.prefetchPosters(items.map(\.poster)) }
+        .task(id: items.map(\.poster) + gaps.compactMap(\.poster)) {
+            ImagePipeline.shared.prefetchPosters(items.map(\.poster) + gaps.compactMap(\.poster))
+        }
     }
 }

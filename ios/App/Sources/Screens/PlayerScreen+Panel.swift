@@ -124,9 +124,21 @@ extension PlayerScreen {
 
     /// Cambiar a otra versión. Si Real-Debrid aún no la tiene, se pregunta antes (puede tardar, o mandar su aviso).
     func pickSource(_ index: Int, _ model: PlayerModel, language: String? = nil) {
-        guard index != model.source?.index else { return }
+        if index == model.source?.index {
+            guard let language else { return }
+            let tracks = model.snapshot.audioTracks
+            guard let base = SubtitleLanguage.code(language),
+                  let track = TrackChooser.audio(tracks, language: base, latin: language == "es-419", castilian: language == "es-ES"),
+                  SubtitleLanguage.code(track.language) == base else {
+                withAnimation(DS.Motion.snap(reduceMotion)) { dockState.dockSide = .heard; dockState.dockPage = .media }
+                return
+            }
+            if track.id != model.shownAudio { Task { await model.selectAudio(track.id) } }
+            withAnimation(DS.Motion.base(reduceMotion)) { dockState.subtitleDock = false; dockState.dockPage = .media }
+            return
+        }
         if let src = model.sourceChoices.first(where: { $0.index == index }), !src.cached, src.debrid {
-            dockState.slowPick = index; return
+            dockState.slowLanguage = language; dockState.slowPick = index; return
         }
         withAnimation(DS.Motion.base(reduceMotion)) { dockState.subtitleDock = false; dockState.dockPage = .media }
         Task { await model.switchSource(to: index, language: language) }
@@ -144,10 +156,12 @@ extension PlayerScreen {
         let empty = model.sourceChoices.isEmpty && !dockHasVersions(model)
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             // En horizontal, las pestañas y «Listo» arriba, como en «Audio y subtítulos» (y se vuelve con ellas).
-            if landscape {
+            if landscape || dockHasVersions(model) {
                 DockTopBar(tabs: AnyView(dockTabs(model)), help: AnyView(LessonHelpButton(lesson: "idioma", step: 3, label: "¿Cómo cambio el idioma?"))) {
                     model.confirmInSync(); withAnimation(DS.Motion.base(reduceMotion)) { dockState.subtitleDock = false; dockState.dockPage = .media }
                 }
+                .padding(.horizontal, DS.Space.s2)
+                .dsChromeType()
             } else {
                 HStack(spacing: DS.Space.s2) {
                     DSIconButton(symbol: "chevron.backward", label: "Atrás", size: .regular) { withAnimation(DS.Motion.base(reduceMotion)) { dockState.dockPage = .media } }
@@ -156,16 +170,19 @@ extension PlayerScreen {
                     Spacer()
                 }
             }
-            DSSelector(options: [.init(id: false, title: Text("Por idioma")), .init(id: true, title: Text("Todas las fuentes"))], selection: $dockState.versionShowsAll)
             // Se ajusta a lo que trae (como «Audio y subtítulos»): con tres versiones, el panel ya no ocupaba todo el alto
             // vacío (Mac, 10 dic 2026); si no cabe, se desliza.
             ViewThatFits(in: .vertical) {
                 versionList(model, rows: rows, prefs: prefs, ui: ui)
                 ScrollView { versionList(model, rows: rows, prefs: prefs, ui: ui) }.scrollBounceBehavior(.basedOnSize)
             }
+            if !model.sourceChoices.isEmpty {
+                VersionListLink(showsAll: $dockState.versionShowsAll, count: model.sourceChoices.count)
+            }
         }
-        .padding(DS.Space.s4)
-        .playerSheetGlass(in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
+        .padding(.horizontal, DS.Space.s2)
+        .padding(.vertical, DS.Space.s4)
+        .playerSheetGlass(in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous), choice: true)
         .task(id: empty) { if empty { withAnimation(DS.Motion.base(reduceMotion)) { dockState.dockPage = .media } } }
     }
 
@@ -189,12 +206,16 @@ extension PlayerScreen {
                                primary: ("Cambiar a esta", { pickSource($0.index, model) }), secondary: nil, uiLanguage: ui, prefs: prefs)
             } else {
                 // V1: la misma lista con íconos que «Versión» de la ficha; tocar cambia a esa, mantener da sus detalles.
-                VersionLanguageList(rows: rows.main + rows.more, uiLanguage: ui) { row, option, showsLanguage in
-                    VersionListRow(option: option, code: row.code, uiLanguage: ui, showsLanguage: showsLanguage,
-                                   service: env.services.debrid.service, action: { pickSource(option.id, model) }) {
-                        Button("Cambiar a esta", systemImage: "play.fill") { pickSource(option.id, model) }
+                let playingRows = (rows.main + rows.more).filter { row in row.options.contains { $0.id == model.source?.index } }
+                let audio = model.snapshot.audioTracks.first { $0.id == model.shownAudio }.flatMap(TrackChooser.audioCode) ?? model.source?.pickedLanguage
+                let playingCode = (playingRows.first { $0.code == audio } ?? playingRows.first)?.code
+                VersionLanguageList(rows: rows.main + rows.more) { row, option in
+                    VersionListRow(option: option, code: row.code, uiLanguage: ui,
+                                   selected: option.id == model.source?.index && playingCode == row.code,
+                                   service: env.services.debrid.service, action: { pickSource(option.id, model, language: row.code) }) {
+                        Button("Cambiar a esta", systemImage: "play.fill") { pickSource(option.id, model, language: row.code) }
                     }
-                    .playerSheetSelected(option.id == model.source?.index)   // la que ves, como lo elegido de las demás hojas (CL-C)
+
                 }
             }
         }

@@ -29,7 +29,7 @@ extension PlayerScreen {
                               primary: ChoiceAction(id: "slow-pick-open", title: Text("Abrirla de todos modos"), symbol: DS.Symbol.cloud) {
                                   dockState.slowPick = nil
                                   withAnimation(DS.Motion.base(reduceMotion)) { dockState.subtitleDock = false; dockState.dockPage = .media }
-                                  Task { await model.switchSource(to: index) }
+                                  Task { [language = dockState.slowLanguage] in await model.switchSource(to: index, language: language) }
                               },
                               id: "slow-pick-card")
         }

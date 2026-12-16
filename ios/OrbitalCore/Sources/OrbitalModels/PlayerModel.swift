@@ -209,7 +209,7 @@ public final class PlayerModel: ObservableModel {
     var restoringInPlace = false
     /// Cambiaste de versión a mano: a cuál y a qué segundo volver si la nueva no llega a sonar (falla después de abrir, se
     /// acaba el plazo o es el aviso de Real-Debrid). Antes caía a cualquier otra fuente.
-    var switchBack: (source: Source, position: Double, pick: (index: Int?, key: String?))?
+    var switchBack: (source: Source, position: Double, pick: (index: Int?, key: String?, audio: String?))?
     // Cambios dentro del reproductor (`PlayerModel+Switching.swift`): el segundo de la carga en curso, el último guardado en
     // camino, el audio elegido que el motor aún pone y con qué elección se sumó el último subtítulo de internet.
     var loadTarget: Double = 0, pendingSave: Task<Void, Never>?, pendingAudioAt: Date?, addedSubtitleTicket = 0

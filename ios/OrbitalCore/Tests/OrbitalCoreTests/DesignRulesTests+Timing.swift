@@ -9,9 +9,9 @@ extension DesignRulesTests {
     static let allowedTimings: [String: String] = [
         "Tokens+Guide.swift": "la guía: rebotes propios de su coreografía (avatar, insignia, la cuenta que sube)",
         "Tokens+Learn.swift": "Aprende: el saltito del ícono de cada renglón, parte de la escena",
-        "Tokens+Screens.swift:138": "la bienvenida: el planeta y su anillo entran con un resorte corto",
-        "Tokens+Screens.swift:142": "la bienvenida: lo que se va, con su propio resorte",
-        "Tokens+Screens.swift:144": "la bienvenida: el fondo se abre un poco después del vuelo",
+        "Tokens+Screens.swift:145": "la bienvenida: el planeta y su anillo entran con un resorte corto",
+        "Tokens+Screens.swift:149": "la bienvenida: lo que se va, con su propio resorte",
+        "Tokens+Screens.swift:151": "la bienvenida: el fondo se abre un poco después del vuelo",
     ]
 
     func testLasDuracionesSalenDeDesignTokens() throws {

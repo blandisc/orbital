@@ -19,6 +19,7 @@ final class PlayerDockState {
     var versionShowsAll = false
     /// Una versión que Real-Debrid aún no tiene: se pregunta antes de abrirla (puede tardar o no abrir).
     var slowPick: Int?
+    var slowLanguage: String?
     /// Lo que mide la hoja (para que en vertical ocupe lo suyo y, si no cabe, se recorra).
     var dockLanguages = false
     /// «Todas las versiones» desde el panel chico: media hoja (el video sigue a la vista arriba).

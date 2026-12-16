@@ -93,7 +93,11 @@ extension BackgroundDownloadTransport {
                 guard key != part, key >= 0, now.timeIntervalSince(other.rateAt) < DownloadPlan.slowWindow * 2 else { return nil }
                 return other.lastRate
             }
-            return DownloadPlan.isDripping(rate: rate, siblings: siblings, peak: peak)
+            guard DownloadPlan.isDripping(rate: rate, siblings: siblings, peak: peak) else { return false }
+            // Si no mejora, no sacrificar la misma conexión en cada ventana.
+            if let last = lastRescue[id]?[part], now.timeIntervalSince(last) < DownloadPlan.slowWindow * 3 { return false }
+            lastRescue[id, default: [:]][part] = now
+            return true
         }
         if dripping { return restartDripping(id, part: part, task: dataTask, context: context) }
         if part == -1 {
@@ -125,10 +129,24 @@ extension BackgroundDownloadTransport {
     /// Un pedazo que gotea se suelta y se vuelve a pedir ya, desde lo que trae, en una conexión nueva (no cuenta como intento:
     /// el servidor responde, solo que esa conexión se quedó lenta).
     func restartDripping(_ id: String, part: Int, task: URLSessionDataTask, context: Context) {
-        guard dropStream(id, part: part, task: task) != nil else { return }
+        rescueLock.lock()
+        defer { rescueLock.unlock() }
+        guard lock.withLock({ inForeground }), dropStream(id, part: part, task: task) != nil else { return }
         task.cancel()
-        DownloadTimeline.event("pedazo \(part) de \(id): goteaba, se vuelve a pedir")
-        startParts(id: id, context: lock.withLock { contexts[id] } ?? context, live: [], refill: true)
+        let slots = streamSlots(id)
+        let next = lock.withLock { () -> Context? in
+            guard var current = contexts[id], current.token == context.token,
+                  inForeground, streams[id]?[part] == nil else { return nil }
+            if streams[id]?.isEmpty != false, PartedDownload.redistributeTail(&current, index: part, slots: slots) {
+                contexts[id] = current
+                partWritten[id] = nil
+                saveContexts()
+            }
+            return current
+        }
+        guard let next else { return }
+        DownloadTimeline.event("pedazo \(part) de \(id): goteaba, se vuelve a pedir · rangos pendientes: \(next.parts?.filter { !$0.done }.count ?? 0)")
+        startParts(id: id, context: next, live: [], refill: true)
     }
 
     /// Terminó la de una pieza rápida: completa, se renombra al video; sin red, sigue por la sesión de segundo plano.

@@ -103,6 +103,9 @@ extension DS {
 
     /// El reproductor: el video en vertical, «Audio y subtítulos» (a la derecha en horizontal, bajo el video en vertical) y los controles.
     enum PlayerPanel {
+        // Una huella del arte en el vidrio y luz neutra en la selección.
+        static let neutralMix = 0.72, artWash = 0.42, selectionLight = 0.15, moonMix = 0.56
+        static let pressedScale: CGFloat = 0.985
         /// «Saltar intro» se llena mientras pasa la intro: cada cuánto da la posición el motor (entre uno y otro avanza solo con
         /// el reloj, hasta 4 de estos sin aviso antes de esperar).
         static let skipProgressStep: Double = 0.5

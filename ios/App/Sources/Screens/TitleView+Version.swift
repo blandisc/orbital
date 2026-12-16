@@ -15,9 +15,7 @@ extension TitleView {
         let code = model.recommendedLanguage
         let quality = source.qualitySummary
         let mark = LanguageFlags.flag(code) ?? languageName ?? quality.first ?? ""
-        // FC-4: en tu idioma la bandera no dice nada (solo «1080p»); sale cuando lo que suena es otro idioma.
-        let yours = code == env.services.titlePrefs.languages(for: model.metaID, settings: env.services.appSettings).prefs.wanted
-        let shown = yours && !quality.isEmpty ? Array(quality.prefix(1)) : [mark] + quality.prefix(1)
+        let shown = [LanguageFlags.flag(code) ?? languageName, quality.first].compactMap { $0 }
         return VersionSummary(compact: Text.withFlagImages(shown.joined(separator: " ")),
                               mark: Text.withFlagImages(mark),
                               spoken: ([languageName].compactMap { $0 } + quality).joined(separator: ", "),

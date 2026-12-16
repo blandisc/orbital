@@ -38,6 +38,9 @@ final class DownloadContinuation {
     /// ¿Está corriendo? (la app al irse a segundo plano no suelta el carril rápido). Pedida pero sin arrancar no cuenta: si iOS
     /// no la arranca, las descargas no se quedan en un carril que se congela con la app suspendida.
     var isRunning: Bool { task != nil }
+    var mediaActivity: Bool {
+        lastItems.contains { $0.state == .downloading || $0.state == .queued }
+    }
 
     /// Cada cambio de la cola: con algo bajando y la app a la vista, se pide la tarea; sin nada pendiente, se termina.
     func update(_ items: [DownloadItem]) {
@@ -154,7 +157,17 @@ final class DownloadContinuation {
     var onRequested: () async -> Void = {}
     var language: () -> String = { "es" }
     var isRunning: Bool { false }
+    var mediaActivity: Bool { false }
     func update(_ items: [DownloadItem]) {}
     func updateGame(_ id: String, title: String, written: Int64, expected: Int64, downloading: Bool) {}
 }
 #endif
+
+extension AppEnvironment {
+    /// El aviso de iOS vuelve a la app sin enlace. Respetar la reproducción y cualquier destino explícito.
+    func resumeMediaDownloads() {
+        guard downloadContinuation.mediaActivity, playing == nil, !ui.showingGuide,
+              ui.openTab == nil, ui.pendingTitle == nil, !ui.openRemote else { return }
+        openTab = AppEnvironment.downloadsTab
+    }
+}

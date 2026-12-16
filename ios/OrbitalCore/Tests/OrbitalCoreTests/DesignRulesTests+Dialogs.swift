@@ -100,7 +100,7 @@ extension DesignRulesTests {
         let code = file.lines.filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         XCTAssertTrue(code.contains("ChoiceSheet(card: card, floating: true)"), "la misma tarjeta de la app, flotando")
         XCTAssertTrue(code.contains("still-watching-card") && code.contains("slow-pick-card"), "las dos preguntas del reproductor son tarjetas")
-        XCTAssertTrue(code.contains("confirmStillWatching()") && code.contains("await close()") && code.contains("switchSource(to: index)"), "las mismas salidas de antes")
+        XCTAssertTrue(code.contains("confirmStillWatching()") && code.contains("await close()") && code.contains("switchSource(to: index, language: language)"), "las mismas salidas de antes")
         XCTAssertTrue(code.contains("guard dockState.slowPick != nil else { return false }"), "«¿Sigues viendo?» no se cierra tocando fuera")
         XCTAssertTrue(code.contains("ScrollView") && code.contains("ViewThatFits(in: .vertical)"), "si no cabe (horizontal, letra grande) se desplaza, nunca cortada")
         for haptic in [".sensoryFeedback", "FeedbackGenerator", "Haptics."] { XCTAssertFalse(code.contains(haptic), "el reproductor no vibra (\(haptic))") }

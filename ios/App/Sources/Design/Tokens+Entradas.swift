@@ -28,12 +28,12 @@ extension DS.Entrada {
     /// EN1: el póster grande de Para ti y el punto turquesa de «Nuevo».
     static let posterLarge: CGFloat = 168
     /// EN8: la banda; los pósters chicos de abajo, cuántos y qué tan borroso el fondo.
-    static let bandCount = 5, bandBlur: CGFloat = 40
-    /// En ancho (Mac, iPad): el arte a la izquierda y los cinco a la derecha, en esta parte del ancho y con estas columnas
+    static let bandCount = 6, bandBlur: CGFloat = 40
+    /// En ancho (Mac, iPad): el arte a la izquierda y los seis a la derecha, en esta parte del ancho y con estas columnas
     /// (a todo lo ancho el arte medía ~620 de alto en la Mac; 10 dic 2026).
     static let bandSideShare: CGFloat = 0.36, bandSideColumns = 3
     /// EN-1A: la elegida sube (pt) y las demás bajan a esta opacidad.
-    static let bandLift: CGFloat = 6, bandDim = 0.42
+    static let bandLift: CGFloat = 6, bandDim = 0.66
         /// Cuántos de cada otra fila no se repiten en la banda (los que se ven al abrirla).
         static let bandAvoid = 12
 }

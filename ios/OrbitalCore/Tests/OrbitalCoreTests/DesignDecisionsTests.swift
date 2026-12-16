@@ -16,7 +16,7 @@ extension DesignRulesTests {
             "HistoryScreen.swift",          // «Ver más»: carga la página siguiente del historial
             "GamesView.swift",              // «Ver todos»: quita el filtro en el vacío
             "Feedback.swift",               // «Ver todo»: el mismo vacío de un filtro, en toda la app
-            "SourcesSheet.swift",           // «Ver todas las versiones»: cambia la vista de la misma hoja
+            "VersionList.swift",            // «Ver todas las versiones»: cambia la vista de la misma hoja
             "SubtitlePanel+Dock.swift",     // pista de VoiceOver de la misma hoja de versiones
             "Letterboxd.swift",             // «Ver más en Letterboxd»: enlace afuera de la app
             "AdvancedFilterSheet.swift",    // «Ver más de N resultados»: el botón que aplica el filtro

@@ -25,6 +25,9 @@ struct SourcesSheet: View {
     private let metaID: String
     private let fromHere: Bool
     /// La versión del botón «Ver»: tocarla la elige, no la reproduce (26 nov).
+    private let selectedKey: String?
+    private let selectedCode: String?
+    private let cover: String?
     private let selectsOnly: Bool
 
     init(model: TitleModel, videoID: String, fromHere: Bool = false, choose: @escaping (Source, Purpose) -> Void, infuse: ((Source) -> Void)? = nil,
@@ -37,6 +40,9 @@ struct SourcesSheet: View {
         metaID = model.metaID
         self.fromHere = fromHere
         selectsOnly = videoID == model.continueVideoID
+        cover = model.poster
+        selectedKey = videoID == model.continueVideoID ? model.recommendedSource?.key : nil
+        selectedCode = videoID == model.continueVideoID ? model.recommendedLanguage : nil
     }
 
     private var prefs: Preferences { env.services.titlePrefs.languages(for: metaID, settings: env.services.appSettings).prefs }
@@ -181,7 +187,7 @@ struct SourcesSheet: View {
         let model = observer.model
         let ui = env.services.appSettings.uiLanguage
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            DSSheetHeader(title: Text("Versión"), subtitle: showsAll ? Text("Todas, por calidad · toca una")
+            DSSheetHeader(title: Text("Elegir versión"), subtitle: showsAll ? Text("Todas, por calidad · toca una")
                            // La del botón «Ver» solo se elige (26 nov); la de otro episodio arranca.
                            : selectsOnly ? Text("Toca para elegir · mantén para más") : Text("Toca para ver · mantén para más")) {
                 // Qué quiere decir cada ícono y etiqueta (⚡, ☁︎, 4K, DV, REMUX…).
@@ -239,6 +245,11 @@ struct SourcesSheet: View {
         // Sin la barra de inicio: iOS la suma al alto pedido; contada aquí también, quedaba de más al pie (58 pt en el Duo cerrado).
         .onGeometryChange(for: CGFloat.self) { $0.size.height - $0.safeAreaInsets.bottom } action: { sheetHeight = $0 }
         .modifier(VersionSheetSizing(fitted: fittedHeight))
+        .environment(\.inPlayerSheet, true)
+        .environment(\.choiceSheet, true)
+        .background { Color.clear.playerSheetGlass(in: Rectangle(), choice: true).ignoresSafeArea() }
+        .playerSheetTint(art: cover)
+        .presentationBackground(.clear)
         .task {
             model.playerOpen = { HardwareVolumeButtons.yieldsToPlayer }   // con el reproductor abierto no se revisa el audio de nada
             await model.load(onCellular: env.connectivity.isCellular)
@@ -297,15 +308,7 @@ struct SourcesSheet: View {
 
     /// V3 · el enlace del pie: «Ver todas las versiones · 34» o, ya en «Todas», volver a la lista por idioma.
     private func allLink(_ model: SourcesModel) -> some View {
-        Button { withAnimation(DS.Motion.fade) { showsAll.toggle() } } label: {
-            Label { showsAll ? Text("Ver por idioma") : Text("Ver todas las versiones · \(model.ranked.count)") }
-                icon: { Image(systemName: showsAll ? "flag" : "list.bullet") }
-                .recipe(.secondary, color: DS.textMuted)
-                .frame(maxWidth: .infinity, minHeight: DS.Size.touchTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("sources-all")
+        VersionListLink(showsAll: $showsAll, count: model.ranked.count)
     }
 
     /// V4 · la salida de la causa de una hoja vacía. «Pedir a la nube» y «Elegir otra versión» no llevan botón: lo que se
@@ -320,8 +323,13 @@ struct SourcesSheet: View {
     }
 
     /// Un renglón de la lista con su menú de mantener presionado.
-    private func versionRow(_ row: LanguageRow, _ option: VersionOption, showsLanguage: Bool, _ model: SourcesModel, _ ui: String) -> some View {
-        VersionListRow(option: option, code: row.code, uiLanguage: ui, showsLanguage: showsLanguage,
+    private func versionRow(_ row: LanguageRow, _ option: VersionOption, _ model: SourcesModel, _ ui: String) -> some View {
+        let rows = model.languageRows + model.moreLanguages
+        let picked = selectedKey.flatMap { key in model.ranked.first { $0.key == key }?.index } ?? model.recommendedIndex
+        let matching = rows.filter { $0.options.contains { $0.id == picked } }
+        let language = matching.first(where: { $0.code == selectedCode }) ?? matching.first
+        return VersionListRow(option: option, code: row.code, uiLanguage: ui,
+                       selected: option.id == picked && row.code == language?.code,
                        cloud: option.speed == .cloudMustDownload ? requestStatus(option.id) : nil,
                        service: env.services.debrid.service, action: { open(option, code: row.code) }) {
             actions(option, row, model, ui)
@@ -367,15 +375,14 @@ struct SourcesSheet: View {
             VersionYoursRefused(language: Text.withFlagImages(LanguageFlags.flagged(VersionText.inline(VersionText.name(code, ui), ui), code)),
                                 service: env.services.debrid.service)
         }
-        VersionLegend()
-        VersionLanguageList(rows: model.languageRows, uiLanguage: ui) { row, option, showsLanguage in
-            versionRow(row, option, showsLanguage: showsLanguage, model, ui)
+        VersionLanguageList(rows: model.languageRows) { row, option in
+            versionRow(row, option, model, ui)
         }
         if !model.moreLanguages.isEmpty {
             DisclosureGroup(isExpanded: $showsMore) {
                 VersionGroup {
                     ForEach(model.moreLanguages) { row in
-                        ForEach(row.options) { option in versionRow(row, option, showsLanguage: true, model, ui) }
+                        ForEach(row.options) { option in versionRow(row, option, model, ui) }
                     }
                 }
                 .padding(.top, DS.Space.s2)
@@ -384,7 +391,6 @@ struct SourcesSheet: View {
             }
             .font(DS.TextRecipe.secondary.font).foregroundStyle(DS.text)
             .padding(DS.Space.s2)
-            .dsCard(translucent: true)
             .tint(DS.textMuted)
         }
         // La de tu idioma ya va arriba («Hay latino, pero hay que pedirlo a la nube»): aquí no se repite.

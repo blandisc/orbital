@@ -27,7 +27,7 @@ extension DesignRulesTests {
         XCTAssertTrue(try text("SubtitlePanel+Rows.swift").contains(".playerSheetSelected(selected)"), "Lo elegido de «Audio y subtítulos», en turquesa")
         XCTAssertTrue(try text("EpisodesPanel.swift").contains(".playerSheetSelected(now)"), "El episodio que suena, en turquesa")
         XCTAssertTrue(try text("AllSourcesList.swift").contains(".playerSheetSelected(currentIsPlaying && source.index == current)")
-                      && text("PlayerScreen+Panel.swift").contains(".playerSheetSelected(option.id == model.source?.index)"),
+                      && text("PlayerScreen+Panel.swift").contains("selected: option.id == model.source?.index && playingCode == row.code"),
                       "«Versión»: la que ves, con el relleno de lo elegido")
         XCTAssertTrue(piece.contains(".environment(\\.inPlayerSheet, true)") && piece.contains("on && inSheet ?"),
                       "Fuera de una hoja del reproductor (Ajustes, el control remoto), lo elegido no se rellena")

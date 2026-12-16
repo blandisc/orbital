@@ -3,6 +3,7 @@ import Foundation
 /// Un título de una lista con puesto (el Top 10 de Netflix o la tendencia de una plataforma en JustWatch), ya con su IMDb.
 public struct ChartEntry: Codable, Sendable, Equatable {
     /// Vacío: un hueco (T10-1 B), un puesto que la fuente publica pero que no se encontró en IMDb.
+    public var poster: String?
     public var imdb: String
     public var title: String
     public var year: Int?
@@ -264,7 +265,7 @@ public actor Charts {
         let kind = kind == "movie" ? "movie" : "series"
         guard let platform = Self.justWatchPlatforms.first(where: { $0.brand == brand }) else { return [] }
         let country = region().uppercased()
-        return try await cached("jw2:\(country):\(brand):\(kind)", ttl: Self.justWatchTTL) { [self] in
+        return try await cached("jw3:\(country):\(brand):\(kind)", ttl: Self.justWatchTTL) { [self] in
             var entries = try await justWatchChart(package: platform.shortName, kind: kind, country: country)
             if entries.isEmpty, let other = Self.justWatchAlternates[platform.shortName] {
                 entries = try await justWatchChart(package: other, kind: kind, country: country)
@@ -300,6 +301,7 @@ public actor Charts {
             objectType
             content(country: $country, language: $language) {
               title
+              posterUrl
               originalReleaseYear
               externalIds { imdbId }
             }
@@ -317,7 +319,12 @@ public actor Charts {
             let content = edge["node"]?["content"]
             guard let title = content?["title"]?.string?.trimmingCharacters(in: .whitespaces), !title.isEmpty else { continue }
             let imdb = content?["externalIds"]?["imdbId"]?.string.flatMap { $0.range(of: #"^tt\d+$"#, options: .regularExpression) != nil ? $0 : nil }
-            out.append(ChartEntry(imdb: imdb ?? "", title: title, year: content?["originalReleaseYear"]?.intValue, rank: i + 1))
+            var entry = ChartEntry(imdb: imdb ?? "", title: title, year: content?["originalReleaseYear"]?.intValue, rank: i + 1)
+            if let path = content?["posterUrl"]?.string, path.hasPrefix("/poster/") {
+                entry.poster = "https://images.justwatch.com" + path.replacingOccurrences(of: "{profile}", with: "s592")
+                    .replacingOccurrences(of: "{format}", with: "webp")
+            }
+            out.append(entry)
         }
         return out
     }
@@ -369,6 +376,7 @@ public extension ChartEntry {
 
 /// T10-1 B: un puesto del Top 10 que no se pudo abrir (sin IMDb), con su nombre: como `gaps` de `/api/foryou/list` en la TV.
 public struct ChartGap: Codable, Sendable, Equatable, Hashable {
+    public var poster: String?
     public var rank: Int, title: String, kind: String
-    public init(rank: Int, title: String, kind: String) { self.rank = rank; self.title = title; self.kind = kind }
+    public init(rank: Int, title: String, kind: String, poster: String? = nil) { self.poster = poster; self.rank = rank; self.title = title; self.kind = kind }
 }

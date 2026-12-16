@@ -12,7 +12,7 @@ import OrbitalModels
 ///   idioma» y, en gris al final, por qué no hay completos («Tu audio ya va en español»).
 /// - Audio: las pistas de este archivo con ✓ y, aparte, los idiomas que solo trae otra versión (antes, otra hoja encima).
 /// - Arriba, junto al «?», «Aa» abre «Cómo se ven» en la misma tarjeta: Tamaño y Tiempo con sus «−» «+» y Una línea (PF-B,
-///   Fer, 14 dic 2026: sin los circulitos del pie; la tarjeta queda para elegir idioma). De pie, «Versión» es el último renglón.
+///   Fer, 14 dic 2026: sin los circulitos del pie; la tarjeta queda para elegir idioma). Cuando hay versiones, también en vertical se eligen desde la pestaña.
 /// Sigue S1: renglones con palomita sobre la tarjeta, divididos por una raya fina; sin cápsulas ni acordeones.
 struct SubtitleDock: View {
     /// Un idioma de subtítulos (o «Apagados», con id vacío).
@@ -126,7 +126,7 @@ struct SubtitleDock: View {
         // mismo, para que todo arranque en la misma columna.
         .padding(.horizontal, DS.Space.s2)
         .padding(.vertical, DS.Space.s4)
-        .playerSheetGlass(in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous))
+        .playerSheetGlass(in: RoundedRectangle(cornerRadius: DS.PlayerPanel.radius, style: .continuous), choice: true)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("subtitle-dock-card")
         // Frotar con dos dedos: en «Cómo se ven» vuelve a la lista; en la lista cierra la tarjeta (antes cerraba el reproductor).
@@ -224,7 +224,7 @@ struct SubtitleDock: View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
             if looks { looksList } else {
                 if side == .read { readList } else { heardList }
-                // De pie, la versión del video es el último renglón (acostado ya es una pestaña de arriba: sin repetirla).
+                // Sin barra de pestañas se conserva el acceso de la lista.
                 if !videoVersion.isEmpty, tabs == nil {
                     VersionGroup(inset: DSListRow.textInset, boxed: false) {
                         DSListRow(lead: .symbol(DS.Symbol.videoVersion), title: Text("Versión"), detail: Text.flagged(videoVersion),

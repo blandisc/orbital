@@ -38,7 +38,7 @@ final class PlayerStuckUITests: XCTestCase {
         button(app, "player-more").tap()
         XCTAssertTrue(app.buttons["player-versions"].waitForExistence(timeout: 5), "«Versión» en el «⋯» mientras carga")
         app.buttons["player-versions"].tap()
-        app.buttons["Todas las fuentes"].tap()
+        app.buttons["sources-all"].tap()
         shot("s2-versiones")
         // Otra que ya está en Real-Debrid («4K · DV · 16.6 GB»): se abre su renglón y «Cambiar a esta».
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "4K · DV · 16.6 GB")).firstMatch
@@ -109,13 +109,13 @@ final class PlayerStuckUITests: XCTestCase {
         let done = app.buttons["subtitle-dock-done"]
         XCTAssertTrue(done.waitForHittable(timeout: 5))
         let screen = app.windows.firstMatch.frame
-        let last = app.buttons["player-version"]
-        /// El renglón de abajo («Versión») contra la orilla de abajo (con el área segura y el margen, ~50).
+        let last = app.buttons["subtitle-dock-version-tab"]
+        let card = app.descendants(matching: .any)["subtitle-dock-card"]
         func checkBottom(_ step: String) {
             app.waitForSettled(timeout: 5)
             last.waitForHittable(timeout: 3)
             shot(step)
-            let gap = screen.maxY - last.frame.maxY
+            let gap = screen.maxY - card.frame.maxY
             print("hueco abajo (\(step)): \(gap)")
             XCTAssertTrue(last.isHittable, "\(step): el panel se ve entero")
             XCTAssertLessThan(gap, 80, "\(step): el panel abajo, sin espacio muerto")
@@ -126,7 +126,7 @@ final class PlayerStuckUITests: XCTestCase {
         row("Apagados").tap(); checkBottom("d2-apagados")
         row("Español").tap(); checkBottom("d3-espanol")
         XCTAssertTrue(app.buttons["subtitle-dock-looks"].exists, "«Aa» (Tamaño y Tiempo) a la vista, sin abrir nada")
-        last.tap(); _ = app.buttons["version-back"].waitForHittable(timeout: 5); shot("d4-version")
-        app.buttons["version-back"].tap(); checkBottom("d5-de-vuelta")
+        last.tap(); XCTAssertTrue(app.buttons["sources-all"].waitForHittable(timeout: 5)); shot("d4-version")
+        app.buttons["subtitle-dock-read"].tap(); checkBottom("d5-de-vuelta")
     }
 }

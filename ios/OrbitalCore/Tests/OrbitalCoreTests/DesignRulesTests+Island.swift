@@ -111,3 +111,19 @@ extension DesignRulesTests {
         }
     }
 }
+
+extension DesignRulesTests {
+    func testOrbitalPanelAndDownloads() throws {
+        func read(_ path: String) throws -> String {
+            try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/" + path + ".swift"))
+        }
+        let top = try read("Screens/HomeTopTen")
+        XCTAssertTrue(top.contains("poster: g.poster") && top.contains("LazyHStack(alignment: .top"))
+        XCTAssertTrue(try read("Design/Tokens+Entradas").contains("bandCount = 6"))
+        XCTAssertTrue(try read("Design/VersionList").contains("DSListRow(lead: .flag(code)"))
+        XCTAssertTrue(try read("Screens/SourcesSheet").contains(".playerSheetTint(art: cover)"))
+        XCTAssertTrue(try read("Screens/RootView").contains("env.resumeMediaDownloads()"))
+        XCTAssertTrue(try read("Platform/DownloadContinuation").contains("guard downloadContinuation.mediaActivity, playing == nil"))
+        XCTAssertTrue(try read("Screens/TitleView+Version").contains("[LanguageFlags.flag(code) ?? languageName, quality.first]"))
+    }
+}

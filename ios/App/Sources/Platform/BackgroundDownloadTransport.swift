@@ -50,6 +50,9 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
     var contexts: [String: Context] = [:]
     /// El enlace de cada descarga mientras la app está abierta (en disco va solo su huella, `Context.url`).
     var links: [String: URL] = [:]
+    // Un cambio de carril debe ver la conexión original o todas sus sustitutas.
+    let rescueLock = NSLock()
+    var lastRescue: [String: [Int: Date]] = [:]
     var lastProgress: [String: Date] = [:]
     /// Lo bajado de cada pedazo en marcha (para el avance de todo el archivo).
     var partWritten: [String: [Int: Int64]] = [:]
@@ -401,10 +404,16 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         let task = foregroundSession.dataTask(with: request)
         task.priority = URLSessionTask.highPriority   // la pediste tú: no cede ante lo de fondo
         task.taskDescription = "\(id)#\(token)#\(i)"
-        lock.withLock {
+        let accepted = lock.withLock { () -> Bool in
+            guard contexts[id]?.token == token, streams[id]?[i] == nil,
+                  let parts = contexts[id]?.parts, parts.indices.contains(i), !parts[i].done,
+                  parts[i].start == part.start, parts[i].end == part.end,
+                  !inPlace || (parts[i].got ?? 0) == have else { return false }
             streams[id, default: [:]][i] = Stream(task: task, handle: handle, got: have)
             partWritten[id, default: [:]][i] = have
+            return true
         }
+        guard accepted else { task.cancel(); try? handle.close(); return }
         task.resume()
     }
 
@@ -414,6 +423,7 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
         let stopped = lock.withLock { () -> [Stream] in
             let all = streams[id] ?? [:]
             streams[id] = nil
+            lastRescue[id] = nil
             hungry.remove(id)
             if contexts[id]?.layout == Self.inPlace {
                 for (i, stream) in all where i >= 0 { contexts[id]?.parts?[i].got = stream.got }
@@ -469,7 +479,9 @@ final class BackgroundDownloadTransport: NSObject, DownloadTransport, URLSession
 
     /// La app se ve (o se va): cada archivo por pedazos cambia de carril desde donde iba.
     func setForeground(_ value: Bool) async {
-        let changed = lock.withLock { () -> Bool in defer { inForeground = value }; return inForeground != value }
+        let changed = rescueLock.withLock {
+            lock.withLock { () -> Bool in defer { inForeground = value }; return inForeground != value }
+        }
         guard changed else { return }
         if !value {
             let singles = lock.withLock { contexts.filter { $0.value.fastSingle == true && streams[$0.key]?[-1] != nil } }

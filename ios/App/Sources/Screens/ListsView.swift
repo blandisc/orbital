@@ -55,7 +55,7 @@ struct ListsView: View {
 
     /// Las filas de arriba: las generales menos la que se volvió la banda (EN8), para no salir dos veces.
     private var rowShelves: [ShelfPlan] {
-        let band = ForYouBand.items(model, plans: generalShelves).count >= 2 ? ForYouBand.source(generalShelves)?.id : nil
+        let band = ForYouBand.items(model, plans: generalShelves).count == DS.Entrada.bandCount ? ForYouBand.source(generalShelves)?.id : nil
         return generalShelves.filter { $0.id != band }
     }
 
@@ -200,7 +200,7 @@ struct ListsView: View {
                     ShelfStack(lazy: Self.lazyShelves, spacing: DS.Layout.betweenSubsections) {
                     ForEach(Array(rowShelves.enumerated()), id: \.element.id) { i, plan in
                         if !Self.hide("rows") { shelf(plan, index: i).entrance("shelf:" + plan.id, order: i).id(plan.id).perfTag("paraTi.shelf") }   // entran escalonados
-                        if i == 0, !Self.hide("band") { ForYouBand(model: model, plans: generalShelves) }   // EN8: una banda con atmósfera, una por pantalla
+                        if i == 0, !Self.hide("band") { ForYouBand(model: model, plans: generalShelves).id("band") }   // EN8: una banda con atmósfera, una por pantalla
                         // «Lo más popular hoy», una franja más (BX, Fernando, 9 nov 2026): después de la segunda, no arriba.
                         // La saga va antes de «Lo más popular hoy» si les toca el mismo estante: así el Top 10 queda entre la saga
                         // y «Llega pronto» (crítica del 4 dic 2026: con pocas filas salían pegadas).

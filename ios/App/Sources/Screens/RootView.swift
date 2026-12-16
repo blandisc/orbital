@@ -10,6 +10,7 @@ struct RootView: View {
     private let ui = AppEnvironment.shared.ui
     @State private var session: ModelObserver<SessionModel>
     @State private var services: ModelObserver<Services>
+    @State private var returnedFromBackground = false
     @Environment(\.scenePhase) private var scenePhase
 
     /// La entrada de la app: solo al arrancar en frío (cada arranque arma una raíz nueva). En modo demo, solo con
@@ -194,7 +195,8 @@ struct RootView: View {
             // pantalla bloqueada siguen a la TV si cambias de capítulo justo después (26 nov: «tengo que volver a entrar»).
             if phase == .background, env.tvNow.now != nil { TVKeepFresh.start(env.tvNow) }
             else if phase != .inactive { TVKeepFresh.stop(); env.tvNow.setActive(phase == .active) }
-            if phase == .background { foreground.wentToBackground() }
+            if phase == .background { returnedFromBackground = true; foreground.wentToBackground() }
+            if phase == .active, returnedFromBackground { returnedFromBackground = false; env.resumeMediaDownloads() }
             if phase == .active { GamePlayingActivity.endLeftovers()   // JG-A: apaga la de una versión anterior que se quedó prendida
                 // De vuelta a la app con el Duo abierto: el giro se suelta otra vez y la ventana se vuelve a medir. Acostado, al salir y
                 // volver ya de pie, seguía en horizontal y unas piezas se acomodaban y otras no (Fer, 11 dic 2026).

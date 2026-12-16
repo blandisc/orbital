@@ -25,7 +25,7 @@ struct EntradaPoster: View {
     }
 }
 
-/// EN8 en el Móvil (BM-1): la película enfocada grande arriba en 16:9 con su logo (tocarla abre su ficha); abajo, los cinco
+/// EN8 en el Móvil (BM-1): la película enfocada grande arriba en 16:9 con su logo (tocarla abre su ficha); abajo, los seis
 /// pósters chicos para pasar con el pulgar. El fondo es esa película borrosa y oscura (sin color agregado). Una por pantalla.
 struct AtmosphereBand: View {
     let items: [Suggestion]
@@ -55,8 +55,9 @@ struct AtmosphereBand: View {
                     }
                 } else {
                     swipeableHero(current, count: shown.count)
-                    // Los cinco llenan el ancho (Fernando, 3 dic 2026: «solamente aparecen 1, 2, 3, 4, 5 abajo, no se llena todo»).
+                    // Los seis llenan el ancho (Fernando, 3 dic 2026: «solamente aparecen 1, 2, 3, 4, 5 abajo, no se llena todo»).
                     HStack(spacing: DS.Space.s2) { thumbs(shown, from: 0, count: shown.count) }
+                        .padding(.top, DS.Entrada.bandLift)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,14 +76,14 @@ struct AtmosphereBand: View {
                 .verticalFade(DS.Entrada.bandFade)
                 .accessibilityHidden(true)
             }
-            .animation(DS.Motion.base(reduceMotion), value: index)
+            .animation(DS.Motion.spring(reduceMotion), value: index)
             .dsFeedback(.selection, trigger: index)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("atmosphere-band")
         }
     }
 
-    /// Deslizar el arte grande pasa entre las cinco (lo natural en el iPhone).
+    /// Deslizar el arte grande pasa entre las seis (lo natural en el iPhone).
     private func swipeableHero(_ current: Suggestion, count: Int) -> some View {
         hero(current)
             .simultaneousGesture(DragGesture(minimumDistance: DS.Space.s6).onEnded { g in
@@ -103,8 +104,9 @@ struct AtmosphereBand: View {
                     .shadow(DS.Elevation.medium.color(i == index ? DS.scrim : .clear))
                     .offset(y: i == index ? -DS.Entrada.bandLift : 0)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(MediaPress())
             .accessibilityLabel(Text(verbatim: titleName(s.title, id: s.imdb, kind: s.kind)))
+            .accessibilityIdentifier("band-thumb-\(i)")
             .accessibilityAddTraits(i == index ? .isSelected : [])
         }
     }

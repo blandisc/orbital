@@ -87,7 +87,7 @@ extension PlayerScreen {
             openVersion: dockHasVersions(model) ? { withAnimation(DS.Motion.base(reduceMotion)) { dockState.dockPage = .version } } : nil,
             done: close, language: ui,
             side: Binding(get: { dockState.dockSide }, set: { dockState.dockSide = $0 }),
-            tabs: landscape ? AnyView(dockTabs(model)) : nil,
+            tabs: landscape || dockHasVersions(model) ? AnyView(dockTabs(model)) : nil,
             help: AnyView(LessonHelpButton(lesson: "idioma", step: 3, label: "¿Cómo cambio el idioma?")),
             onNeed: { need in
                 guard !landscape, !dockPinned, dockState.dockPage == .media, dockState.dockNeed != need else { return }

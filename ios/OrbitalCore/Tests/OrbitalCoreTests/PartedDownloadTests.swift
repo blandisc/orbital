@@ -110,3 +110,21 @@ final class PartedDownloadTests: XCTestCase {
         XCTAssertEqual(store.load()["a"], expected)
     }
 }
+
+extension PartedDownloadTests {
+    func testRedistributeOnlyTheSlowTailWithoutLosingBytes() throws {
+        var parts = PartedDownload.split(240_000_000)
+        for i in parts.indices where i != 2 { parts[i].done = true }
+        parts[2].got = 13_000_001
+        var context = PartedDownload.Context(file: "a", url: "b", parts: parts, layout: PartedDownload.inPlace)
+        XCTAssertFalse(PartedDownload.redistributeTail(&context, index: 2, slots: 1))
+        XCTAssertTrue(PartedDownload.redistributeTail(&context, index: 2, slots: 4))
+        let result = try XCTUnwrap(context.parts)
+        XCTAssertEqual(result.filter { !$0.done }.count, 4)
+        XCTAssertEqual(result[2].got, 13_000_001)
+        XCTAssertEqual(result.filter { !$0.done }.reduce(Int64(0)) { $0 + $1.size - ($1.got ?? 0) }, 34_999_999)
+        for (a,b) in zip(result, result.dropFirst()) { XCTAssertEqual(a.end + 1, b.start) }
+        XCTAssertEqual(result.last?.end, 239_999_999)
+        XCTAssertFalse(PartedDownload.redistributeTail(&context, index: 2, slots: 4))
+    }
+}

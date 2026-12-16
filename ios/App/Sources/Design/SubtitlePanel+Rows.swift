@@ -65,7 +65,7 @@ struct DSListRow: View {
             }
         }
         .padding(.horizontal, DS.Space.s2)
-        // CL-C: lo elegido, con un relleno turquesa suave además de la palomita.
+        // La luz acompaña la palomita, sin cambiar el tamaño de la fila.
         .playerSheetSelected(selected)
         .accessibilityElement(children: .contain)
     }
@@ -73,7 +73,7 @@ struct DSListRow: View {
     /// El ícono, el nombre y su segunda línea (y la palomita): un botón si hace algo; si no, solo dice.
     @ViewBuilder private var main: some View {
         if let action, !dimmed {
-            Button(action: action) { label }.buttonStyle(.plain).modifier(SpokenRow(row: self))
+            Button(action: action) { label }.buttonStyle(MediaPress()).modifier(SpokenRow(row: self))
         } else {
             label.modifier(SpokenRow(row: self))
         }
@@ -89,7 +89,7 @@ struct DSListRow: View {
                         .lineLimit(typeSize.isAccessibilitySize ? 4 : 2).fixedSize(horizontal: false, vertical: true)
                 }
             }
-        } trailing: { if trailing == nil { markView } }
+        } trailing: { if trailing == nil || selected { markView } }
         .contentShape(Rectangle())
     }
 
@@ -126,6 +126,17 @@ struct DSListRow: View {
         }
         .frame(width: DS.PlayerPanel.rowMark)
         .accessibilityHidden(true)
+    }
+}
+
+/// La presión sigue al dedo y cede al soltar o empezar a desplazar la lista.
+struct MediaPress: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduce ? DS.PlayerPanel.pressedScale : 1)
+            .opacity(configuration.isPressed ? DS.Opacity.dimmed : 1)
+            .animation(configuration.isPressed ? DS.Motion.fast(reduce) : DS.Motion.spring(reduce), value: configuration.isPressed)
     }
 }
 
@@ -212,10 +223,10 @@ struct DockTabs: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(alignment: .top, spacing: DS.Space.s4) {
+        HStack(alignment: .top, spacing: DS.Space.s2) {
             ForEach(tabs) { tab in
                 let on = selection == tab.id
-                Button { withAnimation(DS.Motion.base(reduceMotion)) { selection = tab.id } } label: {
+                Button { withAnimation(DS.Motion.spring(reduceMotion)) { selection = tab.id } } label: {
                     VStack(alignment: .leading, spacing: DS.Space.s1) {
                         Text(tab.label).recipe(.labelLarge, color: on ? DS.text : DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.statScale)
                         if showsDetail, let detail = tab.detail {
@@ -233,7 +244,7 @@ struct DockTabs: View {
                     .frame(minHeight: DS.Size.touchTarget)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MediaPress())
                 .pointerHover(.highlight)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(tab.label))
@@ -255,7 +266,7 @@ struct DockTopBar: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: DS.Space.s2) { tabs; Spacer(minLength: DS.Space.s2); actions }
+            HStack(alignment: .center, spacing: 0) { tabs; Spacer(minLength: DS.Space.s1); actions }
             VStack(alignment: .leading, spacing: DS.Space.s1) { HStack(spacing: DS.Space.s2) { Spacer(minLength: 0); actions }; tabs }
         }
     }

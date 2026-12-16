@@ -262,13 +262,14 @@ struct ForYouBand: View {
     /// otra fila, al final). Sin ánimo («Lo que todos están viendo»), lo que no se repite y, al final, lo que sí.
     ///
     /// Motor fresco (MO, 7 dic 2026): sin lo que ya viste; el ánimo cambia por turno (`Motor.pickMood`, nunca el del turno
-    /// anterior) y dentro del ánimo rota con el cansancio (`Motor.bandItems`), no siempre los primeros cinco. El turno, el
+    /// anterior) y dentro del ánimo rota con el cansancio (`Motor.bandItems`), no siempre los primeros seis. El turno, el
     /// cansancio y lo visto los calcula el modelo al cargar (con TV, el turno de la TV).
     static func pick(_ model: ParaTiModel, plans: [ShelfPlan]) -> (mood: Mood?, items: [Suggestion]) {
         guard let source = source(plans) else { return (nil, []) }
         let elsewhere = model.visibleShelves.filter { $0.id != source.id }
         let taken = Set(elsewhere.flatMap { model.items(for: $0).prefix(DS.Entrada.bandAvoid).map(\.imdb) })
-        let all = model.items(for: source).filter { !$0.wide.isEmpty && !model.motorWatched.contains($0.motorID) }
+        var seen = Set<String>()
+        let all = model.items(for: source).filter { !$0.wide.isEmpty && !model.motorWatched.contains($0.motorID) && seen.insert($0.imdb).inserted }
         let fresh = all.filter { !taken.contains($0.imdb) }
         let moods = Mood.allCases.filter { m in
             fresh.filter(m.fits).count >= DS.Entrada.moodMinimum && all.filter(m.fits).count >= DS.Entrada.bandCount
@@ -277,7 +278,10 @@ struct ForYouBand: View {
         if let id = Motor.pickMood(moods.map(\.id), turn: turn), let mood = moods.first(where: { $0.id == id }) {
             return (mood, Motor.bandItems(all.filter(mood.fits), taken: taken, turn: turn, fatigue: fatigue, count: DS.Entrada.bandCount, away: away))
         }
-        return (nil, Motor.bandItems(all, taken: taken, turn: turn, fatigue: fatigue, count: DS.Entrada.bandCount, away: away))
+        let extra = all.count < DS.Entrada.bandCount ? elsewhere.flatMap { model.items(for: $0) }.filter {
+            !$0.wide.isEmpty && !model.motorWatched.contains($0.motorID) && seen.insert($0.imdb).inserted
+        } : []
+        return (nil, Motor.bandItems(all + extra, taken: taken, turn: turn, fatigue: fatigue, count: DS.Entrada.bandCount, away: away))
     }
     static func items(_ model: ParaTiModel, plans: [ShelfPlan]) -> [Suggestion] { pick(model, plans: plans).items }
 
@@ -308,7 +312,7 @@ struct ForYouBand: View {
     var body: some View {
         let _ = model.track()
         let (mood, items) = Self.pick(model, plans: plans)
-        if items.count >= 2 {
+        if items.count == DS.Entrada.bandCount {
             AtmosphereBand(items: items, eyebrow: mood?.eyebrow ?? Text("Lo que todos están viendo"), title: Text("Para esta noche"))
                 .onAppear { model.noteShown("band", ids: items.map(\.imdb)) }   // cansa para el siguiente turno
         }

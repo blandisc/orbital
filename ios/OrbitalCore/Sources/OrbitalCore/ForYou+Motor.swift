@@ -59,6 +59,6 @@ extension ForYou {
         var entries: [ChartEntry] = []
         if let charts, listID == "chart:netflix" { entries = await Self.orEmpty("Top 10 de Netflix") { try await charts.netflix(kind: kind) } }
         if let charts, let p = Charts.justWatchPlatforms.first(where: { "jw:\($0.brand)" == listID }) { entries = await Self.orEmpty("Top de \(p.brand)") { try await charts.justWatch(brand: p.brand, kind: kind) } }
-        return entries.filter(\.isGap).map { ChartGap(rank: $0.rank, title: $0.title, kind: kind) }
+        return entries.filter(\.isGap).map { ChartGap(rank: $0.rank, title: $0.title, kind: kind, poster: $0.poster) }
     }
 }
