@@ -53,23 +53,36 @@ struct EpisodePickerSheet: View {
 
     private func row(_ seasons: [Season], _ episode: Episode) -> some View {
         let current = episode.id == currentVideoID
-        return Button {
-            if let s = seasons.first(where: { $0.season == season }) { play(s, episode); dismiss() }
-        } label: {
-            HStack(spacing: DS.Space.s2) {
-                PosterView(url: episode.thumbnail, title: episode.title, aspect: DS.Poster.stillAspect).frame(width: DS.Poster.railWidth)
-                VStack(alignment: .leading, spacing: DS.Space.s1) {
-                    Text(verbatim: "\(episode.episode) · \(episode.title)").recipe(.cardTitle).lineLimit(2)
-                    if current { Text("En la TV ahora").recipe(.caption, color: DS.live) }
-                    else if !episode.overview.isEmpty { Text(verbatim: episode.overview).recipe(.caption, color: DS.textMuted).lineLimit(2) }
+        return HStack(spacing: DS.Space.s2) {
+            PosterView(url: episode.thumbnail, title: episode.title, aspect: DS.Poster.stillAspect)
+                .frame(width: DS.Poster.railWidth)
+                .contentShape(Rectangle())
+                .onTapGesture { playEpisode(seasons, episode) }
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                Button { playEpisode(seasons, episode) } label: {
+                    VStack(alignment: .leading, spacing: DS.Space.s1) {
+                        Text(verbatim: "\(episode.episode) · \(episode.title)").recipe(.cardTitle).lineLimit(2)
+                        if current { Text("En la TV ahora").recipe(.caption, color: DS.live) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                Spacer(minLength: 0)
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Ponerlo en la TV"))
+                .accessibilityIdentifier("episode-\(episode.id)")
+                if !episode.overview.isEmpty {
+                    FoldingText(text: episode.overview, lines: 2, recipe: .caption, color: DS.textMuted,
+                                identifier: "episode-synopsis-more")
+                }
             }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .listRowBackground(current ? DS.live.opacity(DS.Opacity.selectedFill) : Color.clear)
-        .accessibilityHint(Text("Ponerlo en la TV"))
-        .accessibilityIdentifier("episode-\(episode.id)")
+    }
+
+    private func playEpisode(_ seasons: [Season], _ episode: Episode) {
+        guard let selected = seasons.first(where: { $0.season == season }) else { return }
+        play(selected, episode)
+        dismiss()
     }
 }

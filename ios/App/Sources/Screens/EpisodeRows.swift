@@ -59,11 +59,11 @@ struct EpisodeRowView: View {
                         .font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text).lineLimit(1)
                     if let code = row.foreignLanguage { DSLanguageMark(code: code, uiLanguage: uiLanguage) }   // R4: el idioma colado
                     if hasStatus { status.font(inProgress ? DS.TextRecipe.badge.font : DS.TextRecipe.caption.font).foregroundStyle(inProgress ? ink : DS.textMuted) }
-                    if !row.overview.isEmpty { Text(row.overview).font(DS.TextRecipe.caption.font).foregroundStyle(DS.textFaint).lineLimit(2) }
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            episodeSynopsis
             // Lo mismo que el renglón del iPhone, fuera del botón que reproduce: las estrellas del que viste y el «⋯» con el
             // avance de la descarga (antes la tarjeta del iPad y la Mac no tenía ni el uno ni el otro; revisión del 30 nov 2026).
             HStack(spacing: DS.Space.s2) {
@@ -83,47 +83,31 @@ struct EpisodeRowView: View {
         // El botón de descargar va junto, no dentro, del que reproduce: anidados, tocar la flecha ponía el episodio.
         // Miniatura, texto y estado en una misma línea central: el estado siempre cae en la misma columna.
         HStack(alignment: .center, spacing: DS.Space.s2) {
-            Button(action: play) {
-                HStack(alignment: .center, spacing: DS.Space.s2) {
-                    ZStack(alignment: .bottom) {
-                        PosterView(url: row.thumbnail, title: "\(row.number)", aspect: DS.Poster.stillAspect).accessibilityHidden(true)
-                        if let progress = row.progress {
-                            // El que vas viendo: el ▶ sobre la imagen y la barra al doble de gruesa (O1).
-                            DSProgress(fraction: progress, height: inProgress ? DS.Space.s2 : DS.Space.s1)
-                        }
-                        if inProgress {
-                            Image(systemName: "play.fill").font(DS.TextRecipe.badge.font).foregroundStyle(DS.paper)
-                                .frame(width: DS.EpisodeRow.play, height: DS.EpisodeRow.play).glassEffect(.regular, in: Circle())
-                                .frame(maxHeight: .infinity).accessibilityHidden(true)
-                        }
-                        // Visto: la imagen se apaga y lleva un ojito (sin escribir «Visto»; la palomita va a la derecha).
-                        if row.watched {
-                            DS.scrim
-                            Image(systemName: "eye.fill").font(DS.TextRecipe.secondary.font).foregroundStyle(DS.text)
-                                .frame(maxHeight: .infinity).accessibilityHidden(true)
-                                .transition(.opacity)
-                        }
-                    }
-                    .frame(width: DS.Poster.episodeThumbWidth, height: DS.Poster.episodeThumbWidth / DS.Poster.stillAspect).clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
+            episodeThumbnail
+                .contentShape(Rectangle())
+                .onTapGesture(perform: play)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: DS.Space.s1) {
+                Button(action: play) {
                     VStack(alignment: .leading, spacing: DS.Space.s1) {
-                        // D2-B (Fer, 11 dic 2026): el título en un renglón y el idioma y lo que falta en una sola línea, así todas
-                        // las filas tienen el mismo alto.
-                        (row.hasTitle ? Text("\(row.number) · \(row.title)") : Text("Episodio \(row.number)")).font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text)
+                        (row.hasTitle ? Text("\(row.number) · \(row.title)") : Text("Episodio \(row.number)"))
+                            .font(DS.TextRecipe.labelLarge.font).foregroundStyle(DS.text)
                             .lineLimit(1).minimumScaleFactor(DS.Size.titleShrink)
                         if row.foreignLanguage != nil || hasStatus {
                             HStack(spacing: DS.Space.s1) {
-                                if let code = row.foreignLanguage { DSLanguageMark(code: code, uiLanguage: uiLanguage) }   // R4: el idioma colado
+                                if let code = row.foreignLanguage { DSLanguageMark(code: code, uiLanguage: uiLanguage) }
                                 if row.foreignLanguage != nil, hasStatus { Text(verbatim: "·").recipe(.caption, color: DS.textMuted).accessibilityHidden(true) }
                                 if hasStatus { status.font(inProgress ? DS.TextRecipe.badge.font : DS.TextRecipe.caption.font).foregroundStyle(inProgress ? ink : DS.textMuted).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink) }
                             }
                         }
-                        if !row.overview.isEmpty { Text(row.overview).font(DS.TextRecipe.caption.font).foregroundStyle(DS.textFaint).lineLimit(2) }
                     }
-                    Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                episodeSynopsis
             }
-            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
             stateIcon.frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget, alignment: .trailing)
         }
         .padding(.vertical, DS.Space.s2)
@@ -140,6 +124,35 @@ struct EpisodeRowView: View {
         }
         .opacity(row.airs == nil ? 1 : DS.Opacity.dimmed)
         .contextMenu { if row.airs == nil { actions(download: true) } }
+    }
+
+    private var episodeThumbnail: some View {
+        ZStack(alignment: .bottom) {
+            PosterView(url: row.thumbnail, title: "\(row.number)", aspect: DS.Poster.stillAspect)
+            if let progress = row.progress {
+                DSProgress(fraction: progress, height: inProgress ? DS.Space.s2 : DS.Space.s1)
+            }
+            if inProgress {
+                Image(systemName: "play.fill").font(DS.TextRecipe.badge.font).foregroundStyle(DS.paper)
+                    .frame(width: DS.EpisodeRow.play, height: DS.EpisodeRow.play).glassEffect(.regular, in: Circle())
+                    .frame(maxHeight: .infinity)
+            }
+            if row.watched {
+                DS.scrim
+                Image(systemName: "eye.fill").font(DS.TextRecipe.secondary.font).foregroundStyle(DS.text)
+                    .frame(maxHeight: .infinity)
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: DS.Poster.episodeThumbWidth, height: DS.Poster.episodeThumbWidth / DS.Poster.stillAspect)
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
+    }
+
+    @ViewBuilder private var episodeSynopsis: some View {
+        if !row.overview.isEmpty {
+            FoldingText(text: row.overview, lines: 2, recipe: .caption, color: DS.textMuted,
+                        tint: ink, identifier: "episode-synopsis-more")
+        }
     }
 
     /// Lo que se puede hacer con un episodio: en el «⋯» de su renglón (a la vista) y al mantenerlo presionado.

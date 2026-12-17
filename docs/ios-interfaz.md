@@ -2156,7 +2156,7 @@ No se arregla la ficha moviendo márgenes sueltos: se cambia la receta y sus nú
 
 Fernando: «un texto corto… que si le picas más, no sale más, que no aparezca… que sea inteligente». Ningún «más» se decide
 por número de letras: todo texto plegable usa `FoldingText`, que mide el texto completo contra el que se ve y solo pone
-«más» si de verdad se corta (la sinopsis en iPhone, iPad y Mac; la biografía de una persona ya medía así). La TV corta la
+«más» si de verdad se corta (la sinopsis en iPhone, iPad y Mac; la biografía de una persona ya medía así). El botón de la sinopsis de un episodio abre el texto en el mismo renglón sin iniciar la reproducción (`testEpisodeSynopsisOpensWithoutPlaying`). La TV corta la
 sinopsis a tres renglones sin «más».
 
 ### Pantalla ancha: la orilla crece y las filas tienen flechas (18 nov 2026)

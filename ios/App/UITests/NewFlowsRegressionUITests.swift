@@ -229,6 +229,19 @@ final class NewFlowsRegressionUITests: XCTestCase {
         XCTAssertTrue(any("repisa-moment").waitForExistence(timeout: 10), "a la repisa")
     }
 
+    func testEpisodeSynopsisOpensWithoutPlaying() {
+        launch(tab: 2, ["-demo-title", "series:tt0386676"])
+        let disclosure = app.buttons.matching(identifier: "episode-synopsis-more").firstMatch
+        scrollTo(disclosure)
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 10))
+        XCTAssertEqual(disclosure.label, "más")
+        disclosure.tap()
+        XCTAssertEqual(disclosure.label, "menos")
+        shot("sinopsis-episodio-completa")
+        disclosure.tap()
+        XCTAssertEqual(disclosure.label, "más")
+    }
+
     /// En la ficha de una serie, marcar un episodio abre «¿Cuándo la viste?»; si faltan los anteriores, pregunta si también
     /// los marca. Luego la temporada completa con «Cuando salió cada episodio».
     func testMarcarEpisodioYTemporada() {
