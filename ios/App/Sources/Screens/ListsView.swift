@@ -55,7 +55,13 @@ struct ListsView: View {
     /// Las filas de arriba: las generales menos la que se volvió la banda (EN8), para no salir dos veces.
     private var rowShelves: [ShelfPlan] {
         let band = ForYouBand.items(model, plans: generalShelves).count == DS.Entrada.bandCount ? ForYouBand.source(generalShelves)?.id : nil
-        return generalShelves.filter { $0.id != band }
+        let rows = generalShelves.filter { $0.id != band }
+        // Al pasar de tendencias a una selección temática, la fuente sigue accesible sin mover la primera fila.
+        if let source = generalShelves.first(where: { $0.id == band }),
+           rows.isEmpty || model.exploration.journey?.scene != nil {
+            return rows + [source]
+        }
+        return rows
     }
 
     /// Si un estante es una lista tuya, de dónde: tu watchlist, tus series y tus listas son de Trakt; los catálogos de tus

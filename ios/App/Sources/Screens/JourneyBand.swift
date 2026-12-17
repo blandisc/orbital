@@ -40,6 +40,7 @@ struct JourneyBand: View {
                     AtmosphereBand(items: items, eyebrow: comparingNow ? Text("Comparar") : Text("Para ti"),
                                    title: comparingNow ? Text("Finalistas") : label(s.topic, in: j),
                                    selection: comparingNow ? $selected : binding)
+                        .id(items.map(\.imdb))
                         .onScrollVisibilityChange(threshold: DS.ParaTiB.coverVisibleFrom) { visible in
                             if visible {
                                 if env.ui.ratingReminderHeight > 0 { env.ui.ratingTuckRequest += 1 }
