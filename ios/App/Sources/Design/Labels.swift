@@ -165,6 +165,7 @@ struct MarqueeText: View {
     var body: some View {
         if reduceMotion {
             line.truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             // El texto completo se pinta encima de un renglón flexible. Su ancho nunca se le pide a la fila.
             line.hidden()
