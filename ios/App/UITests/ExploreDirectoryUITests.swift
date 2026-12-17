@@ -78,6 +78,14 @@ final class ExploreDirectoryUITests: XCTestCase {
         }
         XCTAssertTrue(reminder.waitForNonExistence(timeout: 3))
         capture("P12-portada")
+        let layout = app.buttons["explore-layout"].firstMatch
+        XCTAssertTrue(layout.waitForExistence(timeout: 4))
+        layout.tap()
+        XCTAssertTrue(left.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["showcase-all"].firstMatch.waitForExistence(timeout: 6))
+        layout.tap()
+        XCTAssertTrue(left.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["showcase-all"].firstMatch.waitForNonExistence(timeout: 5))
         for section in ["platforms", "genres", "studios", "awards", "years", "seasons", "collections"] {
             visible("explore-" + section).tap()
             if section != "collections" {
@@ -93,6 +101,7 @@ final class ExploreDirectoryUITests: XCTestCase {
                     XCTAssertEqual(a.width, b.width, accuracy: 1, section)
                     XCTAssertFalse(a.intersects(b), section)
                 }
+                if section == "platforms" { capture("P12-platforms") }
                 if section == "years" {
                     let decade = app.buttons["explore-decade-1990"]
                     XCTAssertTrue(decade.waitForExistence(timeout: 4))
@@ -160,7 +169,13 @@ final class ExploreDirectoryUITests: XCTestCase {
                     let movies = app.buttons["kind-movie"]
                     XCTAssertTrue(movies.waitForExistence(timeout: 5))
                     movies.tap()
+                    let featured = app.buttons["platform-spotlight"].firstMatch
+                    XCTAssertTrue(featured.waitForExistence(timeout: 8))
                     capture("P12-netflix-peliculas")
+                    featured.tap()
+                    XCTAssertTrue(featured.waitForNonExistence(timeout: 8))
+                    back()
+                    XCTAssertTrue(featured.waitForExistence(timeout: 8))
                     app.buttons["kind-series"].tap()
                 }
                 back()

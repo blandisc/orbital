@@ -190,7 +190,7 @@ struct ExploreReel<Route: Hashable, Label: View>: View {
 
     private var movies: [Suggestion] {
         var seen = Set<String>()
-        return items.filter { !$0.poster.isEmpty && seen.insert($0.imdb).inserted }
+        return items.filter { !$0.poster.isEmpty && seen.insert($0.motorID).inserted }
     }
 
     var body: some View {
@@ -232,7 +232,7 @@ struct ExploreReel<Route: Hashable, Label: View>: View {
             }
             label
                 .padding(DS.Space.s4)
-                .frame(maxWidth: .infinity, minHeight: wideText ? nil : height, alignment: (kind == .genre || kind == .platform) ? .bottomLeading : kind == .insignia ? .center : .leading)
+                .frame(maxWidth: .infinity, minHeight: wideText ? nil : height, alignment: kind == .genre ? .bottomLeading : (kind == .insignia || kind == .platform) ? .center : .leading)
                 .allowsHitTesting(false)
                 .background {
                     if !wideText, kind == .year, films.count == 1, let film = films.first {

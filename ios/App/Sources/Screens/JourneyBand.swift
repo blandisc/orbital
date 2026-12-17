@@ -134,14 +134,19 @@ struct JourneyBand: View {
                 DSIconButton(symbol: "chevron.backward", label: "Volver al recorrido", size: .selector, steady: true) { session.journey?.back() }
                     .accessibilityIdentifier("journey-back")
             }
-            DSIconButton(symbol: pinned ? "checkmark" : "plus", label: pinned ? "Quitar de finalistas" : "Añadir a finalistas",
-                         prominent: pinned, size: .selector, steady: true) { session.journey?.toggleFinalist() }
+            DSIconButton(asset: "Discovery/" + (pinned ? "finalist-on" : "finalist"),
+                         label: pinned ? "Quitar de finalistas" : "Añadir a finalistas", size: .selector) { session.journey?.toggleFinalist() }
                 .disabled(!pinned && session.finalists.count >= 3).accessibilityIdentifier("journey-pin")
             if !session.finalists.isEmpty {
-                Button("Comparar") { comparing = true }.dsSecondaryButton().accessibilityIdentifier("journey-compare")
+                Button { comparing = true } label: {
+                    HStack(spacing: DS.Space.s2) {
+                        Text("Comparar")
+                        Text(verbatim: String(session.finalists.count)).monospacedDigit()
+                    }
+                }.dsPrimaryButton(size: .regular).accessibilityIdentifier("journey-compare")
             } else { facts(item) }
             Spacer(minLength: 0)
-            DSIconButton(symbol: "shuffle", label: "Otra selección", size: .selector, steady: true) { session.journey?.reshuffle() }
+            DSIconButton(asset: "Discovery/" + "orbit-mix", label: "Otra selección", size: .selector) { session.journey?.reshuffle() }
                 .accessibilityIdentifier("journey-mix")
             DSMoreMenu {
                 Button("Hoy no", systemImage: "clock") { model.skipDiscovery() }
@@ -165,8 +170,16 @@ struct JourneyBand: View {
                                 PosterView(url: item.wide.isEmpty ? item.poster : item.wide, title: titleName(item.title, id: item.imdb, kind: item.kind), aspect: DS.Poster.stillAspect, bleed: true, fallback: item.poster)
                                     .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
                                     .accessibilityHidden(true)
-                                label(topic, in: j).recipe(.data, color: DS.accent)
-                                Text(verbatim: titleName(item.title, id: item.imdb, kind: item.kind)).recipe(.cardTitle)
+                                    .overlay(alignment: .bottomLeading) {
+                                        SceneMark(item: item, name: titleName(item.title, id: item.imdb, kind: item.kind))
+                                            .frame(maxWidth: DS.ExploreCover.feature, maxHeight: DS.Size.touchTarget, alignment: .bottomLeading)
+                                            .padding(DS.Space.s2).accessibilityHidden(true)
+                                    }
+                                HStack(spacing: DS.Space.s1) {
+                                    label(topic, in: j).recipe(.data, color: DS.accent)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "arrow.up.right").foregroundStyle(DS.accent).accessibilityHidden(true)
+                                }
                             }
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
@@ -174,6 +187,8 @@ struct JourneyBand: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(DSPressStyle(media: true))
+                        .accessibilityLabel(Text(verbatim: titleName(item.title, id: item.imdb, kind: item.kind)))
+                        .accessibilityValue(label(topic, in: j))
                         .accessibilityIdentifier("journey-path-\(index)")
                     }
                 }
@@ -260,4 +275,66 @@ private enum JourneyReason {
         "tt11280740": "Los empleados de una oficina dejan sus recuerdos personales en el ascensor.",
         "tt0068646": "Una familia se enfrenta al costo de heredar el poder."
     ]
+}
+
+/// La obra enfocada puede llegar de Trakt sin rótulo local. Consultar solo esa ficha, nunca las miniaturas.
+struct SceneMark: View {
+    let item: Suggestion
+    let name: String
+    @Environment(\.titleName) private var titleName
+    @Environment(AppEnvironment.self) private var env
+    @State private var graphic: UIImage?
+    @State private var brighten = false
+    @State private var showPoster = false
+
+    private var asset: String? {
+        guard item.imdb == "tt0816692", Artwork.sameLetters(name, "Interestelar") else { return nil }
+        return "interestelar"
+    }
+
+    var body: some View {
+        Group {
+            if let asset {
+                Image(decorative: "Discovery/" + asset).resizable().scaledToFit()
+            } else if let graphic {
+                Image(uiImage: graphic).resizable().scaledToFit().brightness(brighten ? 1 : 0)
+            } else if showPoster {
+                PosterView(url: item.poster, title: name, whole: true, decorative: true)
+                    .frame(width: DS.Poster.nowPlayingWidth).accessibilityHidden(true)
+            } else { Color.clear }
+        }
+        .shadow(DS.Elevation.medium)
+        .accessibilityLabel(Text(verbatim: name))
+        .task(id: item.logo) {
+            guard asset == nil else { return }
+            showPoster = false
+            let supplied = titleName.logo(item.logo, for: item.title, id: item.imdb, kind: item.kind)
+            if await render(supplied) { return }
+            if env.services.tmdb.configured, item.imdb.hasPrefix("tt"), !Task.isCancelled {
+                do {
+                    if let details = try await env.services.tmdb.find(imdb: item.imdb, kind: item.kind),
+                       details.imdb == item.imdb, !Task.isCancelled {
+                        let local = titleName.logo(details.localLogo, for: details.title, id: item.imdb, kind: item.kind)
+                        if local != supplied, await render(local) { return }
+                    }
+                } catch { if !Task.isCancelled { Log.swallowed(error, where: "SceneMark") } }
+            }
+            // Solo en una escena sin nombre impreso: el arte original antes que repetir el título en letra.
+            let original = Artwork.logoURL(metaID: item.imdb)
+            if original != supplied, await render(original) { return }
+            if !Task.isCancelled { showPoster = true }
+        }
+    }
+
+    private func render(_ address: String?) async -> Bool {
+        guard !Task.isCancelled, let address, let url = URL(string: address) else { return false }
+        let image: UIImage?
+        if let cached = LogoTrim.cached(url) { image = cached } else { image = await LogoTrim.load(url) }
+        guard let image, !Task.isCancelled else { return false }
+        let dark = await LogoTone.isDark(url)
+        guard !Task.isCancelled else { return false }
+        brighten = dark
+        graphic = image
+        return true
+    }
 }

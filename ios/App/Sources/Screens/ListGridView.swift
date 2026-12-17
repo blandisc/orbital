@@ -112,7 +112,7 @@ struct PlatformRankingsView: View {
                     PlatformLogoTile(url: hub.logo, name: hub.name, size: DS.PlatformFan.headerLogo, radius: DS.Radius.lg, tint: tint,
                                      glow: DS.PlatformFan.headerGlow)
                 }
-                .exploreHeader(.brand, film: current.flatMap { model.items(for: $0).first })
+                .exploreHeader(.ranking, film: nil)
                 // Películas · Series: el filtro de toda la app.
                 if kinds.count > 1 {
                     DSKindFilter(kind: Binding(get: { currentKind }, set: { new in withAnimation(DS.Motion.base(reduceMotion)) { kind = new } }), includeAll: false)
@@ -153,9 +153,24 @@ struct PlatformRankingsView: View {
             DSEmptyState(symbol: "tray", title: Text("Hoy no hay ranking de este servicio."))
         }
         FilteredRanking(items: items, collections: env.collections, showsKindFilter: false) { shown in
+        if let first = shown.first {
+            let name = titleName(first.title, id: first.imdb, kind: first.kind)
+            TitleNavigationLink(route: first.route) {
+                GenreSpotlight(item: first, name: name, tint: tint)
+            }
+            .buttonStyle(DSPressStyle(media: true))
+            .accessibilityLabel(Text(verbatim: name))
+            .accessibilityValue(first.rank.map { Text("Puesto \($0)") } ?? Text(verbatim: ""))
+            .accessibilityIdentifier("platform-spotlight")
+            .padding(.horizontal, DS.Space.gutter)
+            .padding(.vertical, DS.Space.s2)
+            if first.isNew || (first.movement ?? 0) != 0 {
+                MovementBadge(movement: first.movement, isNew: first.isNew).padding(.horizontal, DS.Space.gutter)
+            }
+        }
         LazyVGrid(columns: DS.Poster.rankedColumns(spacing: DS.Space.s2), spacing: DS.Space.s6) {
             if items.isEmpty && model.isLoading(ranking: ranking) { ShelfSkeleton() }
-            ForEach(Array(shown.enumerated()), id: \.element.id) { index, s in
+            ForEach(Array(shown.enumerated().dropFirst()), id: \.element.id) { index, s in
                 TitleNavigationLink(route: s.route) {
                     RankedPosterCard(rank: s.rank ?? index + 1, title: titleName(s.title, id: s.imdb, kind: s.kind), poster: s.poster, movement: s.movement, isNew: s.isNew, tint: tint, zoom: s.route)
                 }

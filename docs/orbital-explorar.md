@@ -6,6 +6,8 @@ Esta sección actualiza las propuestas históricas de abajo. La banda de Explora
 
 En iPhone se puede recorrer una pista, volver al cartel anterior, cambiar de selección, aplazar durante un día con «Hoy no», deshacer y comparar hasta tres finalistas. «Decide por mí» respeta sus filtros al elegir entre ellos. Sin grupo suficiente se conserva la banda anterior. En TV, las conexiones se consultan en Opciones del mosaico. La comparación se hace en el teléfono.
 
+En ancho compacto, el botón de «Explorar por» alterna las portadas y los carruseles originales en un solo lugar. En ancho amplio se conservan las filas. El índice abre el destino de la sección. Las marcas reconocidas se agrupan por alias exacto. En cada ranking se conserva el mejor puesto oficial de una misma obra, y la primera visible se abre desde su escena sin repetirse en la cuadrícula. Una obra puede pertenecer a varios servicios y a varias categorías.
+
 La medición local distingue exposición, ficha, guardado, inicio, abandono temprano y reproducción sostenida. Diez minutos efectivos o terminar una pieza corta cuentan como señal de interés. Las señales permanecen en memoria hasta siete días como máximo y se pierden al salir del proceso. No equivalen a una evaluación longitudinal. Sigue pendiente comparar durante dos semanas el tiempo hasta reproducir, la reproducción sostenida y los guardados que llegan a verse frente a la selección anterior.
 
 [Informe de investigación y auditoría de UX, 16 de diciembre](orbital-descubrimiento-reporte.md). La escena con seis carteles ya existe. La primera comparación propuesta cambia la selección antes de cambiar el diseño.

@@ -29,12 +29,61 @@ public struct PlatformHub: Identifiable, Hashable, Sendable {
 }
 
 public enum PlatformPlanner {
+    /// Alias exactos. No agrupar un canal ajeno solo porque su nombre contiene una marca.
+    private static let brands: [String: String] = {
+        var names = [String: String]()
+        for p in Tmdb.platforms {
+            for alias in [p.brand, p.name] + p.aliases { names[alias.lowercased()] = p.brand }
+        }
+        for p in Charts.justWatchPlatforms {
+            names[p.brand] = p.brand
+            names[p.name.lowercased()] = p.brand
+        }
+        return names
+    }()
+
+    /// La misma lista puede llegar dos veces. Conservar su identificador de consulta y ambos tipos.
+    static func mergedPlatforms(_ lists: [ForYouList]) -> [ForYouList] {
+        var positions = [String: Int]()
+        var result = [ForYouList]()
+        for var list in lists {
+            guard list.group == .platforms else { result.append(list); continue }
+            let raw = Motor.brandOf(brand: list.brand?.trimmingCharacters(in: .whitespacesAndNewlines), source: list.id)
+            list.brand = raw.isEmpty ? nil : brands[raw.lowercased()] ?? raw
+            if list.logo?.isEmpty == true { list.logo = nil }
+            if let index = positions[list.id] {
+                if result[index].logo == nil { result[index].logo = list.logo }
+                if result[index].brand == nil { result[index].brand = list.brand }
+                if list.splitsKinds { result[index].splitsKinds = true }
+            } else {
+                positions[list.id] = result.count
+                result.append(list)
+            }
+        }
+        return result
+    }
+
+    /// Una obra por ranking. No mover los demás puestos ni perder los datos de la fila ganadora.
+    static func distinctTitles(_ rows: [Suggestion]) -> [Suggestion] {
+        var winners = [String: Int]()
+        for (index, row) in rows.enumerated() {
+            let key = row.motorID
+            guard !key.isEmpty else { continue }
+            if let old = winners[key], (rows[old].rank ?? Int.max) <= (row.rank ?? Int.max) { continue }
+            winners[key] = index
+        }
+        if winners.count == rows.count { return rows }
+        return rows.enumerated().compactMap { i, row in
+            row.motorID.isEmpty || winners[row.motorID] == i ? row : nil
+        }
+    }
+
     /// Las listas de plataformas agrupadas por marca, en el orden en que llegan (Netflix primero, como en la TV). Cada una
     /// con sus rankings de series y de películas; lo popular de TMDB solo si la marca no trae ningún ranking.
     public static func hubs(_ lists: [ForYouList]) -> [PlatformHub] {
         var order: [String] = []
         var ranked: [String: [PlatformRanking]] = [:], popular: [String: [PlatformRanking]] = [:], logos: [String: String] = [:]
-        for list in lists where list.group == .platforms {
+        for list in mergedPlatforms(lists) where list.group == .platforms {
             guard let brand = list.brand else { continue }
             if !order.contains(brand) { order.append(brand) }
             if logos[brand] == nil, let logo = list.logo { logos[brand] = logo }

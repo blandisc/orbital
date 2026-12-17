@@ -103,3 +103,32 @@ struct DoorFade: ViewModifier {
         }
     }
 }
+
+/// Si Explorar está arriba de todo (ver `ListsView.top`).
+@MainActor @Observable final class ScrollTop { var value = true }
+
+/// La sombra de arriba, solo arriba de todo: lee `ScrollTop` aquí y no en `ListsView`.
+struct TopVeil: View {
+    let top: ScrollTop
+    var body: some View { if top.value { DoorVeil() } }
+}
+
+/// La orilla del sistema se esconde arriba de todo (ahí la sombra de UX1-B hace su trabajo).
+struct TopEdge: ViewModifier {
+    let top: ScrollTop
+    func body(content: Content) -> some View { content.scrollEdgeEffectHidden(top.value, for: .top) }
+}
+
+/// La sombra de arriba de Explorar (UX1-B), que se apaga mientras la puerta del mosaico se abre.
+struct DoorVeil: View {
+    @Environment(RefreshPull.self) private var pull: RefreshPull?
+
+    var body: some View {
+        let open: CGFloat = MosaicCover.pullOpens ? ((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)) : 0
+        ArtVeil(kind: .top, at: 1, strength: .deep)
+            .frame(height: DS.ParaTiB.topScrim).ignoresSafeArea(edges: .top).allowsHitTesting(false)
+            .opacity(DS.ParaTiB.doorLeft(open))
+            // En el iPhone (pantalla completa) las barras del sistema se apagan con la puerta, siguiendo al dedo.
+            .onChange(of: open) { _, now in if !TopRow.tabsInLogoRow { DoorBars.set(1 - now) } }
+    }
+}

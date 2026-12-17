@@ -33,6 +33,8 @@ struct ListsView: View {
     @State private var top = ScrollTop()
     /// Saltos elegidos en el índice (el toque háptico es de esos, no de cada sección que pasa al deslizar).
     @State private var jumps = 0
+    @State private var rowsMode = false
+    @State private var selectedDirectory: ExploreDestination?
     /// Modo demostración (`-demo-collection`): la lista que se abre sola para las capturas.
     @State private var demoCollection: CollectionRoute?
     @State private var openSaga: TitleRoute?   // una parte de la saga (SG-E)
@@ -126,7 +128,7 @@ struct ListsView: View {
         }
         if let name = Demo.section, let section = CollectionSection.allCases.first(where: { "\($0)" == name }) {
             _ = await Task.nap(for: .seconds(3))   // Demo: espera a que carguen las capturas
-            restReady = true; jump.go(section)   // como el índice: primero se arma lo de abajo
+            rowsMode = true; restReady = true; jump.go(section)   // como el índice: primero se arma lo de abajo
         }
         if let open = Demo.collection?.split(separator: ":"), open.count == 2 {
             _ = await Task.nap(for: .seconds(2))   // Demo: espera a que carguen las capturas
@@ -169,7 +171,8 @@ struct ListsView: View {
                             .modifier(DoorFade())
                     }
                     if !WindowMetrics.roomy {
-                        ExploreDirectory(observer: observer, collections: collections)
+                        ExploreDirectory(observer: observer, collections: collections, rowsMode: $rowsMode)
+                        if rowsMode { directoryRows }
                     }
                     // «Lo que se ve hoy» (antes «Ahora», que no decía qué era): su flama, qué trae, y el tipo con palabras debajo
                     // (los tres íconos solos no se entendían). Fernando, 30 oct 2026. Sus estantes son subsecciones: a 24 entre sí.
@@ -266,6 +269,9 @@ struct ListsView: View {
         // La Mac: el logo y las pestañas en su renglón, con el índice de secciones y tu perfil (MAC-A).
         .macOwnTopRow { HStack(spacing: DS.Space.s1) { sectionMenu(proxy); ProfileButton() } }   // el menú ya trae su aire (44)
 
+        .navigationDestination(item: $selectedDirectory) { route in
+            ExploreDirectoryPage(section: route.section, observer: observer, collections: collections)
+        }
         .navigationDestination(for: ExploreDestination.self) { route in
             ExploreDirectoryPage(section: route.section, observer: observer, collections: collections)
         }
@@ -324,20 +330,7 @@ struct ListsView: View {
                     ExploreWeekly(section: .today)
                     ExploreWeekly(section: .discover).modifier(SectionSpy(section: .weekly, tracker: activeSection))
                     HomeMoment(onShown: { model.noteShown("moment", ids: $0) })   // el momento, después de «Descubre»: lejos de la saga (entre ellas, filas normales)
-                    if collections.model.traktLinked {
-                        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                            NavigationLink(value: RepisaRoute()) { DSChapterHead(label: Text("Colecciones").withTitleChevron(), symbol: "books.vertical") }.buttonStyle(.plain).accessibilityHint(Text("Ver todo")).accessibilityIdentifier("showcase-all")   // «Ver todo»: la flecha del título
-                            CollectionsCardLoader()   // su fila trae su margen: con otro aquí, empezaba más adentro que todo lo demás (22 nov 2026)
-                        }
-                    }
-                    if !model.platformHubs.isEmpty { platforms.modifier(SectionSpy(section: .platforms, tracker: activeSection)) }
-                    if collections.model.tmdbReady {
-                        studiosSection.modifier(SectionSpy(section: .studios, tracker: activeSection))
-                        seasonsSection.modifier(SectionSpy(section: .seasons, tracker: activeSection))
-                        genresSection.modifier(SectionSpy(section: .genres, tracker: activeSection))
-                    }
-                    awards.modifier(SectionSpy(section: .awards, tracker: activeSection))
-                    if collections.model.traktLinked { yearsSection.modifier(SectionSpy(section: .years, tracker: activeSection)) }
+                    if WindowMetrics.roomy { directoryRows }
                     // La puerta de «Lo que ves», al final, justo antes de tus listas (Fernando, 31 oct 2026).
                     if collections.model.traktLinked {
                         WatchingCardLoader().accessibilityIdentifier("paraTi-your-year")
@@ -355,6 +348,24 @@ struct ListsView: View {
                         listRows(label: CollectionSection.addons.title, symbol: CollectionSection.addons.symbol, cards: addonCards)
                             .modifier(SectionSpy(section: .addons, tracker: activeSection))
                     }
+    }
+
+    /// La vista por filas ocupa el lugar de las portadas. En ancho amplio conserva su ubicación original.
+    @ViewBuilder private var directoryRows: some View {
+        if collections.model.traktLinked {
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                NavigationLink(value: RepisaRoute()) { DSChapterHead(label: Text("Colecciones").withTitleChevron(), symbol: "books.vertical") }.buttonStyle(.plain).accessibilityHint(Text("Ver todo")).accessibilityIdentifier("showcase-all")   // «Ver todo»: la flecha del título
+                CollectionsCardLoader()   // su fila trae su margen: con otro aquí, empezaba más adentro que todo lo demás (22 nov 2026)
+            }
+        }
+        if !model.platformHubs.isEmpty { platforms.modifier(SectionSpy(section: .platforms, tracker: activeSection)) }
+        if collections.model.tmdbReady {
+            studiosSection.modifier(SectionSpy(section: .studios, tracker: activeSection))
+            seasonsSection.modifier(SectionSpy(section: .seasons, tracker: activeSection))
+            genresSection.modifier(SectionSpy(section: .genres, tracker: activeSection))
+        }
+        awards.modifier(SectionSpy(section: .awards, tracker: activeSection))
+        if collections.model.traktLinked { yearsSection.modifier(SectionSpy(section: .years, tracker: activeSection)) }
     }
 
     // MARK: tus plataformas
@@ -384,6 +395,10 @@ struct ListsView: View {
     /// Ir a una sección (el filtro Todo · Películas · Series va arriba de la lista, el mismo de toda la app).
     private func sectionMenu(_ proxy: ScrollViewProxy) -> some View {
         SectionMenu(tracker: activeSection, sections: CollectionSection.allCases.filter(isShown)) { section in
+            if !WindowMetrics.roomy, [.platforms, .studios, .seasons, .genres, .awards, .years].contains(section) {
+                selectedDirectory = ExploreDestination(section: section)
+                return
+            }
             activeSection.active = section
             jumps += 1
             if restReady { jump.go(section, animation: DS.Motion.base(reduceMotion)) }
@@ -562,34 +577,5 @@ struct ListsView: View {
         }
         // Los pósters ya se pidieron al llegar la lista (`ParaTiModel.prefetchPosters`); aquí, los que siguen a la derecha.
         .task(id: items.first?.imdb) { ImagePipeline.shared.prefetchPosters(items.dropFirst(ParaTiModel.prefetchPerShelf).prefix(DS.Size.searchPrefetch).map(\.poster)) }
-    }
-}
-
-/// Si Explorar está arriba de todo (ver `ListsView.top`).
-@MainActor @Observable final class ScrollTop { var value = true }
-
-/// La sombra de arriba, solo arriba de todo: lee `ScrollTop` aquí y no en `ListsView`.
-private struct TopVeil: View {
-    let top: ScrollTop
-    var body: some View { if top.value { DoorVeil() } }
-}
-
-/// La orilla del sistema se esconde arriba de todo (ahí la sombra de UX1-B hace su trabajo).
-private struct TopEdge: ViewModifier {
-    let top: ScrollTop
-    func body(content: Content) -> some View { content.scrollEdgeEffectHidden(top.value, for: .top) }
-}
-
-/// La sombra de arriba de Explorar (UX1-B), que se apaga mientras la puerta del mosaico se abre.
-private struct DoorVeil: View {
-    @Environment(RefreshPull.self) private var pull: RefreshPull?
-
-    var body: some View {
-        let open: CGFloat = MosaicCover.pullOpens ? ((pull?.entering ?? false) ? 1 : (pull?.doorProgress ?? 0)) : 0
-        ArtVeil(kind: .top, at: 1, strength: .deep)
-            .frame(height: DS.ParaTiB.topScrim).ignoresSafeArea(edges: .top).allowsHitTesting(false)
-            .opacity(DS.ParaTiB.doorLeft(open))
-            // En el iPhone (pantalla completa) las barras del sistema se apagan con la puerta, siguiendo al dedo.
-            .onChange(of: open) { _, now in if !TopRow.tabsInLogoRow { DoorBars.set(1 - now) } }
     }
 }

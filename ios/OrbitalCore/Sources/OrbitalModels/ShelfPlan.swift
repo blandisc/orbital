@@ -33,7 +33,8 @@ public enum ShelfPlanner {
     /// Recomendadas → Tus series → Tu watchlist → tus listas de Trakt → En tendencia → Lo más popular → catálogos de complementos →
     /// plataformas (el Top 10 de Netflix, `jw:*` y el respaldo de TMDB solo si no hay nada más de esa marca).
     /// «Seguir viendo» y «Mi lista» viven en Inicio; «Próximos estrenos» es su propio estante de calendario.
-    public static func plan(_ lists: [ForYouList]) -> [ShelfPlan] {
+    public static func plan(_ input: [ForYouList]) -> [ShelfPlan] {
+        let lists = PlatformPlanner.mergedPlatforms(input)
         let skipped: Set<String> = ["continue", "mylist", "estrenos"]
         let chartBrands = Set(lists.filter { $0.id.hasPrefix("chart:") || $0.id.hasPrefix("jw:") }.compactMap(\.brand))
         var out: [ShelfPlan] = []

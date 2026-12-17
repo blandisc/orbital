@@ -114,7 +114,7 @@ public final class ParaTiModel: ObservableModel {
     static let snapshotRowLimit = 20
 
     public var traktLists: [ForYouList] { lists.filter { $0.group != .platforms } }
-    public var platformLists: [ForYouList] { lists.filter { $0.group == .platforms } }
+    public var platformLists: [ForYouList] { PlatformPlanner.mergedPlatforms(lists.filter { $0.group == .platforms }) }
 
     /// Los estantes que se pintan: con algo dentro, o todavía cargando (con esqueleto). Vacío o fallido: no se pinta.
     public var visibleShelves: [ShelfPlan] {
@@ -140,8 +140,10 @@ public final class ParaTiModel: ObservableModel {
 
     /// Las listas que forman un estante, sin repetir títulos (antes de mirar los demás estantes: `items(for:)`).
     func ownItems(for shelf: ShelfPlan) -> [Suggestion] {
+        let rows = shelf.listIDs.flatMap { railItems[key(listID: $0, splits: shelf.splitsKinds)] ?? [] }
+        if shelf.list.group == .platforms { return PlatformPlanner.distinctTitles(rows) }
         var seen = Set<String>()
-        return shelf.listIDs.flatMap { railItems[key(listID: $0, splits: shelf.splitsKinds)] ?? [] }.filter { seen.insert($0.imdb).inserted }
+        return rows.filter { seen.insert($0.imdb).inserted }
     }
 
     private static func platformName(_ list: ForYouList) -> String {
@@ -485,7 +487,7 @@ public final class ParaTiModel: ObservableModel {
 
     /// Un ranking ya cargado: lo pedido en la página o, si es del tipo que enseñan los estantes, lo de su estante.
     public func items(for ranking: PlatformRanking) -> [Suggestion] {
-        rankingItems[ranking.id] ?? railItems["\(ranking.listID):\(ranking.kind)"] ?? []
+        PlatformPlanner.distinctTitles(rankingItems[ranking.id] ?? railItems[ranking.id] ?? [])
     }
 
     public func isLoading(ranking: PlatformRanking) -> Bool { rankingLoading.contains(ranking.id) || (isLoading && items(for: ranking).isEmpty) }
@@ -497,7 +499,7 @@ public final class ParaTiModel: ObservableModel {
             if !found.isEmpty { return Array(found.prefix(3)) }
         }
         let fromShelves = railItems.filter { key, _ in hub.rankings.contains { key.hasPrefix($0.listID + ":") } }.values.first { !$0.isEmpty } ?? []
-        return Array(fromShelves.prefix(3))
+        return Array(PlatformPlanner.distinctTitles(fromShelves).prefix(3))
     }
 
     /// Pide todos los rankings de la plataforma que falten (series y películas), a la vez.

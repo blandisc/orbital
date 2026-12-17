@@ -10,6 +10,7 @@ struct ExploreDirectory: View {
     @Environment(\.dynamicTypeSize) private var type
 
     @Environment(AppEnvironment.self) private var env
+    @Binding var rowsMode: Bool
     @State private var currentYear: [Suggestion] = []
     private var sections: [CollectionSection] {
         let model = collections.model
@@ -25,12 +26,21 @@ struct ExploreDirectory: View {
     var body: some View {
         let entries = sections
         let columns = type.isAccessibilitySize ? 1 : DS.Saved.listColumns(forWidth: WindowMetrics.column.width)
-        if !entries.isEmpty { covers(entries, columns: columns) }
+        if !entries.isEmpty || collections.model.traktLinked {
+            VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
+                DSChapterHead(label: Text("Explorar por")) {
+                    DSIconButton(symbol: rowsMode ? "square.grid.2x2" : "rectangle.stack", label: rowsMode ? "Mosaico" : "Listas", size: .selector, steady: true) {
+                        rowsMode.toggle()
+                    }
+                    .accessibilityIdentifier("explore-layout")
+                }
+                if !rowsMode { covers(entries, columns: columns) }
+            }
+        }
     }
 
     private func covers(_ entries: [CollectionSection], columns: Int) -> some View {
         VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
-            DSChapterHead(label: Text("Explorar por"))
             LazyVGrid(columns: DS.Fold.grid(columns, spacing: DS.Space.s4), spacing: DS.Space.s4) {
                 ForEach(entries, id: \.self) { section in
                     NavigationLink(value: ExploreDestination(section: section)) {
@@ -253,8 +263,9 @@ struct ExploreDirectoryPage: View {
                 ExploreReel(kind: .platform, route: PlatformRoute(brand: hub.brand),
                             identifier: "directory-platform-\(hub.brand)", name: hub.name,
                             items: movies.isEmpty ? model.cover(of: hub) : movies, tint: tint) {
-                    VStack(alignment: .leading, spacing: DS.Space.s2) {
-                        PlatformLogoTile(url: hub.logo, name: hub.name, size: DS.Size.touchTarget, radius: DS.Radius.card, tint: tint, glow: 0)
+                    VStack(alignment: .center, spacing: DS.Space.s2) {
+                        PlatformLogoTile(url: hub.logo, name: hub.name, size: DS.ExploreCover.height, radius: DS.Radius.lg, tint: tint, glow: DS.PlatformFan.headerGlow)
+                            .shadow(DS.Elevation.low)
                         Text(verbatim: hub.name).recipe(.cardTitle, color: DS.paper).fixedSize(horizontal: false, vertical: true)
                     }
                 }
