@@ -157,7 +157,10 @@ struct MarqueeText: View {
         let distance: CGFloat
     }
 
-    private var line: some View { Text(verbatim: title).recipe(recipe).lineLimit(1) }
+    private var line: some View {
+        Text(verbatim: title).recipe(recipe).lineLimit(1)
+            .dsClamp("el título se desliza para leerse completo; con Reducir movimiento queda disponible para VoiceOver")
+    }
     private var overflow: CGFloat { max(0, full - box) }
     private var fade: CGFloat { min(0.5, DS.Marquee.fade / max(box, 1)) }
     private var offset: CGFloat { direction == .leftToRight ? -shift : shift }

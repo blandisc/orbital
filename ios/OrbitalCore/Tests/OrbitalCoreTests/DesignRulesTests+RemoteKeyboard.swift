@@ -18,10 +18,8 @@ extension DesignRulesTests {
         XCTAssertTrue(projection.contains(".frame(width: artWidth, height: DS.Size.accessoryArt)"))
         XCTAssertTrue(projection.contains("MarqueeText(title:"))
         let panel = try source("RemotePanel.swift")
-        XCTAssertTrue(panel.contains("if WindowMetrics.duoBook"))
         XCTAssertTrue(panel.contains("MarqueeText(title: currentTitle"))
     }
-
 
     func testRemoteKeepsTheKeyboardAndCanCloseAGame() throws {
         let files = try sources(["Design", "Screens"])

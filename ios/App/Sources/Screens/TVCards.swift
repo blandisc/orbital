@@ -30,7 +30,6 @@ struct NowPlayingCard: View {
                     .layoutPriority(1)
                     .remoteMorph("poster", in: morph)
                 info
-                if !WindowMetrics.duoBook { Spacer(minLength: 0) }
             }
             controls
         }
@@ -47,14 +46,8 @@ struct NowPlayingCard: View {
                     Text("En vivo").font(DS.TextRecipe.badge.font).foregroundStyle(DS.live)
                 }
             }
-            Group {
-                if WindowMetrics.duoBook {
-                    MarqueeText(title: now.live ? (now.channel ?? now.title) : now.title, recipe: .labelLarge)
-                } else {
-                    Text(now.live ? (now.channel ?? now.title) : now.title).recipe(.labelLarge).lineLimit(1)
-                }
-            }
-            .remoteMorph("title", in: morph)
+            MarqueeText(title: now.live ? (now.channel ?? now.title) : now.title, recipe: .labelLarge)
+                .remoteMorph("title", in: morph)
             if now.live {
                 if let category = now.category, !category.isEmpty {
                     Text(category).font(DS.TextRecipe.footnote.font).foregroundStyle(DS.textMuted).lineLimit(1)

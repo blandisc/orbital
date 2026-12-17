@@ -100,8 +100,7 @@ final class RemoteUITests: XCTestCase {
         let dockFrame = dock.frame
         let pauseFrame = pause.frame
         shot(app, "dock-titulo-largo")
-        // espera-fija: deja pasar la pausa inicial de la marquesina para medir mientras el texto se desliza.
-        Thread.sleep(forTimeInterval: 4)
+        Thread.sleep(forTimeInterval: 4)   // espera-fija: mide la tarjeta mientras el texto ya se desliza
         XCTAssertEqual(dock.frame, dockFrame)
         XCTAssertEqual(pause.frame, pauseFrame)
         shot(app, "dock-titulo-desplazado")

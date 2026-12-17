@@ -25,14 +25,9 @@ struct RemoteNowHeader: View {
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 Label(now.live ? "En la TV · En vivo" : "Viendo en la TV", systemImage: "tv.and.mediabox")
                     .recipe(.footnote, color: now.live ? DS.live : DS.textMuted).lineLimit(1)
-                if WindowMetrics.duoBook {
-                    MarqueeText(title: currentTitle, recipe: .labelLarge)
-                } else {
-                    Text(verbatim: currentTitle).recipe(.cardTitle).lineLimit(2)
-                }
+                MarqueeText(title: currentTitle, recipe: .cardTitle)
                 facts
             }
-            if !WindowMetrics.duoBook { Spacer(minLength: DS.Space.s2) }
             if let continueHere {
                 DSIconButton(symbol: "iphone", label: "Seguir aquí", action: continueHere)
                     .accessibilityIdentifier("remote-continue-here")
