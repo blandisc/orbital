@@ -64,6 +64,22 @@ final class MotorJourneyTests: XCTestCase {
         }
     }
 
+    func testRepeatExposureRenewsExpiredAttributionButKeepsSaves() {
+        let signals = JourneySignals()
+        signals.show(["tt1", "tt2"], topic: "Original", at: 100)
+        signals.save("tt2", add: true, at: 101)
+        signals.show(["tt1", "tt2"], topic: "Nuevo", at: 2000)
+        signals.open("tt1", at: 2010)
+        signals.save("tt1", add: true, at: 2011)
+        signals.record(ProgressEvent(kind: "movie", metaID: "tt1", videoID: "tt1", originalTitle: "",
+                                     position: 600, duration: 4000, watched: 600, at: 2610), stopped: false)
+        let summary = signals.summary(at: 2610)
+        XCTAssertEqual(summary.opened, 1)
+        XCTAssertEqual(summary.saved, 2)
+        XCTAssertEqual(summary.interests, ["Nuevo"])
+        XCTAssertEqual(summary.firstPlayDelay, 10)
+    }
+
     func testOnlyActualPlayingTimeCounts() {
         let signals = JourneySignals()
         signals.show(["tt1", "tt2"], topic: "Señales", at: 100)

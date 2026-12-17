@@ -137,6 +137,8 @@ public final class DecideModel: ObservableModel {
     public var away: Set<String> = []
     /// Lo que tu historial de Trakt dice que ya viste (se pide una vez por hoja).
     var watched: Set<String>?
+    private let localWatched: Set<String>
+    var knownWatched: Set<String> { localWatched.union(watched ?? []) }
     static let skipKey = "decide-not-today"
     /// Lo último que apartaste («No me interesa» o «Hoy no»), para «Deshacer» (F5, 13 nov 2026).
     public internal(set) var lastRemoval: Removal? { didSet { changed() } }
@@ -150,6 +152,7 @@ public final class DecideModel: ObservableModel {
 
     public init(_ services: Services, pool: [Suggestion], sources: [Source] = []) {
         self.services = services
+        localWatched = CollectionsModel(services).localWatchedIDs()
         var seen = Set<String>()
         self.pool = (pool + sources.flatMap(\.items)).filter { seen.insert($0.imdb).inserted }
         self.sources = sources.filter { !$0.items.isEmpty || $0.load != nil }

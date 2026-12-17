@@ -11,6 +11,20 @@ final class DecideCountsTests: XCTestCase {
         Suggestion(kind: kind, imdb: id, title: id, year: 2015, runtime: 100, poster: "", wide: "", reason: .recommended)
     }
 
+    func testTrioExcludesLocalHistoryEvenWithoutTrakt() async throws {
+        let rig = try ServicesRig()
+        CollectionsModel(rig.services).rememberWatched("tt1")
+        let model = DecideModel(rig.services, pool: [item("tt1"), item("tt2")])
+        defer { model.stop() }
+        model.lead = "tt1"
+        XCTAssertEqual(model.count(), 1)
+        XCTAssertEqual(model.count { $0.includeWatched = true }, 2)
+        await model.next()
+        XCTAssertEqual(model.picks.map(\.imdb), ["tt2"])
+        let replacement = await model.search()
+        XCTAssertEqual(replacement?.imdb, "tt2")
+    }
+
     private func cinemeta(_ rig: ServicesRig, _ id: String, rating: String, genres: [String] = ["Drama"]) {
         rig.http.json["https://v3-cinemeta.strem.io/meta/movie/\(id).json"] =
             ["meta": ["id": .string(id), "type": "movie", "name": .string(id), "imdbRating": .string(rating), "genres": .array(genres.map { .string($0) })]]

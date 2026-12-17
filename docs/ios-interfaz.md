@@ -3,6 +3,8 @@
 > **Hoy:** el sistema visual vigente es **Proyección** — ver [`ios-proyeccion.md`](ios-proyeccion.md) (papeles con modo claro
 > y oscuro, recetas de texto, catálogo de piezas y lo que vigilan las pruebas). Lo de abajo es la propuesta original.
 
+**Arte de Explorar.** En la escena temática y los destacados de los destinos, la obra se identifica con su logo. Preferir el rótulo local. Cuando falta, admitir el logo original sobre el fotograma sin título impreso. Si tampoco hay logo, conservar el póster. VoiceOver y las filas de comparación mantienen el nombre localizado. El rótulo vectorial en español de Interestelar se incluye para que no dependa de la descarga.
+
 **Explorar.** Mostrar una pista solo si hay otra obra accesible con un vínculo comprobado. Al seguirla debe verse la nueva escena completa y al volver debe recuperarse el cartel elegido. El recorrido se comprueba en `JourneyUITests`.
 
 Maqueta: `docs/ios-interfaz/maqueta.html` (se abre en el navegador) y `maqueta.png`. Es una propuesta

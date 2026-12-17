@@ -109,8 +109,8 @@ extension DemoHTTPClient {
             // OE-A: cada lista trae doce de `demoIMDb` desde su propio lugar (se enciman con las de al lado: así se ve que Explorar
             // nunca repite una película entre entradas).
             let pool = Self.demoCanon, start = abs(url.path.unicodeScalars.reduce(0) { $0 &* 31 &+ Int($1.value) }) % pool.count
-            return json(.array((0..<12).map { pool[(start + $0) % pool.count] }.enumerated().map { i, t in
-                ["imdb_id": .string(t.0), "title": .string(t.1), "mediatype": "movie", "release_year": .int(2000 + i)]
+            return json(.array((0..<12).map { pool[(start + $0) % pool.count] }.map { t in
+                ["imdb_id": .string(t.0), "title": .string(t.1), "mediatype": "movie", "release_year": .int(t.2)]
             }))
         }
         guard url.host == "api.trakt.tv" else { return nil }
@@ -176,17 +176,17 @@ extension DemoHTTPClient {
     ]
 
     /// Las listas famosas de la demo (OE-A): cuarenta clásicos de verdad (sus pósters salen de metahub).
-    static let demoCanon: [(String, String)] = [
-        ("tt0111161", "Sueño de fuga"), ("tt0068646", "El padrino"), ("tt0071562", "El padrino II"), ("tt0468569", "Batman: El caballero de la noche"),
-        ("tt0050083", "12 hombres en pugna"), ("tt0108052", "La lista de Schindler"), ("tt0167260", "El retorno del rey"), ("tt0110912", "Tiempos violentos"),
-        ("tt0060196", "El bueno, el malo y el feo"), ("tt0137523", "El club de la pelea"), ("tt0109830", "Forrest Gump"), ("tt1375666", "El origen"),
-        ("tt0080684", "El imperio contraataca"), ("tt0133093", "Matrix"), ("tt0099685", "Buenos muchachos"), ("tt0073486", "Atrapado sin salida"),
-        ("tt0114369", "Seven"), ("tt0038650", "¡Qué bello es vivir!"), ("tt0047478", "Los siete samuráis"), ("tt0102926", "El silencio de los inocentes"),
-        ("tt0120815", "Rescatando al soldado Ryan"), ("tt0317248", "Ciudad de Dios"), ("tt0118799", "La vida es bella"), ("tt0245429", "El viaje de Chihiro"),
-        ("tt0120689", "Milagros inesperados"), ("tt0076759", "La guerra de las galaxias"), ("tt0816692", "Interestelar"), ("tt0054215", "Psicosis"),
-        ("tt0034583", "Casablanca"), ("tt0033467", "El ciudadano Kane"), ("tt0052357", "Vértigo"), ("tt0062622", "2001: Odisea del espacio"),
-        ("tt0043014", "El ocaso de una vida"), ("tt0057012", "Dr. Insólito"), ("tt0081505", "El resplandor"), ("tt0078788", "Apocalipsis ahora"),
-        ("tt0082971", "Los cazadores del arca perdida"), ("tt0095327", "La tumba de las luciérnagas"), ("tt0056172", "Lawrence de Arabia"), ("tt0053125", "Intriga internacional"),
+    static let demoCanon: [(String, String, Int)] = [
+        ("tt0111161", "Sueño de fuga", 1994), ("tt0068646", "El padrino", 1972), ("tt0071562", "El padrino II", 1974), ("tt0468569", "Batman: El caballero de la noche", 2008),
+        ("tt0050083", "12 hombres en pugna", 1957), ("tt0108052", "La lista de Schindler", 1993), ("tt0167260", "El retorno del rey", 2003), ("tt0110912", "Tiempos violentos", 1994),
+        ("tt0060196", "El bueno, el malo y el feo", 1966), ("tt0137523", "El club de la pelea", 1999), ("tt0109830", "Forrest Gump", 1994), ("tt1375666", "El origen", 2010),
+        ("tt0080684", "El imperio contraataca", 1980), ("tt0133093", "Matrix", 1999), ("tt0099685", "Buenos muchachos", 1990), ("tt0073486", "Atrapado sin salida", 1975),
+        ("tt0114369", "Seven", 1995), ("tt0038650", "¡Qué bello es vivir!", 1946), ("tt0047478", "Los siete samuráis", 1954), ("tt0102926", "El silencio de los inocentes", 1991),
+        ("tt0120815", "Rescatando al soldado Ryan", 1998), ("tt0317248", "Ciudad de Dios", 2002), ("tt0118799", "La vida es bella", 1997), ("tt0245429", "El viaje de Chihiro", 2001),
+        ("tt0120689", "Milagros inesperados", 1999), ("tt0076759", "La guerra de las galaxias", 1977), ("tt0816692", "Interestelar", 2014), ("tt0054215", "Psicosis", 1960),
+        ("tt0034583", "Casablanca", 1942), ("tt0033467", "El ciudadano Kane", 1941), ("tt0052357", "Vértigo", 1958), ("tt0062622", "2001: Odisea del espacio", 1968),
+        ("tt0043014", "El ocaso de una vida", 1950), ("tt0057012", "Dr. Insólito", 1964), ("tt0081505", "El resplandor", 1980), ("tt0078788", "Apocalipsis ahora", 1979),
+        ("tt0082971", "Los cazadores del arca perdida", 1981), ("tt0095327", "La tumba de las luciérnagas", 1988), ("tt0056172", "Lawrence de Arabia", 1962), ("tt0053125", "Intriga internacional", 1959),
     ]
 
     /// Real-Debrid de mentira (`-demo-rd`): `GET /rest/1.0/user` con la cuenta que se pidió.
@@ -298,7 +298,7 @@ extension DemoHTTPClient {
                 // Con su nombre y su año (Biblioteca › Guardado las enseña; «Guardar en…» solo mira los IMDb).
                 return json(.array(traktLists[i].ordered.map { imdb in
                     let kind = Self.demoShows.contains(imdb) ? "show" : "movie"
-                    return ["id": .int(row(imdb)), "type": .string(kind), kind: ["title": .string(Self.demoTitles[imdb] ?? imdb), "year": 2020, "ids": ["imdb": .string(imdb), "trakt": 1]]]
+                    return ["id": .int(row(imdb)), "type": .string(kind), kind: ["title": .string(Self.demoTitles[imdb] ?? imdb), "year": .int(Self.demoYears[imdb] ?? 2020), "ids": ["imdb": .string(imdb), "trakt": 1]]]
                 }))
             }
         }

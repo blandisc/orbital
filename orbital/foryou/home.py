@@ -239,7 +239,8 @@ class _Home(_Shelves):
         lists = self.lists()
         turn = self.turn()
         mosaic = self.mosaic(turn)
-        paths = journey.routes(mosaic, turn["number"], self.impressions.fatigue(turn["start"]))
+        skipped = self.services.state.skipped(decide_api.SKIP_HOURS * 3600)
+        paths = journey.routes(mosaic, turn["number"], self.impressions.fatigue(turn["start"]), blocked=skipped)
         return {"status": self.status(), "lists": lists, "mosaic": mosaic, "motor": self.motor_now(turn, lists), "paths": paths}
 
     def motor_now(self, turn: dict, lists: list[dict]) -> dict:

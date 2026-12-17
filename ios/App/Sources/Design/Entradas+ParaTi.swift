@@ -123,6 +123,13 @@ struct AtmosphereBand: View {
         }
     }
 
+    private var sceneAspect: CGFloat {
+        guard selection != nil, sizeClass != .regular else { return DS.Poster.stillAspect }
+        let space = WindowMetrics.column
+        let available = (space.width - 2 * DS.Space.gutter) / max(1, space.height * DS.Entrada.bandHeightShare)
+        return min(DS.Entrada.bandShortAspect, max(DS.Poster.stillAspect, available))
+    }
+
     private func hero(_ s: Suggestion) -> some View {
         let name = titleName(s.title, id: s.imdb, kind: s.kind)
         // Solo el arte, grande y a todo lo ancho (Fernando, 4 dic 2026: sin «Ver ahora» y sin el marco doble; tocarlo abre su
@@ -132,13 +139,13 @@ struct AtmosphereBand: View {
                 // A sangre y al tamaño del arte ancho (Fer, 15 dic 2026: se veía borroso y descuadrado). Antes se bajaba al
                 // tamaño de un póster chico (200 pt, para un arte de ~370) y llevaba su propio marco redondo y su orilla dentro
                 // del marco de la banda: dos esquinas que no coincidían.
-                PosterView(url: s.wide, title: name, aspect: DS.Poster.stillAspect, bleed: true, maxPoints: DS.Image.bleed, fallback: s.poster, previewFallback: true)
+                PosterView(url: s.wide, title: name, aspect: sceneAspect, bleed: true, maxPoints: DS.Image.bleed, fallback: s.poster, previewFallback: true)
                     .accessibilityHidden(true)
                 ArtVeil(kind: .bottom, at: 0.5, strength: .soft)
                 // Solo el logo, grande y centrado abajo (Fernando, 7 dic 2026: sin año ni duración; antes iba chico a la izquierda
                 // con «2021 · 23 min»). Mide una parte del arte, así crece con él en el Duo abierto y el iPad.
                 GeometryReader { geo in
-                    TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: name, centered: true)
+                    SceneMark(item: s, name: name).id(s.imdb + name)
                         .frame(maxWidth: geo.size.width * DS.Entrada.bandLogoWidthShare,
                                maxHeight: geo.size.height * DS.Entrada.bandLogoHeightShare, alignment: .bottom)
                         .onArt()
@@ -155,5 +162,67 @@ struct AtmosphereBand: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: name))
         .accessibilityIdentifier("band-hero")
+    }
+}
+
+/// La obra enfocada puede llegar de Trakt sin rótulo local. Consultar solo esa ficha, nunca las miniaturas.
+struct SceneMark: View {
+    let item: Suggestion
+    let name: String
+    @Environment(\.titleName) private var titleName
+    @Environment(AppEnvironment.self) private var env
+    @State private var graphic: UIImage?
+    @State private var brighten = false
+    @State private var showPoster = false
+
+    private var asset: String? {
+        guard item.imdb == "tt0816692", Artwork.sameLetters(name, "Interestelar") else { return nil }
+        return "interestelar"
+    }
+
+    var body: some View {
+        Group {
+            if let asset {
+                Image(decorative: "Discovery/" + asset).resizable().scaledToFit()
+            } else if let graphic {
+                Image(uiImage: graphic).resizable().scaledToFit().brightness(brighten ? 1 : 0)
+            } else if showPoster {
+                PosterView(url: item.poster, title: name, whole: true, decorative: true)
+                    .frame(width: DS.Poster.nowPlayingWidth).accessibilityHidden(true)
+            } else { Color.clear }
+        }
+        .shadow(DS.Elevation.medium)
+        .accessibilityLabel(Text(verbatim: name))
+        .task(id: item.logo) {
+            guard asset == nil else { return }
+            showPoster = false
+            let supplied = titleName.logo(item.logo, for: item.title, id: item.imdb, kind: item.kind)
+            if await render(supplied) { return }
+            if env.services.tmdb.configured, item.imdb.hasPrefix("tt"), !Task.isCancelled {
+                do {
+                    if let details = try await env.services.tmdb.find(imdb: item.imdb, kind: item.kind),
+                       details.imdb == item.imdb, !Task.isCancelled {
+                        let local = titleName.logo(details.localLogo, for: details.title, id: item.imdb, kind: item.kind)
+                        if local != supplied, await render(local) { return }
+                    }
+                } catch { if !Task.isCancelled { Log.swallowed(error, where: "SceneMark") } }
+            }
+            // Solo en una escena sin nombre impreso: el arte original antes que repetir el título en letra.
+            let original = Artwork.logoURL(metaID: item.imdb)
+            if original != supplied, await render(original) { return }
+            if !Task.isCancelled { showPoster = true }
+        }
+    }
+
+    private func render(_ address: String?) async -> Bool {
+        guard !Task.isCancelled, let address, let url = URL(string: address) else { return false }
+        let image: UIImage?
+        if let cached = LogoTrim.cached(url) { image = cached } else { image = await LogoTrim.load(url) }
+        guard let image, !Task.isCancelled else { return false }
+        let dark = await LogoTone.isDark(url)
+        guard !Task.isCancelled else { return false }
+        brighten = dark
+        graphic = image
+        return true
     }
 }

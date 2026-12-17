@@ -91,9 +91,9 @@ def program(items: list[dict], *, turn: int, blocked: set[str], preferred: set[s
     return {"mood": {"id": tag, "label": names[tag]}, "items": picks}
 
 
-def routes(mosaic: list[dict], turn: int, fatigue: dict) -> dict:
+def routes(mosaic: list[dict], turn: int, fatigue: dict, *, blocked: set[str] | None = None) -> dict:
     """Las opciones solo señalan referencias del propio muro. No copiar fichas ni cambiar su orden."""
-    pool, topics, names = catalog(mosaic, set())
+    pool, topics, names = catalog(mosaic, blocked or set())
     result = {}
     for key, tags in topics.items():
         if not tags:

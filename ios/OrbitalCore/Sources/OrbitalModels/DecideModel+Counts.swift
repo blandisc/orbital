@@ -32,7 +32,7 @@ extension DecideModel {
         change(&f)
         if deck { f.mood = nil }
         let skipped = notToday()
-        let seen = deck || f.includeWatched ? [] : (watched ?? [])
+        let seen = deck || f.includeWatched ? [] : knownWatched
         var known = 0, pending = 0
         for s in (anySource ? pool : candidatesPool) where !skipped.contains(s.imdb) && !seen.contains(s.imdb) && (f.kind == nil || s.kind == f.kind) {
             guard let v = verdict(s, f) else { pending += 1; continue }
@@ -129,8 +129,9 @@ extension DecideModel {
             upcoming.removeFirst()
             // Casi siempre ya está listo (se preparó mientras veías los de antes); si no, se espera solo a ese.
             isLoading = true
-            let skipped = notToday()
-            found = await ready.task.value.filter { !skipped.contains($0.imdb) }
+            let prepared = await ready.task.value
+            let excluded = notToday().union(includeWatched ? [] : knownWatched)
+            found = prepared.filter { !excluded.contains($0.imdb) }
         }
         if found.isEmpty {
             dropUpcoming()
@@ -143,7 +144,7 @@ extension DecideModel {
         // de Explorar seguía con ese póster al frente; revisión del 28 nov 2026). Y cuenta como enseñada.
         if let lead {
             self.lead = nil
-            let seen = includeWatched ? [] : (watched ?? [])
+            let seen = includeWatched ? [] : knownWatched
             if let s = pool.first(where: { $0.imdb == lead }), !notToday().contains(lead), !pendingDismissals.contains(lead),
                !seen.contains(lead), kind == nil || s.kind == kind,
                !timeChosen || Self.fits(s.runtime ?? details[lead]?.minutes, time) {   // RT-B: con el tiempo recordado, solo si cabe
@@ -206,7 +207,7 @@ extension DecideModel {
     func search(retried: Bool = false, slot: Int = 0) async -> Suggestion? {
         let started = services.now()
         let skipped = notToday()
-        let seen = includeWatched ? [] : (watched ?? [])
+        let seen = includeWatched ? [] : knownWatched
         func available() -> [Suggestion] {
             (order.isEmpty ? candidatesPool : order).filter {
                 !shown.contains($0.imdb) && !skipped.contains($0.imdb) && !seen.contains($0.imdb) && (kind == nil || $0.kind == kind)

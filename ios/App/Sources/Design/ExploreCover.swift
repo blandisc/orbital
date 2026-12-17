@@ -390,8 +390,10 @@ struct GenreSpotlight: View {
                     RankNumber(rank: rank, tint: tint)
                         .accessibilityHidden(true)
                 }
-                TitleLogo(url: titleName.logo(item.logo, for: item.title, id: item.imdb, kind: item.kind), title: name, size: .hero, grow: DS.ExploreCover.spotlightLogoScale)
-                    .id(item.imdb)
+                SceneMark(item: item, name: name)
+                    .frame(maxWidth: DS.Size.cardMax * DS.ExploreCover.spotlightLogoScale,
+                           maxHeight: DS.Size.logoHero * DS.ExploreCover.spotlightLogoScale, alignment: .bottomLeading)
+                    .id(item.imdb + name)
             }
         }
         .contentShape(Rectangle())

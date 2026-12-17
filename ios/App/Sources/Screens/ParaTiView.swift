@@ -187,7 +187,7 @@ struct ParaTiView: View {
             await m.turnOver()
         }
         // La sesión vive en Explorar. Una fila perezosa puede salir de pantalla antes de que llegue el catálogo.
-        .task(id: "\(m.motorTurn.number)-\(m.isLoading)-\(m.kind)-\(m.exploration.revision)-\(deciding)") {
+        .task(id: "\(m.motorTurn.number)-\(m.isLoading)-\(m.kind)-\(m.exploration.revision)-\(deciding)-\(env.watchedSomething)-\(env.collections.watchedGeneration)") {
             guard !deciding else { return }
             await m.prepareJourney(labels: JourneyBand.labels, shelf: env.repisa, collections: env.collections)
         }

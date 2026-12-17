@@ -12,6 +12,7 @@ struct JourneyBand: View {
     @Environment(\.titleName) private var titleName
     @Environment(\.dynamicTypeSize) private var type
     @State private var comparing = false
+    @State private var sceneVisible = false
     private var session: ExplorationSession { model.exploration }
     static let labels: [Motor.Theme] = {
         guard let url = Bundle.main.url(forResource: "caminos", withExtension: "json") else { return [] }
@@ -51,8 +52,12 @@ struct JourneyBand: View {
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         AtmosphereBand(items: items, eyebrow: Text("Para ti"), title: label(s.topic, in: j), selection: binding)
-                            .id(items.map(\.imdb))
+                            .onChange(of: [s.topic] + s.ids) { _, _ in
+                                if sceneVisible { model.shownInJourney(s.ids, topic: s.topic) }
+                            }
+                            .onDisappear { sceneVisible = false }
                             .onScrollVisibilityChange(threshold: DS.ParaTiB.coverVisibleFrom) { visible in
+                                sceneVisible = visible
                                 if visible {
                                     if env.ui.ratingReminderHeight > 0 { env.ui.ratingTuckRequest += 1 }
                                     model.shownInJourney(items.map(\.imdb), topic: s.topic)

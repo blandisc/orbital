@@ -27,6 +27,13 @@ def test_editorial_choice_and_branches_are_evidence_based():
     assert all(p["id"] != "tt2543164" for p in paths)
 
 
+def test_routes_respect_not_today_for_origins_and_destinations():
+    rows = [item("tt2543164"), item("tt0118884"), item("tt6803046")]
+    paths = journey.routes(rows, 4, {}, blocked={"video:tt0118884"})
+    assert "tt0118884" not in paths
+    assert [p["id"] for p in paths["tt2543164"]] == ["tt6803046"]
+
+
 def test_no_padding_with_watched_games_future_or_repeats():
     rows = [item("tt1"), item("tt1"), item("tt2"), item("tt3", year=2999), item("tt4", kind="game"), item("tt5")]
     pool, _, _ = journey.catalog(rows, {"video:tt2"})

@@ -234,6 +234,15 @@ def test_tonight_is_always_full_and_moodless_when_none_has_enough():
     assert keys(out["items"])[0] == items[2]["key"] and sorted(keys(out["items"])[1:]) == sorted(keys(items[:2]))  # lo repetido, al final
 
 
+def test_tonight_respects_decide_skip_in_journey_and_fallback():
+    rows = [dict(trend(n), image="i", year=2001) for n in range(4)]
+    for count in (4, 3):
+        f = Tonight({("trend", "movie"): rows[:count]})
+        state = SimpleNamespace(dismissed=set, skipped=lambda seconds: {rows[0]["meta_id"]})
+        f.services = SimpleNamespace(state=state)
+        assert set(keys(entries.tonight(f)["items"])) == set(keys(rows[1:count]))
+
+
 def test_tonight_leaves_out_what_you_watched():
     """FR-6 A (Fernando, 6 dic 2026): lo que ya viste no sale en la banda."""
     items = [trend(i) for i in range(6)]

@@ -20,7 +20,9 @@ public final class JourneySignals: Sendable {
     public func show(_ ids: [String], topic: String, at now: Double) {
         entries.withLock { rows in
             rows = rows.filter { now - $0.value.shown <= 7 * Motor.day }
-            for id in ids where rows[id] == nil {
+            for id in ids {
+                // Una nueva exposición vuelve a admitir aperturas sin borrar guardados ni reproducciones.
+                if let row = rows[id], row.saved != nil || row.started != nil || now - (row.opened ?? row.shown) <= 1800 { continue }
                 rows[id] = Entry(topic: topic, shown: now)
             }
         }

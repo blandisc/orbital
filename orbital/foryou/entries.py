@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 from datetime import date
 
+from ..decide import SKIP_HOURS
 from ..library.localize import logo_fits
 from . import journey, moments, motor, rotation, weekly
 from .base import METAHUB, SERVICE_ERRORS, SLOW_TTL
@@ -234,7 +235,8 @@ def tonight(foryou, turn: dict | None = None) -> dict:
     watched = foryou._watched_known()
     soon = not_out_yet(foryou)  # lo que no ha salido solo va en «Llega pronto»
     hidden = foryou.services.state.dismissed() if hasattr(foryou, "services") else set()
-    blocked = set(watched) | soon | {motor.title_id(k) for k in hidden}
+    skipped = foryou.services.state.skipped(SKIP_HOURS * 3600) if hasattr(foryou, "services") else set()
+    blocked = set(watched) | soon | {motor.title_id(k) for k in hidden} | {motor.title_id(k) for k in skipped}
     all_ = [i for i in source if i.get("hero") and motor.title_id(i) not in blocked
             and not unreleased(i)]
     fresh = [i for i in all_ if motor.title_id(i) not in taken]
