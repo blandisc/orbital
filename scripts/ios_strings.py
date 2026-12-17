@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    "Explorar por": "Explore by",
     # JP-1A y JL-B: tus partidas y la página de cada juego (15 dic 2026).
     "La que usas ahora": "The one you're using now", "Anteriores en la TV": "Earlier ones on the TV",
     "Jugada %@ · al día con la TV": "Played %@ · up to date with the TV", "Al día con la TV": "Up to date with the TV",
@@ -1986,7 +1987,7 @@ TRANSLATIONS = {
 # Textos que no se traducen: nombres propios, ids y formatos.
 IGNORE = {"Downloads subtítulo", "MacDrive imagen", ")) Aquí, al instante", ")) Listas al instante", ")) se queda en este iPhone", ")) solo filtra películas", "play The Office · pause · next episode", "—See it? Here it comes.", "The Simpsons", "Content-Type", "L · R", "L1 · R1", "L2 · R2", "LB · RB", "LT · RT", "ZL · ZR", "Start · Select", "Stick C", "IMDb %.1f", "Trakt %.1f", "T\\($0) · E\\($1)", "AVPlayer", "AirPlay", "Client Secret", "AetherEngine", "BluRay", "WEB-DL", "Orbital", "Trakt", "English", "Español", "1080p", "720p", "4K", "TMDB", "Infuse", "Stremio", "Real-Debrid",
           "REMUX", "Atmos", "Dolby Vision", "Netflix", "Disney+", "HBO Max",
-          "Icons/", "Glyphs/donut", "Avatars/", "Awards/", "Collections/", "AppIconPreview/day", "AppIconPreview/night", "AppIconNight",
+          "Icons/", "Glyphs/donut", "Avatars/", "Awards/", "Collections/", "Discovery/", "AppIconPreview/day", "AppIconPreview/night", "AppIconNight",
           # Nombres propios, formatos técnicos y muestras escritas en su idioma (Ajustes › Idiomas): no se traducen.
           "DD+", "DTS-HD", "Dolby Atmos", "HDR10+", "Shōgun", "Spirited Away", "El viaje de Chihiro", "Home · Search", "Inicio · Buscar",
           "Una niña entra a un mundo de espíritus y tiene que encontrar cómo volver.", "A girl wanders into a world of spirits and must find her way home.",

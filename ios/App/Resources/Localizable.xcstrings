@@ -17806,6 +17806,17 @@
         }
       }
     },
+    "Explorar por": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explore by"
+          }
+        }
+      }
+    },
     "Falta %@ en tu iPhone": {
       "extractionState": "manual",
       "localizations": {

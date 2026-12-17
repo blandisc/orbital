@@ -542,7 +542,7 @@ struct SeasonFeature: View {
     }
 
     private var icon: some View {
-        Image("Collections/" + slug).resizable().scaledToFit()
+        Image("Discovery/" + slug).resizable().scaledToFit().saturation(DS.ExploreCover.artSaturation)
             .frame(width: DS.ParaTiB.seasonIcon, height: DS.ParaTiB.seasonIcon)
             .glow(tint, .strong)
             .accessibilityHidden(true)

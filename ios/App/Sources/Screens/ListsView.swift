@@ -18,7 +18,6 @@ struct ListsView: View {
     /// «Lo más popular hoy» (el Top 10 de Trakt): el mismo catálogo de toda la app, que se pide al abrirla (RootView); aquí
     /// solo se lee, sin otra petición.
     @State private var catalog = ModelObserver(AppEnvironment.shared.catalog)
-    /// El grupo que estás viendo (el índice de arriba lo marca).
     /// La sección que cruza la parte de arriba: vive en su caja y solo la lee el menú (`SectionMenu`). Como estado de la
     /// pantalla, cada vez que cambiaba se volvía a armar todo Explorar, lo de abajo se recorría, otra sección cruzaba la línea
     /// y así sin parar: la Mac al 98 % y la app sin responder al desplazarse (22 nov 2026).
@@ -167,15 +166,14 @@ struct ListsView: View {
                     let walls = Self.distinct((model.mosaic.isEmpty ? generalShelves.flatMap { model.items(for: $0) } : model.mosaic).map(\.poster))   // MT4-A: con mosaico, solo sus pósters (el muro se vuelve el mosaico)
                     // MO1: la portada es la puerta del mosaico (su chapa dice cuántas piezas trae); sin piezas no promete nada.
                     if !walls.isEmpty, !Self.hide("mosaic") { MosaicCover(posters: walls, memory: model.coverWall, count: model.mosaic.count, settled: !model.isLoading) { model.mode = .mosaic }.perfTag("paraTi.hero").zIndex(1) }   // ds-exception: MT3, al abrirse el mosaico tapa lo de abajo
-                    // QV-A (Fernando, 9 dic 2026): «Decide por mí» solo aquí; Inicio es lo tuyo, Explorar lo nuevo (como la TV, D5-A).
-                    // DP-C (Fernando, 11 dic 2026: «no arriba perdido»): la primera fila debajo del mosaico, como estaba antes.
-                    // «Decide por mí», la única puerta (DE2: antes el dado de la barra y «¿Qué vemos hoy?»). Sin pósters (sin red)
-                    // la tarjeta sigue y lo dice (F8); adentro, «Sin conexión · Reintentar».
-                    // El mismo abanico que en Inicio (`decideFan`, de lo que alimenta la hoja): una sola puerta, igual en las dos.
+                    // QV-A y DP-C. Decide por mí queda bajo el mosaico, incluso sin conexión.
                     let fan = model.decideFan(count: DS.ParaTiB.doorFan)
                     if !Self.hide("door"), !fan.isEmpty || !model.showsFirstSkeleton {
                         DecideDoor(posters: Array(fan.prefix(DS.ParaTiB.matchFan)), offline: !env.isOnline, more: Array(fan.dropFirst(DS.ParaTiB.matchFan)), onOpen: onDecide)
                             .modifier(DoorFade())
+                    }
+                    if !WindowMetrics.roomy {
+                        ExploreDirectory(observer: observer, collections: collections)
                     }
                     // «Lo que se ve hoy» (antes «Ahora», que no decía qué era): su flama, qué trae, y el tipo con palabras debajo
                     // (los tres íconos solos no se entendían). Fernando, 30 oct 2026. Sus estantes son subsecciones: a 24 entre sí.
@@ -273,6 +271,9 @@ struct ListsView: View {
         // La Mac: el logo y las pestañas en su renglón, con el índice de secciones y tu perfil (MAC-A).
         .macOwnTopRow { HStack(spacing: DS.Space.s1) { sectionMenu(proxy); ProfileButton() } }   // el menú ya trae su aire (44)
 
+        .navigationDestination(for: ExploreDestination.self) { route in
+            ExploreDirectoryPage(section: route.section, observer: observer, collections: collections)
+        }
         .navigationDestination(for: PlatformRoute.self) { route in
             if let hub = model.platformHubs.first(where: { $0.brand == route.brand }) { PlatformRankingsView(observer: observer, hub: hub) }
         }
@@ -308,7 +309,6 @@ struct ListsView: View {
 
     /// Tras cuántos estantes de «Lo que se ve hoy» va «Lo más popular hoy».
     private static let popularAfter = 2
-    /// Tras cuál estante va la saga (el momento va después de «Descubre»).
 
     /// «Lo más popular hoy» si ya llegó (sin él, la franja no se dibuja vacía).
     @ViewBuilder private var popularToday: some View {

@@ -114,13 +114,18 @@ struct CollectionGridView: View {
     }
 
     /// LI-A: el emblema grande (la estatuilla de un premio, el ícono de una temporada o un género), el nombre en letra de
-    /// título y su renglón; un estudio, un año o Mi lista, solo su nombre.
+    /// título y su renglón; la marca de un estudio. Un año o Mi lista, solo su nombre.
     @ViewBuilder private var header: some View {
         if route.kind == .award, let award {
             DSPageHeader(style: .inside(long: false), title: AwardNames.title(award.id), detail: AwardNames.category(award.id)) { AwardEmblem(id: award.id, height: DS.ListInside.emblem) }
         } else if let heading {
             DSPageHeader(style: .inside(long: false), title: heading.title, detail: heading.meta) {   // no-es-título: el nombre de la lista
-                Image("Collections/" + route.id).resizable().scaledToFit().glow(heading.tint, .strong)
+                DiscoveryArt(slug: route.id, size: DS.ListInside.emblem)
+            }
+        } else if route.kind == .studio, let id = Int(route.id) {
+            DSPageHeader(style: .inside(titleText), title: title) {
+                StudioBrand(id: id, name: titleText, logo: collections.model.studioLogos[id])
+                    .frame(width: DS.Collections.studioLogoWidth, height: DS.ListInside.emblem)
             }
         } else {
             DSPageHeader(style: .inside(titleText), title: title) { EmptyView() }

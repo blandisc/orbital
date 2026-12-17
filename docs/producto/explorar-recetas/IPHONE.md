@@ -4,11 +4,20 @@ Corte del 16 de diciembre de 2026. Plan de implementación de P12 y V1–V7. No 
 
 ## Lo comprobable hoy
 
-- La app tiene portada de mosaico, Decide por mí, once destinos del índice y una repisa de Colecciones independiente con avance. La nueva portada híbrida y sus interiores se han probado como maquetas.
+- La app tiene portada de mosaico, Decide por mí, once destinos del índice y una repisa de Colecciones independiente con avance. El iPhone añade «Explorar por» bajo Decide por mí. Según las fuentes del perfil, abre plataformas, géneros, estudios, premios, años por década, temporadas y la repisa de Colecciones. Las fichas y los catálogos mantienen sus rutas actuales. El archivo histórico por categoría y edición sigue en la maqueta.
 - El motor acepta un contexto de entrada. Cuando hay una obra elegible que comparte ese origen, presenta primero una conexión por ese motivo. La segunda usa otro motivo y otra obra. Al agotarse esa vía, se conservan las conexiones válidas. Un filtro explícito de duración, formato, plataforma o tema siempre se respeta.
 - En iOS, `ParaTiModel.collectionChoices` toma las colecciones de la repisa cargada y las vistas del perfil. En TV, `collection_choices` combina los premios locales y las listas suministradas. Las claves de la repisa son `award:<id>` y `canon:<id>`. El motor no carga otras listas por red. Estas funciones internas aún no se invocan desde la ficha.
 - `python3 docs/producto/explorar-recetas/indice.py` emite los grupos del archivo histórico, identificados por `category:<premio>:<categoría>` y `edition:<premio>:<año>:<número>`. No se incluye automáticamente en la app. La extracción conserva solo identificadores IMDb individuales. Para el Ariel y el Emmy completa una coincidencia única de la misma categoría, año y título de la tabla de la app. No certifica la disponibilidad ni autoriza la reproducción.
 - Resultado del corte en 642 grupos con 2,986 identificadores distintos. Óscar 1,396, BAFTA 841, Cannes 904, Globos 858, Emmy 13 y Ariel 24. Hay obras compartidas entre premios. La lista de ganadores puede leerse aunque no haya una ficha verificada.
+
+## Recetas nativas en ventana compacta
+
+En la portada se mantiene el mosaico, seguido de Decide por mí y Explorar por. Las entradas anteriores siguen debajo. Las siete rutas están cubiertas por `ExploreDirectoryUITests` con un perfil de demostración.
+
+- Plataformas conserva los rankings. Premios separa la estatuilla y el nombre de categoría de la lista de ganadores. Colecciones lleva a la repisa con avance.
+- Géneros y Temporadas comparten arte original de `Discovery`. La primera postal usa la temporada activa o la próxima según el calendario del perfil. Los demás destinos mantienen su frase. El arte anterior de `Collections` sigue disponible.
+- Estudios usa la imagen de TMDB sobre fondo oscuro. `StudioLogoPaths` recoge las ocho rutas de primera carga, verificadas en las páginas de compañía de TMDB. La respuesta de la API prevalece. Sin conexión ni caché queda el nombre.
+- Años conserva la década al volver. La demo de Trakt filtra las consultas de un año con ganadores y una muestra local de películas desde 1980. La demo no certifica disponibilidad, rankings ni la composición del catálogo real.
 
 ## Criterios de entrega
 

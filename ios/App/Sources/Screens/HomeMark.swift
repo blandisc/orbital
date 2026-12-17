@@ -80,7 +80,7 @@ struct CollectionIconEmblem: View {
     var body: some View {
         VStack(spacing: DS.Space.s1) {
             // A color (estilo de Grok Imagine): se leen en claro y en oscuro.
-            Image("Collections/" + slug).resizable().scaledToFit()
+            Image("Discovery/" + slug).resizable().scaledToFit().saturation(DS.ExploreCover.artSaturation)
                 .frame(width: size, height: size)
                 // Un resplandor del color del fondo detrás: se lee aunque caiga sobre los pósters.
                 .background { Circle().fill(DS.bg).opacity(DS.Collections.iconBackdrop).blur(radius: DS.Collections.glow).scaleEffect(DS.Collections.iconBackdropScale) }

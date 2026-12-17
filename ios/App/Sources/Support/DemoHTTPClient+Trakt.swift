@@ -120,7 +120,28 @@ extension DemoHTTPClient {
             return json(["seasons": [["number": 1, "episodes": [["number": 1, "completed": true]]]]])
         }
         if path.hasSuffix("/trending") { return json(.array(titles.filter { $0.kind == kind }.map { ["watchers": 120, key: item($0)] })) }
-        if path.hasSuffix("/popular") { return json(.array(titles.filter { $0.kind == kind }.reversed().map(item))) }
+        if path.hasSuffix("/popular") {
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+            // «Por año» pide un solo año. La demo de géneros pide un intervalo y usa la selección habitual.
+            guard let value = query?.first(where: { $0.name == "years" })?.value, let year = Int(value) else {
+                return json(.array(titles.filter { $0.kind == kind }.reversed().map(item)))
+            }
+            var matches = titles.filter { $0.kind == kind && $0.year == year }
+            if kind == "movie" {
+                for film in earlyMovies where film.year == year {
+                    matches.append((film.imdb, film.title, year, kind))
+                }
+            }
+            // El estreno (year), no la ceremonia (awardYear). Una película puede ganar varios premios.
+            for award in Awards.all where award.kind == kind {
+                for winner in award.winners where winner.year == year {
+                    matches.append((winner.imdb, winner.title, year, kind))
+                }
+            }
+            let limit = query?.first(where: { $0.name == "limit" })?.value.flatMap { Int($0) } ?? matches.count
+            var seen = Set<String>()
+            return json(.array(matches.filter { seen.insert($0.imdb).inserted }.prefix(max(0, limit)).map(item)))
+        }
         if path.hasPrefix("/users/truckclancy/lists/") { return json(.array(titles.filter { $0.kind == "series" }.map { ["type": "show", "show": item($0)] })) }
         if path == "/search/movie,show" {
             let query = (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "query" }?.value ?? "").lowercased()
@@ -130,6 +151,29 @@ extension DemoHTTPClient {
         }
         return nil
     }
+
+    /// Antes del primer año de Awards.all. Estrenos de listas/explorar.json, scripts/demo_foryou.py,
+    /// HomeMoment, docs/producto/explorar-recetas/catalogo.mjs y Vacation de OneDriveTests.
+    private static let earlyMovies: [(imdb: String, title: String, year: Int)] = [
+        ("tt0081398", "Raging Bull", 1980), ("tt0082971", "Raiders of the Lost Ark", 1981),
+        ("tt0083658", "Blade Runner", 1982), ("tt0083866", "E.T. the Extra-Terrestrial", 1982),
+        ("tt0084805", "Tootsie", 1982), ("tt0084707", "Sophie's Choice", 1982),
+        ("tt0085995", "National Lampoon's Vacation", 1983), ("tt0088247", "Terminator", 1984),
+        ("tt0088763", "Volver al futuro", 1985), ("tt0090605", "Aliens: el regreso", 1986),
+        ("tt0091763", "Platoon", 1986), ("tt0093870", "RoboCop", 1987), ("tt0093773", "Depredador", 1987),
+        ("tt0096283", "Mi vecino Totoro", 1988), ("tt0097757", "La sirenita", 1989),
+        ("tt0097216", "Do the Right Thing", 1989), ("tt0099685", "Goodfellas", 1990),
+        ("tt0102926", "The Silence of the Lambs", 1991), ("tt0101414", "La bella y la bestia", 1991),
+        ("tt0105695", "Unforgiven", 1992), ("tt0103639", "Aladdín", 1992),
+        ("tt0107290", "Jurassic Park", 1993), ("tt0108052", "Schindler's List", 1993),
+        ("tt0111161", "The Shawshank Redemption", 1994), ("tt0109830", "Forrest Gump", 1994),
+        ("tt0110912", "Pulp Fiction", 1994), ("tt0110357", "El rey león", 1994),
+        ("tt0114709", "Toy Story", 1995), ("tt0114148", "Pocahontas", 1995),
+        ("tt0116583", "El jorobado de Notre Dame", 1996), ("tt0119282", "Hércules", 1997),
+        ("tt0120338", "Titanic", 1997), ("tt0119698", "La princesa Mononoke", 1997),
+        ("tt0120382", "The Truman Show", 1998), ("tt0120815", "Saving Private Ryan", 1998),
+        ("tt0120762", "Mulán", 1998), ("tt0154506", "Following", 1998),
+    ]
 
     /// Las listas famosas de la demo (OE-A): cuarenta clásicos de verdad (sus pósters salen de metahub).
     static let demoCanon: [(String, String)] = [

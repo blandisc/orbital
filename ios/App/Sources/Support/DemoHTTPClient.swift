@@ -160,13 +160,13 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         ("tt0903747", "Breaking Bad", [("tt3032476", "Better Call Saul"), ("tt5071412", "Ozark"), ("tt2707408", "Narcos"), ("tt0306414", "The Wire")]),
     ]
 
-    /// TMDB de mentira (`-demo-tmdb`): cualquier título es el 1; su ficha trae reparto (con caras de metahub), tráiler, saga,
-    /// recomendaciones y dónde verlo; una persona trae su biografía y su trabajo.
+    /// TMDB de demostración con fichas, personas y los logos reales del catálogo.
     private func tmdbDemo(_ url: URL) -> HTTPResponse {
         let path = url.path.replacingOccurrences(of: "/3", with: "")
         let body: JSON
-        if path.hasPrefix("/find/") {
-            // Los de `demoSpanish` tienen su propio id (300+): su nombre en español, sin sinopsis de México (sale la de España).
+        if url.deletingLastPathComponent().lastPathComponent == "company", let id = Int(url.lastPathComponent), let logo = StudioLogoPaths.byID[id] {
+            body = ["id": .int(id), "logo_path": .string(logo)]
+        } else if path.hasPrefix("/find/") {
             let id = Self.demoSpanish.firstIndex { $0.0 == url.lastPathComponent }.map { 300 + $0 } ?? 1
             body = ["movie_results": [["id": .int(id)]], "tv_results": [["id": .int(id)]]]
         } else if path.hasSuffix("/translations"), let id = Int(url.deletingLastPathComponent().lastPathComponent), id >= 300, Self.demoSpanish.indices.contains(id - 300) {
