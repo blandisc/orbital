@@ -39,6 +39,7 @@ struct PosterView: View {
     var missingSymbol = DS.Symbol.missingTitle
     /// PU1-A: sin arte, esta foto (la de la consola) difuminada en vez del ícono.
     var standInPhoto: String? = nil
+    var previewFallback = false
     @State private var primaryFailed = false
 
     private var shownURL: String? { primaryFailed ? fallback : url }
@@ -75,7 +76,14 @@ struct PosterView: View {
                             case .success(let image): filled(image, source: source, key: url)
                             case .failure where !primaryFailed && fallback != nil: Color.clear.onAppear { primaryFailed = true }
                             case .failure: PosterStandIn(title: title, missingSymbol: missingSymbol, named: !bleed, photo: standInPhoto)
-                            default: Color.clear   // mientras llega, el marco quieto (sin nombre que luego brinca a la imagen)
+                            default:
+                                if previewFallback, !primaryFailed, let fallback, let poster = URL(string: fallback), poster != u {
+                                    RemoteImage(url: poster, maxPoints: DS.Image.card) { preview, original in
+                                        if case .success(let image) = preview {
+                                            filled(image, source: original, key: fallback)
+                                        }
+                                    }
+                                } else { Color.clear }   // mientras llega, el marco quieto (sin nombre que luego brinca a la imagen)
                             }
                         }
                         .frame(width: box.size.width, height: box.size.height)

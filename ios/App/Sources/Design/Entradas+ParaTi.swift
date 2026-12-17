@@ -132,7 +132,7 @@ struct AtmosphereBand: View {
                 // A sangre y al tamaño del arte ancho (Fer, 15 dic 2026: se veía borroso y descuadrado). Antes se bajaba al
                 // tamaño de un póster chico (200 pt, para un arte de ~370) y llevaba su propio marco redondo y su orilla dentro
                 // del marco de la banda: dos esquinas que no coincidían.
-                PosterView(url: s.wide, title: name, aspect: DS.Poster.stillAspect, bleed: true, maxPoints: DS.Image.bleed, fallback: s.poster)
+                PosterView(url: s.wide, title: name, aspect: DS.Poster.stillAspect, bleed: true, maxPoints: DS.Image.bleed, fallback: s.poster, previewFallback: true)
                     .accessibilityHidden(true)
                 ArtVeil(kind: .bottom, at: 0.5, strength: .soft)
                 // Solo el logo, grande y centrado abajo (Fernando, 7 dic 2026: sin año ni duración; antes iba chico a la izquierda

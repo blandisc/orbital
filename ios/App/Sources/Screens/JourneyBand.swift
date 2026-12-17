@@ -12,7 +12,6 @@ struct JourneyBand: View {
     @Environment(\.titleName) private var titleName
     @Environment(\.dynamicTypeSize) private var type
     @State private var comparing = false
-    @State private var selected = 0
     private var session: ExplorationSession { model.exploration }
     static let labels: [Motor.Theme] = {
         guard let url = Bundle.main.url(forResource: "caminos", withExtension: "json") else { return [] }
@@ -36,31 +35,38 @@ struct JourneyBand: View {
                 let comparingNow = comparing && !session.finalists.isEmpty
                 let items = comparingNow ? session.finalists : s.ids.compactMap { j.titles[$0] }
                 let binding = Binding<Int>(get: { s.index }, set: { session.journey?.select($0) })
-                VStack(alignment: .leading, spacing: DS.Space.s4) {
-                    AtmosphereBand(items: items, eyebrow: comparingNow ? Text("Comparar") : Text("Para ti"),
-                                   title: comparingNow ? Text("Finalistas") : label(s.topic, in: j),
-                                   selection: comparingNow ? $selected : binding)
-                        .id(items.map(\.imdb))
-                        .onScrollVisibilityChange(threshold: DS.ParaTiB.coverVisibleFrom) { visible in
-                            if visible {
-                                if env.ui.ratingReminderHeight > 0 { env.ui.ratingTuckRequest += 1 }
-                                if !comparingNow { model.shownInJourney(items.map(\.imdb), topic: s.topic) }
-                            }
-                        }
+                if comparingNow {
                     VStack(alignment: .leading, spacing: DS.Space.s4) {
-                        if comparingNow {
-                            Button("Volver al recorrido") { comparing = false }.dsSecondaryButton()
-                                .accessibilityIdentifier("journey-return")
-                            finalistRows(items)
-                        } else {
+                        HStack {
+                            DSSectionHead(title: Text("Finalistas"), count: items.count, eyebrow: Text("Comparar"))
+                            Spacer()
+                            DSIconButton(symbol: "xmark", label: "Volver al recorrido", size: .selector, steady: true) {
+                                comparing = false
+                            }
+                            .accessibilityIdentifier("journey-return")
+                        }
+                        finalistRows(items)
+                    }
+                    .padding(DS.Space.gutter)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        AtmosphereBand(items: items, eyebrow: Text("Para ti"), title: label(s.topic, in: j), selection: binding)
+                            .id(items.map(\.imdb))
+                            .onScrollVisibilityChange(threshold: DS.ParaTiB.coverVisibleFrom) { visible in
+                                if visible {
+                                    if env.ui.ratingReminderHeight > 0 { env.ui.ratingTuckRequest += 1 }
+                                    model.shownInJourney(items.map(\.imdb), topic: s.topic)
+                                }
+                            }
+                        VStack(alignment: .leading, spacing: DS.Space.s4) {
+                            controls(j, current)
                             if let line = JourneyReason.text(current, language: env.language) {
                                 Text(verbatim: line).recipe(.secondary).fixedSize(horizontal: false, vertical: true)
                             }
-                            controls(j, current)
                             paths(j)
                         }
+                        .padding(.horizontal, DS.Space.gutter)
                     }
-                    .padding(.horizontal, DS.Space.gutter)
                 }
             } else if session.journey?.canUndo == true {
                 Button("Deshacer") { model.skipDiscovery(undo: true) }.dsSecondaryButton().padding(.horizontal, DS.Space.gutter)
@@ -75,14 +81,16 @@ struct JourneyBand: View {
             if before != nil, after != nil { recenter() }
         }
         .onChange(of: comparing) { recenter() }
-        .onChange(of: session.revision) { comparing = false; selected = 0 }
+        .onChange(of: session.revision) { comparing = false }
     }
 
     private func finalistRows(_ items: [Suggestion]) -> some View {
         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
             HStack(spacing: DS.Space.s4) {
                 TitleNavigationLink(route: item.route) {
-                    HStack {
+                    HStack(spacing: DS.Space.s4) {
+                        PosterView(url: item.poster, title: titleName(item.title, id: item.imdb, kind: item.kind))
+                            .frame(width: DS.Poster.nowPlayingWidth).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: DS.Space.s1) {
                             Text(verbatim: titleName(item.title, id: item.imdb, kind: item.kind)).recipe(.cardTitle)
                             facts(item)
@@ -95,7 +103,6 @@ struct JourneyBand: View {
                 }.buttonStyle(DSPressStyle())
                 DSIconButton(symbol: "minus", label: "Quitar de finalistas", size: .selector, steady: true) {
                     session.journey?.removeFinalist(item.motorID)
-                    selected = max(0, min(selected - (index < selected ? 1 : 0), items.count - 2))
                     if session.finalists.isEmpty { comparing = false }
                 }
                 .accessibilityIdentifier("journey-remove-\(index)")
@@ -126,7 +133,7 @@ struct JourneyBand: View {
                          prominent: pinned, size: .selector, steady: true) { session.journey?.toggleFinalist() }
                 .disabled(!pinned && session.finalists.count >= 3).accessibilityIdentifier("journey-pin")
             if !session.finalists.isEmpty {
-                Button("Comparar") { selected = 0; comparing = true }.dsSecondaryButton().accessibilityIdentifier("journey-compare")
+                Button("Comparar") { comparing = true }.dsSecondaryButton().accessibilityIdentifier("journey-compare")
             } else { facts(item) }
             Spacer(minLength: 0)
             DSIconButton(symbol: "shuffle", label: "Otra selección", size: .selector, steady: true) { session.journey?.reshuffle() }
