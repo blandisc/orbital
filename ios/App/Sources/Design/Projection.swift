@@ -571,6 +571,7 @@ struct FoldingText: View {
     var alignment: HorizontalAlignment = .leading
     var identifier = "fold-more"
     var animatesLayout = true
+    var trailingDisclosure = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var open = false
     @State private var full: CGFloat = 0
@@ -601,6 +602,7 @@ struct FoldingText: View {
                 }
                     .font(DS.TextRecipe.label.font).foregroundStyle(tint).buttonStyle(.plain)
                     .accessibilityIdentifier(identifier)
+                    .frame(maxWidth: trailingDisclosure ? .infinity : nil, alignment: .trailing)
             }
         }
         .onChange(of: text) { open = false }

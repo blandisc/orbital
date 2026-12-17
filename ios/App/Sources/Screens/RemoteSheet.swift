@@ -21,6 +21,7 @@ struct RemoteSheet: View {
     /// completa de la pantalla, iOS la deja de vidrio translúcido como la corta (a la altura completa la vuelve opaca).
     @State var fullHeight: CGFloat = DS.Remote.padHeight * 4
     @State var holdsPreparedHeight = false
+    var playbackTarget: String?
     /// Lo que mide el contenido ahora mismo; la hoja lo alcanza un instante después (`settle`), cuando el contenido dejó de
     /// cambiar, y en una sola animación. Antes tomaba cada medida al vuelo: al pasar del menú de la TV al reproductor el
     /// contenido cambiaba en dos pasos y la hoja bajaba y subía; al ocultar los sustos brincaba.
@@ -181,8 +182,13 @@ struct RemoteSheet: View {
             }))
         .onChange(of: singleHeight) { _, single in if single { large = true } }
         .onChange(of: large) { _, _ in releasePreparedHeight() }
-        .onChange(of: model.mode) { _, _ in
-            if model.link == .fresh { releasePreparedHeight() }
+        .onChange(of: model.mode) { _, mode in
+            guard model.link == .fresh else { return }
+            // El aviso llega cuando la TV acepta el envío. La llegada del video sustituye el contenido dentro de la hoja.
+            if let playbackTarget {
+                guard model.now?.metaID == playbackTarget, mode != .video, mode != .live else { return }
+            }
+            releasePreparedHeight()
         }
         .onChange(of: WindowMetrics.duoInner) { _, _ in releasePreparedHeight() }
         .onChange(of: WindowMetrics.duoBook) { _, _ in releasePreparedHeight() }
@@ -503,6 +509,7 @@ struct RemotePresentation: ViewModifier {
     @Binding var large: Bool
     let tvNow: ModelObserver<TVNowModel>
     let linked: Bool
+    let playbackTarget: String?
     let resume: (OrbitalRemote.NowPlaying) -> Void
     @Environment(\.scenePhase) private var phase
     @State private var initialHeight: CGFloat?
@@ -515,7 +522,9 @@ struct RemotePresentation: ViewModifier {
         let ready = initialHeight != nil
         // La actividad puede llegar antes que la ventana. Si ya conocemos el video, medimos su hoja completa antes de abrirla.
         let canPrepare = shown && (!linked || phase == .active)
-        let measureFull = linked && large && tvNow.model.now != nil
+        let now = tvNow.model.now
+        let matchesTarget = playbackTarget == nil || now?.metaID == playbackTarget
+        let measureFull = linked && large && now != nil && matchesTarget
             && [.video, .live].contains(tvNow.model.mode)
         content
             .background {
@@ -528,7 +537,7 @@ struct RemotePresentation: ViewModifier {
             .appSheet(isPresented: Binding(get: { shown && ready }, set: { if !$0 { shown = false } })) {
                 RemoteSheet(tvNow: tvNow, large: $large, onContinueHere: resume, compactHeight: large ? DS.Remote.padHeight : initialHeight ?? DS.Remote.padHeight,
                             fullHeight: large ? initialHeight ?? DS.Remote.maxHeightFitted : DS.Remote.padHeight * 4,
-                            holdsPreparedHeight: preparedPlayback)
+                            holdsPreparedHeight: preparedPlayback, playbackTarget: playbackTarget)
             }
             .onChange(of: shown, initial: true) { _, visible in
                 if !visible {
@@ -550,8 +559,12 @@ struct RemotePresentation: ViewModifier {
             }
             .task(id: canPrepare && large && !measureFull) {
                 guard canPrepare && large && !measureFull && !ready else { return }
-                if linked { _ = await Task.nap(for: .milliseconds(600)) }
+                if linked {
+                    // El reproductor puede seguir abriendo cuando tocan «Control» en «En la TV».
+                    _ = await Task.nap(for: .milliseconds(playbackTarget == nil ? 600 : 1_500))
+                }
                 guard !Task.isCancelled, shown, initialHeight == nil else { return }
+                preparedPlayback = playbackTarget != nil
                 initialHeight = linked ? DS.Remote.maxHeightFitted : DS.Remote.padHeight * 4
             }
     }

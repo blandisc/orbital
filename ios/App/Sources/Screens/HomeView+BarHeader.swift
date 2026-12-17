@@ -1,9 +1,5 @@
 import SwiftUI
 
-extension EnvironmentValues {
-    @Entry var homeDownloadActive = false
-}
-
 /// LD2-B (Fernando, 27 nov 2026): en la pantalla de afuera del Duo, el encabezado de Inicio va en el renglón de la hora (como
 /// Buscar, Biblioteca y la ficha): iOS acomoda el logo, el control y tu foto alrededor de la hora y Inicio gana ~55 puntos de
 /// alto. Solo ahí: en el iPhone normal no cambia nada («del 17 Pro no debería cambiar nada»).
@@ -12,12 +8,6 @@ extension HomeView {
     /// del Duo, abierto, de pie o a medio abrir (Fernando, 30 nov 2026: «que estuvieran en el mismo nivel los controles… y hasta
     /// arriba donde está… la señal… y horas, porque si no siento que se desperdicia espacio»).
     static var headerInBar: Bool { WindowMetrics.shortPhone || WindowMetrics.duoInner }
-    /// Con una actividad la hora ya no deja el mismo espacio. Fuera de esa franja el nombre
-    /// y el mando permanecen juntos, sin depender de la prioridad de la barra del sistema.
-    var usesClockRow: Bool {
-        guard WindowMetrics.titleBesideClock else { return Self.headerInBar }
-        return tvNow.model.now == nil && tvNow.model.game == nil && !homeDownloadActive && typeSize <= .large
-    }
 
     /// El aire de arriba de la página (el de Para ti y Buscar). La portada de orilla a orilla lo cubre: llega a la barra.
     static let pageTop = DS.Space.s2
@@ -26,7 +16,7 @@ extension HomeView {
     /// patrón que la gente sabe de que perfil, ajustes está a la derecha… en cualquier modo»). Antes iban junto al logo porque
     /// iOS los mandaba a «…» al lado de la hora; con prioridad alta (iOS 27) se quedan a la vista.
     /// Abierto de pie, el Duo conserva el par junto a la hora incluso con el accesorio de TV abajo.
-    var showsRemote: Bool { openRemote != nil && (SystemPlacement.roomForHeaderPair || WindowMetrics.titleBesideClock || tvNow.model.now == nil || !Self.hasTabAccessory) }
+    var showsRemote: Bool { openRemote != nil && (Self.headerInBar || tvNow.model.now == nil || !Self.hasTabAccessory) }
 
     /// Hay «Seguir viendo» (del tipo que estás viendo) para encimar en el borde de la portada. Sin él, la portada no le guarda
     /// lugar: quedaba un hueco vacío bajo los puntos (Fer, 13 dic 2026, en Clayface: «hay mucho espacio vacío entre eso y lo
@@ -41,8 +31,8 @@ extension HomeView {
     }
 
     @ToolbarContentBuilder var barHeader: some ToolbarContent {
-        // En la pantalla interior vertical cabe el nombre junto al planeta aun con la TV activa.
-        ToolbarItem(placement: .topBarLeading) { AppMark(small: true, markOnly: tvNow.model.now != nil && !SystemPlacement.roomForHeaderPair).fixedSize() }
+        // En la pantalla exterior, el símbolo deja espacio para ambos botones y la hora en una sola fila.
+        ToolbarItem(placement: .topBarLeading) { AppMark(small: true, markOnly: WindowMetrics.titleBesideClock).fixedSize() }
             .sharedBackgroundVisibility(.hidden)
             .keepsVisible()
         ToolbarItem(placement: .orbitalHeaderActions) {
@@ -58,6 +48,7 @@ extension HomeView {
             }
             .buttonStyle(.plain).foregroundStyle(DS.text)
             .fixedSize()
+            .duoHeaderEdge()
         }
         .sharedBackgroundVisibility(.hidden)
         .keepsVisible()

@@ -45,7 +45,7 @@ final class DuoHomeBarUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["Pad de la TV"].waitForExistence(timeout: 10), "el control abre")
     }
 
-    func testDuoKeepsFullBrandAndRemoteDuringPlayback() throws {
+    func testDuoKeepsOneRowAndRemoteDuringPlayback() throws {
         try XCTSkipUnless(duo, "solo en el Duo de pie")
         app.launchArguments += ["-demo-tv-horror", "-demo-downloads", "-demo-free-tabs", "-demo-tab", "0"]
         app.launch()
@@ -55,7 +55,13 @@ final class DuoHomeBarUITests: XCTestCase {
         XCTAssertTrue(remote.waitForHittable(timeout: 20))
         XCTAssertTrue(logo.waitForExistence(timeout: 10))
         XCTAssertTrue(profile.waitForHittable(timeout: 5))
-        XCTAssertGreaterThan(logo.frame.width, logo.frame.height * 2, "se ve el nombre junto al planeta")
+        if app.windows.firstMatch.frame.width >= 600 {
+            XCTAssertGreaterThan(logo.frame.width, logo.frame.height * 2, "la pantalla interior muestra el nombre junto al planeta")
+        } else {
+            XCTAssertLessThan(logo.frame.width, logo.frame.height * 2, "la exterior deja libre el espacio del nombre")
+        }
+        XCTAssertEqual(profile.frame.midY, remote.frame.midY, accuracy: 3)
+        XCTAssertEqual(profile.frame.midY, logo.frame.midY, accuracy: 4)
         XCTAssertLessThan(logo.frame.maxX, remote.frame.minX)
         XCTAssertLessThanOrEqual(remote.frame.maxX, profile.frame.minX)
         XCTAssertFalse(app.buttons["Más"].exists)
@@ -70,6 +76,26 @@ final class DuoHomeBarUITests: XCTestCase {
         add(shot)
         remote.tap()
         XCTAssertTrue(app.descendants(matching: .any)["remote-sheet"].firstMatch.waitForExistence(timeout: 10))
+    }
+
+    func testOpenDuoKeepsActionsOnTheRightInLandscape() throws {
+        try XCTSkipUnless(duo && app.windows.firstMatch.frame.width >= 600, "requiere la pantalla interior del Duo")
+        app.launchArguments += ["-demo-tv-horror", "-demo-downloads", "-demo-free-tabs", "-demo-tab", "0"]
+        app.launch()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for orientation: UIDeviceOrientation in [.landscapeLeft, .landscapeRight] {
+            XCUIDevice.shared.orientation = orientation
+            let remote = app.buttons["home-remote"]
+            let profile = app.buttons["Ajustes"].firstMatch
+            let window = app.windows.firstMatch
+            let landscape = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in window.frame.width > window.frame.height }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [landscape], timeout: 8), .completed)
+            XCTAssertTrue(remote.waitForHittable(timeout: 10))
+            XCTAssertTrue(profile.isHittable)
+            XCTAssertGreaterThan(remote.frame.midX, window.frame.midX)
+            XCTAssertLessThanOrEqual(remote.frame.maxX, profile.frame.minX)
+            XCTAssertEqual(remote.frame.midY, profile.frame.midY, accuracy: 3)
+        }
     }
 
     func testTheAvatarOpensSettings() {

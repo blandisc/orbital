@@ -3,8 +3,8 @@ import SwiftUI
 /// Fase 3 de «espacio, no aparato» (1 dic 2026): dónde van las hojas y los botones de barra lo dice el sistema (iOS 27), no
 /// una cuenta nuestra. En iOS 26 y en el Xcode de la CI (26.3) estas envolturas no hacen nada: todo queda como hoy (EN1-A).
 enum SystemPlacement {
-    /// La barra interior de pie admite el nombre y los dos botones junto al reloj.
-    static var roomForHeaderPair: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook }
+    /// En el Duo la barra superior mantiene juntos los dos botones y el área del sistema.
+    static var pinsDuoHeaderActions: Bool { WindowMetrics.duoInner || WindowMetrics.titleBesideClock }
 
     /// ¿Puede el sistema poner una hoja a un lado? Desde iOS 27, y no en la Mac (ahí la hoja es ventana).
     static var sheetsAside: Bool {
@@ -16,11 +16,11 @@ enum SystemPlacement {
 }
 
 extension ToolbarItemPlacement {
-    /// En la pantalla interior vertical, Control y Ajustes se anclan junto al área del sistema.
-    /// La hora y las actividades las mide iOS. No reservamos anchos ni desplazamos el área táctil.
+    /// En el Duo, Control y Ajustes se anclan al extremo disponible junto al área del sistema.
+    /// La hora y las actividades las mide iOS.
     static var orbitalHeaderActions: ToolbarItemPlacement {
         #if compiler(>=6.4)
-        if #available(iOS 27.0, *), SystemPlacement.roomForHeaderPair { return .topBarPinnedTrailing }
+        if #available(iOS 27.0, *), SystemPlacement.pinsDuoHeaderActions { return .topBarPinnedTrailing }
         #endif
         return .topBarTrailing
     }
@@ -35,6 +35,13 @@ extension ToolbarItemPlacement {
 }
 
 extension View {
+    /// Recupera parte del margen de la barra fijada en la pantalla interior del Duo.
+    /// Aplica al grupo completo para que los botones conserven su separación y el mismo renglón.
+    func duoHeaderEdge() -> some View {
+        let inset = WindowMetrics.duoInner ? DS.Space.s2 + DS.Space.s1 : 0
+        return padding(.trailing, -inset)
+    }
+
     /// La hoja a la derecha (a medio abrir, del pliegue a la orilla) cuando `aside`; si no, donde el sistema la ponga siempre.
     @ViewBuilder func sheetAside(_ aside: Bool) -> some View {
         #if compiler(>=6.4)

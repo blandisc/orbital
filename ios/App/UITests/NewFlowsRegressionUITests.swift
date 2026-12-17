@@ -235,6 +235,8 @@ final class NewFlowsRegressionUITests: XCTestCase {
         scrollTo(disclosure)
         XCTAssertTrue(disclosure.waitForExistence(timeout: 10))
         XCTAssertEqual(disclosure.label, "más")
+        XCTAssertGreaterThan(disclosure.frame.midX, app.windows.firstMatch.frame.midX,
+                             "el botón queda a la derecha, separado de la calificación")
         disclosure.tap()
         XCTAssertEqual(disclosure.label, "menos")
         shot("sinopsis-episodio-completa")

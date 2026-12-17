@@ -30,6 +30,7 @@ struct HeaderTrailing: View {
         }
         .buttonStyle(.plain).foregroundStyle(DS.text)
         .fixedSize()
+        .duoHeaderEdge()
     }
 }
 

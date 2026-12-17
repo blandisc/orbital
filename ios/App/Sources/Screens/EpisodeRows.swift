@@ -151,7 +151,7 @@ struct EpisodeRowView: View {
     @ViewBuilder private var episodeSynopsis: some View {
         if !row.overview.isEmpty {
             FoldingText(text: row.overview, lines: 2, recipe: .caption, color: DS.textMuted,
-                        tint: ink, identifier: "episode-synopsis-more", animatesLayout: false)
+                        tint: ink, identifier: "episode-synopsis-more", animatesLayout: false, trailingDisclosure: true)
         }
     }
 

@@ -26,15 +26,20 @@ extension DesignRulesTests {
         XCTAssertTrue(header.contains("if !HomeView.kindOnHero {"), "y en el iPhone ya no se repite arriba")
     }
 
-    func testOpenPortraitDuoPinsTheSamePairOnEveryTab() throws {
+    func testDuoPinsTheSamePairOnEveryTab() throws {
         let files = try sources(["Platform", "Screens"])
         let system = try text("SystemPlacement.swift", in: files)
         let rule = try XCTUnwrap(system.components(separatedBy: "static var orbitalHeaderActions:").dropFirst().first)
             .components(separatedBy: "static var confirm:")[0]
-        XCTAssertTrue(system.contains("roomForHeaderPair: Bool { WindowMetrics.duoInner && !WindowMetrics.duoBook }"))
-        XCTAssertTrue(rule.contains("SystemPlacement.roomForHeaderPair"))
+        XCTAssertTrue(system.contains("pinsDuoHeaderActions: Bool { WindowMetrics.duoInner || WindowMetrics.titleBesideClock }"))
+        XCTAssertTrue(rule.contains("SystemPlacement.pinsDuoHeaderActions"))
         XCTAssertTrue(rule.contains("return .topBarPinnedTrailing"))
         XCTAssertTrue(rule.contains("return .topBarTrailing"))
+        XCTAssertTrue(system.contains("let inset = WindowMetrics.duoInner ? DS.Space.s2 + DS.Space.s1 : 0"))
+        XCTAssertTrue(system.contains("padding(.trailing, -inset)"), "recupera el margen libre junto al reloj")
+        for name in ["HomeView+BarHeader.swift", "Shared.swift"] {
+            XCTAssertTrue(try text(name, in: files).contains(".duoHeaderEdge()"), name)
+        }
         for file in files {
             for line in file.lines where line.contains("ToolbarItem(") && line.contains("HeaderTrailing()") {
                 XCTAssertTrue(line.contains(".orbitalHeaderActions"), file.name)
@@ -46,9 +51,10 @@ extension DesignRulesTests {
     /// algo, pero que no desaparezca completamente»; y «podríamos quitar el letrerito… del carrusel principal»).
     func testDuoHeaderKeepsItsMarkAndTheHeroHasNoEyebrow() throws {
         let bar = try text("HomeView+BarHeader.swift", in: try sources(["Screens"]))
-        XCTAssertTrue(bar.contains("AppMark(small: true, markOnly: tvNow.model.now != nil && !SystemPlacement.roomForHeaderPair)"), "abierto de pie conserva el nombre con la TV activa")
-        XCTAssertTrue(bar.contains("guard WindowMetrics.titleBesideClock else { return Self.headerInBar }"), "el encabezado se queda en la línea del sistema")
-        XCTAssertTrue(bar.contains("openRemote != nil && (SystemPlacement.roomForHeaderPair ||"), "el accesorio de TV no quita el mando de arriba")
+        XCTAssertTrue(bar.contains("AppMark(small: true, markOnly: WindowMetrics.titleBesideClock)"), "solo la pantalla exterior usa el símbolo para dejar sitio a las acciones")
+        let homeBar = try text("HomeView.swift", in: try sources(["Screens"]))
+        XCTAssertTrue(homeBar.contains("if Self.headerInBar { barHeader }"), "el encabezado se queda en la línea del sistema")
+        XCTAssertTrue(bar.contains("openRemote != nil && (Self.headerInBar ||"), "el accesorio de TV no quita el mando de arriba")
         let leading = try XCTUnwrap(bar.range(of: "placement: .topBarLeading"))
         let trailing = try XCTUnwrap(bar.range(of: "placement: .orbitalHeaderActions"))
         XCTAssertTrue(bar[leading.upperBound..<trailing.lowerBound].contains(".keepsVisible()"), "y iOS no lo quita del renglón")

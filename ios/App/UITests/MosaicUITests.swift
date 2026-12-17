@@ -258,6 +258,23 @@ final class MosaicUITests: XCTestCase {
         XCTAssertGreaterThan(abs(rise(of: p)), 20, "quieto unos segundos, el mosaico se mueve solo")
     }
 
+    func testTheTVConfirmationOpensControlAtOneHeight() {
+        launch()
+        guard let tile = tiles.allElementsBoundByIndex.dropFirst().first(where: \.isHittable) else { return XCTFail("ninguna pieza a la vista") }
+        tile.tap()
+        let send = app.buttons["Ver en la TV"]
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        send.tap()
+        let control = app.buttons["Control"].firstMatch
+        XCTAssertTrue(control.waitForHittable(timeout: 8))
+        control.tap()
+        let sheet = app.descendants(matching: .any)["remote-sheet"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 12))
+        let openingY = sheet.frame.minY
+        app.waitForSettled(timeout: 5)
+        XCTAssertEqual(sheet.frame.minY, openingY, accuracy: 2)
+    }
+
     /// Elegida una pieza, su pie dice cómo abrir la ficha («Más › Ver la ficha», y tocar su nombre); «Ver en la TV» avisa al
     /// tocar y confirma, y el aviso sale encima del pie (antes lo tapaba).
     func testTheChosenTileOpensItsPageAndSendsToTheTV() {

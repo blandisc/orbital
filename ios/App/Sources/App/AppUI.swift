@@ -54,6 +54,7 @@ final class AppUI {
     var bottomBars = 0
     /// El Centro de control pidió el control de tu Orbital.
     var openRemote = false { didSet { if openRemote { cancelDownloadReturn() } } }
+    @ObservationIgnored var remotePlaybackTarget: String?
     /// El regreso sin URL de iOS es una alternativa de último recurso. Una ruta explícita gana aunque ya se consumió.
     @ObservationIgnored var downloadReturn: Task<Void, Never>?
     @ObservationIgnored var mayReturnToDownloads = false

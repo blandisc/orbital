@@ -46,8 +46,11 @@ extension AppEnvironment {
             try await services.orbital.play(kind: kind, metaID: metaID, videoID: videoID, title: title, choice: choice)
             slow.cancel()
             notify("En la TV", detail: title, tone: .success, actionTitle: "Control", actionSymbol: "appletvremote.gen4.fill") { [weak self] in
-                self?.ui.openRemote = true
+                guard let self else { return }
+                ui.remotePlaybackTarget = metaID
+                ui.openRemote = true
             }
+            await tvNow.retryNow()
         } catch { notifyOrbital(error) }
     }
 

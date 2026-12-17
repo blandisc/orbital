@@ -253,6 +253,7 @@ struct MainTabs: View {
     @State private var showGame = false
     @State private var remoteLarge = false
     @State private var linkedRemote = false
+    @State private var remotePlaybackTarget: String?
     @State private var tab: Int; @State private var macTabs = MacTabs()   // la tira de la Mac: una caja por ventana
     @State private var pendingDownloads = 0
     @State private var finishedDownloads = 0
@@ -443,9 +444,8 @@ struct MainTabs: View {
         .onChange(of: [tab, env.ui.seeingDownloads ? 0 : pendingDownloads], initial: true) { _, now in macTabs.sync(tab: deck ? macTabs.current : now[0], badge: now[1]) }
         .environment(\.posterQuick, ThisDevice.isMac ? .app(env) : nil)
         .environment(\.openRemote, openRemoteAction)
-        .environment(\.homeDownloadActive, pendingDownloads > 0)
         .environment(\.tallArt, TallArtLookup(env.services.tallArt))   // el póster sin texto en los marcos altos (ficha, «En tendencia»)
-        .onChange(of: showRemote) { _, visible in ui.remotePresented = visible; if visible { ui.cancelDownloadReturn() } else { linkedRemote = false } }
+        .onChange(of: showRemote) { _, visible in ui.remotePresented = visible; if visible { ui.cancelDownloadReturn() } else { linkedRemote = false; remotePlaybackTarget = nil } }
         .onChange(of: tvNow.model.now == nil) { _, stopped in
             if stopped, !remoteLarge, showRemote { showRemote = false; env.notify("Terminó en la TV", tone: .info) }
         }
@@ -471,7 +471,7 @@ struct MainTabs: View {
         .onChange(of: tvNow.model.game?.id) { _, id in if id != nil, Demo.isOn, Demo.open == "game" { showGame = true } }   // `-demo-open game`
         #endif
         .modifier(RemotePresentation(shown: Binding(get: { showRemote && !remoteAsPanel }, set: { if !$0 { showRemote = false } }),
-                                     large: $remoteLarge, tvNow: tvNow, linked: linkedRemote,
+                                     large: $remoteLarge, tvNow: tvNow, linked: linkedRemote, playbackTarget: remotePlaybackTarget,
                                      resume: { now in showRemote = false; openNowPlaying(now) }))
     }
 
@@ -524,10 +524,18 @@ struct MainTabs: View {
         .onChange(of: ui.openRemote, initial: true) { _, wants in
             guard wants else { return }
             ui.openRemote = false
+            let playbackTarget = ui.remotePlaybackTarget
+            ui.remotePlaybackTarget = nil
             guard env.services.capabilities.console else { return }   // la Mac no tiene control de la TV (ni manda a Ajustes a conectarla)
             if tvNow.model.isConfigured {
                 guard !showRemote || destination.isWaiting else { return }
-                afterCovers { titleHost.hide(); linkedRemote = true; remoteLarge = true; showRemote = true }
+                afterCovers {
+                    titleHost.hide()
+                    remotePlaybackTarget = playbackTarget
+                    linkedRemote = true
+                    remoteLarge = true
+                    showRemote = true
+                }
             }
             else { afterCovers { paths[currentTab].append(SettingsRoute()) } }   // con una hoja encima no salía nada (30 nov 2026)
         }
