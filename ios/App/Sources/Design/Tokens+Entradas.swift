@@ -33,6 +33,7 @@ extension DS.Entrada {
     /// (a todo lo ancho el arte medía ~620 de alto en la Mac; 10 dic 2026).
     static let bandSideShare: CGFloat = 0.36, bandSideColumns = 3
     /// EN-1A: la elegida sube (pt) y las demás bajan a esta opacidad.
+    static let bandThumbCap: CGFloat = 76
     static let bandLift: CGFloat = 6, bandDim = 0.66
         /// Cuántos de cada otra fila no se repiten en la banda (los que se ven al abrirla).
         static let bandAvoid = 12

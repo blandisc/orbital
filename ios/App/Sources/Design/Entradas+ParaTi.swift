@@ -53,23 +53,29 @@ struct AtmosphereBand: View {
                         swipeableHero(current, count: shown.count)
                         // Un ancho fijo (no medido contra el contenedor: dentro de la lista perezosa eso se volvía a acomodar sin
                         // parar y colgaba la app).
+                        let side = (WindowMetrics.column.width - 2 * DS.Space.gutter) * DS.Entrada.bandSideShare
+                        let columns = CGFloat(DS.Entrada.bandSideColumns)
                         Grid(horizontalSpacing: DS.Space.s2, verticalSpacing: DS.Space.s4) {
                             ForEach(Array(stride(from: 0, to: shown.count, by: DS.Entrada.bandSideColumns)), id: \.self) { start in
                                 GridRow { thumbs(shown, from: start, count: DS.Entrada.bandSideColumns) }
                             }
                         }
-                        .frame(width: (WindowMetrics.column.width - 2 * DS.Space.gutter) * DS.Entrada.bandSideShare)
+                        .frame(width: (side + DS.Space.s2) * min(columns, CGFloat(shown.count)) / columns - DS.Space.s2)
+                        .frame(width: side)
                     }
                 } else {
                     swipeableHero(current, count: shown.count)
-                    // Los seis llenan el ancho (Fernando, 3 dic 2026: «solamente aparecen 1, 2, 3, 4, 5 abajo, no se llena todo»).
+                    // Seis portadas llenan el ancho. Con dos o tres, conservar una escala de miniatura.
                     HStack(spacing: DS.Space.s2) { thumbs(shown, from: 0, count: shown.count) }
+                        .frame(maxWidth: CGFloat(shown.count) * DS.Entrada.bandThumbCap + CGFloat(shown.count - 1) * DS.Space.s2)
+                        .frame(maxWidth: .infinity)
                         .padding(.top, DS.Entrada.bandLift)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(DS.Space.gutter)
-            .padding(.vertical, DS.Entrada.bandFadeRoom)   // FR-A: el aire donde se desvanece, sin tapar el contenido
+            .padding(.bottom, selection == nil ? DS.Entrada.bandFadeRoom : 0)
+            .padding(.top, DS.Entrada.bandFadeRoom)   // FR-A: el aire donde se desvanece, sin tapar el contenido
             .onArt()   // la banda siempre es oscura: letras claras también con la app en claro
             .background {
                 // La atmósfera: la misma película, borrosa y oscura. El velo es suave y lo pone la pieza del velo.
@@ -133,7 +139,7 @@ struct AtmosphereBand: View {
                 // Solo el logo, grande y centrado abajo (Fernando, 7 dic 2026: sin año ni duración; antes iba chico a la izquierda
                 // con «2021 · 23 min»). Mide una parte del arte, así crece con él en el Duo abierto y el iPad.
                 GeometryReader { geo in
-                    TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: name)
+                    TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: name, centered: true)
                         .frame(maxWidth: geo.size.width * DS.Entrada.bandLogoWidthShare,
                                maxHeight: geo.size.height * DS.Entrada.bandLogoHeightShare, alignment: .bottom)
                         .onArt()

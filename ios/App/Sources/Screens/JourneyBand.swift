@@ -51,15 +51,7 @@ struct JourneyBand: View {
                         if comparingNow {
                             Button("Volver al recorrido") { comparing = false }.dsSecondaryButton()
                                 .accessibilityIdentifier("journey-return")
-                            ForEach(items) { item in
-                                TitleNavigationLink(route: item.route) {
-                                    HStack {
-                                        Text(verbatim: titleName(item.title, id: item.imdb, kind: item.kind)).recipe(.cardTitle)
-                                        Spacer()
-                                        facts(item)
-                                    }
-                                }.buttonStyle(.plain)
-                            }
+                            finalistRows(items)
                         } else {
                             if let line = JourneyReason.text(current, language: env.language) {
                                 Text(verbatim: line).recipe(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -84,6 +76,31 @@ struct JourneyBand: View {
         }
         .onChange(of: comparing) { recenter() }
         .onChange(of: session.revision) { comparing = false; selected = 0 }
+    }
+
+    private func finalistRows(_ items: [Suggestion]) -> some View {
+        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+            HStack(spacing: DS.Space.s4) {
+                TitleNavigationLink(route: item.route) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: DS.Space.s1) {
+                            Text(verbatim: titleName(item.title, id: item.imdb, kind: item.kind)).recipe(.cardTitle)
+                            facts(item)
+                        }
+                        .multilineTextAlignment(.leading)
+                        Spacer()
+                        Image(systemName: "chevron.forward").foregroundStyle(DS.textMuted)
+                    }
+                    .contentShape(Rectangle())
+                }.buttonStyle(DSPressStyle())
+                DSIconButton(symbol: "minus", label: "Quitar de finalistas", size: .selector, steady: true) {
+                    session.journey?.removeFinalist(item.motorID)
+                    selected = max(0, min(selected - (index < selected ? 1 : 0), items.count - 2))
+                    if session.finalists.isEmpty { comparing = false }
+                }
+                .accessibilityIdentifier("journey-remove-\(index)")
+            }
+        }
     }
 
     private func recenter() {

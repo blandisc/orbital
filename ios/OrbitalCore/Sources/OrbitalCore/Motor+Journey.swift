@@ -133,6 +133,9 @@ extension Motor {
             if let topic = scene?.topic { visits[topic, default: 0] += 1 }
             if let next = opening(avoiding: scene), next != scene { path = [next] }
         }
+        public mutating func removeFinalist(_ id: String) {
+            finalists.removeAll { $0 == id }
+        }
         public mutating func toggleFinalist() {
             guard let id = scene?.focus else { return }
             if finalists.contains(id) { finalists.removeAll { $0 == id } }

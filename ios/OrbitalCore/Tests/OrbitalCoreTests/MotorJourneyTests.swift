@@ -34,6 +34,11 @@ final class MotorJourneyTests: XCTestCase {
         XCTAssertEqual(j.finalists, ["tt1"])
         for i in 0..<5 { j.select(i); if j.scene?.focus != "tt1" { j.toggleFinalist() } }
         XCTAssertEqual(j.finalists.count, 3)
+        let kept = Array(j.finalists.dropFirst())
+        let current = j.scene
+        j.removeFinalist("tt1")
+        XCTAssertEqual(j.finalists, kept)
+        XCTAssertEqual(j.scene, current)
     }
     func testEligibilityAndInsufficientData() {
         var watching = row(8); watching.reason = .watching
