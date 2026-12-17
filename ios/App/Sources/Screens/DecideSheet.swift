@@ -67,7 +67,7 @@ struct DecideSheet: View {
         let language = env.services.appSettings.uiLanguage
         Group {
             if m.hasLoaded || !m.decidePool().isEmpty {
-                DecideView(pool: m.decidePool(), sources: m.decideSources(language: language),
+                DecideView(pool: m.exploration.finalists + m.decidePool(), sources: m.decideSources(language: language),
                            reload: { await m.refresh(); return (m.decidePool(), m.decideSources(language: language)) },
                            lead: m.decidePool().first { $0.poster == m.decideFan(count: DS.ParaTiB.doorFan).first }?.imdb,
                            away: m.platformsAway, open: open)   // DL1: el del frente de la tarjeta

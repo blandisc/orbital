@@ -244,6 +244,7 @@ enum ShelfEntrada { case classic, poster, landscape }
 struct ForYouBand: View {
     let model: ParaTiModel
     let plans: [ShelfPlan]
+    let reveal: () -> Void
     @Environment(AppEnvironment.self) private var env
 
     /// Qué entrada lleva cada estante: los Top 10 su cifra (EN4); los demás, EN1 y EN2 alternados.
@@ -312,10 +313,7 @@ struct ForYouBand: View {
     var body: some View {
         let _ = model.track()
         let (mood, items) = Self.pick(model, plans: plans)
-        if items.count == DS.Entrada.bandCount {
-            AtmosphereBand(items: items, eyebrow: mood?.eyebrow ?? Text("Lo que todos están viendo"), title: Text("Para esta noche"))
-                .onAppear { model.noteShown("band", ids: items.map(\.imdb)) }   // cansa para el siguiente turno
-        }
+        JourneyBand(model: model, reveal: reveal, fallback: items, eyebrow: mood?.eyebrow ?? Text("Lo que todos están viendo"))
     }
 }
 

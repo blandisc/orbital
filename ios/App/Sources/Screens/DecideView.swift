@@ -111,7 +111,10 @@ struct DecideView: View {
 
     private static func makeModel(pool: [Suggestion], sources: [DecideModel.Source], lead: String?, away: Set<String>) -> DecideModel {
         let model = DecideModel(AppEnvironment.shared.services, pool: pool, sources: sources)
-        model.lead = lead
+        let discovery = AppEnvironment.shared.paraTi.model
+        model.shortlist = discovery.exploration.finalists.map(\.motorID)
+        if !model.shortlist.isEmpty, discovery.kind != "all" { model.kind = discovery.kind }
+        model.lead = model.shortlist.isEmpty ? lead : nil
         model.away = away   // FR-5 A: lo de fuera de tus plataformas baja
         return model
     }

@@ -488,7 +488,10 @@ public actor ForYou {
     // MARK: mosaico
     /// Lo tuyo mezclado: tus recomendaciones, tu watchlist, tus listas y lo que sigues. Sin Trakt conectado, lo que
     /// está en tendencia (o lo popular en tus plataformas). Solo películas y series.
-    public func mosaic() async -> [Suggestion] {
+    public func mosaic() async -> [Suggestion] { await mosaicSelection(withReserve: false).wall }
+
+    /// Una segunda vuelta por las mismas fuentes, sin red y sin repetir el muro.
+    public func mosaicSelection(withReserve: Bool = true) async -> (wall: [Suggestion], reserve: [Suggestion]) {
         var sources: [(String, String)] = []
         if let trakt, trakt.linked {
             sources = [("recs", "series"), ("recs", "movie"), ("watchlist", "series"), ("mine", "series")]
@@ -520,7 +523,12 @@ public actor ForYou {
                                          watched: watched, hidden: Array(dismissed), size: Self.mosaicSize, perSource: Self.mosaicPerSource,
                                          platforms: Taste.platforms(kv))
         saveMosaic(mosaic, turn: turn.number)
-        return mosaic
+        guard withReserve else { return (mosaic, []) }
+        let reserve = Motor.arrangeMosaic(motorBatches, games: [], turn: turn.number,
+                                          fatigue: impressions.fatigue(turnStart: turn.start),
+                                          watched: watched.union(mosaic.map(\.motorID)), hidden: Array(dismissed),
+                                          size: 48, perSource: Self.mosaicPerSource, platforms: Taste.platforms(kv))
+        return (mosaic, reserve)
     }
 
     /// El último mosaico, guardado en el teléfono: al abrir la app se pinta al instante mientras llega el nuevo (sin red,

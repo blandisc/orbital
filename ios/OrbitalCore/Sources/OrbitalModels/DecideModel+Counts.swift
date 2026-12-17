@@ -151,6 +151,7 @@ extension DecideModel {
                 found = [s] + found.filter { $0.imdb != lead }.prefix(max(0, found.count - 1))
             }
         }
+        shortlist = []
         coalescing {   // los tres nuevos y la elegida en un solo aviso
             // Sin ninguna aún y con datos en camino (Letterboxd, la fama): «Buscando…», no «Nada con…»; al llegar se busca otra vez.
             let waiting = found.isEmpty && waitingOnData
@@ -224,6 +225,10 @@ extension DecideModel {
         // ya se sabe que cumple y cabe, la siguiente de `platformsFirst`, empezando en el lugar de esta vuelta (`slot`).
         func next(_ pool: [Suggestion]) -> Suggestion? {
             var fitting = pool.filter { verdict($0).map { $0.matches && $0.fits } == true }
+            // Las finalistas pasan por exactamente los mismos filtros, incluso al recordar un límite de tiempo.
+            for id in shortlist {
+                if let pinned = fitting.first(where: { $0.motorID == id }) { return pinned }
+            }
             // LG-A (7 dic 2026, como la TV): con «Sin prisa», de lo más largo a lo más corto, antes de las plataformas.
             if f.time == .long { fitting = Motor.longestFirst(fitting, minutes: { $0.runtime ?? self.details[$0.imdb]?.minutes }) }
             return Motor.platformsFirst(fitting, away: away, from: slot).first

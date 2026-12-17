@@ -137,6 +137,9 @@ extension TitleView {
             if similar, let saga = x.collection {
                 section(title: "La saga", meta: Text(verbatim: saga.name)) { ForEach(saga.parts) { TmdbPoster(title: $0) } }
             }
+            if similar {
+                JourneyLinks(anchor: route.metaID).padding(.horizontal, side)
+            }
             if similar, !x.recommendations.isEmpty {
                 section(title: "Más como esto", meta: Text("Si te gusta esta")) { ForEach(x.recommendations) { TmdbPoster(title: $0) } }
             }

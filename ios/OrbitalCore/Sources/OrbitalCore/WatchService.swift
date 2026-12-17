@@ -4,6 +4,7 @@ import Foundation
 /// comparten tus aparatos, con las reglas de `TraktProgressRule`). Lo que no se pueda subir espera en la cola única
 /// (`TraktQueue`) y se sube al volver, sin pisar algo más nuevo. (La copia a Stremio se fue en F8, 11 nov 2026.)
 public actor WatchService {
+    public nonisolated let journeySignals = JourneySignals()
     let store: LocalLibrary
     let cinemeta: Cinemeta
     let trakt: Trakt?
@@ -92,7 +93,10 @@ public actor WatchService {
         // Un guardado de cada 15 s con casi nada visto tampoco (`saveEvery`): si no, abrirlo un momento ya lo metía.
         let trivial = (final || phase == .tick) && !event.finished && event.watched < PlaybackRules.minWatchedToSave && event.position < PlaybackRules.minPositionToSave
         // Primero el teléfono (así Trakt, al contestar, ya encuentra el título y lo marca como «mandado desde aquí»).
-        if phase != .started && !trivial { await saveLocally(event); outcome.saved = true; await savedLocally(event) }
+        if phase != .started && !trivial {
+            journeySignals.record(event, stopped: final)
+            await saveLocally(event); outcome.saved = true; await savedLocally(event)
+        }
         if scrobbleToTrakt { await scrobble(event, phase) }
         return outcome
     }

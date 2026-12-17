@@ -1,6 +1,5 @@
 import Foundation
 import OrbitalCore
-
 /// «Para ti»: el mosaico y las listas (Trakt y plataformas). Solo películas y series.
 ///
 /// Con tu Orbital conectada, la curaduría se calcula una vez allá y aquí solo se enseña (mismas listas y
@@ -11,13 +10,13 @@ public enum PosterBadge: Sendable, Equatable {
     case airs(Date)
     case rank(Int, platform: String)
 }
-
 @MainActor
 public final class ParaTiModel: ObservableModel {
+    public let exploration = ExplorationSession()
+    var discoveryReserve = [Suggestion]()
     public enum Mode: Equatable { case mosaic, lists }
     /// De dónde salió lo que ves: la consola (misma curaduría que la TV) o este iPhone (lógica local).
     public enum Source: Equatable, Sendable { case console, phone }
-
     /// Abre en Listas (lo que más se usa); el mosaico, con el botón de arriba.
     public var mode: Mode = .lists { didSet { if mode != oldValue { modeChanged() } } }
     public private(set) var mosaic: [Suggestion] = [] { didSet { if mosaic != oldValue { changed() } } }
@@ -48,7 +47,6 @@ public final class ParaTiModel: ObservableModel {
     /// De dónde vino lo que se ve ahora: la pantalla lo enseña en un pie discreto.
     public private(set) var source: Source = .phone { didSet { if source != oldValue { changed() } } }
     let services: Services
-
     public init(_ services: Services) {
         self.services = services
         motor = MotorState(turn: ForYou.localTurn(services.now()))   // un solo reloj: el de la app
@@ -185,6 +183,7 @@ public final class ParaTiModel: ObservableModel {
         let now = currentAccount
         guard now != account else { return }
         account = now
+        discoveryReserve = []; exploration.clear(); services.watch.journeySignals.reset()
         railItems = [:]; rankingItems = [:]; staleKeys = []; staleRankings = []
         mosaic = []; lists = []; shelves = []; lastLoad = nil
         services.caches.set(Self.snapshotKey, data: nil)
@@ -223,6 +222,7 @@ public final class ParaTiModel: ObservableModel {
         // Si la consola no contesta, se cae a la lógica local. Con sus listas basta para empezar: los estantes ya no esperan
         // al mosaico (antes sí, y el destacado tardaba lo que tardara el mosaico).
         guard let consoleLists = await fetchedLists else { return false }
+        discoveryReserve = []
         // Tus listas de Letterboxd las lee el iPhone (la consola no las conoce): van con las de la consola.
         let newLists = consoleLists + (await forYou.letterboxdLists())
         async let fetchedKeys = try? remote.watchlistKeys()
@@ -315,7 +315,9 @@ public final class ParaTiModel: ObservableModel {
     }
 
     private func phoneMosaic(_ forYou: ForYou, keepSaved: Bool) async {
-        let fresh = await forYou.mosaic()
+        let (fresh, reserve) = await forYou.mosaicSelection()
+        guard !Task.isCancelled else { return }
+        discoveryReserve = reserve
         if !keepSaved, !fresh.isEmpty || mosaic.isEmpty { mosaic = fresh }
         // Sin nada tuyo el mosaico no quedaría vacío: lo que está en tendencia en Trakt (no pide tu sesión).
         isGeneric = mosaic.isEmpty
@@ -360,6 +362,7 @@ public final class ParaTiModel: ObservableModel {
 
     /// «Series · Películas»: solo cambia los estantes con `split`; el resto sigue igual.
     public func setKind(_ kind: String) async {
+        exploration.clear()
         self.kind = ["movie", "series"].contains(kind) ? kind : "all"
         triedThisLoad = []
         await loadShelves()
@@ -573,6 +576,7 @@ public final class ParaTiModel: ObservableModel {
     /// «No me interesa»: sale de todo Explorar al momento y se recuerda en el iPhone aunque las sugerencias vengan de la TV (si
     /// la TV no contestaba, antes regresaba al abrir otra vez). Los rankings de las plataformas no cambian: son la lista real.
     public func dismiss(_ s: Suggestion) async {
+        exploration.exclude(s.motorID)
         mosaic.removeAll { $0.imdb == s.imdb }
         newOnPlatforms.removeAll { $0.imdb == s.imdb }
         let without = railItems.mapValues { $0.filter { $0.imdb != s.imdb } }

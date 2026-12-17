@@ -11,7 +11,11 @@ extension ParaTiModel {
             let s = Suggestion(kind: kind, imdb: id, title: info["title"] as? String ?? "",
                                poster: poster.isEmpty ? String(format: ForYou.metahubPoster, id) : poster,
                                wide: String(format: ForYou.metahubBackground, id), reason: .inWatchlist)
-            MainActor.assumeIsolated { self?.setShown(s, inList: "watchlist", shown: add) }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.services.watch.journeySignals.save(id, add: add, at: self.services.now().timeIntervalSince1970)
+                self.setShown(s, inList: "watchlist", shown: add)
+            }
         }
     }
 

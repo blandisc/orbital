@@ -16,6 +16,23 @@ final class DecideKindMemoryTests: XCTestCase {
         (1...12).map { title("tm\($0)", kind: "movie") } + (1...12).map { title("ts\($0)", kind: "series") }
     }
 
+    func testFinalistsRespectFormatTimeAndWatched() async throws {
+        let rig = try ServicesRig()
+        var rows = pool()
+        rows[0].runtime = 18
+        rows[1].runtime = 25
+        rows[2].runtime = 20
+        let m = DecideModel(rig.services, pool: rows)
+        m.kind = "movie"; m.time = .short; m.timeChosen = true
+        m.watched = ["tm1"]
+        m.shortlist = ["tm1", "tm4", "ts1", "tm3"]
+        await m.quick()
+        XCTAssertEqual(m.pick?.imdb, "tm3")
+        XCTAssertTrue(m.picks.allSatisfy { ["tm2", "tm3"].contains($0.imdb) })
+        XCTAssertTrue(m.shortlist.isEmpty)
+        m.stop()
+    }
+
     func testCambiarDeTipoYRegresarDejaLosMismosTres() async throws {
         let rig = try ServicesRig()
         let model = DecideModel(rig.services, pool: pool())

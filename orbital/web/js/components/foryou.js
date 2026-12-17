@@ -131,7 +131,12 @@ export function createForYou({ onWatch, onTitle, onLaunch, onMore, onFocus, onEd
     if (mosaic.ambient && mosaic.wake() === true) return true;
     mosaic.wake();
     if (action === "select") return activate(mosaic.current);
-    if (action === "options") { if (mosaic.current) onMore?.(mosaic.current); return mosaic.current ? true : "edge"; }
+    if (action === "options") { if (mosaic.current) {
+      const item = mosaic.current;
+      const paths = (data?.paths?.[item.meta_id] || []).map(({ id, why }) =>
+        ({ why, ref: data.mosaic.find((i) => i.meta_id === id) })).filter((p) => p.ref);
+      onMore?.({ ...item, paths });
+    } return mosaic.current ? true : "edge"; }
     return mosaic.handle(action);
   }
 

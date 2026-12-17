@@ -15,7 +15,7 @@ import logging
 from datetime import date
 
 from ..library.localize import logo_fits
-from . import moments, motor, rotation, weekly
+from . import journey, moments, motor, rotation, weekly
 from .base import METAHUB, SERVICE_ERRORS, SLOW_TTL
 
 log = logging.getLogger("orbital.foryou")
@@ -202,7 +202,7 @@ def _interleave(*lists: list[dict]) -> list[dict]:
 
 
 def tonight(foryou, turn: dict | None = None) -> dict:
-    """«Para esta noche»: {mood: {id, label} | None, items: [...]} (hasta `BAND_COUNT`). Siempre llena. Bajo un ánimo van
+    """«Para esta noche»: {mood: {id, label} | None, items: [...]} (hasta `BAND_COUNT`). M1 acepta desde tres obras. Bajo un ánimo van
     solo títulos de ese ánimo (4 dic 2026: «De miedo» traía una comedia navideña de relleno): un ánimo sale solo si tiene
     `MOOD_MINIMUM` nuevos y `BAND_COUNT` en total (primero los nuevos, luego los que ya salen en otra fila). Sin ánimo, «Lo
     que todos están viendo»: lo que no se repite y, al final, lo que sí.
@@ -223,22 +223,39 @@ def tonight(foryou, turn: dict | None = None) -> dict:
     # El mosaico de Para ti se ve entero (va pasando solo): nada de él se repite en la banda.
     # Una sola llave por título (`motor.title_id`: su IMDb; sin él, la clave), la misma del mosaico y de las impresiones.
     taken = {motor.title_id(i) for i in foryou.mosaic() or []}
+    other: list[dict] = []
+    preferred: set[str] = set()
     for list_id, kind in BAND_ELSEWHERE:
-        taken |= {motor.title_id(i) for i in items(list_id, kind)[:BAND_AVOID]}
+        batch = items(list_id, kind)
+        other.extend(batch)
+        if list_id in ("recs", "watchlist", "mylist"):
+            preferred.update(motor.title_id(i) for i in batch)
+        taken |= {motor.title_id(i) for i in batch[:BAND_AVOID]}
     watched = foryou._watched_known()
     soon = not_out_yet(foryou)  # lo que no ha salido solo va en «Llega pronto»
-    all_ = [i for i in source if i.get("hero") and motor.title_id(i) not in watched
-            and motor.title_id(i) not in soon and not unreleased(i)]
+    hidden = foryou.services.state.dismissed() if hasattr(foryou, "services") else set()
+    blocked = set(watched) | soon | {motor.title_id(k) for k in hidden}
+    all_ = [i for i in source if i.get("hero") and motor.title_id(i) not in blocked
+            and not unreleased(i)]
     fresh = [i for i in all_ if motor.title_id(i) not in taken]
     moods = [m for m in MOODS if sum(1 for i in fresh if m[2](i)) >= MOOD_MINIMUM
              and sum(1 for i in all_ if m[2](i)) >= BAND_COUNT]
     turn = turn or foryou.turn()
     fatigue = foryou.impressions.fatigue(turn["start"])
+    reserve = foryou._discovery() if hasattr(foryou, "_discovery") else []
+    away = foryou.platforms_away()
+    candidates = [i for i in source + other + reserve if not unreleased(i)]
+    selection = journey.program(candidates, turn=turn["number"], blocked=blocked,
+                                preferred=preferred, avoid=taken | away, fatigue=fatigue,
+                                ranked={motor.title_id(i) for i in source + other if i.get("rank") or i in source},
+                                limit=BAND_COUNT)
+    if selection:
+        return selection
     mood_id = motor.pick_mood([m[0] for m in moods], turn["number"])
     mood = next((m for m in moods if m[0] == mood_id), None)
     fits = [i for i in all_ if mood[2](i)] if mood else all_
     # FR-5 A (como el iPhone): lo que se sabe que solo está fuera de tus plataformas baja; el ánimo no lo mira.
-    picked = motor.band_items(fits, taken, turn["number"], fatigue, BAND_COUNT, away=foryou.platforms_away())
+    picked = motor.band_items(fits, taken, turn["number"], fatigue, BAND_COUNT, away=away)
     return {"mood": {"id": mood[0], "label": mood[1]} if mood else None, "items": picked}
 
 

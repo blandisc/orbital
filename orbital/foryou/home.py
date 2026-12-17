@@ -15,7 +15,7 @@ from datetime import date, datetime
 from .. import decide as decide_api
 from ..library import letterboxd as letterboxd_api
 from ..library import tmdb as tmdb_api
-from . import discovery, entries, impressions, moments, motor, pools
+from . import discovery, entries, impressions, journey, moments, motor, pools
 from .base import (
     DECIDE_POOL_BUDGET,
     DECIDE_POOL_TTL,
@@ -238,7 +238,9 @@ class _Home(_Shelves):
     def overview(self) -> dict:
         lists = self.lists()
         turn = self.turn()
-        return {"status": self.status(), "lists": lists, "mosaic": self.mosaic(turn), "motor": self.motor_now(turn, lists)}
+        mosaic = self.mosaic(turn)
+        paths = journey.routes(mosaic, turn["number"], self.impressions.fatigue(turn["start"]))
+        return {"status": self.status(), "lists": lists, "mosaic": mosaic, "motor": self.motor_now(turn, lists), "paths": paths}
 
     def motor_now(self, turn: dict, lists: list[dict]) -> dict:
         """Lo que el iPhone conectado usa en vez de calcularlo solo (el turno es el de la TV cuando hay TV): el turno con el

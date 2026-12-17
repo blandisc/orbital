@@ -1,0 +1,260 @@
+[
+  {
+    "id": "Señales",
+    "es": "¿Quién está al otro lado de la señal?",
+    "en": "Who is on the other end of the signal?",
+    "ids": [
+      "tt2543164",
+      "tt0118884",
+      "tt6803046"
+    ]
+  },
+  {
+    "id": "Tiempo",
+    "es": "¿Y si el tiempo cambiara de dirección?",
+    "en": "What if time changed direction?",
+    "ids": [
+      "tt2543164",
+      "tt5753856",
+      "tt9484998",
+      "tt0107048",
+      "tt1631867",
+      "tt0816692",
+      "tt6723592",
+      "tt0088763"
+    ]
+  },
+  {
+    "id": "Ciencia",
+    "es": "Cuando la ciencia cambia las reglas",
+    "en": "When science changes the rules",
+    "ids": [
+      "tt2543164",
+      "tt0118884",
+      "tt2085059",
+      "tt0470752",
+      "tt0816692",
+      "tt15398776",
+      "tt3659388"
+    ]
+  },
+  {
+    "id": "Obsesión",
+    "es": "¿Hasta dónde llegarías por una idea?",
+    "en": "How far would you go for an idea?",
+    "ids": [
+      "tt0118884",
+      "tt14452776",
+      "tt2582802",
+      "tt0482571",
+      "tt0469494",
+      "tt0114746"
+    ]
+  },
+  {
+    "id": "Secretos",
+    "es": "¿Qué se esconde a plena vista?",
+    "en": "What is hiding in plain sight?",
+    "ids": [
+      "tt6803046",
+      "tt5753856",
+      "tt11280740",
+      "tt14688458",
+      "tt9253284",
+      "tt0118715",
+      "tt6751668",
+      "tt0477348",
+      "tt0133093",
+      "tt0470752",
+      "tt1375666"
+    ]
+  },
+  {
+    "id": "Una noche",
+    "es": "Todo en una sola noche",
+    "en": "All in one night",
+    "ids": [
+      "tt6803046",
+      "tt0112471",
+      "tt0369339",
+      "tt0088680",
+      "tt0082877"
+    ]
+  },
+  {
+    "id": "Identidad",
+    "es": "¿Quién eres cuando nadie te ve?",
+    "en": "Who are you when no one is looking?",
+    "ids": [
+      "tt5753856",
+      "tt11280740",
+      "tt0107048",
+      "tt0335266",
+      "tt2085059",
+      "tt0120382",
+      "tt0046250",
+      "tt6710474",
+      "tt0133093",
+      "tt2584384",
+      "tt0120762",
+      "tt4975722"
+    ]
+  },
+  {
+    "id": "Encierro",
+    "es": "¿Cómo saldrías de ahí?",
+    "en": "How would you get out?",
+    "ids": [
+      "tt11280740",
+      "tt14688458",
+      "tt2085059",
+      "tt0120382",
+      "tt0088846",
+      "tt0111161",
+      "tt2584384",
+      "tt0470752"
+    ]
+  },
+  {
+    "id": "Humor",
+    "es": "El lado absurdo de las cosas",
+    "en": "The absurd side of things",
+    "ids": [
+      "tt9484998",
+      "tt0107048",
+      "tt0120382",
+      "tt0088846",
+      "tt0118715",
+      "tt6710474",
+      "tt1517268",
+      "tt0110912",
+      "tt0109830"
+    ]
+  },
+  {
+    "id": "Encuentros",
+    "es": "Un encuentro que lo cambia todo",
+    "en": "A chance meeting changes everything",
+    "ids": [
+      "tt9484998",
+      "tt0112471",
+      "tt0335266",
+      "tt0046250",
+      "tt0120338",
+      "tt3783958",
+      "tt0034583",
+      "tt0098635"
+    ]
+  },
+  {
+    "id": "Ciudades",
+    "es": "La ciudad también es protagonista",
+    "en": "The city takes center stage",
+    "ids": [
+      "tt0112471",
+      "tt0335266",
+      "tt14452776",
+      "tt0118715",
+      "tt0046250",
+      "tt3783958",
+      "tt0098635",
+      "tt0110912"
+    ]
+  },
+  {
+    "id": "Presión",
+    "es": "Decidir bajo presión",
+    "en": "Decisions under pressure",
+    "ids": [
+      "tt14452776",
+      "tt1631867",
+      "tt9253284",
+      "tt1392190",
+      "tt1745960",
+      "tt0120815",
+      "tt15398776",
+      "tt2582802"
+    ]
+  },
+  {
+    "id": "Rebelión",
+    "es": "Cuando obedecer deja de ser opción",
+    "en": "When following orders is no longer an option",
+    "ids": [
+      "tt14688458",
+      "tt1631867",
+      "tt9253284",
+      "tt0088846",
+      "tt1392190",
+      "tt0133093",
+      "tt0120762",
+      "tt0080684"
+    ]
+  },
+  {
+    "id": "genre:comedy",
+    "es": "Para reír",
+    "en": "For a laugh",
+    "ids": []
+  },
+  {
+    "id": "genre:thriller",
+    "es": "Tensión hasta el final",
+    "en": "Suspense to the end",
+    "ids": []
+  },
+  {
+    "id": "genre:horror",
+    "es": "De miedo",
+    "en": "A good scare",
+    "ids": []
+  },
+  {
+    "id": "genre:romance",
+    "es": "Historias de amor",
+    "en": "Love stories",
+    "ids": []
+  },
+  {
+    "id": "genre:action",
+    "es": "En plena acción",
+    "en": "In the middle of the action",
+    "ids": []
+  },
+  {
+    "id": "genre:animation",
+    "es": "Otros mundos animados",
+    "en": "Animated worlds",
+    "ids": []
+  },
+  {
+    "id": "genre:science-fiction",
+    "es": "Futuros posibles",
+    "en": "Possible futures",
+    "ids": []
+  },
+  {
+    "id": "genre:mystery",
+    "es": "Pistas por descubrir",
+    "en": "Clues to uncover",
+    "ids": []
+  },
+  {
+    "id": "genre:adventure",
+    "es": "Rumbo a lo desconocido",
+    "en": "Into the unknown",
+    "ids": []
+  },
+  {
+    "id": "genre:documentary",
+    "es": "Historias reales",
+    "en": "Real stories",
+    "ids": []
+  },
+  {
+    "id": "genre:drama",
+    "es": "Vidas en conflicto",
+    "en": "Lives in conflict",
+    "ids": []
+  }
+]

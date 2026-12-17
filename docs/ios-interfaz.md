@@ -3,6 +3,8 @@
 > **Hoy:** el sistema visual vigente es **Proyección** — ver [`ios-proyeccion.md`](ios-proyeccion.md) (papeles con modo claro
 > y oscuro, recetas de texto, catálogo de piezas y lo que vigilan las pruebas). Lo de abajo es la propuesta original.
 
+**Explorar.** Mostrar una pista solo si hay otra obra accesible con un vínculo comprobado. Al seguirla debe verse la nueva escena completa y al volver debe recuperarse el cartel elegido. El recorrido se comprueba en `JourneyUITests`.
+
 Maqueta: `docs/ios-interfaz/maqueta.html` (se abre en el navegador) y `maqueta.png`. Es una propuesta
 visual con la paleta real de Orbital (`orbital/web/styles/palette.json`); los pósteres son marcadores.
 

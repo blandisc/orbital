@@ -1,5 +1,13 @@
 # Orbital · Explorar, mosaico y descubrimiento
 
+## Implementación del 16 de diciembre de 2026
+
+Esta sección actualiza las propuestas históricas de abajo. La banda de Explorar reúne de tres a seis obras con un tema común. Para el mosaico local, una segunda pasada recupera hasta 48 candidatas que no entraron al muro. También se usan los estantes, las novedades y las recomendaciones del perfil. Se descartan vistas, en curso, ocultas y estrenos futuros conocidos. La tabla bilingüe de `design/caminos.json` explica conexiones entre obras disponibles. No concede acceso a títulos.
+
+En iPhone se puede recorrer una pista, volver al cartel anterior, cambiar de selección, aplazar durante un día con «Hoy no», deshacer y comparar hasta tres finalistas. «Decide por mí» respeta sus filtros al elegir entre ellos. Sin grupo suficiente se conserva la banda anterior. En TV, las conexiones se consultan en Opciones del mosaico. La comparación se hace en el teléfono.
+
+La medición local distingue exposición, ficha, guardado, inicio, abandono temprano y reproducción sostenida. Diez minutos efectivos o terminar una pieza corta cuentan como señal de interés. Las señales permanecen en memoria hasta siete días como máximo y se pierden al salir del proceso. No equivalen a una evaluación longitudinal. Sigue pendiente comparar durante dos semanas el tiempo hasta reproducir, la reproducción sostenida y los guardados que llegan a verse frente a la selección anterior.
+
 [Informe de investigación y auditoría de UX, 16 de diciembre](orbital-descubrimiento-reporte.md). La escena con seis carteles ya existe. La primera comparación propuesta cambia la selección antes de cambiar el diseño.
 
 Encargo de Fernando del 16 de diciembre de 2026, para retomar desde el celular.

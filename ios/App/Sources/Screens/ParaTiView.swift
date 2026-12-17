@@ -50,6 +50,7 @@ struct ParaTiView: View {
                               data: (factStrings(item, language: env.language).first ?? "").components(separatedBy: " · "), isSeries: item.kind == "series",
                               open: { openTitle = item.route },
                               watch: { if item.kind == "series" { openTitle = item.route } else { Task { await env.play(item) } } }) {
+                    JourneyLinks(anchor: item.motorID, menu: true) { openTitle = $0 }
                     SuggestionActions(suggestion: item, includeWatch: false) { s in Task { await m.dismiss(s) } }
                 }
                 .padding(DS.Space.s4)
@@ -184,6 +185,11 @@ struct ParaTiView: View {
         .task(id: m.motorTurn.number) {
             do { try await Task.sleep(for: .seconds(m.secondsToTurnEnd + 1)) } catch { return }
             await m.turnOver()
+        }
+        // La sesión vive en Explorar. Una fila perezosa puede salir de pantalla antes de que llegue el catálogo.
+        .task(id: "\(m.motorTurn.number)-\(m.isLoading)-\(m.kind)-\(m.exploration.revision)-\(deciding)") {
+            guard !deciding else { return }
+            await m.prepareJourney(labels: JourneyBand.labels, shelf: env.repisa, collections: env.collections)
         }
         .task(id: m.mosaic.count) { ImagePipeline.shared.prefetchPosters(m.mosaic.map(\.poster), maxPoints: DS.Image.mosaic) }
         // La clave lleva el idioma y los títulos (no solo cuántos): uno que entra y otro que sale, o la app en inglés, se publican.

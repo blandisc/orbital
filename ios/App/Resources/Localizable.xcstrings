@@ -5276,6 +5276,17 @@
         }
       }
     },
+    "Añadir a finalistas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to shortlist"
+          }
+        }
+      }
+    },
     "Añadir canal": {
       "extractionState": "manual",
       "localizations": {
@@ -7145,6 +7156,17 @@
         }
       }
     },
+    "Cada vez que la batalla comienza otra vez, un soldado aprende algo nuevo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each time the battle starts over, a soldier learns something new."
+          }
+        }
+      }
+    },
     "Cada vez que viste algo, con su día y su hora": {
       "extractionState": "manual",
       "localizations": {
@@ -8359,6 +8381,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "As the list comes"
+          }
+        }
+      }
+    },
+    "Comparar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare"
           }
         }
       }
@@ -12358,6 +12391,17 @@
         }
       }
     },
+    "Dos desconocidos tienen hasta el amanecer para recorrer Viena.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two strangers have until sunrise to walk through Vienna."
+          }
+        }
+      }
+    },
     "Dos iPhones con la misma cuenta: el segundo se corta": {
       "extractionState": "manual",
       "localizations": {
@@ -12419,6 +12463,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Dos invitados a una boda se quedan atrapados en el mismo día.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two wedding guests get stuck in the same day."
+          }
+        }
+      }
+    },
+    "Dos viajeros encuentran compañía en un hotel de Tokio.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two travelers find companionship in a Tokyo hotel."
           }
         }
       }
@@ -18338,6 +18404,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estimated finish · %@"
+          }
+        }
+      }
+    },
+    "Finalistas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortlist"
           }
         }
       }
@@ -24903,6 +24980,17 @@
         }
       }
     },
+    "Los empleados de una oficina dejan sus recuerdos personales en el ascensor.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Office workers leave their personal memories in the elevator."
+          }
+        }
+      }
+    },
     "Los episodios de práctica": {
       "extractionState": "manual",
       "localizations": {
@@ -30454,6 +30542,17 @@
         }
       }
     },
+    "Otra selección": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another selection"
+          }
+        }
+      }
+    },
     "Otra versión": {
       "extractionState": "manual",
       "localizations": {
@@ -31020,6 +31119,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "For You suggests what you can watch on them first; the rest doesn’t go away. With none checked, nothing changes."
+          }
+        }
+      }
+    },
+    "Para un padre que viaja al espacio, cada hora lejos de casa tiene un precio.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For a father traveling through space, every hour away from home has a cost."
           }
         }
       }
@@ -33738,6 +33848,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove from favorites"
+          }
+        }
+      }
+    },
+    "Quitar de finalistas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from shortlist"
           }
         }
       }
@@ -37279,6 +37400,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continue without it for now"
+          }
+        }
+      }
+    },
+    "Seguir una pista": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow a clue"
           }
         }
       }
@@ -47969,6 +48101,17 @@
         }
       }
     },
+    "Un chef vuelve a Chicago para hacerse cargo del negocio familiar.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A chef returns to Chicago to run the family business."
+          }
+        }
+      }
+    },
     "Un episodio": {
       "extractionState": "manual",
       "localizations": {
@@ -47991,6 +48134,17 @@
         }
       }
     },
+    "Un hombre empieza a desconfiar de la perfección de su pueblo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A man starts to question his picture-perfect town."
+          }
+        }
+      }
+    },
     "Un menú de la TV": {
       "extractionState": "manual",
       "localizations": {
@@ -47998,6 +48152,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "A TV menu"
+          }
+        }
+      }
+    },
+    "Un meteorólogo revive el mismo día en un pueblo que quiere dejar atrás.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A weatherman relives the same day in a town he wants to leave."
           }
         }
       }
@@ -48263,6 +48428,17 @@
         }
       }
     },
+    "Una astrónoma busca pruebas de vida entre el ruido de las estrellas.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An astronomer searches the noise of the stars for signs of life."
+          }
+        }
+      }
+    },
     "Una cuenta por persona": {
       "extractionState": "manual",
       "localizations": {
@@ -48339,6 +48515,50 @@
         }
       }
     },
+    "Una desaparición conecta a varias generaciones del mismo pueblo.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A disappearance connects several generations in one town."
+          }
+        }
+      }
+    },
+    "Una familia se enfrenta al costo de heredar el poder.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A family confronts the cost of inheriting power."
+          }
+        }
+      }
+    },
+    "Una fuga por el desierto contada casi por completo en movimiento.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A desert escape told almost entirely in motion."
+          }
+        }
+      }
+    },
+    "Una lingüista intenta descifrar el idioma de los visitantes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A linguist tries to decipher the visitors’ language."
+          }
+        }
+      }
+    },
     "Una lista para ti": {
       "extractionState": "manual",
       "localizations": {
@@ -48357,6 +48577,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "One line"
+          }
+        }
+      }
+    },
+    "Una operadora y un locutor siguen una frecuencia extraña durante una noche.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A switchboard operator and a radio host track a strange frequency over one night."
+          }
+        }
+      }
+    },
+    "Una princesa se escapa de su agenda oficial durante un día en Roma.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A princess escapes her official schedule for a day in Rome."
           }
         }
       }
@@ -50257,6 +50499,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Back to the game"
+          }
+        }
+      }
+    },
+    "Volver al recorrido": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to discovery"
           }
         }
       }

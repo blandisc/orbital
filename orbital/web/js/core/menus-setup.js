@@ -30,6 +30,8 @@ export function forYouMenu(item, { trakt = false } = {}) {
     subtitle: item?.why || "",
     options: [
       video && { icon: "info", label: "Ver ficha", command: { type: "title-ref", ref: { ...item, kind: item.kind, meta_id: item.meta_id } } },
+      ...(titled ? (item.paths || []).map(({ why, ref }) =>
+        ({ icon: "info", label: ref.title, hint: why, command: { type: "title-ref", ref } })) : []),
       titled && { icon: "plus", label: "Guardar en…", hint: "Mi lista y tus listas", command: { type: "save-open", ...about, library: false } },
       titled && trakt && { icon: "check", label: item.kind === "series" ? "Marcar la serie como vista" : "Marcar como vista", command: { type: "watched", ...about } },
       { icon: "hide", label: "No me interesa", hint: "No te lo vuelvo a sugerir", command: { type: "foryou-dismiss", item } },

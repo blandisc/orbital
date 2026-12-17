@@ -31,7 +31,12 @@ struct AtmosphereBand: View {
     let items: [Suggestion]
     let eyebrow: Text
     let title: Text
-    @State private var index = 0
+    var selection: Binding<Int>? = nil
+    @State private var localIndex = 0
+    private var index: Int {
+        get { selection?.wrappedValue ?? localIndex }
+        nonmutating set { if let selection { selection.wrappedValue = newValue } else { localIndex = newValue } }
+    }
     @Environment(\.titleName) private var titleName
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -41,7 +46,9 @@ struct AtmosphereBand: View {
         if let current = shown.indices.contains(index) ? shown[index] : shown.first {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSSectionHead(title: title, eyebrow: eyebrow)
-                if sizeClass == .regular {
+                if shown.count == 1 {
+                    hero(current)
+                } else if sizeClass == .regular {
                     HStack(alignment: .top, spacing: DS.Space.s4) {
                         swipeableHero(current, count: shown.count)
                         // Un ancho fijo (no medido contra el contenedor: dentro de la lista perezosa eso se volvía a acomodar sin

@@ -231,7 +231,7 @@ struct TitleView: View {
                 // Al deslizar, el arte se funde (`BleedArt(collapses:)`): ver `hero`. Con su tipo borrado, como lo de abajo: el
                 // anidado de la columna no carga el del arte (el cierre EXC_BAD_ACCESS del 11 nov).
                 AnyView(hero(model))
-                    .perfTag("title.hero").onAppear { Perf.mark("title.shown") }
+                    .perfTag("title.hero").onAppear { Perf.mark("title.shown"); env.services.watch.journeySignals.open(route.metaID, at: env.services.now().timeIntervalSince1970) }
                 VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
                     // Tipos borrados a propósito (11 nov 2026): el cierre EXC_BAD_ACCESS de esta columna salía al copiar el tipo
                     // anidado de datos + acciones + secciones; cada pedazo con su propio tipo lo acota (`TitleFactsLine`).

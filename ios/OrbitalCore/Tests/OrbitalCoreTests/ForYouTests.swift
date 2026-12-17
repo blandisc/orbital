@@ -27,6 +27,23 @@ final class ForYouTests: XCTestCase {
         http.json["\(api)/sync/history/episodes?limit=100"] = []
     }
 
+    func testDiscoveryReserveUsesUnseenRemainderOfTheSameFeed() async {
+        let http = FakeHTTP(); stubTrakt(http)
+        let url = "\(api)/recommendations/movies?limit=30&ignore_collected=true&ignore_watchlisted=true&extended=full"
+        let films: [JSON] = (1...30).map { i in
+            ["title": .string("Film \(i)"), "ids": ["imdb": .string("tt9000\(i)")]]
+        }
+        http.json[url] = .array(films)
+        let forYou = makeForYou(http)
+        await forYou.dismiss("tt90001")
+        let (wall, reserve) = await forYou.mosaicSelection()
+        XCTAssertFalse(reserve.isEmpty)
+        XCTAssertTrue(Set(wall.map(\.imdb)).isDisjoint(with: reserve.map(\.imdb)))
+        XCTAssertFalse((wall + reserve).contains { $0.imdb == "tt90001" })
+        let cached = await forYou.cachedMosaic()
+        XCTAssertEqual(cached, wall)
+    }
+
     func testMosaicMixesYourTraktSourcesWithoutRepeatsAndOnlyMoviesAndSeries() async {
         let http = FakeHTTP(); stubTrakt(http)
         let items = await makeForYou(http).mosaic()
