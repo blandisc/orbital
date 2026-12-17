@@ -50,6 +50,7 @@ struct BleedArt<Content: View>: View {
     var keepsWide = false
     /// El destacado de Inicio: la franja del texto, más oscura (VH-A, `ArtVeil(kind: .heroFoot)`).
     var footVeil = false
+    var progressive = false
     /// El arte que abre una lista con la luna: llega a la barra (cubre este aire de arriba); al jalar se va con el contenido
     /// y deja el hueco de la luna (`reachesBar`). Solo de orilla a orilla: una tarjeta (modo claro) tiene su aire. nil: no cubre.
     var stretch: CGFloat? = nil
@@ -125,7 +126,7 @@ struct BleedArt<Content: View>: View {
             // 17 nov 2026: «muchos problemas de performance en la Mac»).
             Breathing(from: breathFrom) {
                 PosterView(url: art.map { Artwork.sharper($0, pixels: Int(DS.Image.bleed * DS.Image.bleedScale)) }, title: title, aspect: aspect, bleed: true, maxPoints: DS.Image.bleed, fallback: wide ?? fallback,
-                           waiting: art == nil && url != nil, keepsWide: keepsWide, missingSymbol: missingSymbol, standInPhoto: standInPhoto)   // decidiendo póster alto o fondo: el marco quieto
+                           waiting: art == nil && url != nil, keepsWide: keepsWide, missingSymbol: missingSymbol, standInPhoto: standInPhoto, loadingArt: progressive ? url.map { Artwork.sharper($0, pixels: Int(DS.Image.bleed * DS.Image.bleedScale)) } : nil)   // decidiendo póster alto o fondo: el marco quieto
             }
         }
             .task(id: url) {
@@ -180,29 +181,27 @@ struct TitleLogo: View {
     /// quedaba diminuto.
     var grow: CGFloat = 1
     /// Si el logo resultó oscuro al medirlo (un logo negro sobre la sala oscura no se lee): se pinta claro.
-    @State private var measuredDark = false
-    /// El logo sin su margen transparente (metahub los trae con ~25 % vacío arriba y abajo: el rótulo se veía flotando).
-    @State private var trimmed: UIImage?
-    @State private var failed = false
+    @State private var loaded: (url: URL, image: UIImage, dark: Bool)?
 
     var body: some View {
         Group {
             if let url, let u = URL(string: url) {
+                let cachedTone = LogoTone.cachedDark(u)
+                let image = loaded?.url == u ? loaded?.image : cachedTone.flatMap { _ in LogoTrim.cached(u) }
+                let measuredDark = loaded?.url == u ? loaded?.dark : cachedTone
                 Group {
-                    if let trimmed { Image(uiImage: trimmed).resizable().scaledToFit().brightness(dark || measuredDark ? 1 : 0) }
-                    else if failed { name }
-                    else { name.hidden() }     // mientras carga guarda el sitio del nombre: no brinca si el logo llega
+                    if let image { Image(uiImage: image).resizable().scaledToFit().brightness(dark || measuredDark == true ? 1 : 0) }
+                    else { name }
                 }
                 // Su alto real (por su proporción, con el tope de siempre): una caja más alta que el logo dejaba un hueco
                 // entre el rótulo y el logo.
-                .frame(maxWidth: maxWidth, maxHeight: fittedHeight, alignment: centered ? .bottom : .bottomLeading)
+                .frame(maxWidth: maxWidth, maxHeight: fittedHeight(image), alignment: centered ? .bottom : .bottomLeading)
                 .shadow(DS.Elevation.low)
                 .task(id: url) {
-                    trimmed = LogoTrim.cached(u)
-                    if trimmed == nil {
-                        if let found = await LogoTrim.load(u) { trimmed = found } else { failed = true }
-                    }
-                    measuredDark = await LogoTone.isDark(u)
+                    guard let image = await LogoTrim.load(u), !Task.isCancelled else { return }
+                    let measuredDark = await LogoTone.isDark(u)
+                    guard !Task.isCancelled else { return }
+                    loaded = (u, image, measuredDark)
                 }
             } else { name }
         }
@@ -212,7 +211,7 @@ struct TitleLogo: View {
     private var height: CGFloat { (size == .hero ? DS.Size.logoHero : DS.Size.logo) * grow }
 
     /// El alto que de verdad ocupa el logo recortado a lo ancho de siempre (sin pasar del tope).
-    private var fittedHeight: CGFloat {
+    private func fittedHeight(_ trimmed: UIImage?) -> CGFloat {
         guard let trimmed, trimmed.size.width > 0, trimmed.size.height > 0 else { return height }
         return min(height, maxWidth * trimmed.size.height / trimmed.size.width)
     }

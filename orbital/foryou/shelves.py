@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import date, datetime
 
 from ..library import charts as charts_api
 from ..library import tmdb as tmdb_api
@@ -26,6 +26,19 @@ from .entries import coming_soon
 from .items import video_item
 
 log = logging.getLogger("orbital.foryou")  # el mismo nombre de siempre: la bitácora no cambia
+
+
+def _released_for_discovery(entry: dict, today: date) -> bool:
+    premiere = entry.get("premiere")
+    if premiere:
+        try:
+            if entry["kind"] == "series" and len(premiere) > 10 and premiere[11:19] != "00:00:00":
+                return datetime.fromisoformat(premiere.replace("Z", "+00:00")).timestamp() <= datetime.now().timestamp()
+            return date.fromisoformat(premiere[:10]) <= today
+        except ValueError:
+            pass
+    year = entry.get("year")
+    return isinstance(year, int) and year < today.year
 
 
 def coming_item(e: dict) -> dict:
@@ -227,8 +240,15 @@ class _Shelves(_Agenda):
             return self.latest()
         if list_id == "critics":
             return self._critics(kind)
-        if list_id == "recs":
-            return [video_item(e, "Recomendada") for e in self.cache.get(f"trakt:recs:{kind}", RECS_TTL, lambda: t.recommendations(kind))]
+        if list_id in ("recs", "trend", "popular"):
+            load, ttl, reason = {
+                "recs": (t.recommendations, RECS_TTL, "Recomendada"),
+                "trend": (t.trending, RECS_TTL, "En tendencia"),
+                "popular": (t.popular, POPULAR_TTL, "Popular"),
+            }[list_id]
+            today = self._today()
+            return [video_item(e, reason) for e in self.cache.get(f"trakt:{list_id}:{kind}", ttl, lambda: load(kind))
+                    if _released_for_discovery(e, today)]
         if list_id == "mine":
             return [video_item(e, "Sigues viéndola") for e in self.cache.get("trakt:watching", MINE_TTL, t.watching)]
         if list_id == "watchlist":
@@ -243,10 +263,6 @@ class _Shelves(_Agenda):
             # La etiqueta es de un renglón: un nombre largo se cortaba («En «The 25 Best Sci-Fi…»»).
             why = f"En «{name}»" if len(name) <= 22 else "En una de tus listas"
             return [video_item(e, why, in_list=True) for e in self.cache.get(f"trakt:list:{lid}", MINE_TTL, lambda: t.list_items(lid))]
-        if list_id == "trend":
-            return [video_item(e, "En tendencia") for e in self.cache.get(f"trakt:trend:{kind}", RECS_TTL, lambda: t.trending(kind))]
-        if list_id == "popular":
-            return [video_item(e, "Popular") for e in self.cache.get(f"trakt:popular:{kind}", POPULAR_TTL, lambda: t.popular(kind))]
         if list_id in tmdb_api.PLATFORMS:
             return self.cache.get(f"tmdb:{list_id}:{kind}", POPULAR_TTL, lambda: self._platform(list_id, kind), whole=True)
         if list_id == "chart:netflix":

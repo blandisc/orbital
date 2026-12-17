@@ -1188,6 +1188,8 @@ de un título usa `titleName`, igual que el texto que se ve**, nunca `.title` cr
 **El letrero (logo) de un título también dice el nombre que se lee** (PU2-A): el logo llega con el nombre de la fuente, casi
 siempre en inglés («MOBLAND» sobre «Tierra de Mafia»); si no coincide, va el nombre en letra (`titleName.logo(…)`; en la ficha `model.logo(shown:)`, que compara con `originalTitle`;
 `DisplayTitle.logoFits`). Ficha, portada, mosaico, tarjetas y canales. Lo cuida `testLogosSayTheShownName`.
+**Inicio usa la entrada para preparar lo primero que se ve.** La portada muestra el nombre mientras llega el logo y se apoya en una imagen ligera mientras prepara la definitiva. Sigue cargando las vecinas y las primeras tarjetas de las filas mientras ya se puede usar Inicio. El destacado y sus sugerencias excluyen futuros estrenos. Si una obra es de este año, deben conocer cuándo salió antes de ofrecerla. El ranking conserva el arte de su fuente aunque falte una ficha. Lo cuidan `testHomeCacheKeepsReleasedTitlesAndDropsUpcomingAndUnverifiedPremieres` y `testNetflixKeepsTheOfficialImageAtAnUnidentifiedRank`.
+
 **Cada cosa se lee una vez** (30 nov 2026): un póster junto a su nombre se esconde a VoiceOver (`.accessibilityHidden`),
 si no se oía «The Office, La Oficina». `testAPosterNextToItsNameIsNotReadTwice`. Las barras fijas que no crecen con la letra
 (el control de la tele, las pestañas de filtros, la portada) enseñan su nombre en grande al mantener el dedo
@@ -1297,10 +1299,9 @@ del de Inicio y saltaba, Inicio se veía a medio cargar y se reacomodaba despué
 justo al aparecer. La regla: **el logotipo se ve quieto y completo antes de volar, cae exacto encima del de Inicio y, al
 abrirse el fondo, Inicio ya no se mueve.**
 
-- `LaunchSplash` (`Design/BrandSplash.swift`) arranca su reloj cuando Inicio ya está armado (su logotipo dijo dónde está y
-  llegó lo suyo: `AppUI.homeLogoFrame`, `AppUI.homeReady`) y la app está desocupada (tres cuadros seguidos a tiempo), con
-  tope de 1.2 s (`DS.Splash.waitMax`): si Inicio pinta lo suyo a media entrada, la marca se mueve a tirones. Antes de volar
-  vuelve a esperar a Inicio (tope `contentWait`), lee el destino en ese momento y, si Inicio se mueve en el vuelo, lo sigue
+- `LaunchSplash` (`Design/BrandSplash.swift`) arranca su reloj cuando se midió el destino (`AppUI.homeLogoFrame`)
+  y la app está desocupada (tres cuadros seguidos a tiempo), con tope de 1.2 s (`DS.Splash.waitMax`). Durante la animación
+  se prepara Inicio. Antes de volar da hasta `contentWait` a la primera portada, lee el destino en ese momento y, si Inicio se mueve en el vuelo, lo sigue
   con el mismo resorte. El vuelo dura 0.8 s (`leaveSeconds`: con 0.62 el resorte aún iba ~6 pt antes de llegar) y al llegar el de
   Inicio aparece debajo y el que voló se desvanece encima (`handoff`, 120 ms).
 - La luna cae a los 250 ms con resorte 0.5 s y rebote 0.3: se asienta antes del vuelo (850 ms).

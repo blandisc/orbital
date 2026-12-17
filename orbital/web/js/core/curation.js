@@ -45,7 +45,7 @@ export function curatedItem(item, { rowTitle = null } = {}) {
 export function rankGapItem(gap, { kind = "series", list = "top10" } = {}) {
   return {
     id: `search:${list}:${kind}:${gap.rank}`, source: "search", query: gap.title, title: gap.title, rank: gap.rank, kind,
-    subtitle: "Buscar", gap: true,
+    subtitle: "Buscar", gap: true, ...(gap.poster ? { image: gap.poster } : {}),
     extra: { kind, eyebrow: `N.º ${gap.rank}`, description: "No lo encontré en el catálogo: búscalo por su nombre." },
   };
 }

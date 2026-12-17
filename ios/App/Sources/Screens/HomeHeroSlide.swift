@@ -21,13 +21,14 @@ struct HomeHeroSlide: View {
         // ficha en vez de reproducir).
         // Sin el porqué en turquesa arriba del título («En tendencia esta semana»): en la portada sobraba (Fer, 13 dic 2026:
         // «podríamos quitar el letrerito… del carrusel principal»). El logo, sus datos y «Ver» bastan.
-        BleedArt(url: s.wide, title: titleName(s.title, id: s.imdb, kind: s.kind), aspect: aspect, fallback: s.poster, tall: TallArtKey(imdb: s.imdb, kind: s.kind), tile: tile, footVeil: true, stretch: HomeView.pageTop) {
+        BleedArt(url: s.wide, title: titleName(s.title, id: s.imdb, kind: s.kind), aspect: aspect, fallback: s.poster, tall: TallArtKey(imdb: s.imdb, kind: s.kind), tile: tile, footVeil: true, progressive: true, stretch: HomeView.pageTop) {
             VStack(alignment: .leading, spacing: DS.Space.s2) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) {
                     TitleLogo(url: titleName.logo(s.logo, for: s.title, id: s.imdb, kind: s.kind), title: titleName(s.title, id: s.imdb, kind: s.kind), size: .hero)
                     DataLine(parts: Self.data(s, language: env.services.appSettings.uiLanguage), color: DS.onArtSecondary, trakt: TraktRatings.shown(s.imdb, fallback: s.traktRating))
                 }
                 .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("home-hero-title")
                 .accessibilityAction(named: Text("Ver ficha")) { open(s.route) }
                 HeroActions { buttons }
             }
@@ -61,6 +62,38 @@ struct HomeHeroSlide: View {
                 Task { await env.playOnTV(kind: s.kind, metaID: s.imdb, videoID: s.kind == "movie" ? s.imdb : nil, title: s.title) }
             }
         }
+    }
+
+    /// Arranca aunque el carrusel siga cubierto. Solo las portadas cercanas compiten por la red.
+    static func warm(_ items: [Suggestion], logos: [String?], current: String?, ready: @MainActor () -> Void) async {
+        guard let current else { return }
+        await withTaskGroup(of: Bool.self) { group in
+            for item in items {
+                let isCurrent = item.wide == current
+                group.addTask {
+                    if let preview = Artwork.preview(item.wide), let url = URL(string: preview.url) {
+                        _ = await ImagePipeline.shared.image(url, maxPixel: CGFloat(preview.pixels), urgent: true)
+                    }
+                    return isCurrent
+                }
+            }
+            for case let address? in logos {
+                guard let url = URL(string: address) else { continue }
+                group.addTask {
+                    if await LogoTrim.load(url) != nil { _ = await LogoTone.isDark(url) }
+                    return false
+                }
+            }
+            for await isCurrent in group where isCurrent && !Task.isCancelled { ready() }
+        }
+    }
+
+    /// Las primeras tarjetas de las filas a las que se baja desde Inicio.
+    static func startupPosters(_ model: HomeModel) -> [String] {
+        let kind = model.spotlightKind ?? "series"
+        let chart = model.top(kind: kind).prefix(DS.Size.heroPrefetch).flatMap { [$0.poster, $0.posterFallback].compactMap { $0 } }
+        let gaps = model.gaps(kind: kind).filter { $0.rank <= DS.Size.heroPrefetch }.compactMap(\.poster)
+        return model.continueWatching.prefix(DS.Size.heroPrefetch).compactMap { $0.background ?? $0.poster } + chart + gaps
     }
 
     /// «Película · 2024 · Drama».

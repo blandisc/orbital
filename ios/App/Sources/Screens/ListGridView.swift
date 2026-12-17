@@ -172,7 +172,7 @@ struct PlatformRankingsView: View {
             if items.isEmpty && model.isLoading(ranking: ranking) { ShelfSkeleton() }
             ForEach(Array(shown.enumerated().dropFirst()), id: \.element.id) { index, s in
                 TitleNavigationLink(route: s.route) {
-                    RankedPosterCard(rank: s.rank ?? index + 1, title: titleName(s.title, id: s.imdb, kind: s.kind), poster: s.poster, movement: s.movement, isNew: s.isNew, tint: tint, zoom: s.route)
+                    RankedPosterCard(rank: s.rank ?? index + 1, title: titleName(s.title, id: s.imdb, kind: s.kind), poster: s.poster, fallback: s.posterFallback, movement: s.movement, isNew: s.isNew, tint: tint, zoom: s.route)
                 }
                 .buttonStyle(.plain)
             }

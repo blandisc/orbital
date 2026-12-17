@@ -839,6 +839,15 @@ def test_years_and_studios_only_with_their_service(make_foryou, net):
     assert studios == ["A24", "Pixar", "Studio Ghibli", "Marvel Studios", "Lucasfilm", "Blumhouse", "DreamWorks Animation", "NEON"]
 
 
+def test_trakt_discovery_keeps_future_releases_out_of_trending(make_foryou, net):
+    fy = make_foryou()
+    net.on("GET", r"/movies/trending", (200, [
+        {"movie": {"ids": {"imdb": "tt100"}, "title": "Próxima", "year": 2026, "released": "2999-12-18"}},
+        {"movie": {"ids": {"imdb": "tt101"}, "title": "Disponible", "year": 2026, "released": "2000-12-17"}},
+    ]))
+    assert [item["meta_id"] for item in fy.list_items("trend", "movie")] == ["tt101"]
+
+
 def test_a_year_puts_that_years_winners_first_then_whats_popular(make_foryou, net):
     net.on("GET", r"/movies/popular\?.*years=2024", (200, [
         {"title": "Dune: Part Two", "year": 2024, "ids": {"imdb": "tt15239678"}, "rating": 8.4},

@@ -42,7 +42,7 @@ extension DesignRulesTests {
         let art = try XCTUnwrap(try sources(["Design"]).first { $0.name == "Art.swift" })
         XCTAssertTrue(art.lines.contains { $0.contains("waiting: art == nil && url != nil") }, "`BleedArt` pasa `waiting:` a `PosterView`")
         let posters = try XCTUnwrap(try sources(["Design"]).first { $0.name == "Posters.swift" })
-        XCTAssertTrue(posters.lines.contains { $0.contains("else if !waiting { PosterStandIn(") }, "`PosterView` no pinta el nombre mientras espera")
+        XCTAssertTrue(posters.lines.contains { $0.contains("else if waiting { lightweightArt }") }, "`PosterView` no pinta el nombre mientras espera")
         // El «Mejor resultado» de Buscar: mientras se decide su fondo, el marco quieto (antes, «sin imagen» un momento).
         let editorial = try XCTUnwrap(try sources(["Design"]).first { $0.name == "Editorial.swift" })
         XCTAssertTrue(editorial.lines.contains { $0.contains("PosterView(") && $0.contains("waiting: waiting") }, "`CoverCard` pasa `waiting:`")

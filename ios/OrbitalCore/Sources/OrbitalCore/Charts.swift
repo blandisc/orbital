@@ -2,8 +2,9 @@ import Foundation
 
 /// Un título de una lista con puesto (el Top 10 de Netflix o la tendencia de una plataforma en JustWatch), ya con su IMDb.
 public struct ChartEntry: Codable, Sendable, Equatable {
-    /// Vacío: un hueco (T10-1 B), un puesto que la fuente publica pero que no se encontró en IMDb.
+    /// Arte que trae el ranking, disponible aunque falte IMDb.
     public var poster: String?
+    /// Vacío si el puesto no se pudo identificar.
     public var imdb: String
     public var title: String
     public var year: Int?
@@ -126,7 +127,7 @@ public actor Charts {
     public func netflix(kind: String) async throws -> [ChartEntry] {
         let kind = kind == "movie" ? "movie" : "series"
         let country = region().uppercased()
-        return try await cached("netflix3:\(country):\(kind)", ttl: Self.netflixTTL) { [self] in
+        return try await cached("netflix4:\(country):\(kind)", ttl: Self.netflixTTL) { [self] in
             let base = Self.netflixPage(country: country, kind: kind)
             let latest = try await page(base)
             guard !latest.rows.isEmpty else { return [] }
@@ -137,7 +138,7 @@ public actor Charts {
         }
     }
 
-    struct NetflixRow: Equatable { var rank: Int; var title: String; var weeks: Int? }
+    struct NetflixRow: Equatable { var rank: Int; var title: String; var weeks: Int?; var image: String? = nil }
     struct NetflixPage { var rows: [NetflixRow]; var weeks: [String] }
 
     private func page(_ url: String) async throws -> NetflixPage {
@@ -168,14 +169,16 @@ public actor Charts {
     /// La tabla de la página (puesto, título, semanas en el Top 10) y las semanas que tiene (la última, la que enseña).
     static func parseNetflixPage(_ html: String) -> NetflixPage {
         var rows: [NetflixRow] = []
-        let rowPattern = #"<span class="rank">(\d+)</span>.*?<button>(.*?)</button></td><td data-uia="top10-table-row-weeks">(\d+)</td>"#
+        let rowPattern = #"<span class="rank">(\d+)</span>(.*?)<button>(.*?)</button></td><td data-uia="top10-table-row-weeks">(\d+)</td>"#
+        let imagePattern = try? NSRegularExpression(pattern: #"<img\b[^>]*\bsrc="(https://[a-zA-Z0-9.-]+\.nflximg\.net/[^"]+)""#)
         if let regex = try? NSRegularExpression(pattern: rowPattern, options: [.dotMatchesLineSeparators]) {
             let ns = html as NSString
             for m in regex.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
                 guard let rank = Int(ns.substring(with: m.range(at: 1))) else { continue }
-                let title = decodeEntities(ns.substring(with: m.range(at: 2))).trimmingCharacters(in: .whitespaces)
+                let title = decodeEntities(ns.substring(with: m.range(at: 3))).trimmingCharacters(in: .whitespaces)
                 guard !title.isEmpty, rows.count < 10 else { continue }
-                rows.append(NetflixRow(rank: rank, title: title, weeks: Int(ns.substring(with: m.range(at: 3)))))
+                let image = imagePattern?.firstMatch(in: html, range: m.range(at: 2)).map { decodeEntities(ns.substring(with: $0.range(at: 1))) }
+                rows.append(NetflixRow(rank: rank, title: title, weeks: Int(ns.substring(with: m.range(at: 4))), image: image))
             }
         }
         var weeks: [String] = []
@@ -218,12 +221,12 @@ public actor Charts {
         // IMDb) con su puesto oficial y su nombre; la fila lo enseña con una tarjeta que lo busca.
         var seen = Set<String>()
         return marked.enumerated().compactMap { i, item in
-            guard let imdb = found[i], imdb.hasPrefix("tt") else {
-                return ChartEntry(imdb: "", title: Self.showTitle(item.row.title), rank: item.row.rank, weeks: item.row.weeks)
-            }
-            guard seen.insert(imdb).inserted else { return nil }
-            return ChartEntry(imdb: imdb, title: Self.showTitle(item.row.title), rank: item.row.rank, weeks: item.row.weeks,
-                              movement: item.movement, isNew: item.isNew)
+            let imdb = found[i].flatMap { $0.hasPrefix("tt") ? $0 : nil }
+            if let imdb, !seen.insert(imdb).inserted { return nil }
+            var entry = ChartEntry(imdb: imdb ?? "", title: Self.showTitle(item.row.title), rank: item.row.rank, weeks: item.row.weeks,
+                                   movement: item.movement, isNew: item.isNew)
+            entry.poster = item.row.image
+            return entry
         }
     }
 

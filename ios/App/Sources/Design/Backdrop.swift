@@ -145,6 +145,7 @@ enum LogoTrim {
     @MainActor static func cached(_ url: URL) -> UIImage? { cache.object(forKey: url as NSURL) }
 
     @MainActor static func load(_ url: URL) async -> UIImage? {
+        if let hit = cached(url) { return hit }
         guard let image = await ImagePipeline.shared.image(url, maxPixel: DS.Image.logo * ImagePipeline.screenScale) else { return nil }
         let result = await Task.detached(priority: .userInitiated) { image.trimmingTransparentEdges() ?? image }.value
         cache.setObject(result, forKey: url as NSURL)
@@ -159,10 +160,18 @@ enum LogoTone {
     private final class Tone { let luminance: Double, colorful: Double; init(_ l: Double, _ c: Double) { luminance = l; colorful = c } }
     @MainActor private static let cache: NSCache<NSURL, Tone> = { let c = NSCache<NSURL, Tone>(); c.countLimit = 400; return c }()
 
+    @MainActor static func cachedDark(_ url: URL) -> Bool? {
+        cache.object(forKey: url as NSURL).map { isDark(luminance: $0.luminance, colorful: $0.colorful) }
+    }
+
+    private static func isDark(luminance: Double, colorful: Double) -> Bool {
+        luminance < DesignTokens.Opacity.darkLogoLuminance && colorful < DesignTokens.Opacity.colorfulLogoShare
+    }
+
     /// Oscuro y sin color (un logo negro): sobre el arte se pinta claro. Con color (el anillo de Dune) se respeta tal cual.
     @MainActor static func isDark(_ url: URL) async -> Bool {
         guard let tone = await tone(url) else { return false }
-        return tone.luminance < DesignTokens.Opacity.darkLogoLuminance && tone.colorful < DesignTokens.Opacity.colorfulLogoShare
+        return isDark(luminance: tone.luminance, colorful: tone.colorful)
     }
 
     /// Pálido y sin color (un logo blanco): sobre el papel del modo claro no se lee.

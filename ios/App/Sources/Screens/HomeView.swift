@@ -109,13 +109,14 @@ struct HomeView: View {
 
     /// Abre con «Destacado» (lo que se está viendo esta semana, para ti); lo que dejaste a medias va justo debajo.
     private func spotlightPart(_ model: HomeModel) -> some View {
-        spotlightCarousel(model).perfTag("home.hero")
-            // Las primeras tarjetas: su fondo ligero se pide en cuanto se sabe cuáles son (no al pintarse). Los logos no:
-            // pesan ~350 KB y le quitaban red a la imagen grande.
-            .task(id: model.spotlight.first?.imdb) {
-                for case let preview? in model.spotlight.prefix(DS.Size.heroPrefetch).map({ Artwork.preview($0.wide) }) {
-                    let pixels = CGFloat(preview.pixels)
-                    if let url = URL(string: preview.url) { Task { _ = await ImagePipeline.shared.image(url, maxPixel: pixels, urgent: true) } }
+        let items = spotlightItems(model)
+        let index = min(heroSlot ?? 0, max(0, items.count - 1))
+        let nearby = Array(items.dropFirst(max(0, index - 1)).prefix(DS.Size.heroPrefetch))
+        let logos = nearby.map { titleName.logo($0.logo, for: $0.title, id: $0.imdb, kind: $0.kind) }
+        return spotlightCarousel(model).perfTag("home.hero")
+            .task(id: nearby.map(\.wide) + logos.map { $0 ?? "" }) {
+                await HomeHeroSlide.warm(nearby, logos: logos, current: items.indices.contains(index) ? items[index].wide : nil) {
+                    env.ui.homeReady = true
                 }
             }
     }
@@ -250,6 +251,9 @@ struct HomeView: View {
                 await tint.load(currentHero?.wide)
             }
         }
+        .task(id: HomeHeroSlide.startupPosters(model)) {
+            ImagePipeline.shared.prefetchPosters(HomeHeroSlide.startupPosters(model))
+        }
         .background(Backdrop(tint: tint.colors))
         // Sin título: arriba van el ícono y «Orbital» (el carácter de la app), también al bajar.
         .navigationTitle(Text(verbatim: "")).toolbarTitleDisplayMode(.inline)
@@ -325,7 +329,7 @@ struct HomeView: View {
         if ifStale, !home.model.isStale() { await games; return }
         async let related: Void = because.model.load()   // a la par (Trakt lo guarda: volver a pedirlo es barato)
         if ifStale { await home.model.refreshIfStale() } else { await home.model.refresh() }
-        Perf.mark("home.done"); if !env.ui.homeReady { env.ui.homeReady = true }   // la entrada de la app abre el fondo hasta aquí (EN-A)
+        Perf.mark("home.done"); if currentHero == nil { env.ui.homeReady = true }   // la entrada de la app abre el fondo hasta aquí (EN-A)
         await tint.load(currentHero?.wide)
         await related
         await games
@@ -355,10 +359,8 @@ struct HomeView: View {
         }
     }
 
-    /// Cuántos de «Destacado» van en la portada.
     private func spotlightItems(_ model: HomeModel) -> [Suggestion] { Array(model.spotlightShown.prefix(HomeModel.heroCount)) }
 
-    /// El que está al frente de la portada (el fondo toma su color).
     private var currentHero: Suggestion? {
         let items = spotlightItems(home.model)
         guard !items.isEmpty else { return nil }
@@ -368,9 +370,6 @@ struct HomeView: View {
     /// Ancho entre alto de la portada: casi un póster en el iPhone, más baja en pantallas cortas y apaisada en ventana ancha.
     private var heroAspect: CGFloat { board ? HomeBoard.heroAspect : HomeBoard.duo ? HomeBoard.duoHeroAspect : duoStandHome ? duoStandAspect : DS.HomeHero.current }
 
-    /// La portada (docs/producto/inicio-benchmark/): el arte de borde a borde, detrás de la barra, que se desliza entre lo
-    /// que todos están viendo. Cada título con su porqué en turquesa, su logo, sus datos y «Ver». Abajo, los puntos; encima de
-    /// su borde entra «Seguir viendo». El fondo toma el color del que está al frente.
     private func spotlightCarousel(_ model: HomeModel) -> some View {
         let items = spotlightItems(model)
         let index = min(heroSlot ?? 0, max(0, items.count - 1))
@@ -402,6 +401,7 @@ struct HomeView: View {
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.paging)
+        .accessibilityElement(children: .contain).accessibilityIdentifier("home-hero")
         .scrollPosition(id: $heroSlot)
         .heroClip(board: board)   // el tablero: la tarjeta al pasar de una a otra; si no, el arte sube hasta la barra
         .overlay(alignment: .topTrailing) { heroKind }
@@ -431,7 +431,7 @@ struct HomeView: View {
         // Al cambiar el tamaño de la ventana el carrusel se quedaba a medio camino entre dos portadas (se asomaba el «Ver» de
         // la siguiente junto al panel, Mac, 22 nov 2026): ya quieta la ventana, vuelve a acomodarse en la que estabas.
         .task(id: WindowMetrics.column.width) {
-            guard let slot = heroSlot, (await Task.nap(for: DS.HomeHero.resizeSettle)) != nil else { return }
+            guard let slot = heroSlot, await Task.nap(for: DS.HomeHero.resizeSettle) else { return }
             heroSlot = nil
             await Task.yield()
             heroSlot = slot

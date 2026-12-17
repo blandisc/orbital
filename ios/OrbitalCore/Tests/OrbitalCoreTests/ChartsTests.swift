@@ -18,6 +18,18 @@ final class ChartsTests: XCTestCase {
         XCTAssertEqual(page.weeks.dropLast().last, "2026-10-04", "y la anterior, para el sube y baja")
     }
 
+    func testNetflixKeepsTheOfficialImageAtAnUnidentifiedRank() async throws {
+        let http = FakeHTTP()
+        let page = #"<tr><td><span class="rank">06</span><img class="desktop-only" src="https://dnm.nflximg.net/raw.jpg?a=1&amp;b=2"/><button>Raw: December 7</button></td><td data-uia="top10-table-row-weeks">1</td></tr>"#
+        http.raw["https://www.netflix.com/tudum/top10/mexico/tv"] = Data(page.utf8)
+        let source = ForYou(trakt: nil, tmdb: nil, charts: charts(http), region: { "MX" }, kv: InMemoryKeyValueStore())
+        let ranked = try await source.rankedChart(listID: "chart:netflix", kind: "series")
+        XCTAssertTrue(ranked.items.isEmpty)
+        let gap = try XCTUnwrap(ranked.gaps.first)
+        XCTAssertEqual(gap.rank, 6)
+        XCTAssertEqual(gap.poster, "https://dnm.nflximg.net/raw.jpg?a=1&b=2")
+    }
+
     func testTheSeasonIsTakenOffToFindTheShow() {
         XCTAssertEqual(Charts.showTitle("Below: Limited Series"), "Below")
         XCTAssertEqual(Charts.showTitle("Physical 100: Mexico: Season 1"), "Physical 100: Mexico")

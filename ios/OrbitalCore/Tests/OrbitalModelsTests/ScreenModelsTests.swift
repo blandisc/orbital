@@ -1,4 +1,5 @@
 import XCTest
+import OrbitalAddons
 @testable import OrbitalCore
 @testable import OrbitalModels
 
@@ -120,6 +121,28 @@ final class ScreenModelsTests: XCTestCase {
         let trend = [s("tt1", "movie"), s("tt2", "movie")], series = [s("tt3", "series"), s("tt1", "movie")], popular = [s("tt4", "movie"), s("tt5", "movie")]
         let mixed = HomeModel.mixSpotlight([trend, series, popular], excluding: ["tt4"], limit: 4)
         XCTAssertEqual(mixed.map(\.imdb), ["tt1", "tt3", "tt2", "tt5"])   // una de cada lista por vuelta; tt1 no se repite; tt4 ya la ves
+    }
+
+    func testHomeCacheKeepsReleasedTitlesAndDropsUpcomingAndUnverifiedPremieres() throws {
+        let rig = try ServicesRig()
+        let premiere = try XCTUnwrap(ISODates.localDay("2026-12-18"))
+        let now = Calendar.current.startOfDay(for: premiere).addingTimeInterval(-1)
+        rig.clock.now = now
+        func item(_ id: String, year: Int, stamp: String? = nil) -> Suggestion {
+            var title = Suggestion(kind: "movie", imdb: id, title: id, year: year, poster: "", wide: "", reason: .trending)
+            title.premiere = stamp
+            return title
+        }
+        let saved = [item("tt1", year: 2026, stamp: "2026-12-18"),
+                     item("tt2", year: 2026), item("tt3", year: 2025), item("tt4", year: 2026, stamp: "2026-12-17")]
+        let payload = try XCTUnwrap(ForYou.encode(saved))
+        let cache = try JSONEncoder().encode(["spotlight": payload, "forYou": payload])
+        rig.services.caches.set("home-lists", data: cache)
+        let home = HomeModel(rig.services)
+        XCTAssertEqual(home.spotlight.map(\.imdb), ["tt3", "tt4"])
+        XCTAssertEqual(home.forYouPicks.map(\.imdb), ["tt3", "tt4"])
+        rig.clock.now = now.addingTimeInterval(1)
+        XCTAssertEqual(HomeModel(rig.services).spotlight.map(\.imdb), ["tt1", "tt3", "tt4"])
     }
 
     func testHomeTitlesAreLocalizedButOriginalsKept() async throws {

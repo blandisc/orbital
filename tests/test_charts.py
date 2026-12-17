@@ -48,8 +48,19 @@ def test_netflix_page_url_by_country_and_kind():
 
 def test_netflix_page_parses_the_table_and_its_weeks():
     rows, weeks = charts.parse_netflix_page((FIXTURES / "netflix_mexico_tv.html").read_text(encoding="utf-8"))
-    assert len(rows) == 10 and rows[0] == {"title": "Below: Limited Series", "rank": 1, "weeks": 1}
+    assert len(rows) == 10
+    assert (rows[0]["title"], rows[0]["rank"], rows[0]["weeks"]) == ("Below: Limited Series", 1, 1)
+    assert rows[0]["poster"].startswith("https://dnm.nflximg.net/")
     assert weeks[-1] == "2026-10-11"
+
+
+def test_netflix_gap_keeps_art_from_the_official_rank():
+    page = ('<span class="rank">06</span><img src="https://dnm.nflximg.net/raw.jpg?a=1&amp;b=2"/>'
+            '<button>Raw</button></td><td data-uia="top10-table-row-weeks">1</td>')
+    entries = charts.netflix_entries("MX", "series", open_url=lambda _: io.BytesIO(page.encode()))
+    assert charts.ranked_gaps(entries, set()) == [
+        {"rank": 6, "title": "Raw", "poster": "https://dnm.nflximg.net/raw.jpg?a=1&b=2"}
+    ]
 
 
 def test_netflix_titles_lose_the_season_to_find_the_show():

@@ -47,7 +47,11 @@ struct RemoteImage<Content: View>: View {
     }
 
     private var shown: UIImage? {
-        loaded ?? ImagePipeline.shared.cached(url, maxPixel: maxPoints * ImagePipeline.screenScale)
+        let pixels = maxPoints * ImagePipeline.screenScale
+        if let image = loaded ?? ImagePipeline.shared.cached(url, maxPixel: pixels) { return image }
+        guard let preview = Artwork.preview(url.absoluteString), pixels > CGFloat(preview.pixels),
+              let address = URL(string: preview.url) else { return nil }
+        return ImagePipeline.shared.cached(address, maxPixel: CGFloat(preview.pixels))
     }
 
     /// La caché se consulta al pintar, no al crear la vista: SwiftUI crea la vista cada vez que se pinta su padre (cada

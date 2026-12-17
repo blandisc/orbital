@@ -242,8 +242,9 @@ def entry(raw: dict | None, kind: str) -> dict | None:
     episodes = _positive(raw.get("aired_episodes"))
     genres = [str(g).replace("-", " ").title() for g in raw.get("genres") or [] if isinstance(g, str)][:4]  # «Science Fiction»
     rating = raw.get("rating")
+    premiere = raw.get("released" if kind == "movie" else "first_aired")
     return {"kind": kind, "imdb": imdb, "title": title.strip(), "year": year, "runtime": runtime, "genres": genres,
-            "episodes": episodes, "overview": str(raw.get("overview") or "").strip(),
+            "episodes": episodes, **({"premiere": premiere} if isinstance(premiere, str) and premiere else {}), "overview": str(raw.get("overview") or "").strip(),
             "trakt_id": ids.get("trakt") if isinstance(ids.get("trakt"), int) else None,
             # La calificación de Trakt (0–10): para ordenar una lista «Mejor calificadas en Trakt», como en el iPhone.
             "rating": round(float(rating), 1) if isinstance(rating, (int, float)) and rating > 0 else None}

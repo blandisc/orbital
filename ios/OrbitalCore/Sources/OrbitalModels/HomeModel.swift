@@ -86,7 +86,7 @@ public final class HomeModel: ObservableModel {
     @Tracked public private(set) var topGaps: [String: [ChartGap]] = [:]
     public func gaps(kind: String) -> [ChartGap] { topGaps["\(topBrand):\(kind)"] ?? [] }
     /// Hay algo de algún servicio (o se está trayendo): la fila se pinta.
-    public var hasAnyTop: Bool { loadingTop || !topItems.isEmpty }
+    public var hasAnyTop: Bool { loadingTop || !topItems.isEmpty || topGaps.values.contains { !$0.isEmpty } }
     /// EN-6A (7 dic 2026): el puesto oficial, nunca renumerado. Solo si la fuente da el puesto de ese tipo (Netflix publica
     /// series y películas por separado); con un ranking mezclado (JustWatch), el puesto dentro de lo que ves (1, 2, 3…): ahí
     /// el de la lista mezclada parecería un hueco que no existe.
@@ -186,11 +186,17 @@ public final class HomeModel: ObservableModel {
             }
         }
         if let data = services.caches.data(Self.listsKey), let saved = try? JSONDecoder().decode([String: Data].self, from: data) {
-            spotlight = ForYou.decode(saved["spotlight"]); forYouPicks = ForYou.decode(saved["forYou"])
+            let now = services.now()
+            spotlight = ForYou.decode(saved["spotlight"]).filter { $0.eligibleForDiscovery(at: now, requirePremiere: true) }
+            forYouPicks = ForYou.decode(saved["forYou"]).filter { $0.eligibleForDiscovery(at: now, requirePremiere: true) }
             for kind in ["series", "movie"] {
                 let k = "\(topBrand):\(kind)"
                 let found = ForYou.decode(saved["top:" + k])
                 if !found.isEmpty { topItems[k] = found }
+                if let data = saved["gaps:" + k] {
+                    do { topGaps[k] = try JSONDecoder().decode([ChartGap].self, from: data) }
+                    catch { Log.swallowed(error, where: "HomeModel.topGaps") }
+                }
             }
             watchlistDetails = ForYou.decode(saved["pending"])
             favorites = ForYou.decode(saved["favorites"])
@@ -201,7 +207,18 @@ public final class HomeModel: ObservableModel {
         var lists: [String: [Suggestion]] = ["spotlight": spotlight, "forYou": forYouPicks, "pending": Array(watchlistDetails.prefix(Self.rowLimit * 3)),
                                                      "favorites": Array(favorites.prefix(Self.rowLimit))]
         for kind in ["series", "movie"] { lists["top:\(topBrand):\(kind)"] = top(kind: kind) }
-        services.caches.set(Self.listsKey) { [lists] in try? JSONEncoder().encode(lists.compactMapValues { ForYou.encode($0) }) }
+        let gaps = topGaps.filter { $0.key.hasPrefix(topBrand + ":") }
+        services.caches.set(Self.listsKey) { [lists, gaps] in
+            var saved = lists.compactMapValues { ForYou.encode($0) }
+            do {
+                let encoder = JSONEncoder()
+                for (key, values) in gaps { saved["gaps:" + key] = try encoder.encode(values) }
+                return try encoder.encode(saved)
+            } catch {
+                Log.swallowed(error, where: "HomeModel.saveLists")
+                return nil
+            }
+        }
     }
 
     /// Al volver a Inicio (otra pestaña, una ficha): solo si lo último tiene más de un minuto. Deslizar hacia abajo, volver de
@@ -285,7 +302,9 @@ public final class HomeModel: ObservableModel {
         let (recsM, recsS) = await (rm, rs)
         guard !Task.isCancelled else { return }
         let seen = Set(spotlight.map(\.imdb) + continueWatching.map(\.metaID))
-        let picks = Self.mixSpotlight([recsM ?? [], recsS ?? []], excluding: seen, limit: Self.rowLimit)
+        let now = services.now()
+        let candidates = [recsM ?? [], recsS ?? []].map { $0.filter { $0.eligibleForDiscovery(at: now, requirePremiere: true) } }
+        let picks = Self.mixSpotlight(candidates, excluding: seen, limit: Self.rowLimit)
         if !picks.isEmpty { forYouPicks = picks }
         // Sin Trakt no hay recomendaciones tuyas: las de la cuenta que desconectaste ya no se quedan, ni guardadas al abrir
         // (como «Tu watchlist» y los favoritos; revisión del 27 nov 2026).
@@ -298,15 +317,20 @@ public final class HomeModel: ObservableModel {
         let forYou = services.forYou
         loadingTop = top(kind: "series").isEmpty && top(kind: "movie").isEmpty
         defer { loadingTop = false }
-        async let movies = try? forYou.items(listID: service.listID, kind: "movie"), series = try? forYou.items(listID: service.listID, kind: "series")
-        async let movieGaps = forYou.chartGaps(listID: service.listID, kind: "movie"), seriesGaps = forYou.chartGaps(listID: service.listID, kind: "series")
-        let (m, sr) = await (movies, series)
-        let (mg, sg) = await (movieGaps, seriesGaps)
-        guard !Task.isCancelled else { return }
-        topGaps["\(brand):movie"] = mg
-        topGaps["\(brand):series"] = sg
-        if let sr, !sr.isEmpty { topItems["\(brand):series"] = Array(sr.prefix(10)) }
-        if let m, !m.isEmpty { topItems["\(brand):movie"] = Array(m.prefix(10)) }
+        await withTaskGroup(of: (String, [Suggestion], [ChartGap])?.self) { group in
+            for kind in ["movie", "series"] {
+                group.addTask {
+                    guard let chart = try? await forYou.rankedChart(listID: service.listID, kind: kind) else { return nil }
+                    return (kind, chart.items, chart.gaps)
+                }
+            }
+            for await result in group {
+                guard !Task.isCancelled, let (kind, items, gaps) = result, !items.isEmpty || !gaps.isEmpty else { continue }
+                let key = "\(brand):\(kind)"
+                topItems[key] = Array(items.prefix(10))
+                topGaps[key] = gaps
+            }
+        }
     }
 
     /// «Seguir viendo» y «Mi lista»: primero lo del teléfono (al instante), luego lo que cambió en Trakt.
@@ -375,19 +399,24 @@ public final class HomeModel: ObservableModel {
     }
 
     private func loadSpotlight(_ forYou: ForYou) async {
-        let lists = await spotlightLists(forYou)
-        if !Task.isCancelled, lists.contains(where: { !$0.isEmpty }) {
-            spotlight = Self.mixSpotlight(lists, excluding: Set(continueWatching.map(\.metaID)), limit: Self.spotlightLimit)
+        let sources = [("trend", "movie"), ("trend", "series"), ("popular", "movie"), ("popular", "series")]
+        await withTaskGroup(of: (Int, [Suggestion]).self) { group in
+            for (index, source) in sources.enumerated() {
+                group.addTask { (index, (try? await forYou.items(listID: source.0, kind: source.1)) ?? []) }
+            }
+            var lists = Array(repeating: [Suggestion](), count: sources.count)
+            let now = services.now()
+            for await (index, items) in group {
+                guard !Task.isCancelled else { return }
+                lists[index] = items.filter { $0.eligibleForDiscovery(at: now, requirePremiere: true) }
+                if spotlight.isEmpty, !lists[index].isEmpty { updateSpotlight(lists) }
+            }
+            if !Task.isCancelled, lists.contains(where: { !$0.isEmpty }) { updateSpotlight(lists) }
         }
     }
 
-    /// Las listas de «Destacado», en el orden en que se entreveran: tendencia, para ti y popular, cada una en película y serie.
-    private func spotlightLists(_ forYou: ForYou) async -> [[Suggestion]] {
-        // Lo de todos (no lo tuyo): tendencia y popular, películas y series. Lo tuyo va abajo, en «Para ti».
-        async let tm = try? forYou.items(listID: "trend", kind: "movie"), ts = try? forYou.items(listID: "trend", kind: "series")
-        async let pm = try? forYou.items(listID: "popular", kind: "movie"), ps = try? forYou.items(listID: "popular", kind: "series")
-        // Si Trakt no contesta, se queda el destacado guardado de la última vez (`loadSpotlight` no lo vacía).
-        return await [tm ?? [], ts ?? [], pm ?? [], ps ?? []]
+    private func updateSpotlight(_ lists: [[Suggestion]]) {
+        spotlight = Self.mixSpotlight(lists, excluding: Set(continueWatching.map(\.metaID)), limit: Self.spotlightLimit)
     }
 
     /// Entrevera las listas (una de cada una por vuelta), sin repetir y sin lo que ya estás viendo.

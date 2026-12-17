@@ -40,6 +40,7 @@ struct PosterView: View {
     /// PU1-A: sin arte, esta foto (la de la consola) difuminada en vez del ícono.
     var standInPhoto: String? = nil
     var previewFallback = false
+    var loadingArt: String? = nil
     @State private var primaryFailed = false
 
     private var shownURL: String? { primaryFailed ? fallback : url }
@@ -83,13 +84,22 @@ struct PosterView: View {
                                             filled(image, source: original, key: fallback)
                                         }
                                     }
-                                } else { Color.clear }   // mientras llega, el marco quieto (sin nombre que luego brinca a la imagen)
+                                } else { lightweightArt }   // mientras llega, el marco quieto (sin nombre que luego brinca a la imagen)
                             }
                         }
                         .frame(width: box.size.width, height: box.size.height)
                     }
-                } else if !waiting { PosterStandIn(title: title, missingSymbol: missingSymbol, named: !bleed, photo: standInPhoto) }
+                } else if waiting { lightweightArt }
+                else { PosterStandIn(title: title, missingSymbol: missingSymbol, named: !bleed, photo: standInPhoto) }
             }
+    }
+
+    @ViewBuilder private var lightweightArt: some View {
+        if let loadingArt, loadingArt != shownURL, let preview = Artwork.preview(loadingArt), let url = URL(string: preview.url) {
+            RemoteImage(url: url, maxPoints: CGFloat(preview.pixels) / ImagePipeline.screenScale) { phase, image in
+                if case .success(let rendered) = phase { filled(rendered, source: image, key: loadingArt) }
+            }
+        }
     }
 
     /// Llena el marco y se recorta (hacia el sujeto si el recorte es grande, `FocusedFill`); si la imagen es mucho más angosta

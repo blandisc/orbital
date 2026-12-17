@@ -16,6 +16,7 @@ Cómo se mantiene:
 
 | Decisión | En el iPhone | En la TV |
 |---|---|---|
+| **Arranque, estrenos y Top 10** (17 dic 2026) | La entrada adelanta el arte y los logos de Inicio. Si falta el logo, se lee el título. Se filtran los estrenos futuros de las recomendaciones y el Top 10 de Netflix conserva el arte oficial con o sin IMDb. | El filtro de estrenos se aplica a las recomendaciones y el puesto sin ficha puede usar el arte oficial de Netflix. La preparación de Inicio durante la animación es del iPhone. |
 | **P2 · Siguiente episodio futuro** (16 dic 2026) | Si la biblioteca adelanta el siguiente episodio a una temporada futura, la ficha abre el último emitido y conserva el marcador para el estreno. | Igual en la ficha de TV con el marcador de Trakt o el local. Se respeta un episodio iniciado. |
 | **P3 · Segunda pista sin nombre** (16 dic 2026) | «Dual-Lat» indica latino y otra pista sin identificar. Solo una pista identificada ocupa su propia fila. | Igual en la TV. Casos 04 a 07, 09 y 27 con las mismas pistas identificadas en ambas apps. |
 | **P1 · Versión y estrenos** (16 dic 2026) | La ficha centra Ver en su área. Ficha y reproductor indican solo la calidad publicada y distinguen idioma desconocido. Inicio conserva un estreno por serie a cada lado de Hoy. | Pendiente (ola 1) revisar calidad, idioma y próximos estrenos. Las actividades y avisos del iPhone son propios de iOS. |

@@ -114,9 +114,8 @@ struct LaunchSplash: View {
     }
 
     private func run() async {
-        // 1 · El reloj arranca con Inicio armado (su logotipo ya dijo dónde está y llegó lo suyo) y la app desocupada, con tope.
-        // Sin esperar lo suyo, Inicio lo pintaba a media entrada y se comía ~0.5 s del principio (medido en Release el 15 dic).
-        await wait(until: { ui.homeLogoFrame != nil && ui.homeReady }, upTo: DS.Splash.waitMax)
+        // Arranca en cuanto existe el destino del logo. Inicio prepara la portada bajo la animación.
+        await wait(until: { ui.homeLogoFrame != nil }, upTo: DS.Splash.waitMax)
         Perf.mark("splash.pose")
         if reduceMotion {
             _ = await Task.nap(for: .seconds(DS.Splash.still))

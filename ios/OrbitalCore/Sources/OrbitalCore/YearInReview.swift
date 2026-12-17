@@ -7,6 +7,8 @@ struct SavedSuggestion: Codable {
     var kind, imdb, title, overview, poster, wide: String
     var year, runtime, rank, movement, nextSeason, nextEpisode: Int?
     var logo: String?
+    var premiere: String?
+    var posterFallback: String?
     /// La calificación de Trakt: la portada de Inicio la enseña («81 %», como la TV). Lo guardado antes no la trae.
     var traktRating: Double?
     /// Cuándo se agregó a la lista (segundos desde 1970). Lo guardado antes no la trae: va al final al ordenar por agregadas.
@@ -18,6 +20,7 @@ struct SavedSuggestion: Codable {
     init(_ s: Suggestion) {
         kind = s.kind; imdb = s.imdb; title = s.title; overview = s.overview; poster = s.poster; wide = s.wide
         year = s.year; runtime = s.runtime; rank = s.rank; movement = s.movement; logo = s.logo; isNew = s.isNew
+        premiere = s.premiere; posterFallback = s.posterFallback
         traktRating = s.traktRating; addedAt = s.addedAt?.timeIntervalSince1970
         nextSeason = s.next?.season; nextEpisode = s.next?.episode
         switch s.reason {
@@ -47,6 +50,7 @@ struct SavedSuggestion: Codable {
                            logo: logo, reason: why)
         if let nextSeason, let nextEpisode { s.next = (nextSeason, nextEpisode) }
         s.rank = rank; s.movement = movement; s.isNew = isNew; s.traktRating = traktRating
+        s.premiere = premiere; s.posterFallback = posterFallback
         s.addedAt = addedAt.map(Date.init(timeIntervalSince1970:))
         return s
     }

@@ -73,7 +73,7 @@ struct ShelfPoster: View {
         Group {
             let s = suggestion, name = titleName(suggestion.title, id: suggestion.imdb, kind: suggestion.kind)
             if style == .top10, let rank = suggestion.rank {
-                TitleNavigationLink(route: s.route) { RankedPosterCard(rank: rank, title: name, poster: s.poster, movement: s.movement, isNew: s.isNew, zoom: s.route) }.buttonStyle(.plain)
+                TitleNavigationLink(route: s.route) { RankedPosterCard(rank: rank, title: name, poster: s.poster, fallback: s.posterFallback, movement: s.movement, isNew: s.isNew, zoom: s.route) }.buttonStyle(.plain)
             } else if entrada == .poster {
                 TitleNavigationLink(route: s.route) { EntradaPoster(title: name, poster: s.poster, isNew: s.isNew) }.buttonStyle(.plain)
             } else if entrada == .landscape {

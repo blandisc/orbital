@@ -47,11 +47,11 @@ struct TallArtPicker<Content: View>: View {
             .task(id: asking) {
                 guard let key = asking, let lookup else { return }
                 let found = await lookup.fetch(key)
-                if decision == nil { decision = found.map(Decision.tall) ?? .wide }
+                if !Task.isCancelled, decision == nil { decision = found.map(Decision.tall) ?? .wide }
             }
             .task(id: asking) {
                 guard asking != nil else { return }
-                guard (await Task.nap(for: DS.Image.tallWait)) != nil else { return }
+                guard await Task.nap(for: DS.Image.tallWait) else { return }
                 if decision == nil { decision = .wide }   // TMDB tarda: va el fondo, y ya no se cambia
             }
     }

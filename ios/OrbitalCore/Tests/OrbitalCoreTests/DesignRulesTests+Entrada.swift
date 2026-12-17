@@ -43,8 +43,8 @@ extension DesignRulesTests {
             let t = text ?? run
             return try XCTUnwrap(t.range(of: s)?.lowerBound, "falta «\(s)» en LaunchSplash.run")
         }
-        let firstGate = try at("await wait(until: { ui.homeLogoFrame != nil && ui.homeReady }, upTo: DS.Splash.waitMax)")
-        XCTAssertLessThan(firstGate, try at("markIn = true"), "el reloj arranca con Inicio armado")
+        let firstGate = try at("await wait(until: { ui.homeLogoFrame != nil }, upTo: DS.Splash.waitMax)")
+        XCTAssertLessThan(firstGate, try at("markIn = true"), "el reloj arranca con el destino medido mientras se cargan las imágenes")
         XCTAssertLessThan(firstGate, try at("if reduceMotion"), "también con «Reducir movimiento»")
         let motion = String(run[try at("withAnimation(DS.Splash.markIn)")...])
         let contentGate = try at("await wait(until: { ui.homeReady", in: motion)

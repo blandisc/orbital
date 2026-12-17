@@ -153,7 +153,12 @@ public enum Artwork {
     /// 300×450 y ~20 KB: llega en una fracción). nil si no hay una más ligera.
     public static func preview(_ url: String) -> (url: String, pixels: Int)? {
         if url.contains("images.metahub.space/background/medium/") { return (url.replacingOccurrences(of: "/background/medium/", with: "/background/small/"), 480) }
-        if url.contains("images.metahub.space/poster/medium/") { return (url.replacingOccurrences(of: "/poster/medium/", with: "/poster/small/"), 450) }
+        for size in ["medium", "large"] where url.contains("images.metahub.space/poster/\(size)/") {
+            return (url.replacingOccurrences(of: "/poster/\(size)/", with: "/poster/small/"), 450)
+        }
+        if url.contains("image.tmdb.org/t/p/original/") {
+            return (url.replacingOccurrences(of: "/t/p/original/", with: "/t/p/w780/"), 780)
+        }
         return nil
     }
 

@@ -201,7 +201,11 @@ public actor ForYou {
         // «No me interesa» aparta sugerencias, no lo que tú guardaste: Mi lista, favoritas y tus listas lo enseñan todo. Antes
         // un título descartado y luego guardado no salía nunca en la lista (ni en su cuenta ni al duplicarla).
         if Self.isYours(listID) { return try await raw(listID: listID, kind: kind).filter { !hidden.contains($0.imdb) } }
-        return try await raw(listID: listID, kind: kind).filter { !dismissed.contains($0.imdb) && !hidden.contains($0.imdb) }
+        let discovery = ["trend", "popular", "recs"].contains(listID)
+        let now = clock()
+        return try await raw(listID: listID, kind: kind).filter {
+            !dismissed.contains($0.imdb) && !hidden.contains($0.imdb) && (!discovery || $0.eligibleForDiscovery(at: now))
+        }
     }
 
     /// Una lista como sugerencia (el mosaico): sin lo que marcaste «No me interesa», aunque sea de Mi lista.
@@ -248,6 +252,7 @@ public actor ForYou {
         var s = Suggestion(kind: e.kind, imdb: e.imdb, title: e.title, year: e.year, runtime: e.runtime, overview: e.overview,
                            poster: String(format: Self.metahubPoster, e.imdb), wide: String(format: Self.metahubBackground, e.imdb),
                            logo: String(format: Self.metahubLogo, e.imdb), reason: reason, next: e.next)
+        s.premiere = e.premiere
         s.genres = e.genres
         s.traktRating = e.rating
         s.addedAt = e.listedAt
@@ -282,11 +287,7 @@ public actor ForYou {
         if listID.hasPrefix("addon:"), let entry = await addonCatalogs().first(where: { $0.id == listID }) {
             return try await remember("\(listID):\(kind)", ttl: Self.recsTTL) { try await self.addonItems(entry, kind: kind) }
         }
-        if let charts, listID == "chart:netflix" { return try await charts.netflix(kind: kind).filter { !$0.isGap }.map { chartSuggestion($0, kind: kind, platform: "Netflix") } }
-        if let charts, listID.hasPrefix("jw:"), let p = Charts.justWatchPlatforms.first(where: { "jw:\($0.brand)" == listID }) {
-            return try await charts.justWatch(brand: p.brand, kind: kind).filter { !$0.isGap }.map { chartSuggestion($0, kind: kind, platform: p.name) }
-        }
-        throw TraktError.invalid("Lista desconocida")
+        return try await rankedChart(listID: listID, kind: kind).items
     }
 
     // MARK: catálogos de complementos
@@ -339,16 +340,6 @@ public actor ForYou {
                               poster: String(format: Self.metahubPoster, imdb), wide: String(format: Self.metahubBackground, imdb),
                               logo: String(format: Self.metahubLogo, imdb), reason: reason, next: nil)
         }
-    }
-
-    /// Un título de una lista con puesto, como `_chart_item` de la TV: «N.º 3 en Netflix», con puesto, movimiento y «Nuevo».
-    private func chartSuggestion(_ e: ChartEntry, kind: String, platform: String) -> Suggestion {
-        var s = Suggestion(kind: kind, imdb: e.imdb, title: e.title, year: e.year, runtime: nil, overview: "",
-                           poster: String(format: Self.metahubPoster, e.imdb), wide: String(format: Self.metahubBackground, e.imdb),
-                           logo: nil, reason: .onPlatform(platform), next: nil, rank: e.rank)   // su nombre, ya en tu idioma: el logo en inglés no le queda
-        s.movement = e.movement
-        s.isNew = e.isNew
-        return s
     }
 
     /// «México» (para «Esta semana en México»), en español como el resto de los datos de la consola.

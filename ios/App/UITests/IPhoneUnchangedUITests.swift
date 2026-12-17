@@ -27,6 +27,32 @@ final class IPhoneUnchangedUITests: XCTestCase {
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/iphone-\(device)-\(name).png"))
     }
 
+    func testElCarruselDeInicioRespondeAlArranqueYAlDeslizar() {
+        open(["-demo-splash"])
+        let hero = app.descendants(matching: .any)["home-hero"].firstMatch
+        XCTAssertTrue(hero.waitForExistence(timeout: 15))
+        let titles = hero.descendants(matching: .any).matching(identifier: "home-hero-title")
+        func foregroundTitle() -> XCUIElement? {
+            let window = app.windows.firstMatch.frame
+            return titles.allElementsBoundByIndex.first { title in
+                title.isHittable && title.frame.midX > window.minX && title.frame.midX < window.maxX
+            }
+        }
+        XCTAssertTrue(waitUntil { foregroundTitle() != nil })
+        let first = foregroundTitle()?.label
+        shot("inicio-carrusel")
+        let window = app.windows.firstMatch
+        let left = window.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.28))
+        let right = window.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.28))
+        right.press(forDuration: 0.05, thenDragTo: left, withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(waitUntil(8) {
+            guard let title = foregroundTitle() else { return false }
+            return title.label != first
+        }, "deslizar sobre el arte cambia la portada")
+        left.press(forDuration: 0.05, thenDragTo: right, withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(waitUntil(8) { foregroundTitle()?.label == first }, "deslizar de vuelta recupera la portada")
+    }
+
     func testTheRemoteIsTheUsualSheet() {
         open(["-demo-tv-now", "-demo-open", "remote-full"])
         let type = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Escribir en la TV' OR placeholderValue CONTAINS 'Escribir en la TV'")).firstMatch

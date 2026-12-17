@@ -53,12 +53,35 @@ extension ForYou {
         }
     }
 
+    /// Los puestos con ficha y los que solo tienen una tarjeta salen de la misma respuesta.
+    public func rankedChart(listID: String, kind: String) async throws -> (items: [Suggestion], gaps: [ChartGap]) {
+        let entries: [ChartEntry], platform: String
+        if let charts, listID == "chart:netflix" {
+            platform = "Netflix"
+            entries = try await charts.netflix(kind: kind)
+        } else if let charts, let service = Charts.justWatchPlatforms.first(where: { "jw:\($0.brand)" == listID }) {
+            platform = service.name
+            entries = try await charts.justWatch(brand: service.brand, kind: kind)
+        } else { throw TraktError.invalid("Lista desconocida") }
+        let items = entries.filter { !$0.isGap && !dismissed.contains($0.imdb) }.map { chartSuggestion($0, kind: kind, platform: platform) }
+        let gaps = entries.filter(\.isGap).map { ChartGap(rank: $0.rank, title: $0.title, kind: kind, poster: $0.poster) }
+        return (items, gaps)
+    }
+
+    /// Un título de una lista con puesto, como `_chart_item` de la TV: «N.º 3 en Netflix», con puesto, movimiento y «Nuevo».
+    private func chartSuggestion(_ e: ChartEntry, kind: String, platform: String) -> Suggestion {
+        var s = Suggestion(kind: kind, imdb: e.imdb, title: e.title, year: e.year, runtime: nil, overview: "",
+                           poster: String(format: Self.metahubPoster, e.imdb), wide: String(format: Self.metahubBackground, e.imdb),
+                           logo: nil, reason: .onPlatform(platform), next: nil, rank: e.rank)   // su nombre, ya en tu idioma: el logo en inglés no le queda
+        s.posterFallback = e.poster
+        s.movement = e.movement
+        s.isNew = e.isNew
+        return s
+    }
+
     /// T10-1 B: los puestos de un Top 10 que no se encontraron (sin IMDb), con su nombre y su puesto oficial.
     public func chartGaps(listID: String, kind: String) async -> [ChartGap] {
         let kind = kind == "movie" ? "movie" : "series"
-        var entries: [ChartEntry] = []
-        if let charts, listID == "chart:netflix" { entries = await Self.orEmpty("Top 10 de Netflix") { try await charts.netflix(kind: kind) } }
-        if let charts, let p = Charts.justWatchPlatforms.first(where: { "jw:\($0.brand)" == listID }) { entries = await Self.orEmpty("Top de \(p.brand)") { try await charts.justWatch(brand: p.brand, kind: kind) } }
-        return entries.filter(\.isGap).map { ChartGap(rank: $0.rank, title: $0.title, kind: kind, poster: $0.poster) }
+        return await Self.orEmpty("los puestos de \(listID)") { try await self.rankedChart(listID: listID, kind: kind).gaps }
     }
 }

@@ -303,6 +303,11 @@ test("T10-1 B: el Top 10 nunca se renumera; un puesto sin póster lleva su nombr
   assert.equal(hole.source, "search"); // A, el clic o el dedo: lo busca (launching.js · gameMenu)
   assert.equal(hole.query, "Monstruo: La historia de Ed Gein");
   assert.equal(hole.image, undefined); // sin póster: la tarjeta con su nombre
+  const art = "https://dnm.nflximg.net/monstruo.jpg";
+  gaps[keyOf("chart:netflix", "series")][0].poster = art;
+  const backed = mediaRows(LISTS, all, { gaps }).find((r) => r.id === "curated:top10").items[3];
+  assert.equal(backed.image, art);
+  assert.equal(backed.query, hole.query);
   // Sin huecos, la fila es la de siempre.
   assert.deepEqual(mediaRows(LISTS, items(keyOf)).find((r) => r.id === "curated:top10").items.map((i) => i.rank), [1, 2, 3]);
 });

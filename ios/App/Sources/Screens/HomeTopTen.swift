@@ -23,9 +23,11 @@ struct HomeTopTen: View {
         let service = model.topService
         let series = model.top(kind: "series"), films = model.top(kind: "movie")
         let pageKind = model.spotlightKind
-        let movies = pageKind == "movie" ? true : pageKind == "series" ? false : (topMovies && !films.isEmpty || series.isEmpty)
+        let hasSeries = !series.isEmpty || !model.gaps(kind: "series").isEmpty
+        let hasFilms = !films.isEmpty || !model.gaps(kind: "movie").isEmpty
+        let movies = pageKind.map { $0 == "movie" } ?? (topMovies && hasFilms || !hasSeries)
         let items = movies ? films : series
-        let gaps = items.isEmpty ? [] : model.gaps(kind: movies ? "movie" : "series")
+        let gaps = model.gaps(kind: movies ? "movie" : "series")
         return VStack(alignment: .leading, spacing: DS.Space.s2) {
             // Con letra de accesibilidad la pastilla baja bajo el título (al lado lo empujaba fuera de la pantalla).
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s2))
@@ -38,7 +40,7 @@ struct HomeTopTen: View {
                 // La pastilla junto al título, con ícono (Fernando, 31 oct 2026). Siempre ocupa su lugar (oculta si el servicio
                 // solo tiene uno de los dos): al cambiar de servicio nada brinca.
                 DSKindFilter(kind: Binding(get: { movies ? "movie" : "series" }, set: { topMovies = $0 == "movie" }), includeAll: false)
-                    .opacity(pageKind == nil && !series.isEmpty && !films.isEmpty ? 1 : 0).disabled(pageKind != nil || series.isEmpty || films.isEmpty)
+                    .opacity(pageKind == nil && hasSeries && hasFilms ? 1 : 0).disabled(pageKind != nil || !hasSeries || !hasFilms)
             }
             .padding(.horizontal, DS.Space.gutter)
             // De qué servicio: una pastilla por cada uno, con su logo (la elegida, con su color). Ancladas: al deslizar se
@@ -69,7 +71,7 @@ struct HomeTopTen: View {
             .dsFeedback(.selection, trigger: service.brand)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: DS.Space.s2) {
-                    if items.isEmpty {
+                    if items.isEmpty && gaps.isEmpty {
                         if model.loadingTop { ShelfSkeleton() }
                         else {
                             // P2 (sin callejones): dice qué pasó y ofrece el siguiente paso.
@@ -89,7 +91,7 @@ struct HomeTopTen: View {
                         Group {
                             switch slot {
                             case .title(let s, let i, _):
-                                TitleNavigationLink(route: s.route) { RankedPosterCard(rank: ranks[i], title: titleName(s.title, id: s.imdb, kind: s.kind), poster: s.poster, fallback: s.wide, movement: s.movement, isNew: s.isNew, tint: DS.PlatformTint.color(service.brand), zoom: s.route) }
+                                TitleNavigationLink(route: s.route) { RankedPosterCard(rank: ranks[i], title: titleName(s.title, id: s.imdb, kind: s.kind), poster: s.poster, fallback: s.posterFallback ?? s.wide, movement: s.movement, isNew: s.isNew, tint: DS.PlatformTint.color(service.brand), zoom: s.route) }
                             case .gap(let g):
                                 Button { env.search(g.title) } label: {
                                     RankedPosterCard(rank: g.rank, title: g.title, poster: g.poster, tint: DS.PlatformTint.color(service.brand))   // no-es-título: el puesto sin ficha solo trae su nombre

@@ -1,4 +1,5 @@
 import Foundation
+import OrbitalAddons
 
 /// Los tipos de «Para ti»: la sugerencia y su porqué, los grupos, los estrenos del calendario y una lista.
 
@@ -15,6 +16,7 @@ public struct Suggestion: Sendable, Equatable, Identifiable {
     public var imdb: String
     public var title: String
     public var year: Int?
+    public var premiere: String?
     public var runtime: Int?
     public var overview: String
     /// Los géneros, si la fuente los trae (Trakt): «Decide por mí» no tiene que pedirlos.
@@ -22,6 +24,7 @@ public struct Suggestion: Sendable, Equatable, Identifiable {
     /// La calificación de Trakt (0 a 10), si la fuente la trae: «Mejor calificadas en Trakt» en una lista.
     public var traktRating: Double?
     public var poster: String
+    public var posterFallback: String?
     public var wide: String
     /// Logo del título (metahub), como en la TV; si no carga o no hay, la interfaz cae al nombre en texto.
     public var logo: String?
@@ -46,6 +49,18 @@ public struct Suggestion: Sendable, Equatable, Identifiable {
                 logo: String? = nil, reason: SuggestionReason, next: (season: Int, episode: Int)? = nil, rank: Int? = nil) {
         self.kind = kind; self.imdb = imdb; self.title = title; self.year = year; self.runtime = runtime; self.overview = overview
         self.poster = poster; self.wide = wide; self.logo = logo; self.reason = reason; self.next = next; self.rank = rank
+    }
+
+    /// Un día de estreno empieza a la medianoche local. Una serie con hora conserva esa hora.
+    public func eligibleForDiscovery(at now: Date, requirePremiere: Bool = false, calendar: Calendar = .current) -> Bool {
+        if let premiere {
+            if kind == "series", premiere.count > 10, !premiere.dropFirst(11).hasPrefix("00:00:00"),
+               let instant = ISODates.parse(premiere) { return instant <= now }
+            if let day = ISODates.localDay(premiere, calendar: calendar) { return calendar.startOfDay(for: day) <= now }
+        }
+        let currentYear = calendar.component(.year, from: now)
+        guard let year else { return !requirePremiere }
+        return requirePremiere ? year < currentYear : year <= currentYear
     }
 
     public static func == (a: Suggestion, b: Suggestion) -> Bool {

@@ -42,6 +42,7 @@ public struct TraktEntry: Sendable, Equatable, Identifiable {
     public var genres: [String] = []
     /// La calificación de Trakt (0 a 10), con `extended=full`.
     public var rating: Double?
+    public var premiere: String?
     /// Cuándo lo viste (solo en el historial: «Porque viste» dice «la viste hace 3 días»).
     public var watchedAt: Date?
     /// Cuándo lo agregaste a la lista (`listed_at` de la fila: Mi lista, tus listas y favoritos).
@@ -138,6 +139,7 @@ public enum TraktParsing {
         var entry = TraktEntry(kind: kind, imdb: imdb, title: title, year: isInt(raw["year"]), runtime: positive(raw["runtime"]),
                                episodes: positive(raw["aired_episodes"]), overview: (raw["overview"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
                                traktID: isInt(ids["trakt"]))
+        entry.premiere = raw[kind == "movie" ? "released" : "first_aired"]?.nonEmptyString
         entry.genres = (raw["genres"]?.array ?? []).compactMap(\.string)
         entry.rating = raw["rating"]?.doubleValue.flatMap { $0 > 0 ? $0 : nil }
         return entry

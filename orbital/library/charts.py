@@ -136,7 +136,8 @@ def netflix_page_url(region: str, kind: str, week: str | None = None) -> str:
     return url + (f"?week={week}" if week else "")
 
 
-_ROW = re.compile(r'<span class="rank">(\d+)</span>.*?<button>(.*?)</button></td><td data-uia="top10-table-row-weeks">(\d+)</td>', re.S)
+_ROW = re.compile(r'<span class="rank">(\d+)</span>(.*?)<button>(.*?)</button></td><td data-uia="top10-table-row-weeks">(\d+)</td>', re.S)
+_ROW_IMAGE = re.compile(r'<img\b[^>]*\bsrc="(https://[a-zA-Z0-9.-]+\.nflximg\.net/[^"]+)"')
 _WEEK = re.compile(r'"endDate":"(\d{4}-\d{2}-\d{2})"')
 # «Below: Limited Series» → «Below»; «Physical 100: Mexico: Season 1» → «Physical 100: Mexico»: la página trae la temporada
 # pegada al nombre y, para encontrar la serie, va sin ella (como `showTitle` en el iPhone).
@@ -150,10 +151,12 @@ def show_title(title: str) -> str:
 def parse_netflix_page(page: str) -> tuple[list[dict], list[str]]:
     """La tabla de la página (puesto, título, semanas en el Top 10) y las semanas que conoce (la última es la que enseña)."""
     rows = []
-    for rank, title, weeks in _ROW.findall(page):
+    for rank, markup, title, weeks in _ROW.findall(page):
         title = html.unescape(re.sub(r"<[^>]+>", "", title)).strip()
         if title and len(rows) < 10:
-            rows.append({"title": title, "rank": int(rank), "weeks": int(weeks)})
+            image = _ROW_IMAGE.search(markup)
+            rows.append({"title": title, "rank": int(rank), "weeks": int(weeks),
+                         **({"poster": html.unescape(image[1])} if image else {})})
     return sorted(rows, key=lambda r: r["rank"]), sorted(set(_WEEK.findall(page)))
 
 
@@ -186,7 +189,8 @@ def fetch_netflix_top10(region: str, kind: str, *, open_url: Callable[[str], Any
         was = None if before is None else before.get(_fold(r["title"]))
         out.append({"title": show_title(r["title"]), "full_title": r["title"], "rank": r["rank"], "weeks": r["weeks"],
                     "movement": was - r["rank"] if was is not None else None,
-                    "new": r["weeks"] == 1 or (before is not None and was is None), "week": weeks[-1] if weeks else None})
+                    "new": r["weeks"] == 1 or (before is not None and was is None), "week": weeks[-1] if weeks else None,
+                    **({"poster": r["poster"]} if r.get("poster") else {})})
     return out
 
 
@@ -250,7 +254,7 @@ def ranked_gaps(entries: list[dict], shown_ranks: set[int], limit: int = 10) -> 
         if not isinstance(rank, int) or not 0 < rank <= limit or rank in shown_ranks or not e.get("title"):
             continue
         name = e.get("full_title") if e.get("repeat") and e.get("full_title") else e["title"]
-        gaps.append({"rank": rank, "title": str(name)})
+        gaps.append({"rank": rank, "title": str(name), **({"poster": e["poster"]} if e.get("poster") else {})})
         shown_ranks = shown_ranks | {rank}
     return sorted(gaps, key=lambda g: g["rank"])
 

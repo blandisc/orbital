@@ -30,7 +30,7 @@ final class TranslatedTitleLogoTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let suggestions = try SourceCache.text(root.appendingPathComponent("Sources/OrbitalCore/ForYou+Suggestions.swift"))
         XCTAssertFalse(suggestions.contains("logo: String(format: metahubLogo"), "una fila de TMDB llega traducida: el logo pasa por `says:`")
-        let foryou = try SourceCache.text(root.appendingPathComponent("Sources/OrbitalCore/ForYou.swift"))
+        let foryou = try SourceCache.text(root.appendingPathComponent("Sources/OrbitalCore/ForYou+Motor.swift"))
         let chart = try XCTUnwrap(foryou.range(of: "func chartSuggestion")).upperBound
         XCTAssertFalse(foryou[chart...].prefix(600).contains("metahubLogo"), "el Top 10 trae el nombre de tu país: sin logo en inglés")
     }
