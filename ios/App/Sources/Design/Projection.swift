@@ -570,6 +570,7 @@ struct FoldingText: View {
     var tint: Color = DS.accent
     var alignment: HorizontalAlignment = .leading
     var identifier = "fold-more"
+    var animatesLayout = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var open = false
     @State private var full: CGFloat = 0
@@ -589,7 +590,15 @@ struct FoldingText: View {
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !open { shown = $0 } }
             if cut || open {
-                Button(open ? "menos" : "más") { withAnimation(DS.Motion.base(reduceMotion)) { open.toggle() } }
+                Button(open ? "menos" : "más") {
+                    if animatesLayout {
+                        withAnimation(DS.Motion.base(reduceMotion)) { open.toggle() }
+                    } else {
+                        var transaction = Transaction(animation: nil)
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) { open.toggle() }
+                    }
+                }
                     .font(DS.TextRecipe.label.font).foregroundStyle(tint).buttonStyle(.plain)
                     .accessibilityIdentifier(identifier)
             }

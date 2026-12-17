@@ -73,7 +73,7 @@ struct EpisodePickerSheet: View {
                 .accessibilityIdentifier("episode-\(episode.id)")
                 if !episode.overview.isEmpty {
                     FoldingText(text: episode.overview, lines: 2, recipe: .caption, color: DS.textMuted,
-                                identifier: "episode-synopsis-more")
+                                identifier: "episode-synopsis-more", animatesLayout: false)
                 }
             }
         }

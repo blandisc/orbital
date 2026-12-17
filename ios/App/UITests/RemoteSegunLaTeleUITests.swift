@@ -38,7 +38,10 @@ final class RemoteSegunLaTeleUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         try open("remote")
         XCTAssertTrue(remote.waitForExistence(timeout: 15))
+        let firstTop = remote.frame.minY
         app.waitForSettled(timeout: 5)
+        XCTAssertEqual(remote.frame.minY, firstTop, accuracy: 2,
+                       "La hoja no cambia de altura después de su primera aparición")
         let volume = app.buttons["Subir volumen"].firstMatch
         XCTAssertTrue(volume.waitForExistence(timeout: 8))
         let bottomGap = remote.frame.maxY - volume.frame.maxY

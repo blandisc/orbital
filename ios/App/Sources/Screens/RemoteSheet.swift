@@ -20,6 +20,7 @@ struct RemoteSheet: View {
     /// El alto del control completo, medido: la hoja estirada mide eso (sin hueco abajo) y, como no llega a la altura
     /// completa de la pantalla, iOS la deja de vidrio translúcido como la corta (a la altura completa la vuelve opaca).
     @State var fullHeight: CGFloat = DS.Remote.padHeight * 4
+    @State var holdsPreparedHeight = false
     /// Lo que mide el contenido ahora mismo; la hoja lo alcanza un instante después (`settle`), cuando el contenido dejó de
     /// cambiar, y en una sola animación. Antes tomaba cada medida al vuelo: al pasar del menú de la TV al reproductor el
     /// contenido cambiaba en dos pasos y la hoja bajaba y subía; al ocultar los sustos brincaba.
@@ -175,6 +176,15 @@ struct RemoteSheet: View {
                 else if !singleHeight && value == .height(compactHeight) { large = false }
             }))
         .onChange(of: singleHeight) { _, single in if single { large = true } }
+        .onChange(of: large) { _, _ in releasePreparedHeight() }
+        .onChange(of: model.mode) { _, _ in
+            if model.link == .fresh { releasePreparedHeight() }
+        }
+        .onChange(of: WindowMetrics.duoInner) { _, _ in releasePreparedHeight() }
+        .onChange(of: WindowMetrics.duoBook) { _, _ in releasePreparedHeight() }
+        .onChange(of: DS.Remote.tight) { _, _ in releasePreparedHeight() }
+        .onChange(of: typeSize) { _, _ in releasePreparedHeight() }
+        .onChange(of: voicePhase) { _, _ in releasePreparedHeight() }
         .onChange(of: holdsHeight) { _, holding in heldSingle = holding ? singleHeight : nil; if !holding { settle() } }
         .presentationDragIndicator(.visible)
         .fittedFormSizing(idealHeight: large ? fullHeight : compactHeight)   // iPad y Mac: tarjeta del alto del control (ahí abre siempre completo: `MainTabs`)
@@ -232,9 +242,18 @@ struct RemoteSheet: View {
         }
     }
 
+    /// El primer tamaño visible de una actividad no cambia con las respuestas de red ni con las mediciones de la apertura.
+    /// Se vuelve a ajustar al cambiar de modo, de postura o al abrir un control que sí necesita más espacio.
+    private func releasePreparedHeight() {
+        guard holdsPreparedHeight else { return }
+        holdsPreparedHeight = false
+        settle()
+    }
+
     /// La hoja alcanza lo que mide su contenido cuando este deja de cambiar, con la misma animación que lo de adentro.
     private func settle() {
         settling?.cancel()
+        guard !holdsPreparedHeight else { return }
         if holdsHeight { return }   // se aplica al quedar al día (`onChange(of: holdsHeight)`)
         if !measuredOnce {
             measuredOnce = true
@@ -483,6 +502,8 @@ struct RemotePresentation: ViewModifier {
     let resume: (OrbitalRemote.NowPlaying) -> Void
     @Environment(\.scenePhase) private var phase
     @State private var initialHeight: CGFloat?
+    @State private var candidateHeight: CGFloat?
+    @State private var preparedPlayback = false
 
     func body(content: Content) -> some View {
         // El Centro de control abre la app antes de que su ventana esté activa.
@@ -496,19 +517,38 @@ struct RemotePresentation: ViewModifier {
             .background {
                 if canPrepare && !ready && (!large || measureFull) {
                     RemoteSheet(tvNow: tvNow, large: .constant(large), onContinueHere: resume, measureHeight: { height in
-                        if shown && initialHeight == nil { initialHeight = height }
+                        if shown && initialHeight == nil { candidateHeight = height }
                     })
                 }
             }
             .appSheet(isPresented: Binding(get: { shown && ready }, set: { if !$0 { shown = false } })) {
                 RemoteSheet(tvNow: tvNow, large: $large, onContinueHere: resume, compactHeight: large ? DS.Remote.padHeight : initialHeight ?? DS.Remote.padHeight,
-                            fullHeight: large ? initialHeight ?? DS.Remote.maxHeightFitted : DS.Remote.padHeight * 4)
+                            fullHeight: large ? initialHeight ?? DS.Remote.maxHeightFitted : DS.Remote.padHeight * 4,
+                            holdsPreparedHeight: preparedPlayback)
             }
             .onChange(of: shown, initial: true) { _, visible in
-                if !visible { initialHeight = nil }
+                if !visible {
+                    initialHeight = nil
+                    candidateHeight = nil
+                    preparedPlayback = false
+                }
             }
-            .onChange(of: canPrepare && large && !measureFull, initial: true) { _, open in
-                if open && initialHeight == nil { initialHeight = linked ? DS.Remote.maxHeightFitted : DS.Remote.padHeight * 4 }
+            .task(id: candidateHeight) {
+                guard let candidateHeight, canPrepare, !ready else { return }
+                if measureFull {
+                    // El estado de conexión y la ventana pueden cambiar al volver del sistema. La primera altura
+                    // que usa iOS es la medida ya asentada, no la de un cuadro intermedio.
+                    _ = await Task.nap(for: .seconds(DS.Remote.heightSettle))
+                }
+                guard !Task.isCancelled, shown, initialHeight == nil else { return }
+                preparedPlayback = measureFull
+                initialHeight = candidateHeight
+            }
+            .task(id: canPrepare && large && !measureFull) {
+                guard canPrepare && large && !measureFull && !ready else { return }
+                if linked { _ = await Task.nap(for: .milliseconds(600)) }
+                guard !Task.isCancelled, shown, initialHeight == nil else { return }
+                initialHeight = linked ? DS.Remote.maxHeightFitted : DS.Remote.padHeight * 4
             }
     }
 }
