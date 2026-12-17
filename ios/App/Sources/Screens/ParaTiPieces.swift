@@ -253,6 +253,18 @@ struct ForYouBand: View {
         return index.isMultiple(of: 2) ? .poster : .landscape
     }
 
+    /// Las filas de arriba: las generales menos la que se volvió la banda (EN8), para no salir dos veces.
+    static func rows(_ generalShelves: [ShelfPlan], model: ParaTiModel) -> [ShelfPlan] {
+        let band = ForYouBand.items(model, plans: generalShelves).count == DS.Entrada.bandCount ? ForYouBand.source(generalShelves)?.id : nil
+        let rows = generalShelves.filter { $0.id != band }
+        // Al pasar de tendencias a una selección temática, la fuente sigue accesible sin mover la primera fila.
+        if let source = generalShelves.first(where: { $0.id == band }),
+           rows.isEmpty || model.exploration.journey?.scene != nil {
+            return rows + [source]
+        }
+        return rows
+    }
+
     /// De qué estante sale la banda: tendencias (o el segundo). Ese estante ya no se pinta como fila: la banda lo reemplaza.
     static func source(_ plans: [ShelfPlan]) -> ShelfPlan? { plans.first { $0.id == "trend" } ?? (plans.count > 1 ? plans[1] : nil) }
 
