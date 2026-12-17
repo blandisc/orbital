@@ -78,7 +78,11 @@ struct RemoteSheet: View {
     /// Una sola altura: sin nada en la TV, o si la corta topa igual que la completa (letra muy grande en pantalla baja).
     /// La hoja completa cabe sin deslizarse (con letra grande puede no caber: `maxHeightFitted`).
     private var fullFits: Bool { RemoteRules.fullFits(large: large, measured: measuredFull, estimate: fullHeight, limit: DS.Remote.maxHeightFitted) }
-    private var singleHeight: Bool { heldSingle ?? (tvNow.model.now == nil || compactHeight >= fullHeight) }
+    private var singleHeight: Bool {
+        // Una actualización puede vaciar la sesión un instante. La hoja de la actividad conserva también sus alturas disponibles.
+        if holdsPreparedHeight { return compactHeight >= fullHeight }
+        return heldSingle ?? (tvNow.model.now == nil || compactHeight >= fullHeight)
+    }
     /// Mientras se pone al día (al volver a la app o al abrirla), la hoja no cambia de alto: lo de adentro cambia varias veces
     /// en un segundo («Poniéndose al día…», lo que hay en la TV, los controles) y la hoja crecía y se encogía con cada uno
     /// (Fer, 15 dic 2026: «le dan ahí ataques de crecimiento»). Al quedar al día toma su alto una sola vez.
