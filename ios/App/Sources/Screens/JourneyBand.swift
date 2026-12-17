@@ -135,20 +135,22 @@ struct JourneyBand: View {
                     .accessibilityIdentifier("journey-back")
             }
             DSIconButton(asset: "Discovery/" + (pinned ? "finalist-on" : "finalist"),
-                         label: pinned ? "Quitar de finalistas" : "Añadir a finalistas", size: .selector) { session.journey?.toggleFinalist() }
+                         label: pinned ? "Quitar de finalistas" : "Añadir a finalistas", size: .selector, steady: true) { session.journey?.toggleFinalist() }
                 .disabled(!pinned && session.finalists.count >= 3).accessibilityIdentifier("journey-pin")
             if !session.finalists.isEmpty {
                 Button { comparing = true } label: {
                     HStack(spacing: DS.Space.s2) {
-                        Text("Comparar")
-                        Text(verbatim: String(session.finalists.count)).monospacedDigit()
+                        Text("Comparar").font(DS.TextRecipe.cardTitle.font)
+                        Text(verbatim: String(session.finalists.count)).font(DS.TextRecipe.data.font).monospacedDigit()
+                            .contentTransition(.numericText())
                     }
+                    .frame(minHeight: DS.Space.s6)
                 }.dsPrimaryButton(size: .regular).accessibilityIdentifier("journey-compare")
             } else { facts(item) }
             Spacer(minLength: 0)
-            DSIconButton(asset: "Discovery/" + "orbit-mix", label: "Otra selección", size: .selector) { session.journey?.reshuffle() }
+            DSIconButton(asset: "Discovery/" + "orbit-mix", label: "Otra selección", size: .selector, steady: true) { session.journey?.reshuffle() }
                 .accessibilityIdentifier("journey-mix")
-            DSMoreMenu {
+            DSMoreMenu(selector: true) {
                 Button("Hoy no", systemImage: "clock") { model.skipDiscovery() }
                 if j.canUndo { Button("Deshacer", systemImage: "arrow.uturn.backward") { model.skipDiscovery(undo: true) } }
                 SuggestionActions(suggestion: item) { x in Task { await model.dismiss(x) } }

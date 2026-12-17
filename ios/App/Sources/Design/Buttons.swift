@@ -94,6 +94,7 @@ struct DSMoreMenu<Content: View>: View {
     var key = false
     /// Entre las tarjetas de acción de una ficha (la de un juego, 4 dic 2026): otra tarjeta, no un círculo.
     var tile = false
+    var selector = false
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -101,6 +102,15 @@ struct DSMoreMenu<Content: View>: View {
             Menu { content } label: { ActionTileLabel(style: key ? .key : .title, title: Text("Más"), symbol: "ellipsis") }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Más"))
+        } else if selector {
+            Menu { content } label: {
+                Image(systemName: "ellipsis").font(DS.TextRecipe.cardTitle.font).foregroundStyle(DS.text)
+                    .frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget).contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: Circle())
+            .macPillBase(Circle())
+            .accessibilityLabel(Text("Más"))
         } else {
             // Marco fijo: «···» es un símbolo bajito y su círculo salía más chico que el ♥ o ⇄ de al lado (pulido de Juegos,
             // 1 dic 2026). Sus vecinos de renglón van con `steady: true` (`testRoundButtonsInARowMatch`).
@@ -153,8 +163,8 @@ struct DSIconButton: View {
         self.steady = steady; self.repeats = repeats; self.busy = busy; self.kick = kick; self.action = action
     }
 
-    init(asset: String, label: LocalizedStringKey, size: Size = .large, action: @escaping () -> Void) {
-        self.init(symbol: "", label: label, size: size, action: action)
+    init(asset: String, label: LocalizedStringKey, size: Size = .large, steady: Bool = false, action: @escaping () -> Void) {
+        self.init(symbol: "", label: label, size: size, steady: steady, action: action)
         self.asset = asset
     }
 
