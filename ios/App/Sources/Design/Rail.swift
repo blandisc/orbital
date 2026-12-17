@@ -71,6 +71,7 @@ struct TitleLink: View {
     var detail: Text?
     /// Cuántos renglones puede ocupar `detail` (2 con letra de accesibilidad en Buscar).
     var detailLines = 1
+    var titleLines = 1
     /// Otro póster si el primero no carga (Buscar: el de TMDB).
     var fallbackPoster: String? = nil
     @Environment(\.posterCaptions) private var captions
@@ -96,8 +97,10 @@ struct TitleLink: View {
                         if captionData {
                             // LI-A (como la TV): el nombre y el año en letra de dato; el dato no se parte (se achica) y siempre
                             // ocupa su renglón, así el año queda a la misma altura en toda la fila.
-                            Text(verbatim: titleName(route.title, id: route.metaID, kind: route.kind)).recipe(.data, color: DS.text).lineLimit(1)
-                                .dsClamp("el nombre de un póster: el ancho es el del póster")
+                            Text(verbatim: titleName(route.title, id: route.metaID, kind: route.kind)).recipe(.data, color: DS.text)
+                                .lineLimit(titleLines, reservesSpace: true)
+                                .minimumScaleFactor(titleLines > 1 ? DS.ListInside.titleMinScale : 1)
+                                .multilineTextAlignment(.leading)
                             (detail ?? Text(verbatim: " ")).recipe(.data, color: DS.textMuted).lineLimit(1).minimumScaleFactor(DS.ListInside.titleMinScale)
                                 .accessibilityHidden(detail == nil)
                         } else {

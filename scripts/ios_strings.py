@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 TRANSLATIONS = {
+    "Premio · %@": "Award · %@",
     "Explorar por": "Explore by",
     # JP-1A y JL-B: tus partidas y la página de cada juego (15 dic 2026).
     "La que usas ahora": "The one you're using now", "Anteriores en la TV": "Earlier ones on the TV",

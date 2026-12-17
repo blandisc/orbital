@@ -129,8 +129,17 @@ final class NewFlowsRegressionUITests: XCTestCase {
         let pill = any("rating-reminder")
         XCTAssertTrue(pill.waitForExistence(timeout: 20), "sale la pastilla de calificar")
         shot("calificar")
-        app.buttons["rating-reminder-dismiss"].tap()
-        XCTAssertTrue(pill.waitForNonExistence(timeout: 10), "la ✕ la quita")
+        var questions = Set<String>()
+        for _ in 0..<3 {
+            let question = pill.staticTexts.firstMatch
+            XCTAssertTrue(question.waitForExistence(timeout: 4))
+            let before = question.label
+            XCTAssertTrue(questions.insert(before).inserted, before)
+            app.buttons["rating-reminder-dismiss"].tap()
+            let prior = pill.staticTexts.matching(NSPredicate(format: "label == %@", before)).firstMatch
+            XCTAssertTrue(prior.waitForNonExistence(timeout: 3), before)
+        }
+        XCTAssertTrue(pill.waitForNonExistence(timeout: 3), "se agotaron las pendientes")
     }
 
     // MARK: Para ti

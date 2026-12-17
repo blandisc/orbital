@@ -1071,8 +1071,10 @@ pestaña cuenta solo lo que baja a este aparato (lo de la nube se ve en su fila)
 Toda lista abierta (un premio, una temporada, un género, un estudio, un año, una de «Descubre», un estante de Para ti, los
 rankings de una plataforma, tus listas y los resultados de la búsqueda avanzada) se ve igual, como en la TV (Fer, 11 dic 2026: «Navidad… muy chico, no había un
 fondo… una nueva receta para corregir todos a la vez»): **detrás, su arte borroso y teñido con su color; adelante, su emblema
-grande y el nombre en letra de título; bajo cada póster, el nombre y el año en letra de dato, sin partirse y con el año a la
-misma altura en toda la fila**. El nombre pasa a la barra de arriba cuando el grande sale de la pantalla. Una sola receta:
+grande y el nombre en letra de título. Bajo cada póster, el dato se mantiene en un renglón y a la misma altura en toda la fila**.
+En las cuadrículas de Estudios, Premios, Temporadas y Años se reservan dos renglones para el título.
+Premios identifica la fecha de la ceremonia con «Premio · 2023». Las otras listas muestran el estreno cuando se conoce
+y Años evita repetir la fecha de la cabecera. El nombre pasa a la barra de arriba cuando el grande sale de la pantalla. Una sola receta:
 `.listInside(title:art:tint:)` (`Design/ListInside.swift`) con el encabezado de siempre en su estilo de lista
 (`DSPageHeader(style: .inside…)`) y sus medidas en `DS.ListInside`. Los resultados de la búsqueda
 avanzada son una lista más (RS-B, Fer, 14 dic 2026: «como la TV»): «Con tu filtro», sin emblema, con la cifra debajo («24

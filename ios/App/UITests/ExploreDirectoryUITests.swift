@@ -6,7 +6,7 @@ final class ExploreDirectoryUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app.launchArguments = ["-demo", "-demo-mute", "-demo-trakt", "-demo-tmdb", "-demo-tab", "1",
-                               "-demo-mode", "lists", "-demo-no-idle", "-demo-appearance", "dark"]
+                               "-demo-mode", "lists", "-demo-rate", "-demo-no-idle", "-demo-appearance", "dark"]
         app.launch()
     }
 
@@ -35,6 +35,8 @@ final class ExploreDirectoryUITests: XCTestCase {
 
     func testDirectoryRoundTrip() {
         XCTAssertTrue(app.buttons["paraTi-walk-mosaic"].waitForExistence(timeout: 24))
+        let reminder = app.descendants(matching: .any)["rating-reminder"].firstMatch
+        XCTAssertTrue(reminder.waitForExistence(timeout: 8))
         capture("P12-arriba")
         let left = visible("explore-platforms")
         let right = app.buttons["explore-genres"].firstMatch
@@ -50,6 +52,7 @@ final class ExploreDirectoryUITests: XCTestCase {
                 start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: shift)), withVelocity: .slow, thenHoldForDuration: 0.3)
             }
         }
+        XCTAssertTrue(reminder.waitForNonExistence(timeout: 3))
         capture("P12-portada")
         for section in ["platforms", "genres", "studios", "awards", "years", "seasons", "collections"] {
             visible("explore-" + section).tap()

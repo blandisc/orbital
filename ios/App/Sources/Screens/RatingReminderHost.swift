@@ -48,6 +48,10 @@ struct RatingReminderHost: View {
         // Tapada por otro aviso se quita al instante (el aviso llega a su lugar con su entrada; antes se enciman 0,5 s); al
         // volver, se funde.
         .animation(covered ? nil : DS.Motion.leave(reduceMotion), value: covered)
+        .onChange(of: env.ui.ratingTuckRequest) {
+            guard !busy, !inUse, !voiceOver, !showQueue, !covered, model.current != nil else { return }
+            tucked = true
+        }
         .onChange(of: model.current?.imdb) { busy = false; inUse = false }
         // Cada título nuevo en la pastilla (o volver a la app) le da otra vez su tiempo; con la fila abierta, el dedo o el puntero
         // encima, tapada por otro aviso o con VoiceOver (como los avisos, `Toast`), no se va sola.

@@ -32495,6 +32495,17 @@
         }
       }
     },
+    "Premio · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Award · %@"
+          }
+        }
+      }
+    },
     "Premios": {
       "extractionState": "manual",
       "localizations": {

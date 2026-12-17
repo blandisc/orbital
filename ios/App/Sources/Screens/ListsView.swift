@@ -243,11 +243,10 @@ struct ListsView: View {
             if self.top.value != top { self.top.value = top }
             if !top, !restReady { restReady = true }   // deslizaste: lo de abajo ya hace falta
         }
-        // Tirar para actualizar, con la luna de Orbital. Solo actualiza: el mosaico se abre con su botón (`MosaicCover.pullOpens`).
-        // UX1-B (Fer, 11 dic 2026): arriba de todo el borde del sistema no se ve y el título y los botones quedaban sobre pósters
-        // claros; una sombra suave los hace legibles sin tapar el muro. Va antes de `orbitalRefreshable` para saber cuánto se
-        // jala: al abrir la puerta se apaga, porque el mosaico a pantalla completa no la tiene (si no, la fila de arriba se
-        // prendía de golpe al cambiar).
+        .onScrollPhaseChange { _, phase in
+            if phase == .interacting, env.ui.ratingReminderHeight > 0 { env.ui.ratingTuckRequest += 1 }
+        }
+        // UX1-B: el velo protege el título sobre pósters claros. Va antes de orbitalRefreshable para seguir el gesto.
         .overlay(alignment: .top) {
             if !ThisDevice.isMac { TopVeil(top: top) }
         }

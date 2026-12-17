@@ -80,7 +80,7 @@ struct CollectionGridView: View {
                     SortableGrid(listID: "\(route.kind):\(route.id)", items: items, collections: collections.model, watched: { await collections.model.watchedIDs() },
                                  imdbRatings: { items in await collections.model.imdbRatings(items.map { ($0.kind, $0.imdb) }) },
                                  showsKindFilter: route.kind != .year, loading: isLoading) { s, width in
-                        TitleLink(route: s.route, width: width, detail: detail(s))
+                        TitleLink(route: s.route, width: width, detail: detail(s), titleLines: route.kind == .myList ? 1 : 2)
                             .contextMenu {
                                 Button("Marcar como vista", systemImage: "checkmark.circle") { asking = s }
                             }
@@ -263,7 +263,7 @@ struct CollectionGridView: View {
 
     /// Bajo cada póster: el año del premio (en un premio) o el año del título.
     private func detail(_ s: Suggestion) -> Text? {
-        if route.kind == .award, case .console(let year) = s.reason { return Text(verbatim: year) }
+        if route.kind == .award, case .console(let year) = s.reason { return Text("Premio · \(year)") }
         if route.kind == .year, s.year.map(String.init) == route.id { return nil }
         return s.year.map { Text(verbatim: String($0)) }
     }
