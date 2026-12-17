@@ -15,20 +15,28 @@ struct RemoteNowHeader: View {
     /// «Seguir aquí»: el video pasa de la tele a este aparato, donde ibas. Sin esto (TV en vivo) no sale.
     var continueHere: (() -> Void)?
 
+    private var currentTitle: String { now.live ? (now.channel ?? now.title) : titleName(now.title, id: now.metaID, kind: now.kind) }
+
     var body: some View {
         HStack(alignment: .center, spacing: DS.Space.s2) {
             PosterView(url: now.art, title: titleName(now.title, id: now.metaID, kind: now.kind), aspect: DS.Poster.aspect, whole: true, fallback: now.artFallback)
                 .frame(width: DS.Poster.nowPlayingWidth)
+                .layoutPriority(1)
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 Label(now.live ? "En la TV · En vivo" : "Viendo en la TV", systemImage: "tv.and.mediabox")
                     .recipe(.footnote, color: now.live ? DS.live : DS.textMuted).lineLimit(1)
-                Text(now.live ? (now.channel ?? now.title) : titleName(now.title, id: now.metaID, kind: now.kind))
-                    .recipe(.cardTitle).lineLimit(2)
+                if WindowMetrics.duoBook {
+                    MarqueeText(title: currentTitle, recipe: .labelLarge)
+                } else {
+                    Text(verbatim: currentTitle).recipe(.cardTitle).lineLimit(2)
+                }
                 facts
             }
-            Spacer(minLength: DS.Space.s2)
+            if !WindowMetrics.duoBook { Spacer(minLength: DS.Space.s2) }
             if let continueHere {
-                DSIconButton(symbol: "iphone", label: "Seguir aquí", action: continueHere).accessibilityIdentifier("remote-continue-here")
+                DSIconButton(symbol: "iphone", label: "Seguir aquí", action: continueHere)
+                    .accessibilityIdentifier("remote-continue-here")
+                    .layoutPriority(1)
             }
         }
         .accessibilityElement(children: .contain)

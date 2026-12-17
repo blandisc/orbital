@@ -144,47 +144,59 @@ extension View {
 /// espera, avanza hasta el final, espera y regresa. Si cabe, es un texto normal. Con «Reducir movimiento» no se mueve: se
 /// corta con «…».
 struct MarqueeText: View {
-    let text: Text
+    let title: String
     var recipe: DS.TextRecipe = .body
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var direction
     @State private var full: CGFloat = 0
     @State private var box: CGFloat = 0
     @State private var shift: CGFloat = 0
 
+    private struct Travel: Equatable {
+        let title: String
+        let distance: CGFloat
+    }
+
+    private var line: some View { Text(verbatim: title).recipe(recipe).lineLimit(1) }
     private var overflow: CGFloat { max(0, full - box) }
+    private var fade: CGFloat { min(0.5, DS.Marquee.fade / max(box, 1)) }
+    private var offset: CGFloat { direction == .leftToRight ? -shift : shift }
 
     var body: some View {
         if reduceMotion {
-            text.recipe(recipe).lineLimit(1)
+            line.truncationMode(.tail)
         } else {
-            text.recipe(recipe).lineLimit(1).fixedSize()
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { full = $0 }
-                .offset(x: shift)
+            // El texto completo se pinta encima de un renglón flexible. Su ancho nunca se le pide a la fila.
+            line.hidden()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { box = $0 }
+                .overlay(alignment: .leading) {
+                    line.fixedSize(horizontal: true, vertical: false)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { full = $0 }
+                        .offset(x: offset)
+                }
+                .clipped()
                 .mask {
-                    // Mientras no se ve entero, la orilla por donde sigue se desvanece (no un corte seco).
-                    LinearGradient(stops: [.init(color: .black.opacity(shift < 0 ? 0 : 1), location: 0),
-                                           .init(color: .black, location: overflow > 0 ? DS.Marquee.fade / max(box, 1) : 0),
-                                           .init(color: .black, location: overflow > 0 ? 1 - DS.Marquee.fade / max(box, 1) : 1),
-                                           .init(color: .black.opacity(overflow > 0 && shift > -overflow ? 0 : 1), location: 1)],
+                    LinearGradient(stops: [.init(color: .black.opacity(shift > 0 ? 0 : 1), location: 0),
+                                           .init(color: .black, location: overflow > 1 ? fade : 0),
+                                           .init(color: .black, location: overflow > 1 ? 1 - fade : 1),
+                                           .init(color: .black.opacity(overflow > 1 && shift < overflow ? 0 : 1), location: 1)],
                                    startPoint: .leading, endPoint: .trailing)
                 }
-                .task(id: overflow) { await run() }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: title))
+                .task(id: Travel(title: title, distance: overflow)) { await run(distance: overflow) }
         }
     }
 
-    private func run() async {
+    private func run(distance: CGFloat) async {
         shift = 0
-        let distance = overflow
-        guard distance > 1 else { return }
+        guard box > 0, distance > 1 else { return }
         let travel = Double(distance) / DS.Marquee.speed
         while !Task.isCancelled {
             guard await Task.nap(for: DS.Marquee.rest) else { return }
-            guard !Task.isCancelled else { return }
-            withAnimation(DS.Marquee.travel(travel)) { shift = -distance }
+            withAnimation(DS.Marquee.travel(travel)) { shift = distance }
             guard await Task.nap(for: .seconds(travel) + DS.Marquee.hold) else { return }
-            guard !Task.isCancelled else { return }
             withAnimation(DS.Marquee.travel(travel)) { shift = 0 }
             guard await Task.nap(for: .seconds(travel)) else { return }
         }

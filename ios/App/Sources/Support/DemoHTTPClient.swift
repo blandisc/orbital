@@ -468,7 +468,7 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         }
         if Demo.horror {
             let movie: JSON = .object(["kind": .string("movie"), "live": .bool(false), "meta_id": .string("tt1591095"), "video_id": .string("tt1591095"),
-                                       "title": .string("Insidious"), "poster": .string("https://images.metahub.space/poster/medium/tt1591095/img"),
+                                       "title": .string(Demo.value(after: "-demo-tv-title") ?? "Insidious"), "poster": .string("https://images.metahub.space/poster/medium/tt1591095/img"),
                                        "position": .double(1300 + nowPlayingPosition), "duration": .double(6180), "paused": .bool(nowPlayingPaused),
                                        "tracks": DemoTVWatch.shared.tracks])
             // Con el reproductor abierto la consola dice también el Extra (100: sin Extra), como `companion.volume_state`.

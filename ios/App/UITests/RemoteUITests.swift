@@ -87,6 +87,28 @@ final class RemoteUITests: XCTestCase {
         XCTAssertFalse(pad.exists, "el pad se fue")
     }
 
+    func testLongTitleKeepsTheDockActionsInPlace() {
+        let app = XCUIApplication()
+        let longTitle = "Una película muy larga: el viaje de los protagonistas a través de una ciudad que cambia de nombre cada invierno"
+        app.launchArguments = ["-demo", "-demo-mute", "-demo-tv-horror", "-demo-no-idle", "-demo-tv-title", longTitle]
+        app.launch()
+        let dock = app.buttons["tv-dock-remote"]
+        let pause = app.buttons["Pausa"].firstMatch
+        XCTAssertTrue(dock.waitForHittable(timeout: 20))
+        XCTAssertTrue(pause.isHittable)
+        XCTAssertTrue(dock.label.contains(longTitle), "VoiceOver conserva el título completo")
+        let dockFrame = dock.frame
+        let pauseFrame = pause.frame
+        shot(app, "dock-titulo-largo")
+        // espera-fija: deja pasar la pausa inicial de la marquesina para medir mientras el texto se desliza.
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertEqual(dock.frame, dockFrame)
+        XCTAssertEqual(pause.frame, pauseFrame)
+        shot(app, "dock-titulo-desplazado")
+        dock.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["remote-sheet"].firstMatch.waitForExistence(timeout: 10))
+    }
+
     func testDockExpandsAndThePadSurvivesAMenu() {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-demo-mute", "-demo-tv-horror", "-demo-tv-link", "pad-menu", "-demo-no-idle"]

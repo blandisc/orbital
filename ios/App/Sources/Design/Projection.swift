@@ -236,6 +236,8 @@ struct TVAccessory: View {
         return parts.isEmpty ? Text("En la TV") : Text(verbatim: parts.joined(separator: " · "))
     }
 
+    private var artWidth: CGFloat { DS.Size.accessoryArt * (now.live ? 1 : DS.Poster.aspect) }
+
     /// El arte y el nombre (lo que se toca para abrir el control remoto). Del tamaño del de Música: el arte chico, el nombre
     /// en un renglón que se recorre si no cabe y, debajo, el año.
     private var info: some View {
@@ -243,9 +245,11 @@ struct TVAccessory: View {
             // El póster como póster (vertical, esquinas suaves); el logo de un canal en vivo, cuadrado. Nunca en círculo.
             // Completo, con su propia forma: el arte de la TV no siempre es vertical y antes se recortaba.
             PosterView(url: now.art, title: titleName(now.title, id: now.metaID, kind: now.kind), aspect: now.live ? 1 : DS.Poster.aspect, whole: true, fallback: now.artFallback)
-                .frame(height: DS.Size.accessoryArt)
+                .frame(width: artWidth, height: DS.Size.accessoryArt)
+                .layoutPriority(1)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
-                MarqueeText(text: Text(verbatim: now.live ? (now.channel ?? now.title) : now.title), recipe: .labelLarge)
+                MarqueeText(title: now.live ? (now.channel ?? now.title) : now.title, recipe: .labelLarge)
                 if placement != .inline { detail.recipe(.footnote, color: now.live ? DS.live : DS.textMuted).lineLimit(1) }
             }
         }
@@ -261,12 +265,12 @@ struct TVAccessory: View {
     var body: some View {
         HStack(spacing: DS.Space.s2) {
             Button(action: openRemote) { info }.buttonStyle(.plain).accessibilityHint(Text("Control remoto")).accessibilityIdentifier("tv-dock-remote")
-            Spacer(minLength: DS.Space.s2)
             if !now.live {
                 Button(action: toggle) { Image(systemName: now.paused ? "play.fill" : "pause.fill") }
                     .buttonStyle(.plain).frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget)
                     .disabled(busy)
                     .accessibilityLabel(now.paused ? Text("Seguir viendo") : Text("Pausa"))
+                    .layoutPriority(1)
             }
         }
         .padding(.horizontal, DS.Space.s2)

@@ -3,6 +3,26 @@ import XCTest
 /// El control de la TV (Fernando, 26 nov 2026): el teclado no se va solo al moverte por los resultados, un juego que se abre
 /// se puede cerrar desde el control, y «Buscar» no sale dos veces seguidas (la TV abrió un juego con dos).
 extension DesignRulesTests {
+    func testTVTitleScrollsWithinItsOwnSpace() throws {
+        let files = try sources(["Design"])
+        func source(_ name: String) throws -> String {
+            try XCTUnwrap(files.first { $0.name == name }).lines.joined(separator: "\n")
+        }
+        let labels = try source("Labels.swift")
+        let marquee = try XCTUnwrap(labels.components(separatedBy: "struct MarqueeText:").last)
+        XCTAssertTrue(marquee.contains(".overlay(alignment: .leading)"))
+        XCTAssertTrue(marquee.contains(".clipped()"))
+        XCTAssertTrue(marquee.contains("if reduceMotion"))
+        XCTAssertTrue(marquee.contains("accessibilityLabel(Text(verbatim: title))"))
+        let projection = try source("Projection.swift")
+        XCTAssertTrue(projection.contains(".frame(width: artWidth, height: DS.Size.accessoryArt)"))
+        XCTAssertTrue(projection.contains("MarqueeText(title:"))
+        let panel = try source("RemotePanel.swift")
+        XCTAssertTrue(panel.contains("if WindowMetrics.duoBook"))
+        XCTAssertTrue(panel.contains("MarqueeText(title: currentTitle"))
+    }
+
+
     func testRemoteKeepsTheKeyboardAndCanCloseAGame() throws {
         let files = try sources(["Design", "Screens"])
         func text(_ name: String) throws -> String { try XCTUnwrap(files.first { $0.name == name }).lines.joined(separator: "\n") }
