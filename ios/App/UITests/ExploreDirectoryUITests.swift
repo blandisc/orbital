@@ -42,6 +42,14 @@ final class ExploreDirectoryUITests: XCTestCase {
         XCTAssertEqual(left.frame.width, right.frame.width, accuracy: 1)
         XCTAssertEqual(left.frame.minX, app.frame.width - right.frame.maxX, accuracy: 1)
         XCTAssertFalse(left.frame.intersects(right.frame))
+        if left.frame.maxY > app.frame.height - 180 { app.swipeUp(velocity: .slow) }
+        if app.frame.height > 800 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            let shift = 178 - left.frame.minY
+            if abs(shift) > 12 {
+                start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: shift)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            }
+        }
         capture("P12-portada")
         for section in ["platforms", "genres", "studios", "awards", "years", "seasons", "collections"] {
             visible("explore-" + section).tap()
@@ -49,18 +57,85 @@ final class ExploreDirectoryUITests: XCTestCase {
                 let prefix = "directory-" + section.dropLast() + "-"
                 let entry = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
                 XCTAssertTrue(entry.waitForExistence(timeout: 12), section)
+                if ["platforms", "genres", "studios", "awards"].contains(section) {
+                    let other = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).element(boundBy: 1)
+                    XCTAssertTrue(other.waitForExistence(timeout: 4))
+                    let a = entry.frame, b = other.frame
+                    XCTAssertEqual(a.midY, b.midY, accuracy: 1, section)
+                    XCTAssertEqual(a.minX, app.frame.width - b.maxX, accuracy: 1, section)
+                    XCTAssertEqual(a.width, b.width, accuracy: 1, section)
+                    XCTAssertFalse(a.intersects(b), section)
+                }
                 if section == "years" {
                     let decade = app.buttons["explore-decade-1990"]
                     XCTAssertTrue(decade.waitForExistence(timeout: 4))
                     decade.tap()
                     XCTAssertTrue(app.buttons["directory-year-1998"].waitForExistence(timeout: 4))
                 }
-                capture("P12-" + section)
-                let card = section == "years" ? app.buttons["directory-year-1998"] : entry
-                card.tap()
+                let card: XCUIElement
+                switch section {
+                case "years": card = app.buttons["directory-year-1998"]
+                case "seasons": card = app.buttons["directory-season-sanvalentin"]
+                default: card = entry
+                }
+                if ["genres", "seasons", "years"].contains(section) {
+                    XCTAssertTrue(card.waitForExistence(timeout: 5))
+                    let ready = NSPredicate(format: "value != nil AND value != ''")
+                    let loaded = XCTNSPredicateExpectation(predicate: ready, object: card)
+                    XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 12), .completed, section)
+                    capture("P12-" + section)
+                    if section == "seasons" {
+                        let change = NSPredicate(format: "value != %@", card.value as? String ?? "")
+                        let moved = XCTNSPredicateExpectation(predicate: change, object: card)
+                        XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 14), .completed)
+                        capture("P12-auto-seasons")
+                    }
+                    let original = card.value as? String
+                    let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.50))
+                    let end = card.coordinate(withNormalizedOffset: CGVector(dx: 0.18, dy: 0.50))
+                    start.press(forDuration: 0.08, thenDragTo: end)
+                    capture("P12-scroll-" + section)
+                    if section != "years" { XCTAssertNotEqual(card.value as? String, original, section) }
+                } else {
+                    capture("P12-" + section)
+                }
+                if section == "genres" {
+                    app.swipeUp(velocity: .slow)
+                    capture("P12-mas-generos")
+                    app.swipeUp(velocity: .fast)
+                    XCTAssertTrue(app.buttons["directory-genre-ciencia-ficcion"].isHittable)
+                    capture("P12-ciencia-ficcion")
+                    app.swipeDown(velocity: .fast)
+                    XCTAssertTrue(card.isHittable)
+                }
+                if section == "seasons" {
+                    app.swipeUp(velocity: .slow)
+                    XCTAssertTrue(app.buttons["directory-season-muertos"].isHittable)
+                    capture("P12-mas-temporadas")
+                    app.swipeDown(velocity: .fast)
+                }
+                if section == "awards" {
+                    card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86)).tap()
+                } else { card.tap() }
                 XCTAssertTrue(card.waitForNonExistence(timeout: 6))
                 if section == "years" { XCTAssertTrue(app.staticTexts["1998"].waitForExistence(timeout: 8)) }
-                capture("P12-dentro-" + section)
+                if section == "genres" {
+                    let hero = app.buttons["genre-spotlight"]
+                    XCTAssertTrue(hero.waitForExistence(timeout: 8))
+                    XCTAssertTrue(hero.isHittable)
+                    capture("P12-dentro-genres")
+                    hero.tap()
+                    XCTAssertTrue(hero.waitForNonExistence(timeout: 6))
+                    back()
+                    XCTAssertTrue(hero.waitForExistence(timeout: 6))
+                } else { capture("P12-dentro-" + section) }
+                if section == "platforms" {
+                    let movies = app.buttons["kind-movie"]
+                    XCTAssertTrue(movies.waitForExistence(timeout: 5))
+                    movies.tap()
+                    capture("P12-netflix-peliculas")
+                    app.buttons["kind-series"].tap()
+                }
                 back()
                 XCTAssertTrue(card.waitForExistence(timeout: 6))
             } else {
@@ -70,6 +145,7 @@ final class ExploreDirectoryUITests: XCTestCase {
                 capture("P12-collections")
                 oscar.tap()
                 XCTAssertTrue(oscar.waitForNonExistence(timeout: 6))
+                capture("P12-oscar-coleccion")
                 back()
                 XCTAssertTrue(oscar.waitForExistence(timeout: 6))
             }

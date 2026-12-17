@@ -118,15 +118,27 @@ struct CollectionGridView: View {
     @ViewBuilder private var header: some View {
         if route.kind == .award, let award {
             DSPageHeader(style: .inside(long: false), title: AwardNames.title(award.id), detail: AwardNames.category(award.id)) { AwardEmblem(id: award.id, height: DS.ListInside.emblem) }
+                .exploreHeader(.landscape, film: items.first)
+        } else if route.kind == .genre, let heading {
+            DSPageHeader(style: .row, title: heading.title, detail: heading.meta) {   // no-es-título: nombre del género y año
+                DiscoveryArt(slug: route.id, size: DS.ExploreCover.height)
+            }
+            .padding(.horizontal, DS.Space.gutter)
+            .exploreHeader(.ranking, film: nil)
         } else if let heading {
             DSPageHeader(style: .inside(long: false), title: heading.title, detail: heading.meta) {   // no-es-título: el nombre de la lista
                 DiscoveryArt(slug: route.id, size: DS.ListInside.emblem)
             }
+            .exploreHeader(.landscape, film: items.first)
         } else if route.kind == .studio, let id = Int(route.id) {
             DSPageHeader(style: .inside(titleText), title: title) {
                 StudioBrand(id: id, name: titleText, logo: collections.model.studioLogos[id])
                     .frame(width: DS.Collections.studioLogoWidth, height: DS.ListInside.emblem)
             }
+            .exploreHeader(.brand, film: items.first)
+        } else if route.kind == .year {
+            DSPageHeader(style: .inside(titleText), title: title) { EmptyView() }
+                .exploreHeader(.year, film: items.first)
         } else {
             DSPageHeader(style: .inside(titleText), title: title) { EmptyView() }
         }
@@ -156,6 +168,9 @@ struct CollectionGridView: View {
         case .genre:
             guard let genre = Tmdb.genres.first(where: { $0.slug == route.id }) else { return nil }
             let name = Strings.tr(genre.title, language: language)
+            #if DEBUG
+            if Demo.isOn { return (Text(verbatim: name), Text("Una lista para ti"), DS.Collections.genre(genre.slug)) }
+            #endif
             guard let chart = collections.model.genreCharts[genre.slug] else { return (Text(verbatim: name), nil, DS.Collections.genre(genre.slug)) }
             let asked = String(chart.asked), used = String(chart.year)
             let meta: Text = switch chart.basis {
@@ -176,15 +191,28 @@ struct CollectionGridView: View {
             else { DSEmptyState(symbol: "tray", title: Text("Nada por aquí por ahora"), message: Text("Esta lista todavía no tiene títulos.")) }
         } else {
             FilteredRanking(items: items, collections: collections.model) { shown in
-            LazyVGrid(columns: DS.Poster.rankedColumns(spacing: DS.Space.s2), spacing: DS.Space.s6) {
-                ForEach(Array(shown.enumerated()), id: \.element.id) { index, s in
-                    TitleNavigationLink(route: s.route) {
-                        RankedPosterCard(rank: s.rank ?? index + 1, title: titleName(s.title, id: s.imdb, kind: s.kind), poster: s.poster, zoom: s.route)
+                VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
+                    if let first = shown.first {
+                        let name = titleName(first.title, id: first.imdb, kind: first.kind)
+                        TitleNavigationLink(route: first.route) {
+                            GenreSpotlight(item: first, name: name, tint: tint)
+                        }
+                        .buttonStyle(DSPressStyle())
+                        .accessibilityLabel(Text(verbatim: name))
+                        .accessibilityValue(first.rank.map { Text("Puesto \($0)") } ?? Text(verbatim: ""))
+                        .accessibilityIdentifier("genre-spotlight")
                     }
-                    .buttonStyle(.plain)
+                    LazyVGrid(columns: DS.Poster.rankedColumns(spacing: DS.Space.s2), spacing: DS.Space.s6) {
+                        ForEach(shown.dropFirst()) { s in
+                            TitleNavigationLink(route: s.route) {
+                                RankedPosterCard(rank: s.rank ?? 1, title: titleName(s.title, id: s.imdb, kind: s.kind),
+                                                 poster: s.poster, tint: tint, zoom: s.route)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
                 }
-            }
-            .padding(.horizontal, DS.Space.gutter)
+                .padding(.horizontal, DS.Space.gutter)
             }
         }
     }
@@ -236,6 +264,7 @@ struct CollectionGridView: View {
     /// Bajo cada póster: el año del premio (en un premio) o el año del título.
     private func detail(_ s: Suggestion) -> Text? {
         if route.kind == .award, case .console(let year) = s.reason { return Text(verbatim: year) }
+        if route.kind == .year, s.year.map(String.init) == route.id { return nil }
         return s.year.map { Text(verbatim: String($0)) }
     }
 }

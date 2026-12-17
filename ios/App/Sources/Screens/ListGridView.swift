@@ -112,6 +112,7 @@ struct PlatformRankingsView: View {
                     PlatformLogoTile(url: hub.logo, name: hub.name, size: DS.PlatformFan.headerLogo, radius: DS.Radius.lg, tint: tint,
                                      glow: DS.PlatformFan.headerGlow)
                 }
+                .exploreHeader(.brand, film: current.flatMap { model.items(for: $0).first })
                 // Películas · Series: el filtro de toda la app.
                 if kinds.count > 1 {
                     DSKindFilter(kind: Binding(get: { currentKind }, set: { new in withAnimation(DS.Motion.base(reduceMotion)) { kind = new } }), includeAll: false)
@@ -173,7 +174,7 @@ struct PlatformRankingsView: View {
 
     private func rankingSource(_ ranking: PlatformRanking) -> Text {
         switch ranking.source {
-        case .netflixTop10: Text("Netflix · esta semana")
+        case .netflixTop10: Text("Esta semana")
         case .justWatch: Text("JustWatch · hoy")
         case .popular: Text("TMDB")
         }

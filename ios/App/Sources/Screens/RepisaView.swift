@@ -60,6 +60,7 @@ struct CollectionsCardLoader: View {
 /// Colecciones: la repisa con las estatuillas completas (premios) y los objetos de las listas famosas, cada uno con cuántas
 /// llevas. Tocar uno abre su repisa de películas.
 struct RepisaView: View {
+    @State private var scrolled = false
     let onOpenTitle: (TitleRoute) -> Void
     @Environment(AppEnvironment.self) private var env
 
@@ -68,8 +69,24 @@ struct RepisaView: View {
         let _ = model.track()
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
-                (model.seenTotal == 0 ? Text("Empieza tus colecciones: lo que veas del canon se pinta aquí") : Text("\(model.seenTotal) del canon en tus colecciones"))
-                    .recipe(.secondary, color: DS.textMuted)
+                let seen = model.seenTotal
+                let first = model.collections.lazy.flatMap(\.items).first { model.watched.contains($0.imdb) }
+                let film = first.map { Suggestion(art: $0.imdb, kind: $0.kind, title: $0.title, year: nil, reason: .popular) }
+                DSPageHeader(style: .inside(long: false), title: Text("Colecciones"),
+                             detail: seen == 0 ? Text("Empieza tus colecciones: lo que veas del canon se pinta aquí") : nil) {
+                    EmptyView()
+                } action: {
+                    if seen > 0 {
+                        HStack(spacing: DS.Space.s2) {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(DS.brandMoon)
+                            Text("Lo que viste").recipe(.secondary)
+                            Text(verbatim: Strings.count(seen, language: env.services.appSettings.uiLanguage))
+                                .recipe(.cardTitle).monospacedDigit()
+                        }
+                    }
+                }
+                .exploreHeader(.landscape, film: film)
+                .padding(.horizontal, -DS.Space.gutter)
                 shelf(Text("Premios"), symbol: "trophy", model.collections.filter { $0.family == .award }, model)
                 shelf(Text("Listas famosas"), symbol: "list.star", model.collections.filter { $0.family == .list }, model)
             }
@@ -77,7 +94,8 @@ struct RepisaView: View {
             .padding(.bottom, DS.Layout.screenBottom)
         }
         .background(Backdrop())
-        .dsNavigationTitle("Colecciones")
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > DS.ListInside.titleAway } action: { _, moved in scrolled = moved }
+        .dsInlineTitle(Text("Colecciones"), shown: scrolled)
         .navigationDestination(for: String.self) { id in RepisaCollectionView(id: id, onOpenTitle: onOpenTitle) }
         .task { await model.load() }   // tus colecciones salen de lo que ves: no se jalan para actualizar (15 dic 2026)
     }
@@ -97,11 +115,16 @@ struct RepisaView: View {
                                 VStack(spacing: DS.Space.s2) {
                                     ShelfEmblem(id: c.id, height: c.family == .list ? DS.Repisa.listEmblem : DS.Repisa.emblem)
                                     CanonNames.title(c.id).recipe(.label, color: DS.text).lineLimit(1)
-                                    Text(verbatim: "\(c.seen(model.watched)) / \(Strings.count(c.total, language: env.services.appSettings.uiLanguage))").recipe(.caption, color: DS.textMuted).monospacedDigit()
+                                    let count = c.seen(model.watched)
+                                    Text(verbatim: "\(count) / \(Strings.count(c.total, language: env.services.appSettings.uiLanguage))")
+                                        .recipe(.caption, color: count > 0 ? DS.brandMoon : DS.textMuted).monospacedDigit()
+                                    ProgressView(value: Double(count), total: Double(max(1, c.total)))
+                                        .tint(DS.brandMoon).padding(.horizontal, DS.Space.s2)
+                                        .accessibilityHidden(true)
                                 }
                                 .frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(DSPressStyle())
                             .accessibilityIdentifier("repisa-\(c.id)")
                         }
                         if items.count - i < perRow { ForEach(0..<(perRow - (items.count - i)), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) } }
@@ -113,7 +136,7 @@ struct RepisaView: View {
     }
 }
 
-/// La repisa de una colección: sus títulos por década (o de diez en diez), en gris los que te faltan y a color los que viste;
+/// La repisa de una colección: sus títulos por década (o de diez en diez), con una marca en los que viste;
 /// abajo, «La siguiente». Tocar uno abre su ficha rápida; «Ya la vi» lo pone en la repisa.
 struct RepisaCollectionView: View {
     @Environment(\.titleName) var titleName
@@ -216,6 +239,7 @@ struct RepisaCollectionView: View {
             DSPageHeader(title: CanonNames.fullTitle(c.id), detail: CanonNames.explain(c.id, since: c.items.compactMap(\.year).min())) {
                 ShelfEmblem(id: c.id, height: DS.Repisa.header)
             }
+            .padding(.top, DS.Space.s4)
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.s2) {
                 Text(verbatim: "\(seen)").recipe(.title).monospacedDigit().contentTransition(.numericText())
                 Text("de \(Strings.count(total, language: env.services.appSettings.uiLanguage)) vistas").recipe(.footnote, color: DS.textMuted)

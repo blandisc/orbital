@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs>
+<linearGradient id="ink" x1="12%" y1="0%" x2="75%" y2="100%"><stop offset="0" stop-color="#FFDBA3"/>
+<stop offset="0.5" stop-color="#FC7868"/>
+<stop offset="1" stop-color="#A62456"/>
+</linearGradient>
+<linearGradient id="brass" x1="12%" y1="0%" x2="75%" y2="100%"><stop offset="0" stop-color="#FFF9D9"/>
+<stop offset="0.3333333333333333" stop-color="#EEC584"/>
+<stop offset="0.6666666666666666" stop-color="#FFF2C8"/>
+<stop offset="1" stop-color="#CB8547"/>
+</linearGradient>
+<linearGradient id="sea" x1="12%" y1="0%" x2="75%" y2="100%"><stop offset="0" stop-color="#CDFFED"/>
+<stop offset="0.5" stop-color="#45D8C1"/>
+<stop offset="1" stop-color="#146780"/>
+</linearGradient>
+<linearGradient id="rose" x1="12%" y1="0%" x2="75%" y2="100%"><stop offset="0" stop-color="#FEABD3"/>
+<stop offset="0.5" stop-color="#EB5581"/>
+<stop offset="1" stop-color="#942059"/>
+</linearGradient>
+</defs>
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M15 10H49Q49 23 36 32Q49 41 49 54H15Q15 41 28 32Q15 23 15 10Z" fill="#171826" stroke="url(#brass)" stroke-width="2"/>
+<path d="M18 17H46Q44 24 32 31Q21 24 18 17ZM19 51Q32 36 45 51Z" fill="url(#ink)" stroke="none" stroke-width="1.4"/>
+<path d="M32 31V41" fill="none" stroke="#FFE2B1" stroke-width="1.7"/>
+<path d="M10 6H54V11H10ZM10 53H54V58H10Z" fill="url(#brass)" stroke="#FFE2B1" stroke-width="1.4"/>
+</g></svg>

@@ -137,8 +137,15 @@ struct CanonPoster: View {
     var body: some View {
         VStack(spacing: DS.Space.s1) {
             PosterView(url: url, title: title)
-                .saturation(seen ? 1 : 0)
-                .brightness(seen ? 0 : DS.Repisa.unseenDim)
+                .saturation(seen ? 1 : DS.ExploreCover.edgeLight)
+                .overlay(alignment: .topTrailing) {
+                    if seen {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(DS.TextRecipe.caption.font)
+                            .foregroundStyle(DS.brandMoon, DS.backdropDeep)
+                            .padding(DS.Space.s1)
+                    }
+                }
                 .overlay(alignment: .bottom) { if favorite, seen { DS.warning.frame(height: DS.Repisa.favoriteLine) } }
                 .overlay(alignment: .topLeading) {
                     if let rank {

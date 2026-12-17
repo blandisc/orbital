@@ -2,13 +2,15 @@ import SwiftUI
 import OrbitalCore
 import OrbitalModels
 
-/// P12. La portada usa recursos locales y los logos que ya conoce el perfil.
+/// P12. Cada muestra se toma de la misma fuente que su destino.
 /// Abrir el directorio no carga los catálogos de las siete secciones.
 struct ExploreDirectory: View {
     let observer: ModelObserver<ParaTiModel>
     let collections: ModelObserver<CollectionsModel>
     @Environment(\.dynamicTypeSize) private var type
 
+    @Environment(AppEnvironment.self) private var env
+    @State private var currentYear: [Suggestion] = []
     private var sections: [CollectionSection] {
         let model = collections.model
         var result = [CollectionSection]()
@@ -32,23 +34,77 @@ struct ExploreDirectory: View {
             LazyVGrid(columns: DS.Fold.grid(columns, spacing: DS.Space.s4), spacing: DS.Space.s4) {
                 ForEach(entries, id: \.self) { section in
                     NavigationLink(value: ExploreDestination(section: section)) {
-                        ExploreCover(label: section.title, tint: tint(section)) { art(section) }
+                        ExploreCover(label: section.title, tint: tint(section), posters: curtain(section),
+                                     panorama: section == .years && currentYear.count == 1 ? currentYear.first?.wide : nil) { art(section) }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(DSPressStyle())
                     .accessibilityIdentifier("explore-\(section)")
+                    .task(id: section) { await prepare(section) }
                 }
             }
             .padding(.horizontal, DS.Space.gutter)
             if collections.model.traktLinked {
                 NavigationLink(value: RepisaRoute()) {
-                    ExploreCover(label: Text("Colecciones"), tint: DS.Collections.gold, horizontal: !type.isAccessibilitySize) {
+                    ExploreCover(label: Text("Colecciones"), tint: DS.Collections.gold, posters: canonPosters, horizontal: !type.isAccessibilitySize) {
                         DiscoveryArt(slug: "latas", size: DS.ExploreCover.height)
                     }
                 }
-                .buttonStyle(.plain).padding(.horizontal, DS.Space.gutter)
+                .buttonStyle(DSPressStyle()).padding(.horizontal, DS.Space.gutter)
                 .accessibilityIdentifier("explore-collections")
             }
         }
+    }
+
+    private var canonPosters: [String] {
+        let shelf = env.repisa
+        shelf.track()
+        let lists = shelf.collections.filter { $0.family == .list }
+        let available = lists.contains { !$0.items.isEmpty } ? lists : shelf.collections
+        return Array(ListsView.distinct(available.flatMap { $0.items.prefix(2).map(\.poster) }.filter { !$0.isEmpty }).prefix(8))
+    }
+
+    /// Una sola temporada y tres muestras de género. Las páginas piden el resto al pasar.
+    private func prepare(_ section: CollectionSection) async {
+        let model = collections.model
+        switch section {
+        case .genres:
+            for slug in ["accion", "animacion", "romance"] where !Task.isCancelled {
+                await model.loadGenre(slug)
+            }
+        case .studios:
+            if let first = model.studios.first { await model.loadStudio(first.id) }
+        case .seasons:
+            if let season = model.seasons.first { await model.loadSeason(season.slug) }
+        case .years:
+            if currentYear.isEmpty, let year = model.years.first {
+                currentYear = await model.items(year: year, kind: "movie")
+            }
+        default: break
+        }
+    }
+
+    /// Cada entrada usa únicamente su propio catálogo. Sin resultados conserva el emblema.
+    private func curtain(_ section: CollectionSection) -> [String] {
+        let model = collections.model
+        let choices: [Suggestion]
+        switch section {
+        case .platforms:
+            let hubs = observer.model.platformHubs
+            choices = hubs.flatMap { Array(observer.model.cover(of: $0).prefix(2)) }
+        case .genres:
+            let charts = model.genreCharts
+            choices = ["accion", "animacion", "romance"].flatMap { Array((charts[$0]?.items ?? []).prefix(2)) }
+        case .studios:
+            choices = model.studios.first.flatMap { model.studioItems[$0.id] } ?? []
+        case .awards:
+            choices = model.awards.compactMap { $0.suggestions.first }
+        case .years:
+            choices = currentYear
+        case .seasons:
+            choices = model.seasons.first.flatMap { model.seasonItems[$0.slug] } ?? []
+        default: return []
+        }
+        return Array(ListsView.distinct(choices.map(\.poster).filter { !$0.isEmpty }).prefix(8))
     }
 
     private func tint(_ section: CollectionSection) -> Color {
@@ -66,22 +122,35 @@ struct ExploreDirectory: View {
     @ViewBuilder private func art(_ section: CollectionSection) -> some View {
         switch section {
         case .platforms:
-            HStack(spacing: DS.Space.s1) {
-                ForEach(observer.model.platformHubs.prefix(3)) { hub in
-                    PlatformLogoTile(url: hub.logo, name: hub.name, size: DS.Collections.stripEmblem,
-                                     radius: DS.Radius.tag, tint: DS.PlatformTint.color(hub.brand), glow: DS.Collections.glow)
+            let sample = observer.model.platformHubs.prefix(3)
+            HStack(spacing: -DS.Space.s1) {
+                ForEach(sample) { hub in
+                    let main = hub.id == sample.dropFirst(sample.count / 2).first?.id
+                    PlatformLogoTile(url: hub.logo, name: hub.name, size: main ? DS.ExploreCover.height : DS.Collections.stackPoster,
+                                     radius: DS.Radius.card, tint: DS.PlatformTint.color(hub.brand), glow: 0)
+                        .shadow(DS.Elevation.low)
+                        .zIndex(main ? 1 : 0)
                 }
             }
         case .genres:
-            DiscoveryArt(slug: "ciencia-ficcion", size: DS.ExploreCover.height)
+            HStack(spacing: 0) {
+                ForEach(["accion", "animacion", "romance"], id: \.self) { slug in
+                    DiscoveryArt(slug: slug, size: slug == "animacion" ? DS.ExploreCover.height : DS.Collections.iconEmblem)
+                        .shadow(DS.Elevation.low)
+                }
+            }
         case .studios:
             if let studio = collections.model.studios.first {
                 StudioBrand(id: studio.id, name: studio.name, logo: collections.model.studioLogos[studio.id])
-                    .frame(width: DS.Collections.studioLogoWidth, height: DS.Collections.stripEmblem)
+                    .frame(width: DS.Collections.studioLogoWidth, height: DS.Collections.iconEmblem)
                     .task { await collections.model.loadStudioLogo(studio.id) }
             }
         case .awards:
-            AwardEmblem(id: "oscar", height: DS.ExploreCover.height)
+            HStack(spacing: DS.Space.s1) {
+                ForEach(Canon.awardOrder.prefix(3), id: \.self) { id in
+                    AwardEmblem(id: id, height: id == "oscar" ? DS.Repisa.header : DS.Size.touchTarget)
+                }
+            }
         case .years:
             if let year = collections.model.years.first {
                 Text(verbatim: String(year)).font(DS.TextRecipe.stat.font).fontDesign(.rounded)
@@ -107,23 +176,37 @@ struct ExploreDirectoryPage: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(\.dynamicTypeSize) private var type
     @State private var decade: Int?
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var scrolled = false
+    @State private var previews: [String: [Suggestion]] = [:]
+    @State private var yearMovies: [Int: [Suggestion]] = [:]
     private var model: CollectionsModel { collections.model }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
+                section.title.recipe(.display).accessibilityAddTraits(.isHeader)
                 if section == .years { decades }
-                LazyVGrid(columns: DS.Fold.grid(columns, spacing: DS.Space.s4), spacing: rowSpacing) {
+                LazyVGrid(columns: DS.Fold.grid(columns, spacing: DS.Space.s4), spacing: DS.Space.s4) {
                     content
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(DSPressStyle())
             }
             .padding(.horizontal, DS.Space.gutter)
-            .padding(.top, DS.Space.s6)
-            .padding(.bottom, DS.Layout.screenBottom + DS.Space.s12)
+            .padding(.top, DS.Space.s2)
+            .padding(.bottom, DS.Layout.screenBottom)
         }
+        .mask {
+            VStack(spacing: 0) {
+                Rectangle()
+                LinearGradient(colors: [DS.paper, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: DS.Space.s6)
+            }
+        }
+        .padding(.bottom, DS.Space.s4)
         .background(Backdrop())
-        .dsInlineTitle(section.title)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > DS.ExploreCover.height } action: { _, moved in scrolled = moved }
+        .dsInlineTitle(section.title, shown: scrolled)
     }
 
     private var columns: Int {
@@ -131,77 +214,78 @@ struct ExploreDirectoryPage: View {
         return DS.Saved.listColumns(forWidth: WindowMetrics.column.width)
     }
 
-    private var rowSpacing: CGFloat {
-        switch section {
-        case .years, .seasons: DS.Space.s2
-        case .awards, .platforms: DS.Space.s6
-        default: DS.Space.s4
-        }
-    }
-
     private var decades: some View {
         let starts = Set(model.years.map { $0 / 10 * 10 }).sorted(by: >)
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: DS.Space.s2) {
-                ForEach(starts, id: \.self) { start in
-                    let selected = (decade ?? starts.first) == start
-                    let button = Button { decade = start } label: {
-                        Text(verbatim: String(start)).font(DS.TextRecipe.cardTitle.font)
+        return ScrollViewReader { scroll in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: DS.Space.s2) {
+                    ForEach(starts, id: \.self) { start in
+                        let selected = (decade ?? starts.first) == start
+                        let button = Button { decade = start } label: {
+                            Text(verbatim: "\(start)–\(String(start + 9).suffix(2))").font(DS.TextRecipe.cardTitle.font).monospacedDigit()
+                        }
+                        Group {
+                            if selected { button.dsPrimaryButton(size: .regular) }
+                            else { button.dsSecondaryButton() }
+                        }
+                        .accessibilityLabel(Text(verbatim: "\(start)–\(start + 9)"))
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        .accessibilityIdentifier("explore-decade-\(start)")
+                        .id(start)
                     }
-                    Group {
-                        if selected { button.dsPrimaryButton(size: .regular) }
-                        else { button.dsSecondaryButton() }
-                    }
-                    .accessibilityLabel(Text(verbatim: "\(start)–\(start + 9)"))
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                    .accessibilityIdentifier("explore-decade-\(start)")
                 }
             }
+            .rowEdge(.inCard)
+            .pagingArrows()
+            .onChange(of: decade) { _, next in
+                if let next { withAnimation(DS.Motion.base(still)) { scroll.scrollTo(next, anchor: .center) } }
+            }
         }
-        .rowEdge(.inCard)
-        .pagingArrows()
     }
 
     @ViewBuilder private var content: some View {
         switch section {
         case .platforms:
             ForEach(observer.model.platformHubs) { hub in
-                NavigationLink(value: PlatformRoute(brand: hub.brand)) {
-                    PlatformFanCard(name: hub.name, logo: hub.logo, posters: observer.model.cover(of: hub).map { Optional($0.poster) },
-                                    tint: DS.PlatformTint.color(hub.brand))
+                let model = observer.model
+                let movies = hub.rankings.flatMap { model.items(for: $0) }
+                let tint = DS.PlatformTint.color(hub.brand)
+                ExploreReel(kind: .platform, route: PlatformRoute(brand: hub.brand),
+                            identifier: "directory-platform-\(hub.brand)", name: hub.name,
+                            items: movies.isEmpty ? model.cover(of: hub) : movies, tint: tint) {
+                    VStack(alignment: .leading, spacing: DS.Space.s2) {
+                        PlatformLogoTile(url: hub.logo, name: hub.name, size: DS.Size.touchTarget, radius: DS.Radius.card, tint: tint, glow: 0)
+                        Text(verbatim: hub.name).recipe(.cardTitle, color: DS.paper).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .accessibilityIdentifier("directory-platform-\(hub.brand)")
-                .task(id: hub.id) { if observer.model.cover(of: hub).isEmpty { await observer.model.loadRankings(hub) } }
+                .task(id: hub.id) { await observer.model.loadRankings(hub) }
             }
         case .genres: genres
         case .studios: studios
         case .awards:
             ForEach(Canon.awardOrder, id: \.self) { id in
                 if let award = model.awards.first(where: { $0.id == id }) {
-                    NavigationLink(value: CollectionRoute(kind: .award, id: id)) {
-                        VStack(spacing: DS.Space.s2) {
-                            AwardEmblem(id: award.id, height: DS.ExploreCover.feature)
-                                .padding(.bottom, DS.Space.s2)
-                            AwardNames.title(id).recipe(.cardTitle)
-                            AwardNames.category(id).recipe(.footnote, color: DS.textMuted)
-                        }
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
-                        .accessibilityElement(children: .combine)
+                    ExploreReel(kind: .insignia, route: CollectionRoute(kind: .award, id: id),
+                                identifier: "directory-award-\(id)", name: id, items: award.suggestions,
+                                tint: DS.Collections.tint(id), awardID: id) {
+                        AwardEmblem(id: award.id, height: id == "palm" ? DS.Collections.emblem : DS.ExploreCover.feature)
+                            .background {
+                                if id == "ariel" {
+                                    Circle().fill(DS.Collections.gold.opacity(DS.Collections.weightTint)).blur(radius: DS.Space.s6)
+                                }
+                            }
                     }
-                        .accessibilityIdentifier("directory-award-\(id)")
                 }
             }
         case .years:
             let start = decade ?? (model.years.first ?? 0) / 10 * 10
             ForEach(model.years.filter { $0 / 10 * 10 == start }, id: \.self) { year in
-                NavigationLink(value: CollectionRoute(kind: .year, id: String(year))) {
-                    ExploreYear(year: year, posters: model.yearPosters[year] ?? [])
+                ExploreYear(year: year, items: yearMovies[year] ?? [])
+                .task(id: year) {
+                    guard yearMovies[year] == nil else { return }
+                    let items = await model.items(year: year, kind: "movie")
+                    if !Task.isCancelled, !items.isEmpty { yearMovies[year] = items }
                 }
-                .accessibilityIdentifier("directory-year-\(year)")
-                .task { await model.loadYearPosters(year) }
-                .overlay(alignment: .bottom) { Divider() }
             }
         case .seasons: seasons
         default: EmptyView()
@@ -210,28 +294,24 @@ struct ExploreDirectoryPage: View {
 
     private var studios: some View {
         ForEach(model.studios.map { ListsView.StudioItem(id: $0.id, name: $0.name) }, id: \.id) { studio in
-            NavigationLink(value: CollectionRoute(kind: .studio, id: String(studio.id))) {
+            ExploreReel(kind: .insignia, route: CollectionRoute(kind: .studio, id: String(studio.id)),
+                        identifier: "directory-studio-\(studio.id)", name: studio.name,
+                        items: model.studioItems[studio.id] ?? [], tint: DS.Collections.studio) {
                 StudioBrand(id: studio.id, name: studio.name, logo: model.studioLogos[studio.id])
-                    .frame(maxWidth: DS.Collections.studioLogoWidth, maxHeight: DS.Collections.emblem)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: DS.ExploreCover.plaque)
-                    .dsCard(.card, fill: DS.backdropDeep)
-                    .overlay(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous).strokeBorder(DS.hairline, lineWidth: DS.Stroke.hairline))
-                    .contentShape(Rectangle())
+                    .frame(maxWidth: [10342, 90733].contains(studio.id) ? DS.ExploreCover.plaque : DS.Collections.studioLogoWidth, maxHeight: DS.Collections.emblem)
             }
-            .accessibilityLabel(Text(verbatim: studio.name))
-            .accessibilityIdentifier("directory-studio-\(studio.id)")
-            .task { await model.loadStudioLogo(studio.id) }
+            .task { await model.loadStudio(studio.id) }
         }
     }
 
     private var genres: some View {
         ForEach(model.genres, id: \.slug) { genre in
             let name = Strings.tr(genre.title, language: env.services.appSettings.uiLanguage)
-            NavigationLink(value: CollectionRoute(kind: .genre, id: genre.slug)) {
-                ExploreGenre(slug: genre.slug, name: name)
+            ExploreGenre(slug: genre.slug, name: name, items: previews[genre.slug] ?? model.genreCharts[genre.slug]?.items ?? [])
+            .task(id: genre.slug) {
+                await model.loadGenre(genre.slug)
+                previews[genre.slug] = model.genreCharts[genre.slug]?.items
             }
-            .accessibilityIdentifier("directory-genre-\(genre.slug)")
         }
     }
 
@@ -241,12 +321,13 @@ struct ExploreDirectoryPage: View {
             let season = entry.season
             let language = env.services.appSettings.uiLanguage
             let first = season.slug == countdown.first?.season.slug
-            NavigationLink(value: CollectionRoute(kind: .season, id: season.slug)) {
-                ExploreSeason(season: season, name: Strings.tr(season.title, language: language),
-                              blurb: Strings.tr(season.blurb, language: language), days: entry.days, featured: first)
+            ExploreSeason(season: season, name: Strings.tr(season.title, language: language),
+                          blurb: Strings.tr(season.blurb, language: language), days: entry.days, featured: first,
+                          items: previews[season.slug] ?? model.seasonItems[season.slug] ?? [])
+            .task(id: season.slug) {
+                await model.loadSeason(season.slug)
+                previews[season.slug] = model.seasonItems[season.slug]
             }
-            .accessibilityIdentifier("directory-season-\(season.slug)")
-            .overlay(alignment: .bottom) { if !first { Divider() } }
         }
     }
 }

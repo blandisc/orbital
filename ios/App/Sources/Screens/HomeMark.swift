@@ -69,7 +69,7 @@ struct StudioEmblem: View {
     }
 }
 
-/// El emblema de una temporada o un género al pie de su tarjeta: su ícono blanco (Grok Imagine, en `Assets.xcassets/Collections`)
+/// El emblema de una temporada o un género al pie de su tarjeta: su insignia vectorial de `Discovery`
 /// y su nombre debajo, con el mismo trato que el logo de un estudio. Al abrir la lista, solo el ícono en grande con el halo de su color.
 struct CollectionIconEmblem: View {
     let slug: String
@@ -79,9 +79,8 @@ struct CollectionIconEmblem: View {
 
     var body: some View {
         VStack(spacing: DS.Space.s1) {
-            // A color (estilo de Grok Imagine): se leen en claro y en oscuro.
-            Image("Discovery/" + slug).resizable().scaledToFit().saturation(DS.ExploreCover.artSaturation)
-                .frame(width: size, height: size)
+            // A color: se leen en claro y en oscuro.
+            DiscoveryArt(slug: slug, size: size)
                 // Un resplandor del color del fondo detrás: se lee aunque caiga sobre los pósters.
                 .background { Circle().fill(DS.bg).opacity(DS.Collections.iconBackdrop).blur(radius: DS.Collections.glow).scaleEffect(DS.Collections.iconBackdropScale) }
                 .glow(glow ?? .clear, .strong)

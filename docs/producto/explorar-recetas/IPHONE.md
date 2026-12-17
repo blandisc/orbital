@@ -14,10 +14,17 @@ Corte del 16 de diciembre de 2026. Plan de implementación de P12 y V1–V7. No 
 
 En la portada se mantiene el mosaico, seguido de Decide por mí y Explorar por. Las entradas anteriores siguen debajo. Las siete rutas están cubiertas por `ExploreDirectoryUITests` con un perfil de demostración.
 
-- Plataformas conserva los rankings. Premios separa la estatuilla y el nombre de categoría de la lista de ganadores. Colecciones lleva a la repisa con avance.
-- Géneros y Temporadas comparten arte original de `Discovery`. La primera postal usa la temporada activa o la próxima según el calendario del perfil. Los demás destinos mantienen su frase. El arte anterior de `Collections` sigue disponible.
-- Estudios usa la imagen de TMDB sobre fondo oscuro. `StudioLogoPaths` recoge las ocho rutas de primera carga, verificadas en las páginas de compañía de TMDB. La respuesta de la API prevalece. Sin conexión ni caché queda el nombre.
-- Años conserva la década al volver. La demo de Trakt filtra las consultas de un año con ganadores y una muestra local de películas desde 1980. La demo no certifica disponibilidad, rankings ni la composición del catálogo real.
+Las cabeceras se componen con `DSPageHeader` y `exploreHeader`. Tres recetas comparten el margen de la cuadrícula. El emblema y el texto siempre se pueden leer sin conexión.
+
+- **Marca** deja el logo a la izquierda y funde a la derecha una escena del estudio o del ranking seleccionado. Cambiar entre series y películas cambia también la imagen.
+- **Panorámica** presenta una escena de la temporada, del premio o de la colección. Para un año se usa la misma composición con menos altura y sin emblema. En la repisa, la imagen proviene de un título que ya viste.
+- **Clasificación** concentra el icono y el criterio arriba. La primera ficha visible ocupa la franja panorámica y se puede abrir. Usa el mismo número de contorno que el resto de la clasificación. Muestra el logo de la película o serie cuando coincide con su nombre en pantalla. Se conserva el título accesible y la alternativa en texto si falta el logo. El resto de la clasificación conserva sus puestos al filtrar.
+
+
+- Plataformas conserva los rankings. Premios separa la estatuilla y el nombre de categoría de la lista de ganadores. Colecciones lleva a la repisa con avance. Se pueden abrir tanto las pendientes como las vistas. Las vistas llevan una marca y las pendientes conservan el color.
+- Géneros y Temporadas comparten las insignias vectoriales `Discovery/cine-*` con Colecciones. Las 20 usan una retícula de 64 puntos, perfiles de metal cálido y rellenos de color. Los originales se conservan. La primera postal usa la temporada activa o la próxima según el calendario del perfil. Los demás destinos mantienen su frase. El arte anterior de `Collections` sigue disponible. Cada entrada de portada anticipa su fuente con hasta ocho carteles. Dentro de cada sección, las tiras recorren la selección completa sin repetir títulos. El gesto horizontal toma el control y tocar abre la lista. El avance se pausa fuera de pantalla, con Reducir movimiento, VoiceOver o bajo consumo. Al abrir un género, la primera película visible conserva su puesto y abre su ficha. La muestra editorial de géneros de la demo mezcla años y se presenta sin atribuirla a una clasificación anual.
+- Estudios coloca la marca de TMDB sobre películas del estudio. En Premios, cada trofeo lleva detrás sus propias ganadoras. `StudioLogoPaths` recoge las ocho rutas de primera carga, verificadas en las páginas de compañía de TMDB. La respuesta de la API prevalece. Sin conexión ni caché queda el nombre.
+- Años conserva la década al volver. La tira toma películas de la misma consulta del año que usa la página de destino. La demo de Trakt filtra las consultas de un año con ganadores y una muestra local de películas desde 1980. La demo no certifica disponibilidad, rankings ni la composición del catálogo real.
 
 ## Criterios de entrega
 

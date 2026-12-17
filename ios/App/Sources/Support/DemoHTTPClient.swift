@@ -186,9 +186,8 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
         } else if path.hasPrefix("/watch/providers/") {
             body = ["results": [["provider_id": 8, "provider_name": "Netflix"], ["provider_id": 337, "provider_name": "Disney Plus"], ["provider_id": 1899, "provider_name": "HBO Max"]]]
         } else if path.hasPrefix("/search/keyword") {
-            // «Temporadas»: la palabra clave de cada una (cualquiera sirve: el discover de abajo no la mira).
             let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "query" }?.value ?? ""
-            body = ["results": [["id": .int(1 + query.unicodeScalars.reduce(0) { $0 + Int($1.value) } % 997), "name": .string(query)]]]   // una por temporada: listas distintas
+            body = ["results": [["id": .int(DemoExploreCatalog.keyword(query)), "name": .string(query)]]]   // una por temporada: listas distintas
         } else if path.hasPrefix("/discover/movie"), url.query?.contains("with_companies=10342") == true, url.query?.contains("vote_count.desc") == true {
             // MO-A dinámico (sin TV): Studio Ghibli en los 80 alcanza un momento («Una década · Los clásicos de Studio Ghibli»),
             // ocho de `demoIMDb` con año, póster y fondo. Los demás estudios no traen fechas: no alcanzan.
@@ -201,9 +200,10 @@ final class DemoHTTPClient: HTTPClient, @unchecked Sendable {
             body = ["imdb_id": .string(Self.demoIMDb[id - 100].0)]
         } else if path.hasPrefix("/discover/"), url.query?.contains("vote_average.gte=9.9") == true {
             body = ["results": [], "total_results": 0]   // `-demo-empty` con una receta: llega vacía
+        } else if let selection = DemoExploreCatalog.result(url, path: path) { body = selection
         } else if path.hasPrefix("/discover/") {
             // Colecciones › Estudios y «Nuevo en tus plataformas»: ids 100+ que la ficha de abajo vuelve títulos reales.
-            // «Lo mejor del género» y «Temporadas» piden 12 (con nota y popularidad): así llega a 10 al primer intento y el año es el de hoy.
+            // El filtro avanzado y el resto de consultas sin muestra editorial mantienen su selección de prueba.
             let ranked = url.query?.contains("with_genres") == true || url.query?.contains("with_keywords") == true
             // Tus plataformas (FR-5 A): cada plataforma trae sus cuatro (Netflix, Disney+ y HBO Max sin repetirse), siempre los
             // mismos, para ver que Para ti cambia de orden al marcarlas. Lo demás, como antes (un revuelto por consulta).
