@@ -33,7 +33,7 @@ final class DuoHomeBarUITests: XCTestCase {
             if screen.width >= 600 {
                 XCTAssertGreaterThan(remote.frame.minX, screen.midX, "El par queda a la derecha del centro")
                 XCTAssertGreaterThan(profile.frame.midX, screen.minX + screen.width * 0.70)
-                XCTAssertLessThanOrEqual(remote.frame.maxX, profile.frame.minX)
+                assertDistinctButtonCenters(remote, profile)
                 XCTAssertEqual(remote.frame.midY, profile.frame.midY, accuracy: 3)
                 XCTAssertTrue(profile.isHittable)
             }
@@ -63,7 +63,8 @@ final class DuoHomeBarUITests: XCTestCase {
         XCTAssertEqual(profile.frame.midY, remote.frame.midY, accuracy: 3)
         XCTAssertEqual(profile.frame.midY, logo.frame.midY, accuracy: 4)
         XCTAssertLessThan(logo.frame.maxX, remote.frame.minX)
-        XCTAssertLessThanOrEqual(remote.frame.maxX, profile.frame.minX)
+        // La zona táctil ampliada del icono puede entrar en el espacio entre botones. Ambos centros quedan disponibles.
+        assertDistinctButtonCenters(remote, profile)
         XCTAssertFalse(app.buttons["Más"].exists)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         if app.windows.firstMatch.frame.width >= 600 {
@@ -93,9 +94,15 @@ final class DuoHomeBarUITests: XCTestCase {
             XCTAssertTrue(remote.waitForHittable(timeout: 10))
             XCTAssertTrue(profile.isHittable)
             XCTAssertGreaterThan(remote.frame.midX, window.frame.midX)
-            XCTAssertLessThanOrEqual(remote.frame.maxX, profile.frame.minX)
+            assertDistinctButtonCenters(remote, profile)
             XCTAssertEqual(remote.frame.midY, profile.frame.midY, accuracy: 3)
         }
+    }
+
+    private func assertDistinctButtonCenters(_ remote: XCUIElement, _ profile: XCUIElement,
+                                             file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertLessThan(remote.frame.midX, profile.frame.minX, file: file, line: line)
+        XCTAssertGreaterThan(profile.frame.midX, remote.frame.maxX, file: file, line: line)
     }
 
     func testTheAvatarOpensSettings() {

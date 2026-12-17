@@ -262,6 +262,9 @@ final class MosaicUITests: XCTestCase {
         launch()
         guard let tile = tiles.allElementsBoundByIndex.dropFirst().first(where: \.isHittable) else { return XCTFail("ninguna pieza a la vista") }
         tile.tap()
+        let caption = app.descendants(matching: .any)["mosaic-caption-open"].firstMatch
+        XCTAssertTrue(caption.waitForExistence(timeout: 5))
+        app.buttons["Más"].firstMatch.tap()
         let send = app.buttons["Ver en la TV"]
         XCTAssertTrue(send.waitForExistence(timeout: 5))
         send.tap()
