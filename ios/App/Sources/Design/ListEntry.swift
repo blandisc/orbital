@@ -23,7 +23,8 @@ struct ListEntry: View {
                 HStack(spacing: DS.Space.s2) {
                     CollectionIconEmblem(slug: art, name: words.title, size: DS.Collections.stripEmblem, glow: DS.Collections.artTint(art))
                     ExploreWeekly.header(words, list: entry.list, fallback: entry.list.title,
-                                         count: ExploreWeekly.count(entry.total, episodes: entry.picks.allSatisfy { $0.episode != nil }))
+                                         count: ExploreWeekly.count(entry.total, episodes: entry.picks.allSatisfy { $0.episode != nil }),
+                                         editorial: entry.section == .discover)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, DS.Space.gutter)

@@ -7,6 +7,7 @@ extension DS {
         static let vignette: Double = 0.16
         static let artSaturation: Double = 1
         static let feature: CGFloat = 96
+        static let posterSamples = 8
         static let ribbonWidth: CGFloat = 64
         static let ribbonSpeed: Double = 7
         static let ribbonLight: Double = 0.42
@@ -35,6 +36,7 @@ struct DiscoveryArt: View {
 /// Se detiene fuera del área visible, en segundo plano o con movimiento reducido.
 struct ExploreRibbon: View {
     let urls: [String]
+    var fillsWidth = false
     private let width = DS.ExploreCover.ribbonWidth
     @Environment(\.scenePhase) private var scene
     @Environment(\.accessibilityReduceMotion) private var still
@@ -54,23 +56,30 @@ struct ExploreRibbon: View {
     var body: some View {
         GeometryReader { box in
             let span = (width + DS.Space.s1) * CGFloat(urls.count)
-            let animate = visible && scene == .active && !still && !voiceOver && ThisDevice.ambientMotion && span > box.size.width
+            let copies = span > 0 ? max(1, Int(ceil(box.size.width / span))) : 1
+            let animate = visible && scene == .active && !still && !voiceOver && ThisDevice.ambientMotion && urls.count > 1
+                && (fillsWidth || span > box.size.width)
             if animate {
-                HStack(spacing: 0) { ribbon; ribbon }
-                    .fixedSize()
+                ribbons(copies + 1)
                     .keyframeAnimator(initialValue: CGFloat.zero, repeating: true) { view, x in
                         view.offset(x: x)
                     } keyframes: { _ in
                         LinearKeyframe(-span, duration: Double(span) / DS.ExploreCover.ribbonSpeed)
                     }
             } else {
-                ribbon.frame(width: box.size.width, alignment: span > box.size.width ? .leading : .center)
+                ribbons(fillsWidth ? copies : 1)
+                    .frame(width: box.size.width, alignment: fillsWidth || span > box.size.width ? .leading : .center)
             }
         }
         .clipped()
         .onScrollVisibilityChange(threshold: DS.ParaTiB.coverVisibleFrom) { visible = $0 }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func ribbons(_ count: Int) -> some View {
+        HStack(spacing: 0) { ForEach(0..<count, id: \.self) { _ in ribbon } }
+            .fixedSize()
     }
 }
 
@@ -107,7 +116,7 @@ struct ExploreCover<Art: View>: View {
                     .opacity(DS.ExploreCover.ribbonLight)
                     .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
             } else if !posters.isEmpty {
-                ExploreRibbon(urls: posters)
+                ExploreRibbon(urls: posters, fillsWidth: horizontal)
                     .opacity(DS.ExploreCover.ribbonLight)
                     .mask {
                         if horizontal {
@@ -157,6 +166,7 @@ struct ExploreReel<Route: Hashable, Label: View>: View {
     let items: [Suggestion]
     let tint: Color
     var awardID: String? = nil
+    var directory = false
     @ViewBuilder var label: Label
     @Environment(\.dynamicTypeSize) private var type
     @State private var leading: String?
@@ -171,7 +181,8 @@ struct ExploreReel<Route: Hashable, Label: View>: View {
     }
 
     private var height: CGFloat {
-        switch kind {
+        if directory { return Style.rowHeight }
+        return switch kind {
         case .insignia: Style.plaque
         case .hero: Style.heroHeight
         case .season, .year: Style.rowHeight
@@ -199,7 +210,16 @@ struct ExploreReel<Route: Hashable, Label: View>: View {
         NavigationLink(value: route) {
             VStack(spacing: DS.Space.s2) {
                 tile(films)
-                if let awardID {
+                if directory {
+                    HStack(alignment: .firstTextBaseline, spacing: DS.Space.s2) {
+                        Text(verbatim: name).recipe(.cardTitle).lineLimit(2, reservesSpace: true)
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font)
+                            .foregroundStyle(DS.textMuted).accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, DS.Space.s2)
+                } else if let awardID {
                     VStack(spacing: DS.Space.s1) {
                         AwardNames.title(awardID).recipe(.cardTitle)
                         AwardNames.category(awardID).recipe(.footnote, color: DS.textMuted)
@@ -224,7 +244,7 @@ struct ExploreReel<Route: Hashable, Label: View>: View {
     }
 
     private func tile(_ films: [Suggestion]) -> some View {
-        let wideText = type.isAccessibilitySize
+        let wideText = type.isAccessibilitySize && !directory
         let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
         return VStack(spacing: 0) {
             if wideText, !films.isEmpty {
@@ -232,14 +252,17 @@ struct ExploreReel<Route: Hashable, Label: View>: View {
             }
             label
                 .padding(DS.Space.s4)
-                .frame(maxWidth: .infinity, minHeight: wideText ? nil : height, alignment: kind == .genre ? .bottomLeading : (kind == .insignia || kind == .platform) ? .center : .leading)
+                .frame(maxWidth: .infinity, minHeight: wideText ? nil : height, alignment: directory || kind == .insignia || kind == .platform ? .center : kind == .genre ? .bottomLeading : .leading)
                 .allowsHitTesting(false)
                 .background {
                     if !wideText, kind == .year, films.count == 1, let film = films.first {
                         PosterView(url: film.wide, title: "", aspect: nil, bleed: true, fallback: film.poster)
                             .overlay(ArtVeil(kind: .leading, until: Style.yearStart, strength: .deep))
                             .accessibilityHidden(true)
-                    } else if !wideText, !films.isEmpty { reel(films, separated: false) }
+                    } else if !wideText, !films.isEmpty {
+                        // En el directorio toda la tarjeta abre el catálogo; la cinta animada solo es el fondo.
+                        reel(films, separated: false).allowsHitTesting(!directory)
+                    }
                 }
         }
         .background(LinearGradient(colors: [tint.opacity(DS.Collections.weightTint), .clear], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -256,7 +279,7 @@ struct ExploreReel<Route: Hashable, Label: View>: View {
             let width = proxy.size.width
             let posterHeight = min(proxy.size.height, height)
             let posterWidth = posterHeight * DS.Poster.aspect
-            let vertical = (kind == .genre || kind == .platform) && !separated
+            let vertical = (kind == .genre || kind == .platform || directory) && !separated
             let space = kind == .insignia || vertical || separated ? 0 : width * (kind == .year ? Style.yearStart : DS.ExploreCover.posterFade)
             let step = posterWidth + DS.Space.s1
             let fits = max(1, Int((width - space + DS.Space.s1) / step))
@@ -363,14 +386,10 @@ struct ExploreGenre: View {
     let items: [Suggestion]
 
     var body: some View {
-        ExploreReel(kind: .genre, route: CollectionRoute(kind: .genre, id: slug), identifier: "directory-genre-\(slug)", name: name, items: items, tint: DS.Collections.genre(slug)) {
-            VStack(alignment: .leading, spacing: DS.Space.s2) {
-                DiscoveryArt(slug: slug, size: DS.Collections.iconEmblem)
-                    .shadow(DS.Elevation.high.drop(0))
-                Text(verbatim: name).recipe(.cardTitle, color: DS.paper)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        ExploreReel(kind: .genre, route: CollectionRoute(kind: .genre, id: slug), identifier: "directory-genre-\(slug)",
+                    name: name, items: items, tint: DS.Collections.genre(slug), directory: true) {
+            DiscoveryArt(slug: slug, size: DS.Collections.iconEmblem)
+                .shadow(DS.Elevation.high.drop(0))
         }
     }
 }

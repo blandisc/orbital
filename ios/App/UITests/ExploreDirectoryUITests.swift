@@ -33,19 +33,89 @@ final class ExploreDirectoryUITests: XCTestCase {
         button.tap()
     }
 
-    func testCollectionsAtFloatingBar() {
-        XCTAssertTrue(app.buttons["paraTi-walk-mosaic"].waitForExistence(timeout: 24))
-        let first = visible("explore-platforms")
-        let card = app.buttons["explore-collections"].firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 6))
-        let shift = app.frame.maxY - 52 - card.frame.midY
-        if abs(shift) > 8 {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: shift < 0 ? 0.75 : 0.25))
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: shift)), withVelocity: .slow, thenHoldForDuration: 0.4)
+    func testExploreHeaderKeepsSeparateTargetsForIndexControlAndSettings() {
+        let remote = app.buttons["header-remote"].firstMatch
+        let settings = app.buttons["header-settings"].firstMatch
+        let index = app.buttons["paraTi-sections"].firstMatch
+        XCTAssertTrue(remote.waitForHittable(timeout: 15))
+        XCTAssertTrue(settings.isHittable)
+        XCTAssertTrue(index.isHittable)
+        XCTAssertEqual(remote.frame.midY, settings.frame.midY, accuracy: 2)
+        XCTAssertGreaterThanOrEqual(remote.frame.width, 43.5)
+        XCTAssertGreaterThanOrEqual(settings.frame.width, 43.5)
+        XCTAssertLessThan(index.frame.midX, remote.frame.midX)
+        XCTAssertLessThanOrEqual(remote.frame.maxX, settings.frame.minX + 1)
+        capture("Explorar-acciones")
+        index.tap()
+        let collections = app.buttons.containing(.staticText, identifier: "Colecciones").firstMatch
+        if collections.waitForHittable(timeout: 5) {
+            collections.tap()
+        } else {
+            app.buttons["Colecciones"].firstMatch.tap()
         }
-        XCTAssertEqual(card.frame.midX, app.frame.midX, accuracy: 1)
-        XCTAssertEqual(card.frame.minX, first.frame.minX, accuracy: 1)
+        XCTAssertTrue(app.buttons["repisa-oscar"].waitForExistence(timeout: 8))
+        back()
+        settings.tap()
+        XCTAssertTrue(app.navigationBars["Ajustes"].waitForExistence(timeout: 8))
+        back()
+        XCTAssertTrue(remote.waitForHittable(timeout: 8))
+        remote.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["remote-sheet"].firstMatch.waitForExistence(timeout: 10))
+    }
+
+    private func jump(to name: String) {
+        let index = app.buttons["paraTi-sections"].firstMatch
+        XCTAssertTrue(index.waitForHittable(timeout: 12))
+        index.tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        XCTAssertTrue(row.waitForHittable(timeout: 8), name)
+        row.tap()
+    }
+
+    func testPersonalListsKeepTheirActionsAndDestination() {
+        jump(to: "Tus listas")
+        let new = app.buttons["list-create"].firstMatch
+        XCTAssertTrue(new.waitForHittable(timeout: 16))
+        capture("Tus-listas")
+        new.tap()
+        XCTAssertTrue(app.textFields["Nombre"].waitForExistence(timeout: 8))
+        app.buttons["Ahora no"].tap()
+        let watchlist = app.buttons["list-watchlist"].firstMatch
+        XCTAssertTrue(watchlist.waitForHittable(timeout: 7))
+        watchlist.tap()
+        XCTAssertTrue(new.waitForNonExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["title-link"].firstMatch.waitForExistence(timeout: 8))
+        capture("Lista-abierta")
+        back()
+        XCTAssertTrue(new.waitForHittable(timeout: 8))
+    }
+
+    func testDiscoverKeepsAnEditorialHeaderAndOpensItsList() {
+        jump(to: "Descubre")
+        let discover = app.descendants(matching: .any)["explore-discover"].firstMatch
+        let entry = discover.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "list-more-")).firstMatch
+        XCTAssertTrue(entry.waitForHittable(timeout: 12))
+        XCTAssertFalse(entry.label.contains("películas"), "el total se lee cuando abres la lista")
+        capture("Descubre")
+        entry.tap()
+        XCTAssertTrue(entry.waitForNonExistence(timeout: 8))
+        let attribution = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", " · ", "películas")).firstMatch
+        XCTAssertTrue(attribution.waitForExistence(timeout: 8))
+        capture("Descubre-lista")
+        back()
+        XCTAssertTrue(entry.waitForHittable(timeout: 8))
+    }
+
+    func testCollectionsAtFloatingBar() {
+        let first = visible("explore-platforms").frame
+        let card = visible("explore-collections")
+        XCTAssertGreaterThan(card.frame.width, first.width * 1.8)
+        XCTAssertEqual(card.frame.minX, first.minX, accuracy: 1)
         capture("Colecciones")
+        let animationFrame = expectation(description: "segundo cuadro de la cinta")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { animationFrame.fulfill() }
+        wait(for: [animationFrame], timeout: 3)
+        capture("Colecciones-cinta")
         card.tap()
         let oscar = app.buttons["repisa-oscar"]
         XCTAssertTrue(oscar.waitForExistence(timeout: 12))
@@ -57,8 +127,28 @@ final class ExploreDirectoryUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 6))
     }
 
+    func testCatalogPagesShowReadableCardsAndOpenTheirContent() {
+        let destinations = [
+            ("Plataformas", "directory-platform-netflix", "platform-spotlight"),
+            ("Géneros", "directory-genre-accion", "genre-spotlight"),
+            ("Estudios", "directory-studio-10342", "title-link")
+        ]
+        for (name, tile, content) in destinations {
+            jump(to: name)
+            let card = app.buttons[tile].firstMatch
+            XCTAssertTrue(card.waitForHittable(timeout: 12), name)
+            capture(name)
+            card.tap()
+            XCTAssertTrue(card.waitForNonExistence(timeout: 8), name)
+            XCTAssertTrue(app.buttons[content].firstMatch.waitForExistence(timeout: 18), name)
+            capture(name + "-dentro")
+            back()
+            XCTAssertTrue(card.waitForHittable(timeout: 8), name)
+            back()
+        }
+    }
+
     func testDirectoryRoundTrip() {
-        XCTAssertTrue(app.buttons["paraTi-walk-mosaic"].waitForExistence(timeout: 24))
         let reminder = app.descendants(matching: .any)["rating-reminder"].firstMatch
         XCTAssertTrue(reminder.waitForExistence(timeout: 8))
         capture("P12-arriba")
@@ -80,7 +170,9 @@ final class ExploreDirectoryUITests: XCTestCase {
         capture("P12-portada")
         let layout = app.buttons["explore-layout"].firstMatch
         XCTAssertTrue(layout.waitForExistence(timeout: 4))
+        XCTAssertTrue(layout.label.contains("Ver carruseles"))
         layout.tap()
+        XCTAssertTrue(layout.label.contains("Ver cuadrícula"))
         XCTAssertTrue(left.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["showcase-all"].firstMatch.waitForExistence(timeout: 6))
         layout.tap()

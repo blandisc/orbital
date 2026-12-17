@@ -14,6 +14,7 @@ struct ListGridView: View {
     @State private var editing = false
     @State private var adding = false
     private var model: ParaTiModel { observer.model }
+    private var personal: Bool { ["watchlist", "mine", ForYou.favoritesList].contains(shelfID) || shelfID.hasPrefix("list:") || shelfID.hasPrefix("lb:") }
     private var editable: Bool { TitleActions.isEditable(listID: shelfID) && env.services.trakt?.linked == true }
 
     private func poster(_ s: Suggestion, _ plan: ShelfPlan, width: CGFloat) -> some View {
@@ -45,7 +46,8 @@ struct ListGridView: View {
                     if plan.style != .plain, let logo = plan.list.logo {
                         DSPageHeader(style: .inside(plan.title), title: shelfTitle(plan), detail: shelfMeta(plan)) { DSPlatformLogo(url: logo) }
                     } else {
-                        DSPageHeader(style: .inside(plan.title), title: shelfTitle(plan), detail: shelfMeta(plan)) { EmptyView() }
+                        let detail = personal ? Text(verbatim: shelfID.hasPrefix("lb:") ? "Letterboxd" : "Trakt") : shelfMeta(plan)
+                        DSPageHeader(style: personal ? .inside(long: true) : .inside(plan.title), title: shelfTitle(plan), detail: detail) { EmptyView() }
                     }
                     let items = model.items(for: plan)
                     if items.isEmpty && !model.isLoading(shelf: plan) && !env.isOnline {
@@ -70,7 +72,7 @@ struct ListGridView: View {
             }
         }
         .scrollEdgeEffectStyle(.hard, for: .top)   // el título flota: lo de debajo se tapa (en la Mac el borde suave no se nota)
-        .listInside(title: shelf.map(shelfTitle) ?? Text(verbatim: ""), art: shelf.map { ListInsideArt.pick(model.items(for: $0)) } ?? nil)   // LI-A, como la TV
+        .listInside(title: shelf.map(shelfTitle) ?? Text(verbatim: ""), art: personal ? nil : shelf.flatMap { ListInsideArt.pick(model.items(for: $0)) })   // LI-A, como la TV
     }
 
     private var shelf: ShelfPlan? { model.shelves.first { $0.id == shelfID } }
@@ -108,10 +110,12 @@ struct PlatformRankingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 // LI-A: su logo grande con su brillo, su nombre en letra de título y de dónde sale el ranking.
-                DSPageHeader(style: .inside(hub.name), title: Text(verbatim: hub.name), detail: current.map { rankingSource($0) }) {
+                DSPageHeader(style: .row, title: Text(verbatim: hub.name), detail: current.map { rankingSource($0) }) {
                     PlatformLogoTile(url: hub.logo, name: hub.name, size: DS.PlatformFan.headerLogo, radius: DS.Radius.lg, tint: tint,
                                      glow: DS.PlatformFan.headerGlow)
                 }
+                .padding(.horizontal, DS.Space.gutter)
+                .padding(.top, DS.Layout.screenTop)
                 .exploreHeader(.ranking, film: nil)
                 // Películas · Series: el filtro de toda la app.
                 if kinds.count > 1 {
@@ -127,7 +131,9 @@ struct PlatformRankingsView: View {
                                     sourceName(src).recipe(.labelLarge, color: src == current.source ? DS.text : DS.textMuted)
                                     Capsule().fill(src == current.source ? tint : .clear).frame(height: DS.PlatformFan.tabUnderline)
                                 }
-                                .fixedSize()
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(minHeight: DS.Size.touchTarget)
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(src == current.source ? .isSelected : [])

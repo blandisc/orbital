@@ -105,6 +105,36 @@ final class DuoHomeBarUITests: XCTestCase {
         XCTAssertGreaterThan(profile.frame.midX, remote.frame.maxX, file: file, line: line)
     }
 
+    func testConsoleNoticeTogglesHelpAndRetainsRetry() {
+        app.terminate()
+        app.launchArguments += ["-demo-down", "orbital"]
+        app.launch()
+        let help = app.buttons["degraded-help"].firstMatch
+        XCTAssertTrue(help.waitForHittable(timeout: 32))
+        let impact = app.staticTexts["El control y el envío a la TV están en pausa."].firstMatch
+        XCTAssertTrue(impact.exists)
+        let detail = app.staticTexts["Qué revisar en tu consola"].firstMatch
+        func capture(_ name: String) {
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        XCTAssertFalse(detail.exists)
+        capture("Aviso-compacto")
+        help.tap()
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Puedes seguir explorando y ver tus descargas."].exists)
+        capture("Aviso-con-ayuda")
+        help.tap()
+        XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
+        let retry = app.buttons["degraded-action"].firstMatch
+        XCTAssertTrue(retry.isHittable)
+        XCTAssertGreaterThanOrEqual(retry.frame.height, 43.5, "el área de toque se conserva aunque la cápsula se vea más baja")
+        retry.tap()
+        XCTAssertTrue(help.waitForHittable(timeout: 30))
+    }
+
     func testTheAvatarOpensSettings() {
         let profile = app.buttons["Ajustes"].firstMatch
         XCTAssertTrue(profile.waitForExistence(timeout: 30))

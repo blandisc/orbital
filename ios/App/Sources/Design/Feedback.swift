@@ -90,59 +90,180 @@ struct DSDegradedNotice: View {
     /// «Reintentar» recién tocado: la ruedita en su lugar un momento, para que se note que fue a buscar (antes no pasaba nada
     /// visible; si contesta, el aviso se va solo).
     @State private var retrying = false
+    @State private var showsHelp = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var isConsoleDown: Bool { state == .down(.orbital) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s2) {
-            // NC-A (Fer, 11 dic 2026: «pule el aviso de que tu Orbital no contesta»): el ícono en su círculo de color, el título
-            // como título (antes una etiqueta chica de color) y «Descartar» como ✕ en la esquina, no una cápsula más.
-            HStack(alignment: .top, spacing: DS.Space.s2) {
-                Image(systemName: state.symbol).font(DS.TextRecipe.label.font).foregroundStyle(color)
-                    .frame(width: DS.Notice.badge, height: DS.Notice.badge)
-                    .background(Circle().fill(color.opacity(DS.Notice.badgeTint)))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: DS.Space.s1) {
-                    Text(verbatim: state.title(text, service: service)).recipe(.cardTitle)
-                    Text(verbatim: state.detail(text, service: service)).recipe(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if let dismiss {
-                    DSIconButton(symbol: "xmark", label: "Descartar", size: .small, action: dismiss).accessibilityIdentifier("degraded-dismiss")
-                }
-            }
-            HStack(spacing: DS.Space.s2) {
-                Button { tapped(act, isRetry: state.action == .retry) } label: {
-                    if retrying, state.action == .retry { Label { Text(verbatim: text("Buscando…")) } icon: { DSSpinner(small: true) } }
-                    else { Label(text(state.actionTitle), systemImage: actionSymbol) }
-                }
-                .accessibilityIdentifier("degraded-action")
-                // Sin internet la salida es Descargas; reintentar va al lado (la red pudo volver).
-                if state.action != .retry, let retry {
-                    Button { tapped(retry, isRetry: true) } label: {
-                        if retrying { Label { Text(verbatim: text("Buscando…")) } icon: { DSSpinner(small: true) } }
-                        else { Label(text("Reintentar"), systemImage: "arrow.clockwise") }
-                    }
-                    .accessibilityIdentifier("degraded-retry")
-                }
-            }
-            .disabled(retrying)
-            .dsGlassButton().dsControlSize(.small)
-            .padding(.leading, DS.Notice.badge + DS.Space.s2)   // bajo el texto, no bajo el ícono
+        Group {
+            if isConsoleDown { consoleCard }
+            else { serviceCard }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(DS.Space.s4)
-        .dsCard(translucent: true)
-        // El Duo abierto y acostado: la tarjeta en la mitad izquierda; su texto ya no cruza el pliegue (30 nov 2026).
+        // La tarjeta no cruza el pliegue del Duo acostado.
         .frame(maxWidth: DS.Fold.splits ? DS.Fold.half : .infinity, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("degraded-notice")
     }
 
+    private var title: Text { Text(verbatim: state.title(text, service: service)) }
+
+    private var badge: some View {
+        Image(systemName: state.symbol).font(DS.TextRecipe.label.font).foregroundStyle(color)
+            .frame(width: DS.Notice.badge, height: DS.Notice.badge)
+            .background(Circle().fill(color.opacity(DS.Notice.badgeTint)))
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var dismissButton: some View {
+        if let dismiss {
+            DSIconButton(symbol: "xmark", label: "Descartar", size: .small, action: dismiss)
+                .accessibilityIdentifier("degraded-dismiss")
+        }
+    }
+
+    private var consoleCard: some View {
+        VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+            HStack(alignment: .center, spacing: DS.Space.s2) {
+                badge
+                title.recipe(.cardTitle).accessibilityAddTraits(.isHeader)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                dismissButton
+            }
+            VStack(alignment: .leading, spacing: DS.Layout.insideHeading) {
+                Text("El control y el envío a la TV están en pausa.")
+                    .recipe(.footnote, color: DS.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                actionStack { consoleActions }
+            }
+            if showsHelp {
+                VStack(alignment: .leading, spacing: DS.Space.s4) {
+                    Divider().accessibilityHidden(true)
+                    consoleHelp
+                }
+                .transition(.opacity)
+            }
+        }
+        .padding(DS.Space.s4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
+            ZStack {
+                shape.fill(DS.surface)
+                shape.fill(LinearGradient(colors: [DS.warning.opacity(DS.Notice.surfaceTint), .clear],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+                shape.strokeBorder(DS.hairline, lineWidth: DS.Stroke.hairline)
+            }
+        }
+    }
+
+    private var serviceCard: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s2) {
+            HStack(alignment: .top, spacing: DS.Space.s2) {
+                badge
+                VStack(alignment: .leading, spacing: DS.Layout.insideHeading) {
+                    title.recipe(.cardTitle).accessibilityAddTraits(.isHeader)
+                    Text(verbatim: state.detail(text, service: service)).recipe(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                dismissButton
+            }
+            actionStack { serviceActions }
+                .dsGlassButton().dsControlSize(.small)
+                .padding(.leading, DS.Notice.badge + DS.Space.s2)
+        }
+        .padding(DS.Space.s4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .dsCard(translucent: true)
+    }
+
+    private func actionStack<Actions: View>(@ViewBuilder _ actions: () -> Actions) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: DS.Space.s4) { actions() }.fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: DS.Space.s2, content: actions)
+        }
+    }
+
+    @ViewBuilder private var actionLabel: some View {
+        if retrying, state.action == .retry {
+            Label { Text(verbatim: text("Buscando…")) } icon: { DSSpinner(small: true) }
+        } else {
+            Label(text(state.actionTitle), systemImage: actionSymbol)
+        }
+    }
+
+    private var primaryAction: some View {
+        Button { tapped(act, isRetry: state.action == .retry) } label: { actionLabel }
+            .disabled(retrying && state.action == .retry)
+            .accessibilityIdentifier("degraded-action")
+    }
+
+    @ViewBuilder private var consoleActions: some View {
+        Button { tapped(act, isRetry: true) } label: {
+            actionLabel
+                .font(DS.TextRecipe.label.font)
+                .foregroundStyle(DS.text)
+                .padding(.horizontal, DS.Space.s2)
+                .padding(.vertical, DS.Layout.insideHeading)
+                .background(DS.warning.opacity(DS.Notice.surfaceTint), in: Capsule())
+                .overlay(Capsule().strokeBorder(DS.hairline, lineWidth: DS.Stroke.hairline))
+                .frame(minWidth: DS.Size.touchTarget, minHeight: DS.Size.touchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(DSPressStyle())
+        .disabled(retrying)
+        .accessibilityIdentifier("degraded-action")
+        Button {
+            withAnimation(DS.Motion.base(reduceMotion)) { showsHelp.toggle() }
+        } label: {
+            HStack(spacing: DS.Space.s1) {
+                if showsHelp { Text("Ocultar ayuda") } else { Text("Ver ayuda") }
+                Image(systemName: showsHelp ? "chevron.up" : "chevron.down").accessibilityHidden(true)
+            }
+            .font(DS.TextRecipe.label.font)
+            .frame(minHeight: DS.Size.touchTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("degraded-help")
+    }
+
+    @ViewBuilder private var serviceActions: some View {
+        primaryAction
+        // Sin internet la salida es Descargas; reintentar va al lado (la red pudo volver).
+        if state.action != .retry, let retry {
+            Button { tapped(retry, isRetry: true) } label: {
+                if retrying { Label { Text(verbatim: text("Buscando…")) } icon: { DSSpinner(small: true) } }
+                else { Label(text("Reintentar"), systemImage: "arrow.clockwise") }
+            }
+            .disabled(retrying)
+            .accessibilityIdentifier("degraded-retry")
+        }
+    }
+
+    private var consoleHelp: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s4) {
+            helpItem("En tu iPhone", detail: "Puedes seguir explorando y ver tus descargas.")
+            helpItem("Qué revisar en tu consola", detail: "Comprueba que esté encendida y conectada a internet. Luego toca Reintentar. Puede estar en otra red.")   // edición: solo para .down(.orbital), requiere una consola conectada a la cuenta
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("degraded-details")
+    }
+
+    private func helpItem(_ title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: DS.Layout.insideHeading) {
+            Text(title).recipe(.label).accessibilityAddTraits(.isHeader)
+            Text(detail).recipe(.footnote, color: DS.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private func tapped(_ action: () -> Void, isRetry: Bool) {
+        if isRetry { retrying = true }
         action()
         guard isRetry else { return }
-        retrying = true
         Task { _ = await Task.nap(for: DS.Notice.retryFeedback); retrying = false }
     }
 

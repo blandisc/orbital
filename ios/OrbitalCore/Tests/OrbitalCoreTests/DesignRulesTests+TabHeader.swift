@@ -10,7 +10,7 @@ extension DesignRulesTests {
         let roots = ["HomeHeader.swift", "HomeView+BarHeader.swift", "BrowseView.swift", "ListsView.swift", "GamesHome.swift"]
         for name in roots {
             let text = try XCTUnwrap(files.first { $0.name == name }, "falta \(name)").lines.joined(separator: "\n")
-            XCTAssertTrue(text.contains("ProfileButton(") || text.contains("HeaderTrailing("), "\(name): la pestaña lleva tu foto arriba a la derecha (`HeaderTrailing`, EN-B)")
+            XCTAssertTrue(text.contains("HeaderTrailing(") || text.contains("HeaderActionsToolbar("), "\(name): la pestaña lleva tu foto arriba a la derecha (`HeaderTrailing`, EN-B)")
             // Un engrane solo lleva a Ajustes mismos (un aviso vacío con «Abrir Ajustes»), nunca a ajustes propios de la pestaña.
             let gears = text.components(separatedBy: "\n").filter { $0.contains("systemImage: \"gearshape\")") && !$0.contains("SettingsRoute()") }
             XCTAssertEqual(gears, [], "\(name): sin engrane propio; sus ajustes van en Ajustes")
@@ -29,6 +29,32 @@ extension DesignRulesTests {
         // Ajustes › Juegos existe solo donde está la pestaña Juegos.
         let settings = try XCTUnwrap(files.first { $0.name == "SettingsView.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(settings.contains("if GamesTab.isOn {\n                SettingsLink(.games)"), "el renglón «Juegos» solo con la pestaña Juegos")
+    }
+
+    func testExploreDirectoryAndHeaderShareOneSystem() throws {
+        let files = try sources(["Screens", "Design"])
+        func file(_ name: String) throws -> String {
+            try XCTUnwrap(files.first { $0.name == name }, name).lines.joined(separator: "\n")
+        }
+        let groups = try file("CollectionsView.swift")
+        let screen = try file("ListsView.swift")
+        let cover = try file("ExploreDirectory.swift")
+        XCTAssertTrue(groups.contains("platforms, genres, studios, awards, years, seasons, collections"))
+        XCTAssertEqual(screen.components(separatedBy: "CollectionSection.directory.filter(isShown)").count, 3)
+        XCTAssertTrue(screen.contains("CollectionSection.allCases.filter(isShown)"))
+        XCTAssertTrue(screen.contains("onOpenDirectory(ExploreDestination(section: section))"))
+        XCTAssertTrue(try file("RootView.swift").contains("ParaTiView(onOpenDirectory: { paths[1].append($0) })"))
+        XCTAssertTrue(cover.contains("ForEach(entries.filter { $0 != .collections }, id:"))
+        XCTAssertTrue(cover.contains("if entries.contains(.collections)") && cover.contains("horizontal: !type.isAccessibilitySize"))
+        XCTAssertTrue(screen.contains("ShelfStack(lazy: Self.lazyShelves, spacing: DS.Layout.betweenSections)"))
+        for root in ["HomeView.swift", "LibraryHome.swift", "PersonView.swift"] {
+            XCTAssertTrue(try file(root).contains("spacing: DS.Layout.betweenSections"), root)
+        }
+        let chapter = try file("ExploreWeekly.swift")
+        XCTAssertTrue(chapter.contains("DS.Layout.insideHeading"))
+        let journey = try file("JourneyBand.swift")
+        XCTAssertTrue(journey.contains("Seguir otra pista"))
+        XCTAssertFalse(journey.contains("JourneyReason"))
     }
 
     /// Toda pestaña enseña su título grande en reposo, igual que las demás (Fernando, 4 dic 2026: «en Juegos no sale el título

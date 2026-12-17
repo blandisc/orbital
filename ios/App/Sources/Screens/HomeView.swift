@@ -111,11 +111,12 @@ struct HomeView: View {
     private func spotlightPart(_ model: HomeModel) -> some View {
         let items = spotlightItems(model)
         let index = min(heroSlot ?? 0, max(0, items.count - 1))
-        let nearby = Array(items.dropFirst(max(0, index - 1)).prefix(DS.Size.heroPrefetch))
+        let firstNearby = max(0, index - 1)
+        let nearby = Array(items.dropFirst(firstNearby).prefix(DS.Size.heroPrefetch))
         let logos = nearby.map { titleName.logo($0.logo, for: $0.title, id: $0.imdb, kind: $0.kind) }
         return spotlightCarousel(model).perfTag("home.hero")
             .task(id: nearby.map(\.wide) + logos.map { $0 ?? "" }) {
-                await HomeHeroSlide.warm(nearby, logos: logos, current: items.indices.contains(index) ? items[index].wide : nil) {
+                await HomeHeroSlide.warm(nearby, logos: logos, currentIndex: index - firstNearby) {
                     env.ui.homeReady = true
                 }
             }
@@ -222,7 +223,7 @@ struct HomeView: View {
         }
     }
     /// Tablero (`HomeBoard`) o cine: la ventana acostada y ancha, sin letra de accesibilidad.
-    private var board: Bool { HomeBoard.isOn(typeSize) }
+    var board: Bool { HomeBoard.isOn(typeSize) }
 
     var body: some View {
         let _ = BodyCount.tick("home", why: Self._printChanges)   // V9: cuántas veces se pinta y por qué (`-perf-bodies`, `-perf-why`)
@@ -276,7 +277,6 @@ struct HomeView: View {
             HomeHeader(kind: Binding(get: { model.spotlightKind ?? "" }, set: { model.spotlightKind = $0.isEmpty ? nil : $0 }),
                        collapsed: collapsed,
                        showsRemote: showsRemote,
-                       remote: { openRemote?() },
                        avatar: look.avatar)
         } }
         .titleDestinations()
@@ -387,10 +387,6 @@ struct HomeView: View {
         }
     }
 
-    /// Los puntos de la portada van dentro de ella (no en su renglón) en pantalla ancha y táctil, sin tablero ni el Duo a medio
-    /// abrir. Con puntero (Mac) el clic sobre la portada se lo quedaba ella y abría la ficha (22 nov 2026): ahí siguen abajo.
-    private var dotsInHero: Bool { !ThisDevice.isMac && !board && !HomeBoard.duo }
-
     private func heroScroller(_ items: [Suggestion], index: Int) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {   // recorta: carrusel de página completa (lo de al lado no debe asomar) · sin flechas: página completa
             LazyHStack(spacing: 0) {
@@ -408,6 +404,7 @@ struct HomeView: View {
         .overlay(alignment: .bottom) {
             if !WindowMetrics.roomy {
                 PageDots(count: items.count, index: index)
+                    .onArt()
                     .padding(.bottom, heroOverlap + DS.Space.s2)
                     .allowsHitTesting(false)   // tocar los puntos no abre la ficha
             }
@@ -417,6 +414,7 @@ struct HomeView: View {
         .overlay(alignment: .bottomTrailing) {
             if WindowMetrics.roomy && dotsInHero {
                 PageDots(count: items.count, index: index) { i in withAnimation(DS.Motion.smooth(reduceMotion)) { heroSlot = i } }
+                    .onArt()
                     .padding(.trailing, DS.Space.gutter - DS.Space.s2)   // la orilla del texto (la flecha trae su aire)
                     .padding(.bottom, heroOverlap + DS.Space.s4 + DS.Space.s2)   // centrados con «Ver» (el mismo aire abajo que el texto)
             }

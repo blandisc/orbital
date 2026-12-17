@@ -10,6 +10,7 @@ extension Motor {
 
     /// Solo los títulos que ya recibió el perfil. Las etiquetas aportan motivos, nunca permisos.
     public struct Journey: Sendable {
+        public static let sceneLimit = 4
         public struct Scene: Equatable, Sendable {
             public let topic: String, ids: [String]
             public var index: Int
@@ -84,12 +85,14 @@ extension Motor {
             func priority(_ tag: String) -> (Int, Int, Int, Int, UInt64, String) {
                 let ids = groups[tag] ?? []
                 let level = tag.hasPrefix("decade:") ? 2 : tag.hasPrefix("genre:") ? 1 : 0
-                return (tag == old?.topic ? 1 : 0, visits[tag, default: 0], ids.allSatisfy(recent.contains) ? 1 : 0, level, Motor.fnvOrder(turn, tag), tag)
+                let scenePriority = ids.count < Self.sceneLimit ? level + 3 : level
+                return (tag == old?.topic ? 1 : 0, visits[tag, default: 0], ids.allSatisfy(recent.contains) ? 1 : 0,
+                        scenePriority, Motor.fnvOrder(turn, tag), tag)
             }
             guard let tag = groups.keys.filter({ (groups[$0]?.count ?? 0) >= 3 }).min(by: { priority($0) < priority($1) }),
                   var pool = groups[tag] else { return nil }
             var picks = [String]()
-            while picks.count < 6, !pool.isEmpty {
+            while picks.count < Self.sceneLimit, !pool.isEmpty {
                 let decades = Set(picks.compactMap { titles[$0]?.year.map { $0 / 10 } })
                 let formats = Set(picks.compactMap { titles[$0]?.kind })
                 func score(_ id: String) -> (Int, Int, Int, Int, UInt64, String) {
@@ -126,7 +129,11 @@ extension Motor {
         }
         public mutating func follow(_ choice: Choice) {
             guard let topic = choice.topic, branches().contains(choice) else { return }
-            path.append(Scene(topic: topic, ids: [choice.imdb], index: 0))
+            let exclusions = Set(path.flatMap(\.ids)).union(skipped).union([choice.imdb])
+            let others = topics.keys.filter { !exclusions.contains($0) && topics[$0]?.contains(topic) == true }.sorted {
+                (fatigue[$0] ?? 0, Motor.fnvOrder(turn, $0), $0) < (fatigue[$1] ?? 0, Motor.fnvOrder(turn, $1), $1)
+            }
+            path.append(Scene(topic: topic, ids: [choice.imdb] + others.prefix(Self.sceneLimit - 1), index: 0))
         }
         public mutating func back() { if path.count > 1 { path.removeLast() } }
         public mutating func reshuffle() {

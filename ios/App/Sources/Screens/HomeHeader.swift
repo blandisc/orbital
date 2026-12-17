@@ -10,7 +10,6 @@ struct HomeHeader: View {
     @Binding var kind: String
     let collapsed: Bool
     let showsRemote: Bool
-    let remote: () -> Void
     let avatar: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var kindOpen = false
@@ -49,7 +48,7 @@ struct HomeHeader: View {
             // de que la pastilla se recogió: nunca se enciman. En un iPhone chico (SE) ni tu foto cabe junto al selector
             // abierto: se va del todo y regresa al elegir.
             if !(kindOpen && WindowMetrics.column.width < DS.KindPill.narrowScreen) {
-            capsule
+            HeaderTrailing(showsRemote: showsRemote && !kindOpen, avatar: avatar, remoteID: "home-remote")
                 // Lo apagado siempre con un fundido; el lugar que cede, con `fold` (con «Reducir movimiento», de una vez, igual
                 // que la pastilla: si una se acomoda al instante y la otra despacio, se enciman).
                 .animation(DS.Motion.fade) { $0.opacity(kindOpen ? DS.Opacity.dimmed : 1) }
@@ -79,38 +78,5 @@ struct HomeHeader: View {
         return .asymmetric(insertion: shrink.animation(fold.delay(DS.KindPill.returnDelay)), removal: shrink.animation(fold))
     }
 
-    /// La cápsula (el control y tu foto, que abre Ajustes) más pegada a la orilla en el iPhone: aprovecha mejor el renglón
-    /// (Fernando, 28 nov 2026: «pegas ajustes un poquito más a la derecha»). iPad y Mac, con el margen de siempre.
-    static var trailingAir: CGFloat { WindowMetrics.phoneLayout ? DS.Space.s2 : DS.Space.gutter }
-
-    /// El aire a la izquierda de la cápsula: con el control, el suyo; con tu foto sola, el mismo que a la derecha.
-    static func leadingAir(remote: Bool) -> CGFloat { remote ? DS.Space.s4 : DS.Space.s1 }
-
-    /// La cápsula: el control y tu foto (se hace a un lado mientras eliges en el selector, SX1).
-    private var capsule: some View {
-        HStack(spacing: 0) {
-            if showsRemote {
-                // Mientras eliges, el control se pliega con la cápsula (su ancho y su aire bajan a cero al mismo paso): antes
-                // se quitaba y, apagándose, quedaba un instante encima de tu foto.
-                // OI-1: el aire de la cápsula alrededor del ícono también es el botón (sin mover el dibujo), para atinarle con el dedo.
-                Button(action: remote) {
-                    Image(systemName: "av.remote").font(DS.TextRecipe.section.font)   // como el menú de Explorar en su cápsula: cabe con aire (23 nov 2026)
-                        .dsGrowTouch()
-                }
-                    .accessibilityLabel(Text("Control de tu Orbital")).accessibilityIdentifier("home-remote")
-                    .opacity(kindOpen ? 0 : 1)
-                    .frame(width: kindOpen ? 0 : nil, alignment: .leading)
-                    .clipped()
-                    .padding(.trailing, kindOpen ? 0 : DS.Space.s6)   // aire entre el control y tu foto, como el menú y tu foto en Explorar (23 nov 2026)
-                    .accessibilityHidden(kindOpen)
-            }
-            ProfileButton(avatar: avatar)
-        }
-        .buttonStyle(.plain).foregroundStyle(DS.text)
-        // El control con aire a su izquierda; tu foto, a la misma distancia de la orilla que de arriba. Sola (la TV reproduce y el
-        // control vive abajo, o mientras eliges), el mismo aire a los dos lados: antes sobraba a la izquierda (Fernando, 25 nov 2026).
-        .padding(.leading, Self.leadingAir(remote: showsRemote && !kindOpen)).padding(.trailing, DS.Space.s1)
-        .frame(height: DS.Size.touchTarget)   // SZ1: del alto de los demás selectores (44), no más
-        .macTopGlass(Capsule())   // el vidrio del renglón de arriba, como las pestañas y «Buscar» (en el iPhone, el de siempre)
-    }
+    static var trailingAir: CGFloat { DS.Space.gutter }
 }

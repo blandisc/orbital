@@ -40,7 +40,10 @@ final class IPhoneUnchangedUITests: XCTestCase {
         }
         XCTAssertTrue(waitUntil { foregroundTitle() != nil })
         let first = foregroundTitle()?.label
-        shot("inicio-carrusel")
+        let capture = XCTAttachment(screenshot: app.screenshot())
+        capture.name = "Inicio-carrusel"
+        capture.lifetime = .keepAlways
+        add(capture)
         let window = app.windows.firstMatch
         let left = window.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.28))
         let right = window.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.28))

@@ -214,7 +214,9 @@ extension DesignRulesTests {
         // El renglón de arriba (pestañas, «Buscar», tu foto, el campo de Buscar) es de vidrio con tinte en vez de base (24 nov 2026).
         let strip = try XCTUnwrap(files.first { $0.name == "MacTabStrip.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(strip.contains(".regular.tint(DS.Mac.topGlassTint)"), "el vidrio de arriba lleva su tinte en la Mac")
-        XCTAssertGreaterThanOrEqual(strip.components(separatedBy: ".macTopGlass(Capsule())").count - 1, 4, "pestañas, «Buscar», lo de la derecha y el campo van de vidrio")
+        let actions = try XCTUnwrap(files.first { $0.name == "Shared.swift" }).lines.joined(separator: "\n")
+        XCTAssertGreaterThanOrEqual(strip.components(separatedBy: ".macTopGlass(Capsule())").count - 1, 3, "pestañas y ambas entradas de buscar van de vidrio")
+        XCTAssertTrue(actions.contains(".macTopGlass(Capsule())"), "los controles comparten el mismo vidrio")
         let filters = try XCTUnwrap(files.first { $0.name == "Filters.swift" }).lines.joined(separator: "\n")
         XCTAssertTrue(filters.contains("static var variant: SymbolVariants { ThisDevice.isMac ? .none : .fill }"), "En la Mac los íconos del tipo van de línea")
     }

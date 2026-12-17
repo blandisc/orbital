@@ -157,6 +157,7 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
     /// (el pie de un póster cuenta): del título a lo suyo, entre subsecciones, entre secciones y al pie.
     /// Arriba de cada pantalla, `titleToContent`. `DesignRulesTests.testScreensKeepTheLayoutRhythm` revisa que el primer contenedor de cada pantalla los use.
     enum Layout {
+        static let insideHeading = Space.s1
         static let titleToContent = Space.s2, betweenSubsections = Space.s6, betweenSections = Space.s8, screenBottom = Space.s16
         static let screenTop = Space.s2
     }
@@ -396,7 +397,7 @@ dark: String, light: String, highDark: String? = nil, highLight: String? = nil, 
     enum PlatformBadge { static let logo: CGFloat = 16, logoRadius = Radius.logo(16) }
     /// El aviso de algo que no contesta (`DSDegradedNotice`, NC-A): el círculo de su ícono, lo que se tiñe de su color y cuánto
     /// dura «Buscando…» al reintentar (si contesta antes, el aviso se va).
-    enum Notice { static let badge: CGFloat = 36, badgeTint = 0.16; static let retryFeedback: Duration = .milliseconds(1400) }
+    enum Notice { static let badge: CGFloat = 36, badgeTint = 0.16, surfaceTint = 0.08; static let retryFeedback: Duration = .milliseconds(1400) }
     enum Brand {
         /// LT-B: los títulos en Sora (la del logo) y el texto en Inter (la de la TV).
         static let titleFace = "Sora-SemiBold", textFace = "Inter"

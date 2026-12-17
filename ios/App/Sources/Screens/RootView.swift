@@ -324,8 +324,8 @@ struct MainTabs: View {
     private var homeStack: some View { NavigationStack(path: $paths[0]) { HomeView() }.tint(DS.primary).macHidesTabBar().ratingReminderRoom().tracksBarsTop() }
     private var exploreStack: some View {
         NavigationStack(path: $paths[1]) {
-            // Colecciones (la repisa): la tarjeta de Para ti empuja `RepisaRoute`; un título abre su ficha en la misma pila.
-            ParaTiView()
+            // El índice y las tarjetas usan la misma pila por valor, también al abrir un catálogo y luego una ficha.
+            ParaTiView(onOpenDirectory: { paths[1].append($0) })
                 .navigationDestination(for: RepisaRoute.self) { _ in RepisaView { paths[1].append($0) } }
                 .navigationDestination(for: RepisaCollectionRoute.self) { r in RepisaCollectionView(id: r.id) { paths[1].append($0) } }
                 .navigationDestination(for: WatchingRoute.self) { _ in WatchingView { paths[1].append($0) } }   // Lo que ves

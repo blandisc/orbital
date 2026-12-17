@@ -21,6 +21,7 @@ struct StudioBrand: View {
     let id: Int
     let name: String
     let logo: String?
+    var showsNameFallback = true
 
     private var address: URL? {
         if let logo, let url = URL(string: logo), url.scheme == "https" { return url }
@@ -46,8 +47,12 @@ struct StudioBrand: View {
         .accessibilityHidden(true)
     }
 
-    private var fallback: some View {
-        Text(verbatim: name).recipe(.cardTitle, color: DS.paper).multilineTextAlignment(.center)
-            .lineLimit(2).minimumScaleFactor(DS.Size.statScale)
+    @ViewBuilder private var fallback: some View {
+        if showsNameFallback {
+            Text(verbatim: name).recipe(.cardTitle, color: DS.paper).multilineTextAlignment(.center)
+                .lineLimit(2).minimumScaleFactor(DS.Size.statScale)
+        } else {
+            Image(systemName: "film.stack").font(DS.TextRecipe.section.font).foregroundStyle(DS.paper)
+        }
     }
 }

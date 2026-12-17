@@ -8,9 +8,9 @@ struct JourneyBand: View {
     let reveal: () -> Void
     let fallback: [Suggestion]
     let eyebrow: Text
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(AppEnvironment.self) private var env
     @Environment(\.titleName) private var titleName
-    @Environment(\.dynamicTypeSize) private var type
     @State private var comparing = false
     @State private var sceneVisible = false
     private var session: ExplorationSession { model.exploration }
@@ -50,8 +50,8 @@ struct JourneyBand: View {
                     }
                     .padding(DS.Space.gutter)
                 } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        AtmosphereBand(items: items, eyebrow: Text("Para ti"), title: label(s.topic, in: j), selection: binding)
+                    VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                        AtmosphereBand(items: items, eyebrow: Text("Para ti"), title: label(s.topic, in: j), selection: binding, detail: facts(current))
                             .onChange(of: [s.topic] + s.ids) { _, _ in
                                 if sceneVisible { model.shownInJourney(s.ids, topic: s.topic) }
                             }
@@ -63,11 +63,8 @@ struct JourneyBand: View {
                                     model.shownInJourney(items.map(\.imdb), topic: s.topic)
                                 }
                             }
-                        VStack(alignment: .leading, spacing: DS.Space.s4) {
+                        VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
                             controls(j, current)
-                            if let line = JourneyReason.text(current, language: env.language) {
-                                Text(verbatim: line).recipe(.secondary).fixedSize(horizontal: false, vertical: true)
-                            }
                             paths(j)
                         }
                         .padding(.horizontal, DS.Space.gutter)
@@ -98,7 +95,7 @@ struct JourneyBand: View {
                             .frame(width: DS.Poster.nowPlayingWidth).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: DS.Space.s1) {
                             Text(verbatim: titleName(item.title, id: item.imdb, kind: item.kind)).recipe(.cardTitle)
-                            facts(item)
+                            facts(item)?.recipe(.data, color: DS.textMuted)
                         }
                         .multilineTextAlignment(.leading)
                         Spacer()
@@ -123,13 +120,15 @@ struct JourneyBand: View {
         }
     }
 
-    private func facts(_ item: Suggestion) -> some View {
-        Text(verbatim: factStrings(item, language: env.language).first ?? "").recipe(.data, color: DS.textMuted)
+    private func facts(_ item: Suggestion) -> Text? {
+        factStrings(item, language: env.language).first.map { Text(verbatim: $0) }
     }
 
     private func controls(_ j: Motor.Journey, _ item: Suggestion) -> some View {
         let pinned = j.finalists.contains(item.motorID)
-        return HStack(spacing: DS.Space.s2) {
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s2))
+            : AnyLayout(HStackLayout(spacing: DS.Space.s2))
+        return layout {
             if j.path.count > 1 {
                 DSIconButton(symbol: "chevron.backward", label: "Volver al recorrido", size: .selector, steady: true) { session.journey?.back() }
                     .accessibilityIdentifier("journey-back")
@@ -146,8 +145,8 @@ struct JourneyBand: View {
                     }
                     .frame(minHeight: DS.Space.s6)
                 }.dsPrimaryButton(size: .regular).accessibilityIdentifier("journey-compare")
-            } else { facts(item) }
-            Spacer(minLength: 0)
+            }
+            if !type.isAccessibilitySize { Spacer(minLength: 0) }
             DSIconButton(asset: "Discovery/" + "orbit-mix", label: "Otra selección", size: .selector, steady: true) { session.journey?.reshuffle() }
                 .accessibilityIdentifier("journey-mix")
             DSMoreMenu(selector: true) {
@@ -160,37 +159,33 @@ struct JourneyBand: View {
 
     @ViewBuilder private func paths(_ j: Motor.Journey) -> some View {
         let choices = j.branches()
-        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: DS.Space.s4)) : AnyLayout(HStackLayout(alignment: .top, spacing: DS.Space.s4))
         if choices.isEmpty {
             Button("Mosaico") { model.mode = .mosaic }.dsSecondaryButton()
         } else {
-            layout {
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                Text("Seguir otra pista").recipe(.cardTitle).accessibilityAddTraits(.isHeader)
                 ForEach(Array(choices.enumerated()), id: \.element.imdb) { index, choice in
                     if let item = j.titles[choice.imdb], let topic = choice.topic {
-                        Button { session.journey?.follow(choice) } label: {
-                            VStack(alignment: .leading, spacing: DS.Space.s1) {
-                                PosterView(url: item.wide.isEmpty ? item.poster : item.wide, title: titleName(item.title, id: item.imdb, kind: item.kind), aspect: DS.Poster.stillAspect, bleed: true, fallback: item.poster)
-                                    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
-                                    .accessibilityHidden(true)
-                                    .overlay(alignment: .bottomLeading) {
-                                        SceneMark(item: item, name: titleName(item.title, id: item.imdb, kind: item.kind))
-                                            .frame(maxWidth: DS.ExploreCover.feature, maxHeight: DS.Size.touchTarget, alignment: .bottomLeading)
-                                            .padding(DS.Space.s2).accessibilityHidden(true)
-                                    }
-                                HStack(spacing: DS.Space.s1) {
-                                    label(topic, in: j).recipe(.data, color: DS.accent)
-                                    Spacer(minLength: 0)
-                                    Image(systemName: "arrow.up.right").foregroundStyle(DS.accent).accessibilityHidden(true)
+                        Button {
+                            session.journey?.follow(choice)
+                        } label: {
+                            HStack(spacing: DS.Space.s2) {
+                                VStack(alignment: .leading, spacing: DS.Layout.insideHeading) {
+                                    label(topic, in: j).recipe(.cardTitle)
+                                    Text(verbatim: titleName(item.title, id: item.imdb, kind: item.kind))
+                                        .recipe(.footnote, color: DS.textMuted)
                                 }
+                                .multilineTextAlignment(.leading)
+                                .padding(.vertical, DS.Space.s1)
+                                Spacer(minLength: 0)
+                                Image(systemName: "arrow.up.right").accessibilityHidden(true)
                             }
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, DS.Space.s2)
+                            .frame(minHeight: DS.Size.touchTarget)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(DSPressStyle(media: true))
-                        .accessibilityLabel(Text(verbatim: titleName(item.title, id: item.imdb, kind: item.kind)))
-                        .accessibilityValue(label(topic, in: j))
+                        .buttonStyle(.plain)
+                        .dsCard()
                         .accessibilityIdentifier("journey-path-\(index)")
                     }
                 }
@@ -252,33 +247,6 @@ struct JourneyLinks: View {
     }
 }
 
-/// Motivos revisados. Sin una línea editorial se conservan el tema y los datos del título.
-private enum JourneyReason {
-    static func text(_ s: Suggestion, language: String) -> String? {
-        guard let line = notes[s.motorID] else { return nil }
-        return Strings.tr(line, language: language)
-    }
-
-    private static let notes = [
-        "tt2543164": "Una lingüista intenta descifrar el idioma de los visitantes.",
-        "tt0118884": "Una astrónoma busca pruebas de vida entre el ruido de las estrellas.",
-        "tt6803046": "Una operadora y un locutor siguen una frecuencia extraña durante una noche.",
-        "tt5753856": "Una desaparición conecta a varias generaciones del mismo pueblo.",
-        "tt0112471": "Dos desconocidos tienen hasta el amanecer para recorrer Viena.",
-        "tt0816692": "Para un padre que viaja al espacio, cada hora lejos de casa tiene un precio.",
-        "tt1392190": "Una fuga por el desierto contada casi por completo en movimiento.",
-        "tt0120382": "Un hombre empieza a desconfiar de la perfección de su pueblo.",
-        "tt9484998": "Dos invitados a una boda se quedan atrapados en el mismo día.",
-        "tt0107048": "Un meteorólogo revive el mismo día en un pueblo que quiere dejar atrás.",
-        "tt1631867": "Cada vez que la batalla comienza otra vez, un soldado aprende algo nuevo.",
-        "tt0335266": "Dos viajeros encuentran compañía en un hotel de Tokio.",
-        "tt0046250": "Una princesa se escapa de su agenda oficial durante un día en Roma.",
-        "tt14452776": "Un chef vuelve a Chicago para hacerse cargo del negocio familiar.",
-        "tt11280740": "Los empleados de una oficina dejan sus recuerdos personales en el ascensor.",
-        "tt0068646": "Una familia se enfrenta al costo de heredar el poder."
-    ]
-}
-
 /// La obra enfocada puede llegar de Trakt sin rótulo local. Consultar solo esa ficha, nunca las miniaturas.
 struct SceneMark: View {
     let item: Suggestion
@@ -287,7 +255,6 @@ struct SceneMark: View {
     @Environment(AppEnvironment.self) private var env
     @State private var graphic: UIImage?
     @State private var brighten = false
-    @State private var showPoster = false
 
     private var asset: String? {
         guard item.imdb == "tt0816692", Artwork.sameLetters(name, "Interestelar") else { return nil }
@@ -300,16 +267,16 @@ struct SceneMark: View {
                 Image(decorative: "Discovery/" + asset).resizable().scaledToFit()
             } else if let graphic {
                 Image(uiImage: graphic).resizable().scaledToFit().brightness(brighten ? 1 : 0)
-            } else if showPoster {
-                PosterView(url: item.poster, title: name, whole: true, decorative: true)
-                    .frame(width: DS.Poster.nowPlayingWidth).accessibilityHidden(true)
-            } else { Color.clear }
+            } else {
+                Text(verbatim: name).recipe(.title, color: DS.paper)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2).minimumScaleFactor(DS.Size.titleShrink)
+            }
         }
         .shadow(DS.Elevation.medium)
         .accessibilityLabel(Text(verbatim: name))
         .task(id: item.logo) {
             guard asset == nil else { return }
-            showPoster = false
             let supplied = titleName.logo(item.logo, for: item.title, id: item.imdb, kind: item.kind)
             if await render(supplied) { return }
             if env.services.tmdb.configured, item.imdb.hasPrefix("tt"), !Task.isCancelled {
@@ -321,10 +288,8 @@ struct SceneMark: View {
                     }
                 } catch { if !Task.isCancelled { Log.swallowed(error, where: "SceneMark") } }
             }
-            // Solo en una escena sin nombre impreso: el arte original antes que repetir el título en letra.
             let original = Artwork.logoURL(metaID: item.imdb)
-            if original != supplied, await render(original) { return }
-            if !Task.isCancelled { showPoster = true }
+            if original != supplied { _ = await render(original) }
         }
     }
 

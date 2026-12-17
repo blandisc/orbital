@@ -14,10 +14,11 @@ struct SavedListTile: View {
     var symbol = "rectangle.portrait.on.rectangle.portrait.fill"
     /// La forma de la portada: cuadrada en Biblioteca; en la cuadrícula de Explorar, un rectángulo (TL-A).
     var aspect = DS.Saved.coverAspect
+    var keepsPosterShape = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s2) {
-            SavedCover(posters: posters, symbol: symbol, aspect: aspect)
+            SavedCover(posters: posters, symbol: symbol, aspect: aspect, keepsPosterShape: keepsPosterShape)
             VStack(alignment: .leading, spacing: DS.Space.s1) {
                 name.recipe(.cardTitle).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 if let detail { detail.recipe(.footnote, color: DS.textMuted).lineLimit(1) }
@@ -46,12 +47,15 @@ private struct SavedCover: View {
     let posters: [String]
     let symbol: String
     let aspect: CGFloat
+    let keepsPosterShape: Bool
 
     var body: some View {
         Color.clear
             .aspectRatio(aspect, contentMode: .fit)
             .overlay {
-                if posters.count >= DS.Saved.coverPosters {
+                if keepsPosterShape, !posters.isEmpty {
+                    posterPair
+                } else if posters.count >= DS.Saved.coverPosters {
                     Grid(horizontalSpacing: DS.Size.hairline, verticalSpacing: DS.Size.hairline) {
                         GridRow { cell(0); cell(1) }
                         GridRow { cell(2); cell(3) }
@@ -69,6 +73,22 @@ private struct SavedCover: View {
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous).stroke(DS.hairline))   // el borde de un póster
             .accessibilityHidden(true)
+    }
+
+    private var posterPair: some View {
+        GeometryReader { box in
+            let urls = Array(posters.prefix(2))
+            let width = min((box.size.width - DS.Space.s2 * CGFloat(urls.count + 1)) / CGFloat(urls.count),
+                            (box.size.height - DS.Space.s2 * 2) * DS.Poster.aspect)
+            HStack(spacing: DS.Space.s2) {
+                ForEach(urls, id: \.self) { url in
+                    PosterView(url: url, title: "", decorative: true)
+                        .frame(width: max(0, width))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .dsCard(.card, translucent: true)
     }
 
     private func cell(_ i: Int) -> some View {

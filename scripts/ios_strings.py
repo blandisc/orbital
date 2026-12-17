@@ -21,6 +21,9 @@ OUT = ROOT / "ios/App/Resources/Localizable.xcstrings"
 TRANSLATIONS = {
     "Premio · %@": "Award · %@",
     "Explorar por": "Explore by",
+    "Ver cuadrícula": "Show grid", "Ver carruseles": "Show carousels",
+    "Otras sugerencias": "Other picks", "Seguir otra pista": "Follow another thread",
+    "Listas personales": "Personal lists", "Ver ayuda": "Show help", "Ocultar ayuda": "Hide help",
     # JP-1A y JL-B: tus partidas y la página de cada juego (15 dic 2026).
     "La que usas ahora": "The one you're using now", "Anteriores en la TV": "Earlier ones on the TV",
     "Jugada %@ · al día con la TV": "Played %@ · up to date with the TV", "Al día con la TV": "Up to date with the TV",
@@ -65,6 +68,11 @@ TRANSLATIONS = {
     "Se actualiza desde tu Mac, con el iPhone cerca. Mientras, se juega en la TV.": "It updates from your Mac, with the iPhone nearby. Meanwhile, play it on the TV.",
     # NC-A: el aviso de que tu Orbital no contesta, pulido (11 dic 2026).
     "Puede estar apagada o sin internet (no hace falta que esté en tu misma red). Lo demás sigue funcionando aquí.": "It may be off or offline (it doesn't need to be on your network). Everything else keeps working here.",
+    "El control y el envío a la TV están en pausa.": "The remote and sending to the TV are temporarily unavailable.",
+    "En tu iPhone": "On your iPhone",
+    "Puedes seguir explorando y ver tus descargas.": "You can keep browsing and watch your downloads.",
+    "Qué revisar en tu consola": "What to check on your console",
+    "Comprueba que esté encendida y conectada a internet. Luego toca Reintentar. Puede estar en otra red.": "Make sure it's on and connected to the internet. Then tap Retry. A different network is fine.",
     # Biblioteca, avisos y la clave de TMDB (10 dic 2026).
     "En esta Mac": "On this Mac", "En este iPad": "On this iPad",
     "Lo que bajas para ver sin internet y lo que pides a tu nube": "What you download to watch offline and what you request from your cloud",

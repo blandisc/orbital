@@ -81,6 +81,12 @@ Encabezados en **dos niveles** (Fernando, 30 oct 2026): una sección agrupa vari
 fila o estante y lleva su porqué en turquesa solo si ayuda. Nada de torcer una receta con `.weight`/`.fontWeight`:
 `DesignRulesTests` lo prohíbe (fuera del reproductor, el iPod, la marca y la tele de Los Simpson).
 
+### Ritmo de secciones y encabezado de pestaña
+
+Una sección de pantalla usa 32 pt de separación con la siguiente. Dentro de ella, los grupos usan 24 pt y el título queda a 8 pt de su contenido. Si el encabezado lleva motivo, título y fuente, sus renglones van a 4 pt entre sí. Se miden desde el último elemento visible y las secciones vacías se saltan. La misma escala se aplica en Inicio, Explorar, Biblioteca y las demás pantallas de iOS.
+
+Control y Ajustes comparten una cápsula en la esquina superior derecha de las pestañas de iOS. Cada acción tiene un blanco de 44 pt y el dibujo queda centrado. El índice de Explorar conserva su propio botón. El aviso de conexión reserva el color de advertencia para el ícono y un tinte suave en la tarjeta. Explica qué acciones de la TV están en pausa y deja Reintentar como acción principal. La ayuda desplegable distingue lo que sigue disponible en el iPhone de lo que se puede revisar en la consola.
+
 ### Piezas y tokens de la auditoría del 31 oct 2026 (`Design/Surfaces.swift`, `Tokens.swift`)
 
 - Cajas: `.dsCard(.row)` (renglón o caja, esquina `lg`) y `.dsCard(.card)` (tarjeta grande, `xl`), siempre continuas; en la

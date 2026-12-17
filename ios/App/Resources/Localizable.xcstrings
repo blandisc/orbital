@@ -8527,6 +8527,16 @@
         }
       }
     },
+    "Comprueba que esté encendida y conectada a internet. Luego toca Reintentar. Puede estar en otra red.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make sure it’s on and connected to the internet. Then tap Retry. A different network is fine."
+          }
+        }
+      }
+    },
     "Con": {
       "extractionState": "manual",
       "localizations": {
@@ -12792,6 +12802,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "You're the remote"
+          }
+        }
+      }
+    },
+    "El control y el envío a la TV están en pausa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The remote and sending to the TV are temporarily unavailable."
           }
         }
       }
@@ -23055,6 +23075,17 @@
         }
       }
     },
+    "Listas personales": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal lists"
+          }
+        }
+      }
+    },
     "Listo": {
       "extractionState": "manual",
       "localizations": {
@@ -29900,6 +29931,17 @@
         }
       }
     },
+    "Ocultar ayuda": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide help"
+          }
+        }
+      }
+    },
     "Ocultar lo que ya vi": {
       "extractionState": "manual",
       "localizations": {
@@ -30670,6 +30712,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Other options"
+          }
+        }
+      }
+    },
+    "Otras sugerencias": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other picks"
           }
         }
       }
@@ -33293,6 +33346,16 @@
         }
       }
     },
+    "Puedes seguir explorando y ver tus descargas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can keep browsing and watch your downloads."
+          }
+        }
+      }
+    },
     "Puesto %@": {
       "extractionState": "manual",
       "localizations": {
@@ -34318,6 +34381,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What to check"
+          }
+        }
+      }
+    },
+    "Qué revisar en tu consola": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What to check on your console"
           }
         }
       }
@@ -37390,6 +37463,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Follow the show"
+          }
+        }
+      }
+    },
+    "Seguir otra pista": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow another thread"
           }
         }
       }
@@ -49218,6 +49302,17 @@
         }
       }
     },
+    "Ver ayuda": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show help"
+          }
+        }
+      }
+    },
     "Ver carpetas": {
       "extractionState": "manual",
       "localizations": {
@@ -49225,6 +49320,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Browse folders"
+          }
+        }
+      }
+    },
+    "Ver carruseles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show carousels"
           }
         }
       }
@@ -49247,6 +49353,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Watch credits"
+          }
+        }
+      }
+    },
+    "Ver cuadrícula": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show grid"
           }
         }
       }

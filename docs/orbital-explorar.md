@@ -1,8 +1,14 @@
 # Orbital · Explorar, mosaico y descubrimiento
 
+## Pulido de iOS
+
+Cuadrícula, carruseles e índice comparten el orden Plataformas, Géneros, Estudios, Premios, Años, Temporadas y Colecciones. El control nombra la vista que abre y Colecciones conserva su tarjeta a todo lo ancho, al final de la cuadrícula, con una cinta de pósters de películas. Su destino comparte el encabezado del directorio y conserva la repisa y el avance. Plataformas, Géneros y Estudios muestran su nombre y la flecha en un renglón estable debajo del arte.
+
+El recorrido presenta una obra principal, hasta tres alternativas y un bloque aparte para cambiar de pista. Descubre muestra el motivo y el nombre de cada lista, con un título de tarjeta más pequeño que el de la sección. Al abrir la lista aparecen su fuente y el total. Tus listas pone los accesos frecuentes y Nueva lista arriba de la cuadrícula personal y conserva las proporciones originales de los pósters de portada.
+
 ## Implementación del 16 de diciembre de 2026
 
-Esta sección actualiza las propuestas históricas de abajo. La banda de Explorar reúne de tres a seis obras con un tema común. Para el mosaico local, una segunda pasada recupera hasta 48 candidatas que no entraron al muro. También se usan los estantes, las novedades y las recomendaciones del perfil. Se descartan vistas, en curso, ocultas y estrenos futuros conocidos. La tabla bilingüe de `design/caminos.json` explica conexiones entre obras disponibles. No concede acceso a títulos.
+Esta sección registra la implementación anterior al pulido de iOS, cuando la banda de Explorar reunía de tres a seis obras con un tema común. Para el mosaico local, una segunda pasada recupera hasta 48 candidatas que no entraron al muro. También se usan los estantes, las novedades y las recomendaciones del perfil. Se descartan vistas, en curso, ocultas y estrenos futuros conocidos. La tabla bilingüe de `design/caminos.json` explica conexiones entre obras disponibles. No concede acceso a títulos.
 
 En iPhone se puede recorrer una pista, volver al cartel anterior, cambiar de selección, aplazar durante un día con «Hoy no», deshacer y comparar hasta tres finalistas. «Decide por mí» respeta sus filtros al elegir entre ellos. Sin grupo suficiente se conserva la banda anterior. En TV, las conexiones se consultan en Opciones del mosaico. La comparación se hace en el teléfono.
 

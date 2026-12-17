@@ -4,13 +4,16 @@ import OrbitalModels
 
 /// Los grupos de Para ti › Listas, en orden (el menú «Ir a una sección» los lista así).
 enum CollectionSection: CaseIterable, Hashable {
-    case forYou, weekly, platforms, studios, seasons, genres, awards, years, yourYear, trakt, addons
+    case forYou, weekly, platforms, genres, studios, awards, years, seasons, collections, yourYear, trakt, addons
+
+    static let directory: [Self] = [.platforms, .genres, .studios, .awards, .years, .seasons, .collections]
+    static let allCases: [Self] = [.forYou, .weekly] + directory + [.yourYear, .trakt, .addons]
     var title: Text {
         switch self {
         case .forYou: Text("Lo que se ve hoy"); case .weekly: Text("Descubre"); case .trakt: Text("Tus listas"); case .addons: Text("Complementos")  // edición: la sección solo sale con complementos (instantStreams)
         case .platforms: Text("Plataformas"); case .awards: Text("Premios"); case .studios: Text("Estudios"); case .years: Text("Años")
         case .seasons: Text("Temporadas"); case .genres: Text("Géneros")
-        case .yourYear: Text("Lo que ves")
+        case .collections: Text("Colecciones"); case .yourYear: Text("Lo que ves")
         }
     }
 
@@ -19,7 +22,7 @@ enum CollectionSection: CaseIterable, Hashable {
     var symbol: String {
         switch self {
         case .forYou: "flame.fill"; case .weekly: "sparkles.rectangle.stack"; case .platforms: "play.tv"; case .studios: "film.stack"; case .awards: "trophy"
-        case .seasons: "leaf"; case .genres: "theatermasks"
+        case .collections: "books.vertical"; case .seasons: "leaf"; case .genres: "theatermasks"
         case .years: "calendar"; case .trakt: "list.bullet.rectangle"; case .addons: "puzzlepiece.extension"
         case .yourYear: DS.Symbol.whatYouWatch
         }
@@ -131,10 +134,13 @@ struct CollectionGridView: View {
             }
             .exploreHeader(.landscape, film: items.first)
         } else if route.kind == .studio, let id = Int(route.id) {
-            DSPageHeader(style: .inside(titleText), title: title) {
-                StudioBrand(id: id, name: titleText, logo: collections.model.studioLogos[id])
-                    .frame(width: DS.Collections.studioLogoWidth, height: DS.ListInside.emblem)
+            DSPageHeader(style: .row, title: title) {
+                StudioBrand(id: id, name: titleText, logo: collections.model.studioLogos[id], showsNameFallback: false)
+                    .frame(width: DS.ExploreCover.plaque, height: DS.ExploreCover.height)
+                    .accessibilityHidden(true)
             }
+            .padding(.horizontal, DS.Space.gutter)
+            .padding(.top, DS.Layout.screenTop)
             .exploreHeader(.brand, film: items.first)
         } else if route.kind == .year {
             DSPageHeader(style: .inside(titleText), title: title) { EmptyView() }

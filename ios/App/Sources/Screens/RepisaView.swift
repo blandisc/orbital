@@ -61,6 +61,7 @@ struct CollectionsCardLoader: View {
 /// llevas. Tocar uno abre su repisa de películas.
 struct RepisaView: View {
     @State private var scrolled = false
+    var directory = false
     let onOpenTitle: (TitleRoute) -> Void
     @Environment(AppEnvironment.self) private var env
 
@@ -70,23 +71,22 @@ struct RepisaView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.betweenSections) {
                 let seen = model.seenTotal
-                let first = model.collections.lazy.flatMap(\.items).first { model.watched.contains($0.imdb) }
-                let film = first.map { Suggestion(art: $0.imdb, kind: $0.kind, title: $0.title, year: nil, reason: .popular) }
-                DSPageHeader(style: .inside(long: false), title: Text("Colecciones"),
-                             detail: seen == 0 ? Text("Empieza tus colecciones: lo que veas del canon se pinta aquí") : nil) {
-                    EmptyView()
-                } action: {
-                    if seen > 0 {
-                        HStack(spacing: DS.Space.s2) {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(DS.brandMoon)
-                            Text("Lo que viste").recipe(.secondary)
-                            Text(verbatim: Strings.count(seen, language: env.services.appSettings.uiLanguage))
-                                .recipe(.cardTitle).monospacedDigit()
-                        }
+                if directory {
+                    VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                        ExploreDirectoryHeading(title: CollectionSection.collections.title)   // no-es-título: la sección del directorio
+                        progress(seen)
                     }
+                    .padding(.top, DS.Space.s2)
+                } else {
+                    let first = model.collections.lazy.flatMap(\.items).first { model.watched.contains($0.imdb) }
+                    let film = first.map { Suggestion(art: $0.imdb, kind: $0.kind, title: $0.title, year: nil, reason: .popular) }
+                    DSPageHeader(style: .inside(long: false), title: Text("Colecciones"),
+                                 detail: seen == 0 ? Text("Empieza tus colecciones: lo que veas del canon se pinta aquí") : nil) {
+                        EmptyView()
+                    } action: { progress(seen) }
+                    .exploreHeader(.landscape, film: film)
+                    .padding(.horizontal, -DS.Space.gutter)
                 }
-                .exploreHeader(.landscape, film: film)
-                .padding(.horizontal, -DS.Space.gutter)
                 shelf(Text("Premios"), symbol: "trophy", model.collections.filter { $0.family == .award }, model)
                 shelf(Text("Listas famosas"), symbol: "list.star", model.collections.filter { $0.family == .list }, model)
             }
@@ -98,6 +98,17 @@ struct RepisaView: View {
         .dsInlineTitle(Text("Colecciones"), shown: scrolled)
         .navigationDestination(for: String.self) { id in RepisaCollectionView(id: id, onOpenTitle: onOpenTitle) }
         .task { await model.load() }   // tus colecciones salen de lo que ves: no se jalan para actualizar (15 dic 2026)
+    }
+
+    @ViewBuilder private func progress(_ seen: Int) -> some View {
+        if seen > 0 {
+            HStack(spacing: DS.Space.s2) {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(DS.brandMoon)
+                Text("Lo que viste").recipe(.secondary)
+                Text(verbatim: Strings.count(seen, language: env.services.appSettings.uiLanguage))
+                    .recipe(.cardTitle).monospacedDigit()
+            }
+        }
     }
 
     private func shelf(_ title: Text, symbol: String, _ items: [CanonCollection], _ model: RepisaModel) -> some View {

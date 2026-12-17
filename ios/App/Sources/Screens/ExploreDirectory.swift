@@ -4,45 +4,47 @@ import OrbitalModels
 
 /// P12. Cada muestra se toma de la misma fuente que su destino.
 /// Abrir el directorio no carga los catálogos de las siete secciones.
-struct ExploreDirectory: View {
+struct ExploreDirectory<Rows: View>: View {
     let observer: ModelObserver<ParaTiModel>
     let collections: ModelObserver<CollectionsModel>
     @Environment(\.dynamicTypeSize) private var type
 
     @Environment(AppEnvironment.self) private var env
+    let sections: [CollectionSection]
     @Binding var rowsMode: Bool
+    @ViewBuilder let rows: Rows
     @State private var currentYear: [Suggestion] = []
-    private var sections: [CollectionSection] {
-        let model = collections.model
-        var result = [CollectionSection]()
-        if !observer.model.platformHubs.isEmpty { result.append(.platforms) }
-        if model.tmdbReady { result += [.genres, .studios] }
-        if !model.awards.isEmpty { result.append(.awards) }
-        if model.traktLinked { result.append(.years) }
-        if model.tmdbReady { result.append(.seasons) }
-        return result
-    }
-
     var body: some View {
         let entries = sections
         let columns = type.isAccessibilitySize ? 1 : DS.Saved.listColumns(forWidth: WindowMetrics.column.width)
         if !entries.isEmpty || collections.model.traktLinked {
-            VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                 DSChapterHead(label: Text("Explorar por")) {
-                    DSIconButton(symbol: rowsMode ? "square.grid.2x2" : "rectangle.stack", label: rowsMode ? "Mosaico" : "Listas", size: .selector, steady: true) {
-                        rowsMode.toggle()
+                    Button { rowsMode.toggle() } label: {
+                        Label {
+                            if rowsMode { Text("Ver cuadrícula") } else { Text("Ver carruseles") }
+                        } icon: {
+                            Image(systemName: rowsMode ? "square.grid.2x2" : "rectangle.stack")
+                        }
+                        .font(DS.TextRecipe.label.font)
+                        .frame(minHeight: DS.Size.touchTarget)
                     }
+                    .dsSecondaryButton()
                     .accessibilityIdentifier("explore-layout")
                 }
-                if !rowsMode { covers(entries, columns: columns) }
+                .onScrollVisibilityChange(threshold: 0.75) { visible in
+                    if visible, env.ui.ratingReminderHeight > 0 { env.ui.ratingTuckRequest += 1 }
+                }
+                if rowsMode { rows }
+                else { covers(entries, columns: columns) }
             }
         }
     }
 
     private func covers(_ entries: [CollectionSection], columns: Int) -> some View {
-        VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
+        VStack(alignment: .leading, spacing: DS.Space.s4) {
             LazyVGrid(columns: DS.Fold.grid(columns, spacing: DS.Space.s4), spacing: DS.Space.s4) {
-                ForEach(entries, id: \.self) { section in
+                ForEach(entries.filter { $0 != .collections }, id: \.self) { section in
                     NavigationLink(value: ExploreDestination(section: section)) {
                         ExploreCover(label: section.title, tint: tint(section), posters: curtain(section),
                                      panorama: section == .years && currentYear.count == 1 ? currentYear.first?.wide : nil) { art(section) }
@@ -52,25 +54,28 @@ struct ExploreDirectory: View {
                     .task(id: section) { await prepare(section) }
                 }
             }
-            .padding(.horizontal, DS.Space.gutter)
-            if collections.model.traktLinked {
-                NavigationLink(value: RepisaRoute()) {
-                    ExploreCover(label: Text("Colecciones"), tint: DS.Collections.gold, posters: canonPosters, horizontal: !type.isAccessibilitySize) {
+            if entries.contains(.collections) {
+                NavigationLink(value: ExploreDestination(section: .collections)) {
+                    ExploreCover(label: CollectionSection.collections.title, tint: DS.Collections.gold,   // no-es-título: la sección
+                                 posters: canonPosters, horizontal: !type.isAccessibilitySize) {
                         DiscoveryArt(slug: "latas", size: DS.ExploreCover.height)
                     }
                 }
-                .buttonStyle(DSPressStyle()).padding(.horizontal, DS.Space.gutter)
+                .buttonStyle(DSPressStyle())
                 .accessibilityIdentifier("explore-collections")
             }
         }
+        .padding(.horizontal, DS.Space.gutter)
     }
 
     private var canonPosters: [String] {
         let shelf = env.repisa
         shelf.track()
-        let lists = shelf.collections.filter { $0.family == .list }
-        let available = lists.contains { !$0.items.isEmpty } ? lists : shelf.collections
-        return Array(ListsView.distinct(available.flatMap { $0.items.prefix(2).map(\.poster) }.filter { !$0.isEmpty }).prefix(8))
+        let groups = shelf.collections.sorted { $0.family == .list && $1.family != .list }
+        let posters = groups.flatMap { group in
+            group.items.lazy.filter { $0.kind == "movie" && !$0.poster.isEmpty }.prefix(2).map(\.poster)
+        }
+        return Array(ListsView.distinct(posters).prefix(DS.ExploreCover.posterSamples))
     }
 
     /// Una sola temporada y tres muestras de género. Las páginas piden el resto al pasar.
@@ -178,6 +183,11 @@ struct ExploreDestination: Hashable {
     let section: CollectionSection
 }
 
+struct ExploreDirectoryHeading: View {
+    let title: Text
+    var body: some View { title.recipe(.display).accessibilityAddTraits(.isHeader) }
+}
+
 /// Mismos enlaces que los estantes. Solo se piden las portadas visibles.
 struct ExploreDirectoryPage: View {
     let section: CollectionSection
@@ -195,7 +205,7 @@ struct ExploreDirectoryPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
-                section.title.recipe(.display).accessibilityAddTraits(.isHeader)
+                ExploreDirectoryHeading(title: section.title)
                 if section == .years { decades }
                 LazyVGrid(columns: DS.Fold.grid(columns, spacing: DS.Space.s4), spacing: DS.Space.s4) {
                     content
@@ -262,12 +272,10 @@ struct ExploreDirectoryPage: View {
                 let tint = DS.PlatformTint.color(hub.brand)
                 ExploreReel(kind: .platform, route: PlatformRoute(brand: hub.brand),
                             identifier: "directory-platform-\(hub.brand)", name: hub.name,
-                            items: movies.isEmpty ? model.cover(of: hub) : movies, tint: tint) {
-                    VStack(alignment: .center, spacing: DS.Space.s2) {
-                        PlatformLogoTile(url: hub.logo, name: hub.name, size: DS.ExploreCover.height, radius: DS.Radius.lg, tint: tint, glow: DS.PlatformFan.headerGlow)
-                            .shadow(DS.Elevation.low)
-                        Text(verbatim: hub.name).recipe(.cardTitle, color: DS.paper).fixedSize(horizontal: false, vertical: true)
-                    }
+                            items: movies.isEmpty ? model.cover(of: hub) : movies, tint: tint, directory: true) {
+                    PlatformLogoTile(url: hub.logo, name: hub.name, size: DS.ExploreCover.height, radius: DS.Radius.lg,
+                                     tint: tint, glow: DS.PlatformFan.headerGlow)
+                        .shadow(DS.Elevation.low)
                 }
                 .task(id: hub.id) { await observer.model.loadRankings(hub) }
             }
@@ -307,8 +315,8 @@ struct ExploreDirectoryPage: View {
         ForEach(model.studios.map { ListsView.StudioItem(id: $0.id, name: $0.name) }, id: \.id) { studio in
             ExploreReel(kind: .insignia, route: CollectionRoute(kind: .studio, id: String(studio.id)),
                         identifier: "directory-studio-\(studio.id)", name: studio.name,
-                        items: model.studioItems[studio.id] ?? [], tint: DS.Collections.studio) {
-                StudioBrand(id: studio.id, name: studio.name, logo: model.studioLogos[studio.id])
+                        items: model.studioItems[studio.id] ?? [], tint: DS.Collections.studio, directory: true) {
+                StudioBrand(id: studio.id, name: studio.name, logo: model.studioLogos[studio.id], showsNameFallback: false)
                     .frame(maxWidth: [10342, 90733].contains(studio.id) ? DS.ExploreCover.plaque : DS.Collections.studioLogoWidth, maxHeight: DS.Collections.emblem)
             }
             .task { await model.loadStudio(studio.id) }

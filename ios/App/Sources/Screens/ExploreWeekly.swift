@@ -44,17 +44,18 @@ struct ExploreWeekly: View {
         }
     }
 
-    /// LN-A (7 dic 2026): el porqué en turquesa, qué es como título y la fuente como dato gris. Sin porqué (las de temporada),
-    /// el nombre y de qué se trata, como antes. EX-5 (Fer, 15 dic 2026): el título lleva la flecha de «Ver todo» (todo el
-    /// encabezado abre la lista) y cuántas tiene va en el dato gris; antes, un renglón «Ver la lista completa ›» al pie.
-    static func header(_ words: ExploreList.Words?, list: ExploreList?, fallback: String, count: Text? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+    /// Descubre conserva el motivo y el título. La fuente y el total viven en la portada de la lista abierta.
+    /// Las listas de temporada y de ánimo conservan su línea de contexto.
+    static func header(_ words: ExploreList.Words?, list: ExploreList?, fallback: String, count: Text? = nil, editorial: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: editorial ? DS.Layout.insideHeading : 0) {
             if let eyebrow = words?.eyebrow, !eyebrow.isEmpty { Text(verbatim: eyebrow).recipe(.eyebrow, color: DS.eyebrow).lineLimit(1).minimumScaleFactor(DS.Size.titleShrink) }
             // Nunca se corta (con letra grande baja a otro renglón): la flecha va al final y sería lo primero que se pierde.
             Text(verbatim: words?.title ?? fallback).withTitleChevron().recipe(.cardTitle, color: DS.text).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
-            if let source = list?.source, !source.isEmpty { detail(Text(verbatim: source), count, recipe: .data) }
-            else if let about = words?.about, !about.isEmpty { detail(Text(verbatim: about), count, recipe: .footnote) }
-            else if let count { count.recipe(.data, color: DS.textMuted).fixedSize(horizontal: false, vertical: true) }
+            if !editorial {
+                if let source = list?.source, !source.isEmpty { detail(Text(verbatim: source), count, recipe: .data) }
+                else if let about = words?.about, !about.isEmpty { detail(Text(verbatim: about), count, recipe: .footnote) }
+                else if let count { count.recipe(.data, color: DS.textMuted).fixedSize(horizontal: false, vertical: true) }
+            }
         }
     }
 

@@ -7,6 +7,7 @@ import OrbitalModels
 struct ListsView: View {
     @Environment(\.titleName) var titleName
     var observer: ModelObserver<ParaTiModel>
+    let onOpenDirectory: (ExploreDestination) -> Void
     /// «Decide por mí»: su puerta, bajo la portada (adentro, «Elige entre tres» y «Desliza y guarda»).
     var onDecide: () -> Void = {}
     /// Abrir una ficha desde una entrada (la saga).
@@ -34,7 +35,6 @@ struct ListsView: View {
     /// Saltos elegidos en el índice (el toque háptico es de esos, no de cada sección que pasa al deslizar).
     @State private var jumps = 0
     @State private var rowsMode = false
-    @State private var selectedDirectory: ExploreDestination?
     /// Modo demostración (`-demo-collection`): la lista que se abre sola para las capturas.
     @State private var demoCollection: CollectionRoute?
     @State private var openSaga: TitleRoute?   // una parte de la saga (SG-E)
@@ -67,9 +67,8 @@ struct ListsView: View {
 
     /// Una tarjeta del grupo de listas: el nombre, su pila de pósters y adónde lleva.
     struct ListCardItem: Identifiable {
-        let id: String, name: String, posters: [String], count: Int?
-        /// Abre su lista completa.
-        var shelf: ShelfRoute?
+        let id: String, name: String, posters: [String]
+        var shelf: ShelfRoute { ShelfRoute(id: id) }
     }
 
     /// «Tuyo»: Mi lista, Favoritos, Tus series y luego tus listas de Trakt, en ese orden.
@@ -94,7 +93,7 @@ struct ListsView: View {
         case "mine": Strings.tr("Tus series", language: language)
         default: plan.title.isEmpty ? plan.id : plan.title
         }
-        return ListCardItem(id: plan.id, name: name, posters: Array(items.lazy.map(\.poster).filter { !$0.isEmpty }.prefix(DS.Saved.coverPosters)), count: items.isEmpty ? nil : items.count, shelf: ShelfRoute(id: plan.id))
+        return ListCardItem(id: plan.id, name: name, posters: Array(Self.distinct(items.map(\.poster).filter { !$0.isEmpty }).prefix(DS.Saved.coverPosters)))
     }
 
     var body: some View {
@@ -124,7 +123,10 @@ struct ListsView: View {
         guard Demo.isOn else { return }
         if let id = Demo.shelf {
             _ = await Task.nap(for: .seconds(3))   // Demo: espera a que carguen las capturas
-            proxy.scrollTo(id, anchor: .top)
+            if id == "your-lists" {
+                restReady = true
+                jump.go(.trakt)
+            } else { proxy.scrollTo(id, anchor: .top) }
         }
         if let name = Demo.section, let section = CollectionSection.allCases.first(where: { "\($0)" == name }) {
             _ = await Task.nap(for: .seconds(3))   // Demo: espera a que carguen las capturas
@@ -171,8 +173,9 @@ struct ListsView: View {
                             .modifier(DoorFade())
                     }
                     if !WindowMetrics.roomy {
-                        ExploreDirectory(observer: observer, collections: collections, rowsMode: $rowsMode)
-                        if rowsMode { directoryRows }
+                        ExploreDirectory(observer: observer, collections: collections, sections: CollectionSection.directory.filter(isShown), rowsMode: $rowsMode) {
+                            VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) { directoryRows }
+                        }
                     }
                     // «Lo que se ve hoy» (antes «Ahora», que no decía qué era): su flama, qué trae, y el tipo con palabras debajo
                     // (los tres íconos solos no se entendían). Fernando, 30 oct 2026. Sus estantes son subsecciones: a 24 entre sí.
@@ -228,9 +231,6 @@ struct ListsView: View {
                     if model.needsSources { sourcesFallback }
                 }
                 .modifier(SectionSpy(section: .forYou, tracker: activeSection))
-                // Las colecciones (con su carácter: en carrusel y con peso), justo después de lo general.
-                // Plataformas, Estudios, Premios y Por año, juntas y con el mismo aire entre ellas.
-                // Cada colección es una sección: 40 entre rótulos (decisión 2, 31 oct 2026).
                 if restReady, !Self.hide("rest") { rest }
             }
             .scrollTargetLayout()   // los grupos son destinos de la posición (sin `scrollTargetBehavior`, no cambia cómo se desliza)
@@ -263,18 +263,18 @@ struct ListsView: View {
         .toolbar {
             // DE2 (13 nov 2026): sin dado; «Decide por mí» es la tarjeta de Explorar (`DecideDoor`).
             // MO1 (13 nov 2026): el mosaico ya no vive en la barra; su puerta es la portada (`MosaicCover`, con su chapa).
-            ToolbarItem(placement: .topBarTrailing) { sectionMenu(proxy) }
-            ToolbarItem(placement: .orbitalHeaderActions) { HeaderTrailing() }
+            ToolbarItem(placement: .topBarTrailing) { sectionMenu }.dropsFirst()
+            HeaderActionsToolbar()
         }
         // La Mac: el logo y las pestañas en su renglón, con el índice de secciones y tu perfil (MAC-A).
-        .macOwnTopRow { HStack(spacing: DS.Space.s1) { sectionMenu(proxy); ProfileButton() } }   // el menú ya trae su aire (44)
+        .macOwnTopRow {
+            HStack(spacing: DS.Space.s1) {
+                sectionMenu.foregroundStyle(DS.text).macTopGlass(Capsule())
+                HeaderTrailing()
+            }
+        }
 
-        .navigationDestination(item: $selectedDirectory) { route in
-            ExploreDirectoryPage(section: route.section, observer: observer, collections: collections)
-        }
-        .navigationDestination(for: ExploreDestination.self) { route in
-            ExploreDirectoryPage(section: route.section, observer: observer, collections: collections)
-        }
+        .navigationDestination(for: ExploreDestination.self, destination: directoryPage)
         .navigationDestination(for: PlatformRoute.self) { route in
             if let hub = model.platformHubs.first(where: { $0.brand == route.brand }) { PlatformRankingsView(observer: observer, hub: hub) }
         }
@@ -317,9 +317,6 @@ struct ListsView: View {
         ComingSoonShelf().id("coming-soon")   // EN5: lo que llega pronto, con «Avísame»
     }
 
-    /// Plataformas, colecciones, premios, años, «Lo que ves» y tus listas: lo de abajo de la portada y lo general. Sin caja
-    /// propia: cada grupo es hijo directo de la lista perezosa (el mismo aire entre ellos), para que el índice de arriba salte a
-    /// uno que aún no se ha armado (dentro de una caja, `scrollTo` no lo encontraba y «Temporadas» no bajaba).
     @ViewBuilder private var rest: some View {
                     // «Esta semana»: listas famosas que rotan y especiales de temporada (ED-B y ED-C, Fernando, 23 nov 2026).
                     // OE-A (Fernando, 8 dic 2026), igual en la TV: Temporada, Para hoy, Descubre, el momento y Colecciones (con su
@@ -339,33 +336,45 @@ struct ListsView: View {
                     }
                     // Las listas: las tuyas de Trakt y las de tus complementos, con el mismo rótulo.
                     if !traktLists.isEmpty || collections.model.traktLinked {
-                        listRows(label: CollectionSection.trakt.title, symbol: CollectionSection.trakt.symbol, cards: traktLists,
+                        ExplorePersonalLists(label: CollectionSection.trakt.title, cards: traktLists, personal: true,
                                  create: collections.model.traktLinked ? { naming = true } : nil)
                             .modifier(SectionSpy(section: .trakt, tracker: activeSection))
-                            .id("your-lists")   // `-demo-shelf your-lists` baja hasta aquí
                     }
                     if !addonCards.isEmpty {
-                        listRows(label: CollectionSection.addons.title, symbol: CollectionSection.addons.symbol, cards: addonCards)
+                        ExplorePersonalLists(label: CollectionSection.addons.title, cards: addonCards)
                             .modifier(SectionSpy(section: .addons, tracker: activeSection))
                     }
     }
 
-    /// La vista por filas ocupa el lugar de las portadas. En ancho amplio conserva su ubicación original.
-    @ViewBuilder private var directoryRows: some View {
-        if collections.model.traktLinked {
+    @ViewBuilder private func directoryPage(_ route: ExploreDestination) -> some View {
+        if route.section == .collections { RepisaView(directory: true) { openSaga = $0 } }
+        else { ExploreDirectoryPage(section: route.section, observer: observer, collections: collections) }
+    }
+
+    private var directoryRows: some View {
+        ForEach(CollectionSection.directory.filter(isShown), id: \.self) { section in
+            directoryRow(section).modifier(SectionSpy(section: section, tracker: activeSection))
+        }
+    }
+
+    @ViewBuilder private func directoryRow(_ section: CollectionSection) -> some View {
+        switch section {
+        case .platforms: platforms
+        case .genres: genresSection
+        case .studios: studiosSection
+        case .awards: awards
+        case .years: yearsSection
+        case .seasons: seasonsSection
+        case .collections:
             VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-                NavigationLink(value: RepisaRoute()) { DSChapterHead(label: Text("Colecciones").withTitleChevron(), symbol: "books.vertical") }.buttonStyle(.plain).accessibilityHint(Text("Ver todo")).accessibilityIdentifier("showcase-all")   // «Ver todo»: la flecha del título
-                CollectionsCardLoader()   // su fila trae su margen: con otro aquí, empezaba más adentro que todo lo demás (22 nov 2026)
+                NavigationLink(value: ExploreDestination(section: section)) {
+                    DSChapterHead(label: section.title.withTitleChevron(), symbol: section.symbol)
+                }
+                .buttonStyle(.plain).accessibilityHint(Text("Ver todo")).accessibilityIdentifier("showcase-all")
+                CollectionsCardLoader()
             }
+        default: EmptyView()
         }
-        if !model.platformHubs.isEmpty { platforms.modifier(SectionSpy(section: .platforms, tracker: activeSection)) }
-        if collections.model.tmdbReady {
-            studiosSection.modifier(SectionSpy(section: .studios, tracker: activeSection))
-            seasonsSection.modifier(SectionSpy(section: .seasons, tracker: activeSection))
-            genresSection.modifier(SectionSpy(section: .genres, tracker: activeSection))
-        }
-        awards.modifier(SectionSpy(section: .awards, tracker: activeSection))
-        if collections.model.traktLinked { yearsSection.modifier(SectionSpy(section: .years, tracker: activeSection)) }
     }
 
     // MARK: tus plataformas
@@ -393,10 +402,11 @@ struct ListsView: View {
 
     /// El índice de arriba: salta a cada grupo.
     /// Ir a una sección (el filtro Todo · Películas · Series va arriba de la lista, el mismo de toda la app).
-    private func sectionMenu(_ proxy: ScrollViewProxy) -> some View {
+    private var sectionMenu: some View {
         SectionMenu(tracker: activeSection, sections: CollectionSection.allCases.filter(isShown)) { section in
-            if !WindowMetrics.roomy, [.platforms, .studios, .seasons, .genres, .awards, .years].contains(section) {
-                selectedDirectory = ExploreDestination(section: section)
+            if env.ui.ratingReminderHeight > 0 { env.ui.ratingTuckRequest += 1 }
+            if !WindowMetrics.roomy, CollectionSection.directory.contains(section) {
+                onOpenDirectory(ExploreDestination(section: section))
                 return
             }
             activeSection.active = section
@@ -414,13 +424,13 @@ struct ListsView: View {
     private func isShown(_ section: CollectionSection) -> Bool {
         switch section {
         case .forYou: true
-        case .weekly: !env.repisa.weekly.isEmpty
+        case .weekly: env.repisa.exploreEntries.contains { $0.section == .discover }
         case .trakt: !traktLists.isEmpty || collections.model.traktLinked
         case .addons: !addonCards.isEmpty
         case .platforms: !model.platformHubs.isEmpty
         case .awards: !collections.model.awards.isEmpty
         case .studios, .seasons, .genres: collections.model.tmdbReady
-        case .years: collections.model.traktLinked
+        case .years, .collections: collections.model.traktLinked
         case .yourYear: collections.model.traktLinked
         }
     }
@@ -505,37 +515,6 @@ struct ListsView: View {
 
     /// Una temporada de la línea de tiempo y cuántos días faltan.
     private struct SeasonStop { let season: TmdbSeason; let days: Int }
-
-    /// Un grupo de listas («Tus listas» y «De tus complementos»): mosaicos que se deslizan en todas las pantallas.
-    @ViewBuilder private func listRows(label: Text, symbol: String, cards: [ListCardItem], create: (() -> Void)? = nil) -> some View {
-        listTiles(label: label, symbol: symbol, cards: cards, create: create)
-    }
-
-    /// TL-A (Fernando, 23 nov 2026: «ya no puedo ver todas al mismo tiempo… que se vea como un cuadriculado»): todas tus
-    /// listas a la vez, en la cuadrícula de Biblioteca (dos columnas en el iPhone, las que quepan con espacio) con portadas en
-    /// rectángulo, y «Nueva lista» al final como una más. Antes, una fila que se deslizaba (se veían dos y media).
-    private func listTiles(label: Text, symbol: String, cards: [ListCardItem], create: (() -> Void)?) -> some View {
-        let columns = DS.Saved.listColumns(forWidth: WindowMetrics.column.width)
-        return VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
-            DSChapterHead(label: label, symbol: symbol)
-            LazyVGrid(columns: DS.Fold.grid(columns, spacing: DS.Space.s2),
-                      alignment: .leading, spacing: DS.Space.s4) {
-                ForEach(cards) { c in
-                    if let shelf = c.shelf {
-                        NavigationLink(value: shelf) { SavedListTile(name: Text(verbatim: c.name), posters: c.posters, aspect: DS.Saved.gridAspect) }
-                            .buttonStyle(.plain).pointerHover(.lift)
-                            .accessibilityIdentifier("list-\(c.id)")
-                    }
-                }
-                if let create {
-                    Button(action: create) { SavedNewListTile(aspect: DS.Saved.gridAspect) }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("list-create")
-                }
-            }
-            .padding(.horizontal, DS.Space.gutter)
-        }
-    }
 
     /// Lo mejor del género: el Top 10 del año de cada género (TMDB, por nota), con su ícono y su nombre al pie.
     private var genresSection: some View {

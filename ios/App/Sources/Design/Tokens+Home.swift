@@ -230,7 +230,7 @@ extension DS {
         static var pickLogo: CGFloat { ProcessInfo.onMac ? 60 : WindowMetrics.roomy ? 52 : 40 }   // en la Mac, más grande: con 50 seguían diminutos junto a los pósters
         static let tintTop: Double = 0.42, tintEdge: Double = 0.45
         /// El logo grande de la página de la plataforma y su halo.
-        static let headerLogo: CGFloat = 72, headerGlow: CGFloat = 44
+        static let headerLogo: CGFloat = 52, headerGlow: CGFloat = 44
         /// El brillo de los números de un ranking.
         static let numberTint: Double = 0.55
     }

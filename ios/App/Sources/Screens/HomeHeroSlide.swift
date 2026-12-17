@@ -65,27 +65,30 @@ struct HomeHeroSlide: View {
     }
 
     /// Arranca aunque el carrusel siga cubierto. Solo las portadas cercanas compiten por la red.
-    static func warm(_ items: [Suggestion], logos: [String?], current: String?, ready: @MainActor () -> Void) async {
-        guard let current else { return }
+    static func warm(_ items: [Suggestion], logos: [String?], currentIndex: Int, ready: @MainActor () -> Void) async {
+        guard items.indices.contains(currentIndex) else { return }
         await withTaskGroup(of: Bool.self) { group in
-            for item in items {
-                let isCurrent = item.wide == current
-                group.addTask {
-                    if let preview = Artwork.preview(item.wide), let url = URL(string: preview.url) {
-                        _ = await ImagePipeline.shared.image(url, maxPixel: CGFloat(preview.pixels), urgent: true)
-                    }
+            for (index, item) in items.enumerated() {
+                let isCurrent = index == currentIndex
+                group.addTask(priority: isCurrent ? .userInitiated : .utility) {
+                    async let backdrop: Void = warmBackdrop(item.wide, urgent: isCurrent)
+                    async let logo: Void = warmLogo(logos[index])
+                    _ = await (backdrop, logo)
                     return isCurrent
-                }
-            }
-            for case let address? in logos {
-                guard let url = URL(string: address) else { continue }
-                group.addTask {
-                    if await LogoTrim.load(url) != nil { _ = await LogoTone.isDark(url) }
-                    return false
                 }
             }
             for await isCurrent in group where isCurrent && !Task.isCancelled { ready() }
         }
+    }
+
+    private static func warmBackdrop(_ address: String, urgent: Bool) async {
+        guard let preview = Artwork.preview(address), let url = URL(string: preview.url) else { return }
+        _ = await ImagePipeline.shared.image(url, maxPixel: CGFloat(preview.pixels), urgent: urgent)
+    }
+
+    private static func warmLogo(_ address: String?) async {
+        guard let address, let url = URL(string: address), await LogoTrim.load(url) != nil else { return }
+        _ = await LogoTone.isDark(url)
     }
 
     /// Las primeras tarjetas de las filas a las que se baja desde Inicio.

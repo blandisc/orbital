@@ -367,8 +367,8 @@ extension DesignRulesTests {
         XCTAssertTrue(buttons.contains("controlSize >= .large ? DS.IconButton.largeHeight : DS.Size.touchTarget")
                       && buttons.contains(".frame(minWidth: side, minHeight: side)   // SZ1"),
                       "«Ver en la TV» mide 44; junto a pastillas grandes, lo que ellas (2 dic 2026)")
-        let header = try file("HomeHeader.swift", in: files)
-        XCTAssertTrue(header.contains(".frame(height: DS.Size.touchTarget)"), "la cápsula del control y tu foto mide 44")
+        let header = try file("Shared.swift", in: files)
+        XCTAssertTrue(header.contains(".frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget)"), "cada botón de la cápsula del control y tu foto mide 44")
         let hero = try file("HomeHeroSlide.swift", in: files)
         XCTAssertTrue(hero.contains("ConfirmIconButton(symbol: \"tv.and.mediabox\""), "«Ver en la TV» es el botón redondo de siempre")
     }

@@ -105,7 +105,7 @@ extension DesignRulesTests {
         XCTAssertTrue(lists.contains("pull?.doorProgress"), "La sombra de arriba de Explorar se apaga al abrir la puerta")
         let view = try file("ParaTiView.swift", in: files)
         XCTAssertTrue(view.contains(".ignoresSafeArea(edges: immersive(m) ? .all : [])"), "En el iPhone el mosaico va de orilla a orilla")
-        XCTAssertTrue(view.contains("if m.mode == .mosaic, !immersive(m) {") && view.contains("!TopRow.tabsInLogoRow, !immersive(m) { ToolbarItem"),
+        XCTAssertTrue(view.contains("if m.mode == .mosaic, !immersive(m) {") && view.contains("!TopRow.tabsInLogoRow, !immersive(m) { HeaderActionsToolbar"),
                       "En pantalla completa no hay «Actualizar» ni perfil: solo ‹")
         let root = try file("RootView.swift", in: files)
         XCTAssertTrue(root.contains("macHidesTabBar(hidden: env.ui.mosaicFullScreen"), "En pantalla completa no hay barra de pestañas")

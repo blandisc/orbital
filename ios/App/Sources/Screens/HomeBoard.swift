@@ -64,8 +64,8 @@ struct HomeBoardPanel<Rows: View, News: View>: View {
 
     var body: some View {
         let fit = Self.fit(free: free, block: block, shown: shown.rows, compact: shown.compact, news: newsHeight)
-        VStack(alignment: .leading, spacing: DS.Space.s6) {
-            VStack(alignment: .leading, spacing: DS.Space.s6) {
+        VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
+            VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
                 VStack(alignment: .leading, spacing: DS.Space.s2) { rows(fit.rows) }
                     .environment(\.boardRowCompact, fit.compact)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { block = $0; shown = fit }
@@ -95,7 +95,7 @@ struct HomeBoardPanel<Rows: View, News: View>: View {
         func count(_ small: Bool, _ room: CGFloat) -> Int {
             min(DS.HomeBoard.rows, Int(((room - head) / (DS.HomeBoard.height(compact: small) + gap)).rounded(.down)))
         }
-        let withNews = free - news - DS.Space.s6
+        let withNews = free - (news + DS.Layout.betweenSubsections)
         if count(false, withNews) >= 2 { return Fit(rows: count(false, withNews), compact: false, news: true) }
         if count(true, withNews) >= 2 { return Fit(rows: count(true, withNews), compact: true, news: true) }
         if count(false, free) >= 2 { return Fit(rows: count(false, free), compact: false, news: false) }

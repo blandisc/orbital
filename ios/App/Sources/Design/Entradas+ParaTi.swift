@@ -32,6 +32,7 @@ struct AtmosphereBand: View {
     let eyebrow: Text
     let title: Text
     var selection: Binding<Int>? = nil
+    var detail: Text? = nil
     @State private var localIndex = 0
     private var index: Int {
         get { selection?.wrappedValue ?? localIndex }
@@ -40,6 +41,8 @@ struct AtmosphereBand: View {
     @Environment(\.titleName) private var titleName
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var type
+    @AccessibilityFocusState(for: .voiceOver) private var heroFocused: Bool
 
     var body: some View {
         let shown = Array(items.prefix(DS.Entrada.bandCount))
@@ -48,6 +51,13 @@ struct AtmosphereBand: View {
                 DSSectionHead(title: title, eyebrow: eyebrow)
                 if shown.count == 1 {
                     hero(current)
+                    heroDetail
+                } else if selection != nil {
+                    VStack(alignment: .leading, spacing: DS.Layout.insideHeading) {
+                        swipeableHero(current, count: shown.count)
+                        heroDetail
+                    }
+                    alternatives(shown)
                 } else if sizeClass == .regular {
                     HStack(alignment: .top, spacing: DS.Space.s4) {
                         swipeableHero(current, count: shown.count)
@@ -95,7 +105,59 @@ struct AtmosphereBand: View {
         }
     }
 
-    /// Deslizar el arte grande pasa entre las seis (lo natural en el iPhone).
+    @ViewBuilder private var heroDetail: some View {
+        if let detail { detail.recipe(.data, color: DS.onArtSecondary) }
+    }
+
+    private func alternatives(_ shown: [Suggestion]) -> some View {
+        let others = Array(shown.enumerated()).filter { $0.offset != index }
+        return VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+            Text("Otras sugerencias").recipe(.cardTitle).accessibilityAddTraits(.isHeader)
+            let approach = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Space.s2))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: DS.Space.s2))
+            approach { alternativeButtons(others) }
+        }
+    }
+
+    private func alternativeButtons(_ choices: [(offset: Int, element: Suggestion)]) -> some View {
+        ForEach(choices, id: \.element.id) { option in
+            let item = option.element
+            let name = titleName(item.title, id: item.imdb, kind: item.kind)
+            Button {
+                index = option.offset
+                Task { @MainActor in
+                    await Task.yield()
+                    heroFocused = true
+                }
+            } label: {
+                Group {
+                    if type.isAccessibilitySize {
+                        HStack(spacing: DS.Space.s2) {
+                            alternativeArt(item, name: name).frame(width: DS.Size.touchTarget * 2)
+                            Text(verbatim: name).recipe(.footnote).multilineTextAlignment(.leading)
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: DS.Layout.insideHeading) {
+                            alternativeArt(item, name: name)
+                            Text(verbatim: name).recipe(.footnote).lineLimit(2, reservesSpace: true)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(DSPressStyle(media: true))
+            .accessibilityIdentifier("band-thumb-\(option.offset)")
+        }
+    }
+
+    private func alternativeArt(_ item: Suggestion, name: String) -> some View {
+        PosterView(url: item.wide, title: name, aspect: DS.Poster.stillAspect, fallback: item.poster)
+            .accessibilityHidden(true)
+    }
+
+    /// Deslizar el arte grande pasa entre las sugerencias (lo natural en el iPhone).
     private func swipeableHero(_ current: Suggestion, count: Int) -> some View {
         hero(current)
             .simultaneousGesture(DragGesture(minimumDistance: DS.Space.s6).onEnded { g in
@@ -162,5 +224,6 @@ struct AtmosphereBand: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: name))
         .accessibilityIdentifier("band-hero")
+        .accessibilityFocused($heroFocused)
     }
 }

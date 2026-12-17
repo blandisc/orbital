@@ -14,10 +14,11 @@ final class DesignTests: XCTestCase {
     /// Una cápsula que se queda con una sola pieza lleva el mismo aire a los dos lados (Fernando, 25 nov 2026: con la TV
     /// reproduciendo, la de Inicio quedaba solo con tu foto y le sobraba aire a la izquierda, el del control que ya no estaba).
     func testCapsuleWithOnePieceHasEvenAir() throws {
-        let code = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/HomeHeader.swift"))
-        XCTAssertTrue(code.contains("remote ? DS.Space.s4 : DS.Space.s1"), "sin el control, el aire de la izquierda debe ser el de la derecha (s1)")
-        XCTAssertTrue(code.contains(".padding(.leading, Self.leadingAir(remote: showsRemote && !kindOpen)).padding(.trailing, DS.Space.s1)"),
-                      "la cápsula de Inicio debe pedir su aire izquierdo según si lleva el control")
+        let code = try SourceCache.text(repo.appendingPathComponent("ios/App/Sources/Screens/Shared.swift"))
+        XCTAssertEqual(code.components(separatedBy: ".frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget)").count, 3)
+        XCTAssertTrue(code.contains("HStack(spacing: 0)"))
+        XCTAssertTrue(code.contains(".macTopGlass(Capsule())"))
+        XCTAssertFalse(code.contains(".padding(.leading"), "una pieza sola queda centrada")
     }
 
     func testRadiiFollowTheRhythm() {

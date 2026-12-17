@@ -16,8 +16,9 @@ extension DesignRulesTests {
         XCTAssertTrue(bar.contains("static var headerInBar: Bool { WindowMetrics.shortPhone || WindowMetrics.duoInner }"),
                       "solo en el Duo: cerrado y, desde el 30 nov 2026, también abierto (el 17 Pro no cambia)")
         // El logo (completo, o solo el planeta con algo en la TV): `testDuoHeaderKeepsItsMarkAndTheHeroHasNoEyebrow`.
-        let right = try XCTUnwrap(bar.range(of: "ToolbarItem(placement: .orbitalHeaderActions)"), "tu foto y el control, a la derecha")
-        XCTAssertTrue(bar[right.upperBound...].contains(".keepsVisible()") && bar.contains("visibilityPriority(.high)"), "tu foto y el control, siempre a la vista")
+        let shared = try text("Shared.swift", in: files)
+        XCTAssertTrue(bar.contains("HeaderActionsToolbar(") && shared.contains("ToolbarItem(placement: .orbitalHeaderActions)")
+                      && shared.contains(".keepsVisible()") && bar.contains("visibilityPriority(.high)"), "tu foto y el control, siempre a la vista")
         XCTAssertFalse(bar.contains("ToolbarItem(placement: .topBarLeading) {\n            HStack"), "nunca a la izquierda")
         XCTAssertTrue(bar.contains("static var kindOnHero: Bool { headerInBar || WindowMetrics.phoneLayout }")
                       && bar.contains("if Self.kindOnHero {\n            DSKindFilter(kind: kindBinding, menu: true"),
@@ -37,14 +38,10 @@ extension DesignRulesTests {
         XCTAssertTrue(rule.contains("return .topBarTrailing"))
         XCTAssertTrue(system.contains("let inset = WindowMetrics.duoInner ? DS.Space.s2 + DS.Space.s1 : 0"))
         XCTAssertTrue(system.contains("padding(.trailing, -inset)"), "recupera el margen libre junto al reloj")
-        for name in ["HomeView+BarHeader.swift", "Shared.swift"] {
-            XCTAssertTrue(try text(name, in: files).contains(".duoHeaderEdge()"), name)
-        }
-        for file in files {
-            for line in file.lines where line.contains("ToolbarItem(") && line.contains("HeaderTrailing()") {
-                XCTAssertTrue(line.contains(".orbitalHeaderActions"), file.name)
-            }
-        }
+        let shared = try text("Shared.swift", in: files)
+        XCTAssertTrue(shared.contains(".duoHeaderEdge()"))
+        XCTAssertTrue(shared.contains("ToolbarItem(placement: .orbitalHeaderActions)"))
+        XCTAssertTrue(try text("HomeView+BarHeader.swift", in: files).contains("HeaderActionsToolbar("))
     }
 
     /// 13 dic 2026 (Fer, Duo cerrado con algo en la TV: «se oculta el nombre de la aplicación… que solamente aparezca el logo o
@@ -54,9 +51,9 @@ extension DesignRulesTests {
         XCTAssertTrue(bar.contains("AppMark(small: true, markOnly: WindowMetrics.titleBesideClock)"), "solo la pantalla exterior usa el símbolo para dejar sitio a las acciones")
         let homeBar = try text("HomeView.swift", in: try sources(["Screens"]))
         XCTAssertTrue(homeBar.contains("if Self.headerInBar { barHeader }"), "el encabezado se queda en la línea del sistema")
-        XCTAssertTrue(bar.contains("openRemote != nil && (Self.headerInBar ||"), "el accesorio de TV no quita el mando de arriba")
+        XCTAssertTrue(bar.contains("openRemote != nil"), "el accesorio de TV no quita el mando de arriba")
         let leading = try XCTUnwrap(bar.range(of: "placement: .topBarLeading"))
-        let trailing = try XCTUnwrap(bar.range(of: "placement: .orbitalHeaderActions"))
+        let trailing = try XCTUnwrap(bar.range(of: "HeaderActionsToolbar("))
         XCTAssertTrue(bar[leading.upperBound..<trailing.lowerBound].contains(".keepsVisible()"), "y iOS no lo quita del renglón")
         let slide = try text("HomeHeroSlide.swift", in: try sources(["Screens"]))
         XCTAssertFalse(slide.contains("Eyebrow("), "la portada va sin el porqué en turquesa")

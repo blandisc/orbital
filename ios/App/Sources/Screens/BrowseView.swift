@@ -135,7 +135,7 @@ struct BrowseView: View {
         .dsTabTitle(TopRow.tabsInLogoRow ? "" : "Buscar").toolbarTitleDisplayMode(TopRow.tabsInLogoRow ? .inline : .inlineLarge)   // el título grande en el renglón de los botones: no se pierde un renglón arriba
         // La Mac: el logo, las pestañas y tu perfil en un renglón propio, como Inicio (en la barra del sistema la cápsula de las
         // pestañas se perdía al entrar a Buscar y al regresar de una ficha, 17 nov 2026).
-        .macOwnTopRow { ProfileButton() }
+        .macOwnTopRow { HeaderTrailing() }
         // Siempre a la vista (revisión del 11 nov): con `.automatic`, en iOS 27 el campo solo salía al jalar hacia abajo y,
         // ya con texto, no se veía qué buscaste. Al bajar por los resultados se va con la barra de arriba y vuelve al subir.
         .systemSearch($query, isPresented: $searching, focused: $typing)
@@ -172,7 +172,7 @@ struct BrowseView: View {
         // `.searchPresentationToolbarBehavior(.avoidHidingContent)` para dejar el título, y en iOS 27 la lupa y el texto
         // brincaban de lugar al abrir el campo.
         .toolbar {
-            ToolbarItem(placement: .orbitalHeaderActions) { HeaderTrailing() }
+            HeaderActionsToolbar()
         }
         .advancedFilter(isPresented: $showFilter, start: filterStart) { showResults = true }
         .onChange(of: showFilter, initial: true) { _, open in env.advancedFilter.warming = open }   // se adelanta solo con el cajón abierto

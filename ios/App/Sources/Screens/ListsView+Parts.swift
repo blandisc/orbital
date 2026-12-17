@@ -118,3 +118,68 @@ struct TopEdge: ViewModifier {
     let top: ScrollTop
     func body(content: Content) -> some View { content.scrollEdgeEffectHidden(top.value, for: .top) }
 }
+
+/// Accesos frecuentes y las listas completas comparten los destinos de Explorar.
+struct ExplorePersonalLists: View {
+    let label: Text
+    let cards: [ListsView.ListCardItem]
+    var personal = false
+    var create: (() -> Void)? = nil
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        let pinned = personal ? cards.filter { ["watchlist", ForYou.favoritesList].contains($0.id) } : []
+        let lists = cards.filter { card in !pinned.contains { $0.id == card.id } }
+        let columns = size.isAccessibilitySize ? 1 : DS.Saved.listColumns(forWidth: WindowMetrics.column.width)
+        return VStack(alignment: .leading, spacing: DS.Layout.betweenSubsections) {
+            VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                if let create {
+                    DSChapterHead(label: label) {
+                        Button(action: create) { Label("Nueva lista", systemImage: "plus").font(DS.TextRecipe.label.font) }
+                            .dsSecondaryButton()
+                            .accessibilityIdentifier("list-create")
+                    }
+                } else { DSChapterHead(label: label) }
+                if !pinned.isEmpty {
+                    LazyVGrid(columns: DS.Fold.grid(pinned.count == 1 ? 1 : columns, spacing: DS.Space.s2), spacing: DS.Space.s2) {
+                        ForEach(pinned) { card in
+                            NavigationLink(value: card.shelf) {
+                                HStack {
+                                    Image(systemName: card.id == "watchlist" ? "bookmark" : "heart")
+                                    Text(verbatim: card.name).recipe(.cardTitle)   // no-es-título: el nombre de la lista
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "chevron.forward").foregroundStyle(DS.textMuted)
+                                }
+                                .padding(DS.Space.s2)
+                                .frame(minHeight: DS.Size.touchTarget)
+                                .dsCard()
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(DSPressStyle())
+                            .accessibilityIdentifier("list-\(card.id)")
+                        }
+                    }
+                    .padding(.horizontal, DS.Space.gutter)
+                }
+            }
+            if !lists.isEmpty {
+                VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
+                    if personal, !pinned.isEmpty { Text("Listas personales").recipe(.cardTitle).accessibilityAddTraits(.isHeader) }
+                    LazyVGrid(columns: DS.Fold.grid(columns, spacing: DS.Space.s2), alignment: .leading, spacing: DS.Space.s4) {
+                        ForEach(lists) { card in
+                            let source = card.id.hasPrefix("lb:") ? "Letterboxd" : "Trakt"
+                            NavigationLink(value: card.shelf) {
+                                SavedListTile(name: Text(verbatim: card.name),   // no-es-título: el nombre de la lista
+                                              detail: personal ? Text(verbatim: source) : nil,
+                                              posters: card.posters, aspect: DS.Saved.gridAspect, keepsPosterShape: personal)
+                            }
+                            .buttonStyle(.plain).pointerHover(.lift)
+                            .accessibilityIdentifier("list-\(card.id)")
+                        }
+                    }
+                }
+                .padding(.horizontal, DS.Space.gutter)
+            }
+        }
+    }
+}

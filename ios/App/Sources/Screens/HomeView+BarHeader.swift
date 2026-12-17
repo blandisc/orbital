@@ -16,7 +16,11 @@ extension HomeView {
     /// patrón que la gente sabe de que perfil, ajustes está a la derecha… en cualquier modo»). Antes iban junto al logo porque
     /// iOS los mandaba a «…» al lado de la hora; con prioridad alta (iOS 27) se quedan a la vista.
     /// Abierto de pie, el Duo conserva el par junto a la hora incluso con el accesorio de TV abajo.
-    var showsRemote: Bool { openRemote != nil && (Self.headerInBar || tvNow.model.now == nil || !Self.hasTabAccessory) }
+    var showsRemote: Bool { openRemote != nil }
+
+    /// Los puntos de la portada van dentro de ella (no en su renglón) en pantalla ancha y táctil, sin tablero ni el Duo a medio
+    /// abrir. Con puntero (Mac) el clic sobre la portada se lo quedaba ella y abría la ficha (22 nov 2026): ahí siguen abajo.
+    var dotsInHero: Bool { !ThisDevice.isMac && !board && !HomeBoard.duo }
 
     /// Hay «Seguir viendo» (del tipo que estás viendo) para encimar en el borde de la portada. Sin él, la portada no le guarda
     /// lugar: quedaba un hueco vacío bajo los puntos (Fer, 13 dic 2026, en Clayface: «hay mucho espacio vacío entre eso y lo
@@ -35,23 +39,7 @@ extension HomeView {
         ToolbarItem(placement: .topBarLeading) { AppMark(small: true, markOnly: WindowMetrics.titleBesideClock).fixedSize() }
             .sharedBackgroundVisibility(.hidden)
             .keepsVisible()
-        ToolbarItem(placement: .orbitalHeaderActions) {
-            HStack(spacing: DS.Space.s2) {   // con más aire ya no cabe junto a la hora: iOS manda el renglón a «…» (probado)
-                if showsRemote {
-                    Button { openRemote?() } label: {
-                        Image(systemName: "av.remote").font(DS.TextRecipe.section.font)
-                            .dsGrowTouch()
-                    }
-                        .accessibilityLabel(Text("Control de tu Orbital")).accessibilityIdentifier("home-remote")
-                }
-                ProfileButton(avatar: look.avatar)
-            }
-            .buttonStyle(.plain).foregroundStyle(DS.text)
-            .fixedSize()
-            .duoHeaderEdge()
-        }
-        .sharedBackgroundVisibility(.hidden)
-        .keepsVisible()
+        HeaderActionsToolbar(showsRemote: showsRemote, avatar: look.avatar, remoteID: "home-remote")
     }
 
     /// HB1-B (Fernando, 27 nov 2026: «vamos con el filtro en la portada»): el filtro de Inicio va recogido (solo lo que ves) en

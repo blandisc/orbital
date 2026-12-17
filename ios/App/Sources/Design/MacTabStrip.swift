@@ -182,11 +182,7 @@ struct MacTopRow<Trailing: View>: View {
             // En una ventana angosta la cápsula va aquí, solo con íconos: al centro se encimaba.
             if !MacTabStrip.centered { MacTabStrip(compact: true).padding(.leading, DS.Space.s2) }
             Spacer(minLength: DS.Space.s2)
-            trailing
-                .buttonStyle(.plain).foregroundStyle(DS.text)
-                // SZ1: del alto de la cápsula de Inicio (44), aunque adentro haya un menú de 44 (antes crecía a 60).
-                .padding(.horizontal, DS.Space.s2).frame(height: DS.Size.touchTarget)
-                .macTopGlass(Capsule())
+            trailing.buttonStyle(.plain).foregroundStyle(DS.text)
         }
         // RN2: las pestañas en su cápsula, al centro del renglón (como la tele).
         .overlay { if MacTabStrip.centered { MacTabStrip() } }

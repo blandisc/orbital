@@ -4,6 +4,7 @@ import OrbitalModels
 
 /// «Para ti»: el mosaico (como en la TV, solo películas y series) y las listas (Trakt y plataformas).
 struct ParaTiView: View {
+    let onOpenDirectory: (ExploreDestination) -> Void
     @Environment(\.titleName) var titleName
     @Environment(AppEnvironment.self) private var env
     @State private var model: ModelObserver<ParaTiModel>
@@ -27,7 +28,10 @@ struct ParaTiView: View {
     private func immersive(_ m: ParaTiModel) -> Bool { m.mode == .mosaic && !TopRow.tabsInLogoRow }   // también el Duo abierto y el iPad (Fer, 11 dic 2026); la Mac y el iPad ancho llevan las pestañas arriba
 
     /// El mismo `ParaTiModel` de toda la app (`env.paraTi`): «Decide por mí» lo usa también desde Inicio.
-    init() { _model = State(wrappedValue: AppEnvironment.shared.paraTi) }
+    init(onOpenDirectory: @escaping (ExploreDestination) -> Void) {
+        self.onOpenDirectory = onOpenDirectory
+        _model = State(wrappedValue: AppEnvironment.shared.paraTi)
+    }
 
     /// El mosaico con su pie (la pieza elegida). Aparte del cuerpo: el compilador de la CI (Xcode 26.3) no alcanzaba a revisarlo.
     private func mosaicPart(_ m: ParaTiModel) -> some View {
@@ -69,7 +73,7 @@ struct ParaTiView: View {
 
     /// Las listas (con la puerta de «Decide por mí»).
     private var listsPart: some View {
-        ListsView(observer: model, onDecide: { deciding = true }, onOpen: { openTitle = $0 })
+        ListsView(observer: model, onOpenDirectory: onOpenDirectory, onDecide: { deciding = true }, onOpen: { openTitle = $0 })
             .onAppear { if !tabHidden, env.ui.noticeLift != 0 { env.ui.noticeLift = 0 } }
     }
 
@@ -153,7 +157,7 @@ struct ParaTiView: View {
             // En Listas, `ListsView` pone el índice de secciones y luego el perfil: así el perfil es siempre el último botón.
             // F1: en el iPad y la Mac el perfil no va en el mosaico (está en Explorar, Inicio y Buscar): con él no cabía la flecha
             // de regresar y la barra la escondía en «⋯».
-            if m.mode == .mosaic, !TopRow.tabsInLogoRow, !immersive(m) { ToolbarItem(placement: .orbitalHeaderActions) { HeaderTrailing() } }
+            if m.mode == .mosaic, !TopRow.tabsInLogoRow, !immersive(m) { HeaderActionsToolbar() }
             else if m.mode == .mosaic, TopRow.tabsInLogoRow { ToolbarItem(placement: .topBarTrailing) { mosaicBack(m) } }
         }
         .titleDestinations()

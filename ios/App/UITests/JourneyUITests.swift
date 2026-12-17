@@ -25,7 +25,9 @@ final class JourneyUITests: XCTestCase {
         XCTAssertLessThanOrEqual(pin.frame.maxX, mix.frame.minX)
         XCTAssertGreaterThanOrEqual(pin.frame.minX, app.frame.minX)
         XCTAssertLessThanOrEqual(mix.frame.maxX, app.frame.maxX)
-        capture("Inicio")
+        XCTAssertFalse(button("band-thumb-0").exists, "la portada activa no se repite entre las alternativas")
+        XCTAssertTrue(app.staticTexts["Otras sugerencias"].exists)
+        capture("Idea-y-alternativas")
         pin.tap()
         let next = button("band-thumb-1")
         next.tap()
@@ -51,6 +53,9 @@ final class JourneyUITests: XCTestCase {
         button("journey-return").tap()
         XCTAssertEqual(hero.label, first)
         let branch = button("journey-path-0")
+        for _ in 0..<2 where !branch.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(app.staticTexts["Seguir otra pista"].exists)
+        capture("Pistas-separadas")
         XCTAssertTrue(branch.waitForExistence(timeout: 6))
         let second = button("journey-path-1")
         if second.exists, abs(branch.frame.minY - second.frame.minY) < 2 {

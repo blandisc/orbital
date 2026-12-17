@@ -8,29 +8,54 @@ struct ProfileButton: View {
     @Environment(AppEnvironment.self) private var env: AppEnvironment?
     var avatar: String?
     var body: some View {
-        NavigationLink(value: SettingsRoute()) { AvatarImage(id: avatar ?? env?.services.appSettings.avatar ?? AppSettings().avatar) }
-            .accessibilityLabel(Text("Ajustes"))
+        NavigationLink(value: SettingsRoute()) {
+            AvatarImage(id: avatar ?? env?.services.appSettings.avatar ?? AppSettings().avatar, size: DS.Avatar.toolbar - DS.Space.s1)
+                .frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("Ajustes"))
+        .accessibilityIdentifier("header-settings")
     }
 }
 
-/// EN-B (Fer, 11 dic 2026): arriba a la derecha, el mismo par en todas las pestañas: el control de tu Orbital y tu foto.
-/// Así nada brinca al cambiar de pestaña y la TV siempre está a un toque. Sin control disponible, solo la foto.
+/// Control y Ajustes tienen el mismo lugar y el mismo blanco de toque.
 struct HeaderTrailing: View {
     @Environment(\.openRemote) private var openRemote
+    var showsRemote = true
+    var avatar: String?
+    var remoteID = "header-remote"
+
     var body: some View {
-        HStack(spacing: DS.Space.s2) {
-            if let openRemote {
+        HStack(spacing: 0) {
+            if showsRemote, let openRemote {
                 Button { openRemote() } label: {
-                    Image(systemName: "av.remote").font(DS.TextRecipe.section.font)
-                        .dsGrowTouch()
+                    Image(systemName: "av.remote").font(DS.TextRecipe.cardTitle.font)
+                        .frame(width: DS.Size.touchTarget, height: DS.Size.touchTarget)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(Text("Control de tu Orbital"))
+                .accessibilityIdentifier(remoteID)
             }
-            ProfileButton()
+            ProfileButton(avatar: avatar)
         }
         .buttonStyle(.plain).foregroundStyle(DS.text)
-        .fixedSize()
-        .duoHeaderEdge()
+        .dsChromeType().fixedSize()
+        .macTopGlass(Capsule())
+    }
+}
+
+struct HeaderActionsToolbar: ToolbarContent {
+    var showsRemote = true
+    var avatar: String?
+    var remoteID = "header-remote"
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .orbitalHeaderActions) {
+            HeaderTrailing(showsRemote: showsRemote, avatar: avatar, remoteID: remoteID)
+                .duoHeaderEdge()
+        }
+        .sharedBackgroundVisibility(.hidden)
+        .keepsVisible()
     }
 }
 
