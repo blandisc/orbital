@@ -169,9 +169,10 @@ struct RootView: View {
         // Las colecciones (una para toda la app): lo visto se vuelve a preguntar y otra cuenta no hereda nada.
         .onChange(of: env.watchedSomething) { env.collections.forgetWatched(); Task { await env.ratings.refresh(force: true) } }
         .onChange(of: env.services.generation) { env.collections.resetAccount() }
-        .task(priority: .userInitiated) {
-            // Buscar, adelantado y primero (antes que la fila de imágenes de Inicio): el color de su n.º 1 y los pósters del
-            // Top 10 de la copia guardada; luego lo de hoy, y si cambió, otra vez.
+        .task(id: splashing, priority: .utility) {
+            guard !splashing else { return }
+            // Después de la entrada, prepara Buscar en segundo plano. Entrar a Buscar tiene su propia carga inmediata.
+            // Primero su copia guardada, luego lo de hoy si cambió.
             @MainActor func warm() async {
                 await ArtTint().load(env.catalog.popular.first?.poster)
                 let pixels = DS.Image.card * ImagePipeline.screenScale   // el mismo tamaño que pinta el póster

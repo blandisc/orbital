@@ -66,6 +66,17 @@ extension DesignRulesTests {
         XCTAssertTrue(root.contains("EntranceCover.active = { env.ui.splashCovers }"), "la raíz le dice a la entrada de los estantes si la tapa está")
     }
 
+    func testSearchWarmupWaitsForTheEntrance() throws {
+        let root = try appFile("Screens/RootView.swift")
+        let deferred = try XCTUnwrap(root.range(of: ".task(id: splashing, priority: .utility)"))
+        let work = root[deferred.upperBound...].prefix(1300)
+        let gate = try XCTUnwrap(work.range(of: "guard !splashing else { return }"))
+        let catalog = try XCTUnwrap(work.range(of: "await env.catalog.load()"))
+        XCTAssertLessThan(gate.lowerBound, catalog.lowerBound)
+        let browse = try appFile("Screens/BrowseView.swift")
+        XCTAssertTrue(browse.contains("await catalog.model.load()"), "al abrir Buscar se carga su catálogo")
+    }
+
     /// El logotipo de Inicio no repite la entrada si ya se vio, dice dónde está también sin el planeta (iPhone angosto) y qué
     /// partes lleva, e Inicio avisa cuando ya tiene lo suyo.
     func testHomeLogoHandsOverWithoutItsOwnEntrance() throws {
