@@ -228,6 +228,7 @@ que llega después de abrir) y cortaba una semana a la mitad en la orilla.
   arriba»). Si arriba no hay nada detrás (una tarjeta, la portada del Duo que empieza bajo la barra), el arte llega entero a
   su orilla; donde sí pasa detrás, la orilla la pone el marco, una vez; la imagen nunca suma la suya. Lo vigila
   `testArtEdgesFadeOnceFromTheirFrame`.
+- En las entradas horizontales de Explorar, el emblema, el nombre y la flecha quedan centrados entre los botones flotantes al desplazar la página.
 - **Regla: ninguna tarjeta de Explorar va en gris** (23 nov 2026, «Esta semana»: «se ven todos grises en comparación a los demás»). Toda tarjeta de colección lleva el color y el ícono de su tema, como Temporadas y Géneros; una lista de «Esta semana» lo dice en la tabla («art») y, si falta, toma uno fijo según su id. Lo vigila `testCadaListaTieneSuIconoYExiste`; en la TV, `tests/web/curation.test.mjs` («ninguna lista de «Esta semana» va en gris»).
 - **Regla: en la Mac, un botón se lee aunque la ventana esté atrás** (10 dic 2026: «Ver» y «Empezar» casi desaparecían). El botón principal (`dsPrimaryButton`) y la temporada elegida ponen su letra del color del texto cuando la ventana no está al frente. Lo vigila `testPrimaryButtonsReadInABackWindow`.
 - **Regla: lo que va dentro de una tarjeta no se sale de ella** (22 nov 2026, en la Mac: «Lo nuevo de lo tuyo» se salía del

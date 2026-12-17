@@ -10,6 +10,7 @@ extension DS {
         static let ribbonWidth: CGFloat = 64
         static let ribbonSpeed: Double = 7
         static let ribbonLight: Double = 0.42
+        static let ribbonBehindLabel: Double = 0.28
         static let yearStart: CGFloat = 0.34
         static let yearClear: CGFloat = 0.44
         static let genreClear: CGFloat = 0.38
@@ -89,12 +90,14 @@ struct ExploreCover<Art: View>: View {
                 .accessibilityHidden(true)
             HStack(spacing: DS.Space.s1) {
                 label.recipe(.cardTitle, color: DS.paper).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+                if !horizontal { Spacer(minLength: 0) }
                 Image(systemName: "chevron.forward").font(DS.TextRecipe.caption.font).foregroundStyle(DS.onArtSecondary)
             }
         }
+        // El emblema y la flecha viajan juntos entre los dos botones flotantes.
+        .padding(.horizontal, horizontal ? DS.ExploreCover.height : 0)
         .padding(DS.Space.s4)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(LinearGradient(colors: [tint.opacity(DS.ExploreCover.vignette), .clear],
                                    startPoint: .top, endPoint: .bottom))
         .background {
@@ -106,9 +109,15 @@ struct ExploreCover<Art: View>: View {
             } else if !posters.isEmpty {
                 ExploreRibbon(urls: posters)
                     .opacity(DS.ExploreCover.ribbonLight)
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0),
-                                                  .init(color: .clear, location: horizontal ? 1 : DS.ExploreCover.titleFade)],
-                                         startPoint: horizontal ? .trailing : .top, endPoint: horizontal ? .leading : .bottom))
+                    .mask {
+                        if horizontal {
+                            let middle = Color.black.opacity(DS.ExploreCover.ribbonBehindLabel)
+                            LinearGradient(colors: [.black, middle, middle, .black], startPoint: .leading, endPoint: .trailing)
+                        } else {
+                            LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .clear, location: DS.ExploreCover.titleFade)],
+                                           startPoint: .top, endPoint: .bottom)
+                        }
+                    }
                     .accessibilityHidden(true)
             }
         }

@@ -33,6 +33,30 @@ final class ExploreDirectoryUITests: XCTestCase {
         button.tap()
     }
 
+    func testCollectionsAtFloatingBar() {
+        XCTAssertTrue(app.buttons["paraTi-walk-mosaic"].waitForExistence(timeout: 24))
+        let first = visible("explore-platforms")
+        let card = app.buttons["explore-collections"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 6))
+        let shift = app.frame.maxY - 52 - card.frame.midY
+        if abs(shift) > 8 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: shift < 0 ? 0.75 : 0.25))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: shift)), withVelocity: .slow, thenHoldForDuration: 0.4)
+        }
+        XCTAssertEqual(card.frame.midX, app.frame.midX, accuracy: 1)
+        XCTAssertEqual(card.frame.minX, first.frame.minX, accuracy: 1)
+        capture("Colecciones")
+        card.tap()
+        let oscar = app.buttons["repisa-oscar"]
+        XCTAssertTrue(oscar.waitForExistence(timeout: 12))
+        oscar.tap()
+        XCTAssertTrue(oscar.waitForNonExistence(timeout: 6))
+        back()
+        XCTAssertTrue(oscar.waitForExistence(timeout: 6))
+        back()
+        XCTAssertTrue(card.waitForExistence(timeout: 6))
+    }
+
     func testDirectoryRoundTrip() {
         XCTAssertTrue(app.buttons["paraTi-walk-mosaic"].waitForExistence(timeout: 24))
         let reminder = app.descendants(matching: .any)["rating-reminder"].firstMatch

@@ -190,8 +190,8 @@ struct RemoteSheet: View {
             }
             releasePreparedHeight()
         }
-        .onChange(of: WindowMetrics.duoInner) { _, _ in releasePreparedHeight() }
-        .onChange(of: WindowMetrics.duoBook) { _, _ in releasePreparedHeight() }
+        .onChange(of: WindowMetrics.column.width) { _, _ in releasePreparedHeight() }
+        .onChange(of: WindowMetrics.halves?.first) { _, _ in releasePreparedHeight() }
         .onChange(of: DS.Remote.tight) { _, _ in releasePreparedHeight() }
         .onChange(of: typeSize) { _, _ in releasePreparedHeight() }
         .onChange(of: voicePhase) { _, _ in releasePreparedHeight() }

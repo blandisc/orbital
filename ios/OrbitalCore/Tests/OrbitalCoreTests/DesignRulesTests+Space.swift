@@ -8,6 +8,12 @@ extension DesignRulesTests {
     /// Cuántos usos quedan (renglones; 1 dic 2026: 40 → 32 tras las fases 1–2). Al quitar uno, baja este número.
     static let deviceLayoutFlagsLeft = 29
 
+    func testExploreBannerKeepsContentBetweenFloatingControls() throws {
+        let cover = try XCTUnwrap(sources().first { $0.name == "ExploreCover.swift" }).lines.joined(separator: "\n")
+        XCTAssertTrue(cover.contains("if !horizontal { Spacer(minLength: 0) }"), "El emblema y la flecha quedan junto al título")
+        XCTAssertTrue(cover.contains(".padding(.horizontal, horizontal ? DS.ExploreCover.height : 0)"), "Deja libres los dos extremos al deslizar")
+    }
+
     func testLayoutFlagsByDeviceOnlyShrink() throws {
         let files = try sources().filter { !$0.path.hasPrefix("Screens/Games/") }
         let found = hits(Self.deviceLayoutFlags, in: files)
