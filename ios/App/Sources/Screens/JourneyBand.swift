@@ -36,7 +36,7 @@ struct JourneyBand: View {
                 let items = comparingNow ? session.finalists : s.ids.compactMap { j.titles[$0] }
                 let binding = Binding<Int>(get: { s.index }, set: { session.journey?.select($0) })
                 if comparingNow {
-                    VStack(alignment: .leading, spacing: DS.Space.s4) {
+                    VStack(alignment: .leading, spacing: DS.Layout.titleToContent) {
                         HStack {
                             DSSectionHead(title: Text("Finalistas"), count: items.count, eyebrow: Text("Comparar"))
                             Spacer()
