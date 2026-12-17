@@ -7,8 +7,8 @@
 ## Punto de corte
 
 - Último cambio de la app de esta sesión en main, `55e7a8dc3`, compilación 4055, Release Ultra. Los commits de documentación posteriores no cambian el binario. Consulta `git status -sb` y `git log` antes de modificar. El AGENTS.md local sin seguimiento ya existía y no forma parte de la entrega.
-- Instalación 4055 en curso al escribir este punto de control. Verificar antes de darla por hecha con `xcrun devicectl list devices` y `xcrun devicectl device info apps --device <iPhone-conectado>`. El destino de Fernando es el iPhone Duo conectado. No borrar sus datos. Consultar docs/ios-entrega.md.
-- La petición de cierre tiene prioridad. Guardar, verificar la instalación y dejar el resto para la siguiente sesión. No crear automatizaciones ni consumir la cuota en pulido indefinido.
+- Instalación verificada el 16 de diciembre de 2026 en el iPhone Duo de Fernando. devicectl confirmó Orbital 1.0 (4055), mx.iracheta.orbital. Se archivaron 12 dSYM. No desinstalar ni borrar sus datos. Consultar docs/ios-entrega.md. Las pruebas de interacción se hicieron en simulador.
+- Entrega cerrada y trabajo pausado hasta que Fernando pida continuar.
 
 ## Decisiones vigentes
 
@@ -23,5 +23,6 @@ Fernando quiere que el motor haga descubrimientos que no estén ya en portada. M
 
 - Pasaron 526 pruebas web, 185 de Python sobre motor y fuentes, Ruff de los módulos cambiados, tres pruebas de humo en Chrome y un recorrido de demostración por opciones del mosaico hasta la ficha y regreso. La TV física no se probó. No operar la consola real desde la demo.
 - En simuladores se probaron las interacciones de JourneyUITests en SE, 17 Pro y Duo en sucesivas iteraciones. El recorrido de ExploreDirectoryUITests abre las siete entradas, filtros de Netflix, 1998, San Valentín, Acción, Óscar y regreso. Para repetir, generar el proyecto con XcodeGen en ios/App y usar el esquema Orbital, la ruta /tmp/dd-orbital y un simulador de Orbital a la vez. Máximo dos compilaciones Xcode simultáneas en la Mac. Apagar solo el simulador propio.
-- Verificación del último pase pendiente de recoger. Ejecutar ios/scripts/pruebas-swift.sh y las pruebas de interfaz anteriores si faltan resultados. Revisar el espacio de Comparar con tres obras y texto grande, logos con red lenta, tarjetas de plataformas, control de vista y saltos del índice, y alias de servicios con el perfil real. Revisar repetición entre primeras posiciones de filas sin alterar rankings oficiales ni confundir pertenencia a varias categorías con duplicación.
+- Pasaron 2,820 de 2,820 pruebas Swift. En 17 Pro pasaron el recorrido de las siete entradas y JourneyUITests antes del último ajuste de alineación. En SE pasó JourneyUITests con la geometría final de botones. Duo se probó en una iteración previa. Persisten advertencias de compilación preexistentes, entre ellas Buttons.swift:243.
+- Siguiente sesión. Revisar el espacio de Comparar con tres obras y texto grande, logos con red lenta, tarjetas de plataformas, control de vista y saltos del índice, y alias de servicios con el perfil real. Revisar repetición entre primeras posiciones de filas sin alterar rankings oficiales ni confundir pertenencia a varias categorías con duplicación.
 - Quedan la evaluación de dos semanas de tiempo hasta reproducir, diez minutos efectivos y guardados reproducidos, la cobertura editorial y la prueba en TV física. Acordar cómo medir a través de reinicios antes de persistir señales personales. No dar por probado un beneficio solo porque pasan las pruebas de software.
